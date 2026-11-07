@@ -1,0 +1,14 @@
+📌
+Video Chapters
+👉 [00:10] – Intro to Manual Bidding and A/B Testing
+👉 [00:40] – Why Start With Lowest Cost Bidding
+👉 [01:21] – Where to Set Bid Strategy (CBO vs ABO)
+👉 [02:32] – Understanding Cost Cap Bidding
+👉 [03:25] – How Cost Cap Helps You Scale Smarter
+👉 [04:05] – Warning: Cost Cap Can Limit Reach
+👉 [04:41] – What is Value Optimization (VO) and Who Gets It?
+👉 [05:02] – Enabling Value Optimization with Purchase Events
+👉 [06:00] – Recap of Bid Cap (Bully Method Refresher)
+👉 [06:44] – What About Target Cost?
+👉 [07:28] – Why A/B Testing Your Bidding Strategy Matters
+👉 [07:36] – Final Summary and Next Topic Teaser

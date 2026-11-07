@@ -1,0 +1,357 @@
+Alright. What's up, guys? How's it going? I will tell you, I told Jeremy a CRM presentation at the end of a day this long is not a great place to do it.
+
+But you guys requested this, right? I always am curious to hear what this group wants to hear about. I talked to Jeremy a lot about it and you guys had tons of questions on CRMs. So, I did actually my best to not make this extremely technical because, know, I wanna make it make sense for everybody and I want it to be something that's applicable.
+
+So let's just go ahead and dive in here. This is my Instagram, Troy Joshua, it's backwards. I'm Josh Troy, for those of you who may not know. Now here's the reason I've I've not done this presentation for so long, because I've been asked to do a presentation like this for a very long time.
+
+The first reason is because our CRM configuration SOP is ninety two pages. So it's really hard for me to kind of figure out like, what do I talk about? Where do I focus on? How do I go deep enough where it makes sense without, you know, going so deep that I don't have any coverage on the actual topic?
+
+The next reason it's really robust. It's hard to make actionable. It's funny. I say this as a joke, but I'm not really joking.
+
+I've done some consulting on CRMs and I really feel like they leave the call with like more problems and questions than they came into it with because there's just so much. There's obviously a ton of different CRMs. There's a million different ways to skin the cat and it's just not a super sexy presentation, but it is extremely valuable, right? You can make so much fricking money in the CRM.
+
+Most people's CRM that I see that I have the opportunity to come into, they do nothing with it. Like I'll tell you this actually, we had one account that was doing several hundred a month. They now do a couple million a month in a matter of like six months. And they were in a spreadsheet when we started working with them.
+
+And most people do run their CRM like a spreadsheet. Here's just a picture of the configuration, ninety two pages. So what I tried to do here is just really go over first principles, best practices, and pro tips. That's all you really can do with the CRM training like this.
+
+I'm confident that you'll be able to pull some good nuggets out of this. Now I I also, when I was building this presentation, I really try to think of what do what am I actually talking about? And what I'm talking about is driving money, driving revenue through your actual sales systems. And so I felt remissed and I felt like I was not fully servicing you guys if I just talked about like the actual technical CRM stuff because the truth is there is so much more we do to get the output out of the CRM.
+
+And I'm gonna go over some of those things because the reality is most people think if I just had that, if I just had that document, I'd be done. And, listen, there's a lot of people that pay upwards of fifty thousand dollars to get the Ferrari engine of CRMs and it still doesn't really do anything for them because there's a lot more to driving results with this. So I'm gonna talk about that at all. We're gonna talk about or sorry, what it really takes to be successful with your CRM systems.
+
+It is a robust configuration. That's where it starts. You need very detailed and thorough process documentation because it changes a lot. You're constantly optimizing and you have to know when things break, how to optimize them.
+
+You need a RevOps resource. Right? Not only does my director of sales operations spend a ton of time in the CRM, but we also have a head of CRM and that is a full time position. Multiple six figures, all this person does is live in CRMs, right?
+
+You also need the training with it, the playbooks, the management motions, the auditing, and honestly, you have to build a culture around these types of systems to get your sales reps to do it. So we're gonna kinda touch on that entire motion here. All right. For those of you who have questions, by the way, just before I start and then everything will be first principles, this is the tech stack that we use.
+
+We use Hubs or excuse me, OneSub and Zapier for lead routing into Pipedrive. That was the old tech. I'm not gonna get into why. Those were the two motions we always ran.
+
+We had a Pipedrive configuration and a HubSpot configuration depending on the client. We try to push everyone towards HubSpot, but some people don't want it. It's a lot more expensive, other things, blah blah blah. But this is the actual motion.
+
+I'll talk to you about why we use that tech stack later if anybody cares. So we'll start with best practices. I'm gonna start on the front end of the CRM. Number one, most important is simplicity scales.
+
+I think that your biggest problem in the CRM is you do more and more and more and it gets more complex and then things break and nothing's really working and you get your wires crossed. So from the very beginning, when leads are coming into the CRM, these are the three main things that we have for lead routing to keep it really simple. You have the lead source because you need all the attribution, all your revenue reports and everything is going to be built off having the lead source. And then you have all the application questions or any fields that you need from the actual customer data that's coming into the CRM.
+
+And then lastly, we have to have any of the actual, the the call data, right, coming from the call distribution software, that's gonna help us with like show rate, sales cycles, things like that. When it comes to the pipelines, I'm gonna start a little bit basic guys here. I want you to understand kind of the broad scope of how we structure this and then I'm gonna dive a little bit deeper. So when it comes to pipelines, there are only two pipelines that we use.
+
+A closer pipeline and a setter pipeline. That's it. And really structurally from like a sales engineering perspective, the only reason you would ever wanna have a different pipeline is if the sales process itself is like so structurally different where the stages wouldn't make sense. Does that make sense to you guys?
+
+Like that's really the only time. So again, I go into CRMs and they'll have like eight different pipelines. They'll have it for product, they'll have it for funnel, they'll have it for lead source, like there's so many different things. It's just closers and setters.
+
+That's all we have. Because because again, why? The the sales process is very different for those two, motions. Now for the stages, the main thing that you wanna think through is what actually represents the journey of the sales process.
+
+What is really a different step within the sales process? And you want it to be as simple as possible. Now I'm gonna hello? I'm gonna show you the hello?
+
+Can you guys hear me? Did it turn down? You were talking so loud, Ashley, about losing the eardrums out. Are you okay?
+
+Is this better now? Okay, great. I can't really tell. It sounds weird to me too, but all right, cool.
+
+Just wanted to make sure. So one big thing with the stages is the naming of the stages. As dumb as this sounds, this is something over the years that's made a massive difference with your sales team because a lot of people will have a stage that says like first call, And then the question becomes, well, do I move it into there the day of the first call? Or is it like after I hang up that call?
+
+Like there's all this ambiguity into how they move forward. So one really simple tip with this stage is it should be based on an action that tells them when to do it. So it's first call completed would be a stage right now. They know you only move it there if you actually completed a first call.
+
+So with the stages, keep them very, very simple and make sure the stage names actually speak to when you move them. All right, so here's the closer pipeline. It's as simple as this and that's actually really one of my main goals here. I want to simplify this stuff because it does get really complex and it is complex to actually configure, but the simplicity is why it works, especially at scales, if at scale, if you have a ton of sales reps.
+
+So for closers, it's lead in first call completed, demo completed, follow-up funding enrolled, right? They all mark a different stage there. Now, by the way, you might say, well, Josh, you just said to make sure the stages actually say when you move it there, follow-up and funding are what we call holding stages. So basically, you think about it, demo completed follow-up and funding, they're all kind of at the same point in the journey, but so you know a little bit differently, we just have three different buckets for it, right?
+
+Because if they're going through a funding process, even though they're technically still in the same stage, they know that there's a different set of actions that goes with them. I'll get into that later. And if you have any questions, we'll obviously do that at the end. For the setter pipeline, it's lead in app no back, which stands for, you know, they applied but didn't book a call is pre qual pre qual call scheduled or triage, whatever verbiage you like, and then call completed and then demo set.
+
+The demo set stage is an automation when they move them there that goes over to the closers pipeline. Right? And what it does, by the way, in case the more technical people are wondering, we have a set by field. So when the setter drags it into that stage, it pulls the data.
+
+It takes it over to the closer. So we have the tracking on which setter actually set that. And that's based on the booking link that they use. All right.
+
+Quick note on lead routing. The opt ins or anything for a setter, they come in as contacts and the actual calls come in as deals for the closers. It's really important. If it's in the presentation, you might, you know, not a hundred percent of everything is going to apply to a hundred percent of you, but it's in here because these are things that constantly come up with people that I talk to do not have your contacts coming as deals for the setters Creates a ton of issues later.
+
+It's gonna be have all kinds of duplication, etcetera. So that's how we set it up. All right. Now, the important thing to share about setters is that even though we have the pipeline for setters that I just went over, that's mostly for scheduled calls.
+
+So if you have, you know, any type of lead scoring set up in your actual application and you have the semi qualified go to setters, that still needs to land in a pipeline. But the actual opt ins for dialing are setters. They don't really work out of the CRM. Setters work out of the dialer and they're in the dialer all day every day and they basically press on and off in a dialer and then they have their notes and dispositioning that syncs back into the CRM.
+
+Right? Now there's a reason for that and I want to make this really clear. So when it comes to a setter motion, we know, right? Everybody's heard this that when you're when you're dialing leads, your success rate goes up with the amount of contacts.
+
+There's all sorts of statistics like the sale happens eighth to twelfth touchpoint, whatever it is, right? So if you know that statistically, you're most probable to get ahold of your leads to have a connection rate after the fourth, fifth, sixth touch point, and you only call each lead one time, even though some will defy the logic there, you're statistically probable to get ahold of nobody. Does that make sense? So what you want to have is you want to have a very strategic contact cadence that hits them a certain amount of time over a certain amount of days, and it's very programmed.
+
+It has to be the same. So think about this for a second. Think about this. If your setter team is getting new leads every single day, and you have to hit them four to six times on average over four to five days, how are your setters gonna know who to call and when?
+
+It's impossible. You can't do it. And so what we do, and by the way, I'm gonna show you in a second, we have priority buckets and smart views for setters that actually map that journey out, but we don't even use the smart views anymore for the setters because what we found is it's still a manual motion. And one thing I want you guys to all take away from here is to take extreme ownership of your guys' sales systems because everybody wants to blame the sales reps.
+
+I blame sales reps for so long. And then I got to a point where I'm like, all right, I've had hundreds of sales reps. The whole world is lazy if that's the case. Like I've gone through the sample size, so I needed to solve the problem differently.
+
+And I said, well, maybe this is our problem. Let's remove all critical thinking. So for setters, all of the contact cadence is actually built into the dialer and it's automated. They don't think about anything.
+
+Right? And so this is just a screenshot showing you how we actually put all of those when they land in the pipeline or they land in the CRM in the right pipeline, they just get routed into the dialer and our contact cadence looks like this. So this is like a visual representation of how we actually structure the dialer. So you could see on day one, there's multiple calls.
+
+There's a message Day two, two calls, one text. Day three, two calls, zero text. You could see the whole contacts play out. Now, just a pro tip for a second.
+
+I map it out over seven days, but we actually only optimize capacity for the first four cause that's when the highest probability or the highest amount of sets actually occur. But then we have a few extra touch points. If you know, lead flows low a day or whatever, they're still kind of dialing through them. And so, all the texts are automated.
+
+All the emails are automated. All they're doing is dialing. They're just living in a dialer and this all this is happening in the back end. All right.
+
+Our KPIs, by the way, are five sets a day per setter and this is the only way we're able to do it. Nothing else has been able to work for us. All right. One important tip and we'll keep moving on here is that, you wanna segment all your leads that are currently in a sales pipeline.
+
+You want to have segmentation. So any of your broadcasts are nurturing communication. If you have a newsletter, you have marketing campaigns, you have promotion emails, you have a webinar, block out all the noise. And this one's so important for me because we'll have a sit like it just happens so often where, you know, you have leads that are in a pipeline in a sales process with a sales rep.
+
+And then all of a sudden they see some random other offer because emails just blasting them all day, the email marketing team. So unless it's very intentional, like you might have one campaign that's like specifically like indoctrination content that everyone can get, or maybe it's specific to the sales cycle, but everything else you want to have a, you know, segment where nobody in an active pipeline gets that communication. All right, must use functionality for reps. Now, this list can be a lot longer.
+
+I'm just trying to go with the basics really quickly and I'm gonna list them off because I don't have these memorized. So the reps, and I'm gonna tie this back together on why this is important later. What the reps do, and this is where we spend a lot of time training them, is there are certain features or functions in the CRM that they have to know. So the product and the product value, they have to put that.
+
+They have to put the probability. They have to put the expected close date. Those three things together is how we create all of our revenue reports and forecasted reports. Does that make sense?
+
+You have to have a product value, the probability of it closing the expected close date. So that will actually give you your forecast. We cannot force forecast revenue without that. Now you'll notice on the screen here, most of these, I'll go on this side.
+
+Most of these here say what stage they're required at. So in your CRM, almost every CRM has it. They call them rules or forced fields. So they cannot move a lead past a certain stage without completing those fields.
+
+A lot of people say, Josh, how do you guys make sure they actually do it? Well, the first step is you have to have forced fields, right? Otherwise, you know, you have to have something that stops them in their track. First call meeting date, that's actually automated, but we make sure they always check for that.
+
+First call show up rate. Again, required before moving to call completed stage. So we track first call show up and effective show up. And that really shows our our rescheduling motion essentially, because we wanna see like how many people showed up to the first call and how many people made it to the call overall of those leads scheduled, right?
+
+Demo show up rate, important to track, collected amount remaining balance and lost reason. So I'm gonna show you later at the end of how we kind of enforce this stuff, but these are the main list of things that they have to do. Otherwise, we don't have the data that we need. On the front end automated automated sequences, how long have I been going Jeremy?
+
+Where are you? Does anyone know? Alright, whatever. So front end automated sequences, app no back, opt in no shows, and the pre call confirmation.
+
+Keep it really simple. Most of you guys probably do that. Our no shows, there's an automated sequence, but then they get rerouted back to setters. We don't have closers chase no shows, right?
+
+One of my favorite lines that I like to say is most of your answers are on the other side of acceptance. There are so many things in sales operations that I have fought for so long. Why can't closers also do outbound? Why can't they dial?
+
+Why don't they chase no shows? Why don't they do all these things? Because they ******* don't. That's why they don't because they have earned the ability to make a certain amount of money and you're competing with the entire market in most positions don't have them dialing.
+
+So it's a very different role. So anyways, the point is no shows go back to a setter bucket. All right. Now, again, I have kind of pro tips just mixed throughout here.
+
+Now, one thing that I really want to impress upon you is that in your CRM, there is a huge difference between marketing automations or excuse me, marketing copy and sales copy. And this needs to be talked about way more because I am constantly engagements in engagements where they send me this email that looks like this long. And that's like, they're, know, they want to send that, you know, to prospects. And I'm like, no, no, no marketing copy, do all your nurturing, do whatever you do with that.
+
+Anything that is like active for a sales cycle, it's sales copy, it's short form and needs to mimic a human conversation and it comes from the actual rep that they're assigned to. So when I show you these other backend selling systems here in a moment, all of those sequences are coming from reps and it makes a massive difference. Imagine the response rate when a human is reaching out to leads or just a broadcast mailer that's coming from a branded email, you know, like a company email. So makes a really big difference and most people's automations fail because everything's just sent for marketing.
+
+These are the back end selling systems. Now we break up, and again, I'm trying to get a bunch of coverage in this presentation. We break these up into these buckets here. So number one is capture and conversion.
+
+Those are really the front end stuff that I just went over. The second bucket is pipeline management. So we have a lot of automations and back end systems, just for pipeline management to prevent revenue leakage. I'm gonna show that one in a moment here.
+
+Re engagement and reactivation. So exactly how it sounds expansion and LTV. So that's all up sells cross sells LTV, additional row ads. That's where a lot of the profitability comes from renewal and retention.
+
+And then the other ones like advocacy referral stuff that in this type of business model, don't do a ton of. So re engagement and reactivation here are some of our favorites. We have a ninety day revival campaign. Pro tip there again, only focus on qualified leads.
+
+I see a lot of people make the mistake where they keep putting unqualified leads back on the calendar over and over again. So, you know, if you're looking at lost deals, only use the qualified leads and then you're basically have messaging to try to figure out why they didn't close and get them back on the calendar. Right? Close lost.
+
+Oh, it's called a win back campaign by reason. Very similar. The difference specifically is, a win back campaign is usually a very specific reason they didn't move forward. So you have a little bit more tailored personalized copy around that where a ninety day revival is just like these are lost leads.
+
+We couldn't close them. Let's try to get them back in and push it to a different rep. Right? Lead scoring and intense signals.
+
+This is maybe my favorite bucket here and it's a setter bucket. Now this is the most powerful one probably in the CRM where, who's in HubSpot? Anybody? Fifteen percent of the room maybe.
+
+I mean, and I think they have these in, in, in pretty much every CRM, but you usually have lead scoring in HubSpot. They have, they call it like persona fit scoring, something like that. And then engagement scoring. We only use engagement scoring.
+
+And so what happens is all of the consumption, you heard Ryan talk about earlier, he said, the reason we have such high conversions, we do the revenue we do is because we're sending out so much consumption, so much video content, articles, etcetera. Well, you could set up lead scoring and you have a point system for all of those things. Every click or open is a point. You know, every time they watch a video, it's three points.
+
+Every time they, you know, or you can even do it based on watch time. Every time they register and consume a webinar, it's X amount of points. And then you have a threshold where when they hit the threshold, they automatically go into a smart view. They go into a different bucket and they're and they're routed into the dialer.
+
+So the dial so the setters are calling them. Right? This is so powerful because the biggest thing, like I wish again, all the answers on the other side of acceptance, the amount of times that clients think if they just give us a fifteen thousand person list that they've built over the years, we should be able to pull gold out of it. And it's the it's the biggest waste of time.
+
+There's no efficiency. The truth is you have to find out who's the most engaged prospects at what time, how are they engaged, and then have a cadence to reach out to them. The hardest part on our end for what we do is the marketing companies a lot of the times, they don't have the nurturing and the content pieces to build out. But that's a really, really big one.
+
+Wake the dead similar to revival, but it's usually like way later. It's just like a, you know, bringing back old leads, and hasn't met any of the other criteria. This list on here, by the way, even in Q4 with our clients, we're going so much deeper on because, you know, everybody here has experienced rising costs, their acquisition costs, CPMs, all this stuff that Jeremy's talking about. And this is the answer to it because this is where the LTV comes from because it's new revenue against not new ad spend, right?
+
+Really important and most people don't use their CRM for that. All right. Revenue leakage and pipeline management. Now this was a really big piece that I wanted to make sure that I went over because this is almost just as important, if not more important than the CRM configuration itself.
+
+There's two words that summarize why companies lose their ass in the sales organization. Let's pretend you have good sales talent. Let's check the easy box, right? Because obviously that's standard.
+
+Well, why does so many companies still really struggle with ROADS and to hit, you know, all of their profitability metrics? It's because of revenue leakage. It's revenue leakage because they don't have any of these systems in place and they don't have any pipeline management. So the CRMs just constantly look like a mess.
+
+Think about this for a second. If you have on average eight calls per day, twenty two average working days, a month, that's a hundred and seventy six new open deals per rep per month. How are they going to follow-up with them? No matter what your stages are, a hundred and seventy six new open deals, right?
+
+There is such high velocity. We're not just high ticket, we're high velocity, right? Think about that. In enterprise, maybe you have a million dollar deals, but you'll have a handful of opportunities a month.
+
+We're high ticket and high velocity. Every single deal that falls through the cracks is potentially ten to twenty grand based on most of our average sales prices. So you have to have a system that prevents the revenue leakage. If you don't have these systems, you don't have the SOP and everything I'm going over.
+
+It's impossible to do and going back to the extreme ownership thing. It's because the system suck. It's not the rep's fault. It's impossible to do.
+
+And again to qualify here on stage for years, I would talk to them and be like, this is your guys's fault. One day. I'm like, I'm gonna prove these idiots what it's all about. I'm gonna jump in the trenches.
+
+I'm gonna take the calls. I'm gonna show them how to do it. And I couldn't ******* do it. You can't it's too many opportunities.
+
+So your reps have no idea who to follow-up with and when all the leads are neglected and they don't know when to prioritize certain activities in the CRM. So you again, you need a configuration that removes all the critical thinking. So here's how we do it. Now, the pipeline state in stages, those are important to track the kind of the life cycle of the clients.
+
+Sometimes we trigger other automations off of it. It's really good to understand your stage conversion metrics, you need for forecasting, financial modeling, all of these things, but the way that the actual reps manage their day is usually off of smart views, which we call priority buckets. And so here's the closer smart views. You have your upcoming calls, hot list to close, which are any deals that are a high probability of converting the cash in the next seven days, closing date past due, which are the same deals, but the closing dates past due sometimes are even hotter, but that's like one of the biggest revenue leakage buckets.
+
+Like this guy was supposed to close yesterday. What happened? Maybe they just didn't update, you know, the date. Maybe the person no show there's there's a ton of reasons follow ups deals that are qualified that not closed yet.
+
+That's kind of the catch all bucket neglected deals that haven't had interaction or a touch point in a certain period of time for any nerds here. We also have deal rotting set up on a stage by stage level. So you can see who's neglected in every individual stage. That's another topic.
+
+But anyways, so this is how they run their day in that order. They have their calls on their calendar. Then they're looking in every single bucket to see who needs a touchpoint based on the highest of converting the cash to the lowest. Does this make sense?
+
+Is how the closers run their day. Now, setters same concept, right? And it's ordered by what we call high valued lead segments. So you take the highest valued leads to the lowest priority leads.
+
+So applications that didn't book a call are usually the hottest, and then it goes hot new leads and warm leads. Hot leads are deals that came in. It's a speed to lead bucket. Maybe they just came in that day.
+
+Warm leads are the same leads, but later in the cycle. So maybe two to three days in, and then it goes, usually we actually have a third bucket under that for the rest of the days. And then it goes no shows up sales and upcoming scheduled calls. I wanted to show you the bucket because it still exists.
+
+But again, all of this is is preprogrammed and automated into the dialing logic now. So they have that for a reference point, but then the setters don't think about any of this. They just dial. All right.
+
+Done. Right? Wrong. So now we have the closers that know what to do. And then we have the setters that know what to do, but how does our management know if they're doing it?
+
+Biggest problem. Yes. It's the biggest problem. Like you could have them doing everything they're supposed to, but you don't know if they're doing it.
+
+So then we have pipeline management reports that are essentially smart views for our management that mirror all those same buckets and show additional insights. I'll give an example. So they can see all the upcoming calls, and again, these are team wide and they could filter down to each rep. Then you have deals won in the last seven days because we want to actually get the insights from who's buying.
+
+We have the hot list, same same exact thing, expected close date past due, neglected deals, lost previously on hot list, really important bucket because we want to figure out, okay, this person was projected at over a ninety percent rate to close in the next seven days and the deal was lost. Why? A lot of the times we'll reopen those will reassign them and we'll give a spiff to whoever can close it, right? Really good spiff bucket because it was lost money.
+
+Total open deals and activity reports. So the point is the management team now has these views to manage all of the reps, the closers and setters. Right? Here's just an example of some different reports.
+
+Now I believe in something called leverage management. It's a it's not a core value, but it's a core thing in our business where it's called a leveraged org chart. I'm constantly looking at activity models and asking myself, how do I get more capacity from these positions to do higher level things? And so anything that's too low leverage for their pay grade and their responsibilities, we have to create a new role to be able to delegate it.
+
+Well, if you have your sales managers doing everything I'm talking about on a deal by deal level, and you're at any level of scale, they're gonna spend all their time chasing deals in the CRM, and they're gonna complain about it all day too. They will, and it's not gonna be effective anyways. So again, all the answers are on the other side of acceptance. So what we did, a long time ago, we've been doing this for probably two years now, is we have our sales integration team and they're essentially a CRM, admin.
+
+They also have some data admin functions, but they're called sales integrators and they have two main roles, data accuracy in the CRM, and then preventing revenue leakage with the pipeline management system. Right? So these, these admins again, thirty one pages. This is a CRM auditing SOP.
+
+They have for every data point and report in pipeline management metrics, they have kind of like the inverse of that on how to audit it on a daily basis. And then they are creating activities for actually do I say so no, I'll give examples. They create activities for the reps that the sales management can see. And then we have a report that shows outstanding pipeline management activities.
+
+So we can see how efficient or inefficient the reps are on corrective action. Does that make sense? It's kind of a mouthful to say, but makes sense? So this is what the auditing SOP is all about.
+
+Here's an example here. So again, for anything that's data accuracy, by the way, they just do it. Can I tell you why? Because people argue with me for a long time.
+
+My sales management team argued with me. No, Josh, we're not going to do that because then the reps will never care about data accuracy and we want to drive the right behavior. I was like, I don't give a ****. I want the data correct while we're working on the problem.
+
+I don't want to just prolong not having the data. What happens is the CRM admins just change the data because they could find that they could find if there's a missing lead source. They know how to audit if a call showed up or not all of those that they can see the product value and match it with the sales board. They can just fix those things.
+
+Now the rep still get penalized because we track that and we have disciplinary conversations with them, but we don't wait for the reps to do it On pipeline management, the reps have to actually do that and we tag them to do so. Here's a live call validation audit, just filter view so you guys can see how they do that. Duplicate deals, the CRM admin team handles all the merging by the way. If anybody has questions on duplicate deals, I don't even know how many hours we've talked about this in our company.
+
+I'll tell you how we do it. Most room might not care. Last step. So now we have the pipeline management views for the sales management.
+
+We have the auditing views for the auditing team. We have the the priority buckets for the closures and the setters. We need one level above that. You guys need one level above that because you want to manage your managers, don't you?
+
+You want to know if your sales managers doing a good job. And so we have an executive view. Now this is unique to us. This is obviously dumb dummy data that we created for the presentation, but this is the reason for us is we manage so many different offers and accounts that we can't just look into the CRM technically for you guys.
+
+You could look at the same reports and you just want to make sure your management is zeroing it out every day, right? For us, we have to manage all of our managers. So this is the executive view. It's all exported and we have reports built in Looker Studio and then we can see all of those same things and we have drop downs for the different offers and accounts and managers and that's what our chief sales officer manages out of.
+
+Right? All right, last segment here and we'll end in just a couple minutes Training and expectations. You could have, again, the whole CRM configuration and everything I just went over, but you need to actually get the output from it. So this is our training center.
+
+This is the closers. We have this for every position, and you can just see on here, right? All the training that we have to take them through each of those trainings. They're not super long, but I'd say fifteen to twenty minutes is the average.
+
+And then we have one or two that's quite a bit longer than that. Right? So they go through all of this training. Now we have three types of training in our training center.
+
+We have sales training, process training, and product knowledge training based on whatever offer they sell. There's three assessments to go live, process training product, knowledge, and sales training and then the process and the product knowledge are written assessments. Like it's multiple choice. They have to get a certain score.
+
+The sales assessment is a live role play to be able to go live on the phones, right? Then you have to have the Playbooks. So remember all the things that I said was required that's in the Playbooks. Now, not only is it actually in the training right here, that would be in best practices and daily non negotiables, but then in the playbook itself, it has all of those things that they have to remember and just ingrain into their head like these are the things that we have to do in the CRM.
+
+Then we have that in the sales management playbook, right? They have all the same KPIs and expectations and everything that they're managing based off of. Last thing is the meeting cadence and the accountability of it. So we have, weekly pipeline reviews with the sales team, the managers conducting those.
+
+I saw somebody recently, I don't know who said it, but they said it was an ad, and it said, stop doing weekly pipeline reviews. They're a complete waste of time. And I just laugh to myself because I I I believe in the exact opposite. But anyways, that's one of the ways that we actually, out of the syncs that we have, that's one of them.
+
+It's usually earlier on the week on a Monday. They review the pipeline goals for the reps for the week. Then we have the CRM auditing sync, which is the CRM admin with the sales manager that they're assigned to. It's usually a one to one relationship.
+
+The sales managers all have their integrators, right? So they have a one on one call to review those things together to make sure they're in sync. They they, you know, go over questions, troubleshoot things, whatever it is. And then obviously management one on one, where our chief sales officer meets with all the directors across the board.
+
+Alright. Now, obviously for me guys, we do this for all of our clients end to end. We set all of this up because I'm a done for you sales agency, but everything that I just went over is what it really takes to get the output out of your CRM, right? That is what you have to do.
+
+You start with the configuration, you start with the best practices, but then it's driving behavior. Most of it is driving behavior. That's why we have the auditors. That's why we have everything manual.
+
+Yes. There's a lot of AI people ask me that there's AI, there's automations. There's all kinds of stuff you could do. Nothing worked for us except for having a, you know, a human auditing team do.
+
+If anyone's interested in talking to me about that, obviously you guys could talk to me after the break here. All right. I think I did decent on time. Let's go ahead and go into a q and a until Jeremy kicks me off of the stage.
+
+Yes, sir. So my head is kinda like blowed up or you can throw out there and use the elaborate about the thirty problems on Ash. Guess we're gonna GHL because I use GHL. Again, at the beginning of this presentation, I said this, I'm going over best practices, first principles, and pro tips.
+
+Everything I went over, you can do in GHL. I don't do GHL. And I'll tell you why I don't do GHL. And this is important for everybody to know because they always ask me why HubSpot?
+
+I obviously have my reasons I like HubSpot over the others, but the truth is most of them have the things you need. You just have to choose one. And for me to deliver a consistent, you know, consistent level of quality at scale, I have to be standardized. I have a hundred page SOP for HubSpot.
+
+I'm not gonna create that for five different CRMs. So that's the only reason that I don't do it in other CRMs. All of our clients just convert over to our tech stack, but the essence of everything I'm sharing, you could do it in any of those CRMs. Cool.
+
+So in the event of running out international yeah. Say it louder. Sir, based on where the beads are, can you change the phone or reject Monica, you can play the glass, access and access. You gotta go down.
+
+Do we change their number? No. In a way where you see me implement the right? Oh, because of time settings?
+
+Oh, yeah. You you all of those rules are baked in on the you you know, you could actually set it. So so basically how you do it is you set parameters on dialing hours, and there's usually options depending on the dialer you use to set it to the local time, which is based on the area code. And that's how we do it.
+
+Yeah. It's based on the phone number and they analyze where like what area code that is and what time zone that would be in. So it's all just in the dialer itself. But yeah, we do do that.
+
+I avoid revenue level or what close or headcount do you need to bring in The sales integrator or CRM. Oh, so something I should have mentioned and I usually do and I just I forgot. Our sales integrators are offshore. The reason I mentioned that right now is because you could do that at any level of revenue.
+
+If I started a new company tomorrow, it'd be one of my first hires because it's a massive problem, but it's way too low leverage for me or any of my managers to want to do. So you could get, you know, I think we pay our average one like a thousand bucks a month. Right. And then they go, I mean, we've had, you know, the crazy thing.
+
+I'll tell you guys a fun fact here. We have, I don't know how many, maybe twenty sales integrators now, and we've only had one quit ever in three and a half years. One, like offshore, like if if they have a good setup and you give them raises pretty consistently, they stay for basically ever. Yes, sir.
+
+Where were you ready to buy us? So those questions are a little bit difficult for me because we have a whole recruiting, department internally. So my director of talent acquisition, she just does all of that. But I'll I'll give you one tip is that I know that all the ways that we hire everyone else, we're on all the hiring platforms, LinkedIn, indeed, Glassdoor, ZipRecruiter, whatever you can name.
+
+And then we run ads on these platforms. You just change the targeting to whatever area you want to hire in. So for sales integrators, I really like the Philippines, amazing work ethic, you know, and they'll all work our hours for different things. We use different, like we like South Africa for some things, for some things we like Latin America for accounting.
+
+There's certain areas we like, but you could just change the targeting settings on however you're hiring. Yeah, you got it. And then there's by the way, there's one other thing which I think is called. Yeah, I'll go here next is called I think VA jobs online or yeah, everybody knows that I guess.
+
+So I was gonna say that's one other place we use, but I looked at a report the other day and pretty much all of our hires. No, it's not that it's going down pretty much all of our hires are just direct through our advertising platforms, but I think that's just because we do a shitload of it. Yeah. Yeah.
+
+No worries. Who's here? Yeah. Hey. I saw that they want the workflow. Yep. On day one, we get the recall sent from the tool to that.
+
+So so what her question was is when I showed my contact cadence here, she says, were the three calls the first days to confirm the call? That was just our setter dialer. So we have, we call it the CS team now. We call it confirmation specialist.
+
+We actually have that as a separate department now because show rate, we can all agree is a big enough issue. So we built a separate department. It's called the CS team. They have their whole other confirmation process with priority buckets.
+
+I didn't go into that because the whole other thing, and then they would have their sequence, their dials, text, emails based on, it's usually a three day cadence because we don't schedule really further out than that. And then if the call is in less than three days, they just don't get to all the touch points. Say it again. So this is the this is the setter motion.
+
+So if leads are coming in that didn't schedule a call, they don't have a scheduled call. So for you, maybe it's a maybe it's your challenge funnel and you have all these people that schedule the call, but you have a ton of leads that didn't. That whole set of leads you want setters to be dialing. Right?
+
+And there's actually a whole other playbook on how we choose which leads to put into the dialer. But once you have the people you want to dial they go through that seven day sequence. So we're hitting them. However, many times I showed you over that many days just to get a set.
+
+Now there's unenrollment criteria set up through the whole thing. So if we connect with them, if we set a call, if if they if they're on the do not contact list, which happens not that frequently for us, those things they'll automatically drop out of the dialer. But if we're just getting no answer, that's how many times I hit them over a week. Make sense?
+
+Yeah. Okay. No worries. Like, let's say you have a normal sales manager on all of your companies.
+
+What are you usually see for that sales metrics that the most g side of sales reps, so sales rep, five, I know you use a lot of AI for call review and stuff like that. What do you think is, like, the eighty twenty in terms of the most important responsibilities that you want a sales manager to do, given that you have all this AI patient? Yeah. What is the what's the ever cheap?
+
+So I don't know if you guys could hear him, but his question is, like, where do we out of all of our sales managers who gets like the most output? And it just always comes down to rep development. It's it's all rep development. In fact, today I got an edit or I got a message while I was here that, one of my YouTube videos just got finished.
+
+I'll post it tomorrow. It's, titled how to ramp reps into KPI or something to that effect that talks about that exact motion. That's the most valuable thing. It's not about finding top talent.
+
+It's being able to create it. If you can have a team that knows how to create top producers, that's that's how you win. Otherwise, you're at the mercy of the talent pool. Yeah.
+
+How do you leverage? Let's say, yeah, because I know you use a lot of AI. Yeah. Get bunch of calls.
+
+Yeah. How do you leverage that as a sales manager versus typical PC just moving up on some calls? So it's kind of a longer answer and I kind of went over it two masterminds ago, but that's in our AI call analysis playbook. Right?
+
+So we have the different scorecards. So essentially what we do in AI call analysis, I'll just, I'll say this real quick. And I know there was a question over here. Here's what I'll tell you is that when you have a sales manager, you're always managing through sample sizes.
+
+Because think about this if there's eight hours a day and you have one rep that's on calls for eight hours a day because maybe they have eight calls. The only way you can listen to every call for one freaking rep is to listen to calls all day long essentially. So how do you manage it? You know, those economics would never work to have a one to one relationship.
+
+So you're going to manage like ten reps, let's say, right? So you have to manage. So you have to decide like where to put that energy. So our AI call analysis motion, it has different scorecards.
+
+It's a process compliance scorecard, a sales scorecard, which is like on our actual sales process qualitatively at FTC compliance scorecard. And then we have a brand specific scorecard. That's mostly product knowledge or brand specific things. The way that we use it is based on the scores.
+
+It tells them where to focus on which reps and calls because if they have this score or higher, we basically ignore it because we're like they're doing well. We focus on the people that are we call it lower thirds management. So we focus on the calls that are the lowest. This still show progress.
+
+We don't waste our time with people that can't get it down but people that are coachable that are showing us will do it. We can coach them into a b player in plus. That's how we choose to spend our time. We use the call analysis to tell us exactly where to go.
+
+That's how we use the AI there. Yeah. Like, side actually is good in RPAI for the last one. Started using RPAI.
+
+Okay. Don't think prompted, but without this, who you allowed it. Yeah. I don't want to have to prompt it myself.
+
+Everything I do. How would you build out? So that's the whole thing guys. Like most of answers on the other side of acceptance.
+
+I don't want to either, but I had to because I wasn't happy with the results. Most call analysis software's of OMA, Gong, Wingman, Copilot, like there's so freaking many. They're almost useless because all they really allow you to do is ask questions about the calls because it's like a chat GPT environment for the calls. Ours is a custom configuration that took six months to build.
+
+That's based on our entire training center. So it's literally like identical to our talk track, identical to our training center. It grades it in the same exact way we train and teach it. So I don't if there was a shortcut, I would have chose that, but there wasn't and it took a lot of time.
+
+That that was the answer. What diary assesses? So we use JustCall and Aloware. I could talk to you offline on why, but it's really just client preference and a couple other things, but we have an identical setup in both.
+
+Terminology is a little bit different. You know, reattempt rules and just call reengagement sequence in Aloware, same functionality, but, that's all dependent on the actual tech stack. Aloware has a way better integration with HubSpot. Especially, it's separate centers that proposals highlight.
+
+What a prospect's case proposal fight by is that is slated to what? Yeah. Alright. Good question.
+
+So he's he's talking about the the lead assignment and the delegation rules. So the way that it's triggered into the CRM, when they schedule a call, it's usually like I showed you, one sub or some type of scheduler, which is assigned in a round robin in the scheduler. So the integration, whether it's an internal workflow or Zapier, it will find the closer. That's the name of the booking page or that owns the booking page.
+
+And it will match that with the rep in the closer pipeline. So it's belongs to the closer in, right? Because otherwise you can't have a round robin and it doesn't match the calendar. With the setters though, they just come in as contacts, not assigned to anyone.
+
+And when they hit this stage, that's where the round robin and the lead assignment rules are set up. So it's a round robin based on that stage for the setters because it doesn't really matter because there's no scheduled calls. It doesn't matter who calls them. Yeah.
+
+So with the back end sales pipeline, how haven't you structured that for CSS, sales reps? Would you have, like, one to two in Korea? Would you have it in this program now or Oga? How would you bat out the Ascension Biarray in a backbat pipe?
+
+How would I map out the Ascension Ladder, like, from a strict state? Well, I think you're gonna have so I I like almost think about it. The way that I would answer that is think about e commerce, Or sorry, low ticket, I meant to say. Think about an order bump and an actual upsell.
+
+It's almost the same logic. If you have an order bump, you could do that within the first couple weeks. It's one of the best spots. Like, I'll tell you guys this Jeremy worked with me on this deal.
+
+We were doing seven figures a month on an education brand. Owned however many years ago it was now. And, we actually learned that the best place to the best time to ask for more money is right after they just gave you money. So we had a a ten to thirty thousand dollar offer on the front end and two weeks later, we asked them for another ten to fifteen and we had an insane up, you know, take rate on that upsell.
+
+And so that was because it like went along. It was like an offer enhancement. But if you have like a back end like a mastermind or something that's like kind of different and you want to you want to have a level of success. We usually program that around two things time based conditions or consumption based conditions.
+
+So if it's a program like how much of the program have they gone through already now, it's time for a call or you could just do it based on. They've been in the program for three months. Now it's time for a call. So anything that is related to the, to the front end and it's like, right.
+
+And there's also a preference on complains and how you want to do it. But I would say back end, you're going to want to have an account management team like AMs do that. And it's basically the same as closers, but they're they're integrated into the fulfillment. I just bought a watch and then they were like, hey, do you want another watch?
+
+And I was like, yeah. I was gonna say, Ed, from my understanding, they asked you again. Jer Jeremy is a lay down, in other words. Alright.
+
+What else? Anything else? More questions. H? Anyone, last day.

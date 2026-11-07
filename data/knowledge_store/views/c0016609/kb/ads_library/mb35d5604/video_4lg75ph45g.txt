@@ -1,0 +1,163 @@
+[00:00:00]
+So let's get started.
+And the best way to convey these strategies, I thought it today,
+I'm just going to make up a fictitious app.
+So we're going to launch this and try to get two million dollars.
+The main thing is we're going to focus on free and underpriced traffic,
+because we don't like to pay for stuff, right?
+So that's what we're going to do.
+So the first thing, the main thing that's important in the app store,
+many like much like any all of these other platforms is keywords.
+You want to find out what people are searching in the particular platform you're in.
+So the app store was very important is the keyword and the title itself.
+The title, the subtitle, and there's seven words in the back end, they get searched.
+Most people when they launch the app, all they do is they throw it up,
+and they name it whatever they want to.
+However, there's a way before you even name an app,
+you can look at where the demand is and tailor to that demand.
+So, the most important thing here are keywords and the name,
+and the next, I'll show you how to find
+it. Since they sell ads, there's a thing called search ads inside the app store
+that essentially tell you what the demand volume for specific keywords are.
+So what we do is we look at all the different demand volumes for each keyword,
+and then we see what the opportunity is.
+So our whole goal here is to find keywords that have high search volume and low results,
+right? Just like any platform that makes sense.
+So this is just what the app platform inside of the app store looks like,
+and then the word camera, because we want to make a camera app.
+And these are some of the search results I got.
+So next, I'll tell what's what I named the app, and why I named it that.
+And oh yeah, one more, this is quantifying demand.
+So, now we know what words we want, we want to see what the volume of search is.
+The better it makes sense, right?
+You want a high volume of search and low competition.
+So we use those words to figure out what your strategy is.
+All right, so the app's name, so this is the name I came up with with our fictitious app for today,
+it's called camera.
+The DSLR, and we get a subtitle on the app store, so I call it the Traveler's Camera app.
+And I'll break down exactly why I did everything.
+So the reason it's called camera is,
+you know, on most search
+the reason I call the camera is camera has 300,...
+organic searches in the app store, right away.
+So I can gain those searches immediately and I start ranking on that word right away.
+So I will rank above all the dudes spending millions of dollars on marketing to rank their camera app.
+Just by calling it camera, because 300,000 people each month are searching that.
+And you get ranked right away, because it's the key word for your title.
+Next, I call it the DSLR photography app.
+Why did I call it that, right?
+So just like any points of marketing, if you try to go too broad, you're going to kill yourself when you don't have a budget.
+In this situation, I decided to pitch it initially as a Traveler's app that takes high-deaf photos.
+And then that's where the DSLR photography came.
+So DSLR alone has 200,000 additional searches.
+And that's going to be an exact match once again.
+And then the subtitle just kind of drives on the point.
+It's a Traveler's app. It's a Traveler's Camera app.
+Just trying to pitch it to a niche.
+And then you can broaden the app up and just be a general photography app.
+But in the beginning, you want to kill it in the niche and get all the search traffic.
+So instead of putting in a category of photos, we decided to go with Travel.
+Because there's less competition for that type of app there.
+Once you have initial adoption, then you go kill it.
+And then you can start running actually paid traffic because you know exactly what your customer is.
+So the category is Travel.
+And just based on this title alone, the total search volume is 1.3 million searches.
+So 1.3 million times the app is going's going to show up number one in results.
+So if it shows up number one, I basically did nothing besides do some research.
+And then it shows up number one and you start getting all those organic downloads.
+And then you can take it to the next level with paid marketing as well.
+So that's the why the app is called what it's called.
+So just going a little bit more into keywords.
+In the actual you get about 100 so all you can tie your app into.
+So there's not much for the search engine to scrape.
+So you get 100 keywords and you want to make sure that the best ones.
+There's app tools like sensor tower, app Annie, app bot that can basically help you figure out what other competitors have in their keywords.
+The goal here is to find keywords that are not obvious, just like anything you would do in any other types of marketing right.
+Whether you have a website or if you're launching a book
+That's not all the keywords are generic words.
+And these generic words are not going to be a lot wait for us.
+I want to hold on with every word for a moment.
+So I'm going to password the search.
+I want to have more to go to R remains,
+I want to go to R remains, then I want to PCILE and then I want to run through with them.
+the app store, which has a lot of searches right now, and not a lot of competition.
+So it'll bring Holly for that keyword as well.
+The other 30% of keywords what I do is I find other
+to the app store and the ads are super, super cheap.
+So it's like if somebody else is doing a marketing for you, go pay 10 cents, and go get their traffic, right?
+And so usually the way I find it is by looking at the top grossing sections in the app store,
+and saying who's top grossing and who's less than 90 days old.
+And if they're relevant to your category, start taking the words and putting them into your app.
+If you do, you start ranking highly for them, and you can essentially get hundreds of thousands of views,
+and then probably tens of thousands of downloads just off the bat.
+So the thing I love to do is make people pay for your marketing dollars, and don't pay for your own.
+So it goes back to the thing I was talking about before, figure out what's trending in
+in the app store, and figure out what's trending in the app store, it's the same strategy.
+It's a new app, it's a crazy trend that's trending somewhere else.
+So I take those words and immediately buy ads against them inside of the app store,
+so on the all the way on the right-hand side, that's what a search ad looks like inside of the app store.
+So the second you see a word that's trending, I have my VA is constantly looking, looking at the key words that are trending.
+And like, hey
+the other countries that was making the most amount of money in was in Great Britain.
+So then what I would do for our hypothetical camera app would be I would localize it for Great Britain,
+and then it was also doing very well in Germany, so then I would localize it for Germany.
+Because they've already done all the analysis for me.
+They've told me this is where the top, essentially the top customers are through all their testing through all their ads.
+So all I need to do is to see where they're doing the best, and then localize my super target of that.
+[00:10:00]
+is one the basic way which is
+what you see when you go inside the app store and you see an app you see the icon you see the
+description right what we do is we split test we split test is like crazy there's
+there's really no convention test in the app
+the the the free way just came out about four days ago Apple now allows you to test creative
+assets through ads so essentially you can make ten or fifteen ads inside of the app store
+and run different types of screenshots on them to see which one's convert the best
+best easy example of what converts the best in the app store just straight data is a horizontal
+video so if you have a horizontal video instead of the three vertical screenshots we've seen
+ten to the fifteen percent left and the reason is we're always monitoring store so you know
+whatever it is you guys are doing it's always really important to see what are the smallest trends
+happening in the stores that you're working in what are new features that are being implemented
+because if you hop on those right away you'll get a crazy uplift right away in our industry
+the games are the most innovative right but we work with a lot of other the apps whether it's fine
+the utility apps are entertainment apps so we always keep an eye on the gaming category and try to
+implement their strategies in the other parts of the other parts of the app store because
+the most innovative so for you know whether you're playing in the app or another platform just
+see who the most of the most to see who the most innovative people your field are and make sure you're
+and make sure and make sure you're implementing those small features right away so just by the basics of having
+a horizontal screen shot and everyone has a vertical screen shot and everyone has a vertical screen shot
+we saw a 10-15% left and then a free way you can do this is a place called store maven
+and one funneling so funneling was really fun this was something else that I. I started to do with my
+original app portfolio so in the app store you only have one app and you're kind of pitching that
+so that doesn't give you a lot of room to you know go after all other
+types of customers so what I started to do early on was it's called funneling or
+- that's what I ended up calling it so all it is is you have a core app and then you have
+a bunch of apps around it working for you right so you know the this type of strategy can he
+so now I'm to get the crypto ticker app to rank it's very difficult because you're are competing against all
+so that's what I
+And those apps, they're right, they're right, they're right, they're right, they're
+right, they're right,
+they're right, they're right,
+they're right
+What's working what's not what people are complaining about or what people want and then it gives you this in so you can essentially see
+What people are asking for from your competitors who have a lot of reviews and you to implement those features inside your app
+This works with apps. They also do with Amazon. So if you guys launch Amazon products or whatnot
+It analyzes-all your competitors reviews categorizes by things people don't like
+things what people are asking for so this is a great tool that I use and
+You know with this you guys are on your way to a million downloads and
+Yeah, let me know if you have a question. That's what I'm saying
+That's fantastic. Oh, thank you. Hey, I've got a question. Good
+'ve you
+Do you need any sort of like license or sign up to
+To launch an app on the app store. So all you need is you essentially pay Apple $100 to create a developer account, and that's all you need
+Commission. So my question is
+Let's say if there's a nap there already does something but you have kind of like the similar idea
+But you do something like more innovative or more efficiently
+Is there like a copyright thing like that you can't copy certain things or
+No, so
+An apps that made into the top 200 were all copied so Apple
+It's a trick about copyright loot like rules so they don't care
+And if you're copying another, there's nothing the only thing Apple might get involved in is if you're doing like trained like trademark infring
+the. The first app
+This was back when I was in college. It was called Clash of plant sheets
+I sold it for a dollar a dollar so it was a guy for a class of plans and
+and if

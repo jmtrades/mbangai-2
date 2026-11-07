@@ -1,0 +1,139 @@
+So ladies and gentlemen, welcome to it. Growth tools and mini chat. Here we go. This is where things go outside of Facebook.
+
+It's where you have the ability to plant your seed across your different websites, across your client websites. You can do pop ups, you can do little bars at the top, you can do little thingamajiggies that slide in from the bottom. Keep in mind what you absolutely wanna avoid are things that take over the whole page or that just pop up without somebody pressing a button to get that to pop up. And more importantly than that, you do not wanna do autoplay videos as Google and Facebook will punish you this year.
+
+Google will punish you by lowering you in the search engine results. Facebook will punish you by increasing your cost, per website visit, cost per conversion, or whatever you're trying to do to get people to that page that you're being annoying on. So check it out. Under growth tools, right away, whatever growth tools that you already have, I've been playing around these four specifically.
+
+I only use the bar at the top as I just described. I do not want to have a pop up, nor do I want to have anything that is intrusive on the page. I would like you to know I have many different growth tools inside of different client accounts where we use some of what we're gonna go over today including things, that are integrated onto the page that are boxes, where we can include some of the different different headlines, different images, different sub headlines and straight call to action buttons. And then without further ado, let's just go right into it.
+
+You can start a new growth tool by clicking on the top right and then right away, you're gonna get the full list of everything that you have accessible to you. As you can see, I use the bar. That means it just is at the top of the page, desktop and mobile. You can create the tools separate, so it is one versus the other.
+
+And in the growth tools, if I just go through a few of them, I always allow to hide the bar. You always wanna select this option as same thing. Excuse me. Every single time that you do not give the ability for somebody to, let's say, exit out of something, you are telling Facebook and Google that you are an annoying marketer and that you do not believe people should have control over the devices that they are browsing on, and you are technically playing into Big Brother.
+
+So you need to understand they wanna keep people in control of their devices, and they do not want you to be intrusive or lower the user experience because Facebook or Google and or Google are sending those people to your website expecting that you're gonna rep the team. You know? You gotta rep the team. You Gotta make this as as user friendly and as effective as possible.
+
+So you really gotta be a good marketer. It's one of the ethical reasons that I put the DSP together, show people the true level of marketing and the mindset that goes into this stuff. So check this out. Let's let's see how just a basic, headline that I randomly type up looks when it's kinda long so we can see how intrusive this is on mobile.
+
+Boom. Check this out. So on a mobile device, this takes up a good what do you think? Like, thirty percent of the screen?
+
+That means they only have sixty six percent of the screen to look at your actual website. Let's say you use different tools like like proof. I love proof. Use proof dot com.
+
+You at the bottom right here are gonna have another, I don't know, ten percent taken up by that tool, Or maybe you have the digital table rush installed from ClickFunnels, convert proof, whatever it is you're using. I like use proof because they're real marketers and they don't let you fake it. But anyway, dude, that that's a little browsing window right there. You know, you take away all the ability for them to see the page.
+
+That's a lot of text right up here at the top. So when you shrink it down, I like to do one liner specifically. Some of the growth tools that I currently use say things as simple as, here's my top ten books or my top ten book list for entrepreneurs. Then you guys see right here, send a messenger button.
+
+You can play with put some of the text. You can play with when it gets, exposure. So does it show up when they're about to leave? Does it show up when they've scrolled down a certain, length on the page or a certain threshold or a certain amount of time has passed?
+
+I like to do the time, six to seven seconds because that's the average page load speed for a lot of the longer pages. Mess around with how they'll see it and when they'll see it. If they manually close it, you know, how long does it take for them to see it again? And then you can click on the next button or you click on the tab at the top.
+
+After they click on that send a messenger button, this is what would show up. You can type whatever you'd like here, both in the messenger, button that would take them to messenger itself or in the thank you message. I should handle it right there. You can have it redirect to a URL, or you can just have it thank them right here.
+
+I would not have it redirect them to a URL as this is a tool that is on a landing page. So I would not want them to get directed over to a different landing page unless creatively you're using something for that. Opt in actions. So after they've pressed that button, do you opt them into a specific sequence, or are you just sending them a one off message?
+
+That one off message is right here. So based upon them sending or pressing that send a messenger, this is the message that you would send to them in this specific growth tool that you just created followed by whatever specific sequence you'd like them to opt into or no sequence. At which point, you are editing this message to have context to whatever you've told them on the growth tool itself that they're opting in for, followed by a series of messages called a sequence. Now here's the very simple part of this.
+
+Okay? I'm gonna describe this for usage in ClickFunnels as you can turn around websites and entire funnels nine hundred percent faster. That's quantified from over two years of running a digital agency, having the speed, the experience, and the know how of knowing how fast I can create a website with ClickFunnels versus WordPress. However, if you're using WordPress or ClickFunnels, it's easier to use in ClickFunnels.
+
+You can use Shopify. You can do whatever you want with this kind of thing. But hear me out. If you're using Shopify, you can install the ManyChat app, which is simpler and more integratable so you don't have to do this kind of thing yourself and go into the CSS to put it into the header.
+
+If you're using WordPress, you're gonna go into your files, and you're gonna have to put this in the header. And then if using ClickFunnels, you're gonna go to the specific funnel. Right? You're gonna go, open up the funnel itself.
+
+You can go to the specific landing page. You can go to the entire funnel up here. So let's say you click on settings, and under the settings you take this specific little code that they give you after you've added the website. So on ManyChat, okay, you're clicking on install Java snippet.
+
+After you've clicked on that button, you're gonna have to type in the website of wherever you are going to install this specific growth tool. And this is for any of the growth tools where you're putting it on a landing page of of some kind or a website or a URL outside of Facebook. After you have said whatever the website is, you can just type this, and it will automatically put the w w w dot one in addition to that. And if it doesn't, make sure that you do.
+
+After you've clicked on add, it's gonna give you this little piece of code right here. Okay? Now this specific piece of code, you're gonna go over to your click funnel, and you can put into the header tracking code here. Or if you wanna do it for a specific page and you do not wanna do it for the entire funnel, you can go into this specific funnel step.
+
+Same thing for WordPress, same thing for Shopify when it comes to the app. You can go to the tracking code section if you're using ClickFunnels. And right here, this is that code. Okay?
+
+So this little piece of code right here, this is what it is. Now I told you as a pro tip, it's a little, you know, added advanced, from the bot academy, chatbot academy, this code right here that you can copy and paste from below will remove the mini chat logo that is in the top left of the growth tool. This is for any growth tool that has the mini chat branding. This specific set of code right here, the one that says style to the style bracket, that is a code from Chatbot Academy.
+
+Excuse me for not knowing the guy's name. Shout out to him, whoever he is. He has this piece of code that removes that ManyChat branding. Whereas once again, this specific code right here, this is from ManyChat.
+
+They've given us this code to enable the tool itself. Now after you've clicked on the install Java code and you click on finish, you need to go down here and finish up. K? You got the hidden on these pages.
+
+So let's say I have multiple steps within my funnel. Okay. Let's say that I wanna hide it on certain pages. On this specific section of the ManyChat editing, I would enter in the URLs that I do not wanna show it on.
+
+So let's say that I've installed that little ManyChat code on the entire funnel. K? Let me use a a different context for you here in one of the funnels that has more than just one step. I'll go over to the creating info products that sells funnel.
+
+If I would go to my settings option or inside a WordPress or whatever tool I'm using, if I would install the ManyChat code right here, what this does if I install it here and I scroll down to the bottom and press save, is it would install the ManyChat growth tool on every single one of these pages. Now every single one of these specific pages has its own URL. Now if I do not want that growth tool to show on every page, let's say I only want it to show on this page, I would go and copy the URL. I would say that I want to show on this page, and then I would have to go to each of these individual funnel steps, and I would have to paste them here separated by pressing enter.
+
+Now when I am done doing that, I would then press save, and I would switch it to active in the top right corner. Pretty simple. You can also edit it to be desktop and mobile. As I said, if you keep it pretty slim, you can do it both without having to worry.
+
+You wanna have a more, lengthy display on desktop and laptops, you can do that. Then you can you can duplicate the, growth tool pretty easily, and then you can just change over the settings to mobile and then slim up whatever your headline is and keep all the settings intact just by creating it and then duplicating it so you can kind of bury it up a little bit. Now once you have entered in all of the different URLs that you want it to be hidden on, that'd be kind of the lengthy way to go about installing the growth tool. The more efficient way to install the growth tool on one specific page without having to go and enter in all the specific URLs you want it to be hidden from and the one URL you want it to be shown on or the URLs that you want it to be shown on, is you would not wanna install it here.
+
+You'd want to go to the page level. You'd wanna go and edit the page, and you'd wanna go to the settings, tracking code, to the header section, and then install that Java snippet right here, right into the header section directly on the page rather than in the entire page. I'm sorry, the entire funnel on that section level that I showed you guys in that last step. Now all in all, that's an installation.
+
+And after you press save, you have to press active. Otherwise, it's not gonna show. Now if I give you guys an example of one of my different, growth tools that are out there that I can I can show you guys, I believe after six seconds on this page, we'll get something to show on the top? So this is a general page that I use, great for SEO.
+
+We actually cover that in one of the DSP lessons where each one of these blasts off to one of the different URLs that we have, integrating everything together. Also, things point back at this page, so it's pretty effective. You can see after six seconds, it asks at the top of slides writing, would you like my top ten book list for entrepreneurs? And if I click on send a messenger, it shoots off to my messenger, changes over to the green bar at the top, says that Jeremy Bot has entered your DMs, and it says view it in messenger.
+
+At which point, I can go by clicking that button if I'd like to, opening it in a new tab, continue over to my Messenger, and then I can see specifically, my my chatbot should have sent me over that message. I believe I'm already opt into it, but, whatever. Long story short, I'm gonna now get the top ten book list. I'm gonna be able to then have another response that says, perfect.
+
+Welcome in. Did I already send you the welcome video? And then from here, I can click on one of the responses. This is where the chatbot gets pretty effective.
+
+I could say something like, what video? And then my chatbot responds appropriately dependent upon my response type and what it is I need to do. But without sitting here and just watching all the automation, going back to the growth tool logic, this is pretty cool. Everything that you're seeing here in real time on this growth tool after it's activated, you can then go back to this section of all of your growth tools, and you get to monitor its statistics.
+
+If you do something like I just did and you either wanna duplicate it, and then change the settings between mobile and desktop, very easily to be done. Also, if you just wanna create a bunch and then publish them at a later time, you can do that right here. In my case, I'm gonna delete that one. Now for everything that you guys are seeing right here on these current growth tools, I've currently used the bars.
+
+The other growth tools that you have the accessibility to use, you have this slide in functionality, which is what pops up or slides in from the right hand side. These are pretty effective. And now I wanna make it clear once again, I am very, very unsure if Google is going to be cool with this. This may be one of those options.
+
+Just because it's a slide in and not a big slam on their desktop or a slam on their mobile device doesn't mean that it's not something that Google's gonna punish because it overlays the page. I think that's the code that their algorithms are gonna look for. Now you can see here, if you do use the slide in, maybe you're not sending traffic at your page, maybe you don't care about your Google search engine results, maybe you're just using affiliate traffic or whatever you're doing. This can still be pretty effective.
+
+Same types of settings. Some you get the addition of being able to do things like having, an image added and then, same overall concept. Except in this case, you're going to get a piece of code at the very end for your Java snippet that you're going to install. You same thing.
+
+You add your website. You go and you take the specific piece of code, and you put it into the header, at which point it's going to slide in over the page. Now when I go back to my growth tools and I look at some of the other ones that we have access to, there's others that are called widgets. Now embedded widgets are going to be pieces of code, I believe, held inside of iframes that you're going to be able to place on your page.
+
+In the header as well, they're gonna require a piece of Java snippet code, but they're also gonna require you to install it on whatever section of the page you want that to display on. Now before we go into the widgets, some of the last ones that just overlay on top of the page, which absolutely I said you wanna avoid, are the MoDao or the page takeover. Once again, the reason I say you wanna avoid these things, two thousand eighteen, Google's gonna tarnish the shit out of anybody's search results for the for anybody who does use tools like this as it's officially deemed annoying. Facebook also punishes you by increasing your cost for sending people to websites like this.
+
+Embedded widgets. You have the button. So the button's pretty effective. Very simple as well. Don't have the ability to change anything on here as far as the text.
+
+So I believe Facebook trademarked this for the Messenger tool specifically. And then you can change the Messenger, though, for whatever it displays after they clicked on the button. So maybe you don't want to use the box for the growth tool, on the embedded widget type, meaning you do not wanna use this type of, you know, command, if you will, or call to action to get somebody into your Messenger. Rather, you'd create a creative section on the page for however you'd like to display it or maybe just a video right above it, and then the button right below that to to enable somebody to opt in.
+
+Or maybe on a ClickFunnel page, you don't wanna have the ClickFunnel can, call to action button. You wanna have this instead, to get somebody to opt into this. Very effective from all fronts. And same thing, you have the ability to edit in on desktop and mobile to see what it's like.
+
+And be sure after you edit these things and install them, you follow the instructions very clearly. Keep in mind, with embedded widgets, as you can see here, it requires you to go to the section of the page where you would like the message button installed or the box, if you will, installed, by you taking the DIV code here, taking it to the page, and installing it in that specific section. Just to show you guys what that would look like on ClickFunnels specifically, because once again, that's the tool that I endorsed built by Russell Brunson, evaluated at a billion dollars. The most powerful tool ever for building land pages.
+
+Whatever you guys wanna add, you just add an element. You scroll to the bottom here. It's the custom HTML option. You click into this.
+
+You go to open the code editor, and you simply paste in excuse me. I need to go back and copy the the div class. You simply paste in the div class option, right here. And after you've pasted your div into that section, you're then gonna have to install the JavaScript snippet by following the same instructions.
+
+Make sure you add the URL of the page that you're gonna add this thing to. Go back. Get your code. Paste it in.
+
+This is the JavaScript now. Paste it in the header. Save your page, and then you are good to go. Keep in mind, I don't wanna save this on my page.
+
+That's why I'm not saving. That's why I'm leaving the site. However, that's the box. Same thing with the button.
+
+And whichever one of these tools that you're using, these are under the embedded widgets category. These are very powerful for, once again, taking anything on a WordPress site, ClickFunnels site, even in Shopify through the ManyChat app that is on there. Very effective when you guys use these things as they lead to people getting into the flows and the different sequences that you've created. So these are ways once again, these are like the lead generation tools for your chatbot, ways that you can effectively bring people into the chatbot, but things that you have to create and things that you have to kinda test out.
+
+Now pretty fun fact, the landing page option. A lot of people I think are kinda limited in their creative potential to understand how effective creating a landing page specifically for your Messenger can be, but it's very effective. As you can see, it's simply, in some cases, an image, a headline and a sub headline and just a message button. This can be effective, for if you want to, for example, bring up another URL in the search results by taking some URL like jeremy bot dot com and forwarding it to the URL for this specific landing page that you would have the ability to create to bring another URL into the search results higher up for whatever specific keywords might be on this headline or on this sub headline, relative to anything that you or a client might wanna rank for.
+
+And then if you take some of the other URLs that you or your client have on the main websites and you also point those websites towards this, this becomes very effective. You know? It becomes a little search engine hack, and then it also becomes something that enables people to opt in in a very simple way for your chatbot for whatever specific call to action you're gonna make on this page. I can't say it enough.
+
+After you've got them to opt in, which is one message, do not stop there. Make sure that you've created a sequence, which is covered. We're going sequentially through these videos depending on how you're watching them, which we go over in how to create sequences, what they are, how effective they are. But just for simplicity to understand what they are, once again, just in case you forgot, they're a series of messages or a series of marketing automation sequences that you've created separated by time that you're also in control of.
+
+Now once you've set that up, keep in mind, you're gonna get a URL. Very effective, guys. Keep in mind, The reason I say you can go buy a URL, you can go buy a domain, and then forward that domain to this while masking the domain that you bought over this URL is that ranks that that URL that you bought in the search engine with this landing page with this URL masked behind whatever domain you bought. So very effective when you guys are building out little landing pages, for a growth two option.
+
+So also a little SEO hack. Some of the other growth tools that you guys have access to, pretty pretty, advanced for some of the ones down here depending on which you use. For Facebook Messenger code, I just wanna cover this really clearly. If you're really into displaying how social you are and how many different tools and accolades and certifications and skills that you have, you're that kind of agency or you're that kind of digital marketer or you would just like an additional couple people each month depending on how much exposure you get to come into your Messenger bot.
+
+I find this to be very low on the conversion rate of people seeing it and using it to come in and opt in. And that's not just my stats. I'm very, tapped into different industry, experts who are also trying out and testing these different options. And all of us have agreed, and all of the experts who I I don't know, who I've studied agree, that this Facebook Messenger code isn't as effective of an option out of everything you can select here as a growth tool to get people to opt in.
+
+So just keep in mind, some of the most effective things that I found. Stay away once again from page takeover mode. Be careful with slide in. I I don't know if that's gonna be affected by the, SEO update when it comes to Google or what they're doing this year, but the bar has been effective for me, and that's been under the radar.
+
+Facebook ad reps have told me that's cool as well. It's not as intrusive. The customer chat in the bottom right replaces the live chat. I use live chat inc on most of my websites, but I've replaced that since with this customer chat option because it hooks up to mini chat and I can have a support sequence specifically built to handle people dependent upon which website they're on as well.
+
+So imagine that each different website that somebody's on, if you spend the time on it or if you have the staff for it, I would spend the time on it, to create a customer chat built for supporting the specific needs of whatever that website would entail as far as support or different options or, you know, different, objections that might need to be handled that can all be built, and then hooked up through a front end growth tool such as customer chat. Now Facebook comments, that means if somebody comments on a specific post with a specific comment or just any comment, you can then have specific sequence that triggers or a specific message that sends to the person.
+
+Very effective. And then you also get your message reference URL. Now you just thought what you should have thought. You can take that URL and you can mask a URL that you've bought.
+
+You can go buy a domain, take that domain, and forward it to your message reference URL. And then that message reference URL, you can hook up to a specific sequence. So when somebody finds it in Google, it's like, hey. Thanks for finding me in the search engine.
+
+You know? How can I help you today? You can also once again get some, search juice. Also build out more context and more more headline words and sub headline words on the landing page type if you would try to pull off that SEO trick, but, very effective either way.
+
+And then Facebook ads, Jason, this is the, ability for you to use the API that they have the access to, set up for you in the code here. So if you're into API calls and maybe you're a developer of some kind, they do have documentation very clearly labeling how to use the different options for building in servers, and different developer call to actions and API calls, with their JSON tool inside of ManyChat as well. So whatever you're using inside of the growth tool options, I wanna make sure that you're very aware. This is how you can get people to opt in outside of Facebook on your landing pages and on your clients' websites, with some of the options, excuse me, with some of the options that ManyChat gives you the ability to use here.
+
+Keep in mind, pro tip, stay away from some of the stuff that's gonna be questionable on Google this year. Do switch over your, support chat on whatever you're using on your website. So make sure you're using the support chat, with a specific flow or a specific sequence that you've hooked up to that customer chat specifically. And then do some SEO hacks by creating a little landing page, buying a domain, and then sending that URL with a mask over the mini chat URL that they give you the, creation for here with you a domain that you bought that you wanna have ranked, and then put some keywords on there for the headline and sub headline.
+
+Watch your conversions fly forward on on, some search engine results, and then watch another URL pull in to your page. Use these as creatively as you like. Comment on the video below and say some other ways that you've creatively used them. And then, comment below in the Facebook group as well if you guys have any specifics on how you think you could use this right away for anything that comes to mind.
+
+That way you're able to take some notes, if you're not doing so already. We will see you in the next video. We're gonna go over broadcasting and auto posting. Press the button.

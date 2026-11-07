@@ -1,0 +1,69 @@
+So what's going on ladies and gentlemen? This is ways that you can use Facebook. We are in the objective section, which is right when you click on create a campaign or you go right into your ad account here. Same thing.
+
+We're gonna have an entire lesson navigating the ads manager. We're just going over the general stuff. Three things you need to know. Obviously, you can see here at the top, we have awareness, consideration, and conversion.
+
+Now when you go to awareness, you can go after brand awareness or reach. Two different objectives under one category of awareness. So this is really where you just wanna create people aware of your actual brand. Pretty simplified.
+
+Right? I mean, you could pretty much create ads going after, you know, any person you want just for a certain reach. And and and brand by definition, when it comes to brand awareness, it means it's gonna it's gonna put the message in front of people two to three times and try to increase the ad recall lift, whereas the reach objective is just gonna try to reach the most amount of people out of whoever it is that you're targeting. Under the consideration here in the middle, we have traffic and then we have engagement.
+
+So underneath traffic, that means that you're just sending clicks Essentially, to a web page or an outside link of Facebook of your preference. Now I've I've experienced and I think a lot a lot of ad experts have that on the traffic objective. Yes. You're gonna get more clicks, not necessarily all good clicks.
+
+You can get some bot clicks. Some of the stuff you're charged for isn't necessarily as beneficial as conversion objectives. So, you know, that that will come later in our conversation here. But engagement campaigns are one of my favorites.
+
+So engagement campaigns, whenever you post a piece of content on Facebook or Instagram, You can then go into the engagement objective here. Select people that you wanna have targeted with content, and then, know, later on in our in our, navigating the Facebook ads manager, we're gonna have a little section going over the audiences tab, where you're gonna be able to drill down on being able to follow-up with people that engage with the content you could target them with here. So engagement campaigns get content in front of people, but it gets the content in front of people most likely to engage.
+
+Yeah. And that's the biggest part because I don't wanna get too far ahead of ourselves, but you can then retarget off of all those and get Correct. The post. Great.
+
+Over here though, I wanna go over conversions real quick because this is obviously my favorite. This is where you're telling Facebook, all I want is sales. So all they're gonna be doing is optimizing Or whatever you're running as a conversion. Yeah.
+
+Exactly. So You can run leads, but you convert. You can run different conversion campaigns. Exactly.
+
+So you can have different objectives. But this is where the money's Yeah. And that's exactly what you're gonna do if you were to retarget from engagement campaigns is go after conversions because you're trying to Facebook, hey. I want them to convert on whatever I'm trying to sell.
+
+Great. And another cool one that you guys can go after if you're really looking to collect emails for any reason is a lead generation campaign that Facebook has actually built in a little landing page which will pop up. So you don't have to leave Facebook for you to to to run lead generation campaign Yeah. Reducing a step out of the process.
+
+It's cool because they'll pull all of the customers' data right into that landing page just because it already has their name, their email and whatnot. So really easy for your customers to opt in as well. Pretty sick stuff. And then under under conversion campaigns, just to touch on that as well, Facebook is is a learning algorithm as well.
+
+So it's just like AI where artificial intelligence is is learning based upon the actions it's taking in real time to benefit you. So when you go in here and you tell Facebook when you start marketing whatever objective you have, its sole purpose and duty is to go out and fulfill that objective based on your preference as the advertiser. So if you run a conversion campaign for, like, you do ecommerce, like Yeah. Facebook through time learns which people are buying that product.
+
+Yeah. And then it goes out and it finds many more people that will buy that product similar out of those you're targeting. So it presents ads in front of the people most likely to convert. Whereas if you're running a lead generation campaign, you'll typically see the results compound through time because it's learning more through time in order to benefit you as the advertisers.
+
+And that's something people don't do a lot is give Facebook that time. It needs to actually optimize around your app because once Yeah. When your ad is hot and your ad is hot, it's like, that's when Facebook's just like Yeah. Hold off for a little bit.
+
+Okay? Just, like, turn it on and then allow it a few days. Now, yeah, your your targeting can be shitty. Your your ads can be shitty.
+
+There's lot of things that you should sometimes turn that off for, but also gotta give it time and a conversion campaign. You gotta allow yourself to to see if Facebook's gonna actually benefit you and and, you know, if you if you set yourself up for success. There's factors that we'll go over, you know, eventually showing you what to look for and then to scale from. And then from there, I'd let Facebook just do its job of of collecting that data.
+
+Keep keep watching the rest of this. So just to go over the rest of these guys, when it comes to catalog sales and store visits, those are both under the conversion campaign as well. Are incredible for ecommerce stores. These are great for service businesses or catalog businesses.
+
+Obviously, they have a lot. I've seen a lot of catalog sales. I don't know if you In in my digital agency career being used in corporate businesses That sell b to b. Catalog sales is actually one of the best things you could do in b to b sales online through Facebook advertising in order to acquire large bulk transactions or bulk purchases because, believe it or not, it's actually an entire industry of people that do door to door sales with those those catalogs or, like, mailers, if you will, that that just have catalogs.
+
+And businesses, they order bulk stuff all the time. And so, you know, these these things are very effective. Then store visits, obviously You can actually do some stuff. I believe believe store visits now in conversions category.
+
+Excuse me if I'm wrong. Don't I run this subject to myself. It's for physical locations. Am I am I correct in saying Yeah.
+
+I really think it's for people just walking down the street that you're like, hey. Come in my store. You can do you can do offline events now where actually it'll track the conversion of somebody physically walking into a location. So that's how far Facebook's gone outside of Facebook too.
+
+App installs, I mean, you wanna cover that one or or any of those last four there? I mean, app installs is basically if you guys have any type of app, you can push it through here and just give people to download that app straight through Facebook Business Manager. Lot of apps aren't even running this and they're wondering why they're still not in the top one hundred charts. Right.
+
+It's like run Facebook ads for your your great app and let's see how people People start businesses, and then they they think that, like, people just come to them, whereas Facebook is, like, the the point where you could turn the hose on. Exactly. But you can also, like, pick what type of water you want coming out of it, whether it be Fiji, maybe some Powerade, whatever. Yeah.
+
+Video view is pretty effective. You know, you wanna run a campaign, get more video views. I personally, I've seen people run engagement campaigns and video view campaigns for different pieces of content. You would create two different campaigns in that because the the algorithm would be giving you a a benefit of one versus the other.
+
+He he had covered lead generation campaigns, but just to touch on that again, when you press a button inside of Facebook to sign up for something instead of taking somebody to a landing page right below that whatever image or video you ran in the advertisement itself, you have an opportunity to collect the information of that Facebook user to prepopulate it with whatever information Facebook already has on them that they're actively using Yeah. To great point to touch on. And then Facebook also allows them to opt in to your website as soon as they're done with that lead page as well. So it's pretty Correct.
+
+Yeah. And messages, I think this is important to touch on as messages are hot right now. If you guys are using chatbots, mini chat dot com. Mini chats dot com is great.
+
+Yeah. That's what I that's by preference. Facebook actually just updated this pretty recently. About a month ago, they added this messages in, which is actually just saying, get more people to send more messages to your business, which is huge, especially if you're running discounts or anything, and you, you know, can really chat with your customers back and forth.
+
+Absolutely. Very effective. Once again, when you're using the messages objective, you know, chatbots specifically and and the messenger is getting about ninety five percent open rates on average for when I'm using inside of my chatbots and then getting incredible click through rates. I'm I'm in the high eighty percent.
+
+I I see that data consistent across the platforms for every other information product marketers and other people in ecommerce spaces specifically. Great for dynamic advertising as well depending on what you guys are doing and and what objectives you guys are going after. But message campaigns literally just take the call to action in the bottom corner and have it be the message button instead. So same kind of adverb, just different call to action.
+
+Anyway, these are the placements and the objectives you guys can use. This is this is how you can use Facebook advertising, not just the intention of it, but how. All of all of what we just talked about here. When you click on create a campaign or create a brand new ad account, this is what you're gonna These are called your objectives.
+
+Based on which one you select once again, just to recap, that's gonna be what you dictate the algorithm in Facebook Yeah. To benefit you as the advertiser for it. It optimizing your budget in real time for the objective that you've chosen to have benefit you throughout the Facebook algorithm itself. And then and this is this is what you get fulfilled.
+
+Yeah. Anything add on? Well, from there, it's just a matter of being able to retarget them to different objectives. That's the whole key, hitting them at each point.
+
+Oh, yeah. Sales process.

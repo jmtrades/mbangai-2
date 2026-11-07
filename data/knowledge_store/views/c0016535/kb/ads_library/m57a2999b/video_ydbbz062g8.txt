@@ -1,0 +1,185 @@
+Opt in pages. So under this category, you got four different page types. You got squeeze pages, reverse squeeze pages, lead magnets, and coupes, aka coupons. So check this out.
+
+Squeeze pages, simply put, are all about obtaining an email address or maybe you wanna add a first name in there so you can get a little more context. If you go and add a page type, you go to the opt in. Once again, you're going for something super simple here. This would be an example of squeeze page.
+
+This would be a good squeeze page. These three would all be examples of squeeze pages, that you can utilize. This would be a good squeeze page. As I'm going through these options here guys, these are all just different options within the template builder.
+
+The stuff that has a little bit more information on it, you do not want to use as a squeeze page. These are lead magnets is what you're seeing for these different options that collect more data. This could be an example of a squeeze page. Some of the other options down here that I've created and then I've, historically as my team and my agency as well as created, saved as different template types.
+
+But none of those are really gonna count as well for squeeze pages in this case. We're gonna go with one of the templates. Let's select one of the super simple ones up here that's also pretty clean. Let's go with the dark theme here, and we'll talk into it.
+
+Now on a squeeze page, simply put, you wanna go for a headline that is very punctual. Highly encourage, recommend, once again, ladies and gentlemen, make it simple on yourself. Get out a book here of words that sell, more words that sell, or phrases that sell to be able to put together a clean headline to get your intention across. Or go right into funnel scripts, killer headline scripts, millionaire, headline scripts or, millionaire profit scripts, whatever it says, and be able to use a headline that is generated from there.
+
+Sub headline reiterates the action of what you're gonna be able to do or what you're giving them as far as the asset. Squeeze page is going to lead them typically when you string this page in together into a funnel, to, you know, whatever. A free download of some kind of free PDF, a free video course maybe. Some specific x y z that you fill in here that you wanna give away as, you know, your lead magnet on this squeeze page.
+
+Now this is very direct. Could even just be subscribed to a newsletter, for example. That's the point of the squeeze page. Just capture the email.
+
+Once you've edited together whatever you'd like on the page, simply put, you wanna save it and you wanna get out of here. Simply simply, done, simply executed, built off of a template if you'd like, and, easy to edit based on the other element settings that we had gone over, for how to edit these specific settings. Now on a reverse squeeze page, the intention of this is is quite the opposite. So on a squeeze page, the normal version, I'm collecting an email.
+
+I'm maybe sending them to a VSL or a sales page of some kind. Copy sales. Long form copy sales page. Whatever.
+
+Maybe I'm sending them to an article or I'm I'm just sending them to a confirmation that they subscribe or whatever it could be. Now on a reverse squeeze page, it's quite the opposite. You're gonna get lower conversions on a reverse squeeze page because you're gonna have a video on it. So let's use the same exact page as a as an idea of how a reverse squeeze page works.
+
+It's the same concept as a squeeze page, you just add in a video on top of it. So very easy to execute, ladies and gentlemen. Same thing. You go in, select the template, whatever fits your needs.
+
+Right above, the input form and right below the sub headline, I'm gonna go in and I'm gonna click on video here. Now this is where you would paste in a YouTube link, Vimeo link for an embed or Wistia, whatever it is you wanna utilize for your video player. I personally use Vimeo. I would go to Vimeo video file, click on settings for the embed, and then I would make sure my logo's in the bottom right.
+
+I would toggle, making sure that the, title, the logo of the Vimeo account, the who the account owner is wouldn't show up there. That way the video is just super clean on the page and just has the whatever logo of the brand you wanna represent here is, and then the player video, titles. Keep in mind, do not autoplay any videos. Do not show any pop ups on exit intent.
+
+It will get you tarnished in the search engines. Although, these types of pages really won't show up in the search engines as there's not a lot of copy on them. Not a lot to show up with. So reverse squeeze page, ladies and gentlemen.
+
+Show the video on the front that's gonna give you more, a a more quality person who fills out that form because they have to watch the video. So after somebody watches that video, they should be in a frame of mind where they're like, oh, I really get this. I really vibe with whatever this thing is, but less people are gonna go there and watch the video. Whereas on a squeeze page, it's just a headline and then they're getting something and then, you know, one piece of information in exchange for x y z.
+
+That's it. Very direct. Now if we go down to a lead magnet, this is where you can get a little more extensive. So as I showed you guys on one of my landing pages for the DMM, a good a good example of a lead magnet is right here.
+
+I'm I'm giving away eleven different video courses and it's not a squeeze page because squeeze page here would be very direct. Once again, one one simple headline in exchange for one particular item. It's not a reverse, squeeze page because it's not just a video and a squeeze page. It's a lead magnet because I'm I'm showing them more information.
+
+Now in this case, I'm using curiosity. Right? On a squeeze page, I'm using curiosity. On a reverse squeeze page, not so much curiosity because I have a video there explaining whatever it is.
+
+You can use curiosity in video of course, though. However, on a lead magnet, in this case, this curiosity based. A lot of testimonials, a lot of social proof. The lead magnets that you have available to you are abundant inside of ClickFunnels because that's what a majority of these are, especially on the opt in setting, which is what we're under right now.
+
+We're under the opt in umbrella. Keep in mind for the specific specific category of training. Under under this specific tab, all of these different options are by category choice. You can actually, organize these by the top converting funnels or you can organize them I'm sorry, top converting pages.
+
+You can also organize these things, by the ones that you've gotten inside of the funnel marketplace and you can also organize them by the type. I would I would encourage you to preview a few of them. I would encourage you to go to a few different lead magnets out there on the internet. On step one of this funnel, when you enter your info and it takes you over to step two of my funnel, which is a page it's a webinar registration page, which we're gonna cover in one of the later trainings when we get to the webinar, page type umbrella.
+
+Keep in mind, this is now step two within that funnel, and it's showing them, a, an opt in to my messenger chat bot up at the top. Shout out to mini chat. And this is a long form, copy page. This is a registration opt in page.
+
+So if they'd like to here and they wanna get into the webinar, boom. They enter their information. Their information is already transferred over from the last page in the funnel. And then this is gonna opt them into a webinar, register them for I believe it's six fifteen training.
+
+Say that they've successfully been granted to the video. Always confirm the action that they've taken at top of the page if you're gonna do things like that. We'll go into much more detail on what I'm talking about here inside of the funnels training. Don't think I'm skimping on you right now.
+
+I need you to know I'm just going through some of what the lead magnet can take you to within a funnel. This is now a sales page. So now they're at a point where I can transact them. This page, believe it or not, gets four percent conversion.
+
+So after somebody goes through getting something, eleven video courses, they then get offered the opportunity to go into a webinar and then they get the opportunity to go here and buy a product. This is incredible. Taking a little bit to load because I'm on my screen share. Long story short, ladies and gentlemen, this is sequential series of pages tied together under the different page types and example of a funnel.
+
+But let's go over to another one of my opt in lead magnets. So check this out. I'm giving away three different videos here is what I say. Keep in mind I'm capturing first name, last name, and email on this page.
+
+So I'm capturing more than what a squeeze page would, more than what a reverse squeeze page would. That's why it can be classified as a lead magnet alone. Still pretty simple. Doesn't have as much information as some of what you're gonna find in, let's say one of these pages for one of the templates that ClickFunnels comes with.
+
+Similar layout as far as video, similar layout as far as the the form right here. Right? You see you see similarities. I have a headline at the top.
+
+They don't have a headline at the top. I find it's very effective from using the tool Lucky Orange where I can watch screen recordings on a on a mobile tablet and desktop to watch what people are doing, what they're not doing. And then they do have the presenter right here. So this lead magnet might be for whoever it is that's giving you this x y z lead magnet or, you know, there there is our, little three column at the bottom with some text.
+
+Now mine doesn't say anything at the bottom. They just have the ability to opt in by pressing this button. Now, keep in mind, on mine, they didn't get taken to a page that technically is no longer an opt in page type. It goes underneath a different umbrella.
+
+In my opinion, it's not a thank you page upsell. It's not it's not a one click offer of any kind. It's just simply a content page. I would classify it under a video sales page because it does have content at the top.
+
+It does have a sales letter at the bottom of it that is long form copy. It does have the ability to take them right over to the order form if they choose to press that button. However, there are three different steps in a row where they do get a free piece of content in this specific lead magnet funnel that they get taken to after that first lead magnet opt in page type. And they just one after the other can go to the next video sales letter page type.
+
+Once again, all those wrapped together with this series of actions of having to press the button in between is what a funnel is. Keep in mind, we're gonna cover all that stuff in the section three training on funnels. This particular stuff is you understanding the page types that make that funnel a thing. Now let's get out of this one.
+
+Let's go back to focusing on some of what the templates can offer because these are the easiest things. Just click on, edit, and change. And let me let me show you how fast these things can change. So this, as a good example, is already pretty branded up, and some of you guys might look at this and be like, oh, that might take a while to change.
+
+How can I quickly go in and edit this? And, you know, what's Jeremy talking about with the fact that this is nine hundred percent faster than WordPress? How can that really be implemented? So I absolutely, I've been using the tool for four years now.
+
+And although that does give me an advantage, it doesn't put me too far ahead of you comparatively to what, you know, you can build in skill in a short period of time. The first thing I'm gonna do is I'm gonna edit the background because I don't want this guy's watch. Maybe I wanna use one of the backgrounds that already come with it. Maybe I wanna go get my own stock image.
+
+Maybe I wanna upload a video with the background. Whatever you'd like to do, you have the opportunity to do it. Simply put, that right there changes the branding completely of the page. Maybe I want to change this to a little photo of young Jerm instead of a photo of this gentleman.
+
+Let's see if I have any images like that. If not, I could just delete that section, and I could add maybe some more text, or I could add some social proof to share the image. I could add a lot of, you know, little things right underneath there, like, example, some five star stuff. How about that?
+
+No. I forgot we're actually in a circle. That's actually not a good idea. Don't do that.
+
+Long story short, ladies and gentlemen, you get the idea. I'm simply trying to go through right now, find a different image type that can fit inside of that one little decal just to edit the page up to make it look better than what it already is. Maybe this will work, see how it looks inside of it. Okay.
+
+Cool. And then I'm gonna change this over to my name, so you guys can check this out real quick. Nice. Jerry is the presenter of this ClickFunnels training.
+
+This is an example of how fast you can put together a lead magnet. Alright. So if you have Grammarly installed on your browser, by the way, uninstall that shit while you're using ClickFunnels. It'll add that little annoying, whatever twisty thing it is.
+
+If you don't know what Grammarly is, don't go get it because once again, it ruins your ability to use ClickFunnels. I've had too many funnels ruined in the past by by dummies that we've outsourced to people in my own team that have, ruined that. So check this out, guys. If I now change, let's say, the color of this button because that'll really change the psychology of what you thought it once was to what it is now, I can quickly, whoo, have an entire page that looks brand new and built out to us rather than built out to that last template.
+
+Let's say that I edit this at the top to be an opt in page of some kind, and now I want to instead of saying call, maybe I say email us for support or, you know, whatever. Maybe I wanna change that to a nav bar. You could do anything. And I think it's taking me less than maybe three minutes to do this, if I'm not mistaken, while I'm also speaking to you.
+
+So neurologically, people say it's hard to do different things at different times. I also agree to that completely. So understand what I'm trying to say. My cognitive functionality is reduced right now and I'm still able to do this.
+
+I believe that anybody, especially you, have the ability to take advantage of this, sell it to other people, get paid a lot of money for this service, and more importantly, just execute your own pages, get yourself out there a lot more than what you are now. Because these these these seal, this stuff looks great. Keep in mind, guys, you need to go to Funnel Scripts if you guys do not have a membership there yet. I can't encourage you enough.
+
+I'm not just trying to upsell you on Funnel Scripts, guys. I really want you to understand if you don't register for the webinar that they have, this is one of the most effective tools that you can log in to and utilize because it's a series of questions that enable you to answer them with maybe things that you have out of the words that sell more words that sell or phrases that sell book with different types of scripts going down the left hand side here. You can read through them to see. They give you explanations of what each one does.
+
+How it works. They give you video explanations showing you what to do. And each one of the questions has an example of how you could answer the question. Therefore, you can reduce the ability, to put out as much effort as it used to take to have to come up with different copy, for your pages that you're creating here.
+
+And a lead magnet might require a little bit more copy. It might require some some headline text which it's going to. It might require some some headline text that's punctual, direct, get somebody to take action. You're gonna need to be able to create that stuff.
+
+If you go over here to the left hand side, you can scroll down. You can actually go to a lead capture script where it'll kick you out a video if you don't know how to create a video. And it'll show you how to walk through that VSL. It'll literally when you click on this option, you got mister Jim Edwards here.
+
+He's the creator of, of, funnel scripts with mister Russell Brunson who walks you through how to do these things, where they work, why they work, where they go. It's incredible. All of this, right inside of funnel scripts once again. My favorite stuff's right underneath the headline sections which are down here at the bottom.
+
+Killer headline scripts, million dollar content scripts, million dollar sales headlines. You guys get the idea. This stuff works tremendously well, especially for lead magnets once again. Series of questions, two to three keyword topics, two to three keyword topic person.
+
+It tells you singular versus plural. It gives you an example of, you could type in right below it. After you get inside of that program and you're just answering questions, you would you would get an opportunity to take all of what's built at the bottom and just copy it right over. So you get, I think, on average between a headline funnel, at least eighty different headlines that you could use to populate right in here that you can pick and choose from.
+
+So effective. It's not even funny. So after you've done that, you click save. You just built a lead magnet page.
+
+Very simple to do, you know, under five minutes to do. You build funnel scripts in there and just answer questions. Have books like words that sell more words that sell and phrases that sell literally just filled with different words. That way you reduce the ability to have them to to think, you know.
+
+You you put that outside of yourself so you have the data, since decision making is a two step process. Going through the data and then making decision based on the data that we have or that we don't have, then there therefore, we don't make a decision. So that's a lead magnet. Now, if you wanna make a coop.
+
+Right? You wanna give somebody some coops, get some money off. You wanna make a coupon page, guys. You're gonna have to build it from scratch.
+
+There's some stuff that you can use, to kind of reduce the workload here. I like to use one of the clean box opt in pages or maybe just wanna add this section type to a particular page. I'm gonna show you how to build this particular section. However, ClickFunnels does like to list list the coupon page underneath an opt in page because this can be used for ecommerce, can be used for any type of product service.
+
+I mean, obviously, you get the idea. This is still technically an opt in page though because you're collecting an email, phone number, or whatever data you'd like to collect in order to give this away. I remember growing up, in Ohio, my mother used to go to Dairy Queen and she was driven to go there frequently because, I remember when she'd check her email sometimes, she'd get all excited because she got a coupon to go get, like a buy one get one blizzard or like a free small blizzard or something like that, which obviously drove her to location with her three kids, which would be great as a mother who's frequently going out buying that kind of food.
+
+And, she was a babysitter as well. So sometimes she'd buy a lot of that food for a lot of the kids that she was babysitting, and it would drive her into that location in order in order to, you know, increase the transaction value when she was there, which was great. Long story short, every single time that she would go, she would have to bring a coupon, like, a literal printout that that would get printed out of our old printer there, the HPs that still don't work today. And we'd have to go in and, like, show them to get the Blizzard.
+
+So this would be an example of you being able to maybe say, hey. Here's a coupon type, adding some scarcity like a countdown timer, and really just keeping it simple. Kind of like a squeeze page, but more of like a coupon squeeze page if that makes sense. So you're still going for a simple amount of information like maybe just an email, but you're adding a little more to it by giving away some value in a different form being a coupon.
+
+Now, all that being said, if we start off by kinda wiping out what we currently have here, maybe just building on top of it, I'm gonna I'm gonna kinda widen out this section. That looks pretty good. I'm gonna create two different columns, because I I do wanna split between the middle here. That way I have a little bit more room, to work with inside of what I'm gonna do here because I'd like to build a border around the outside outside of my headline that I'm gonna build over here on the left.
+
+So now that I've got this, let me add a countdown timer here to my coupon page. I'm gonna use a minute countdown timer because I do want it to be a recurring, Unless maybe you have a particular business or a particular client that's running a a a real coupon type, not necessarily a evergreen coupon type that's gonna last for a lifetime, you can then use, official countdown date. Keep in mind, over the element section that we went through, those little recurring symbols mean that it is something that is gonna repeat itself, and you have to tell ClickFunnels what actions you want it to take when the timer runs out.
+
+So if you use a minute funnel or I'm sorry, minute timer, I'm gonna drag this above the email section here. I'm gonna reduce the margin on the top a little bit. Nice. That looks great.
+
+I'm gonna change this over to eight minutes. That way it counts down from seven minutes. And then I'm gonna go ahead and, leave that blank for now. What I'm gonna do is shrink up this headline text.
+
+What I'd like to do here, just to show you guys a good example of how you guys can make very effective, borders that come in handy, especially when you're trying to show a coupon in this case, I would like to create a border that is that is a full border around my element here. Let's see if I can get it to work underneath my advanced settings. And I would like that border to be a different color than what it is so we can see it. Nice.
+
+No opacity. Cool. And then underneath my border radius, let's thicken it up. Let's also make it dashed, and then let's bring it into fruition here by giving it some size.
+
+So that looks pretty effective. And then I'd also like to give it a little bit of a shadow. Why? Because I like to give things a little bit of a three d pop.
+
+Not too much because I don't wanna separate it. However, I do wanna add a little bit of text here. I want I just wanna create the border first. So you wanna get your text about and you wanna get that border about the same size as what you have here on the left, if you guys can see what I'm trying to do.
+
+So I'm trying to match it up so I have symmetry because symmetry matters a lot to the human mind. And if I see anything that I need to kinda tighten up in order to make this symmetrical on the other side here, I I wanna do that. Now one more element I'm gonna add is a new section. So I'm gonna I'm gonna create a column, get it up top.
+
+I'm gonna reduce the top margin here. That way, it's a little bit closer, and same with this. I'm gonna reduce that top margin. I'm also gonna bring that bottom margin down just a little bit, and I'm gonna give this box a bottom border.
+
+Why am I gonna get why am I gonna do that? Because I wanna make sure that I have some separation between this headline I'm gonna create. That way the page doesn't look too, kinda clustered, if you will. I don't wanna I don't wanna give people an overwhelming, feeling when they're here.
+
+I wanna make sure that they can can see everything that's going on in a very clear way, so they can take action on it. So if I add another headline element right up here at the top, if it can go in boom. Maybe I'll just duplicate this and see if it works. K.
+
+There we go. Just drag this up here. And then, as you can see in ClickFunnels, if it gave me that little error right there, I don't let ClickFunnels hold me back, so I keep it moving. You know what I'm saying?
+
+So as I just duplicated that and I'm changing some of it up, I'm gonna go in here and maybe reduce its size. Actually, no. I like that size a lot. This would be where I'd go into funnel scripts once again.
+
+I would get some headline script for whatever coupon that I wanna create. Maybe I even go and I I try to find if they have a coupon code of some kind or some kind of coupon script that I'm gonna wear of. But I would definitely use some headline copy here as it's still a very punctual opt in page. You're collecting an email, so keep in mind you need to go to your integrations and install, whatever it is that you have in your main ClickFunnels settings.
+
+You integrated Mailchimp, Aweber, GetResponse, Infusionsoft, Actionetics, etcetera. And then if you are like me, I need you to understand that color psychology is very important, and so you always wanna use, colors that are gonna play into the favor. Maybe you even do or stick to the branding of whatever you're gonna, market here, whether it be for you or your client. Go study that if you haven't already for as far as color psychology and what it can do for the, human mind here.
+
+Let's reduce the the section here on top a little bit. Bring that in top and bottom that we get a little tight. And last thing, guys, you may wanna also reduce this size a little bit, and add an image below that if that if you have a graphic designer. If not, very simple to create a coupon.
+
+You know, buy one buy one, get one, limited time only. So check this out. We can go ahead and bold that, get a different color, buy one, get one, limited time only. Watch out watch how effective this could be if we, have a little bit of green on the left and a little bit of green on the right here.
+
+We can we can edit that up, and that's an incredible page right here that we can now get. We can edit the button text here. You guys get the idea of simple stuff. Learn all about editing these things inside of the element section and different type of elements that you can create.
+
+Get your let's actually let's actually use a very possessive word. Print or download Oh, you're buy one. Get one. Yeah.
+
+It's nice. Okay. See what I'm doing here? It's very effective. You can change the, size here.
+
+If I'd like to, I can make it a little bigger. I can make it a little smaller. I can also add sub headline text. Maybe I do make this the sub headline text and I just change this to, download download coupon.
+
+Let's add an icon in here. That way, this becomes more effective than what it currently is. Boom. Wow.
+
+Incredible. Change that button to green. This is great. Change this text color once again to whatever branding it is that you have.
+
+That's gonna give you more effective conversion for whatever it is that's also gonna stay on par with current colors that you have congruence to what people see on a regular basis from your brand. After you've added in that timer, you've also added in a section or a URL where you'd like to forward to or you've changed it right here to show or hide particular elements. You could in theory quickly duplicate this headline and say, oops, the coupon has ran out. And then this element will stay hidden until, you desire it to show up upon that timer running out as an example.
+
+So that can effectively be edited underneath the timer settings here. So I'd like for you guys to go ahead and create a coupon page for yourself as an action item. As you can see, doesn't take too long. Should be maybe a seven to fifteen minute task for you, but, try to duplicate this, maybe add an image to it as well.
+
+And go into funnel scripts and try to create and answer some of those questionnaires. Maybe maybe reach out to one of your clients right now or you sell this as a service and you use this action item to also generate you a little bit of revenue now that you're aware of a new action that you can take. This specific step on the next page will need to acknowledge just as you saw when we went through a few of my lead magnets, the action that they just took. If you do lead them to another page that they could opt in for more stuff or you're gonna sell them something, you have to sit at the top of the page if it comes after an opt in page.
+
+Hey. Thank you for whatever it is that you just got. It just got sent to you. Here's the instructions.
+
+We have more information for you below. You're not finished yet. Be creative with acknowledging the action and telling people why they need to stay and take the next action that's below. Something that maybe compliments what it is that you just gave them, how it compliments them, what it does to make them avoid avoid more pain in their life and gain something that they desire.
+
+All these things very effective to follow-up the opt in pages and we're actually gonna go into that right now in this next transcript. Go ahead and press on the button. You guys ready to go on. Thank you page types.

@@ -1,0 +1,65 @@
+📌
+Video Chapters
+👉
+[00:01]
+– Kickoff: Meet Brett, The Email Deliverability Expert
+👉
+[02:34]
+– Email Isn’t Dead—It’s the Most Underrated Revenue Channel
+👉
+[05:09]
+– Why You're Stuck in Promotions or Spam
+👉
+[07:44]
+– Three Pillars of Deliverability: Email IDs, Engagement, and Trigger Testing
+👉
+[08:26]
+– Your SPF, DKIM, and DMARC Records Must Be Perfect
+👉
+[08:43]
+– Tool #1: MX Toolbox for Domain Health
+👉
+[13:20]
+– Don’t Send Emails While Editing DNS Settings
+👉
+[16:10]
+– Tool #2: GlockApp for Inbox Simulation
+👉
+[22:36]
+– Tool #3: Google Postmaster Tools
+👉
+[24:04]
+– Avoid Gmail’s New Spam Thresholds: Stay Under 0.3% Complaint Rate
+👉
+[27:16]
+– Consider a Dedicated IP to Escape Bad Sender Pools
+👉
+[27:59]
+– Always Run Email Warm-Up Tools (e.g., Snov.io, Instantly.ai)
+👉
+[28:42]
+– Engagement is King: Replies > Clicks
+👉
+[32:15]
+– Use “Instant Reply” Emails Immediately After Opt-In
+👉
+[33:20]
+– Send Cleanup Emails to Prune Unengaged Subscribers
+👉
+[35:30]
+– Send High Click Emails Based on Objections
+👉
+[35:45]
+– Avoid Trigger Words and Limit Link Quantity
+👉
+[36:24]
+– Compress Images Before Sending (TinyPNG)
+👉
+[37:58]
+– Advanced Strategy: Multi-Domain Sending for List Segmentation
+👉
+[39:41]
+– Case Study: $100K+ Revenue Boost from Inbox Fixes
+👉
+[45:34]
+– Q4 Warning: Spam Filters Will Be Stricter Than Ever

@@ -1,0 +1,41 @@
+Once you've created your Merchant Center account properly, now you can actually move to creating your, feed flow, which is gonna be from Simprosys. This will also handle the tracking. This is the saving grace of Google Ads ecom tracking. We tried a lot of different tracking in the past over the last five years, custom coded analytics.
+
+You name it, we've done it. Some processes very easy to set up. You'll see how many good reviews it has, and it makes everything very, very simple and consistent. The data is very accurate too.
+
+We always recommend if you're working with a store that's doing high revenue, generally, you wanna have a secondary, data layer software in place, whether that's triple l, record reports, whatever it is for, the need. It does help having that to compare data. That being said, with clients that we have both on, we'll see this is very close to the data that these, UTM based or kind of more expensive softwares might pull in. So going into the apps of the actual Shopify store, you're gonna just type in some process and quick search in the App Store.
+
+That's gonna take you take you right to the area to install it. Once it's installed, we're actually gonna get into the setup. So we'll click install. Once installed, you're gonna sign in with your Gmail account that's attached to your Merchant Center and also your Google Ads account.
+
+So go ahead and do that. And then you'll be able to go ahead and click the, Merchant Center account that you have set up. Make sure this number matches the store account. If you only have one, it's gonna match, but always better be safe than sorry and, check.
+
+And then you'll click on confirm your account. Once you confirm your account, we've already taken the steps and care of these steps of this part of the process. So you'll click yes of enable pro programs. This is gonna validate that your merchant account has domain verification, shipping setup, and so on.
+
+And then it'll take you to this page assuming all those things clear. If you set those up properly based off the past video, they will clear through. And you can click on, know your monthly charge if you'd like an explanation. If you don't have super huge SKUs, the software is super cheap.
+
+It'll be, like, five bucks a month. If you have huge SKUs, it might go up a little bit, but not extreme amounts. Generally worth worth the cost. We've never seen it more than, being what it's worth.
+
+So highly recommend using it even if there's a slightly higher monthly cost. You'll have to click on know your monthly charge to approve the the charge. And as you can see, like I said, it's very cheap. Even if you have an insane amount of SKUs, it's, like, twenty bucks a month.
+
+So, you can go ahead and improve the charge. You can do monthly, yearly if you're gonna use this forever. Most cases, you will, but we generally do monthly for clients just in case. And then you're gonna be in the actual setup process where we're gonna link everything together with the, feed and then also start thing to set up the tracking.
+
+Now you can go ahead and click the next step button on the bottom, middle of your screen. This is gonna allow you to actually set up the feed. So all products, unless you have specific products you don't wanna show on the Google network, it's rare. But if that is the case, you can do products based off collections.
+
+We generally use a default product title, default product descriptions, all variations. We're gonna use global format. Sometimes it'll give you the choice. Sometimes it'll lock it down.
+
+And then, the primary target's country that, of course, you're you're targeting, and you click sync. Once you click sync, this is going to start pushing the feed through some process, which will, one, be improved on the Symprosys side and then be pushed to the Merchant Center side. Once it's pushed to the Merchant Center side, it'll be approved there as well. So it doesn't take a ton of time.
+
+Generally, that'll happen over a couple hours to a day at most. The biggest thing is making sure that you're checking on the actual feed health and making sure you didn't have any disapprovals, going to the Merchant Center side, checking your product feed. You'll see very clearly if there's any issues and what you need to do to troubleshoot those. So the next thing is going to be setting up your tracking.
+
+So this part of the process, once again, is relatively simple. Click on Google dynamic remarketing conversion tracking. If you don't have this set up yet automatically through the past integration, what you're gonna do is you're going to click, change or create new conversion action. So we'll click change here to show you that part of the process.
+
+Once in here, you can enable all these. There's no reason not to. The biggest thing that we're gonna really be using for this is the dynamic marketing and then also the conversion tracking. But collecting more data on add to cart and, beginning checkout always helps.
+
+So click on, update conversion tag. Once that loads through, you're gonna have the ability to choose the, the past or current conversion action set up. In most cases, you're not gonna have any conversion action set up, so you're gonna wanna do create new conversions. Once you do create new conversions, it's actually gonna populate all these for you, and it's going to import them directly into your Google Ads account, which is gonna save you a lot of time.
+
+So once you see that everything's active, one of the things it'll do as well is it'll actually import these over to the Google Ads side so you don't have to do anything after that. You can check that by going to the Google Ads account, clicking on tools and settings, go to conversions. It's gonna take you to this page, and then you'll see all possible conversion actions that are in your account. If you've had somebody playing around to your account in the past or you set up in the past, one thing that's very important to make sure you have one primary action.
+
+So, for example, we just made a new one. What we would do is if we're replacing tracking in the past, you're gonna click on the old, tracking tag, and then you go ahead and click on edit settings. And then you can click on right here, purchase primary, and make the secondary. The difference between primary and secondary is secondary, it'll still collect data, but it will not weigh any of that data into the campaign.
+
+So you can always go back to the conversion tab and see what kind of data it's collected, but it's not actually gonna affect how the campaign's run. It's not gonna show in the, in the columns based off the campaign data. It just kinda keeps it on the back end. So very important to make sure you only have one primary action, or else you could have double attribution happening, which is the last thing you want when running ads because you'll be running everything off of incorrect data.
+
+You know, there are different areas that you can add different types of conversion actions. In most cases, the only primary conversion action we're gonna have is gonna be the purchase conversion action, and then we'll keep everything else as secondary to make sure that it's being imported, in the back end, but not actually being, weighed in and affecting the campaigns.

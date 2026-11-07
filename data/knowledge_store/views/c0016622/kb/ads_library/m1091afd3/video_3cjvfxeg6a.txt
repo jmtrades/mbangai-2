@@ -1,0 +1,373 @@
+First of all, pretty funny. Dickey requested a weekly group call. Didn't even show up to the weekly group call. Shout out to you, Dickey.
+
+And, we got a request from him this week on risk mitigation strategies. To be clear, and this is actually very coincidental. If I scroll up a little bit, there's actually a video I filmed on Thursday about this topic for, like, one third of the video. It drops later this afternoon.
+
+But, of course, it won't cover nearly the detail in which I'll cover here today. So I thought that was funny. Okay. First of all, all risk mitigation strategies, just as you saw above there, all come down to two things.
+
+Number one, inner peace. And number two, how can I get fucked? These two things are the main ways that we can handle almost all risks that are otherwise gonna fuck us or ruin our inner peace. Okay?
+
+Let me start by saying this as a few examples. When you start spending some serious money, okay, the things that can take you down even for, like, a day or seventy two hours, like, even if it's just a few days, the problems get exacerbated by a tremendous amount when you're at large levels of spend in comparison to these, like, tiny levels of spend when you're first starting off in testing things. A problem that exists at, like, ten k a month in ad spend that takes you down for, like, three days might result in you missing out on, like, a few thousand dollars. You know?
+
+It's nothing too substantial versus, okay, if I'm spending, like, ten k, fifteen k, or, like, twenty k plus a day, it's like, dude, one fucking day of going down could be the difference of tens of thousands or potentially even hundreds of thousands of dollars in revenue. So you can't have down days. And I don't mean days where the performance isn't good. I mean, like, something literally is preventing you from spending money at all.
+
+Okay? When I talk about inner peace, I know it kinda sounds funny, but, like, honestly, I I'm not even, like, trying to be funny with it. I'm, like, very serious about it. When I I'll give you a perfect example.
+
+With, an account I had in, like, anywhere, like, twenty nineteen, twenty twenty, we were spending upwards of, like, one point two million dollars a month on ad spend, and we were flipping it into, like, three, four million dollars a month. Can't talk about who the client is, by the way. I actually am under NDA for that one. But to be clear, at this level of spend, okay, we're pumping some serious fucking cash out.
+
+Like, we're at, like, thirty, forty k a day, give or take the day and where we're at in the scale. Okay? Some days even larger than that. And I'll never forget this.
+
+Like, I felt I felt, like, genuinely retarded for, like, not doing this risk mitigation strategy for this individual. So one day I wake up and the ad account's down. And I already had a few other ad accounts that were in motion and that we were spending in. I had a few other pixels that, like, we actively had conditioned and, like, already seasoned up.
+
+And the difference was is this main account was responsible for, like, so much of the daily spend that when I tried to move, like, thirty to forty k a day and spend to these other accounts, Those other accounts had only been spending, like, at most, like, two to five thousand dollars a day. And unbeknownst to me, those other accounts had five thousand dollar a day limits, which is very common, by the way. When you start spending serious money, you generally have to hit up Facebook and ask them, hey. I need to spend more money.
+
+Is it possible for you to increase my daily limit? And they'll happily do it. But here's the worst part. When I woke up to that issue of the account being down and needing to mitigate that spend going elsewhere, it was a weekend.
+
+It was like a Saturday afternoon. Who here has had an issue with Facebook on Saturday afternoon? How good are they at solving problems on weekends? They fucking suck at doing anything on the weekend.
+
+They don't they don't even work on the weekend. They're like typical nine to fivers. Okay? Point being, well, I tried to move that spend over, and I wasn't able to.
+
+I was only I was only able to spend about ten k a day between the two other backup ad accounts I had created in a frenzy of trying to get additional spend off, because now I'm spending twenty five percent of what I'm supposed to for a full Saturday and Sunday and potentially through, like, Monday and Tuesday as well. Well, now I'm in a position where I have to hit up Facebook on Monday, and I have to wait for them to respond, and I have to wait for them to actually raise it up. On on that Saturday afternoon, because I recognized that was gonna be an issue, I started creating new ad accounts within that business manager.
+
+All those had limits too, and they weren't even close to five thousand dollars a day. So, again, something I could've easily predicted, something I could've been in front of, I didn't. And that entire weekend was fucked. I had no inner peace that entire weekend because I'm spending twenty five percent of what I'm supposed to.
+
+And in that particular month, instead of doing three to four million dollars, we ended up being down a total of, like, five to six days because it took Facebook that long from, like, Monday through, like, Wednesday to actually raise the cap on the backup accounts. And it also took our connect that we could pay off to get the main account back up until Friday of that week to get it back online. That entire week, okay, that five to six days of being down without exaggeration lost the business a grand total of about seven hundred thousand dollars in revenue because I did not mitigate risk. I
+
+didn't think ahead of time about how I was gonna get fucked. I didn't think ahead of time about things that could bring me inner peace. Okay? So risk mitigation strategies come from a few things.
+
+Okay? I I generally think that they're broke down into categories. Okay? So we have collecting money, collecting data, and stability.
+
+These are the three categories I always think with when I'm looking at risk mitigation. Okay? So let me give you some examples under collecting money first. Payment processors.
+
+I said this at the mastermind because we had our first sponsor with a, payment processor company called Watt. And, dude, when these guys hit me up and they wanted to sponsor, I I actually thought to myself, I'm like, this is probably the first time ever I'd actually consider a sponsorship from somebody because it's fully aligned to, like, what I do in every deal anyway. And a lot of the other payment processors out there are fucked. Like, they're not as loose as what WAP is in comparison.
+
+So, anyway, long story short, put in the chat. How many of you have a single payment processor? Like, you just use Stripe or, like, you just have, like, one. Put in the chat how many you have.
+
+Put a number. Yeah. Good. Yeah. You guys were at the mastermind. Smart people. Thank god you guys are all putting more than a number one.
+
+Yeah. Good. Okay. Now here's the second question. How many of you are actually running good money through all of these payment processors that you just listed you have?
+
+Almost all of you listed two. Are you actually running a good chunk of revenue through the backup ones, or are you just letting them sit there idle? Like, keep in mind. I'll give you a perfect example again.
+
+Let's use that same company I just talked about. K? So they're doing upwards of three to four million dollars a month. Okay?
+
+If let's just say it's three million. Okay? We take three million dollars, and we divide it by thirty days in the month. That's an average of a hundred k a day.
+
+And they're usually accepting credit cards, by the way. If the main payment processor goes down, and let's just say I have an account with a backup payment processor, but I never use it, but, like, I'm approved to use it, and then randomly, I just start trying to run a hundred k a day through it, Somebody tell me, do you think they'll let you do that? Fuck no. No.
+
+They're gonna shut you down. They're gonna hold all that money in reserve. They're probably gonna force refund it, and then they're gonna hit you up and do a compliance audit. They're gonna be like, what are you doing?
+
+Like, give us all these details about your business. Anybody ever had that happen with PayPal where they hit you up and they're like, what are you doing? Like and they hold your money for, like, six fucking months. PayPal is the devil.
+
+Don't ever use PayPal. Okay? That's another good example of a risk mitigation strategy when it comes to collecting money. How many of you have heard horror stories of PayPal?
+
+Like, I'm talking, like, literal horror stories. Okay? I'll give you a good one for myself. I did ninety ninety three k in a day back in twenty seventeen when I first launched my agency on our course.
+
+Dude, they held ninety three thousand dollars for I still haven't seen that ninety three thousand dollars. I didn't do shit wrong. Collected money. But I did it out of nowhere, and I did it under business.
+
+But, again, they just kept all my money. K? It's like we have to also find payment processors that we can condition up, okay, that we run some money through. They can't just be sitting there idly by.
+
+K? Collecting money can also come down to wires, which really comes down to the banks. Okay? If you guys were there for the, what was it, the q four inner circle mastermind that just happened in October, we did a no phones meeting with, with Ryan for his talk about doing fifty five million dollars and then going bankrupt.
+
+Okay? And one thing that he talked about with his banks, you know, well before anything was problematic, was he was running so much money through different banks that the banks did the same thing that payment processors would do like PayPal. They would just freeze his assets. They would freeze the money in his accounts, and they'd make him do these, like, audits to essentially find out what he's doing in his business.
+
+And then as a result of that, dude, hundreds of thousands or in some instances, millions of dollars. Like, I remember he was in a really good position. There was nothing wrong probably, like, halfway through his whole story that he told us about. And Bank of America just shut him down.
+
+Bank of America held his money. He had to sue Bank of America, and that caused a lot of stress, a lot of problems. And it, again, it stole his inner peace and forced him into a federal lawsuit with Bank of America. Okay?
+
+Again, put in the chat. How many bank accounts do you got with different banks? K? Put the number in the chat.
+
+Three three two four one. Shame on you, Max. You better up your banks. Three three.
+
+Good. Two. Okay. So to be clear, again, it's like same kind of logic I just provided with the payment processors.
+
+You all of a sudden start stuffing tens of thousands or hundreds of thousands of dollars in a day into a bank account out of nowhere. What are they gonna do? You think they're gonna be cool? No.
+
+You gotta condition it up. You gotta condition it up. Okay? You have to actually divest away from just being all in on one thing even if that one thing's working fine and there's no issues because, again, that's how we can prevent getting fucked.
+
+That's how we can maintain inner peace. You see what I'm saying? Okay. To be clear, collecting money is generally as simple, really.
+
+It's just your payment processors and your banks. There's not usually much else to it. Okay? There's not additional things I generally list under this category.
+
+They're like primary drivers, so I'll move on to the collecting data category. Okay. This one is really one main thing that I care about more than anything else, which is pixels. Okay?
+
+Every single time that we come into an account and they wanna start spending some serious money, they wanna start spending that we come into an account and they wanna start spending some serious money, we work in what we refer to as the multiple of threes. Okay? I want three business managers. I want three ad accounts inside of each one of those.
+
+So I want three separate ad accounts in each business manager, k, to demand. So I have a total, in this case, of nine ad accounts and three business managers. And, again, if you're spending, like, couple hundred dollars a day, dude, sure. You might think that you don't need this.
+
+But it's like again, when you start scaling up, even if you get to, like, thirty k or a hundred k in a month in ad spend, you know, that's a good amount of data that you're gonna lose in the instance that you ever get fucked. Okay? That's a good amount of data you're gonna lose that you spent to condition the pixel. I remember way back in the day when I worked at Grant's office, and I quit my job, and I went out in the world, and I just started talking about what I did at Grant's office.
+
+Okay? I was very vocal about it. And I'd spoke at different events. I had been invited onto podcasts.
+
+I didn't even have to pay for press. People were people were coming up to me and hitting me up and writing press about it. And they were like, oh, the marketer behind Grant Cardone. You know?
+
+And I remember Grant I I'd gotten one of my mentors at the time who hit me up, and he'd said, hey. Like, I heard through the grapevine, Grant's about to sue you. And I was like, woah. Woah.
+
+Woah. Like, what do you mean? So he I go, what do I do? He goes, I'd call Grant.
+
+So I I pick up my phone, call Grant's cell. He answers. Man, this feeling in my chest is, like, insane for how it felt. K?
+
+And I'm like, Grant, I'm just look. First of all, I wouldn't be anywhere remotely close to who I am today without you. You're a mentor to me. I had nothing but, like, the literal utmost respect for you, and I praise you as much as I possibly can, and I try to flow you power.
+
+Why in the world am I hearing that you wanna sue me? And he was like, well, to be clear, you're just using my name, and I don't make any money when you use my name. That's really all it comes down to. He's like, every time you use my name, you gotta remember, like, Jeremy, you were spending my money to help build my name and make me money.
+
+You know personally how much money as an example just while you were managing it was spent to build my name. And I was like, yeah, dude. No. That actually makes a lot of sense, and I'm really sorry about that.
+
+I didn't think about it at all. You know, I'm, like, twenty one years old. I'm a fucking retard. Please forgive me.
+
+I'll hit everybody up and try to take it down. Don't sue me. I don't wanna beef with a billionaire. Okay?
+
+And he was like, yeah. Yeah. All good. You know? And in that moment, I realized a very valuable lesson, which is, again, just how Grant looks at it is how you should look at your spend going towards buying this data.
+
+It's not just obviously building your brand and getting your business out there. It's like a part of that spend for, like, what you're buying. Right? It's not like you get a black and white sheet that says, here's the offer for when you spend money on Facebook ads for what comes with it.
+
+You have to be mindful of what you're buying when you spend ad dollars. Okay? What are you buying? Just in this particular case, when it comes to collecting data, you're buying qualified people who hit your pixel and give you a tremendous competitive advantage.
+
+Who here has started an ad account with a brand new pixel and gotten absolutely fucking hosed recently on how terrible the results are initially? Raise your hand. Unmute yourself. Throw it in the chat.
+
+Put a yes or no. Who's gotten fucked when you launch a new ad account and have no data on that pixel? How terrible of an experience is that? You see?
+
+Bad. It's like, yeah. It sucks. But to be clear, now think of the businesses that have already spent, like, a million dollars on ads.
+
+They already have a seasoned pixel. Okay? How big of a commit really think about it. How much of a competitive advantage is that?
+
+Somebody else tries to start your exact business, but they do it with a brand new pixel. Dude, that's a huge competitive advantage. That's a literal moat in business. If I have a client who spent a couple hundred thousand dollars for a couple months in a row and they have, like, infinite people that have hit that pixel that have been highly qualified.
+
+And so, therefore, as a result of that, the pixel knows who to go after next with a tremendously higher probability comparatively to a new pixel. Dude, that's a huge competitive advantage. Is it not? Okay?
+
+So to be clear, here's what else we do in order to make sure that our pixels from a collecting data perspective are also well diversified. So remember, if I have three separate business managers, on a business manager level now, they typically refer to pixels as datasets. Obviously, we all know them as a pixel. Anyway, point being, we go to the business manager, we go to the dataset settings, and we create a pixel per business manager.
+
+We place all three pixels on every website that we run traffic to no matter what. Okay? That way, the standard event that we're optimizing our campaigns for, that the qualified people are hitting and sending back to the pixel, is not just on a singular pixel within one business manager. K?
+
+It's diversified between three separate business managers with three unique pixels. K. Why? Well, if one business manager goes down, that pixel goes down with it.
+
+And, yes, we have connects here that we can pay off to get the business manager back. That's not the point. The point is is that if you're spending tens of thousands of dollars a day or even thousands of dollars a day, and it takes the entire week like, take our connect Steven as an example. Steven will not work on the weekends.
+
+K? He has a lot of people that'll hit him up on the weekend to do stuff. He gets backed up on Monday. Your business manager might be down Saturday, Sunday, Monday, Tuesday, and then it finally comes back online.
+
+That's four full days out of a thirty day month that you're down. You get what I'm saying? And if you take four divided by thirty, dude, that's thirteen percent of the month that you were down because it happened on a weekend, and you weren't able to immediately switch to another pixel in another business manager in one of the three bit ad accounts within those other business managers. You see what I'm saying?
+
+Okay. To be clear, I wanna make sure that I take a moment just answering questions on this. If there's any, like, little nuances that you guys need to understand before I continue to stability because there's a lot of stuff under the stability column. Does anybody have any questions on those two so far?
+
+Yeah. If you put multiple pixels on a page, that won't fluff anything up. Right? No.
+
+You should be fine. To be clear, you can either just raw dog it and put the pixel literally into the header code itself. You can also use the Google Tag Manager for that. And, generally, you have less errors that will occur if you do use the Google Tag Manager, and the page typically loads faster as a result since you're essentially putting three pieces of JavaScript on the page if you do it raw dog style.
+
+Got it. Thank you. Other questions? Andrew, you unmuted yourself. Do you have a question? Is that three Facebook pixels?
+
+Like, when you add a high risk pixel in there? To be clear, high risk doesn't have an like, you know, you don't have to mitigate the risk of high risk to be clear. Like, your high risk account's not gonna get banned. You know what I mean?
+
+So to be clear, yes. It's three separate Facebook pixels, and then you would technically have a fourth if you're using the Hyros pixel as well. Got it. To be clear, Hyros isn't a pixel on its own.
+
+Hyros is a pixel that you create within Facebook, so it is associated to a specific business manager just to disclose, like, the technical aspect of that. So Hyros doesn't hold the data. The data is still held within the business manager itself. It's just named the Hyros pixel, and Hyros is pushing data to that specific pixel that's been created.
+
+So it still runs under the same risk as everything else I just talked about related to, standard pixels. Hi, Jamie. I have a I have a quick question. 'Sup, Jolene?
+
+Yeah. So I was thinking I was wondering what are the best practices when it comes to creating an additional Facebook personal profile if the goal is something to attach that profile to a business manager because I tried creating, like, a backup account for me, but it got shut down, like, after one hour. And so I was just on only what's the best way to do it. Yeah.
+
+Facebook does try to prevent against impersonation. So, generally, what you do like, I'll give you a good example. Like, I have I have Facebook profiles for my three dogs, and Facebook doesn't care about that. So to be clear, it's like I got Pepito, Lola, and Oreo as my three backup profiles on Facebook, and I just post dog photos occasionally on them.
+
+That's that's how I get around that. So I technically have three backup profiles all connected to my dog. And then, vice versa, in my case, I have I have my fiancee as well that I can access, and connect her accounts to any business managers if I needed to access it because we're on the same WiFis. You know, sometimes we're on the same devices.
+
+Generally, not on the same devices to be clear. But regardless, like, we're on the same Wi Fi's, and she's accessing Facebook at a high frequency as well. So point being, if you're just by yourself, like, literally, just make up the fact that you have an animal and just go grab some animal photos off the Internet or, like, use AI to create some animal photos. And, pet profiles are typically the best, believe it or not.
+
+People, I don't know why, are under a much higher scrutiny level in comparison to pets. That's why I say pets is a better option. Oh, and that makes sense. But, yeah, it is possible.
+
+I've noticed that there's also some time that they ask you to verify your identity, and you have to upload, like, your tracking license or your passport. Yeah. Do do happen as well when you have, like, an animal profile? Like, how does that look like?
+
+Yeah. Good question. So that's actually why I like the animal profiles a lot. To be clear, every time I've added them into a business manager as a backup profile, I'll just go into their profile and occasionally, like, make some ad changes or do something.
+
+As long as you have no political affiliations with those profiles and you're not in an account that's ever been disapproved for political profiles, I've noticed that ID verification has gone down tremendously. It was a big issue, like, early part of last year, and I'd also say, like, through the twenty twenty election, it was a big issue. I just haven't seen it be problematic, or I haven't had to to to do that yet, to be clear. Mhmm.
+
+The point I'm attempting to make is is if that did come up, I'd obviously be fucked from the pet profiles. That's why I also say I have my fiance's backup profile, which obviously I I could verify as an ID. For me as well, I also have plenty of staff. And those staff, we could also do the same thing with where, you know, I just access their profiles because they've also all been to my homes and on my IP addresses.
+
+That's the key. It's like, if you're gonna use somebody else's backup profile that, like, is a real person that does have a real ID, then long story short, you just ideally need to make sure that you either go over to their house at some point or they some at some point, come over to your house, and you access, IP. And even if you can't get on the same IP address, like, maybe you guys are in, like, different parts of the world. Point being, you need to interact frequently with your profiles.
+
+That way they also see that you guys are connected. The you need to essentially just create a bridge between your profile and theirs, ideally, with hardware and IPs. That's the most ideal scenario. But, again, it's even if it's just interaction, that can also create a lot of stability in that instant.
+
+Does that make sense? Absolutely. Thank you so much. Okay. So any other questions on what I've talked about so far?
+
+Alright. So, yeah, we'll start off with the stability column then with, what we just talked about, which is personal ad access, which is really just individual profiles. I'm not gonna reiterate everything I just did because I pretty much just explained it, but I will just lightly summarize it. Again, I have profiles for each one of my animals.
+
+I have my fiance's backup profile. I have staff backup profiles. I do attempt to ensure that we all are able to operate on a on the same IP with staff. Obviously, they're typically not at your house or potentially they're at your office or whatever occasionally.
+
+But, ideally, you can get people to come to your home and access Facebook and Instagram from your IP address if you do ever wanna use them as a backup profile. That and, ideally, even further than that, the same hardware device, like, if you can get them to log in on that laptop you've been logging in and accessing Facebook on, that also helps a lot. To Jolie's point, the only risk of this is unfortunately, you know, again, if they try to ID a pet profile, like, you're pretty fucked. That's why you need people as well as backups.
+
+But I haven't had any issues with the pet profiles yet. I think it's kind of a pro tip just based on how Facebook currently is. They've been you guys know how it goes. Like, if you've been advertising for a long time, sometimes they're strict, sometimes they're not strict.
+
+Right now we're in a not strict period, so, you know, it's working relatively fine. Okay. Funnels. So just the other day, we had an issue.
+
+I guess you could also kinda this this this falls under the pixel. We had a client. It's a consulting client where it's kind of a joint lesson that falls under both of these categories. They woke up to an email that said, you violated data terms from this specific domain sending data back to the pixel.
+
+We're no longer gonna accept data from that domain. What's that mean? Well, it means the pixel's still working. It means the pixel still has all the data that it's had on it.
+
+But, unfortunately, it means that that domain will no longer send data back to the pixel, which means all standard events from that point forward do not get sent back to the pixel. K? So all the campaigns that were running and this this account in particular was at, like, upwards of nine k a day in spend at this point. Just all had no data at all coming into it from the time that that email was sent for several days.
+
+Unfortunately, as the consultant on this account, I didn't hear about this issue for days later. Okay? This puts you in a reactive position. K.
+
+Again, it strips you of inner peace, and it starts to fuck you dramatically, especially, again, when you're at nine k a day in spend. This resulted in, without exaggeration, a good couple hundred grand in revenue lost because this problem was exacerbated for a total of, like, seven to eight days. Okay? You have to have multiple duplicates of the exact same funnels you're running traffic to now on different domains.
+
+Okay? Ideally, you have all of your pixels on these domains as well. You don't have to run a single ounce of traffic to these backup domains or these backup funnels. They're just sitting there idly by.
+
+Okay? Picture like the military. Let's use the example that the United States government needs to go strike somebody. Like, let's take the hoovies the other day, bombing one of our boats.
+
+Okay? Is it better to already have the ammo on the boat to bomb the shit out of the hoovies, or is it better to get the ammo after we've already been bombed and get that ammo to the boat? What seems like the faster response time? Obviously, already having the fucking ammo in the guns, you know, in those big ass rocket launchers they've got on these boats.
+
+You know, these cannons they've got. It's like not only having the ammo on the boat, but literally having the ammo in the cannon, like one in the chamber, locked and loaded, ready to fire. We don't want the ammo, like, offshore that we then have to transport to the boat and then load into the weapon. That's what creates the downtime.
+
+You see? It's like, again, from a from a risk mitigation perspective to maintain inner peace, I need duplicates of the funnels I'm already running traffic to on a backup domain, and I need to have everything already set up. That's one in the chamber right there. You see what I'm saying?
+
+Everybody put a one in the chat if you understand what I just said. Yeah. One one's in the chat if you understand what I just said. Okay?
+
+So to be clear, how often are you gonna get hit up by Facebook about your domain no longer sending data back to your pixel? Pretty fucking rare. You know? It's not again, how often are the fucking Houthis gonna try to hit a US Navy vessel?
+
+You know? It's like, that's probably the first time in history that's ever fucking happened. You know? Same thing with this account we're talking about.
+
+This company had never had an instance where their domain just randomly got told, hey. You're not you're you're not allowed to send data back to the pixel anymore. How good would it feel comparatively to being down for seven to eight days just to be able to instantly duplicate your campaigns, swap the domain, and you're good already? How good would that sound in comparison?
+
+See what I'm saying? This is the point I'm trying to make with risk mitigation. It's like, yeah, your payment processor ideally isn't just gonna shut you down. You know, your bank's ideally not just gonna hit you up and be like, hey.
+
+Sorry. Like, you're under compliance review. Like, we're not doing business with you anymore. We're gonna stroke you a cashier's check for whatever balance you have in, like, ninety days from now.
+
+Yeah. Ideally, your pixel is just gonna keep working and not get, like, banned. You could get a pixel ban. You know, we can't pay off the Steven guy to turn back on a pixel, but that can happen.
+
+We ideally just have two other pixels we can we can rotate to. Ideally, your personal ad access doesn't go down. Ideally, we don't need to pivot a funnel. But, again, that's not the point.
+
+It's like life insurance. Yeah. I don't wanna fucking die, but, like, guess what? If I do die, all my heirs become multimillionaires overnight.
+
+You see what I'm saying? It's like, that's the point. It's like insurance. You know? I don't expect to get in a fucking car accident.
+
+But if I do, I got car insurance to pay for it. You see what I'm saying? That's what you're doing here. Just answer this question in the chat real quick with a simple yes or no.
+
+Is there such a thing as insurance for any of this within your advertising accounts? Can you pay Facebook insurance to do all of this shit for you? Can you pay your bank? Can you pay your payment processor for insurance?
+
+Yes or no? No. So what does that mean? That means we gotta spend the little bit of time it takes to do this tedious bullshit to create our own insurance policies.
+
+Does that make sense? And, again, you wanna think with everything that could both fuck you and strip you of your inner peace. That's all you're trying to think with when you go through these categories. Okay?
+
+Everybody might have a little different thing. It's like, obviously, this comes down let me give you a good example with the with the people category. How many of you have one closer that absolutely fucking crushes it and all your other closers are mediocre? Put a yes in the chat if that's you.
+
+Yeah. One closer or it might be you, by the way. You might be your one closer that fucking sweeps, and the rest of your team's mediocre as fucker. You got nobody.
+
+How do you feel? What happens if that closer gets pneumonia? You know? Or what happens if that closer's mom dies?
+
+What happens to your revenue as a result of that? What do you think is gonna happen? Yeah. You're fucked.
+
+So you just sit idly by instead of realizing, like, it feels it feels better to sedate. Okay? This is what most people do. They do two things that fuck them more than anything else, which then forces them into a position of reactivity.
+
+They ignore and or they sedate. K? Feels a lot better to just think nothing bad is gonna happen. Feels a lot better to just, like, drink your way through problems or some shit, you know, whatever you use for sedation.
+
+K? My point being, you actually wanna get rid of it? You wanna bring yourself true inner peace? You wanna avoid getting fucked?
+
+You wanna avoid being put into a reactive position as you're trying to scale a million dollar a month? Yeah. Me too. From that perspective, ignoring things and sedating will never ever be the resolution.
+
+This is the worst possible set of conditions that we could be in when we're trying to mitigate risk. Okay? I'd rather you be hyperaware and almost, like, paranoid about the things that could fuck you for a short duration of time while you solve them and mitigate that risk. And then guess what happens after?
+
+The paranoia goes away, and you feel good again. And everything is at an even greater level of inner peace. You reach monk status after you mitigate everything that could fuck you. Does that make sense?
+
+K. So to be clear, this goes for everything. There is literal insurance for this, by the way, where it's called a key person, where there's, like, one person in the business that's responsible for, like, such a substantial amount of money. You can actually pay an insurance company for key people insurance, where, like, there actually is, again, like, a literal insurance policy that you can take out against a person.
+
+In the instance, something happens to them, obviously, it would dramatically affect the revenue of the business, and you can get paid almost like a life insurance policy as a result of that key person insurance. Okay? Yes. There's different conditions.
+
+They don't have to always die. Sometimes they could quit or something. It essentially can't be manufactured or false, of course. It has to, like, be a legitimate situation, which every insurance policy defines differently.
+
+But, again, it's like the other way we mitigate key people insurance is just by having our own version of the insurance policy, which is to have more than just one key person. Okay? K. Outside of the personal profiles, outside of funnels, outside of, like, all the different people examples I could provide, the other main thing is hooks, and I'm just also gonna put the ads under this.
+
+How many of you have one ad that just absolutely crushes all your other tests or mediocre in comparison. You have one ad or, like, one video that just fucking sweeps, dude, and then everything else just sucks ass. You know? Like, you try to get other stuff to work, but, like, it just, you know, doesn't necessarily work all the time.
+
+Max says me. So to be clear, it's like, Max, that's good pressure for you to work through testing other ad hooks and variants faster than what you are now. And just, also, just to be clear, just based on your condition in in which you described yourself since you're new to this group, your messaging's off, and that's why you're attracting a bunch of turds. Once you pivot your messaging and make that better, you'll have a tremendously better time with your hooks, and you'll you'll just buy that alone.
+
+You'll have a much higher ratio of qualified people coming through. You'll also, to be clear, be able to make more money as a result of likely getting rid of your two call close system. Because right now, the only real reason you have a two call close is because you're dealing with a fuckload of turds coming to your phone. So, anyway, more or less, I digress.
+
+Stability also comes from having multiple hooks, multiple ads that are working well, multiple campaigns that are working well. Okay? I talk about this in this video that I drop here later today where I discuss the two ways that you're spending. So to be clear, like, this whole video is centered around getting to fifteen k a day in ad spend.
+
+I've seen accounts where literally it's like there's one main campaign that is just having so much spend behind it through time that, like, it results in most of the results of revenue. Like, it is the driver of revenue. And if anything happened to that campaign, the entire business goes down overnight. The same logic could also be with, like, you only have one main funnel, you know, that produces all of the money in the business.
+
+I do wanna disclose in saying this. Okay? I'm not trying to discourage you from pressing the gas and scaling the living shit out of one main campaign or one main funnel type. Okay?
+
+Because at the end of the day, the more money you have, the faster you can typically solve most of these problems anyway that we're talking about. It's like, if I, as an example, scale a call funnel to a million dollars a month, okay, and then I also did that through one main campaign or maybe, like, two main campaigns. Okay? Well, I now have a million dollars a month where I could hire the best people on earth to come in and help me with, like, a webinar funnel or a challenge funnel or a of I could hire the best salespeople on earth and the best sales management on earth to come in and, like, help me be able to launch the Hydra and, like, other versions of funnels, simply put, that can tack on another million a month.
+
+You know? I could hire the best advertisers, again, that that could help me get away from just having one campaign that works. So I'm just talking from a perspective of mitigating the risk. It's important to note, obviously, the risk of having one main funnel type that produces all your revenue and, like, a handful, meaning, like, literally one or two campaigns that make all that money is also very risky in that sense.
+
+Diversification breeds inner peace when you are in a position of hitting seven figure months and beyond. Okay? The more campaigns you have, ideally, it's not an overabundant amount. Generally, as you see here in my list, it's, like, somewhere between, like, five and ten campaigns, somewhere between, you know, maybe, like, two to three different funnel types.
+
+You know, even if one of the funnels is at, like, five hundred cam month and the other two are at two fifty and two fifty, that's still a lot better than just having one main thing. Put put a one in the chat if that makes sense. Unmute yourself if you got a question on that. I wanna make sure y'all understand this.
+
+Again, one's in the chat if you understand what I just said. Unmute yourself if you got any questions on that. Okay. Cool.
+
+So, yeah, long story short, just to be clear, it's all about inner peace. It's all about preventing getting fucked. Okay? This list goes on and on and on under the stability category.
+
+I will name a few more things, but my point being, it's, like, it's relatively different for everybody. You know the risks of your business better than anybody else. And I do encourage that you make a list of what those things are that are technically too risky right now. You know?
+
+As an example, just to be clear and write it down, you know, one funnel, you know, one campaign. Again, one ad account that has all the spend. So, typically, to be clear, like, let me just give some perspective on what we can do with all these accounts here to make sure that we're actually putting spend towards them. As an example, I wanna have maybe one account and one business manager that will call the main account.
+
+That can be where all the direct response for our call funnel go. Then I might have a second account in that same business manager where I spend money on the hammer them strategy. Okay? And then maybe in my second business manager, in the main account in my second business manager, that's where I have, like, my webinar funnel ads.
+
+Okay? And then in my third business manager, in my main account and my third business manager, that's where I have, like, the hydra strategy or some other spend. Or maybe I even just take additional spend that I'd otherwise have put into the main account in business manager ad account one, and I put it into business manager ad account one business manager three ad account one, you know, instead of just putting it all in one. The point being is, like, it's a choice to diversify spend instead of just consistently putting it all in the same ad account.
+
+And remember, your pixels are shared across all the different business managers anyway. Your page is shared across all the business managers anyway. So it's not like you're losing anything by diversifying the spend across other accounts. You get what I'm saying?
+
+And no real risks will run-in there. It's not like we're gonna see varied performance just based on the account itself. Okay? You get what I'm saying?
+
+Alright. Feel free to unmute yourself. Does anybody else have anything that they'd consider something that belongs under the stability category? I had a quick question regarding what you just shared, Jeremy.
+
+Sure. Building or setting up this backup business manager, we don't just set them up and keep them either, but we actually have ads spend running on them. Yeah. Of course.
+
+Yes. Okay. Just wanted to con just confirm with you. Yeah. All good. Again, anybody unmute yourself, tell me something else that belongs under the stability column.
+
+It's gotta be something that we're missing or something that's specific to your business that can be shared. What is it? I mean, I think part of it too is on the fulfillment side. Like, making sure that your fulfillment capacity can keep up with the marketing as you're starting to really ramp up and scale.
+
+Like, a lot of times, people just have kinda, like, one warm body CSM that's overloaded. Or if that CSM is out for a week or something like that or if they're taking two weeks off, then, like, you're not allowed to enroll more clients. So, having like, making sure fulfillment capacity can also expand with your marketing and sales. Makes sense.
+
+Cool. Ben, you got something? Yeah. I was gonna say, having proper legal work with your team.
+
+So making sure they're on NDAs and just onboarding the right people as well. Making sure there's no flags. Yeah. Go ahead and share your story on that one.
+
+Yeah. Well yeah. So I ran my business for a long time. One of my main businesses is, it's like a low ticket Discord community, and it's, like, a lot of members.
+
+It's a lot of contractors, a lot of staff. So, you know, I started this when I was, like, really young, so there's been some, like, yeah. There were some, like, staff members and some contractors, which is, like like, absolutely nothing binding, like, just completely free flowing. And then, yeah, it just, like, it all went to hell because, like, I had, I fired one.
+
+Well, I I tried to preemptively give them the NDA beforehand, and they just spazzed out. And then, yeah, it just was a shit show. Like Yeah. Ben got absolutely host.
+
+He tried to fire a key employee. The key employees were all linked up with all the other employees. That spread like wildfire. Those key employees then created a competitive product to his product, which lost him, like, a third of his recurring subscriber base, all because he didn't already have noncompetes and NDAs with the staff upon onboarding him.
+
+Can you see how something as simple as a fucking NDA or noncompete could bring stability? Yeah. I mean, it wasn't that, like, cataclysmic, but, it definitely was a fucking terrible month. That's for sure.
+
+Anything else anybody's got on this? K. Look. Risk mitigation is a choice. Just to be clear, it's like a nuanced annoying thing to have to do.
+
+K? It's not the funnest thing in the world. It's not necessarily like, you know, a a singular hour task. You know?
+
+Like, this can take a several hour duration of time just with setting up banks, setting up multiple credit cards and payment methods for the ad accounts. I'll give you another good one as an example. Under the stability category would be just your payment methods. You know?
+
+Like, you have only Amexes. I've heard horror stories of AmEx will just decide to stop doing business with somebody or AmEx will randomly contact you. How many of you have had this happen? AmEx hits you up, has you submit information and bank statements on your business, and then all of a sudden, you officially have a hard limit on your credit cards, whereas prior, you did not.
+
+You know? I've had that happen to clients before. To be clear, it's like having a high level of spend caps across all your credit cards, having multiple credit cards. You know?
+
+Again, being able to get approved for Facebook invoicing. Put a one in the chat if you know what Facebook invoicing is. Put a two if you do not. Again, one in the chat if you know what Facebook invoicing is.
+
+Two if you do not. K. We got a bunch of twos already. So Facebook invoicing gives you the ability to spend the entire month without getting charged anything on a credit card.
+
+You accumulate an invoice that they send off at the end of the month, and it allows you to operate on a net thirty. The net thirty meaning you can pay it off the next month. Okay? And as long as you pay it off by the end of the next month, you're good, and you're in good standing with Facebook the entire time.
+
+You can then pay that invoice via wire. You can, in some instances, pay that invoice as well with a high limit credit card. But, again, it's like, dude, even if you have, let's say, a multiple week sales process. Okay?
+
+So you advertise in the first month, and you're not even probable to make your money till the second month. That could also bring a lot of inner peace. Just having Facebook invoicing set up so you don't technically have to pay for the previous month's spend until the next month. You see, operating on a net thirty with Facebook can be huge.
+
+K? Doesn't always have to just be credit cards, especially when you have limits on your credit cards, and you'd probably prefer to just wire anyway. So I'm saying that also takes a tremendous amount of risk off you, and it puts the risk on the face. God forbid anything happens to your business so you don't make the money back.
+
+Does that make sense? Okay. So to be clear, it's worth oh, Jolie says, can this be set up on any Jolie, you have to qualify for it. So, typically, you have to have, you know, a good couple months worth of spend with Facebook, and then they'll typically send you an email and say that you're qualified for it.
+
+But you can always go into the payments the payment section and see if it's already an option for you to use. But, again, if it's not there, you can't, like, request it or anything. You just gotta spend consistently for a few months on your on whatever your payment methods currently are. Usually, the higher level of spend that you get to, the more that you'll see approvals for the Facebook, Facebook invoicing.
+
+Okay. To be clear, again, kind of annoying to have to do a lot of this stuff. Totally worth it. Brings you the inner peace for if and when it ever occurs.
+
+Treat it like a car accident. Right? It's like you don't really give a fuck. You you technically like, every time you see your car insurance statements or whatever the fuck you're paying them, it's just annoying, and it doesn't feel worth it until all of a sudden you get some dipshit that runs into you and, like, you don't have to pay for it.
+
+You know? Or you run into somebody else, and instead of you having to come out of pocket, they pay for it. You know what I'm saying? It's like that's when it officially becomes worth it.
+
+This is the same thing except there's no insurance policy for a lot of this stuff, so you have to create your own version of these insurance policies. K. If anybody has any follow-up questions, feel free to hit me up about it. To be clear and just to reiterate, January eighteenth and nineteenth is our q one inner circle mastermind.
+
+Looking forward to seeing everybody there. It'll be a it'll be the first one at the penthouse. Tremendous amount of you guys already planning on coming out for it, so it'll be great networking along with great speakers. I'll announce the speakers price sometimes towards, like, later December, and, we'll treat it like a little Christmas present from me to you when we announce the speakers list.
+
+You know? Alright. If you already got anything else in the meantime, let me know. Alright?
+
+Good seeing you guys.

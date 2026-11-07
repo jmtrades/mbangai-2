@@ -1,0 +1,97 @@
+# Launch Preparation Full Breakdown & Best Practices (Updated Version)
+- Product: mgo-training-library | Category: Live Training | Duration: ~85 min | Source id: w36u8a19vo
+
+> Transcript note: legible overall. The speaker runs it as an interactive back-and-forth, so the order is loose. A few garbled stretches occur, notably in the team-structure section near the end. ~6,600 words for 85 min (long silences/screen time likely).
+
+## Core idea
+A launch-readiness checklist for taking on a new client or service, covering everything from the tech stack and tracking to financial models, market research, marketing strategy, the sales process and team. The goal is to make sure no blind spots (no value emails, no selfie videos, no tracking) leave money on the table. Treat the business as math: if the numbers aren't tracked you're guessing, and every scenario should be modelled. The session opens with weekly wins and a lesson on daily cash speed.
+
+## Process / steps taught
+**0. Mindset: daily cash speed (opening segment)**
+1. Don't only play the long game (waiting for a dream client). Make sure money comes in every day. Once a product sells, ask "how do I get N buyers a day?" and build the engine with a financial model (calls, closers, collected $ per booked call).
+2. Do ongoing market research: ask buyers why they bought (weekly). Use Q&As as research. Double down on whatever makes them act (personality, solution, in-person, etc.).
+
+**1. Onboarding inputs**
+3. Collect the client's offer details, unique mechanism and the course's onboarding documents.
+
+**2. Tech stack checklist**
+4. Email/marketing platform (e.g. Kit/ConvertKit or HubSpot); CRM (GHL or Close.com, the speaker prefers Close).
+5. Landing pages/funnels: ClickFunnels, GHL, Perspective, Webflow.
+6. **Tracking (the most important piece):** an attribution tool (Hyros or Triple Whale), a Looker Studio dashboard, and a master spreadsheet with every metric. Don't accept "tracking isn't necessary" from a marketing team.
+7. Get payment-processor viewer access (e.g. Stripe) so revenue is verified for rev-share calculations.
+8. Automations (Zapier/Make); SMS (ClickSend preferred; SimpleTexting; GHL as a fallback).
+9. Typeform qualification form integrated directly with the calendar (seamless step from VSL → form → booking, which filters unqualified leads).
+10. VoIP call software (e.g. Aircall, Ringover) to record calls and track dials and average call time.
+11. Slack for client and team communication; Zoom for calls; Trello for project management.
+12. Buyer payment options (Splitit, Klarna, Afterpay). See Honesty conflicts.
+13. Course hosting on Kajabi (consumption analytics, automations).
+
+**3. Financial models (after contract)**
+14. Build two models: a revenue model and a sales-capacity model (calendar capacity per closer/setter).
+15. Always run three scenarios: conservative, predicted, ambitious. Derive the KPIs/targets and the headcount (closers, setters) needed to hit them.
+
+**4. Market research before launch**
+16. Understand the current audience: demographic, why they follow and watch. Curate messaging from that.
+17. Audience-research form, with four fundamental questions: (1) financial qualifier (current monthly/annual revenue or income), (2) what they do for work, (3) their transformation goals, (4) what got them interested in the niche/topic. Add niche-specific questions.
+
+**5. Offer and marketing strategy**
+18. Refine the offer/product.
+19. Set content cadence: Reels/short-form frequency, long-form YouTube (e.g. 2–3/week), value-based emails (to the general list and a heavier cadence after a call is booked).
+20. Booked-call emails educate: explain the process, product video/VSL.
+21. Short-form → webinar registration or lead magnets. Long-form → VSL/call funnel. Use both as ad creative in the Hammer Them strategy.
+22. Use lead magnets to grow the email list. Flag very high-value leads for direct personal outreach.
+23. Write all ads, emails and the presentation before launch day.
+
+**6. Sales process**
+24. Daily sales training. Never let closers/setters roll out of bed straight onto calls.
+25. When a call is booked: the setter creates a WhatsApp group (offer name + lead name), sends a video note introducing the closer and establishing their credibility, then hands over to the closer.
+26. Selfie videos from reps are mandatory. The speaker penalises reps caught not doing them twice.
+27. Always be hiring. Use pilot periods where new talent proves themselves (e.g. have a copywriter write a VSL as a trial before going full-time). Source talent from your network.
+28. Put everyone on commission/performance pay where possible (e.g. pay the email copywriter a share of email-attributed revenue out of your own cut).
+29. Sales directors: hold them accountable daily. They provide daily projections and financial models.
+30. Track the small sales metrics: pickup rate, booking rate, qualified booked → show rate, close rate, collected dollars per booked call.
+
+**7. Team sizing**
+31. Decide which roles you cover yourself (copy, tech, media buying, sales training) versus hire (salespeople, client success manager, tech). The full operation is what justifies premium fees.
+
+## Scripts, templates, frameworks named
+- Launch-readiness checklist (tech stack → financial model → market research → offer → marketing strategy → launch → sales process).
+- Three-scenario financial model (conservative / predicted / ambitious) plus a sales-capacity model.
+- Four-question audience research form.
+- WhatsApp group handoff with a setter video note introducing the closer.
+- Selfie videos; value-based emails.
+- Hammer Them strategy (referenced).
+
+## Metrics / KPIs used
+- Collected dollars per booked call.
+- Pickup rate; booking rate; qualified booked-call → show rate; close rate.
+- Average call time and dials (VoIP).
+- ROAS (via attribution tool vs. Ads Manager).
+- Sales capacity per rep (calendar).
+- Daily cash collected.
+
+## Flagged claims
+- An attendee reports a webinar with "120 shows" and "three or four closes" so far.
+- An attendee reports "eight point eight K" from a private Instagram story sequence to ~70 people.
+- An attendee targets selling "20 spots" of a 1.5k offer from a webinar, plus a 2.5k offer.
+- Speaker claims "truly rich means that you get 20 bands every single day."
+- Speaker claims Ads Manager "is not accurate at all" and that "every single million dollar operation that I know uses Hyros."
+- Speaker claims his team spent "up to like 30 grand" (≈15k/month for two months) on Hyros. Another figure for a mentor's inner-circle member spending "almost six" on Hyros at "five million" (garbled).
+- Speaker example: on 20% of 1M = 200k, paying an email copywriter ~10% of email-attributed revenue ("like 15 bands").
+- Speaker claims he calls sales directors "maybe five times a day."
+- An attendee claims a full operation like this justifies "20k a month."
+- Speaker claims sales directors doing "100 Gs a month" can't track properly.
+
+## Honesty conflicts
+- **Buyer financing / BNPL** (Splitit, Klarna, Afterpay) is listed as standard stack. It's risky financing for consumers buying info products; use only with clear terms and no pressure. Recorded, not endorsed.
+- "Up to six emails per day" after booking risks spam/fatigue. Keep to consented, value-led frequency.
+- Otherwise no direct prospect-misleading tactics in this lesson.
+
+## Maps to
+- 5.5 Onboarding (inputs, access checklist incl. payment-processor viewer access).
+- 5.4 Contracts & billing (rev-share verification via Stripe read access).
+- 5.10 Reporting & finance (tracking stack, three-scenario model, sales-capacity model).
+- 5.8 Funnels (Typeform → calendar, funnel tools), 5.9 Email (value emails, booked sequences).
+- 5.3 Sales (daily training, WhatsApp handoff, selfie videos, sales KPIs).
+- 5.13 Hiring (always hiring, pilot periods, commission pay).
+- 5.15 Internal ops (Slack/Trello/Zoom).

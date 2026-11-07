@@ -1,0 +1,140 @@
+[00:00:00]
+All right, so only two people, that's fine.
+And does anybody have any intentions to do any Kickstarter campaigns?
+Okay, so a few.
+So regardless if you are doing a crowdfunding or Kickstarter campaign,
+there's a lot of stuff that as a marketer and entrepreneur,
+she's still look at and model
+the Kickstarter founders are doing.
+If you're launching a crowdfunding or Kickstarter campaign,
+you usually only have about 30 or 60 days of pre-launch,
+30 days to 45 or 60 days of actual launching company and then
+finally you're going to talk about just stacking growth, right?
+Going one channel at a time, kind of answering any questions you might have
+at the kind of very last sessions, kind of going through different case studies
+and even ways that we're able to drive down acquisition costs by a third
+by using things like chat bots to kind of influencer marketing and all that good stuff too.
+The first thing I want to say is that we have all these three different aspects in play now, right?
+But what, what I see typically when it comes to marketing is that we're heavily just focused on this portion
+without truly understanding these three components that's going coinc ?
+And this is where Sean Ellis kind of came and invented the word growth hacking
+and he saw these different departments, school taught you and university taught you,
+you should go business school just learn for business, software development for software,
+and you can start adapting your product and service to the data of your customers in response.
+And so when people think about typical growth hacking, they think about shortcuts
+and you hear these big numbers like how to get 7 figures in 30 days and talking about shortcuts
+and silver bullets, Kickstarter was not at all.
+What we did was we just started out with one channel face book ads
+then we combined out with email marketing then we did PR, InfoNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNFNF You know,
+some things didn't, some things didn't but again, it's just like we're taking these small wins in combination
+and then pushing that over to the finish line and end.
+So that's kind of just like a quick overview of growth hacking.
+It's running kind of these experiments and tests.
+It's running kind of these experiments and tests.
+What we did in terms of like growth hacking for our campaign was, you know,
+putting ourselves into different shoes of our customers.
+Again, like the product that we did for a super screen,
+it was again like a tablet-like device.
+It doesn't even have an operating system with it
+I thought it was kind of, I said first objective.
+This stupid is not for me, but then we started running ads
+what we did was created different demographic tests.
+So we did a bucket for moms.
+Millennials, early tech, and we also identified
+more like 45 plus audience that are late tech adopters.
+And what we also did within those campaigns is we created very quick videos
+and ads, different copies for each of the tests that we did.
+And what we revealed from that test, we created one video of a guy playing
+one video of a guy playing one video of a woman playing one video of a guy playing one video of a woman
+the grand model in 45 plus year old audience.
+And so that's when at that point,
+had we not done those experimentations and tests,
+and had we just took the gaming copy
+and pushed that to all the different audiences,
+then we would have never known.
+And so that's where kind of the growth hacking came to be
+where you wanted to deploy,
+even if not saying put full on production,
+a lot of people are spending so much time
+on spending like 10 grand on just a video,
+a single video or ad, you got to be fast and test
+because sometimes that money page or that video copy
+might not work.
+I
+all
+[00:10:00]
+very much the same thing. What you want to treat chatbots is instead of going to a landing
+Do you actually need a, like, a, like a belief in Jack?
+Yeah, so it's actually the people coming.
+So again, like the chat bots can respond to every comment
+on your Facebook page, as long asy, as long as as long as
+as I can post as long as you create that trigger.
+And then you can create different funnels or triggers on each
+different post.
+Like you can give, you can just link it directly to that post.
+So if you want somebody to come to your email marketing funnel,
+then you can put people to your email marketing.
+You want people to come through your video course, whatever.
+So you can funnel people differently and they'll go through
+the different chat messages.
+And then, what's your questions again, about, oh.
+So like five LAN page has like 30 objection handlers on it.
+Do I just strategically post 30 different posts that
+each have like a chat like a chat bot?
+Yeah, so the type of posts that we experimented that
+did very well is anything, you have to just think about ways
+to really just break the ice and provoke people to comment.
+So we tried different things from playing, like, kind of just
+like casual games with our content marketing.
+So we created one post that showed, for my other client,
+it's a light bulb company.
+And so what we did was we showed a picture of Nikola Tesla
+Tesla Co. And then we ran Facebook as people that
+like Kickstarter and Nikola Tesla, not,
+not what we did was we asked in the face of who created this.
+And the answer if you're not Tesla, then you'll know
+it's a Tesla Co.
+And so at this point, everybody started answering Tesla.
+The moment they answered Tesla, that's when the bot!
+The bot hit them up, and then that's when it started going
+, into the funnel.
+We did other things too, just like a question saying,
+guess how long this light bulb lasts, that's it.
+And then at that point, that's when people started just the
+guessing, and then they got brought into the funnel.
+And that's when the funnel started doing work inside the chat
+bot.
+It could be any comment or a specific word.
+Usually, I like to do any comment on that post so that
+you're just hitting everybody up.
+And one quick point before I continue on to questions is that
+the reason why I believe that chat bots is stronger now is
+potentially the emails is that the clickthroughs and open rates
+of the chat bots is just like up.
+I've just seen so many things, like 80% of at least people
+opening the first initial couple of messages and clickthroughs
+are like 50, 60, 70, depending on what you're trying to offer.
+And you can still, within the chat bot,
+ask people for the email when you're saying,
+hey, welcome to my funnel or whatever.
+Now, you're not going to tell me to funnel.
+I'm just going to tell you my funnel's in my funnel.
+At that point, it's like, hey, do you want you want a copy
+of this video or whatever?
+At that point, just tell me your email.
+Then the chat bot can just take that and just dump it
+into your database, or CSV file, MailChimp using Zapier,
+Zapier.com, or MailChimp integration using chat fuel.
+So to me, it's more worth it because you can do a lot of different
+things.
+You can do re-targeted ads on everybody
+that message your Facebook page.
+You can do push notifications.
+So you can actually broadcast any single time
+to people similar to an email blast directly
+to somebody's Facebook messenger.
+And they actually get a notification on their phone.
+And they also get paying all over the Facebook page
+and then also too, you can still collect your email.
+So if you can really get that lower than an actual landing
+page and Legion ad costs, then that's actually a win-win

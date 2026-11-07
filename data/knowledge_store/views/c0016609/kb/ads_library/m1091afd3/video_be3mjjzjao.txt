@@ -1,0 +1,307 @@
+Alright. So first of all, let me start this by saying human setters are the worst in DMs. IG is one of the scariest places in history to scale. It's not stable.
+
+It's not safe. You have a high probability of losing all the revenue that you generate on IG because of IG restrictions, messaging restrictions, link restrictions, somebody paying off somebody to get a page taken down. It's just a scary place to skip. It's the most vulnerable to attack social platform out of any of them.
+
+Somebody could pay to botch you. I don't encourage this, believe it or not. I think it's retardant. I genuinely do.
+
+It's not safe. It's not safe at all. However, nonetheless, with some plugs and plugs come and go. With some plugs that are actually on your side that you can pay off rapidly, it just comes at cost of doing business on IG.
+
+So as an example of that, if you're a large business, like, let's say, a pharmaceutical company, let's say we're selling Ozempic. I just saw Ozempic got hit with a two billion dollars lawsuit. If they settle that lawsuit for like, I don't know, dollars five hundred million, they're doing fine. They're just gonna chalk that up as a cost to doing business and it's gonna be like a single digit percentage of their total revenue.
+
+Same thing with Meta. You ever seen Meta get fined in the regulatory hellhole of Earth, the EU? Again, totally fine. They don't give a **** at all.
+
+They just chalk it up to doing business. So if you are gonna scale on IG, it's very important that the mental expectation you walk into the whole thing with is you're gonna be paying off some plugs. Undoubtedly, you're gonna be paying off some plugs. So before you do this in terms of a measure of safety, it's very important that you get a plug and ideally not one, ideally a few at least.
+
+Okay, now back to the whole concept that we're here to talk about today. It's a pretty simple thing. You post on IG, You link mini chat to it, and you send people links to do something. And these links can range in terms of of, like, what we want to send for all kinds of stuff.
+
+They can be lead magnets. They can be content. We've sent both. It's awesome. We'll push IG traffic as an example to YouTube to get more quality viewership from that channel.
+
+Surprisingly, it's been a great discovery platform to drive more viewership to the main channel. We will send sales pages as well with direct to checkout. Net has obviously been what's been great. We'll we'll do this for two things.
+
+We'll do it for transactional, and then in addition to that, we'll do it for recurring. So here was the here was the premise of the test. Okay? This is what I wanted to figure out.
+
+This is what I wanted to do. Again, I I don't like human setters in IG. They all have a fantasy of making at least twenty thousand dollars a month as a setter within the first thirty days of working for somebody. And I just I just find it daunting to say the least that it just doesn't make sense.
+
+It doesn't make sense right away. I also find the compliance on human beings to actually follow brand voice and, like, what you want people to actually be saying to folks or just compliance in the sense they actually follow-up at all and do their jobs to be very low on IG. And it's not an isolated experience to me by any means. It's the observed pattern amongst everybody who experiences the exact same thing.
+
+Everybody who does this already on IG knows exactly what I'm talking about to be true. To be careful, some people use AI, but everybody we just discussed this literally as an example. AI is just not quite there yet either. So long story short, AI will be there soon enough.
+
+We look forward to when that officially happens. But it's just again, at the time we sit here and make this call, just not there yet to be able to take over as an AI center in the DMs from what we've seen. We we have seen a very, very small, like, literal handful of people that currently do it and do it successfully, but not nearly enough to say that it's actually working at scale yet. So the concept of the whole strategy is very simple.
+
+Every single thing that we post on IG, we're gonna have a call to action in it. So the actual flow was pretty easy in terms of how to actually get this done. Every single post is generally a talking head post from me sitting there saying something, and I'm just making different valuable statements. So it usually goes hook, something of value, and then a CTA to comment a specific word.
+
+And the specific word is obviously always tracked. That's why we have a specific word per thing. They're all videos. Again, every single one of them is pretty much talking head video.
+
+There's a great person here in the group named Jeremy Moser. Jeremy Moser's got some mastermind talks in the mastermind vault library that you guys can watch where he has different types of content. As an example, one of our clients also works with Jeremy Moser. His name's Andrew Lam.
+
+He'll be getting a million dollar a month trophy here this weekend tomorrow for our q three mastermind we're about to do. Andrew Lamb, if you go to his specific IG page, he'll be a good example of looking at what I'm about to describe. He does he does static reels is, is another great thing that Jeremy Mezger specifically introduced. And, again, you could look at Andrew Lamb to see an example of what I'm specifically talking about.
+
+The static reels are usually videos where in the background of the video, it's just a bunch of b roll clips. Like, this could be something as simple. Andrew teaches how to get into sober living homes, which is a real estate info offer that he sells on getting into that specific real estate investment vehicle. And his static real b roll might be him looking at these types of houses, walking around these types of houses, doing random contractor work inside of the houses, talking with tenants at the houses, doing paperwork from buying a house.
+
+There'll just be clips like that in the background of the video, and then there'll just be text over top of it. The text over top of it is usually story driven, pretty much the same things you'd say out loud. Again, Jeremy Moser has videos inside of the mastermind talks library that you can watch on exactly how he goes about executing on his strategy. Jeremy Moser's very, very heavy on making sure that he has setters inside of the DMs to drive as many qualified calls as possible.
+
+And he's had clients get to million dollar months just off his strategy alone. So it's again, it's a scary strategy, but it's a great strategy nonetheless. And he's definitely the guy to learn from in that regard for maximizing it well beyond how I do it. Now back to my point, all my videos, when I say the talking head videos, they're usually all under two minutes max.
+
+I try to get them under a minute, but look, I'm a yapper. Sometimes it's tough. They're pretty simple in terms of how we come up with them. So we take all of my content that is on the topic that we wanna make the video on and we feed it into Claude.
+
+And we tell Claude, we say we say, Claude, give us the hooks. That's specifically what we're looking for is what to start the videos with. The most important part of these IG reels from what we've seen time and time again is it would be screamingly obvious for this to be the case, but nonetheless, to say it out loud, the hook of the video matters so much. That's what gets people to watch whatever you talk about after that.
+
+I don't think I'm the best at coming up with IG real hooks. I think there's people that are far better at it than me, so that's why we have Claude do it. We just take the frameworks that we found As an example, the things that Jeremy Mezger talks about in the mastermind talks library, that's what helped us create some of our prompting. I could ask my team, and I could grab that for us.
+
+And I'll I'll put it in the description of this video and the recording itself, and then I'll follow-up, and I'll post it inside of the the Telegram chat as well when I post the recording of this video. I don't have it on hand. Moral of the story is we just take literal transcripts from either my YouTube content or my paid content or just something specifically that covers what we're gonna discuss. So we do preplan the shorts.
+
+I think that planning is one of the most important parts because it's it's tough to sit down and do it efficiently otherwise. Otherwise, you're gonna be sitting there ideating in real time, it's a real pain in the ass to ideate shorts from what I've experienced. Because, again, you need really good hooks already just written down, ready for you to sit there and rip on. The the the after the hook, the value part of the CTA, honestly, that part's so simple.
+
+That part's really easy. As long as you're a d one yapper, you'll be fine. But the hook is is very important to plan out. Anyway, back to my point.
+
+When we specifically get to the point where we have this list of whatever specific hooks we're gonna film on, you can do some planning as well in regards to, like, the topic themes. I'm gonna give you an example of this for what we did. It's kind of, you know, a master plan. Here's what we did.
+
+So over the course of a six week period of time, we did this test where each week two three four five six. So each week, we had a specific video that was gonna be just one topic per week. And that was the recent test. So, like, as an example, one week was just on call funnels.
+
+One week was just on webinars. Next week is on show rate. You know, one week was just on messaging. One week was specific to all things Facebook ads.
+
+You know? And we've we are five weeks into that test so far. We got one more week left. The last one, I think we're gonna do sales mastery.
+
+And each week just had content that was fed into Claude and specifically telling Claude, hey. Pull the hooks out. Tell us what we need to talk about relative to all this. We try to get at least two posts per day that are on one of these particular topics for that week, and then we do we do one post per week excuse me, one post per day that's for Jeremy AI specifically.
+
+And so this this specific strategy is what accomplished this result right here was this strategy that I'm discussing at this point forward. So this is, again, about this point weeks ago. We would take, let's use the example of call funnel SOPs, VSL SOPs, show rate SOPs, webinar SOPs, messaging SOPs, transcripts from videos, public, private, etcetera. Feed it in to Claude.
+
+Tell Claude, come up with the hooks for us for these videos. We don't tell Claude specifically to only come up with ten hooks because some of the hooks are bad. So some of them just sound silly. We like to come up with at least twenty hooks.
+
+That way if one sounds silly, we could end up with fifty percent of the hooks being used and still feel good. So, again, we don't try to do ten. We go for twenty total hooks when we ask Claude to come up with hooks. Again, we're only trying to film ten videos.
+
+This right here in terms of shooting fifteen vids, for a week of content, this comes out to about one hour of my actual time of sitting down and, like, filming with some **** ups included. Keep in mind, these are, minute long videos. So at max, it's an hour long. Most of the time, I can get it down to about a thirty minute period of time.
+
+Now to be clear, again, keep in mind in terms of that fifteen bids per week, we're doing two a day that link to a sales page to buy a master class on a specific thing linked to that topic for that week. And then we're doing one post a day for Jeremy AI, which is a thousand dollar a month service. Between the two, we've gotten this revenue up, and this is in June, by the way. I'll likely make more off this in July if all things go well, and I'll make even more off of it in August for what I'll describe next.
+
+We're just literally spamming on Instagram twice a day excuse me, three times a day call to action pieces of content where I'll sit down and I'll be like, everybody who shows up to your webinar immediately leaves when you just start asking them where they're from and how they're feeling. And then I'll get into the value of the content. I'll be like, yeah. When you do a webinar, especially to cold traffic, what you actually have to do is this.
+
+And and the reason you do this is because of this way of thinking, and this makes way more sense in terms of getting higher conversions. You'd know that, though, if you knew everything you need to know about webinars. Comment the word webinar, and I'll shoot you over a link to a resource that you can get access to that'll show you everything that you need to know about webinars so you can finally get the revenue you deserve out of them. And when and if they comment on that specific post, what happens is is it links them over in mini chat to a specific workflow that we have.
+
+And these are just all duplicates of each other. So check this out. So this is in mini chat. This is in the automation section, and you could see how many times it's duped just based on looking at this.
+
+Let let me show you this. So simply put, if somebody comments the word on this particular one call, right, we'll see a comment back from my profile in response to that person's comment that says one of these three things. We didn't do a double opt in. So if somebody comments that word, it says, hey.
+
+You know, press me the send me this link. If you press that button, we'll shoot it over. Once they press that button, then this fires off, which is just a link to the sales page. Super pro tip, by the way, we use this tool called link dot t w.
+
+And link dot t w or wherever the **** it is. Let me actually see. Excuse me. What what is it called?
+
+Link oh, excuse me. Link t w dot I n. Yeah. You can see why I'm not able to remember that one.
+
+A ******* domain. So, anyway, link t w dot I n. This specific tool, what it does, if if you post a link, it creates a URL for you that bypasses the in browser function on the social apps. So, like, we'll use link t w dot I n for if I post a YouTube video as an example and I link it on my stories or link it in a in a DM to somebody, when they click it, it'll open the YouTube app instead of opening the video in the in app browser of Instagram.
+
+So we like to do that with the sales pages too. To be quite honest, we just do it with every link that goes out from a social profile. We haven't found any risk in that, and it does really well with giving us tracking. So when we when we use this specific tool, we can see how many total clicks happen per link.
+
+We can also see the time frame of them. So literally every single link has specific stats that I can track of when people did what, how many unique clicks. So this helps with tracking for us in addition to bypassing the the in app browser. And then, yeah, to be clear, again, all they do is they do this double opt in.
+
+So, hey. Press this. Send me the link button. Once they press send me the link, this message fires off that says, hey.
+
+Here's the link. Now this takes them straight over to a sales page. So this is what we've been doing. We've just been spamming this because it's awesome.
+
+So I've got I've got six of these in total as of the last week of July. I've got four of them live right now. We got two more coming. One's on show rate, and then one's on sales team mastery.
+
+And, dude, these are just sales pages to seven hundred and fifty dollar products. These are all created on bolt dot new in combination with Jeremy AI for the copy. We give them away a handful of videos, and we give them away some SOPs. We just charge them seven hundred and fifty bucks.
+
+So right here, we make fun of poor people to let them know, like, hey. Don't buy this if you're poor. You know, like, we don't want broke people. They should not feel like this if you wanna actually buy this.
+
+And then it's just straight up direct to checkout for seven fifty. I get anywhere from a couple purchases a day. Like, I think the worst days I've seen now are maybe, like, one to two of these a day. Most days, I see a handful at least.
+
+So, like, as an example, today already, we saw that one guy purchased so far. And then occasional days are just, like, far better than others from what we've seen. Like and also specific topics are far better than others. I think the Facebook ads one particularly was the best one that I've seen so far.
+
+The Facebook one being a Facebook master class simply put. So these things work great. And to be clear, we have four of them in total. So out of these four that we have, as I mentioned, we'll get up to six.
+
+We're gonna create a bundle for these as well. So after the six are live, if you took six times seven fifty, that's forty five hundred dollars. We will discount that down if somebody wants to buy the entire bundle of it. So we'll create, like, a nice little upsell opportunity there.
+
+And then we also have Jeremy AI. So we also spam examples of Jeremy. We'll be like, hey, Jeremy AI. We just came out.
+
+You can integrate Jeremy AI directly into Claw now or Higgs Field or Chat with Jeremy AI MCP. And then we'll say comment the word AI, and you can get access to the clone of me. Now get the advice that you actually need for your business. And, yeah, moral of the story, this is a thousand dollars a month.
+
+We do pretty well with this. With the churn of my three hundred dollar people who are mostly brokies, I'm sitting at ninety one k MRR right now. I'm gonna get that up realistically in the next, I'd say, thirty days towards the end of August. So so call it the next forty five days.
+
+I'll probably break, like, one twenty by then based on the current pace of MRR for that, and it's going well. And, again, that's factoring in churn of the three hundred dollar people when we did the no more poor people final call. So it's good. It's going good.
+
+And literally all that traffic comes from IG specifically. We just keep duping this. So once we get the link sent out to the person, to be clear, after the person sees it or clicks, this message gets sent out sometime within that twenty four hour period. And it says, hey.
+
+Let me know your thoughts after you check this out. And long story short, I get responses to this. This is where the automation officially dies. This is where everything dies from here.
+
+So if they have not responded, again, one more follow-up message. You get a chance to get signed up. There's nothing that happens beyond this in terms of automation. What I do from there is I'll specifically go check my DMs, usually once a day when I do my communication catch up, and I'll just scroll through.
+
+I'll get an occasional person that'll fire back something like a question or something specific. Like, they're always buying questions. I never get something other than no. It's too costly from poor folks, or I get something that says a very specific question or, hey, can I buy this with this, or does this come with master Internet?
+
+I'll just get something buying related. So I'll shoot a message back to that. To be clear, could I realistically make more money if I had a human setter in there? I'm sure.
+
+But I gotta be honest, I'm very fed up with human setters. I think setters are some of the most retarded people to work with in sales. It's unbelievable how problematic they are at compliance and just following instructions. And I see this again, not just in my operations, I see this across the board.
+
+That's the that's the specific role I'm literally the most enthusiastic and excited about replacing with AI. I bet within the next six months to one year max, AI will be there with DMs. There's so many people actively working on it that do a lot of revenue through their DMs that are gonna make their technology public here soon. So I'm looking forward to that.
+
+For now, happy to spot check it once a day myself. Takes me a couple minutes max just to shoot off a specific link or answer a question to somebody. So, again, to be clear, we get a total of three posts a day, and those three posts per day are all. They're a hundred percent CTA posts that tell somebody to comment a specific word to get one of those mini chat sequences to fire off and get them a specific link.
+
+Now, again, just to be clear, the planning part of the process, you really wanna consider this. Right? I I don't just personally look at a week time frame. I look over the course of about a quarter.
+
+Now let me help you understand the thinking that I have using all of what I talked about here specifically with all these masterclass topics. So I wanted to strengthen my master Internet marketing offer. And so what I did is I have master Internet marketing at five k. I'll show you this real quick.
+
+It's somewhere in my in my most recent notes. So I've got I've got master Internet marketing. Right? And that's a five k offer, and that's a seven week live class.
+
+So each week, we do a three to five hour live class. There's homework library, thirty SOPs, you know, a bunch of worksheets they get access to. That costs five k. I also give them access to Jeremy AI one point o.
+
+Okay? But what I'm gonna do in this new offer is I'm gonna include Jeremy AI two point o, the agentic version, for two months. Okay? And in addition to that, I'm gonna give them six of these seven hundred and fifty dollar master classes, which is forty five hundred dollars.
+
+If you do some quick math, that means that forty five hundred dollars plus two k for Jeremy AI, because that's a thousand bucks a month. So two months of that's two k. And then five thousand dollars for MIM, that's eleven five in total cost. I'm gonna discount that down to only seven k to get my AOV higher.
+
+Now watch this. I come out with the sixth version of the master Internet marketing class on August eighteenth. So starting on that Tuesday for seven weeks in a row, that takes me through September twenty ninth, I'm going to have my program completely updated with the freshest information on all things digital marketing. It's awesome.
+
+You guys are obviously all welcome to attend that. No cost to you. Great place to train your staff. Here's the moral of the story.
+
+Starting in August right? And so look at this look at this on the calendar. Okay? The first topic I did with those master classes and the sixth topic of those master classes, the sixth topic is the last week of July.
+
+So literally starting on August first, I will start promoting master internet marketing twice a day, and I'll start promoting Jeremy AI once a day. Those will be my three posts. Between then and now, I've been promoting once a week a particular one topic per week. Excuse me.
+
+So it's all calls or it's all webinars or it's all show rate. And little do all these people know who are buying the seven hundred and fifty dollar master classes, they're gonna be screenshotted for all those seven hundred and fifty dollar transactions that we've accumulated for every single one of those to literally demonstrate that people buy them at that cost. For the Jeremy AI offer, same thing. We'll demonstrate that people buy it at a thousand bucks a month.
+
+We'll obviously have a ton of people, high hundreds of people that have bought master internet marketing at five ks. We'll show that the seven ks is an incredible bundle offer. We'll throw in on top of that that if they continue Jeremy AI two point o after that two months, we'll discount it down to seven fifty. That saves them two hundred and fifty dollars a month.
+
+Two hundred and fifty dollars a month times twelve is three k in savings over the course of a year. I'll run webinars with that offer. I'll spam it on Instagram through the course of those first three weeks of August. And then after we get to the eighteenth of August and I'm officially teaching my master internet marketing class, I'll have promoted master internet marketing for about two and a half weeks into the month of August at that point.
+
+And I'll go back to promoting more call to actions for lead magnets, for content. And content could be as simple as, hey guys, I just started this channel on lessons for my kids. I'm just sitting here every week, once a week, posting a video on the channel dedicated to a lesson I want my children to know that they can watch in the future when they're of age to have that lesson make sense to them. And I'm posting it on this channel.
+
+If you guys want access to that piece of content this week, this particular topic was on what lessons I want my kids to know related to money. Comment the word money below this video, and I'll shoot you over that link now so you can check it out. Right? It's like we'll we'll do content call to actions.
+
+I have a guy that I hired in the house now. His name's Mikey. He does a once per day, he's coming out with a new lead magnet based on different YouTube videos that we have public. On the back end of that funnel, we have a Jeremy AI scaling plan form where the person can fill out an extensive form where the quality of their answers truly determine the quality of the response they're gonna get from Jeremy AI.
+
+And Jeremy AI emails them a scaling plan and it is super in-depth. And we're hoping to sell more Jeremy AI that way. We'll also enrich the **** out of our CRM. If you watch that recent weekly group call that I just talked about of deploying an agent in the CRM to contextually follow-up with everybody, unbelievable the amount of contextual follow-up I'll have with a person who fills out that form to get the scaling plan.
+
+Point I'm trying to make, this is all premeditated. You understand? That's the point I'm trying to articulate to you. It's like, I know exactly when I'm gonna do what all the way through the end of August.
+
+Right? It's like none of this ****** random. I just sit down once a week on a Thursday or a Tuesday, which is our content days. Takes me thirty minutes to an hour depending on how badly I **** up filming my hooks and my shorts and what kind of mood I'm in.
+
+And then we'll rip fifteen total videos. It's fifteen total videos. Again, ten of them are on that specific week's topic right now. Again, those other ten, once we get to, let's say, late August, we'll just be promoting random stuff, content, lead magnets, offers, you name it.
+
+Right? We just pepper it in as we wanna see the revenue grow for a specific thing. We'll be spamming for the first two and a half weeks of August, the master Internet marketing offer, and that'll increase our AOV. That'll make me a lot more money in August as I talked about at the beginning of this, and that's that's why we'll make more money.
+
+So three posts a day is good. I wanna be clear. Other pro tip, we remove all of these from the main grid. So on my actual IG, if you go look at my IG right now, like, just like you load up my IG, the main grid doesn't have any of this **** on it.
+
+You'd go to the reels tab to see that. Now here's the other thing. This is this is where we get into pro tips. Alright?
+
+So as the first the first real pro tip we got besides the to be clear, that link t w dot I n's insight for tracking. We also do specifically outside of removing from the main grid trial reels. So if a specific post worked with warm first, we make it a trial reel. We spam trial reels with it.
+
+So for all those who might be sitting here who still aren't familiar with what a trial reel is for some reason, a trial reel is where you can post on IG. So it's a specific Instagram reel. You flick a toggle and it only posts towards non followers, and it doesn't post to your feed. So it's like a dark post on IG towards non followers.
+
+So if a specific IG post worked with a warm audience, we take literally the exact same post and we post it again, but with trial reel selected without ever having the intent to post it to the main feed. Once the trial reel's over, we'll just let it die. But we get a lot of new viewership that way. We get a lot of new people who specifically convert that previously don't know us.
+
+That way we're getting new emails and not just spamming the same people again and again and again. What we'll also do after we've specifically reposted the exact same reel is we'll make slight adjustments to the reel that already worked, whether that be refilming it again in a different outfit and saying the exact same thing or just editing it with different b roll or editing it with different font selections, and we'll post that as well. We'll spam the trial reels as many times as we want when a specific piece of content is working. There's no real limit to it.
+
+So as an example, we could take the same piece of content and post it like fifteen times if we wanted to by itself all trial reels. We could post them all the same day too if we wanted to. Again, all trial reels with the assumption that they're gonna work on cold audiences since they worked on warm audiences on IG getting a lot of people to comment. We've seen that work unbelievably well at generating a fuckload more lead flow for the best specific posts that we've made so far.
+
+It's really good. Okay. Other than that, I gotta keep it real in saying these things that I said at the beginning again just to reiterate for all those who joined later. It's the scariest ******* thing to scale on IG if you're plugless.
+
+Okay? You've gotta have plugs that are actually reliable that you can pay off if something happens to your account. So if messaging restrictions happen and it's not just because you have to do some simple verification, If you have a specific restriction that happens, like maybe just account goes down and somebody pays to take it down or you've been posting non compliant ****. So as a result of that, your page gets taken down or you get restricted on your ability to post or go live or whatever.
+
+You gotta have a plug to be able to pay off to get those things undone. So don't just have one. Again, plugs come and go. Try to be plugged up.
+
+There's a few guys in the group that are helping people right now. We got Steven who I've been talking about recently that's, you know, again, currently while I'm sitting here filming this video, a great plug to use for that. Usually, it costs about five k, and I gave the comparison of this is just a cost of doing business with generating this specific revenue from this specific channel. So out of that hundred and fifty k a month, like, I general I generally think to myself, I'm a price sacrifice potentially up to ten percent of that a month.
+
+Like, I might have to pay a plug, like, three times throughout a month. I haven't had to do that, to be clear. I haven't had to do that yet, but I'm fully prepared. I'm fully mentally set with the expectation to be prepared to do that.
+
+I can't stress that enough. It's, again, like act like you're a pharmaceutical company and there's gonna be a percentage of people that sue you. Act like you're meta and there's gonna be the EU, the regulatory hellhole of earth that tries to come at you and fine you and you just you gotta pay it. You know, it's cost of doing business.
+
+It's truly what it is when it comes to this specific channel. I haven't seen literally anybody at scale not have an aggressive amount of plugs that are helping them in real time to overcome these restrictions that they have placed on their account occasionally. It's a pretty simple approach. It's a pretty simple strategy.
+
+Again, could I make more money on it if I had human setters? Absolutely. Truly just don't wanna deal with it. I'm I'm really just waiting for AI in my case.
+
+And I'm in my opinion, this hundred fifty k right now that comes in extra is gonna continue to grow from the direct to sales page things that we have from the additional AOV left that we're about to have and the recurring component of Jeremy AI. It's awesome. I I'm I'm truly not in any way, shape, or form upset with that amount of revenue or trying to milk it further by interfering with that process with human setters. I I went over a few of the pro tips.
+
+I I tried to go through all the details of of all the little nuances that I could think of. I don't think there's much else to it than this. This is generally as simple as it is, and it goes well. Most of that revenue, to be clear, I just wanna be very direct on that hundred and fifty k in revenue, it's Jeremy AI has been completely promoted through Instagram.
+
+So that ninety one k in MRR that we see, that's purely from what I'm just sitting here talking about since March twenty eighth until now on July seventeenth in promoting it on IG. And it was three hundred bucks a month to start, now it's a thousand bucks a month. I got about two dozen people that bought at the thousand bucks a month so far, and we're continuing to see more. Give or take the day we see, like, one to four people buy.
+
+A a bad day is zero. Yeah. But we we see very few zero days nowadays. And then all the other revenue that I'm talking about is transactional revenue that's accumulated with those seven hundred and fifty dollar purchases, not anything beyond that.
+
+Literally, just the seven fifties. So, yep, that's that's all I got. Does anybody have questions on that? Short and sweet today.
+
+Anything you guys wanna add? If you have something you're doing better, I'd love to hear it as well. Jay, go ahead. Yeah.
+
+I got a quick question. For the hooks, are you focusing mostly on the text component? Are you also considering, like, different shooting camera techniques or angles like that, or is it more so, like the text that you're actually saying out loud? Yeah, it's the text that I'm saying out loud.
+
+It's a fair point to your exact I could do a whole lot more. I could absolutely do a whole lot more. I'm not the best at this by any means. I could do the things that all those random IG reels I see where somebody picks a phone up off the ground and films it that way.
+
+To me, I have to do it in an efficient way. These things take a lot of energy from me if I sit down and try to do it differently, I've noticed. Same. I'll literally sit down in one place.
+
+I might change the location. So I'll usually shoot ten of them for that specific topic in one place. You'll see that if you go watch on my IG, exactly what I'm talking about. And then I usually film the other five for Jeremy AI in another place, so I end up shooting in two locations in my office.
+
+My guy behind the camera reads the hook out to me. Sometimes I say, can you read that again? And then once I feel like I can actually repeat it and I know what to say after that in terms of the hook for me always unlocks what to say after. It makes it super obvious.
+
+I never need to go through like the value part or the CTA part. It's just my guy behind the camera reads the hook and I'm like, all right, done. And then I say, press record, go. Then I'll just sit there and I'll film it.
+
+Sometimes they come out too long and then I'll have to refilm it because again, I yap a lot. And then I've actually found, believe it or not, the shorter ones surprisingly that don't have a lot of value in the middle have actually done better in the most recent period of time rather than the ones where I actually explain something to the point where they can like get the whole point of it. It see it seems that if I just open a curiosity loop and don't actually close it all the way, and to close the curiosity loop, they need to comment. Those ones work way better in terms of getting more people to comment.
+
+That that resource you said you dropped in the channel after that, that sounds awesome as well. I'm looking forward to seeing Yeah. I'm just gonna send I'm just send the prompt that we put into Claude. Again, we we prompt it with whatever transcripts we have that I have going over that specific topic that we know we wanna talk about, and then we just ask Claude with whatever prompt my team's using to get the hooks out the other side.
+
+Makes sense. Okay. Awesome. Thanks, man. Yeah. No problem. Yeah. And my dude, again, my system, I just try to keep it super simple and efficient.
+
+I'm not doing anything crazy here. I I three hundred bucks a month, a thousand bucks a month, seven fifty transactions. It's accumulated to a hundred and fifty k. If you go look at my actual IG, it's not like I'm getting a fuckload of viewership per vid.
+
+The great ones maybe do twenty k, but on average they'll do like fifteen hundred to three k for most of them. They do poor. And if you ever visualize, I love doing this by the way because most people think that that's a small amount of people, it's actually a lot. Crowd crowd size visualizer.
+
+There's a specific website on Limelink called visualizing crowd sizes. It's one of my favorite things. So if I get a thousand people per video, I literally just think about that. That's sick.
+
+You know? And then if I get three thousand people a video, like, that's that's literally the average of how many people see each one of the videos. Right? And then occasionally, I'll get an outlier that gets, like, ten to twenty and look at the difference of that.
+
+Sick. So I mean that's super cool to me. I'm never like, oh, only got a thousand views. I actually think that's pretty good.
+
+I know that a lot of people would argue with me on that but **** them. Works for me, extra hundred fifty k in fun money each month. And, again, I think I could get that up a lot higher. I genuinely do.
+
+I think that, again, with the recurring component with Jeremy AI, the retention being so high on that offer and the churn being so low. And then in addition to that, I've really I've I've switched. If you looked at this particularly in terms of my current my current breakdown, I have a majority of the bids per week promoting something that's only a transactional seven hundred and fifty dollar offer. So if I switch that to promoting Jeremy AI at a higher rate or I switch that to something that's a higher AOV, obviously, the hundred and fifty k is directly proportional to the AOV that I'm currently generating per sale.
+
+So I again, I think I'd get a lot more out of it. Okay. Cool. Richard, you got a question?
+
+What's up? Hey, man. Thank you for the info. I appreciate it. Yeah. Cool. So look.
+
+One of my my question is, you know, a lot of this goes on the how much organic reach you get, and I I'm I'm just wondering if I'm doing something wrong here. Nobody can ever answer my question before. Yeah. Sure.
+
+In other places. So I have a ad. One of my ads been working really, really good for a long time now, but it's an Instagram post that I'm using instead of, like, creating the ad. Nice.
+
+I don't know if that does that hurt my my organic growth? Because I tried a whole bunch of different things. I've tried hooks. I've tried everything.
+
+I really don't get a lot of organic growth. Yeah. I mean, when you say growth, are you talking like follower count or are you talking viewership per video? Viewership per video.
+
+Yeah. I usually I get, what are you discussing? Like, are you discussing something that people actually give a **** about? Because, mean, definitely that matters.
+
+Like, the things that I'm talking about, presumably, people people care about. You know? And I'm sure that there's people that could talk about the same stuff I talk about that don't get nearly as many views as what I would get by direct comparison. You to talk about something people care about.
+
+There's actually one guy in the group, Sue Wee. I think he's on the call right now. Sue Wee does really good on his account in terms of posting organically and getting viewership out of it with what I would say are seemingly nobodies. He recently helped Jesse, Jesse Rogers in the group, who's one of our million a month earners.
+
+He specifically has a trading offer. And if you look at Jesse's most recent posts on his think is called like Casper SMC. If you look at Jesse's IG account, you'll see that he's recently been posting videos that get a lot more views, and that was from what Sue Wee taught him. He essentially just takes the topic that he wants to talk about, but he ties it to something that's currently going on on earth that people care about.
+
+That works well enough to get him a juice. Again, I'm not the best at this in terms of telling you how to get a million views or how to get a high couple hundred thousand views per video. I've I've always been hyper targeted comparatively towards, like, talking to the person who I know has that specific issue. I'm not I'm not very, like, top of funnel focused, if that makes sense, on on viewership on this.
+
+I gotcha. I gotcha. I will say I will say this is an absolute fuckload of content on Yeah. Both YouTube and IG on exactly what I just discussed.
+
+And, again, we got Sue Wee. If you're coming to the mastermind this weekend, Richard? Yeah? Yeah.
+
+Yeah. I'm flying out today. Nice, man. Yeah. We'll see we're looking forward to seeing you.
+
+I think Sue Wee's gonna be here too, you could always walk up to him and ask him questions while you're here. Taller Asian guy. And, yeah, again, if he's not like, you know, the value of being in the group, just tag people and ask questions, you know, value for value for Yeah. Maybe I guess Sue, we do a weekly call here one of these weeks on it.
+
+But generally, just using that a and so, you know, I'm you know what I'm talking about when I say I'm putting the ad out, it's asking me if I wanna do a regular post or Instagram post. Yeah. I'm using the Instagram post. It doesn't really hurt anything.
+
+No. I haven't on YouTube, know that that's the case for what you're implying, but I I've not in any way, shape, or form seen that on IG. It's actually usually the opposite. The more money that we get spent on paid ads from somebody's Instagram, usually the better their organic does on Instagram because there's a lot more traffic that goes to the channel.
+
+So it really just me? YouTube's the only place I've seen that you get smoked if you start running paid ads from the YouTube channel that you're organically doing well on. Okay. Yeah.
+
+I was gonna try that next too. Alright. So I got it. Basically, it's my fault.
+
+I'll figure it out, and I'll ask some questions. Yeah. I mean, look. I blame you instead of the trillion dollar company for sure.
+
+It's like anybody getting smoked on there's guys out there who can start a page and get a million followers in ninety days. You know? Yeah. There's definitely a clear path of action on what to do to get a lot of viewership if that's what you're going for.
+
+Alright. I appreciate it. Yeah. Go look that up. Thank you. Thank you. No problem. Other questions from anybody?
+
+Alright. Cool. Short and sweet today. Looking forward to seeing everybody at the mastermind tomorrow. All the details pinned at the top of the group chat.
+
+It's gonna be awesome. And, again, for this particular one, we'll be watching both the World Cup games. As I mentioned on Saturday, our content talk should finish around six at the latest. We'll likely be watching that third place game for France and England going into the end of the first half would be my bet.
+
+And we'll obviously watch the entirety of the World Cup on Sunday at three in the afternoon. It's gonna be awe again, we have the two hundred and twenty inch screen. I got four different seventy inch TVs hooked up throughout the facility that all mirror the big screen. I've got a sound system built by the guys who built Club Space and Club eleven.
+
+It's it's it sounds super immersive. It's insane. It's gonna be very fun, so looking forward to seeing everybody. If you guys have questions, feel free to shoot me a DM.
+
+Talk soon. Yeah. And the lemonade, man. Frosted lemonade. Looking forward to it too.

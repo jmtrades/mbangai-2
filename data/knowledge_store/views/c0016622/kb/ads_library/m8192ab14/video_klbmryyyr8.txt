@@ -1,0 +1,59 @@
+Building a local business PMax is one of the heavier campaign types you might build out. That being said, it's actually one of the easiest to run once it's running because it's so emphasized on the actual algorithm carrying the weight of what's happening within the campaign. So to build a PMax campaign for local business, we're gonna start by clicking the good old blue big button. Click on new campaign, and then we're gonna click on local store visits and promotions right here.
+
+Once we click on this, we're gonna see that it selects a Performance Max campaign. It's It's important to know, there's two different types of Performance Max campaigns. One's gonna be for local business. The other one's gonna be for, you know, econ based sales.
+
+So make sure if you do Performance Max, you're going through local store visits because it has different settings. Once you're in here, we're gonna aim for contacts. It's gonna give you the option generally between contacts and something like directions or more of a low priority type actions. Let's we're gonna click contacts here.
+
+The next section is gonna be linking in your Google My Business, account. So if the Gmail you're building out your Google Ads account with is already linked in and manages your Google My Business profile, you're good to go. You'll be able to click on the drop down here. You'll click on the email, and then it'll show the locations as access to.
+
+If you do not have that, what I'd recommend is going to business dot Google dot com, making sure you get access on the email you're creating the account with and these campaigns with, and that'll make this process really simple. So once you have that, you're gonna click on, use all locations or just a single location that you're gonna be using for the p max. It depends if you have, multiple businesses or not. Most of the time, if we do have multiple locations for a business, we like to separate them anyways.
+
+So we have a, you know, p max for, you know, local business x in its city, local business y in its city, and each one has its own p max. That way, you can dedicate budget to each one based off how they're doing, and it's not a lump together. The last thing is you can go ahead and throw in the domain for the business you're building this out for. So we'll just do ours dot com.
+
+This is gonna help you create some copy and, populate the actual ad. And then we can name this something like Pmax local actions and click continue. Once we're in the builder, we're gonna click on, conversions to go after, people who are taking actions. So make sure we click conversions.
+
+You can leave off, set a target cost per acquisition with this. The idea of bidding for new customers only this setting, it makes sense. It's logical, but it doesn't operate that well in the actual campaign. So a lot of times we leave this off because it just does not do what it says it should do.
+
+Keymax has a tendency of going after some branded. So sometimes it's a necessary evil because it'll campaign the data that it needs to know to go after new cold people based off of that data point. So we like to keep this off just to feed the right data into it and also make sure the campaign doesn't skew based off the launch. From here, languages, of course, make sure it's, contextual to the language you're using.
+
+There are settings you can use as far as start end dates. Usually, you're not gonna really touch any of this because you want it to keep running just based off of the success that it's it's having, and you can do all that manually. From here, Google has this new asset generation tool, which uses AI to help you, type up and have some ideas. We're, you know, marketing agencies, so it wrote up this little section along with some, service ideas.
+
+So this is where you really plug in, like, if you're a contractor, we do, you know, x service, y service, z service, whichever ones you're really focusing on. You know, if you're a lawyer, you do, you know, x, y, z. So make sure it's contextual to the services you wanna put in that you're targeting. Once in there, we'll click you can click generate assets.
+
+This will help give some ideas for the actual ad, and you can go and clean it up. It will give you a head start too. We can make the asset group name asset group one as this will be the first one we're running. Gives you a little bit of a, idea of which ones started first.
+
+So from there, as you can see, not everything that they put in here makes sense. You might get some ideas. I would take out anything that, is not gonna present well. This too, you can use the headlines and descriptions that you wrote in the previous videos that talked about how to write copy in the headline description sign so you don't have to reinvent the wheel and, redo work.
+
+So make sure to, write everything that makes sense here headline wise. Same thing for long headlines and then descriptions. And then the last thing is gonna be, you know, images, logos we talked about, other videos, how to maximize the amount of images that you could possibly use using, well produced images. So it's not just, crappy images people might see and get turned off.
+
+If you don't have those, I'd invest in them. You can also use stock, but stock means other people have them. So best case, you have really good imagery that only your business has, and you can use, twenty different examples of that. And then, logos, pretty simple.
+
+Use your business' logo. Videos is going to be anything on YouTube that you've produced for your business that will, show on actually the YouTube channel. So all of these different assets are actually gonna be unique to the channels they serve on. Pmax is an omnipresent campaign type.
+
+We talked about this. So it's gonna show on search. It's gonna screw on display on YouTube. And depending on what you give it, it's gonna it's gonna craft the ads with that type of content.
+
+So all of your headlines and descriptions will make up the search ads. Your images will make up the display ads. Your, YouTube videos will make up the YouTube ads. So make sure you put in, videos that are relative to the overarching brand of your your store, your business.
+
+In that way, when it shows on the YouTube channel, it's going to be not about something very, like, super specific. It's more for top of funnel individuals. And then last thing is call to action. You can do automated, but we generally recommend using whichever one makes the most sense for, you know, your business.
+
+That way, it's contextual. Once you have all this created and it's ready to go, you've maxed it out, headlines, descriptions, images, videos look great. You'll be able to move on. From here, the last thing that you're really gonna work on is gonna be signals.
+
+So signals is basically telling Google who is most likely to, convert for this type of campaign. You're giving them a head start on what data to go after. So we're gonna want to, do a mix of different types of signals. Signals are essentially also audiences.
+
+If you've built audiences based off the other videos, you can also use those as signals too. This is gonna be search themes. So you can put in search terms people are likely to, search that might be worthwhile traffic. So usually higher intent terms, longer tail keywords.
+
+This is gonna be really important because this will really max out, the type of direct, like, intention intentional targeting you're gonna go after. Next is gonna be your data. So feed people who go to your website. You can feed people who've converted.
+
+Generally, conversion data for your data is gonna be most important because those are people who have taken action. So highly recommend putting as much, conversion oriented data from your audiences in here. The next is gonna be audience signals based off of interest demographics, general demographics with interest in detailed demos. Don't go too broad on this.
+
+Just like we talked about in the other audience building videos, we wanna make sure that the audiences are very tailored towards your niche. So if you do a home renovation, it might be people looking for a bathroom remodel, kitchen remodel, things of that nature, new home decoration. So make sure it's very contextual to what you're you're providing. If you give it too broad of data, it's gonna completely skew the campaign.
+
+And we'll generally do about two audiences or so for each of these categories. Once you have audience signals in and stacked up, you're gonna give Google a good idea of who to start showing the ad to and make sure it's not wasting money on super broad targeting. Once everything's plugged in there as far as the ad and the signals, you can go ahead and click next, and you'll be able to choose your budget. With budget in PMax, you're generally gonna wanna start not necessarily small.
+
+A lot of PMaxes will start at about a hundred dollars per day. You don't have a huge budget. Like I said, you have fifty dollars per day. I wouldn't go super high on budget.
+
+I would always start at about a hundred dollars per day because you can quickly move it up based off the results. So it's not so much always keeping it limited at that amount. It's just a starting point to see how the campaign does. And then from there, you can start spending a ton based off the results and go through, you know, the increases like we talked about how to scale.
+
+So once you have budget, click on next, and then you'll have your summary. The summary is gonna give you an idea if everything looks good, if you need to fix anything, if there's any issues. If you don't have, you know, completed asset groups like us in this scenario, so we didn't create it yet, you might get warnings there. Once you get to the campaign summary, it's gonna give me an idea if there's any issues throughout the campaign build, if there's anything you need to fix, if there's anything to add, and so on.
+
+But once everything's built out, looks good, you can go ahead and click publish campaign. And at this point, you have a well built out localized PMax that you can start running, seeing how it does, and scaling based off the results.

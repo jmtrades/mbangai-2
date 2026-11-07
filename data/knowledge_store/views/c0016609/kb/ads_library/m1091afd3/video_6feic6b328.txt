@@ -1,0 +1,309 @@
+Alright. I'm gonna record it for us. So this, this weekly call topic came from a question that I got from one of the inner circle students, was, Jacob. And long story short, Jacob runs an agency offer where they do about four hundred k a month, and they've started to attract some good qualified, you know, richer agency owners into their offer, and and they need that.
+
+They have a fifteen thousand dollar offer, and they've introduced a drop sale recently. But they also get a ton of people who, you know, aren't as qualified, like somebody who's making, you know, ten k a month as an agency owner as an example. And it's really hard for them to afford something that's fifteen thousand dollars at a at a onetime price point. Typically, it can't be financed.
+
+So moral of the story, I prompted him with an answer that, you know, kind of made me realize, like, I don't think I've talked about this collectively to our group yet. So allow me to, allow me to go into this a little bit. So the topic, to be clear, is on contextual hooks everywhere. And if you're familiar with Google AdWords, what what Google AdWords is a best practice typically encourages you to do is they want you to have what they call relevance.
+
+Okay? So inside of what they call an ad group, which is the the set of people that you're targeting, they want two things to happen after that. They want the ad, and they want the actual landing page that you drive the traffic to to have what they refer to once again as relevance to the group of people that you're targeting. And you have this, you have this score that you essentially get.
+
+And, you know, the higher the score, the better. The lower the score, you know, the higher your CPMs are gonna cost, the, you know, more you're essentially gonna be punished by the ads manager. So moral of the story, when you look at this specific lesson, okay, and you specifically look at, once again, what they call relevance. Okay?
+
+Relevance, really, in this case, just means context to the group of people that you're talk that you're targeting. Now most people as advertisers, they really don't take this that seriously. What they'll what they'll do is typically, like, lazy advertising. Most advertisers are very efficient.
+
+Okay? What they'll essentially attempt to do is they'll have, you know, anywhere from, like, just one giant ad set or ad group depending on the platform that you're marketing on. And, you know, inside of that ad set, you might have, like, all your targeting options. And then, you know, you might use dynamic creative.
+
+You might use, you know, static ads, which are just individual ads broken out one one by one. And long story short, in most instances, what what an advertiser will do is they'll then use one landing page. And that one landing page will will be where all of the traffic goes even though all of these ads have all these different hooks inside of them. And the hooks are typically, you know, pretty diverse, but the landing page is typically the same.
+
+And so moral of the story, your landing page in most instances nowadays is a fairly simple page. Like, although in your VSL, you might talk to a few different demographics of people that are potential buyers, most of our pages nowadays are pretty simplified. Mine, especially. I have headlines, a VSL, and then an application on call funnels.
+
+Very rarely are we running, like, long form sales pages where we have a lot of content on them. They're very simple. And and once again, I'm specifically referring on the landing page level in that. So to be clear, this is what most advertisers will do.
+
+They'll potentially, to be fair, once again, break out their ad sets or ad groups into, like, you know, a few different targeting options. They'll have ads that are typically specific towards that ad group. That's a great step. But then once again, almost all of those ads will drive straight to a singular landing page.
+
+Now the lesson from what Google encourages us to do is once again adding relevance throughout each one of our processes. So, ideally, what would happen is we would have multiple versions of this occurring where instead of just a singular and let me move this one down here real quick. Instead of just a singular, you know, campaign that contains a bunch of different individual ad groups, we would have, you know, on Google for us to do the best, multiple variations of this. We would have, you know, three or four or five different individual ad groups created, And each one of these to have the best possible performance inside of Google would be contextual to whoever you're targeting so you maintain that relevance.
+
+So here's what I mean. If I target people as an example for whatever my offer is, okay, I always use the example when I talk about this in my master Internet marketing class of, like, pet food. Okay? It's all different kinds of pet food.
+
+Very rarely, if I have a dog, am I gonna go on Google and search pet food? Right? What am I gonna search? I'm gonna search dog food.
+
+Okay? And nowadays, especially, think about it like this. Are you likely just gonna search dog food by itself? Probably not.
+
+There's probably something else that you're gonna include in that. Sometimes it might be like raw dog food, or it might be like frozen dog food, or it might be high quality dog food or premium dog food. Okay? Now in Google, once again, we get the benefit of being able to target people based on keywords.
+
+So, literally, we get to select out of all of those options I just articulated. We could put that one type of person into our targeting option in our ad group. And then what Google would want from us when we isolate those people to to our targeting option is on the ad level, they'd want us to talk about whatever we just targeted. So the ad to have relevance in that case would also have to talk about the fact that we not only sell pet food even if we have cat food and fish food and fucking lizard food and dog food.
+
+We wouldn't wanna talk about all that in that case. We would only wanna talk about if somebody searches premium dog food, our ad should say premium dog food. Okay? And then, ideally, a step greater than that to have the highest quality score possible and get rewarded by Google in this case, our landing page that we drive that traffic to should also not just be the home page like a normal marketer would do that just says, hey.
+
+Welcome to pet food dot com. We you know? And it has a bunch of tabs that are like fucking reptile food, fish food, dog food, cat food, pet toys, pharmacy. You know?
+
+It's like, we would drive the person specifically to a page that says premium dog food, and it just immediately has all of the options right there in front of them. Okay? That is an example of peak relevance in the eyes, in this case, of Google AdWords. Now to be clear, on Google, they are very open about the fact that this is a best practice.
+
+They almost demanded of advertisers. There's a concept in Google AdWords called impression share. Typically, the people who obviously spend the most money to also just note that, but also have the highest quality score with them. And quality score is made up of multiple variables, but relevance is a huge variable that makes up quality score.
+
+The higher your quality score, the more Google's gonna serve your ads to people who are searching for those terms because you provide what Google wants as a user experience in this case. You're providing a contextual search experience, which is when I search premium dog food, your ad talks about premium dog food. When I click on the link, it talks about premium dog food. That is a peak Google experience.
+
+K? Think about a time where you've searched something on Google. You've clicked through different links. It doesn't really answer your question.
+
+It is low key infuriating. It just fucking pisses you off, and it makes you go elsewhere. And to be clear, nowadays, especially with, like, chat GBT as a competitor to Google where we can ask specific questions and get specific answers, makes research a lot easier. So Google cares about that more than ever.
+
+Now ask yourself this simple question. Do other ad channels also give a fuck about that? Yeah. Of course, they give a fuck about that.
+
+Okay? They're not necessarily as open about it as what Google is. Google will very openly put that specific best practice out there. They're very open about what makes their quality score.
+
+And once again, they're very open about the weighted variables, relevance being one of the main heaviest weighted variables in that quality score outcome, and how the quality score impacts you in terms of an advertiser with higher CPMs, lower CPMs, more reach, less reach, etcetera. Now simply put, outside of appeasing the ad channels, okay, and, you know, getting favorable costs to reach people and getting more reach. And there's obviously a huge implication when it comes to the conversion outcomes that are probable to occur when we have relevance across our targeting ads and page that we drive traffic to.
+
+Okay? So back to the example of how this kinda all got brought up. I'm talking to one of the inner circle students, Jacob, and, you know, I remember his landing page very clearly. Jacob has, and and his and his business partner, they have a story very similar to mine to a degree where they talk about how they transitioned away from, like, flat fee retainers and that type of agency model to transitioning into a model that they refer to as the growth partner model, which is just doing rev shares essentially.
+
+Now moral of the story, their background that they use as a hook is just their story, their transition story, their moment where they said, I had a sixty k a month marketing agency. I burned it down to the ground. Now I make two hundred and thirty three thousand dollars a month with my marketing agency, and, you know, I work with less people. It's, you know, very, very common.
+
+Like, I found out about rev shares kind of hook. Okay? And once again, that's doing a good job at attracting, like, you know, some financially qualified people, but it attracts a lot of people who are, like, ten k a month or below. So I asked him a very simple question.
+
+I said, okay. On a landing page level, that's been your main page, and that's been the main hook on the page for a long time. That's also been the main set of hooks that you're using on your ad level as well. And we've talked about this before.
+
+I usually represent this as a pie chart. Most businesses have what we refer to as, like, a dominating hook. Okay? And then there's a few other hooks that are typically a little smaller.
+
+They're less effective, but, you know, they're still really good hooks. The dominating hook, okay, like, the main hook that drives the most people, this generates the most conversions. This this generates the most response from, like, your broad audiences. The main hook is, once again, this, like, this is, like, the cream of the crop hook that you've got.
+
+And then you've got, you know, your second best hook, your third best hook, and your fourth best hook. And and generally from there, like, you have a bunch of, like, smaller individual hooks that exist. And I I usually use the example of, like, flavors of cheese cheesecake. I remember when way back in the day when I worked at Costco, they had this one cheesecake, and they had they had lots of flavors, of course.
+
+But they had one particular cheesecake that was literally just ten different flavors. You know? It was evenly split like a pizza slice, but each individual slice was a different flavor. But that they had very few of those.
+
+You know? Out of the total amount of cheesecakes that they had available at any time for sale, they had, like, fifty to sixty percent of their total cheesecakes were just regular flavor. They had maybe twenty to thirty percent that was like a seasonal thing. Like, during October or November, they sell pumpkin pies like crazy.
+
+During December, you know, they start to sell a lot of, like, Christmas and holiday themed flavors, like like peppermint or mints or, you know, whatever the fuck else sells during that time of year. But the original flavor of cheesecake, that's what Costco figured out is their main flavor. Like, that sells all the time no matter what, so they carry that the most out of everything else. Then they found during different seasons of the year, they have, like, a different seasonality based flavor.
+
+And that sells a lot, but not nearly as much as the original flavor of cheesecake still. And then they found, like, you know, there's these little niche people who want, you know, a cheesecake like this one that has fucking eight different flavors in it, and it's an individual slice, you know, eight different slices. And then to be clear, they don't really give a fuck about all these people here. Like, they know that there's, like, people who like butterscotch cheesecake.
+
+You know? But, like, who the fuck likes butterscotch cheesecake? Not a lot of people. Very, very few people.
+
+So they don't really care about those those smaller ones. What they do typically care about, though, is the main one, obviously, which is the original cheesecake flavor and the seasonality. If you look at this for what it is, they're capturing in this case about seventy five percent of all possible cheesecake buyers by just carrying those two flavors. They add a lot of complexity to their cheesecake operation when they start to carry, you know, a third, fourth, fifth, sixth, etcetera flavor.
+
+Okay? And in and in marketing, it's generally the same. Most of us are on this we're on the search for our main cheesecake flavor. Okay?
+
+And to get there and figure out what that is, sometimes it comes from listening to our buyers. Sometimes it comes from, like, you know, talking to the sales guys about what they're hearing for, like, why people are converting or why people aren't converting. And that can be really good to, like, source data from that turns into our marketing assets with what we say in our ads and what we leverage on our landing pages to get people to convert, what we say in our BS sales. But, eventually and this is this is like the gift from the marketing gods when you finally figure this out.
+
+When you finally get the main hook, okay, this is where most businesses stop. And if you look at it for what it is, from that perspective, they're only capturing fifty percent of the market at that point. There's a whole other half that exists. You know, this other fifty percent is just made up of smaller chunks.
+
+It's not a clean fifty percent like the main hook is. This other side is made up of, like, a twenty five percent hook, you know, like, a fifteen percent hook, a ten percent hook, and then a bunch of smaller ones that are, like, single digits. K? Sometimes businesses, unfortunately, get stuck thinking one of these is their main hook, and it's not.
+
+So there's kind of two things to this, which is very important to understand. First of all, you might not even have figured out your main hook yet. You might not know it. If you do know it and you know that you know it, fantastic.
+
+Don't don't be insecure about it. You know? Know that you know it if you think you do. But if you haven't really cracked it to where you get a fucking windfall of customers for whatever you're marketing, you likely haven't figured it out yet, and you're likely stuck on on either that twenty five percent hook or a smaller hook below that.
+
+So there's a lot of benefits to what I'm articulating you do here. Okay? So let me let me emphasize this just from a cleaner perspective so you understand it in a very simple way. What I am proposing is context for whoever you're targeting on the ad level and on the landing page level.
+
+Okay? It's that simple. So inside of my targeting options, I have a group of people. I then have the opportunity to create ads that are specific to that group of people.
+
+Okay? And then what I am proposing is that whatever hooks you use in your ads are also the hooks you use on that particular landing page. Okay? This is very important to understand.
+
+Rather than just having one landing page that all of your different targeting options go to, which is in most instances what is done. K? Making ads is easy. Making a few new videos, you know, writing a few copy options, that's typically just a simple action to take.
+
+And because of that, in most instances, most advertisers will do it. But when we have to go out of our way to create a contextual landing page, k, from my experience, that's where most advertisers get lazy. It's where most marketers will not take that action. And instead what they'll do is they will just default to pushing all of these different people to this one landing page.
+
+Okay? Now the simpler the landing page you have, the easier this is to execute. Ideally, how this looks instead of this model, ideally, what we do is, once again, we just have a third, a second, a third landing page that gets created. And it's contextual to whatever group of people we're targeting and whatever our ads talk about.
+
+That is the ideal scenario for this setup. Real quick, just to make sure everybody's tracking. Put a one in the chat if you're picking up what I'm putting down here. If you have a question, feel free to unmute yourself and ask.
+
+I wanna make sure that I answered. A quick question. Yep. Yeah. So we have, like, VCLs behind the opt in, after the landing page.
+
+Would you also recommend, like, also changing the VCL and creating different kind of VCLs even though, like, the offer would be the same? But, Yeah. So let me let me give you an example. Right?
+
+So what what what is it that you're advertising for? For your for your agency or for something else? Agency. Okay.
+
+So I'll give you a perfect example. Right? Let's say that I'm just targeting like, we talked about those targeting options that got added the other day with, like, company revenue. Is there a substantial difference in how we need to talk somebody that's making less than a million dollars versus somebody who's making more than ten million dollars?
+
+Do you think that there's a difference in what's gonna get that person to convert, or do you think they're exact same and they share the same problems? It it's it may be the same problem, but they will convey it in different ways, like, communicate it in different ways. So, like, your revenue right now as an agency, you're you're in a completely different bracket of problems in comparison to the that I gotta deal with. Like, I'll give you an example.
+
+There's a guy in the group named Chris. He makes one point one million dollars a month. I have completely different conversations with him than I do with you, Jonas. They're completely different.
+
+There is literally very little shared problems that you guys have. They are, like, once again, different worlds even though you run the exact same business. Does that make sense? Yeah.
+
+Absolutely. So in my advertising, okay, as an agency to attract clients, it's like on the targeting level once again. Let me just show you what I'm talking about so you understand what's possible. On the targeting level, like, we have these targeting options where we can go in, and we can target people based on company revenue.
+
+Okay? So on I'm just using this as a random example. Okay? Under demographics, work industries.
+
+Okay. So let's just say that I target this option right here, companies that are making less than a million dollars. Okay? I can literally, just off of that alone, have context in my ads and on my landing pages.
+
+So, like, in my ads, I can say, hey. So if your company making less than a million dollars a year right now, you're likely struggling with this problem, this problem, and this problem. Okay? And then on my landing page, it's like same thing.
+
+I could write that very simple headline. How easy is it to write a fucking headline? I could write a really easy headline that's geared towards the company making less than a million dollars. And in my VSL, I don't need to do a lot.
+
+Like, to be fair, yes. I would like a part of that to be contextual, but, like, that's easy to edit. You know? I don't have to refilm the entire fucking thing.
+
+I can refilm, like, the beginning of it as an example, like, the opening hook, which is where most people are gonna drop off or stick anyway. You know? So I might I might need to only refilm, like, thirty seconds up. And even better, to be clear, if you just do, like, a presentation and you don't show yourself inside of the VSL, you can use AI tools like Descript as an example.
+
+So you don't even have to fucking refilm it yourself. You can just retype what you want yourself to say, and it'll generate you saying it. You know? So yeah.
+
+I mean and then to be clear, for for the second ad set that I'm gonna set up, let's use the example that in that second ad set, I'm now gonna target the companies that are making more than ten million dollars. Okay? Which surprisingly, by the way, there's more of in comparison to companies that are making less than a million just to take a note on that. But, anyway, the companies that are making more than ten million dollars, it's like, dude, totally, totally different fucking hooks that are gonna get that person hey.
+
+So you're making more than ten million dollars a year. Congratulations. You and I both know. You got a long way to go before you get that exit coming up.
+
+I wanna make sure that and I could talk about the specific hooks about, like as an agency owner in this case as an example, I'm not gonna talk about them using me as an agency. I'm likely gonna talk about, like, staffing people in their business that are experts long term contracted. So when they sell the business in the future, they're not reliant on an agency. You know?
+
+It's like there's there's, like, systems that they need to create in order to get out of that business. You know? They can't be that involved, and they can't have a bunch of contractors and external people involved. Or I could talk about just once again the difference in what we know in terms of problems that they deal with.
+
+It's like, hey. So you've officially figured out your sales team. You've officially figured out some marketing channels that are working for you. Like, you've got consistent systems across the board that are bringing in customers and, you know, you got traffic coming out the ask.
+
+But let me tell you, little optimizations make a huge difference. Like, that could be the hook that I use for that type of organization in comparison to the company that's, like, less than a million dollars. Like, you're struggling with with consistent sales processes. You're likely struggling with your marketing systems.
+
+You know what I mean? Once again, completely different problems. And then if my landing page specifically, once again, relates to whatever I talk about in my ad hooks based on who I'm targeting, just ask yourself based on that simple example. What is the difference in probabilities if I drove both of those types of people to the same exact landing page specifically or the same exact set of ads?
+
+It's like, doesn't make much fucking sense. It's like, for the people who are making more than ten million dollars, my ads should flex the companies I've worked with that make five million dollars a month. You know? For the for the person who's making eighty three thousand dollars a month, I should talk about the businesses we've taken from a hundred k a month to, like, five hundred k a month or a million a month.
+
+You know? It's like even even when I talk about in my VSL case studies or in my ad case studies, etcetera, like, they're all contextual to who I'm targeting. Does that make sense? And then and then once again, you just simply ask yourself.
+
+It's like, okay. Back back to the concept I was talking about with the hooks. It's like the hooks in that case, like, I I am tapping into like, we don't know to be clear. Like, we really don't know until we know.
+
+Potentially, the main hook that I'm using I might I might be when I'm targeting people altogether in a lump sum, I might only be in, like, this bracket of hook. You know? But when I finally separate it out, it's like this goes from just one circle of a bunch of different hooks to, like, now I've got two circles where I've got the companies making more than ten million dollars. Can I find their main hook?
+
+I've got the companies making less than a million dollars. Can I find their main hook? You know? And it opens up just a world of possibilities in terms of additional conversions that are falling off right now because what makes somebody convert?
+
+Them feeling like you can solve their specific problem, generate whatever result they want, or save them time in the specific way that they want it done. Okay? That's what that's what gets people over the fence. See what I mean?
+
+Give you a perfect example. Okay? I'm moving to Chicago, not, like, full time, of course. I'm just fucking split living because it's hot as fuck here in the summertime.
+
+And I gotta ship five cars out there. Okay? And I found this website called Spot Hero dot com, and it looks like it's for regular people. Does not look like it's for people storing Ferraris and, like, fucking sick cars.
+
+This is like shitty little parking spots outside that that you spend, like, two hundred dollars a month on to keep your car parked there in some random place in the city. Okay? I found a four hundred and fifty dollar a month guy that has, like, a valet garage, and I called him. It took, like, four times calling him to get him to answer.
+
+And the valet guy answers, and he would do you know what a tender is? A tender is something you plug into your car so the battery stays charged. Doesn't mean you have an electric car, but, like, these fucking supercars, they take so much damn power when you drive them. That if you just let them sit there for, like, three days, it'll throw a bunch of codes, like electrical problems, and, like, your check engine light could come in a bunch of bullshit.
+
+So you literally gotta keep them charged just to just, like, maintain normal operations in the vehicle. Now moral of the story, I asked the valet guy. I'm like, hey. So I'm, you know, four cars I'd probably keep there, one at my house, and I just wanna know, can you tender the cars?
+
+Like, if I if I give you a tender bat like, a a battery tender for the cars, can you plug them in? And it was like this whole fucking world of like, dude. I don't know. The building engineer fucking probably won't let me plug them in and blah blah blah blah blah.
+
+So then I find this business called the Chicago collector's garage. Okay? About twenty minutes from the apartment that I'm gonna rent there. And the Chicago collector's garage is like the exact fucking business that I'm looking for.
+
+Okay? Every single thing about their business is exactly what I'm looking for. They can they just work with rich people, dude. They know exactly who they're selling to.
+
+They're going to send a carrier. Like, picture one of those things that carries multiple cars at a time on a semitruck. They're gonna send that to me, ship my cars out there. I don't have to fucking worry about that now, which is huge.
+
+When that when my cars get there, they have an air conditioned, beautiful facility that looks like it's for car guys. They have lounges and, like, little membership things you could do with the other rich people storing their cars there. They have a detailer. They have somebody who can do, paint retouching, which is huge.
+
+My four five eight has little little paint chips on the front of it because I rip it around at a hundred miles an hour, and they can fix that. I don't have to take it somewhere else. They can fix that too. They have a mechanic on-site.
+
+And on top of that, listen, this is the best part. Normal people, when they wanna get another car of theirs in that case, would probably drive from their apartment to the place, pick up the car, and then drive that car back to their place or wherever they wanna use it. Not me. They know people like me don't wanna fucking drive that twenty minutes there and twenty minutes back.
+
+They have a flatbed tow truck that will take me one of my cars whenever I want them, and I can literally swap out the car I'm keeping at the house at any time without ever having to go there. Four hundred bucks a month per car. The greatest fucking business for people like me I've ever seen. Every single thing about that business is built for me.
+
+Okay? And month to month commitments, I'm there four months out of the year to get out of the fucking heat. You know? That's the perfect fucking business, okay, for me.
+
+But it's not a perfect business for the guy that has, like, one other car and is just looking for another spot, and it's like a fucking Camry, you know, or like a Hyundai or, like, whatever kinda regular car. It's like that kinda guy doesn't need to spend four hundred dollars a month to keep a car at a place like that. He does he's happy he has more than enough time to go and drive and pick up the car from the spot down the road using that SpotHero website. You get what I'm saying?
+
+There's totally different hooks in that case. So to be clear, if that business started advertising, it's like, dude, think about the types of cars that they would show in their garage. Do you think they would show, like, regular person cars? No.
+
+You know? It's a bunch of fucking expensive cars. It make a lot of sense for them to talk about the flatbed tow truck service. It make a lot of sense for them to talk about the mechanic, the paint retouching, the detailer, etcetera, because it appeals to the specific demographic they're trying to sell to.
+
+Okay? And to be clear, think about that. They don't just sell car storage. That's their main hook to be fair, but all those other little hooks that they have are extremely appealing.
+
+And if they specifically advertise, like, hey. We have car storage with all these specific services and, like, those were all individual ads. They drove to a page that talked about all of it. That would work great for them.
+
+Okay? That would be tremendous. But to be clear, think about it like this as well. They could also have specific hooks for each one of those services I just articulated that are emphasized on the ad level, and then they have a landing page that's centric around that specific hook, but then it also talks about all the other things.
+
+So it's like the point I'm attempting to articulate to you is if I see an ad that says, we do car storage, we can take your car to and from wherever you are on a flatbed tow truck. Just that alone without knowing anything else about their business is, like, so appealing to me from the time savings. And if they showed once again the types of cars that I have, I'd be like, this is for me. Then if I go to the landing page and the main hook that they talked about, like, in the headline and in, like, the opener of the VSL, like, the above the fold section simply put was about, hey.
+
+We save you a bunch of time. If you're in Chicago, you need to store some cars. You can ship them to and from wherever you are in the city with our flatbed tow service, and that was how they opened it up. And then after that, they divulged all the other hooks.
+
+And then like I said, on the other pages that they have, on those other ad hooks they have, that's all they'd have to do. Just start the page with whatever the hook was they used in the ad and then divulge all the other hooks. These are like minor tweaks to their page. It's It's really simple nowadays too.
+
+We're not building on fucking WordPress where we got a custom code landing pages. We're talking about most instances in your funnel builder you use, you're pressing a duplicate button, changing a headline. In a VSL, we're talking about rerecording, like, the first thirty seconds, you know, and then just uploading that video after a clean export. It's like these are very simple optimization tweaks that without exaggeration would likely take less than a day to make.
+
+That would have a substantial difference in the outcomes for how we are converting people and how we're talking to people. Does that make sense? Yeah. It makes sense.
+
+Okay. Other questions? Brian, you had one in the chat. You want me to read it again?
+
+Am I am I correctly Brian, what are you saying? Yeah. Sorry. I didn't type it right.
+
+Am I correct when saying you need to find your hook first and make sure that you have enough data to say that that's your main hook before changing your landing page. That way you're only changing one variable at a time. So when you don't know what your main hook is, this is still a great test to run because when you separate, like, the hooks individually, you will see, like, that pie graph that I represented visually. You will see that one hook is just fucking sweeping the other hooks.
+
+Like, you will see it for the first time versus when you just run traffic to that singular landing page that has, like, everything there put together, you are you're oblivious essentially to the fact other than what you could potentially see on your ads for what's hooking back and crushing it. So, like, all the ads that I showed you yesterday, I mean, for a for a test, how would you send I mean, should all those be going to a different landing page as well? To be fair, like, what you're specifically doing right now, I mean, you just like, I I still stick to what I talked to you about yesterday.
+
+Like, you just gotta get fucking typed form to work. Yeah. Yeah. Yeah. Yeah. But, I mean, like, in the in the future.
+
+Yeah. In in the To be clear, like, let's say let's say that you're a a weekend like, you fast forward a week from now. Okay? Like, you're now getting a cost per call of, like, a hundred bucks.
+
+Like, everything's working great. You know, you're getting qualified people through the door. But, yeah, like, you've got some good individualized hooks there in your ads, like the free like, the instead of free estimates, get paid on estimates like that. To be to be clear, yes.
+
+Having a page that is, like, centric around that, and then you talk then kind of below the fold simply put. You or or after the first part of the VSL, you know, you start to divulge everything else that's possible with what you do. It just simply put just increases the probability to get people to scroll further, watch further into the VSL. Like, they have a page that is contextual to what they talked about in the ad.
+
+So that it helps a ton once again. That's why Google recommends it as a best practice. It just it's adding context and relevance to each individual asset. And it's not like a huge difference of work.
+
+Like, you would take your existing page there in Webflow. You would dupe it out, and you would just change that above the fold section. That make sense? Yeah.
+
+It makes sense. Thank you. Yeah. Rod in the chat says, any tips on finding your main hook other than testing, of course?
+
+Yeah. You know, Rod, it's kinda sounds it's kinda sounds like unconscious competence to a degree when I articulate it like this, but there is a great book that I think could help you with understanding what your main hook might be and how to think better as a marketer. It's a book called breakthrough advertising by Eugene Schwartz. If you read, like, the first four chapters of that alone, I think that you would, you know, have like, a lot of lot of everything would click for for how to kinda think with what your main hook could be.
+
+But, generally, yes, you're gonna find it through testing. James, you got a question? What's up? Yeah.
+
+So if someone booked a call and then they were a no show, could I run ads that literally say, you were a no show. I invite you to rebook. And the link where they rebook is going to a page that said you were a no show. Book again.
+
+Like, is is that that's the contextual marketing you're referring to. Yes? Yes. That's that's a that is an example of a hook, and that is an example of what I'm talking about.
+
+I don't think that'd be your main hook to get somebody to rebook after they no show. You could take that same logic you're thinking with a step further, which is, well, why didn't they show up? You know, instead of just saying, like, hey. You already booked a call and you didn't show up, rebook.
+
+That could work for some people to be fair. I'm just I'm just gambling on the fact that I don't think that'd be the main hook that would drive the most rebookings. My bet would be that there's something that happened. Like, they just didn't prioritize it enough.
+
+So I would I would bank on hooks that kind of resell people on the idea. I would play into a lot of that content that you have that specifically talks about how it's a bigger problem than what people convince themselves of. I'll give you a perfect example, James. Let me give you feedback right now.
+
+Who here on this call has, like, one to three drinks a week? Like, could be a glass of wine at dinner. Could be a fucking shot here and there. You casually go out and drink.
+
+Okay. Tampa, Nick, unmute yourself real quick. Give James some feedback. Do you actually view it do you view it as, like, you have any kind of productivity problem?
+
+Like, do you view it as those few drinks somehow limit your performance as an entrepreneur or business person? No. I was I was learning trading last night, and I was drinking wine while I was on the Zoom call last night. So I thought it enhanced my experience personally.
+
+Yeah. So to be clear, like, that's that's a great example. Now let's use the example that you see an ad from James. James has an entire program on how any drinks are inhibiting your performance as an entrepreneur and business person.
+
+And let's just say there's a piece of content. It's very informative. You know, you see it as an ad, and you end up booking a call with James to, like, talk with his team. It's a twenty five thousand dollar offer to be clear on, you know, essentially cutting out alcohol, ninety day program, ninety ninety plus percent success rate.
+
+You're not really sold on the idea that drinking's that drinking's bad for you, it sounds like. So, like, you know, you you're probably not gonna show up for that call even if that would be Right. Right. You.
+
+You know? I would be if my if, like, I'm sold that, like, more, like, more than that is. You know? I also know that one drink kinda tanks your your sleep even if it's just one drink.
+
+And for some reason, you know, once in a while, I'll still do it anyway. And so I think the bigger sell would be, like, being sold that, like, the difference between mediocre entrepreneurs and guys that, like, really fucking crush it is those guys have no drinks at all for whatever reason. So But I know guys that do, and they fucking crush it. So it's like, I need more data than that, probably.
+
+Yeah. So long story short, James, like, imagine a guy like Nick comes to your funnel, which probably happens all the time. And long story short, you know, he's probably not gonna convert on the idea. He just, like, didn't show up.
+
+You know? He needs to rebook. Like, he don't really give a fuck about that because he has those kind of thoughts in his head. He needs to be sold.
+
+He needs to be sold on this idea that the just that one fucking drink he had last night while he was learning how to trade is gonna potentially inhibit the amount of money he could make while trading with that new skill set, or it's gonna add a fuckload of time to the learning process. Or, you know, it's gonna fuck up his sleep, and the next day is gonna be damaging even though it's only one drink. Like, imagine imagine you sell to that, which is, like, the one drink idea. You know?
+
+Like, I think that would be a great fucking hook to use in that case rather than just the, hey. Like, book. You know? Come back and book again.
+
+Does that make sense? Yeah. It does. Nick doesn't realize that drink last night cost him half a million dollars over the next twelve months.
+
+That's alright, Nick. We'll we'll solve that for you, mate. Prove it. Yeah. Yeah. You see?
+
+We've got we've got marketing for that. Yeah. I don't believe you proved it. You know?
+
+Yeah. So that We got a whole series of marketing for that. So yeah. And so would you only show that then to you'd show that to everyone, though.
+
+Right, Jeremy? Right? Yeah. So so to be clear, that that would definitely be a hook you can use on the front end as well.
+
+But, yeah, to your point, like, remember what we talked about. Like, you could you obviously, you wanna follow-up with people as well who are unsold after the fact. So it's a it's a dual process. Like, you got the front end marketing that brings people in, which is great.
+
+But in addition to that, one thing I always tell any client that I have is especially when they're doing lead gen, just because somebody booked a call does not mean they're sold. You know? Like, that technically is one of the most important steps in the process is selling people once they book because it makes the job easier of the salesperson by the time that person shows up to the call. A lot of people just won't show up because, like I said, they're just not really sold on whatever it is, so therefore, they don't prioritize showing up when it comes down to getting on the call.
+
+So, yeah, moral of the story, yeah, it's both a front end and a back end hook that you use. Got it. Thank you. And thanks, Nick, as well.
+
+Appreciate it, mate. Thanks, Jeremy. Yep. Okay. Sweet. Other questions on this? So to be clear, just to reiterate and summarize, this is a best practice in Google AdWords.
+
+They've recommended it for years. This is not anything new. This is just something that from an efficiency perspective and, you know, from it's not hard to manage. It's just by default, most of us don't do it.
+
+We do it on the ad level, to be fair. You know, we we definitely most of in most cases come up with different hooks on the ad level. I just really wanna sell you on the idea how easy it is on the landing page level to do it there too. It is not hard.
+
+It is, in my opinion, just as easy. Sometimes even easier. Because sometimes all it is is just a headline change, or sometimes all it is is just like the first thirty seconds of a fucking VSL. It's not hard.
+
+It's just something that most of us by default don't do. And every time every time that we do it like I talked about with the example I gave Jonas with the company differences between somebody making less than a million and somebody making more than ten million. The differences in contextualizing those hooks and the landing page experience to those hooks is night and day for the probability of conversion with that type of person who hits those pages. And in most instances, it's the exact same.
+
+Like, as an example, I always like to think of Brian's landscaping business. Dude, if Brian's had a set of houses that were, like, small and regular looking houses, like, two to four hundred thousand dollar homes as an example, And then he wanted to attract more rich people as his clients for his landscaping business. He wouldn't use homes like that. But if to be clear, he then tested some different ads that showed, like, one million to ten million dollar homes in his area and the differences in, like, how big their yards are and, like, the fact they'll shape their trees, you know, and their bushes and, like, just how much more they can afford.
+
+You know? And then to be clear, when they click on those ads, imagine the rich person who just saw a beautiful manicured golf course looking lawn and Beverly Hills style esque trees that are shaped perfectly, and then they click to a landing page that's right back to looking at two to four hundred thousand dollar homes. They just fucking leave. You know?
+
+It wouldn't make any sense. So just that extra effort, to be clear, does a tremendous job at driving those extra conversions through. And to be clear, when you separate them out, I wanna further emphasize, helps you find the main hook. Okay.
+
+Cool. Once again, any questions on this? Alright. Sweet. Go make some money. We got the mastermind coming up soon, by the way.
+
+We're almost a month out. April twentieth and twenty first, q two mastermind here at the House of Miami. We got James speaking. We got, Brian, Bold CEO who works like Fortune five hundred companies here in the group speaking.
+
+I got a few others that, I'll announce here soon, but it'll be a badass mastermind. Looking forward to seeing everybody. If you got questions on it, let me know. Bye.

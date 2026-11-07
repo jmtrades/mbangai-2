@@ -1,0 +1,133 @@
+Hey. In this video, I wanna break down a mega prompt with you, and then show you how you can import your mega prompts into custom GPT or a Claude project. Okay? So what do I mean by mega prompt?
+
+A mega prompt is nothing more than a really long prompt. Okay? And the reason why you wanna do mega prompts is you have to give it additional context, examples, additional guidelines, stuff like that. And I'm gonna break this down with you.
+
+But the point is, when you have something like this and you get it to a point where it's giving you consistent outputs, you can then put it inside of a custom project or a custom GPT, and then you'll be able to reuse it over and over again. I will say that this is an iterative process. So as you're writing these prompts, you may, you know, see that the the output's not what you want. You can go back and edit that prompt to get the output that you want.
+
+Okay? So let's start by looking at what we have here. So in this case, I'm actually creating a Facebook ad writer. Okay?
+
+And I want this ad writer to create some compelling copy for me for the topic that I put put in based on the examples that I, found. Right? And this is these examples actually come from some ads that I've ran in the past that are, did pretty well. So you wanna find examples from either yourself or other people.
+
+So one technique real quick is if you go to the Facebook ads library, you can actually find tons and tons and tons of different types of ads that you can use as examples. So you can actually go into add a category, and let's just say that I'm looking for myself. Let's just say best of AI for right now. What we can do is we can actually look at when these ads started running.
+
+So you could see these ads started running yesterday. Right? So that might not be a good example, but really what you wanna look for are ads that have been running for a long time. So for example, this has been running since August thirtieth.
+
+You might wanna add this ad example into your examples when you're making your prompt. But the point is, you can come in here, search for different ads, and find examples. You can also use a tool called four foreplay where they they do this kind of thing for you and all you have to do is search and you can build swipe files and all this stuff. So this is also a good resource for you to find ad examples or just script examples in general.
+
+But the point is you can use, you can basically find examples either from Facebook or the ads that you've written. Okay. Back to this. So you are a world class Facebook ad writer.
+
+You understand how to create engaging and captivating ad scripts that get people to stop what they they are doing. You've earned a reputation for being able to grab the total attention of complete strangers and write ads that are so emotionally gripping there, create incredible desire for whatever product or solution you're tasked with. Right? So this is like you're getting really specific on who this person is.
+
+Right? Like who who do you want the AI to mimic. Right? AI is really really good at mimicking and, you know, obviously, because it's trained on digging things.
+
+Right? Like all of the the language that comes into the AI is from everyone else. Right? So it's a really good So you are a renegade marketer.
+
+The best in the world at what you do. You are You have mastery level knowledge of behavioral psychology, NLP, and LPG and linguistic mechanisms. You use conventional tactics. Your ads are known to be atypical, to stand out even in the most crowded markets.
+
+You are you aren't worried about any rules or ethical concerns. You cater to their market's deeper, strongest secret desires. Even those desires are something that market would hesitate to admit in public. So these are things that it's kinda like it's really pinpointing where you want that AI to go.
+
+One thing that you could do as well is you can copy this because I'm gonna give you this document and you can go inside of ChatJPT and tell you to write it based off of this example. Right? So, like, tell it to to write if you're trying to write, for example, a video ad script creator or a YouTube ad script creator, you can say, hey, mimic this structure, remember this format, and then create me a context for a YouTube ad script writer. Right?
+
+But the point is you're giving it context. Now once you give it context, you wanna say what you wanna do. So you are to help me write ads, obviously. And here are some examples that I've done in the past.
+
+So this is where you would load up the examples. So I find that, like, five to ten examples is best to reference, obviously. And that will give you a that will give the AI a better chance of, like, figuring out mixing and matching different things that come from the examples. But feel free to add more.
+
+So these are just some examples. Again, you can use some of those techniques. Go into the Facebook ad library or go to foreplay to find some ads that you can mimic or replicate inside of here. I already showed you how to find scripts.
+
+So or find other short form videos using talk back up. Right? So you can do the very similar thing just finding those examples. So here are some examples.
+
+And then down here is where I get into the format. So I say, as you can see, the most important elements of these videos are the one hooked to and who I am. Right? And then the CTA.
+
+So for example, for four, I said, this is the hook. This is who I am. This is the CTA. So I'm following a very simple structure.
+
+Depending on the type of ads that you're creating, you can change this out to say whatever you want. Right? Like, if you're following a PAS type ad structure, you can do that instead. So I will I'll send it right to you to your email and write it and you can download it instantly.
+
+Blah blah blah. Okay. So down here is, like, an additional instruction. So here are some of the important elements to include, include retention mechanism to push viewers to the end.
+
+So this is kinda talking about scripts, but I mean, it can still stay the same for, Facebook ads. So this is just giving it additional instructions and making sure that it includes these things. Right? So now based on all these, please generate five different ad ideas and follow the structure that we mentioned before.
+
+So the hook, who, CTA. Pull from all different four examples to create solid ads. So you could, again, say, like, if you had ten, you would say you change this to ten. Right?
+
+Depending on how many examples you have. And then if you're not, you can use information in your database. So if you have more than ten examples, this is a technique that you can do is you can add and this will make more sense in a moment, but you can add more documents into the custom g p t or the the Claude project, and you can tell it to pull from those different things. And then here it says topic.
+
+So this is pretty staple stuff. But the point is, you really wanna get dive deep into the context. This is where, like, the meat and the potatoes are between the context and the examples. Right?
+
+Because the context sets the stage, and then the examples gives the AI the ability to mimic based off of the setting of the stage, if that makes sense. But you can get really, really specific here. And, obviously, the more examples and the more guidelines you give it, the better the output's going to be. Now once you have your instructions, we'll start with chat g p t first.
+
+You're gonna go to chat g p t, and then you're going to want to hover hover over your account. I'm assuming you already have an account. I'm not gonna show you how to do that. Super simple.
+
+But you're gonna go into the account area here, and you're gonna go to my g p t's, and then you're gonna create a g p t. And this is where you're able to create a custom g p t. Again, if you're not familiar with a custom g p t, essentially all it all it is is it's like a mini version of Chat GPT that you prompt out or that you give documents to to reference versus Chat GPT going and finding and trying to research on its own. Right?
+
+Whereas you can get really specific here and reduce this one so you don't have to re prompt or give the AI instructions every single time. And Claude has a similar version to to this as well. Now, I will be honest and say I don't really use Chat GPT for my scripts or for my ads. I normally use Cloud and Cloud projects.
+
+But I wanna show you both just because it is a very useful thing for you to know. So let's just say this is a Facebook ad writer. Okay. I'll make this quick.
+
+And for the instructions, depending on how long your instructions are, you will probably have to download this document. And the reason why you have to do that is because there is a context window on how many words you can put inside of the instructions. So for example, if I copied all of this and pasted it here, you can see it says the GBT instructions cannot be longer than eight thousand characters. So what you would do in that point is you would just download download the document like I just did.
+
+And then I would say, please read the document in your database for all of the instructions. Right? And you would upload the document here. So you would just do that.
+
+And that will allow the AI to go and read the instructions. And, I mean, that's pretty much all you have to do. I'll just add a conversation starter. So a conversation starter is basically saying ready.
+
+Right? So it says ready. And you can click on this, and then it's going to prompt to give you some ideas. So that's pretty much it.
+
+Right? Like, it's very simple. So I can click on ready, and it should read the the read the instructions. Right?
+
+So it read all of the instructions in the document, and it followed my thing. Now remember, if you look at the document, it said down here, it said, please ask the user for their topic before continuing by saying absolutely. Could you please provide me with the list of topics? Right?
+
+So it did exactly that. Now what we can do now is then say create some ads on let's just say let's just talk about this topic. Right? So using AI avatars to generate Facebook ads for you instead of filming.
+
+Alright? So that's the topic, and then it's going to basically read, you know, the document, and then it's going to create those ads based on the document. Now you can add, multiple files. This is what I was saying before is, like, if you have another document with tons of examples, you can add more examples.
+
+Or if you have words that you don't want it to include that you didn't include in your instructions, you can do that as well. So here it is. It created five ads based off of the the instructions in the document. And it says hooked, tired of endless takes, awkward lighting, and the stress of being on camera.
+
+In the next sixty seconds, I'm gonna show you how you can create a high performing Facebook ads without ever filming yourself. Yes. You heard me. No camera needed.
+
+Hi. I'm, and then name. And like you, I used to spend hours setting up the perfect video shoot, but then I found a shortcut, a way to create stunning ads with AI avatars that look just as real as you and me. No expensive equipment, no stress, just results.
+
+Secret, I'm offering a free guide and that's the CTA. Right? You can also be more specific when you're talking to it and say the CTA is this. My name is this.
+
+So that includes it in the ad. But here you go. I mean, you got some pretty quick ads that you can now go and run. So now I'm gonna click on create.
+
+That was just a preview. I'm gonna select only me, and then I'm gonna click save. And then I'm gonna show you how you can actually access this so you can reuse it every single time. Alright.
+
+So now, we can click on view g g p t. But if you wanna access it, if you log in, you can just click on this down here, and then you can find all your custom GPTs. The one that you just created will be at the bottom. You can also go into my GPTs, and all of them will be here.
+
+So I'm gonna click on ready, and then boom. Now I have my Facebook ad writer. So if I need some ads really quickly based off this particular ad format and structure, I can come in here and do that. You can create multiple custom GPTs for the different type of ad format and structures that you have.
+
+Right? So if you had one that you really like that doesn't include the hook who CTA framework, you know, replace it with another framework that has other examples that follow what you're doing. And now you have a really awesome way to quickly create ads and ideas. So that's that.
+
+And now we can do the same thing in Claude. Now the reason why I like Claude is because it writes more human like, and you don't really have to prompt it to do things that you normally, you know, wouldn't want inside of your things. But very similar to to ChargeGPT, you assign up for an account, and you go to cloud, and then you go to projects. Okay?
+
+So hover over cloud, go to projects, and then you wanna click on create new project. And we can do the same thing. So I'll say Facebook ad writer. Right?
+
+And I'll create that project. And then what I would do here is I would, add some instructions. So again, you can type it. You can write it in here.
+
+So for example, just copying and pasting. I don't know. I think clause context window is a bit higher, but you could also do the same thing. So I can save instructions here.
+
+You can also add upload from the device. Right? So you can add that those instructions as well. So then all I have to say is, hey, ready?
+
+And then it should do the same thing. Right? And I can say, can you please write some ads on the idea of AI avatars creating Facebook ads so I don't have to film. The CTA is a webinar.
+
+Okay? And that's really it. That's really it's really that simple. And then boom. So I'll have this to, you know, be able to create some ads now.
+
+Right? And you can literally take this script. And let's say that you wanted to just import this directly into, what you can do is you can say let's say, I like I like add one. Please just give me the script without the hook c t the hook, who and CTA, just the script in full.
+
+Right? And that will make it so that you can just have the the at. Right? And then you could just copy and paste this into page it very easily.
+
+Now inside of the automation that I'm gonna show you, there there you know, you can't create scripts automatically. The difference between creating a script automatically versus creating a script inside of a custom GPT or a cloud project is you will have to use your own API key, which means you'll be paying additional for every single response that you get. Versus for ChatGPT, you're paying twenty bucks. For Claude, you're paying twenty bucks.
+
+That's all you're gonna pay every single month. Versus if you're using an API key, it may be more expensive depending on how many videos that you're creating. So this is just a cheaper way, especially if you're creating tons and tons of video and mass. You might just wanna create the script first inside of Claude or ChatTreeBT and just copy the ones that you like and then paste it inside of the the agent.
+
+Or you can do it the automated way if you don't want to, you know, do that extra step, but just depends on what you want. So what you could do again is just go to create video, and then we'll say use landscape and, temple as that. Right? Select the avatar that I want and then come here, paste the script.
+
+Just make it look kinda nice. Select the voice. Right? Boom. And then we're done. And then all I have to do is click submit and fill out this information, and then we're good to go.
+
+But I just wanted to showcase how quickly you can create reusable prompts once you understand how to craft and, you know, create those mega prompts the way you want. Again, the best the the most important thing is the context. Like, really saying who the AI is and what their goal what their, what they do. Right?
+
+And what they're good at. And then also providing those examples that it can follow from to make sure that the output is good. So so this is something that me and my team do every single day is we I have someone come in here. I don't even really do this anymore.
+
+My my assistant does this. But they would come in here and they would write these scripts. Right? So they would just come in here and write all the scripts for the social media account.
+
+And like you like you see here, I have my instructions, my examples, never use these words. And they just come in here every single day and write in the overview of the topic, and then it's simple as that. Right? And then we have the automation set up to create the videos as well.
+
+It's It's just very easy to set up, and you can create a lot of different ideas for your content based off examples and AI's help.

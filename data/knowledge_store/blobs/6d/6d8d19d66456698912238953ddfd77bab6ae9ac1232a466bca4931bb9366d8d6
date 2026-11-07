@@ -1,0 +1,16 @@
+# Haynes slot (empty until filled)
+
+This slot holds METHODS, not copies. Each line of methods.jsonl is one JSON object:
+
+  {"id": "hx-001", "method": "short name", "summary": "<= 1500 chars, in our own words",
+   "steps": ["..."], "when_to_use": "...", "tags": ["webinar"],
+   "citation": {"title": "source title", "url": "https://...", "locator": "timestamp or page"},
+   "quote": "optional, <= 30 words, attributed", "added_utc": "2026-11-03T12:00:00Z"}
+
+Rules (verify fails the slot if any are broken):
+- every row needs id, method, summary and citation.title (+ url or locator)
+- summary <= 1500 chars; optional quote <= 30 words; no other verbatim text fields
+- the assistant never claims to be the source's author; buyer workspaces never name them
+
+Nothing has been fetched for this slot. Add rows to slots/haynes/methods.jsonl, then run:
+  python3 rebuild.py build

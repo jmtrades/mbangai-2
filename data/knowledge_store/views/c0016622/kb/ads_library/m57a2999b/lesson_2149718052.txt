@@ -1,0 +1,12 @@
+📌
+Video Chapters
+👉 [00:00] – Overview of Text Elements
+👉 [00:08] – Headline Editing and Styling
+👉 [01:19] – New Chapter
+👉 [02:12] – Desktop vs. Mobile Optimization
+👉 [03:45] – Icon Usage and Text Customization
+👉 [05:29] – Advanced Typography Controls
+👉 [09:41] – Subheadline Usage and Examples
+👉 [11:39] – Paragraph Text Preferences
+👉 [13:10] – Bullet Lists: Styling and Theming
+👉 [14:56] – Playground Learning Strategy

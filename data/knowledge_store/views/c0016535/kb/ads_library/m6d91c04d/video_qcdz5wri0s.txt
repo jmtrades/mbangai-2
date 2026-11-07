@@ -1,0 +1,75 @@
+Ladies and gentlemen, welcome to flows. I'm about to get jiggy with it. Alright. Check this out.
+
+So without getting creepy, let's get back to marketing automation. We have the master of all of the marketing automation here in many chats detailed underneath this flows category. Now I want you to look at this little flows tab. As you can see, it has a little folder icon next to it.
+
+It's like the master of all of your marketing automation that's built throughout all this different stuff that you have and all these different opportunities to to get in contact with people contextually, all of it can be categorized and organized right here on the flow level. So you can see right away, they give you some default categories that you can categorize some things, and lump them into. Anything that is underneath your opt in messages, things that start from growth tools, the first messages that get triggered, you're gonna find right here. You're gonna see how many people see these things.
+
+You're also gonna have the ability upon clicking these to go right into where you can edit the message by clicking in the top right and then going back to, your opt in message keywords here underneath the, folder. So look at flows once again like your master folder. You can literally click on the master folder by clicking up here, and you can have flows that are built outside of these subfolders. So this is what I was describing to you when I had said, when you build something inside of an opt in message or you build something in response to, you know, something buried within a sequence, right here is where you'd be able to duplicate it.
+
+Right here is not where you have the functionality to change what it is connected to. This is just the ability to duplicate it to then create, like, the AB variation to go back into that specific sequence to then add the air b AB variation condition. Also just to have copies of it, to share it, to copy it over to another page that you have connected, which you can do right up here by clicking that option. Long story short, when you're underneath the flows category and you're you're you're, building master flows, right, which can be built up here by clicking in the top right, a master flow can get added into any sequence.
+
+It can get built in response to any keyword. It can get, added on to as the continued step in a broadcast. It can be the first step that comes after a response after a growth tool is triggered. It can it can be applied to anything within your entire ManyChat platform itself because a flow is not limited or even built for one specific subfolder as you see here.
+
+It is built to be used in any of these specific subfolders that you see below, however you see fit or in response to whatever you see fit. Now how do you use a flow? Why is it built? And then we can look at a few so you guys can get an idea of some that I've created myself.
+
+A flow is something that is a series of messages that if generalized, for example, by all means, can be something that can be used in different places more than once. These can be support messages that can quickly be duplicated and then, contextualized by changing them a little bit. And then that can be the response type to a specific chat field. As we've described, you can use from a growth tool on a landing page.
+
+It can be something that you'd like to test and something that you'd like to use in more than one area. For me in my thirty day sales challenge, for example, day one, two, and three, I'm gonna use these flows that you're seeing me look at here in another chatbot, an a completely different chatbot where I'm gonna be able to take these three days and use them in that specific sequence as well when I only wanna give them three days of it. And then do a b test where I sell the other days of the thirty day sales challenge rather than just giving all thirty days away for free. So see see the flow for the first three days matters in this case because if I would have built it inside of a sequence only, that wouldn't have worked for me because then I would not have been able to take the entire flow that is technically a flow built within this sequence to to anywhere else.
+
+I would have had to use it there, and I would have had to duplicate the sequence, and then I would have had to been stuck in that specific mess. So just kinda know what you're getting into. And when you're in when you're in marketing automation, the best perspective I can give you is to think bigger than what you're building. Right?
+
+Think about how it plays into, like, the entirety of your system rather than just that one thing. Otherwise, you could have multiple marketing automation sequences firing off at one time and not seeing the bigger picture that all of them might crisscross at one time. So you gotta have a very, big big picture perspective when you're building these things out. If I go into some detail just on some of the sequences that I've I've built myself just so you guys can get, a viewpoint on some of these, maybe I go into those first three days or I just click on one of the random ones here that I could find.
+
+This one has a hundred and seventy one people that have seen it, and this specific flow takes them over here. And it and it looks like this. Right? So I say welcome to the sales challenge.
+
+I give them the first name. I always make it look like I'm typing. That way, it's not just like, boom, boom, boom, like slam the messages. Otherwise, we literally just send them all at once.
+
+I've also messed around a little bit with the timing in between each one of these. I like three seconds because I I think I think a bot is supposed to be faster than a human. I've also messed around with changing the call to action copy on each one of these to increase the conversion rates on things where I do want people to click to. I've also given people different response types.
+
+So I give them, like, the polarity. Right? So life has polarity. Positive, negative. Yes, no.
+
+Right, wrong. Left, right, up, down. Day, night. Positive, negative. You get the idea. So your responses can be the same way.
+
+And then based upon the response type given, you can then have a message that's contextual to what they said. And then you can motivate them if they have a negative response type. So most people, if you consider this, are gonna be negative. And so if you do give negative response types, you should consider that a majority of your marketing automation can be built around handling objections that come from negative emotion and fear driven objections.
+
+And so marketing automation in context, when you get them raising their hand for what kind of state they're in or, what kind of mentality they're in or what what kind of emotional condition they're in, you literally are seeking out the data to find out how these people are and why they are the way they are in that specific moment while you're talking to them about a marketing message where you're trying to sell them or convert them into a lead of greater greater value to your business or your client's business. You want that data because as soon as they reveal themselves to you and you're asking questions that get them to reveal themselves to you, you're getting that data and then your marketing automation is able to respond appropriately and contextually follow-up with somebody and and have a conversation with them.
+
+And if you're sitting here while building this, thinking to yourself with those polarities like, okay, if I was going through his marketing automation, like, why would I just fucking hate this bot? Like, what would I say if I just hated this bot? Like, it'd probably cuss, probably say a bunch of bad words. It'd probably, like, click every no button purposely.
+
+It's like, what would I then wanna see that would that would, like, wake me up to the fact that I'm just going through a mental cycle that sucks? You know? I personally I sent people a photo the other day in one of my, one of my automations. I'll bring it in the picture here.
+
+It says, cut your losses early. Let the winners run as Charles Darwin. So so this is actually an image I use within my automation to tell people if they gave up on the thirty day sales challenge. I said, you know, problem if you wanna quit or you wanna give up, just keep in mind, as Charles Darwin likes to say and he's proven in his evolution theory, yeah, it's okay to cop out.
+
+Biology technically, you know, is favoring you as a cop out to literally just go and sit in a pile over the cop out to all winners win and losers lose. So if you're gonna lose, go ahead and lose early. That way the winners can win more and we can win faster. You know?
+
+And then that kinda in the moment, like, get somebody to really look at their phone or look at their device where they're reading that message and say to themselves, like, what? So if you if you could shake somebody up like that, there's also different, images out there, like the one with the guy getting a tattoo on his back, and the guy has a photo of what it was supposed to look like. And it's like this crazy detailed photo, and, like, the actual tattoo on the back of the guy was like a crayon drawing. And then he said, you know, you pay you pay for, professionals.
+
+Right? So, great element that you'll see me using Condomy is the, free keyboard input. And then I'm I'm seeking that data, and then I'm putting that data into a custom text field where I'm I'm later able to use those responses. I'm also able to see how many of those responses I'm collecting, and then I'm able to go in and and literally look at that data.
+
+So check this out. This is how many, how much money on a month to month basis people are looking to generate on their monthly goals, for the people who have responded to this. And this is all the one I'm gonna I'm gonna load up here for you guys. But that's really awesome.
+
+You know? You can see, like, commonality is ten k just from looking at this data. Right? Like, you'd be able to deduce that just by quickly quickly glancing.
+
+Right? So now I can see that maybe if I was building out some marketing and I've closed ten k deals, maybe I'd talk more about the ten k deals that I've closed to people. That way, they know that I'm banking ten k deals left and right, and they know that I can show them how to do it. And now that I know that that's the common goal, well, wouldn't I express that as somebody who wants to bring people into my business to learn from my mentoring courses on how to make ten thousand dollars in a digital marketing agency in a month from a sales challenge.
+
+That seems pretty effective if that's the majority's goal. Right? Unless you can get the perspective here of just that kind of data alone on a free range input. And then also in addition to that, outside of just the marketing, I can then I can then go in here.
+
+I can press on edit message, and I can in real time, just based upon before they even say a positive or negative response, consider that. Right? Some of you guys might change your response type here, as I was just about to. I then thought that through a little further, and I said, welcome to the thirty day CSL challenge.
+
+Blank. Most of the students who take this are looking to generate an extra ten k each month in deals, some more and some less depending on who you are. You know, let's throw an emoji in there at the end of that, and then check that out. We're gonna press publish.
+
+That just create a little more context to to the opening message. Soon as they opt in, day one, right there, we're hitting them we're hitting them with a majority goal that has been expressed two messages deep into the same messaging, automation. You know? So let's also see if our messages now fluctuate in a later date than that I'm gonna be able to acquire from people expressing their goals after I've now expressed their goals potentially for them.
+
+Do those ten k people then say, that's the common goal. I'm I'm gonna go above that. I'm above average. So maybe we can raise the benchmark.
+
+Maybe I can also play into the placebo of my students, and I can say, most students come in wanting to generate an extra hundred k on a month to month basis. So that way the student then comes in with a greater perspective than what they do. I could then go in right here. I could press on AB test, and I could take this exact message, duplicate it, and I could change up that specific, message right here to say a hundred k.
+
+And I can then see what type of responses I get to that message, being sent first versus the other message being sent first. So ManyChat has so many different variations that you can do. And inside of flows, once again, this specific flow type that you're seeing, you know, you can get an example of how and why on positive versus negative. You can see how many of my responses are geared towards negative.
+
+You can actually click on the link below this video, and it'll give you the entire flow, to the specific, view that you're you're seeing me look at here. So you can go into detail on each specific message type and, how they connect and why. But in detail, the best thing that I can say to you about my lessons is real time optimization on your flows and on your sequences and on on adding on your keywords, going into live chat, and incorporating all of this together in combination. And also going back and looking at the statistics of each one of these and making changes, changing call to action buttons, adding more quick replies, going into the live chat, seeing where your automation was awkward, making variations to it.
+
+All of that is dictated on the flow level in a pretty organized way. So I reckon I recommend and I encourage you to go through and kind of audit your own account, your clients' accounts occasionally by going in into these and clicking on each one of these particular categories and going through them and seeing if it is up to standard with what you're currently looking to do and how your mindset is currently trained. Because keep in mind, each day that you gain new experiences, gain new lessons, gain new wisdom, educate yourself a little more, you get a greater perspective than what you had the day before where you're able to make better decisions.
+
+So I encourage you, use flows to multipurpose a specific sequence of messages that you've created, to be used in more than one area. Come to the flow section to get an organized viewpoint of all the different options that you guys are gonna see on the left hand side here with a quick way to edit it. And also keep in mind that if you are going to be creating flows, it's important to understand context, updating them, optimizing them consistently, and, even more importantly than that, not spamming the shit out of the people, by by spacing everything with delays and making it look like you're typing.
+
+Very important stuff.

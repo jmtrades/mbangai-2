@@ -1,0 +1,125 @@
+Alright. So what's up, ladies and gentlemen? We're about to jump into conversions, how to make an ad. We're gonna start off with creating a campaign, jumping into, I think, the same targeting that we did last time where we create maybe we can create new targeting for the people.
+
+I wouldn't ever do a cold campaign myself just because I'm in the information product space. You're in the ecommerce space. Would you run a conversion campaign on a cold audience? Hundred percent.
+
+Absolutely. So in the in the ecommerce world, you're in the game. But, however, in the information product world, I do content distribution first with engagement campaigns, then I do conversion campaigns for leads or for sales followed by sales. So It just all depends on what you're trying to sell and and the way you wanna Market it, really.
+
+Absolutely. So let's jump right in. On my screen, have an ad set open for literally yesterday, which was November twenty fourth. Just an ad set that I ran.
+
+It had fifteen different conversions, four hundred and thirty seven spent. However, this was a two hundred ninety seven dollar sale at the time and at this rate specifically, it's four thousand four hundred and fifty five minus a four hundred and thirty seven dollar cost that it took to make it. So it's four thousand and eighteen dollars, which is a good, I don't know, eight to one, nine to one return right there, which is pretty awesome. However, this is a conversion campaign.
+
+And so when you guys are running this type of stuff, the ads that made this work, if we just go in and we look at those specifically, I'm gonna show you guys some of the creative, and then we're gonna jump in and and create some stuff. So And my question for you real quick. Those conversion ads were those those were full traffic. Right?
+
+Those were all No. This this is warm traffic that was technically retargeted. There was an audience of a hundred and ten thousand people that we'll be able to look at if we'd like on an ad set level. All people that warmed up, all people that engage with content, all people that are also strategically targeted because I knew one day that they would be likely to buy.
+
+So it was one, go after a post engagement ad with cold traffic, turn them into warm traffic, then retarget them to a conversion ad, which then you can get the sale on. Correct. And then this specific advert is something that's new inside of Facebook, which is using the new sizing that they have as an opportunity Yeah. To get ahead.
+
+This specific video, I pop up and then just like Snapchat, I actually told I told my animator behind the scenes, this is all this is all professional videography. This is shot on a DSLR camera. This is this is something behind the scenes that makes this specific software work. This is an animator I PACE.
+
+This is like a professional thing that was done here. So this is here in the office though. Yeah. That looks great.
+
+This is within our studio. And quick little video up, down, twenty seconds. You can see the call to action in the text here. This specific advert did the best.
+
+Six conversions just in one day. Only forty dollars and ninety nine cents spent. Only reached less than a thousand people. Six six different conversions.
+
+That one advert, actually, six times two hundred ninety seven had seventeen eighty two Yeah. For only a forty dollar and ninety nine cents. That shows you honestly, that shows you the power right there of running a post engagement ad on the beforehand. Maybe losing money on the forehand knowing that you'll make it on the back end with the retargeting on a conversion ad.
+
+That's the power of it. Absolutely. And another one that works really well, guys, is this right here. So this specific advert, I I actually do not run sales where I see it's only this amount of time left.
+
+I just say, hey. I'm gonna raise it up twenty bucks every single day that you miss out on the sale, and this also works really effectively. So you guys you guys wanna use the opposite of scarcity, which which some people play into. This is still scarcity.
+
+This is, scarcity on top of the fact that there's real stuff happening in real time for me to prove my word that I'm raising. Little micro commitments. You know what I Yeah. Hundred Hundred percent.
+
+Anyway, so ready to do it? Yeah. Let's go ahead. Let's let's create a let's create a campaign here.
+
+Cool. And when we create a campaign Let's run the objective of conversions. Now, when you run a conversion campaign right away, do you wanna tell people, do you do you use that create a split test option? I do not because it avoids me being able to edit things that I like to edit in the power editor or in the ad manager myself.
+
+So I don't do it from here. I'll do it in power editor on the back end after the whole ad is created. Then I'll go in. I'll duplicate.
+
+I'll split test on different ads and ad sets and what Yeah. I don't do it right from the get go. I just wanna create one ad and do it on the back end. Nice.
+
+And so let's let's be clear on this. This is a conversion objective, which you can do for, once again, cold audiences. You could do it for warm audiences. You could do it for retargeting.
+
+This is a conversion campaign. You could do it for lead generation, any type of specific standard event that you have set up on your page that can be tracked as a custom conversion that you set up to be that way with whatever value you set up for it to be, you're gonna tell Facebook's algorithm here, hey. Whoever I target, I want you to show it to people that are most likely to convert based upon whatever custom conversion that you target. Now you select that right away, right after you click on continue, after you've named that.
+
+If it's a website conversion specifically, it's gonna typically select one for you by default, which you do have the option to change. You can just click on the x here, at which point you'll get the list of everything that you have within your your conversions or your custom conversions that you have Setup. If your pixel's new, you'll see a lot of red dots. For example, I I just saw that.
+
+Yeah. Correct. That's great. Means that someone hasn't actually been on that certain page yet. Not enough traffic.
+
+Hasn't been fired. You can still select that and you want to for that specific conversion you wanna go after. It will start firing and it will eventually turn green. Don't worry about that color.
+
+That's just something that's high enough. Yeah. Absolutely, guys. And so once it turns green, you're good to go.
+
+Also, you might see a gray, which means that it just hasn't had a lot of activity on it specifically. So make sure you guys recognize that. Once you select your specific conversion event that you would like to tell Facebook you want to optimize this campaign for. Be very aware that in a conversion campaign, it may show that it is in what's called a learning stage, which means that in real time, that pixel does not have enough data on it, and that custom conversion event doesn't have enough data on it.
+
+Therefore, it's gonna need more data In order to use the algorithm to benefit you as the advertiser to send more conversions to it. AKA it's telling you, hey, I'm gonna spend a little bit more of your money than you might be comfortable with. I'm not gonna get you that great of conversions right now. However, give me some time.
+
+I'm gonna be able to. I just need a little more people to convert first. Heat up the pixel. That's what it's all about.
+
+Yeah. Very effective. So once you guys get to that point, you guys can go in. I personally, once again, in my case, love to select from different audiences that I already have available to target.
+
+And so I love going in. For example, in mine, you could see seventy five percent of people watching more than specific videos, people going to specific pages, people taking a lot of very specific actions once again. This this is just a list inside of one of the accounts. And so if if I would be running my conversion campaigns, I would run that.
+
+You might be running lookalike campaigns to specific conversion events. I might be doing that as well if I'm running a a conversion campaign for specific leads. But nonetheless, what else would you have to say on conversion campaigns for the specific targeting options? Definitely just use it for custom audiences.
+
+You can go after cold traffic. It's beneficial in some cases, ecommerce, Definitely for a personal branding and digital, I like the post engagement just to be able to retarget them on the back end. Custom audiences is huge for Conversion Conversion campaigns? Yep.
+
+Absolutely. And so once you guys select your targeting, keep in mind, you can also use a saved audience. This is where you'd be able to select historical audiences that you have saved within this ad account that you would like to be following up with. And at which point, you select your targeting options.
+
+You then have the opportunity at the bottom here. You you actually have different options, I mean, within your account. So this is also a good opportunity to show differences between who who and what you have accessible to you within your account, this can be based on the amount of spend on a specific ad account. This can also just be based on your specific test or a variable or a bay a beta user.
+
+Yeah. We were talking about this the other day just because mine was different. We were kinda looking at these like, what's going on? I don't know if it's my Pixel has been heated up enough to actually do this or my my spin in the past.
+
+But you guys can see here the lowest cost, and I'll tell you how this works. We'll get the lowest cost results based on your optimization for ad delivery and bid more as needed to get the spend budget. You can spend you can set a bid cap if you want to make sure we don't bid more than a certain amount for any result. Right?
+
+So you need to understand your cost per acquisition and make sure you're not bidding above that so that you're, you know, not losing actual money. Yeah. So in mine, it's a much more simplified version. I have the ability to do an automatic bid or a manual bid.
+
+In my case, if I'm doing an information product or if I'm doing something of, you know, whatever value I'd like. Average means that it's just gonna have a purchases or specific conversion events that are above that number, below that number, but it's gonna average to that number. So through time, it represents that. That doesn't mean in a day.
+
+That that means through time, it's gonna average out to that. However, if you do a maximum, which is much more preferred by me, let's say you have a three hundred dollar product that I represented on the last pages of my campaigns, Well, I could do, let's say, you know, maybe a hundred and twenty five dollar maximum conversion. And then as long as everything falls below that, my campaign will only allow me to go into auctions that allow me to buy within that specific ad set. You can also get right below.
+
+There's a link to Maxwell Finn's course. He has much more details on that specific area. Yeah. He's really good.
+
+It'll be recommended for that stuff. For sure. Manual bidding. He's a master at. So you guys definitely wanna Just take note.
+
+I mean, Facebook is, you know, an auction. So you gotta you gotta bid. You gotta you you gotta put money in to make money back. Yeah.
+
+Absolutely. There's big players in that are bidding a lot of money to You will get outbid if you do not know how to manual bid once again. So make sure you're educating yourself further with people like Maxwell Fina, the Facebook Ad IQ Academy. Yeah.
+
+Hundred percent. Yeah. Absolutely. So, anyway, guys, go ahead and scroll down. Once you use your ad set and you have officially done your targeting, This is typically, in my opinion, once again, warm audiences, in his case, cold audiences, people that are still based on lookalike, at which point you're going down and you are able to select your Facebook page, Instagram page.
+
+Here is where you can get into the different ad types. You can get into carousel ads, which is is a combination up to five or six different images, I believe. Ten, actually. Okay.
+
+Up to ten different images that are I don't use them that often. That that give you the ability to maybe storytell or do side by sides or Or different variances of different different types of text. I did carousel one time for a testimonial ad campaign that I did for, like, a testimonial wheel is what it was called. Alright.
+
+Pretty effective. Single image I love. You can also go, and this is where if you use the asset library, you can already have images uploaded. You can also just have stuff pulled from Facebook, all able to be used here.
+
+Now I I just wanna throw out something awesome. If you guys are gonna use images in your adverts, I highly encourage you. Make sure you get things that get the person looking down in towards the call to action button. Very effective.
+
+You see where my eyes are going here, looking down at the button? Somebody scrolling through the feed would also naturally look down into the button. Very effective if you are using an image of any kind. Yeah.
+
+I completely agree with that. Yeah. Dope. Single image, pretty effective. Videos are also really effective.
+
+I love videos. I'm a big video guy. Everything that I do with videos, I I mean, I found, have have, a, enabled me to be a lot more creative, but, b, have also really put me in a position where I think I've I've stood out amongst others. I love being in the state of creativity and flow, then I also am very articulate, so videos are a strong suit for me.
+
+I think Facebook optimizes better around videos. I think they're really pushing that out right now. Short videos nowadays. Yeah.
+
+It's kinda crazy how they optimize around that. Do you wanna touch on any Instagram stories? I know you you can switch in the ad set the the placement now that we're on conversions. Yep.
+
+You can go after Instagram stories now, which is, you know, a fifteen second video or less on that's vertical facing from your iPhone. Yeah. Absolutely. Critical to understand, guys.
+
+So you can do this for retargeting is a great way to do it. You can also do this for for your cold adverts. Really effective for ways to get people to specific pieces of content since it's a simple swipe up. YouTube content is great for promoting your podcasting.
+
+When you select it as an advert, your ads will select over to this instead where you can select a single image. I've never used a single image in an Insta store. I've never even heard of that being successful. I've always seen single images being successful.
+
+I'm sorry. Single videos being successful nine by sixteen up to fifteen seconds long. Specifically, do not go over that. Soon as you upload it, you can have a a website URL, a simple call to action, and the call to action if you do make a video and say something in the video is swipe up, not press a button.
+
+Swipe up. I found these convert really, really well, actually. Really great cost per cost per swipe up. Yeah.
+
+Incredible. And so simply put, guys, when you guys are creating your ads, creating your videos, make sure that you guys are running conversion campaigns on standard events you have set up, whether it be leads, cold cold can veins excuse me, cold campaigns towards new buyers, targeted towards existing people who already know you, retargeting that traffic, getting them to convert whatever it is retargeting. You simply click on confirm, then create some AB test, do some variation on the on the ad set level, and, make some money. Yeah.
+
+Just remember, guys. He ran a post engagement ad first and retargeted them to this conversion ad. What was it again? Forty bucks with, like, seven sales?
+
+Yeah. Four forty bucks, six sales, and then it was it was a seven one thousand seven hundred and forty dollar net return from forty dollars and ninety nine cents in Aspen. Incredible. Yeah.
+
+So welcome to it guys, Facebook advertising. Go and click on the next button. Let's continue this education.

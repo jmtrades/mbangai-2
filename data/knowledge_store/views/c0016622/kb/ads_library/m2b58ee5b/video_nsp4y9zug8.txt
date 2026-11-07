@@ -1,0 +1,49 @@
+I'd say, ladies and gentlemen, different element types. Once again, this the orange section here inside Saudi click follows you click on add new element, go follow along here you have text inside of text. You have headline sub headline paragraph Bullis. Yeah.
+
+Then have media sections. You have you have images, you have image pop up which means you have an image on the page. You can display one image when it's clicked, it can show another image. Ravis, you can just enlarge the I was already there.
+
+Video, video pop up. Same explanation as the image pop up. You can display video and they click on it pops up. You can have a little little video sections we click on.
+
+It gets bigger audio players. Well, there's also a cool section from Pat Flynn. He actually just came out with something cool software you can add into different Web sites, including click fondles to integrate with a podcast player that he's used for his number one podcast for what Pat Flynn came out with. So the idea is cooption.
+
+I would use that, but same thing natively built in click forms. You have an audio player, so mitigates the need to have to add in additional software costs under the form section your buttons. So buttons are awesome. You can change these button themes, which I'll show you guys how to use when we cover that specific element.
+
+And then also we have the input section. This is incredible, the input as we capture the data. So we capture the email, the names, the phone numbers, the credit cards if you want to. But there's another page type where you're gonna get the option to add things like credit cards, order bumps, one click up, sell buttons, things like that.
+
+But that that and those elements are revealed to you once again when you use that particular page, keep in mind, use an opt in page. It should be seen it use the sales page for an auto page or a form specifically. You're gonna be seeing those options. You have select box, so you give people options, dropdown text area so you can add more than just an input little little sliver.
+
+You can add a whole box, advanced forms. You can do an essay mass sign up that's hooked up to what's called. So the T interesting tech service. I personally use Infusionsoft for my marking on Mason with text just because I have that integrated to several different softwares.
+
+That's not telling you to go and sign up for Infusionsoft specifically. That's just telling you I have a cognitive bias for Infusionsoft because a lot of people call it Infusionsoft does integrate click falls. It does have additional marketing automation. And on California doesn't and is a little easier to use when it comes to sending out emails, text messages and sending out what's called an HTP post.
+
+I'm talking here to you real quick, which is sending contact data through a you are L to a different database. So from one database to another, transferring data through U. RLC on HTP post. And then that gives me some additional context advertising capabilities that others don't have.
+
+And I can send data in real time based on the customer's interactions on however, click photos have action attic's installed. Same thing does mitigate some of that cost. If you want some simple marking our nation Brunei's advance and methodical as I am, and maybe don't have the funds to have Marki mission experts on your team, if you have the skill yourself, whatever it might be, you can hire these people pretty cheap on up McColm. I'll put up a link and description to the upper training I do have inside of the DSP in the DMM.
+
+Back to business billing and shipping. Add survey questions. You are under the countdown section, got countdown minutes timer and a day timer. So these things are recurring times and that's why it has a little rapid repetition arrow under the minute and the daytime's.
+
+So minute timer pre simple is just the countdown minutes hours maybe compared to the daytime. We are counting down multiple days and the countdown timer is just a one time timer that stops after it's done counting down. It will not reset that. You can have settings for a fording, somebody to a different you are RL or for taking somebody to the same exact page that they're currently on.
+
+Both some elements hidden in some elements that pop up are shown after that countdown timer ends underneath the content blocks. You've got the icon section, you got image feature, you got navigation, F.A.A. Q divider bars, progress bars. Which are those little animated bars that look like you're filling up to a certain percentage. You can also control where they stop at in the percentage filled.
+
+You got an image list, your pricing table section underneath the miscellaneous elements. You have social sharing Facebook comments, which enables you to pull from a specific thread of a post of the comments there on that post, pull them onto a page and enable other people to comment on that post. Technically on the pages will point from the comments from that pretty good post that's already on Facebook. Got text block as well.
+
+You got custom J. S to mean JavaScript and HDMI. Also, if you're ever adding things like maybe a bit pay buy with Bitcoin button, you would use the custom G.S. each team meal option, maybe add something in from whatever other tool they're required. You put in some code on the front end of the page of PAL, but maybe can also use that right there.
+
+J. Vu's, who can give you some code that you can put for their affiliate by button so you can use this kind of stuff anyway. There's 50 different elements in total. There's a lot of stuff you guys can use here.
+
+They break them down. Little sections I think is pretty easy just to scroll through them. You're gonna get pretty familiar with it. You'd like to scroll.
+
+You can just go in, click on ADD Element here. You have to click Yeelirrie. Just click on like. Yes, go bomb element and then type what you want so you can you can merely just type headline, click, enter and you got it in.
+
+You don't have to use your mouse. There was actually one of the people that I worked with, Mr. Grant Carlin's jobs back, and his name was Polly shouts to him if he ever sees me. Yeah, he's crazy.
+
+He's like a musician with a keyboard who's credible. So I know some new keyboard is out there. It's effective for that as well. Once again, whatever element you guys want to add in, if we just kind of go through it and break it down by category here, I'm a show you guys section by section.
+
+We're gonna go text and we're gonna go to media and we're gonna go form advanced form countdown content blocks. There we go. Miscellaneous elements. I can kind of mess around with some of them.
+
+Adam ended this blank form. You are two and you're just gonna kind of get familiar with all of the different elements. By using them, just take actions with these things. Understand that the more that use play around with these and the more hacks and efficiencies and productivity tips that you take from this training and add into your daily regimen, your staff's regimen or whoever is executing this, even if you're an agency owner or just a business owner and you know that you're gonna hire other people for click falls in the future.
+
+Learn what I'm about to teach you so you can tell somebody in an educated, articulate way what you need done, how you need it done, what type of element you need added, where you need to reference, how are you going to be able to use this tool or how others could use it for you when you hire them. You've got to be educated on this stuff. So without further ado, let's break down section by section. Press the button over here.
+
+Let's go to text. We're gonna cover headline seven nine paragraph and Bullis First Lady Jamila's go.

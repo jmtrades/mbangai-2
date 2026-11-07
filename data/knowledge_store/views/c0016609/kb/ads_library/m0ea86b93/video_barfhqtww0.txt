@@ -1,0 +1,37 @@
+One of my favorite ways to use cloud projects is to take a YouTube video or any other video, transcribe it, and then provide that additional information as context. This is a really powerful way to give your cloud project a little bit of a amplifier when it comes to the information that's required to get the best output that you want. So for this example, what I'm going to show you is taking one of Jeremy's videos, which is going to be the compliance video. So, obviously, I showed you guys my ad creator process and, like, the prompt mega prompting process and how you can kinda build components and change things out so that you can get different types of ads created for you.
+
+But what you can do in this case obviously, you don't want your ads to be noncompliant. So what we can do is take Jeremy's information from the video. I'm just gonna copy this URL, and then I'm gonna go to Google and type in YouTube transcripts. Okay?
+
+And then there's gonna be this website called youtube transcript dot com, and all I have to do is click on that, and then it's going to provide you the transcript once you enter the URL. So I'm gonna enter the URL, click on go, and then on the right hand side here, it's going to provide the entire transcript in in a moment. And then once that's done, all I have to do is click on copy entire transcript, and now I have this entire transcript. Now this is a very long transcript.
+
+The video is almost thirty minutes. So one thing you can do is just go into chat g b t and basically ask it to summarize it or provide it in a step by step fashion. That way, you don't have to provide the entire thing into the context of the cloud project. Because what may happen is it may be too long and it may throw an error.
+
+However, you can try it either way and it should be fine just depending on the length of the document that you're trying to upload. So for example, I would just use ChatGPT, o one model, paste the entire transcript in here like I did so. And then I just said, can you please break this down into an SOP or a framework that I can follow? And you can see here that the o one model is a reasoning model, meaning it has a bit more functionality when it comes to breaking things down and just understanding certain ways of life really.
+
+So what you can do at this point is you can copy this, and now it's like a a solid step by step process for making sure your ads are compliant. Now inside of your cloud project, you can click on add content and then add text content, and then you could just add those steps here. Again, you can also just add the entire transcript. It just depends on the length of the video or the document that you're trying to add.
+
+So in here, I could just say this is going to be the Jeremy ad compliant steps. Alright. And then I can click on add content. And now you can see here that I have one percent of my knowledge capacity used.
+
+Depending on how much information they add into your cloud project, it might, you know, make this all the way to the right. And to be honest, like I said before, you don't wanna kinda overload it with information. You wanna be very specific and tactical with the types of information that you're adding. So now inside of this box here, what I can do is say, can you please create an ad that is selling sleep paralysis pills.
+
+Let's just say that. And make it compliant using the Germy ad compliant steps in the knowledge base. Right? Just being very specific here.
+
+So not only is it going to reference the prompt that we provided it earlier, but it's also gonna reference the new ad compliance steps that Jeremy has laid out for us in his video. So we can see here that it's actually writing it out. So let's see here. It says, I focus on emotional resonance while staying compliant by avoiding specific time results and promises using creative phrasing instead of triggering language, including proper disclaimers, keeping messaging simple and authentic, avoiding trademark terms, using social proof without specific numbers and claims, and then maintaining transparency about expectations.
+
+Right? Obviously, this is a a made up product, so I don't really expect the ad to be amazing, but you get the point. You can literally create these projects and start adding additional context either from different frameworks or different videos that you found, transcripts, and literally just, you know, amplify what's the output is going to be. So you can see here, remember those terrified nights when you couldn't move?
+
+There's another way. Her heart racing in the darkness, the weight pressing down on your chest, the panic rising as you try to scream, but no sound comes out. Millions share these haunting experiences every year lying frozen in their own beds while their minds race wildly. Night after night, you dread going to sleep.
+
+What if it happens again? The paralysis, the shadowy figures, the complete helplessness. Your partner doesn't understand why you're so anxious about bedtime. Your friend suggests just relaxing more, but they don't know what it's like to be trapped in your own body.
+
+That's pretty good. Like, that that's pretty good copy. And it's just utilizing the things that we we added. Right?
+
+And, again, it's using the examples. It's using the context that we provided along with the new framework from Germany of the ad compliance angle. So you get the point here. But this is an easy way for you to take YouTube videos, YouTube ideas, and literally take the transcript and then plug it inside of your cloud projects.
+
+Now if you wanted to add transcript that wasn't from YouTube, you can use another service called assembly dot a I, and they have a free way. So if you go into playground here and you click on select audio file and then upload a file, you'll be able to upload m p three or m p four files, and it would transcribe it for free. You can also look into another service called Riverside that has a a free transcription service. Although, Riverside's transcription service is actually pretty, slow, to be honest, but it's free and it's there for you to use.
+
+So if you need to get a transcript, those are two free services that you can use if you don't wanna, you know, use a YouTube video per se to, you know, add additional context to your cloud projects. But I do this all the time. Like, I will find a concept or an idea that I think really is powerful. A perfect example of this is, like, a script writer that starter that I created.
+
+And I just took a few different YouTube videos that talk about script writing and just added it into my custom instructions here. And literally just took the transcript from the video because the video is a tutorial. It's an outline essentially, and that is the basis of this prompt now. And you can do stuff like that all day long for all different types of things and I highly recommend that you you do do that because it is an easy way to start creating really awesome content.
+
+So that's it for this video. Just wanted to share that with you because it is some something that I do almost every single day, and it's a part of my workflow, and it should be part of yours if you wanna maximize the usage of cloud projects. So that's it. Follow me into the next

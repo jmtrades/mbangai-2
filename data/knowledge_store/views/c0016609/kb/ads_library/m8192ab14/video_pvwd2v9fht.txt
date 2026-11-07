@@ -1,0 +1,37 @@
+When it comes to remarketing for local business, it's gonna be pretty simple as far as the concept. If somebody comes to the website and doesn't convert, we want them back to the website until they do. It's very expensive to get highly qualified people to a site through other forms of marketing, whether it's just PPC, or it's Facebook marketing, whatever it is. Remarketing allows you to have an efficient way to get them back to the site for cheaper CPM, which is the cost to actually show them the ad, and then get them to convert if they haven't already.
+
+So one of the things we're gonna do is set up two more tags that are gonna allow us collect data. The first one's gonna be the Google tag. So we're gonna click on tools and settings. We're gonna go to data manager.
+
+Once we're in data manager, you'll see right here, manage next to Google tag. Let that open up. And then we're gonna want to install this. So click installation instructions.
+
+You can do install manually, and then we can copy this code. So once you have the code, we're gonna go back to your Google Tag Manager account. Click on a new tag. We can call this one Google Tag.
+
+And then what we're actually gonna use for this is custom HTML. You can use custom HTML anytime you want to put a unique code in the website that doesn't have a preformatted choice like Google Ads remarketing site, I'll show you in a second. So anytime if you have a tag that needs to go on here that's, heat mapping for the site or Facebook pixel, whatever it is, you wanna use custom HTML. So paste that in here, and then we're gonna click on all pages to make sure this populates on every page of the website.
+
+And then we're gonna go ahead and click save. Once that's saved, we're gonna go back to the, Google Ads account, exit out of everything, go to tools and settings, and then go to audience manager. This is gonna be the setup for the actual data sources remarketing audience. So go ahead and click on sub tag.
+
+We're going to collect, we can do, you know, either of the two. If you want to do based off of certain actions, you can definitely do this. When it comes to most businesses, you can get away with just collecting general visitors because most people are gonna be going for certain services to the local, you know, brick and mortar business or local business. So, in most clients that we do lead gen for, we're gonna click only collect general website data.
+
+And then you can, leave this one off so we don't have any data processing issues, and then click on save and continue. Gonna use use Google Tag Manager, and then we're gonna highlight the conversion ID, copy it, and then we're gonna paste it into a new tag. So up here, we can call this Google remarketing tag. This one, we're actually gonna click on Google Ads, and we'll see right here Google Ads remarketing.
+
+We will paste the ID right in there. And then same thing, we're gonna click all pages and then click save. If you wanted to go about, tracking certain actions that you can remarket to or certain pages and stuff in that nature, you can definitely do that. But you can actually do that after you've installed this.
+
+Well, I'll show you exactly how. So once we're done with these two tags, we're gonna click submit to make sure we have everything updated in the tag manager and it's active. Click publish. Once that's successfully published, you're officially collecting data for your website.
+
+So now that we're done with that, click continue and done. One thing I wanna show you before setting up the actual audiences from the, website traffic is you can still connect other data sources to your ad account. So if if you have an analytics account that's been collecting a lot of data, I would connect this. You can create audiences based off the past analytic data.
+
+If you have a YouTube following, definitely recommend pulling in the YouTube audiences. Keep taking a lot of effort to create those. So you can do that and then so on. So the process is pretty straightforward for both of these, so I won't show these in the video.
+
+But if you do have this, go through the process, get them in, and set up the audiences. Once you have, whatever platforms you you want LinkedIn, we're gonna go to segments, then we're gonna go right here to website visitors. And this is where we can start creating the different website segments that we want for the marketing audiences. In most cases, it's gonna be visitors of a web page.
+
+If you want to predate the data, which generally I recommend unless there's some kinda issue you don't want to pass people to the website, you can choose the amount of days right here. And then it could be web page visit. It could be other other segmentations. Right here, you can see the the pre fill setting.
+
+This is gonna be the actual amount of days that it's gonna keep in the audience. So, for example, if you want this to be a generated marketing audience and you only want it to always have the most recent thirty days that people have been to the website because you don't wanna go after old data and you think that people haven't made a decision within thirty days, they're not going to. This is where you're gonna make make this limitation. But that being said, some businesses are seasonal.
+
+If they don't go this year, maybe, you know, next year if they see an ad, they'll come back in. So really, make sure you cater this towards, the type of audience you're going after. But I'd always recommend at least doing, you know, thirty days as a minimum and then growing hours from there depending on the type of service you have. So, once you have that and you prefill the audience, then you can create segment and go from there.
+
+So this is also where you, may want to segment audiences too. So let's say, for example, if you don't want just everybody, you know, who's been to the website to be in the audience, you can set up people who have gone to a certain page. You can set up people who have landed on certain pages and so on. So good way to get granular.
+
+But like I said, in, brick and mortar and local business, generally, entire website, traffic's gonna be a good route to go. And then this is also where you can go to set up YouTube audiences. You can set up, you know, Google Analytics audiences and so on. Other than that, recommend always starting larger if you don't have a ton of traffic.
+
+If you segment too much, the audiences will will prefill too little data, and it won't allow you to actually run. There's a minimum amount of people you need in the audience to actually run the audience. So start larger and then go smaller. But, generally, start larger so you can actually have an audience there, and then you can scale into it.

@@ -1,0 +1,115 @@
+Week 3 Homework:
+Video library for homework to consume:
+https://jeremy-haynes.mykajabi.com/products/week-3-master-internet-marketing/categories/2158389595
+Ad Scaling Framework SOP:
+https://docs.google.com/document/d/1pk2x3SjrvagVmCq0fJlJtEFTEwTIUTqh6jtc5J7Hew0/edit?usp=sharing
+Ad Diversification Mastery SOP:
+https://docs.google.com/document/d/1OLE609fDuksmAj75OPRjauHEbIrZJjDa6S8SGDk1mIQ/edit?usp=sharing
+Diversified Messaging Ad Idea Examples:
+https://docs.google.com/document/d/1sIp9oSVJo5M_fi76fHqmDaYqPhKMKkSseWTEW2JCR54/edit?usp=sharing
+Ad Fatigue Protocol SOP:
+https://docs.google.com/presentation/d/18i_P41S3rovsCxASE2RUAAeghlCM8NuvTtuwz5o_2es/edit?usp=sharing
+FB ads mastery:
+https://jeremy-haynes.mykajabi.com/products/jeremys-masterclass-facebook-ads-mastery
+The Thunder Dome SOP:
+https://docs.google.com/document/d/19p-Idq7iIaRuvcFrKN8stCy7BzHXXrWEdgY5fabWSpA/edit?usp=sharing
+Master Messaging SOP:
+https://docs.google.com/document/d/1njtxdoQlJ2_67et06lyDVyn8k6d1N7fa6fJljyxwaTM/edit?usp=sharing
+_
+________________________________________________________________
+SOP Reference:
+"Ad Diversification Mastery"
+"What is Ad Fatigue?"
+"Ad Scaling Framework SOP"
+_________________________________________________________________
+📌
+Video Chapters
+👉 [00:00] – Why Meta Ads Can Drive Results Quickly
+👉 [00:20] – How Meta Predicts Who Is Most Likely to Convert
+👉 [01:58] – The Total Value Equation
+👉 [01:58] – Why Budget Is Only One Part of Winning an Auction
+👉 [07:39] – Understanding Estimated Action Rate and Ad Quality
+👉 [14:44] – The Instructor’s View of Meta’s Data and Prediction Systems
+👉 [15:11] – The Core Advertising Principle: Contextual Ads
+👉 [15:55] – Messaging Controls Targeting
+👉 [17:00] – Problems, Circumstances, Desired Outcomes, and the Bridge
+👉 [18:04] – Meta’s Multi-Stage Retrieval and Ranking Process
+👉 [18:45] – Understanding Andromeda
+👉 [19:13] – Using Meta Engineering News to Anticipate Changes
+👉 [21:44] – Why the Algorithm Has Become More Sensitive to Messaging
+👉 [24:17] – Messaging Example: Attracting Better Funding Leads
+👉 [25:11] – Why Andromeda Was Needed
+👉 [28:19] – Majority Hooks vs. Highly Specific Messaging
+👉 [30:50] – Creative Diversification
+👉 [32:59] – The Three Diversification Variables
+👉 [34:01] – Diversification Without Changing a Winning Message
+👉 [35:41] – Path One: High-Volume Creative Diversification
+👉 [37:55] – Understanding Ad Fatigue
+👉 [39:07] – The 72-Hour Rule and Ad Fatigue Protocol
+👉 [42:41] – Path Two: Messaging-Led Diversification
+👉 [43:27] – Andrew’s Talking-Head Creative Example
+👉 [44:42] – Hook–Body–CTA Ad Script Structure
+👉 [46:01] – How Many Creatives Path Two Needs
+👉 [47:20] – Genuine Message Diversification vs. Cosmetic Variation
+👉 [48:53] – Winners, Scaled Winners, and Scale Ceilings
+👉 [51:44] – Path Three: The Thunderdome
+👉 [55:57] – Choosing Between the Three Creative Paths
+👉 [57:04] – Individual Ads Instead of Dynamic Creative
+👉 [59:29] – Meta Lattice: The Ranking Stage
+👉 [01:02:00] – Quality, Engagement, and Conversion Rankings
+👉 [01:05:21] – Pixel Conditioning Mastery
+👉 [01:05:45] – Web Pixel vs. Conversion API
+👉 [01:10:40] – Delayed Event Firing for Better Lead Quality
+👉 [01:16:54] – The Learning Phase and 50 Events per Week
+👉 [01:18:00] – How Recent Pixel Data Influences Targeting
+👉 [01:19:29] – Choosing the Right Campaign Objective
+👉 [01:22:53] – The Three Variables That Control Targeting
+👉 [01:24:16] – Putting Andromeda and Lattice Together
+👉 [01:26:23] – Broad Targeting as the New Default
+👉 [01:27:35] – Recommended Cold and Warm Campaign Structure
+👉 [01:28:41] – Cold Audience: Lookalike, Broad, and Interest Stacks
+👉 [01:29:20] – Building the Warm Audience Stack
+👉 [01:32:13] – Why Cold and Warm Data Stay Separate
+👉 [01:32:53] – Turning Off Meta’s Automatic Creative Enhancements
+👉 [01:36:45] – Understanding Machine Learning
+👉 [01:40:46] – Why Duplicating a Campaign Can Reset Performance
+👉 [01:43:10] – Account Simplification
+👉 [01:45:55] – Minimum Testing Spend and Lower-Budget Campaigns
+👉 [01:46:50] – Highest-Priority Outcomes on Small Budgets
+👉 [01:51:10] – Two Core Scaling Methods
+👉 [01:51:54] – Aggressive Scaling: The Cost Per X Strategy
+👉 [01:53:07] – Slow and Steady Scaling: The 10–30% Rule
+👉 [01:57:42] – Understanding Scale Ceilings
+👉 [01:59:01] – Cost Caps as a Scaling Safety Mechanism
+👉 [02:01:37] – How to Find the Right Cost Cap
+👉 [02:02:33] – Combining Cost Caps With Aggressive Scaling
+👉 [02:04:05] – Cyclic Campaigns
+👉 [02:05:44] – Expanding Reach Through Different Standard Events
+👉 [02:07:42] – Signals: How Advertisers Communicate With Meta’s AI
+👉 [02:10:31] – Full-Funnel Event Reporting
+👉 [02:13:25] – Avoiding Comparison Bias
+👉 [02:14:26] – Rule: Don’t Cut Profitable Campaigns
+👉 [02:15:00] – Move From Testing to Scaling
+👉 [02:16:11] – Stop Tolerating Long Testing Cycles
+👉 [02:17:31] – Scaling One Channel Can Lift the Whole Business
+👉 [02:18:14] – Tracking Will Never Be Perfect
+👉 [02:21:10] – Know Your Numbers and Expect Variability
+👉 [02:22:04] – Financial Modeling Predicts What You Can Tolerate
+👉 [02:22:24] – Push Harder During Strong Earning Windows
+👉 [02:24:11] – Don’t Split-Test Your Way to Poverty
+👉 [02:24:36] – Bottleneck Analysis
+👉 [02:26:16] – Scenario: Creative Diversification on a Limited Budget
+👉 [02:28:27] – Scenario: Diagnosing Ad Fatigue
+👉 [02:29:23] – Scenario: Improving Unqualified Lead Quality
+👉 [02:30:04] – Scenario: Scaling While Stabilizing Cost Per Result
+👉 [02:31:17] – Scenario: When Meta Doesn’t Spend on Every Ad
+👉 [02:33:21] – Scenario: Using Cyclic Campaigns for Ecommerce
+👉 [02:34:44] – Scenario: Building a Retargeting Audience
+👉 [02:35:27] – Scenario: Protecting Against Unprofitable Spend
+👉 [02:36:22] – Scenario: Strong Conversion Tracking Signals
+👉 [02:40:32] – Q&A: Messaging Before Blaming Lead Quality
+👉 [02:44:10] – Q&A: Campaign-Level vs. Ad-Set-Level Fatigue
+👉 [02:47:57] – Q&A: Cost Caps and Audience Quality
+👉 [02:55:45] – Q&A: Doubling Down on Winning Creatives
+👉 [02:58:43] – Week 3 Homework and Meta Mastery Library
+👉 [02:59:20] – Preview of Week 4: AI and Marketing

@@ -1,0 +1,415 @@
+To it. So one of my favorite things to talk about, and this was a request from, I believe, Jacob here in the inner circle, is how to maximize closure and setter performance. There are so many different angles to attack this specific problem or challenge or opportunity from depending on how you wanna look at it. So without further ado, let's jump into it.
+
+So there's really two perspectives that you can look at improving performance of these specific reps. Okay? There's the marketer side, and then there's the sales management side. Okay?
+
+And they are quite different when you consider one frame over another. Terrible marketers, what they do is is they just blame the sales team when their performance is poor. And then what sales management that's bad does is they'll blame the marketing when their sales team's performance is poor. Both are wrong in that example.
+
+What you have to do is you have to technically point the finger at the other party so there's some level of accountability in the team. But more importantly than anything else, you have to point the finger at yourself and see what you can specifically do to improve relative to your role within the organization. So you guys all being owners, of course, I'm gonna give you both perspectives. That way you can operate from both and more importantly, can hold the people you likely have in these roles to do both.
+
+So first of all, it was back in twenty twenty one, there was a lot of rage inside of me towards terrible sales teams that we were working with. And we would get so many qualified scheduled calls or so many inbound leads to come in that setters could reach out to, and they just wouldn't do anything. And they would just sit around and bitch and whine. So, again, I grew a lot of rage and resentment towards these individuals.
+
+And, again, that's wrong. What I have to do is I have to make sure that I point the finger at me, and that's where a lot of our back end selling systems originated is from that worldview. So just most importantly, I just wanna highlight this without turning this entire call into a back end selling systems call. This is one of the first things that obviously helps maximize their performance.
+
+Okay? All five of these. Doing the hammer them strategy, having a proper confirmation page that's built out, making sure that you have value dense email sequences in place. On the sales side of things, we have one of the back end selling systems, which is the setter pre call best practices.
+
+And then we have the fifth, technically on the marketing side, back end selling system, the AI manipulation mastery. Okay? All the back end selling systems are truly mandatory at this point in the game for you to implement into your funnels to really maximize the closers and setters performance because what it does is it tees up an incredibly qualified, well framed lead if the consumption's there. Okay?
+
+Very critical. Has to happen. Sometimes what I notice is, especially with newer people, they'll cherry pick one or two of the systems. I want you to be really clear.
+
+In all fairness, technically, I've seen myself from many of you, one back end selling system is more than enough in some instances to create thirty percent jumps in show rate. The average improvement with one back end selling system is generally about a seventeen percent lift in show rate. Okay? Now I wanna be clear.
+
+Like, we don't know which specific preferred consumption mechanism your demographic and lead type has. That's why we do all five. As an example, like, right on the page itself, after they book or after they opt in to a webinar or after they buy that low ticket thing or after they DM you, whatever it is, the confirmation page with breakout videos and an urgency video that encourages action. If the consumption's there, sometimes that's all you need.
+
+In other instances, your demographic just doesn't watch videos. And so therefore, the value dense email sequences make far more sense to play into, assuming you have dialed in email deliverability and are seeing like a forty to sixty percent open rate on average. That means the consumption's there in the email and that same set of messaging from breakout videos should be right there, same with the urgency, should be right there inside of the emails. And again, if your email deliverability isn't there and your open rates aren't there, who gives a fuck?
+
+Hammer them in the news feed. They can't ignore that. You can control that. Sure. There's a cost to it.
+
+But, again, you could put content right back to where they clearly were paying attention to in the first place because that's where they originated. Put the content in the news feed with the hammer them strategy. Now I wanna be also very direct in saying one thing that generally happens that is omitted by sales teams specifically is the need for what's called the education role. Okay?
+
+We've talked about this extensively. We have a specific training video on this in the weekly group fall library. It's also in Telegram if you wanna use the search function there. You can, of course, ask the content finder bot for this video.
+
+But the educator role. Okay? The educator role is when you have a specific type of lead, generally richer, okay, that just doesn't consume any of these other back end selling systems, and what they prefer is is when they have tailored resources for their circumstances. And generally, that's where the setter best practices come in.
+
+Okay? When you look at setters and what their technical role is, most people view a setter's job as a very selfish function. They limit the idea of what a setter is to you need to call these leads and make sure they're qualified before they talk to one of my blessed closers. That's retarded.
+
+Okay? That makes no sense. That's an extreme limitation to what a setter can technically do. Okay?
+
+I believe that, yes, setters should have the ability to obviously vet people out, deter the wrong people from going on to a closers calendar, route certain people to certain tiers of closers. Okay? Like maybe your top closers, they get the highest quality leads or the people that are the the hardest to close technically that are the most financially qualified. Then you have lower tier closers that maybe are newer.
+
+I also believe setters should be capable of closing people. I I believe setters themselves should be capable of, like, doing a sales call if the person's technically unqualified to drop sell them. But one of the most important functions when you look at just maximizing the performance of the sales team in general is the educator role, which, again, should be the setter. The educator role is very simple.
+
+You need to give your closers and your setters a categorized list of resources. Let me see if I can spell that right. Categorized list A list. Of resources.
+
+Okay. This really just is sales assets and trust assets. Okay. So just to be clear as an example of this, remember one of you guys most recently sent me a doc where you guys were doing a capital raise for a real estate syndicate deal, and you put together a big old Google Doc that was categorized by all these different resources.
+
+There was a press category about all these local press releases about the project. There was an entire category of press that sold the area and the city in which this specific property was gonna be in. There was an entire section dedicated to videos made by the founder, which were things like introducing the team, going through background checks of the team, going through the portfolio of properties that they've already done successful deals with other investors. There was a breakdown of the specific deal itself.
+
+There was a summary version, and then there was a longer version. Those are all incredible examples of sales assets that were put into one well organized Google Doc with links to each one of them clearly labeled. The setters would send that out to the leads prior to that person getting on a call. What they would also do is is they would talk to the lead, and they would say, hey.
+
+What's going on, Odell? Appreciate you being interested in this deal here. Very curious. What specifically do you wanna know that would hold you back from doing this or that would make this deal a no brainer?
+
+And then usually, Odell, in that example, would answer with something very specific. He'd be like, yeah, I care about the send me over a financial model for what it looks like. What do I get for how much I invest? How long is the horizon for return?
+
+Is it a cash flow deal? Is it more of a I'm investing and it's a lockup and I don't get out for what period of time? There's like little nuance questions that everybody has. Okay?
+
+And I believe the real function of the setter is to play that educator role, to ask that simple question, to get that data, and then to take the categorized list that you've created full of all these resources, trust assets, and sales assets, and kinda pick and choose between them all. It's like if I have nineteen videos on a confirmation page as an example that are all breakout videos, and then some of them let's say are testimonials and one of them is an urgency video. It's like some people just get overwhelmed by that. What they'd prefer to know is which one's gonna answer my specific question.
+
+Think about how you guys behave when you go into the course library here in Jeremy's inner circle. You just go in there and just fucking raw dog some random videos? It's like, no. You have a very specific thing that you probably give a fuck about that you go in there searching for.
+
+And I bet at this point, most of you probably don't even have curiosity and go in there and search. I bet you use the content finder bot. If you think about it, the content finder bot is essentially the educator role that I'm telling you you need to have in a setter. You need to have something or somebody that can have a question to ask to it that goes through an index of all the potential resources, sales assets, and trust assets and hands it off to that lead.
+
+That's the moral of the story. Now obviously, just to be clear, if you don't have a list of these types of resources, right, if you don't have, like, these sales assets and trust assets, let me just be clear on how that can look. You can take each breakout video. This is super easy to do, by the way.
+
+Super easy. What I'm saying is not complicated at all. Okay? You know how easy it is with a tool like ClickFunnels or GoHighLevel or whatever fucking funnel builder you're using nowadays to have a page that just has, like, a headline, a featured video, and then, like, a bunch of other resources underneath that you can just press duplicate, And then change that main video and then duplicate and then change that main video and then duplicate and then change that main vid it's like we're talking about something that without exaggeration, guys.
+
+If you had, like, twenty videos and you needed twenty individual pages to host each one of those videos, it's like a ten minute action to knock out. It's a bunch of copy and pasting of a fucking video URL from Wistia into the video player on ClickFunnels or Go HighLevels Builder, then maybe you change a headline on the page to say what that specific video talks about. You then have a list of a fuckload of links you could put into a Google Doc that are categorized that you hand off to your sales team so they have a bunch of stuff that they could send out. Let me give you another example.
+
+Okay. This goes the same thing when it comes to testimonials. Okay. Most people undermine how testimonials can really work.
+
+Some of you may have experienced this in our own sales process. We have a guy. He's here in the group with us. His name's James.
+
+And James helps people stop drinking alcohol. He had a ninety plus percent success rate proven by a university study that was done on his program. He had a guy come through recently in his application. The answer to the question was, I need to cut out alcohol because the other day I was on an operating table working on a patient during surgery while I was drunk and I cut a major artery.
+
+As a result, the staff around me, like my team, realized that I was under the influence. I got kicked out of the room. Now that threatens my lavish lifestyle, and I'll likely lose my medical license and ability to practice. As fucked up as that application answer is, listen to this.
+
+What types of testimonials make the most sense to send to a guy like that? Somebody who works in sales? Somebody who's like an agency owner? No, dude.
+
+The testimonials that are best to send that guy are a bunch of other doctors and surgeons. And James has a lot of doctors and surgeons. He also gets a lot of lawyers that come through the funnel. Lawyers fucking love alcohol.
+
+They drink like a fish. They have a whole category of testimonials just for lawyers. And if you come through and you're a lawyer, guess what kind of testimonials they're gonna send you? Gonna send you fucking lawyer testimonials.
+
+Okay? A lot of you guys sitting here like, you're not a little fucking small fry anymore. You got so many testimonials and so many different types of situations. Even if you think you help one specific type of person, you can categorize testimonials based on circumstances somebody was in.
+
+Like, as an example, if we get one of you that comes into the group that's at the lowest end of the spectrum of, like, a hundred to three hundred k a month, We'll send you people who were in a hundred to three hundred k a month range and made a fuckload more money. Why am I gonna send you the testimonial of the guy who came in that was at, like, eight hundred a month and then got to, like, two mil. That doesn't make much sense for you. It doesn't resonate as well.
+
+You get what I'm saying? So when I talk about, like, this categorization of resources, sales assets, trust assets, and testimonials, you can start to realize like how much more power there is in that. Do you understand? Okay.
+
+Here's one of the other really interesting things that happens on the sales management side of things, which is the failure to leverage application data. Okay? One thing that happens frequently inside of call funnels or even webinars where you have somebody fill out an application. Wherever somebody fills out an application, you need to ask your salespeople if they actually use that data or not.
+
+Do they even know where it is? They even know how to access the answers? You know, surprisingly, a lot of the times the answer is no. They have no fucking clue.
+
+They just see somebody who showed up on their calendar, and they just they just show up like raw dog in the call just asking questions to the person that they already could have had data for if they looked at the app. Okay. I can't stress this enough. Just yesterday, I was on a call with one of you guys and you were asking me, like, hey.
+
+Do do these app you had your sales management on the call. And you were like, hey. Do these application questions look good, Jeremy? Like, what do you think?
+
+And I'm like, bro, ask your fucking sales management. Like, they're sitting right here. Ask them if they think these questions are actually useful and something they're gonna be able to do something with. The sales management read the questions, and they were like, yeah.
+
+No. We wouldn't use any of these. And I told them, I'm like, have your sales management come up with the questions. Like, sales team, what questions do you actually give a fuck about getting answers to that would help you getting somebody closed or figuring out what you need to do with the lead?
+
+And like magic, all the questions became very evident. Okay? In addition to that, when it comes to the actual leveraging of application data, you can go much further than that nowadays with AI. You can create a zap that says, okay.
+
+Typeform's the trigger or whatever your application is. Let's use the example. It's Typeform in this scenario. Okay?
+
+So I'll write it out for you so you can see it visually. This this would be the Zap setup. Okay? So Typeform is the trigger, and the trigger just being like a new application was filled out.
+
+And then you could use whatever your preferred LLM is. Right? Let's use the example that it's OpenAI in this case and, like, one of ChatGPT's models. Okay?
+
+And you could do a simple review data. Okay? And then with that with that data that it reviews, you can then do the same thing. The next step would be like, okay.
+
+The OpenAI next step is with that data it reviewed, create a text. You can also then have it if you want to. Same thing would be an OpenAI call with the Zap. You can have it create a custom email from CEO or salesperson.
+
+Okay. Now watch this. Okay? Most people just have a generic text based or a generic email that they just send out by default, like a classic email sequence.
+
+Right? A classic text sequence that you like to that you created. And there's nothing wrong with that. I we do that in every single deal no matter what.
+
+I'm not trying to say not to do that. We do that too. But what we do in addition to that, okay, is we have AI write a text that goes to the person based on their application data. Okay?
+
+So I'll give you an example. I'll read one to you. This was a text that was sent out for that company that cuts out alcohol. His name's James.
+
+Here's their text that went to somebody. Okay? Their company is called Alcohol Free Lifestyle, AFL for short. So the lead's name is James.
+
+Says, hi, James. This is Nathan with AFL. That's the salesperson. I've reviewed your survey and saw you mentioned wanting to reconnect with your children and concerns about your marriage.
+
+On Friday's call, I'll show you how we help executives rebuild what matters most. Your application made me think of a video for you. Stories from fathers who saved their marriages and became better dads. Link to the fucking video.
+
+Watch before our call on November twenty first at twelve thirty PM EST. See you then. How fucking banging is that? Okay?
+
+It's like, your salespeople? Here's the thing with sales teams. I could sit here and tell you until I'm blue in the face. Send selfie videos.
+
+Have your sales team review the application data. Have your sales team manually send those fucking texts. But do you know what they'll do for like a couple days and then stop doing days later? That.
+
+They'll do it and then they'll fucking stop. And then you'll get all pissed off as the sales management and you'll be like, why the fuck aren't you guys doing this? Okay. And then you'll have to go back and perpetually resolve the same problem, which is very frustrating.
+
+Okay. We live in a world where AI, I ideally hope to God is gonna replace sales teams. So we don't have to have this non compliance that they constantly put us through. We want them to do these things regularly and the best salespeople, they do that already, okay?
+
+But we don't have to have compliance with it anymore because we can have AI do it for us. Okay? We can have AI at the very least write up that text and then send it to the sales rep to manually send from an iPhone just to copy and paste. We can have that text sent through a tool like Twilio as an example.
+
+Right? We can do all this autonomously. We can have that, by the way, autonomously sent through a tool like SendBlue as an example or one of the blue texting platforms. We can automate all that shit.
+
+Okay? Here's the point I'm attempting to make to you. That exact text does exponentially better at getting a response, getting consumption to occur rather than just one of those bullshit, hey. You have your call coming up on November twenty first at twelve thirty PM EST.
+
+Shoot me a text and confirm you're gonna show up. You understand the differences there? Put a one in the chat if you feel me. Okay?
+
+So when it comes to maximizing the performance of these sales teams, it's like leverage AI. Okay? Leverage AI. In addition to that, what I just talked about there, let's continue on with more things that they can do.
+
+Okay? So we believe that AI should be the sales manager now. K? What we do is we take transcripts of every single call.
+
+K? All calls. And, ideally, what you do, okay, just to be really clear on, like, the technical setup of this, at the end of every day, there should be a very simple function that you have autonomously set up, which is all the calls for the day get transcribed either by a VA or by some kind of Zap you create. Okay?
+
+And all those transcripts get uploaded into a tool of your choice. We like using Manus. We're dialing in Utari to be capable of releasing finally. We have about forty alpha testers in there right now.
+
+Pretty soon, I'm gonna say start using Utari instead of Manus, we'll get you guys all hooked Moral of the story is you take all those transcripts at the end of every day. Okay? You dump them all into Manus every single sales call, and you can separate out the setter calls. Okay?
+
+And you prompt it to with sales management prompts. You say, you are the sales manager of my organization. Your goal is to find what could have been trained on today that would have helped more calls get closed. If it's the setter prompt that could have had more calls passed off to the closers that were well framed and qualified properly.
+
+What was missing that held back deals from being closed? What would you compliment, and who would you compliment on doing something extremely well? What's missing that I, as the sales manager, need to train these people on? What resources or data could have been sent to these leads prior that would have helped them be better framed on the calls?
+
+What pattern do you recognize inconsistent questions that come up? That way you can ideate around potential things you could implement in the back end selling systems. And every single day at the end of the day, you're gonna get an actual proper sales management analysis of what happened on that fucking day. Okay?
+
+And you're gonna see what the setters could have done better, and you're gonna see what the closers could have done better. And then what you're gonna do, okay, is as the actual sales manager, you are going to then use that data to train your fucking people. Okay? Because here's the number one thing that typically holds back sales managers from actually being good.
+
+The sales managers don't listen to all the calls because it's damn near impossible at scale to do so. It's, like, literally mathematically impossible for them with their human brain to sit down and listen to every single thing intently and actually do that analysis. Okay? Now we don't need the sales management to do that.
+
+We need the sales management to just have more efficiency with that kind of function. Stamar says in the chat, Jelani created an automated workflow to do this for the closers. For all those who don't know, Jelani's here in the inner circle with us. I hired Jelani for things like the content finder bot and an unbelievable amount of other random AI stuff.
+
+He's created, like, our HammerThem software to help with ideation and a bunch of he's also creating literally right now Uttari as an example in terms of how good of an AI dev he is. If you guys ever need, like, some random shit like this automated for you and you don't wanna set it up yourself, like, you know, I'd honestly tell you he's pretty cost effective too. Paid him, like, two grand as an example to do the content finder bot. I paid him twenty five k to dupe out Utari in its entirety, you know, with with dupe out Manus's agentic AI mode.
+
+So, anyway, here's the point I'm trying to make. All this is really fucking cheap to do and it's really easy and it gives you so much fucking leverage compared to just raw dog and sales management and trying to act like a human being can effectively do all this stuff. Okay? So by the way, here's the other good news.
+
+When you have this data right here that comes from these analyses, you can take that data and you could use it on the marketing side. Okay? That gives you messaging leverage. It obviously gives you improvement for the back end selling systems and everything that you can do with that.
+
+Okay? It's it's the data that you need that you're currently missing to improve things and iterate on them faster so you can get the necessary data to people. Okay? Execute.
+
+It's very simple to do. And from what we've seen from people who actually do this shit, they see exponentially more results in terms of close rates, second call booking rates, booking rates in general from setters going to closers. There's another thing that you can do besides the actual transcripts of the call when it comes to AI sales management, which is exporting all of the text conversations as well. Okay?
+
+So when you look at iMessage, most people don't know this, you can export every single text from iMessage. How do I know? I do it all the time because I fucking upload it into Delphi for Jeremy AI. Okay?
+
+You can export every message they send from WhatsApp. You can export every fucking DM that's ever been sent from Instagram. So if somebody as an example is doing a DM funnel, you can take all of the DMs that you've accumulated and all those conversations that you're having with people, and you could do the same exact thing I'm sitting here telling you about with DMs instead of call transcripts. Okay?
+
+And just to be clear, your human being sales manager does not have the literal capacity execute that successfully. It's impossible for them. Okay? Unless they're taking, like, thirty milligram Adderall day in and day out and just tweaking, they're not fucking doing that.
+
+Okay? Don't project that onto them that they are. So here's my point. Okay? When you look at just what I talked about with, like, leveraging the application data and then you, in addition to that, fucking leverage AI for sales management and for call analysis and for DM analysis and for setter text analysis and all this shit.
+
+There's another key component of this, which is human, okay, which is secret shop your sales teams. K? All of you need to learn what drug dealers have taught us. Okay?
+
+You need to go buy burner phones. You go get some burner phones. You can get them on Amazon with little prepaid SIM cards with phone and text functions. You need to spin up an alt personality.
+
+Okay? Come up with a name. Make a simple Gmail account for it. Okay? Go through your own process and secret shop your own process.
+
+Okay? Do things like no show and see what happens. Okay? Just look and see if your own systems that we're sitting here talking about that you may have set up are actually working or not.
+
+Okay? Guess what? Get on to a fucking call. I think literally none of you live in isolation.
+
+I don't think there's a single one of you that doesn't have a random person that you could be like, hey. Do you mind just acting like you're a buyer for me real quick and just taking this call? And, like, sit there and listen to the fucking call. Like, you can you can go down the road and give somebody, like, fifty bucks.
+
+Okay? I've done this shit. I'll literally walk down the road here at the office, and I'll be like, hey. I don't want these people know my voice, and I'm just trying to secret shop my sales team.
+
+Do you mind if I give you a hundred bucks real quick? Can you just take this call and act like you're gonna potentially buy it? I just wanna listen to what happens. And they're like, yeah.
+
+No problem. It's a hundred bucks. It's cheap as fuck. Okay? The feedback is insane. Okay?
+
+There's also voice changers. So if you use Zoom and you show up as that person, just make sure you're logged in with that alt email account. That way it shows up with the alt name. And there's apps.
+
+You can use Zoom apps for voice changing function. So you can do it yourself if you don't wanna have other random people take the calls. Okay? And just secret shop your own fucking sales process.
+
+There's so much leverage in that. You understand? Okay. So just to be very direct with you, and this is this is really important you understand this at this point.
+
+Most of your your problems with maximizing the performance of setters and closers really all comes down to the culture of the organization. Okay? And I wanna be very direct when I say this. Like, when I was younger and and dumber, when people would use words like culture, I was like, ah, here we go.
+
+They're talking about some stupid shit that means nothing. It's like, no. Culture is just a shared set of beliefs and a shared standard amongst individuals who work together. Okay?
+
+Your job as the leader is to come in and remind people consistently of why you're selling people on what they're selling. Okay? Your job as the leader is to make them feel like, as an example, guys, imagine the example where the guy helps people cut out alcohol and the surgeon comes through the funnel and says, I cut a guy open today, and he almost died, and I lost my medical license. Like, my whole life's in limbo because I was drunk at the operating table.
+
+It's like, imagine not selling that guy. And then imagine the sales management not being like, are you fucking kidding me? Like, there's a guy who helps people with surgery who could save his career by cutting out alcohol, and you're telling me that you failed to close that fucking guy? It's like you have to be able to understand what's actually happening day in and day out.
+
+Even if you just do something like help people with making more money. It's like, it's not just that. It's like the ripple effect goes well beyond whatever the fuck you're selling when you sell whatever it is that you sell, when you do whatever it is you do. Like, as an example, Paul in the group sells golf carts.
+
+It's like, that's a rather leisurely thing. Right? It's like, no, dude. You know how awesome it is to own golf carts?
+
+It's fun as fuck to ride around in a community. You got kids. Maybe you don't have kids. Who care?
+
+You know how fucking sick it is just to ride around a neighborhood in a golf cart? It's like a liberating wealth feeling. You know? It's like he's not just selling a fucking golf cart.
+
+He's selling a higher quality of life, which how does that affect people positively? Goes well beyond just the simple transaction of a golf cart. He's making people happier. He's literally selling happiness.
+
+He's selling like what feels like freedom. You ever ridden in a car with the doors off? I bet those UPS and FedEx guys feel great when they're riding around with those fucking doors wide open. It's a phenomenon that's not to be ignored.
+
+My point is whatever you're selling generally goes well beyond whatever the perception of what you're selling is. Okay? Your job is to remind your sales team of that. Here's the thing though.
+
+Most of you are barely involved in your sales teams. Okay? I always reference my time when I worked at mister Grant Cardone's office. Okay?
+
+I got I got recruited when I was nineteen years old to work at Grant's. I was his first digital marketer this dude had, and my original job was work with the sales team to help him master Infusionsoft, which is now known as Keap. To be clear, didn't have a fucking clue in the world how that system worked and how that CRM worked. They they just cold called businesses every day and just tried to close them on sales trading, and they were doing great.
+
+Okay? When I came in there, I was amazed with the things that this sales team managed to accomplish. Amazed. Here's how their routine looked.
+
+Okay? Every day, no matter what, nine AM on the dot, they had a sales management meeting and a collective team meeting at the same time. Okay? Every single individual department was to share what was going on in their department and the status update.
+
+There'd be some testimonials that were shared in front of everybody to keep morale high and let everybody know what I just said, reminding people what they're actually doing to help others. And in addition to that, there were a little bit of collective training. They would read something from Grant's book or watch a random video from Cardone University. And then right after that team meeting broke, the sales team would go and role play.
+
+And for the first thirty minutes, generally the meeting would end around nine thirty. Between nine thirty and ten, they would break up into little pods, and they would all do role playing with each other. Okay? And then after they got done role playing, they would go and they'd hit the phones.
+
+They'd start they'd take every sing sometimes there'd be low ticket orders that thick in terms of the amount that were printed out. Sales manager would walk around, Jared, he'd go hand them around to everybody, hand out some leads for people to call. You didn't get any, who fucking cares, cold call one hundred and fifty to two hundred businesses and close some fucking deals. They had a TV up in one of the corners, and eventually they multiplied that into screens everywhere that had a literal live sales board on it with how much money was closed in that particular day, how much money was closed up to that point in the month.
+
+God forbid you were in the bottom ten percent of that list. They would fire the bottom ten percent every month. Okay? So you were fighting for your life not to be in the bottom ten percent.
+
+These fuckers would work from, like, seven to eight AM until, like, five to eight PM, give or take who we're talking about, some of them longer than that. They had a culture of we are gonna fucking close some deals and call a fuckload of businesses today and follow-up like a motherfucker. Grant would come in there randomly, and he would just listen to people's calls, sometimes take the phone from them and close the call, Right? And then teach somebody something.
+
+Give criticism on something. The sales management walk around that room all day and just listen. Give perspective. They also had another subsales manager below that.
+
+He'd do the same thing. Help people. Give them what they need. They all had contact with me, the marketer, and they'd ask me like, hey.
+
+Could you create an email that does this? Or, hey. Could you go and get this kind of resource? Or, hey.
+
+Could you get Grant to film x y z to help us do this? They had access to Grant directly to ask the same shit. Hey, Grant. We need this.
+
+We need that. The sales manager was prior the sales team was priority number one. Get the sales team whatever the fuck they needed to perform. Okay?
+
+Now I just ask you a simple question. When you reflect on your performance and your sales team specifically and how you operate with them, how does it compare and stack up to that? You probably do fuck all. Okay?
+
+You probably do next to nothing for your sales team. You probably just let them be autonomous to a degree. Maybe you're reactive and you wait for them to come to you and ask you for stuff. You know, there's people in this very group.
+
+They book one on one calls with me and they rarely ever message me. And I make sure to reiterate to those people every time they fucking do that. I'm like, bro, why don't you message me in between these calls? And then I'm not joking.
+
+This is a common thing that people will say. They say, why they wanna bug you? You pay me to bug me. What do you think your sales team thinks?
+
+Right? If you pay me to bug me, do you think your sales team thinks they're bugging you? You pay them. Right?
+
+It's like, you gotta have a culture where there's a lot of openness, where they can come to you and ask you questions whenever they want. They can bug you and like, maybe you create like a streamline, easy place where they don't have to face you like a Slack channel or a Email it and it just says like, what were you missing today that could have helped you close more deals and you ask that like once a week or you just give a place where they can submit that kind of data. You know, my point being is like, you have to have a place where your closers feel like they're prioritized. Your setters feel taken care of, you know?
+
+They feel like they're a priority but they're not like prima donnas. They're not princesses. You're not trying to give them princess treatment. Okay?
+
+Not giving them princess treatment. This is all culture centric around performance. Okay? I'm trying to get you what you need so you don't fall in the bottom ten percent and get fired.
+
+That's the culture impression. You get what I'm saying? And then they would fire everybody in that bottom ten percent every month. They lived in abundance over there.
+
+They didn't give a most of you guys, it's actually comical when you guys tell me things like, oh, I'm having a hard time getting a salesperson. The fuck are you talking about? What kind of world you live in? You know how easy it is to get salespeople?
+
+You have so many resources, so much training, so much network connection nowadays with social media, so many places you can post for jobs, so many companies dedicated to sales placement. There's so many people in this very group that sell sales training that have closers that need jobs, that have setters that need jobs. The people who say that kind of shit, I then go and I always look. Did this person even post about this?
+
+No, they never fucking do. They just live in this world in their mind of scarcity where they don't even try to recruit. My point is Grant would happily fire the bottom ten percent because he'd have a fuckload more salespeople that he could immediately call upon to come in that he could throw into the water. You ever seen a baby get thrown into the water and watch it swim?
+
+I've never seen a video of a baby getting thrown in the water and drowning, thankfully. Hopefully, that wouldn't hit the news feed anyway, but my point is usually they swim quite well. Okay? You gotta have more belief in the people that you're gonna throw into that type of culture.
+
+And when your culture and your training is good and your systems are good, they have a high probability to come in and close straight away anyway. Okay? Some of you take so fucking long to activate a closer. Okay?
+
+And this is a critical thing. You have to measure your activation of a new rep. What this means is how long does it take to get them successful in their job? Put in the chat, how long does it take you right now to bring a new closer or a new setter in and get them to the point where you're satisfied with their performance?
+
+Fourteen days. Fourteen days. Who else? I would assume that means most of you have no fucking idea, do you?
+
+So it's like you have to know these things because that's how much time it takes to hire somebody, risk cash on filling their calendar and giving them leads for you to get the money back. That time frame dictates the uncertainty window. If you can collapse that time frame, you can increase the certainty you have to make a bet on the new reps you hire to fill their calendars up. Otherwise, you're gonna operate in scarcity.
+
+You're gonna feel fearful about filling their calendars and giving them opportunity because they may fuck you. Okay? You know, I always use this analogy with marketers where I'm like, alright. There's a lot of businesses.
+
+I'm sure a lot of you experience this where you've worked with an unbound amount of agencies that have all fucked you. Okay? You've then tried to hire people in house, and you realized they suck too. And then you had the realization finally that it's you that sucked at marketing.
+
+And you needed to finally invest into yourself to figure out how this shit actually works because you recognized. Well, if I know how it works, I'd be able to hold the agencies I work with accountable to do the right things. I'd be able to hire an in house staff member and actually train them and have them do the right things. And with that realization, what you recognize is is that you were the problem that held back the potential of that role and the performance of that role.
+
+It's the same thing with the sales reps. Your sales management is so fucking cooked, and how your sales culture is is so fucked. You have no resources. You have no training.
+
+You just give people, like, some calls to go through and watch, you know, and then you just kinda throw them out there into the field. You have a poor vetting process. Like, you you don't realize, like, how much money is in this department. Okay?
+
+Like, you technically can recognize that you could make more if you actually figured this shit out, but you never actually put the necessary time and attention into figuring it out. You know, just yesterday, I was on a call with one of you. You're at, like, I don't know, three three hundred, three fifty a month, I think is what you said. And you were doing all the closing.
+
+You and your business partner were doing all the calls. And you tried to sit there and tell me, like, oh, yeah. My offer is, like, so complex. It's, like, specialized knowledge, and, you know, it's really hard to hire reps that could close deals on our company's behalf because, like, you know, it's a really sophisticated sale.
+
+And I was like, alright. Let's just be really conservative. Okay? Let's just throw some stats into a financial model, and let's be really conservative.
+
+Like, if their stats were fucked, the fucked stats still produced a three to one ROAS. And and the fucked stats would only close, like, two deals a week, which would have been twenty k cash collected because they cash collected on average ten k per deal. Out of those stats of doing a three to one ROAS with the most fucked sales stats ever and making an extra twenty k a week, that'd be eighty k a month. So per rep that sucks, they would get an extra eighty k a month.
+
+Okay? And then therefore, I concluded at the level they were at, three hundred to three fifty a month. I was like, if you needed an extra six hundred k a month to get close to that million dollars a month, you'd need an extra eight reps. You need an extra seven to eight reps.
+
+The number was seven point five. And if each rep brought eighty thousand dollars, and you needed eight reps altogether to get that extra money, like, you can't scale beyond where you're at now unless you jack up your pricing. And to be fair to that person, there was also an opportunity to increase their pricing. No doubt.
+
+Okay? And the the thing is they could technically do both. You know what they were doing instead? Nothing.
+
+They didn't do a damn fucking thing. That narrative dragged on for months. For months, that narrative dragged on. Okay?
+
+It's like some of you just sit with the same fucking problems and you just tolerate them for such a long duration of time because you don't recognize how much more fucking money you need. You must get richer. Okay? You can't just sit around and listen to this kind of shit and be like, oh, yeah.
+
+But that's Grant Cardone. He's been a sales trainer for, like, fucking three decades. Who gives a fuck? You can do the same thing.
+
+You can go and implement this zap to do the application review and create custom text. You can go create the index of all your resources and add it to the ability to have the AI send it in those texts, to send it in those emails. You could have a nice proper sales team if you actually fucking tried and recognized how much more money was on the other side of this specific problem. Okay?
+
+Literally, this is in almost all instances, the number one thing that holds back businesses. Sure, the marketing side does too. Okay? Absolutely.
+
+Sometimes you just need more qualified calls in a cost effective way. Sometimes, yeah, you gotta launch a new funnel. Sometimes you might need a new offer. Like, I respect all that.
+
+I'm not I'm not negating that. But I'm saying, when you get that rolling, it's all sales. It's all sales. Like, the marketing stuff one of my one of my buddies, his name is Josh Troy.
+
+He's here in the inner circle with us. He runs a company called Wires From Strangers. He manages a fuckload of salespeople. Just to be clear, he calls the marketing stuff he calls it marketing knobs.
+
+He's like, Jeremy, if you need more calls for us, like, you can just fucking go into the ads manager and press, like, five buttons. You know? If I need the ability to scale, I have to get people involved. It's a far longer, multi week process to ramp up.
+
+Okay, now here's my point. Imagine how much more certainty you'd have to recruit consistently. If you had a proper system that was proven out that you were certain that you could plug somebody into and have a high probability of having that conservative set of stats play out every time. The biggest thing you gotta do is you gotta kick out of scarcity with the sales team management.
+
+And you have to kick into this place of you've got a dialed in fucking system that you know with certainty you could plug a fucking monkey into and get deals out the other side. Okay? It's not tough. It's not tough.
+
+So again, here's my point with why I'm saying all this. When it comes to maximizing the performance of people, it comes down to exactly what I'm doing with you right now. Reframing the mind. Okay?
+
+Giving them resources, giving them data, making resources categorized, easy to consume, easy to use, easy to go through. Making training something that they look forward to rather than something that's discouraging and disheartening and demoralizing. Right? Like think about this guys.
+
+Some of you have gone through some fucked up shit in this group where you've experienced some kind of contraction and then you talk to me. I help you rebound out of it. I get you back in the right fucking frame and then you start to go up again. It's like that's your job with your fucking sales team.
+
+This is such a high revenue driven department that you've got. And yet most of you omit it or hand it off to somebody else. Be involved with that shit. Okay?
+
+Most of you can also recognize that as time has passed when you hand off great lessons for your sales team to implement and use, they stop doing it eventually. I've had sales teams where I tell them like, hey. Send a selfie video to get the show rate up. They send the selfie videos.
+
+They send back messages that are like, dude, this is fucking awesome. This is working really well. And then those fuckers will stop sending the text, like, two weeks later. And then the show rate goes back down, I'm like, what are you doing?
+
+Like, why'd you stop sending the text? You know? And, again, my point is, guys, it's like the people, it's not a one and done thing. Respectfully to you, a lot of the stuff that you'll train on here, I've made multiple variations of consumables.
+
+I've made it in ways where I've studied retention rates of information when studying and learning. So I increased the retention so you don't have to go back and educate yourself on the same stuff again and again and again. Okay? But for some reason, sales teams, it's the number one area in an organization that requires, like, retraining.
+
+Okay? And so there's also one key thing, and I'll leave you with this. Okay? Most people, when it comes to sales management, think that they have to constantly train on new stuff.
+
+That's an illusion. You actually need to retrain on the proven stuff to make sure that they habitualize the proven stuff. And once it's habitualized, you can go on to a new thing, but then you still need to go back and retrain on the habitualized stuff every so often. The illusion of sales management is that it's like a perpetual, like, new set of things that you're gonna constantly teach them.
+
+It's not. It's repetition of the same lessons that are proven again and again and again and again and then, like, occasionally some new stuff. And then just a repetition of the same things again and again and again and then occasionally a new thing and then repetitions of the same stuff again and again and again. That's how you manage salespeople.
+
+You understand? Salespeople need structure. Salespeople need consistency and exposure to the same lessons. Okay? And only when they've mastered and actually habitualized those lessons do they unlock the advanced training.
+
+One specific mastermind talk that Josh Troy did, he had talked about with his sales management structure that he has a sales training library that the person has to go through first and demonstrate that they implemented before they unlock the advanced training. Same kind of logic here. K? Most of you, by the way, you don't even have a fucking library of sales training for your sales team to go through.
+
+Just put it in perspective for how fucked your current sales management is. So, again, just to be clear and very direct, there's a lot that I could sit here and drill down on when it comes to, like, the marketing side of things, but that's essentially everything we always regularly talk about, like mastering messaging, implementing all the back end selling systems, all this autonomy when it comes to how AI can leverage application data into text and email based follow-up. You know, all that's really easy to drill down on, and there's so much training on it. Okay?
+
+Again, what's generally ignored is all the sales management here inside of what we have available for you. There is an entire sales training module in your training libraries that I built out of pure rage, and it is amazing. It's very dense, and it is awesome. I'd absolutely encourage you go through it if you are unaware of it and haven't used it yet.
+
+Your sales team can go through it. Happily email me. K? Send me in Telegram the emails of the people that you want added into that sales training module.
+
+I'll add them in. I'll happily add them in. But more importantly, you go through the fucking sales training module too so you know what you're doing and can actually get great performance out of the reps that you have within your organization. Okay?
+
+Unmute yourself. Ask any questions. Throw any questions into the chat if you guys got something. Let's wrap this thing up.
+
+What do you guys got? Anybody have anything they wanna add? Any comments? Anything that works well in your organizations I didn't cover that you wanna contribute?
+
+That'd be helpful. I'd appreciate it as well if you have it. Jeremy, got a bit of a it's it's kind of tangential to what you were saying, but it was kind of like an epiphany moment for me for the customer success side of things. And so, you know, you said, basically, make training fun.
+
+Like, reframe training is fun for the sales guys. Right? And I guess this is stupid, probably pretty obvious question, but it seems like it would make sense to kind of try to replicate that across the the team, like, even for coaches and stuff who are coaching students and really make that something they look forward to. Yeah?
+
+Yeah. Of course. Absolutely. Yeah. That's fucking yeah. I really like that. That's it. Good. That's it.
+
+Nice and simple. Thanks, bro. Cool. Thanks, man. Again, any questions, feel free to unmute yourself.
+
+Drop them in the chat. Or, again, if you guys have anything you wanna contribute that works well inside of your sales management, feel free to unmute and fire away too. Going once? Me, actually.
+
+Yeah. Go ahead. What do you got? Yeah. So, I currently don't have a sales manager per se, but I do have sort of like a sales coach, which was my best closer and then left to close for another offer.
+
+K. And I'm stuck sort of in this weird position where I'm not sure how much I can ask of him because he's not the sales manager, but he's sort of like a sales coach that also hires. So have you ever seen a business have success with sort of this intermediate position not being specifically a sales manager, but sort of like a sales lead. Okay.
+
+Let's use the example that you're trying to find a wife that you can have kids with. You've been in a long term relationship. You end up breaking up. The girl's still willing to bang you on the side.
+
+She kind of turns into a side piece. You work all day. You therefore don't necessarily pursue new potential relationships. And you think to yourself, like, this is a new set of normal circumstances for you.
+
+The reality of that situation is a pretty easy answer. You just need to go start dating again. You need to increase your options. The more options you have, the better off you are.
+
+Okay? The less options you have, the more fucked up your circumstances are comparatively. Okay? It's very simple.
+
+It's like no matter what context you put it in, it's the same thing in life. If I have a fucked up car, right, that my buddy drives to, okay, and that car clearly needs fixed, but at the end of the day, we don't technically have too much money to be able to go and get a new car, and that's why we share this fucked up beater in the first place. It's like the actual answer is you need more money to be able to just both get your own cars. Right?
+
+It's like saying things like, oh, well, that person uses the car on certain dates and time, which limits me on being able to go drive places on those dates and time. It's like, again, the fucked up circumstances come from the lack of abundance. K? They come from lack of additional money to go and just get a new car.
+
+It's like you're thinking in the context window of your current circumstances. When you say that out loud, I'm thinking in the context of abundance where I'm like, why the fuck is this dude tolerating those weird circumstances? He just needs more options. Right?
+
+So it's like, bro, go get yourself more sales managers. Go get yourself more sales trainers. Like, you're the sales manager in the meantime because it's an incredibly revenue driven function in your business to be unless you have it. Now, if the other guy's working and you're getting, you know, good results and, like, you're scaling, that's great.
+
+You know? But at the end of the day, like, if it's a liability where the person's not gonna be able to scale or, like, they could just pull out at any time if something else starts paying them more money, you have to diversify against that risk. You get what I mean? Yeah.
+
+Absolutely. Thanks. Act in abundance. Okay? Act in abundance. The same thing with almost everybody has some kinda, like, limitation.
+
+You just are limited in thinking with the lack of options. As soon as you get more options, the answer immediately changes. So pursue the additional options is the simple answer there. Okay?
+
+Alright, anybody else? Going once? Going twice? Alright. Very good. Pleasure to talk with you all.
+
+Enjoy your Black Friday and Cyber Mondays. Have a great Thanksgiving. If you're celebrating, just get fucking richer. Okay?
+
+Talk soon. Thank you. Thanks, y'all.

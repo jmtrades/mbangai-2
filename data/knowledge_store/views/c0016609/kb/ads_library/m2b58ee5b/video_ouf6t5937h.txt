@@ -1,0 +1,53 @@
+Hey, what's up, guys? Is Josiah. And in this video, I'm going to show you what I called a five by five method. It's an awesome way to start and scale display campaigns.
+
+Keep it super narrow. Super targeted. It's Deibert in some herrod, my handy dandy notebook here. And the first thing you want to do is understand why do this.
+
+So in the beginning it can be tempting, you know, with display. There's a lot of different ad types, ad sizes. But what I want to do is keep it super narrow, super targeted to see what works and what my audience responds to. So the way we're going to do that is we're gonna create twenty five, three hundred by 250 ads and we can have five images and five headlines and we're gonna split test Organa.
+
+You know, have a designer put all of those together with five different angles, essentially. Yeah. And then from that we can find out which. Banner and which top two banners get the highest click through rate?
+
+And then we can build all of the standard a IAB sizes. So I've seen lots of times where you just you create a set of banners and they don't do very well. People say, oh, the display network doesn't work. But really, like, it's it's about getting the right creative.
+
+And you'll find that like one or two of the ads, people respond a way more to than the rest of the ads. So it's good to know that before you build out all the banners, you have a much better chance at success and Q3. And then your relative click through rate will go up, which is the other people, the other competitors that are targeting that same audience. You're clickthrough, it's better there.
+
+So are you going to get more ad impression chair? And it's a good thing all around. So my notebook here. So the first thing you want to do is pick the audience.
+
+You can either target like an in market or a affinity audience. I like to start super granular with a keyword campaign. So what I'll do is pick the audience or, you know, in this case, it's going to be keywords. You know, I'll pick five.
+
+Five to 10. Super granular keywords related to my product. It's gonna be a content keyword campaign. Then I'll do once I have the audience.
+
+And who. What I'm targeting. Then I'll do what's called my angle exercise. I have a spreadsheet that I can link to the bottom to the bottom of this video.
+
+Basically, it's my I call my angle exercise. And it's just it's a compilation of like this, tons of different headlines, tons of different airline, different angles. And you just spend like 10 or 15 minutes brainstorming a whole bunch of angles, like different perspectives to look at your product or service, different features, different benefits, and come up with a whole bunch of different headlines for your ad. So I'll come up with like 20 headlines and then I'll whittle it down to five, the top five, you know, ones that I think will perform the best that you can.
+
+You can plug it in. And there is a there's a headline analyzer, actually, just Google headline analyzer. And it's like has this whole algorithm built out to see how effective your headline will be? Those are actually kind of helpful to give suggestions about how to improve your headline.
+
+So, yeah, use the help. I'll use the Anglicized, come up with five awesome headlines and I'll do a similar thing like based on the headlines, I'll come up with five different potential, like hero images, five hero images. That I think are very relevant and interesting and to the headline. So once I have that, I'll have a designer crank out.
+
+Twenty five. Three hundred by two. This is like the. The box one, I think they call it a rectangle or something.
+
+So let is have twenty five of those. Then I'll create a keyword campaign created keyword campaign. And then I'll create an ad group. AG group with my five or 10 keywords in it.
+
+I'll start with desktop because that's the most qualified traffic and then I'll scale into. So set your set your mobile at negative one hundred and your tablet and negative one hundred. And just start with desktop to begin with. What kind of volume you get.
+
+And then you can scale and you can start turning the bids up on mobile. Make sure it's manual CPC. Manual CPC, I'll start my bids at around like 60 cents. Usually I like to start with a little bit higher turn off enhanced CPC, no enhanced.
+
+CPC Turn-off expansion like reach targeting to. Just don't give them any control. Keep as much control as you can and then I'll do one country per geo. So I just us just uk cage.
+
+Just a you. If you're going to. You can break this up. Break this out campaign wise by g by by country essentially because they will perform differently.
+
+And then it's really important that your negative Kulis, your negative list. Has no mobile apps. Because they will drain your budget and then you can also, as a bonus, create create rules. That if if the zero conversions happen, you know, then, you know, if zero conversions at, you know, whatever your whatever like double your CPA is, if our CPA target is 30 or like the cost of the actual product or service, if it's double.
+
+Just you want to ask a question like how at what point is it a waste of money testing? At what point do we have enough statistical significant data to turn it off like, OK. This is not working or this site isn't. Sometimes you can just look at the site name, tell it spamming so you can set up rules to be shut off if if it's to X, the CPA.
+
+Or three X, if you want to even leave more margin there. And, yeah, I mean, that's that's how we do it. So I've seen so launched that. Let let it optimize.
+
+What'll happen is, like you'll you'll find a winner of know one or two. The ads will perform really well, relatively speaking to the other ads. And you can have you have Google kind of like optimized for like highest clickthrough rate. And then look at all your metrics, you know, click through.
+
+It doesn't necessarily mean I'll pick that ad. But if we have, like, another high Catha rate, but one of was like generating more revenue, it kind of like pre frames the click better make sure you look at your revenue numbers and your click through rate in comparison when picking your way. So once you have your winning ad, then you can build out your standard IAB sizes and it's going to feel much more comfortable paying for ads built, building out all these banners because, you know, you have like a winning ad that resonates with your audience. So, yeah, it's a good method.
+
+It's super granular, gives you control and it's really nice and. It has been profitable and profitable for me and other clients, too. So start there. And that's a good place to start with the display network for getting profitable.
+
+So same thing like you can just like your audience, like if you you can do the same thing for your remarketing on. You can do the same thing for a similar audience. Same thing for depending on where they are in the funnel itself. I remember our hot, warm, cold funnel.
+
+And the types of content we're showing, depending on where they're out in the fall. So, yeah, this is awesome. I know that if you guys. And on the next video.

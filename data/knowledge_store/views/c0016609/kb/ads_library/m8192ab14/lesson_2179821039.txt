@@ -1,0 +1,10 @@
+📌 Video Chapters
+👉 [00:01] – The Two Sides of Remarketing
+👉 [00:20] – Start in Audience Manager via Tools & Settings
+👉 [00:48] – Connect Data Sources: Google Analytics and YouTube
+👉 [02:02] – Use Segments to Build Custom Website Audiences
+👉 [02:36] – Choose the Right Lookback Window by Purchase Cycle
+👉 [02:49] – Always Prefill Segments When Possible
+👉 [03:09] – Create YouTube-Based Audiences for Viewers and Subscribers
+👉 [03:31] – Create All Relevant Audiences—Even If You’re Not Ready to Use Them Yet
+👉 [04:00] – Audience Pools Take Time to Populate

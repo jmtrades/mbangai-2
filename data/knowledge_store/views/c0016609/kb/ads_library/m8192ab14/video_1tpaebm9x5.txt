@@ -1,0 +1,27 @@
+[00:00:00]
+Shopping campaigns are by far the easiest campaign to set up on platform.
+The product fees brought to the platform through Merchant Center, which is connected to the store.
+We'll have videos exactly on how to settle that up,
+best practices, but a lot of the campaign relies on that fee.
+So having good product photos, having good descriptive titles,
+is going to allow the campaign to have the right targeting
+and to help scale up those products.
+Now there are certain things on the platform that we can can,
+do to help this campaign type, especially with product categories, and I'll talk about that.
+But you don't have to have a ton of settings, you have to worry about this because
+most of the setup is just connecting the dots and making sure the fee is coming into the campaign
+properly without the right product categories. And then you let the campaign do its thing.
+So when I'm talking about product, what I mean is how you would chop up the amount of products you
+have based on how you want them to run. And this is only relevant if you have a store with multiple
+skews. If you have one skew and one leading product for your store, you're of course going to have that one
+product, and the campaign, not do anything and let it run. But if you have more skews,
+generally how we chop it up is in three main categories. Number one is going to be products.
+These are really the leading products of your store, the ones that do the
+most revenue. After that what we're going to do is do the next top four to top 10 products. And then last, you're just going to remain in products. And reason why is because we want the campaign to lead into what shouldn't theory work the best.
+And we can optimize out based off the data. So if we see pretty quickly the top three as it should, you know,
+scales up very quickly, the fastest. We might want to remove these. So if the top three products take off as they should, it's going to keep them momentum.
+Then you can really quickly, like I mentioned, chop out the other two separate them and put them in their own shopping campaigns.
+The point of this is really similar with the PMax, going with momentum, we will not fighting it. And when you see that momentum happening, starting to play into it
+it, segment up the losers and let it do its thing while you have control of testing. The last thing I'll mention is the bidding type.
+Always what we're going to do is
+and we have to do what we're going to do

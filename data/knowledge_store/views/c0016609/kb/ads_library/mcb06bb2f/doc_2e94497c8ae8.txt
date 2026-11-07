@@ -1,0 +1,64 @@
+Friends And Family Insurance Policy Instructions
+Presented by Jeremy Haynes
+
+If you need help executing on the friends and family insurance policy to get a new
+business manager set up, here's the instructions:
+
+The intention of the friends and family insurance policy is to pick a friend or family member who
+you know will never be advertising on Facebook, and we're going to have them create a
+business manager and then add you to it as an admin.
+
+Some quick questions answered and then instructions:
+
+First off, no this will not adversely impact the friend or family member who is chosen, it's just
+having them create a business manager which they will be removed from after they set you as
+admin of it.
+
+Secondly, this is common. You do this when they disable a business manager you were
+operating out of so you can get back online and advertising in a new business manager.
+
+Third, we have to select a friend or family member because FB only allows each person to have
+1 business manager. Then you walk them through the instructions below.
+
+Now, the instructions:
+
+To create a Business Manager:
+
+    1.     Go to ​business​.facebook.com​.
+    2.     Click ​Create​ Account.
+    3.     Enter a name for your ​business​, your name and work email address and click Next.
+    4.     Enter your ​business​ details and click Submit.
+
+
+then....
+
+Add People to Your Business Manager
+
+To give people access to your business:
+
+
+    1. Go to ​Business Settings​.
+
+    2. Click People.
+
+    3. Click + Add.
+   4. Enter the work email address of the person you want to add.
+
+   5. Select the role you'd like to assign them. Be sure to read the description for each role. Choose
+       Admin access. You can also select Show Advanced Options to choose Finance analyst or
+       Finance editor.
+
+   6. Click Next.
+
+   7. Choose a type of asset in the first column, then select the individual assets you want to add this
+       person to in the second column. In the third column, toggle on each task you'd like to grant them.
+       Or, toggle on admin access to allow them to manage the asset and perform all available tasks.
+       You can add people to multiple assets on this screen by repeating this step.
+
+   8. Click Invite.
+
+
+That’s it! Once you have been added to the newly created business manager, be sure to
+remove the creator from the business manager and BOOM, you have a new business manager
+and the person who created it, is no longer a user.
+

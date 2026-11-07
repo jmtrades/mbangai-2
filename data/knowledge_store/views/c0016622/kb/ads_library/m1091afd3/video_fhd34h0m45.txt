@@ -1,0 +1,611 @@
+Alright. So today, we're going through application question best practices. Again, I mentioned this at the beginning of the call, but let me just reiterate it now. So one thing that I think is really silly is when a business looks for best practices for application questions from other random businesses.
+
+That's one of the most common questions I get from you guys when you guys are looking to build out your applications. You say something along the lines of, hey. Can you send me some people who are doing well with call funnels? I wanna copy their application.
+
+And the reason I think that's so silly is every single business that does well with their application data is leveraging things that their salespeople specifically will use against the leads on a sales call to increase the probability of that person closing. Okay? In addition to that, the questions are used to disqualify the wrong people, to not allow them to schedule at all, which forces the right people to get sent back to the pixel for long term pixel conditioning, which as we know has a tremendously positive effect for the pixel, therefore, going after people who are more like the qualified people who continue to hit the pixel by the day.
+
+So to be clear, it's a twofold lesson. The simple one is the qualifying questions that, again, disapprove the wrong people and make sure they never touch that pixel. The the bigger way to look at it, and this is really important, is what are the right questions that your salespeople actually give a fuck about that they are gonna leverage against that counterparty they get on the phone with to increase the close rate. Okay?
+
+So right now, I want you to do a simple thing for me. Put a one in the chat if your closers actually currently use application data when they're on a sales call with somebody. They bring it up. Like, as an example, hey.
+
+You know what's going on, Christian? I saw you filled this out in the application. Let's talk about that a little bit. You know?
+
+Put a two in the chat if they do not use application data. Meaning, they'll just jump on the phone, and they'll go through, like, a script, you know, or just talk about whatever, anything other than the application debt. Okay. So interestingly enough, we got about a half and half, about half ones and half twos.
+
+So here's the thing. First of all, for the people that are saying one, are you saying one because you actually have listened to the sales calls and with certainty know that they are actually leveraging the application data? Or are you saying one because you're training them to do it and you think they're doing it as a result? One thing that we commonly find is that the people who actually think their application data is being used, they're not.
+
+The salespeople have some type of flow that they found works best for them. And, again, there's not a lot of coordination that happens between the sales team and the marketing team in a way where the application gets created for the sales team's benefit. Usually, the marketing team just creates the questions in a way where, number one, they're either under the illusion that these questions are gonna be used against the leads by the sales team, or it's solely for the purpose of disqualifying the wrong people coming through the funnel. Okay?
+
+So, again, for the people who at least acknowledge that your sales teams are not currently using application data, the simple question is why not? Why is the application data not being leveraged against the leads? Jeff, unmute yourself and tell me why your leads like, why aren't your salespeople currently leveraging the application data you gather? Well, right now, we're just asking for monthly revenue, and then we basically just state the upfront investment or the total investment of the program.
+
+Honestly, I haven't been doing it long enough. I've only generated a few leads off the strategy because I just flipped to it not too long ago. Usually, we do a two call model. So we do a set and then a close.
+
+I do the close for now, and then I have a setter. So, typically, people won't come in my court, I guess, if they're way out of the way, if you will. You're making people money with your offer. I think so.
+
+Hundred percent. And people who are making a certain amount of money, you don't think that it's smart to leverage that against them in their sales process? No. I definitely think it is if they're not making a certain amount of money.
+
+What if they are making a certain amount of money? How much easier do you think it is when somebody comes through my application that's already making half a mill a month to get them to a mill a month comparatively to the person who's at a hundred k a month? How much easier do you think it is? Much easier.
+
+Much easier. Right. And you don't think I'm gonna leverage that in that sales process to get the person to buy? No.
+
+I think this I think you're hundred percent leveraging that because they already have so much momentum in systems that you can just come in and add gas. Hundred percent. Axel, unmute yourself and tell me why your people currently are not using your application data in the sales process. Honestly, I just think, man, I'm I'm I'm, like, revamping the wholesale sound.
+
+I'm finding everybody restarting from scratch with the sales team. Like, I need to get rid of fat guy closes and get real people in straight up. Makes sense. Are your current questions not applicable to be used by the sales team?
+
+Does the sales team not have visibility on the data? You just haven't tried using the application data? Actually, they are. The the questions are applicable.
+
+For example, some of them go over, like, what's your trading experience, and that would matter to somebody who just started trading or never traded. It's not the same as somebody who also has had some experience. Right? So it isn't data that matters, to be honest.
+
+Understood. Okay. Great. Thank you. Listen. I'm gonna go through a few things with you real quick just in terms of application best practices.
+
+We'll circle back to this point of your salespeople leveraging the data. Because, again, it's a huge point. It matters a lot, and it adds tremendous value to your close rate, to be clear, if they actually use it. So when you look at applications, one of the biggest things that you have to look at is the first question.
+
+Okay? The first question matters a lot. The first question should be something easy to answer. Okay?
+
+This question in particular is what starts the entire application process. The things that you should never do, like, never ever start with answers that are like personal information. So never start with the personal info yet. Like, contact details is another way to put that.
+
+It'd probably be a little better to use. So don't start the application with, like, name, email, phone, etcetera. It should always be a simple, like, multiple choice question that your salespeople are gonna use. It should also I'd like, it can be a qualifier.
+
+Okay? But it shouldn't be the money qualifier. Okay? Should not be the money qualifier. And the reason being, again, just lose a lot of people right away If you started off like that, it's like, don't start it off with, is it a credit question?
+
+Like, don't say like, hey. Do you have a credit score above this? Don't say like, hey. Do you have this amount of money already?
+
+Again, it should be something that's easy to answer, but it should also be something that's that's leverageable by the sales team. Okay? Give you a good example. Andrew, unmute yourself and tell the people about your offer real quick.
+
+I have a real estate offer. We help people start sober living homes, and, they can make ten x cash flow compared to traditional rents without any licenses or certifications. Got it. Okay.
+
+Now assuming that this application would be on a VSL page, somebody may or may not have watched it, and you have a first question to ask here. What do you think your first question should be? Our first question is how many properties they own now. Okay.
+
+And do your sales team in any way, shape, or form leverage that data on the sales call? Yes. Good. And how do they leverage it?
+
+It actually determines the direction of the call. This is biz opt for them. They've never owned an investment property. Like, that's it it's a different line of questioning than if they have a current property that they can simply convert.
+
+And so they ask it early on. Honestly, that's a that's a baller first question to ask. I I completely agree that that makes sense. And is it a multiple choice question?
+
+Yeah. So they they can choose zero, they can choose one to five, or they can choose, six plus. Do you think there's a difference in the person who owns one versus the person who owns five? Like, is there a significant difference, or are they about the same?
+
+It's pretty significant. Our our lead flow is about forty percent say they have, zero properties, and they buy at a a much lower rate. They just don't have typically, they they don't have a lot of cash because it spits up. The people who have at least one property buy, three point three times higher rate than the ones who don't have a property.
+
+Got it. And to be clear, do you think it would make more sense than to have zero, one to two, three to five? Like, where's the threshold where one is less significant than somewhere up to five? But you mentioned there's a lot of significance in the difference between somebody who has five versus somebody who has one.
+
+So I would also imagine you could talk to that person differently on the sales call. Correct? Yeah. And it's a much different conversation with people who own, like, ten homes versus five or four.
+
+They typically have a little bit more ego. They care more about the numbers and return on investment than just the the do good part of it. But we have not tested, different ranges inside of that one to five or or six plus. We actually used to have kind of a a ten or fifteen plus.
+
+I thought there wasn't a statistical difference, but we didn't test smaller chunks, so we should. Makes sense. Do you leverage any of this application data currently in marketing automation? So, like, based on how they answer, do you communicate with them in specific ways in your marketing automation?
+
+Yeah. When we confirm the appointment, we say and it's it's automated. It's AI, but it says, hey. You see, Mark, you wanted to make ten thousand.
+
+So the next question is how much do you wanna make a month upon completion of the program? And so we'll we'll reference, hey. You said you wanted to make five thousand to ten thousand a month. Really excited to talk with you.
+
+This closer is, like, doing some pre call prep. And so we we leverage it that way that way just to customize it a little bit. Great. Appreciate you walking through that with us.
+
+You did a great job on your first question. Congratulations. I would adjust your answers a little bit just based on what we're about to talk about here next. However, you know, it's working well for you.
+
+So good job. Listen to this, guys. When you ask a question, okay, I give this example in the email matrix SOP, where I talk about this company. They're actually in the inner circle for a long duration of time before they just transition to being a client instead.
+
+But their, their company called Evoque Advisors. Okay? And their minimum they manage twenty three billion dollars in AUM, assets under management. Alright?
+
+Their minimum person that they wanna manage money for has a million dollars that they wanna transfer to Evoke Advisors to manage. Okay? We get forty six percent of their leads that come through with more than a mil with more than five million dollars. Okay?
+
+So it's it's a great difference between somebody who has a million dollars and somebody who has five million dollars. Their application questions range from a million, five million, ten million, twenty five million, fifty million, and a hundred million plus. Is there a substantial difference? Put a one in the chat if you agree.
+
+Put a two in the chat if you disagree. Is there a substantial difference between how I should talk to somebody that only has a million dollars versus somebody that has a hundred million dollars? It's like, yeah. Obviously, my salespeople alone should be communicating dramatically differently.
+
+My sales process is likely gonna reflect differently. Right? But what else should reflect differently? How I communicate them with my automation, my emails, my texts, my, my hammer them strategy.
+
+Okay? So a lot of people that first learn about my strategies, oh, they can be overwhelming to a degree because it's significantly more work than just standard direct response and doing the bare bone basics of setting up a direct response funnel. So when you just first start looking at all the different opportunities, I call them pocket opportunities, to exploit specific revenue drivers that are not currently being exploited. And a lot of those are found in these little pockets of opportunity, thus the word pocket opportunity.
+
+As an example, let's use Andrew's offer again. Okay? If he gets somebody that has zero properties, just literally based on that singular question alone, he can create an entire email sequence. He can create an entire hammer them content sequence that is specific to the information that that person would need to know to increase the probability of that person buying from him.
+
+Him saying that the people who already have a property buy at three point three times greater levels than the people who have zero is not a flex. It is a representative statistic of his inefficiency to communicate effectively to the people with zero properties. His marketing automation and his sales process and how he sells to people is currently adapted to well, if you already have a property, you know, we do better with those people. In reality, he currently has, like, Andrew, how many people do you talk to with zero properties?
+
+You said there's forty percent of the people that come through with zero properties? Yeah. So you're telling me almost half your leads come through and don't buy from you because you failed to adapt your communication style to what they need to know to buy. That's what you're really saying.
+
+I don't know that it's half, but it's it's a large chunk. Forty percent. That's almost half. Yeah.
+
+I I didn't say half. Some of them do still buy. It's just there's a lot of them, I mean, that don't have any money. So that's why I was asking about financial qualifiers.
+
+So listen to this. When we get data that we can leverage on our leads okay? This is just the first question, by the way. We can also update the sequences that people go into based on follow-up questions that we ask.
+
+We can put them into specific hammer them sequences that have content specific to how they answer. We can also tell our salespeople in our sales training lessons that we do with them how to leverage specific application data against the leads to increase the probability they buy. Because, again, with the Evoke Advisors client, if they get somebody on the phone that has a million dollars, the guy that has a hundred million dollars that they get on the phone, they literally live in completely different worlds. They have completely different perspectives on life.
+
+They have completely different problems. They have completely different selling points. They have completely different communication styles. Okay?
+
+They're gonna have different amounts of touch points in the sales process. They'll have different meetings to get that person closed. But if the salesperson doesn't know that and they aren't actually leveraging the data they get and the marketing automation that goes out to that lead that has a hundred million, if it's just lackadaisically the same exact marketing automation that goes out to everybody else, what's the probability they actually close somebody who has the hundred million in that example? It's dramatically fucking lower.
+
+Okay? So remember, when you ask an application question, it should be defined based on how you can follow-up with the lead. Okay? It's twofold.
+
+It's qualifier and how we're gonna communicate to them. We're trying to definitively make a way that's clear and irrefutable. Makes sense to talk to this person this way based on how they filled out the app. Versus over here, this is also just a qualifying question.
+
+If they answer it a particular way, we might not even wanna talk to that person. Okay. Now second questions. So second questions, I like to have as the financial qualifier.
+
+K? I like to get right to the point with this one, but I just don't want it to be the first one. A financial qualifier, the way I do it is extremely direct. I've always been a fan of this, and I'll argue for both sides to be clear.
+
+Okay? So the financial qualifier, the way I've always done it is, hey. This thing that we sell costs this on average. And then I don't just stop there.
+
+I usually extend it out a little bit, and I say, assuming we get on to the call and everything makes sense for you to buy, do you have this amount liquid, or can you get approved for this amount via funding? Okay? And then the answers are generally pretty simple. Yes.
+
+I have that amount. No. That is too expensive, or I can get approved for funding. Okay?
+
+If they press the I can get approved for funding option, k, we will have a logic based question branch that occurs. So, again, if they say I can get approved for funding, they'll get routed to a secondary question. Okay? If they specifically say, well, no.
+
+I have the money, then great. Again, we'll route that person past this question because they don't need to go to that question. And if they say no, that's too expensive. K.
+
+Get fucked. We don't wanna talk to you at all. Okay? And, again, this is so I can send the right people to the confirmation page where I am only sending back the qualified people to the pixel.
+
+That way I know that my pixel is only gonna go after more qualified people. Now let me just argue this from multiple perspectives real quick. Okay? So first of all, if I say I can get approved for the funding, this follow-up question here is going to be specific to, like, almost like a credit application at that point.
+
+So all of you, or I should say most of you, have funding partners, and you also know the criteria of what it takes to get approved or disapproved for those funding partners. Okay? Now in some instances, depending on the amount you spend, you cannot ask credit based questions. Because if you do ask credit based questions, then you run the potential to get your ads disapproved.
+
+Let me be very direct when I say this. If you spend less than five k a day, you probably don't have to worry about this, and you can ask a credit based question. The credit based question is also buried in logic, meaning literally that the average person just secret shopping your application who's a compliance officer at an ad platform. They're probably not even gonna get to this point unless they literally press the button that says, I can get approved for funding and then seize this question as a result of answering that way.
+
+Okay? This question can be extremely direct. It's like, our funding partners require you to have blank as your specific qualifying criteria there in in order for you to get approved for funding. Will you get approved for funding based on having that criteria?
+
+And you you the answers can be, yes. I have this score or greater. No. I do not have this score or greater.
+
+Again, if they do not have the right score, get fucked, they're out of the application, we drop them out completely from there, and we send them to a confirmation page that's not even pixeled. Okay? If they have the right answer, then we just continue them to the question that the person who already answered the original question as, yes. I have that amount of money.
+
+Great. Then they can just continue the application after they answer that secondary question of, okay. If you wanna get approved for funding, you have to have this criteria. Do you have that?
+
+Yes? Alright. Great. Now you get routed over to the question that the person who says, yes.
+
+I can afford that got routed to already. And, again, if they say no, then they get routed to the get fucked part of the form. Okay? Real quick before I continue.
+
+Does that make sense? Anybody have questions on that? K. So to be clear, when you have the qualifier and you do spend more than five k a day, let me also be clear on what you should say for that since you have a higher probability to get disapproved and can't be as direct.
+
+K. So we did a call, a weekly call just like this one, where we talked about how to say noncompliant things compliantly. A great example of that would be a credit question. So if I can't literally ask, do you have this credit score or greater?
+
+Then what I can ask instead is, if you went to a car dealership and got approved for financing, would you get approved with favorable terms based on your current score? Okay? I avoided using the word credit. I avoided using the words, again, specifically a numbered score.
+
+That's a credit score, to be clear. And I gave an example where anybody who's not retarded would say, okay. I understand what you're asking right here. You're asking if I have good credit or not.
+
+Does that make sense to everybody? Put a one in the chat if that makes sense. Put a two in the chat if you have no idea what the fuck I'm talking about. Okay.
+
+Great. Again, just a quick opportunity before we continue. Does anybody have any questions so far? Feel free to unmute yourself and ask away if you do.
+
+I have a question on the first question. So, like, right now, what I have is basically, like, hey. You filling this out because, you know, you wanna learn more about making money land flipping? I'm like, yes or no.
+
+Then it dequeues, they say no. But based on what I'm hearing right now with, like, what Andrew said, I think it might be smarter to switch it to, like, have you ever done a real estate deal? If so, how many? Then I could DQ people that have done zero and then speak to the people who have done multiple deals differently.
+
+Because I'm getting biz op people than, like, legit real estate investors, and they're two different sales. Yeah. Okay. And and this is important to note.
+
+So when you say DQ in your example there, are you gonna route them to the get fucked form where you drop them out completely, or are you still gonna capture their data and just sell to them differently? Honestly, I'm kinda leaning more towards, like, shifting completely over to existing real estate investors. So I would tell them to get fucked. And do you currently sell to the people that you just described you would now route to the get fucked form?
+
+Half and half. Yep. Okay. So you don't have to willingly cut out half your customer base.
+
+You can still capture that person's info Yeah. And you could still sell to them, but you can willingly choose to not send their data back to the pixel through form routing. Does that make sense? So, like, yeah, if they book a call, just don't have it at the, pixel?
+
+Exactly. So one thing that is is smart to do, to be clear so it's like, okay. You got your question, you know, your original question. And in your case, it's like they would get routed to two different follow-up questions.
+
+So in your case, if they say, no. You know, I've never done a real estate deal before versus if they say, yes. I've done a real estate deal before. Okay.
+
+And let's just use the example from here. There's no further logic, you know, and you just ask, like, a few follow-up questions. Then it eventually get to the point where you capture their first name, last name, email, phone number, etcetera. So the people who went down this path, they would see a specific confirmation page after scheduling.
+
+Okay? And this person specifically, they would have their data sent back to the pixel. Okay? They were still allowed to book a call, and their data was allowed to get booked and sent to the pixel.
+
+Versus this person, they were also allowed to book a call, but they show up in your salesperson's calendar with a different name for how they show up in the calendar. So your salespeople know just by looking at their calendar, okay. I gotta talk to this person differently. Okay?
+
+And, again, in this person's case, they do not get sent back to the pixel. Okay? But you still technically got a booked call out of it. Now here's how this ends up looking.
+
+So when you go into the ads manager and you're looking at your results that you've got and you have the results column specifically, and it says, okay. Well, you got nine calls. Okay? In reality, if you added these people here, you actually got, you know, twelve total calls where three of them were disapproved, but nine of them were qualified.
+
+Okay? So this shows that you have, let's say, a two hundred dollar cost per call. But in reality, you have, like, a hundred and seventy dollar cost per call, but you're manually quantifying this. This is just what the ads manager sees because, again, this data that the ads manager sees is the most important because it dictates who that's gonna go after next.
+
+Does that make sense? Yeah. So, again, I can still capture the turds that we don't want hitting the pixel. Okay?
+
+I just have to send them to a separate confirmation page that isn't pixeled or is pixeled with a standard event that also has the unqualified people on it. Does that make sense? Yeah. But I guess, why not just decide, like, hey.
+
+I'm gonna sell to this one avatar. I'm sorry. Say that again? Why not just decide, like, hey.
+
+I'm gonna sell to just this avatar instead of Yeah. And that's and that's the ideal scenario. Right? Where in your case, okay, all my messaging in your scenario is gonna be geared towards Yeah.
+
+The person who already does real estate deals. Okay? Yep. All the people that you ideally wanna talk to are like that.
+
+But but here's the thing, and this is important to understand. You're still gonna get people that are unqualified that'll buy. Yep. So the question becomes, do I wanna liquidate some of my ad spend?
+
+Do I wanna get that additional ROI? Or do I literally just not wanna talk to them at all? And that's a choice. That's totally your choice, to be fair.
+
+You do, obviously, whatever the fuck you want with that. In most instances like, let me give you an example with a business that, is right here in the inner circle. So we have James who his his his offer is the, don't don't drink alcohol, the alcohol free lifestyle offer. Now with James' offer, they have three different offers.
+
+They have a twenty five k, a fifteen k, and a five k. Alright? The people who make a hundred and fifty k or less would be this example here, where these people don't get sent back to the pixel, but they still capture them. Just this week, they made anywhere I think it was, like, thirty ish thousand dollars off of those five k sales.
+
+Okay? And they're spending anywhere from at at the lowest nowadays, like, fifteen to twenty k a day. So that extra thirty k helps liquidate some of that ad spend, and it helps increase the ROAS of the specific ad channels where those unqualified people come from. So it's not like they have to deny them altogether.
+
+They just have to sell them a product that's more applicable to their current budget. And they just again, they don't send that data back to the pixel, but they capture that extra revenue that they would have otherwise missed. Does that make sense? Yes.
+
+It does. So, again, we can in a that's that's the that's the great news about logic branching is with our applications, we get the opportunity to condition our pixel by only sending the qualified people back to it. We get the opportunity to still capture the wrong people and sell them something, and we get the opportunity to leverage their answers against them in our marketing automation and in our sales process as a result. Does that make sense?
+
+Okay. So the point I'm attempting to make with the financial qualifier, the financial qualifier generally has three main answers to it. Okay? It has the, are you qualified to buy this offer?
+
+Yes or no? And then from there, it has the yes, no, or I can get approved for funding. So, yes, I have the money. No.
+
+That's too expensive. Okay? Now notice how I word that question. I don't wanna glaze over that.
+
+I wanna make sure you guys really understand this. It's worded as no. That's too expensive. Okay?
+
+It's not just no because as I'm sure most of you here who make money understand, we can flip a no to a yes. Okay? We can flip a no to a yes. It's completely different, though, if the person straight up says, no.
+
+That's too expensive. Like Nick just said in the chat, it's Broki bait. Okay? Trying to bait the Broki's into revealing themselves.
+
+Okay? And then, again, the third answer being, I could get approved for funding. Now the third question is contextual based on if they say I have the funding or not. If they say I have the funding, I I can get approved for the funding, then you route them to a question that specifically asks as a follow-up, here's what it takes to qualify to get approved for funding.
+
+Will you get approved? Yes or no? And then, again, no takes them down the path of we're not sending them back to the pixel, but we can still capture their data. Okay?
+
+Yes sends them down the right path. And, again, no sends them down the wrong path of we're not pixeling that data. Okay? Now from here, this is very important to understand.
+
+Sometimes these are literally the only two questions you need. Okay? The first question is something easy to answer, something that still is it gives you leverage in your sales process. It gives you leverage in your marketing automation.
+
+It's typically a multiple choice question. It's not you never start with the contact details. You never start with the financial qualifier. But it it can still be a qualifier, but, again, it's not a financial qualifier.
+
+Second question is always the financial qualifier. Okay? And from here, I wanna be very direct when I say this. You could directly take them over to the name, email, phone number section if you want.
+
+It depends on if you want to add additional questions and add additional friction. Okay? In some instances, it makes sense to ask additional questions. K?
+
+Again, additional questions that you choose to ask from here should all be something that gives your sales team ammunition. Okay? So the third questions onward. So any question from here should be sales ammo.
+
+Okay? Sales ammo is you talk to your sales team and you determine what specifically they need or they want to know that you can provide to them through application answers. I wanna be very direct when I say this. I'm not trying to be disrespectful towards salespeople, but it's just important to note.
+
+Some salespeople are fucking retarded with the questions they want answered. Okay? Like, some of them will say things like, yeah. I just wanna know if they have the money and if they wanna do it now.
+
+You know? In other instances, they have really good questions, you know, where where they rep where they actually reflect on their sales process, and they think they think of sophisticated questions that are like you know, one thing I noticed is, like, let's use Andrew's example where he says, okay. If somebody's already done a few deals in real estate, there's a much higher probability that they buy. So if I asked a question that asked, k.
+
+How many real estate transactions have you done? Or maybe Andrew can notice when he talks to his salespeople that his salespeople are consistently closing people who not only have already done a few real estate transactions, but also have specifically done residential real estate transactions since those are most of the homes that he's converting to silver living homes in his offer. Okay? It's totally different if somebody's done commercial real estate or if somebody's done wholesaling versus if they've literally actively owned, like, short term rentals or long term rentals and already own a home they could potentially convert.
+
+You know? Because then, again, in his offer, that would take out a tremendous cost. If somebody already owned a fleet of residential homes that they could just convert into sober living homes, that save the person a lot of money on the acquisition part of the sober living home, would it not? You know?
+
+And if the salespeople agreed and they said, yeah, man. I think that actually would be really good to know. If they've done deals and they currently own residential properties that might get converted into this, did we sell those people, like, did so easy? You know?
+
+Now here's the other thing that's important to note. Does that question need to be added to the application, or can that question just be asked on a sales call? What do you guys think? Put a one in the chat if you think it should be added to the application.
+
+Put a two in the chat if you think they should just ask that on the sales call. Again, the question is, do you currently own a residential real estate piece of property? Like, do you currently own residential real estate, like single family homes? Should it be added to the application?
+
+Put a one. Should it just be asked on the sales call? Put a two. We got a lot of ones in the chat.
+
+Couple twos. So here's the upside to adding that to the question. Here's the downside of adding it to the question. The upside of adding that to the question is we can leverage it in our marketing automation.
+
+We can leverage it in a contextual hammer them sequence to that person, and our salespeople know ahead of time that they can immediately just start talking about it. The downside is it adds friction to the application, which could increase our cost per call artificially as a result. And it's a simple question. So then the question for Andrew becomes, would you actually leverage that in the marketing automation and in your hammer them sequence contextually if you had the answer ahead of time?
+
+Or would it just be simpler to keep it to the sales call so you increase your probability you get more calls, and, therefore, a cheaper cost per call as a result. You see? That's the upside and the downside. To be fair in this case, it's not a hard question, but here's the cool part about how applications work when you use the right applications.
+
+You have logic that you can use. So if somebody says, yes. I currently own real estate, you can literally just follow it up with a contextual question for that person and say, do you own residential real estate that you're considering converting to sober living homes? Really simple yes or no question.
+
+Does that really add a lot of friction? Does that really dramatically increase the probability his cost per call is gonna be higher? No. It's a fucking yes or no multiple choice question.
+
+You see what I mean? But if his salespeople are not gonna leverage the data, it makes no sense to ask the question. If his marketing automation is not gonna leverage that data, it makes no sense to ask the question. It just makes more sense to leave it to the sales call.
+
+So here's the thing. What we're talking about right now, I wanna be very direct on. Okay? You're sitting here right now, and you're learning things that you could do that could improve your application process.
+
+Are you actually gonna do them? Okay? If again, just to be clear, if you are not gonna leverage the data in your sales process, then don't ask the question. If you are not gonna leverage the data in your marketing automation, then don't ask the question.
+
+If the question is not a qualifier question that's gonna route the person to the confirmation page that gets pixeled versus the confirmation page that doesn't get pixeled, then don't ask the question. Otherwise, you're just artificially increasing your cost per call. If you've convinced yourself that your salespeople are actually using those questions, secret shop your sales team and find out. Go through your application process a specific way and reflect on the sales process that you go through with your team and see if they actually do it or not.
+
+I counted the other day. I have twelve burner phones currently that I use to secret shop sales teams that we work with. It's one of my favorite things to do. I would love if there was a company that existed that solely just secret shops, Internet businesses, sales processes.
+
+I think it'd be a killer company. I think all of us would pay for it. To be clear, let me articulate what I mean when I say secret shop to sales team. If I answered a bunch of the sales ammo questions and I get no pre call texts, I get no pre call emails, the salesperson in their selfie video to me doesn't say anything about my application data, and I get onto a sales call and they don't leverage the application data, remove those fucking questions.
+
+Simple enough. Right? You guys picking up what I'm putting down? Put a one in the chat if you agree.
+
+Does that make sense what I'm saying? Unmute yourself if you got questions on what I just said. Good. Yeah, man.
+
+You guys are gonna have some killer sales applications after this. Okay. So to be clear, this is it's important to understand here. Ideally, your salespeople do leverage the sales ammo.
+
+Okay? Leo, are you on this call right now? Leo, are you here? Hello? Okay. Let me give some perspective on what Leo and I do in our sales process.
+
+So we get people that fill out things like the inner circle application or our master Internet marketing application or our agency application all the time now. And what we do when we communicate with them before we even get on a call is we leverage that data. So when Leo sends over a selfie video to somebody that comes through our agency application, he'll literally look at the application data. Okay?
+
+And he'll be like, hey. What's going on? Saw that you had this type of offer and that you're currently struggling with this. I'm actually gonna send you over a video that Jeremy just made that specifically talks on what we can do to help you with that specific problem.
+
+Do me a favor. Shoot me over some times tomorrow that work for you to get on a call, and we look forward to chatting with you. Just confirm with me, by the way, if this is the place that you want me to send that video. Do you want me to email it, or do you prefer that I text it to you?
+
+Let me know. And we're gonna leverage that fucking data against the person before they even get on the call. So for Andrew's offer as an example, imagine you're going through Andrew's offer, okay, to get into sober living homes. And you already have done real estate deals, and you already own two different residential properties.
+
+How fucking nice would it be to get a video from one of Andrew's salespeople that says, hey. What's going on, Jeremy? This is, whatever with fucking Andrew's company over here teaching you how to do silver living homes. Dude, I saw you already do real estate.
+
+That's awesome, by the way. And I see that you have two homes, and it looks like they're located in Phoenix that you might wanna convert into sober living homes. I've got a video from Andrew that directly talks about the criteria of how and what you need to convert an existing home you own into a sober living home. Do you mind if I text that over to you so you can watch it before you get on our call?
+
+I think it'd help you kinda become aware if those properties are gonna be able to get converted or not, and I think that would save us a lot of time together on the call. Is this the best place to send it, or would you prefer that I, email it over? Let me know. Alright.
+
+Bye. And then Andrew, imagine Andrew has a fucking video specific to some of the sales ammo questions. How great would that be for his sales process? Okay?
+
+Or like Alex and Frankie, they own a fucking agency that helps what what do you call them what do you call them, Alex? Tree tree cutters or what what do you say? Tree tree service businesses. Tree service businesses.
+
+And you say that there's some that have employees, and there's some that don't have employees. Right? Yeah. So you got the solo guys versus the guys that are running companies.
+
+Yeah? Right. So, again, like, the operators, they have completely different problems in comparison to the ones that have employees and staff and probably aren't in the field anymore. Right?
+
+Right. And you get that data in your application? Correct. Wouldn't it make a lot of fucking sense to have sales assets, pre call communication, videos as an example, that actively communicate about how you can help each one of those different demographics?
+
+Hundred percent. And, again, how how much better do you think your sales calls would go as a result of doing that kind of stuff pre call? They would go better. Right.
+
+Much better. And do you just communicate to all of them the same way right now? Yeah. Most of the time, even if they are just a solo or they have multiple employees, they're still missing multiple things in their marketing, like Google business profile, website, chat widget.
+
+So but I see what you're saying. And, again, that's great that there's commonalities. There's always commonalities. But it's those little those little things that you use that are contextual to that person's circumstances.
+
+Right. Really make the person feel like you're going the extra mile. Does that make sense? Yeah.
+
+It builds more trust when we know those problems that the higher level companies have. Hundred percent. You see what I mean? Okay.
+
+Yeah. I'll give you guys a good one. So there are probably some of you at one point in your inner circle buying process that were on the fence, and maybe you got a video from me. Do me a favor real quick.
+
+Put a one in the chat if you got a video text from me when you were going through a sales process for one of my offers. Again, any one of you did any one of you, when you were going through our buying process, get a video from me? Okay. Mason, you did.
+
+Mason, unmute yourself real quick. Did that video actually make a difference in the sales process to you? Yeah. I think it was, Leo sent over, like, a a case study maybe, a few case studies, and I watched them and basically closed within five seconds on the call.
+
+Because that particular thing had some kind of contextual meaning to you? Like it was something that you resonated with, or why did it matter? Exactly. Yeah.
+
+It made it made it like a no brainer to just fire right away. Makes sense. Andrew, you unmute yourself. What did I say what did I say in the video to you?
+
+Are you talking? Can you hear me now? Okay. Yeah. There you go. Yeah. You you had context from, like, what I needed because you knew I needed closers, and you mentioned that I think you shot it on your your balcony.
+
+Dude, I was, like, kinda, like, back to that one right now. Yeah. I was walking on the balcony. I was telling you, I was like, dude, closures are the easy part.
+
+You know? Like, you getting that done, then you unlock all this other shit you can do right after. Right? That's what I was saying?
+
+Yep. Yep. And again just push me at the end, like, just jump in. Just do it.
+
+And I did. Yeah. Makes sense. And and would you have pulled the trigger without that video, or would you have just dragged the sales process out and maybe not have even bought?
+
+I was on the fence, but, like and I see this in my offer too. If I personally reach out to people like, oh my gosh. It's the guy. Like, okay.
+
+I'm jumping in. Like, it's real. It's not a scam. It's not so that helps a lot.
+
+Yeah. Makes sense. And, again, all we did in Andrew's process there was just leverage data that he gave us in a very simple video, and we knew we could help him. But, again, he gave us the ammo that we needed to get him closed.
+
+You see what I mean? And look at Andrew now, making a fuckload more money. You know? Imagine if he didn't buy.
+
+He wouldn't have gone to Disney this week and made forty grand. He'd probably still be on sales calls. Poor guy. Alright.
+
+So my point remains the same. If you're not going to use the data from question three onward, you should not have that question there. If you are gonna use the data, then you should have the question there. K?
+
+That's the whole point of every question that comes after question two. Question one, easy to answer, gets them into the application flow, multiple choice, can still be a qualifier, but it's a simple question that's easy to answer that can also add context to the application questions that follow it. Question two should be the financial qualifier. Yes.
+
+I have the money. No. It's too expensive. Broke bait. Okay? Broke bait. You You wanna make sure you have multiple instances throughout your application to bait the Brokey's out of being pixel.
+
+Okay? I love Brokey bait. K? It's great to work it into questions three and onward as well in the instance that you have additional sales ammo that you need.
+
+Okay? It's great to still work in Broke E bait to the third questions onward. And, again, when you get to the point where you have the scheduler so I wanna be very direct when I say this. Like, you guys always hear me talk about Typeform and Calendly.
+
+Every single time I've used Typeform and Calendly, it outcompetes whatever the fuck else is out there currently. Most recently, I think it was I don't remember who it was. I'm not I'm not even gonna try to guess, but one of you guys just recently brought up some software. I think it's called, like, iClose.
+
+Does anybody know what the fuck I'm talking about right now? Does anybody remember the name of it? It's like iClose dot I o or some shit like that. Let me see if I can find it.
+
+Is there a call booking calendar that essentially collects your information, right, whenever you start to choose a time on the calendar? Yeah. It's called I closed dot I o. Okay?
+
+Yep. And Moe shared it in the chat. And long story short, it's essentially what Typeform and Calendly does. And just to be extremely clear, I'm not endorsing this.
+
+I have not used it. I don't know anybody who's used it. It looks like it's brand fucking new. And in the group chat, we're essentially at this stage of learning about it.
+
+That's all we're really doing. We're just learning about the fact it exists. But, like, functionally, it looks like it does the same thing that the Typeform and Calendly integration does. It has question based routing.
+
+So when somebody answers a question a particular way, it can route them to a specific set of questions to follow it. It has lead scoring. So, again, that's so we can discriminate against the wrong people and discriminate against the right people to go to our schedulers. So this looks functionally like it would do what we'd want it to do, which is all I really care about, to be clear.
+
+I don't have I I don't give a singular fuck about Typeform and Calendly as the combo that you use besides the fact that it's consistently driven lower call cost and allows me to functionally do what I'm trying to do. Okay? I care about conditional routing. I care about the application and scheduler being combined into the same step.
+
+Okay? Because, again, when it comes to best practices, what I do not want, I do not want an application that gets completed that then pushes to a separate page that has the scheduler on it. The reason being, we see a fifty percent drop on average when somebody's qualified in the application, not booking, when the scheduler is separated from the application. That is literally damn near the only reason that I give a fuck about Typeform and Calendly as a combo because Calendly integrates directly into the form.
+
+Okay? I do not want this. Okay? I want the application and the scheduler to be combined into the same step.
+
+Now I also wanna be clear on this. So, again, why I like Typeform and Calendly as a combo is it functionally looks great and performs better in split tests against the other combos I've tried. As an example, sometimes people bring up HubSpot. I think HubSpot's retarded.
+
+I think I genuinely think makes no fucking sense to ever use HubSpot. I I think it's just a clunky fucking piece of shit CRM. Like, I'd rather have people pay for go high level than pay for HubSpot. But to be fair, that's because almost everybody I've ever seen use HubSpot does not actually functionally use HubSpot for all of the available function it has.
+
+So, again, it just doesn't make sense to overpay for CRMs and get locked into contracts. And on top of that, they claim that they can do something like what Typeform and Calendly does, but it looks like archaic dog shit. Okay? Like, the form itself just looks awful.
+
+And I've heard people argue with me because I'd say this at a scale where I get a tremendous amount of feedback, where they're like, oh, dude. You can get it to look better. It's like, Typeform already looks better. I don't wanna waste the fucking time to try to tweak HubSpot's shitty looking form through HTML to look better.
+
+Okay? I just want the form to already be better. And I also love this specific bias that Typeform has because Typeform is only an application software. Like, from that perspective, you would assume that they're constantly trying to outcompete anything else that could ever come along and convince somebody like me to stop using them and use some kind of all in one solution instead.
+
+And to be fair to them, they continuously win that fucking test every time I test something else against it. Okay? I have just most recently as well been testing GoHigh level against the Typeform Calendly combo. There is functionally similar sit I don't really know how to word this the right way.
+
+You know, it's like it's like functionally the same as the Typeform Calendly combo, but the look of it is different. And so when I look at the outcome of my cost per call in a Typeform Calendly combo versus, like, a Go high level application and scheduler combo, even if they're combined and do the same thing, I just wanna be clear when I say this Typeform and Calendly still wins when it comes to cost per call. And it's not by, like, a marginal amount. It's not even fucking close.
+
+It's like if I get, let's say, a hundred and twenty five dollar cost per call through Typeform and Calendly, which was literally the recent test result, I was getting a hundred and ninety dollar cost per result through the go high level thing with everything being the exact same besides the go high level versus Typeform and Calendly combo. So will I isolate my results to just that test? No. You know, I'll try it again.
+
+But my point being, I'm not I'm not opposed. Like, this this, like, new I closed fucking dot I o thing, like, again, this is untested. I have no fucking clue if this actually works or not. I'm not actively endorsing it as a potentially better option.
+
+But, like, functionally, it looks like it's gonna do what Typeform and Calendly does. The downside of it, though, is it looks just like the go high level one, like, in terms of its design. You know? So to be fair, like, I hope that there's something else that eventually comes along so we at least have some kind of alternative besides Typeform and Calendly.
+
+But, again, right now, it is what it is. That's specifically what typically works best for us. And I don't wanna be right. I just wanna make money.
+
+I genuinely don't give a fuck if something comes along and beats type form in Calendly. I will happily switch to it myself, and I actively test against it. I can't stress that enough. Okay?
+
+But, again, in terms of the function that adds the application and scheduler into the same step, so I reduce that fifty percent drop off to literally zero percent. A hundred percent of the people that come through Qualify will book a call if they are functionally in the same step. Okay? If I separate them to a different page, that's what creates the fifty percent drop, and that is the average, by the way.
+
+That is a non exaggerated statistic. That is the literal average. I occasionally get sales teams like my my favorite sales team ever. They're they're a company again, I brag about them all the time from how good they are.
+
+It's my buddy Josh Troy, and he has that company wires from strangers. And literally, my only gripe about Josh is they fucking hate Calendly, and they only wanna use schedule once. Okay? So my cost per call on any deal I do with Josh, right off the rip, I I without exaggeration, I know that it's going to be double the cost per call that it should be because they will force me to use ScheduleOnce instead of Calendly.
+
+They use ScheduleOnce because, again, there's a they're a sales agency. They have their own preferences for their sales systems, and they constantly gripe about limited function in Calendly to do what they wanted to do as a scaled sales team. So for a system for them, they prefer schedule once. So in in just to put this in perspective, as a result, every single deal I do with them, I have to tell the client we are artificially doubling our cost per call as a result of this setup of using schedule once in this example.
+
+It sucks, but it's true, and it has to be acknowledged. It can't be something that's pushed under the rug. I could literally get twice the efficiency of my cost per call with the exact same spend if I could just use something. And, again, I don't give a fuck if it's Typeform and Calendly.
+
+Anything that just combines my application and my scheduler and gets me less than double the cost per call that I would otherwise regularly get. Okay. Alexander asked a question. Why don't they like Calendly?
+
+So as a scaled sales team, like, who works on multiple accounts, the way they do their call routing, that's specifically what they bitch about. I am not sure of their specific gripes. To be honest with you guys, I would encourage you to just hit up Josh. I think his Instagram is like, troy dot joshua or something like that.
+
+If you just look up Josh Troy or or Wires from Strangers, you know, you can hit him up. He spoke at an inner circle mastermind. Just tell him you're from the inner circle, and I'm sure he'll answer your question in detail. But long story short, they I'm not sure of these specifics, but, again, they just fucking hate Calendly for some functional reason.
+
+Okay. So if you guys have questions on this, just unmute yourself and ask. What what do you got, Max? You are muted.
+
+What? Yeah. One of the things that we've noticed is, like, the more in-depth they fill out the application, because we have questions where they can, like, type responses, usually, the better they are. Is there a way to mimic that by just doing more multiple choice stuff?
+
+Yeah. Or it's not accurate. There's there's nothing wrong with having some multiple choice questions and having some short form questions. Because keep in mind, anything after question two, as long as you're actually gonna use it for sales ammo, you could do whatever the hell you want.
+
+I got nothing against short form answers. And I and I agree with what you're saying. Generally, the more friction that you add, the higher quality the lead's gonna be if they take the time to actually answer those questions. But here's here's what I also wanna make very clear.
+
+What you're articulating is intent. Okay? Like, yes, the person who takes the time to fill out the application, they typically have a higher probability to be in market. Okay?
+
+So if you remember from the ultimate selling machine by Chet Holmes, he describes it like this, where there's this, there's this stadium. And, like, you're the little speaker up here talking. In market is, like, the three to four percent of people that are already, like, identifying with your problem. You know, they're ready to buy damn near at any time.
+
+And then from there, you got these, like, thirty percent batches where these people will never buy. These people require, like, a lot of convincing, but, you know, they could buy. These people require convincing, but not nearly as much convincing as the outer layers. Most people will specifically try to sell to the three to four percent.
+
+And when you get a lot of application data to create friction and you you therefore only allow the people who are higher intent to come through, all you're really doing is separating the people who kinda give a fuck from the people who really give a fuck about the problem that you're helping them solve. Okay? So when you lose this specific demographic here I mean, dude, there's a lot of money in this niche, but most businesses, they aren't built to convert that demographic. This is very important to understand.
+
+Like, this is where strategies, like, to hammer them really come in. Because this demographic, like, they don't necessarily need something, like, to hammer them because they're already in market. Like, they're already probable to buy from you because you solve the problem that they have, and they believe in your capacity to solve it. This is where, like, the contextual communication by leveraging the application data against them can come into play for converting somebody to end market.
+
+You know, there's a lot more money because, again, there's thirty percent of the entire market in that specific niche versus there's only three to four percent of a specific market that's considered in market at any given time. So these differences are tremendous in the size. And and so, again, you'll get more people that will come through in this second larger layer, and you'll get far fewer people that'll come through that are in market. Okay?
+
+Mhmm. So you can't confuse that somebody who comes through with a little less intent is not probable to buy. They just require you to have a more sophisticated conversion mechanism for them, such as adding in the hammer them and giving them all the information they need to become in market buyers. Does that make sense?
+
+Yeah. Then I guess my question because, like, the only two ammo things I think the sales team would want like, what I would want would be a partner spouse. And then, like, an urgency based question, like, why do you wanna do this? Right?
+
+Because we're gonna some of those people different, like, oh, this is just nice. I just wanna add this on versus someone who's like, I hate what I'm doing, try and transition out. Those are two different demographics. Yeah.
+
+I understand. And, you know, I do love urgency questions. Mhmm. But I don't necessarily use them as qualifiers unless they're, like, really far out.
+
+So if I have somebody who's like, I wanna do this within a week, within a month, or within a year, a lot of the times businesses will want me to disqualify the people who say within a year. But, again, I believe in my capacity as a salesperson to convert that demographic into having more urgency through what I can put in front of them that creates the additional urgency. Just because somebody comes through the application without the urgency does not mean the urgency can be that can that does not negate the fact that the urgency can be created. The urgency can still be created.
+
+You see? Does that make sense? Yeah. That's why we have setters. Like, that's what I tell them is, like, you need to ask questions that create urgency in the prospect.
+
+Right? Right. And and, again, that can be, like, hey. You know, Max, I noticed in the application you put that you're thinking about getting started with this, within a year.
+
+Let me just ask you. Have you ever heard of opportunity cost? Yeah. That's good. Do you you know, let me let me explain something.
+
+Right? Like, do you ever see people win the lottery? Do you ever go do you ever go buy a lottery ticket, Max? Never.
+
+Yeah. What what's your chance of winning the lottery? Zero. Pretty fucking low. I mean, what how how much a lot of the times an objection that eventually comes along when something has been exploited by a lot of people is, well, is this too saturated?
+
+You know? Is there still opportunity in it? Would you rather wait until this gets to that point, or would you rather take advantage of it now rather than later? You know, there's a lot of people out there who don't feel safe doing things until other people have officially saturated the opportunity.
+
+Do you wanna be are the people that waits until it's saturated to feel safe doing this, or would you rather you know, I'd I'd love to go through some data of why it makes sense to do now rather than later. Are you open to hearing me out on that? I'd love to. Again, but it's like, is that a qualifier question, or is that a sales AMO question?
+
+You You see, it's like to me, it's a sales MO question because that just gives me the MO I need for what I need to communicate to you about on the sales call to get you to convert. Got it. I don't view it as a qualifier, but I do love it to indicate to me how I need to communicate to you. You see what I'm saying?
+
+Yes. Yep. So just keep this in mind. This is a really powerful lesson. A lot of businesses I mean, I can't stress it enough.
+
+Like, this this specific market right here where there's these thirty percent of people who wants to be convinced, but a lot of people will disqualify only seeking in market people. I mean, dude, you're just leaving a fuckload of money on the table because you're not adapting your sales process to it, and you're not allowing them to come through the application at all. I think that's a big mistake. You know what I mean?
+
+Okay. Ewan, you had a question. Right? What what do you got? Yeah. There was a question in that.
+
+So I said, on question two, if someone clicks no, it's too expensive. Obviously, you know, I've got this kind of lower ticket product that's essentially just like the modules and, like, no coaching. Would you send them straight from, like, the applications, like a sales page just to buy that and check out direct? Yeah.
+
+You absolutely could. I mean, it's contextual for your business what you do with the person. You know? So if you wanna get them on the phone still and drop sell them on something else, you could do that.
+
+If you prefer to send them straight to a sales page, you could do that. I mean, it's really up to you for what you do. But either way, yes, you're you're absolutely not allowing them to go to the qualified start side of the questions and confirmation pages. Yeah.
+
+Makes sense. K. Who else has questions? I I have a question. So when do you, ask for their, like, contact information?
+
+Because right now, my type form, I have it actually as the first question, which I know you said to not do. Yeah. Once they make it to the end, they also end up booking the Calendly and have to give their information twice. So, like, what's the correct process for that?
+
+Another reason that I love the, Typeform Calendly combo is because okay. So you can have a it's it's called a partial submit. Okay. And the partial submit will just capture their data before they continue from that point onward.
+
+So after I ask my sales ammo questions, that's where I'm asking the personal information, name, email, phone number. And after that, that's when I'm letting them book a call. But I'll do a partial submit right before I allow them to book the call. That way we get their information regardless in the instance that they do drop.
+
+Low probability they'll drop, but regardless, we'll capture their information there just to ensure we got it. Right after we do that, that's where we're pushing them to the Calendly. The reason I see I like the type form Calendly combo in this example, I can prepopulate with the fields that they've provided me their information into that Calendly form. So so they don't have to type anything.
+
+Literally, all they have to do is just select the call time and press confirm, and then their call is booked. Okay. Is that is that an an automatic feature with the integration? Because I have the Yeah.
+
+I have the type for merger field. Do you do you have are you on your computer right now? No. I'm on my phone.
+
+Oh, okay. I I mean, feel free to feel free to ask me a question and follow-up in Telegram if you want if you're if you're struggling to do it. But long story short, when you when you're in the typeform itself and you are at this step where you're configuring Calendly Yeah. In the box where it says first name, last name, email, phone, where they're inputting that information into Calendly, it's a little plus icon on the right hand side of those boxes, and that's where it pulls up the merger fields from all the previous questions that they've answered that you can choose to input right in there automatically.
+
+Okay. Sweet. Thank you. Yep. Anybody else got questions on any of this stuff? Yeah. So so with Calendly, can you have, like, multiple reps in different time zones on the same calendar?
+
+Yeah. I'm under the impression that you can. I've never had an issue with that. Okay.
+
+Because, yeah, I I had that set up, and I kept getting calls. Like, I still take some calls and my sales reps in east eastern time. And I was getting scheduled at, like, six AM, which is I'm not taking calls that early. And then my team reached out to Calendly, and they said that was impossible to do, that it's either gonna be, like, either the user's availability or the calendar's availability, but it can't, like, you know, account for both.
+
+So to be clear on your on your problem here, when you use Calendly and you invite a salesperson in as a user, okay, they're integrating their calendar directly into Calendly. So the user can define their availability literally just based on their calendar alone. Each user that you invite in also has the ability to select what times they're available, like their blocked windows and their availability windows. Mhmm.
+
+And the account has a default time zone that has the admin you can set it to. But each each individual user that's invited to the account has whatever availability is defaulted into their calendar, which is also defaulted to their individual time zones. So you shouldn't even need to adjust any kind of master setting for a time zone for the account because it again, I've never run into that problem that you're talking about. We've had closures across, I mean, literally, I think, six different time zones at the same time Mhmm.
+
+Specific accounts with no issues like that. And there's also setting when you're setting up the Calendly itself, like the the actual, calendar that the per that the the lead's gonna book in with, where it allows you to flick a toggle to adjust the time zone to that lead who's booking. So, like Uh-huh. Eastern and I'm booking a call with you, it'll show me all the availability based on, like, the eastern time zone regardless of where your users that are integrated into that calendar are from.
+
+So, again, I Right. Never had that issue that you're referring to. So I'm not I'm not sure if that's a problem or not, but, again, I've never had that problem. Okay.
+
+So I'm gonna go back and and play with it. I've never used Calendly until, you know, joining here. And, that's maybe I just didn't understand what the questions meant or, like, how the how it was worded. But we were just getting, like, calls scheduled for times that the user wasn't available, which, you know, is Go into the user settings, and that's where you can define again, just make sure your actual calendar's integrated.
+
+Like, you know what I mean? Like, Google Calendar as an example. Yeah. Yeah. That was integrated because it I was checking for availability and then and then also look because there's a setting in Calendly that can override the Google Calendar availability Mhmm.
+
+Which is the I don't know what they call it as a default to be fair, but it's just a setting per user you can see. It's called work oh, I know what it it's called work hours. And the work hours will override the Google Calendar availability. That's likely what you're struggling with there.
+
+So just go look at the Right. Hours section. And I'm pretty sure on the work hours, it literally just has an option. It's like a toggle.
+
+It's like a little, like a bubble selection that's defaulted to the Google Calendar or whatever the calendar is that's integrated, or just use these work hours. So you likely have it set to use the work hours, which is also what I'm pretty sure it defaults to, by the way. Okay. So probably that's the error.
+
+The other issue, which made me go back to GoHighLevel was go high level provides all the user data. Like, they viewed this landing page on this time with from this campaign, from this ad. Is there a way to get that much clarity, using this integration? Are you talking about UTMs, or what what are you referring to?
+
+Yeah. So, like, in go high level, we have thousands of leads right now, like, that have just been over the years we've collected. And, like, they oftentimes come back into, you know, the offers we're we're actively running. And I can just see that whole journey, you know, what ads they've clicked on, what calendars they've booked on, just everything that they've done in go high level.
+
+You're talking about that little timeline thing on the right hand side? Yeah. Yeah. So long story short, you would you would still have visibility into that timeline, but you would have to adjust it to reflect with, like, tags as an example.
+
+Like, somebody somebody who took this specific action. And and, again, this would be completed actions. Mhmm. Okay.
+
+So, again, if it's in go high level, you're referring to the fact that if they open a calendar and don't even submit it, you have visibility into that. That would Yeah. That would be the case if you used go high level. If they opened the application and did not submit the application, that would not add to that timeline.
+
+If they took the action, it would add to that timeline because that would reflect with a tag that was added as an example or the person entering into a specific marketing automation sequence. You could define it once they actually take the action in that example. Yes. But it would not have visibility in, like, when they clicked and did not do something.
+
+Okay. So you're just gonna have to set up a lot more tags based, and they're just gonna come in as, like, new users or But you should have anywhere, by the way. Because, again, like, even if you're doing your go high level thing, a user should still be tagged for segmentate for best practices in CRMs. Yeah.
+
+They should segment it so you can contextually communicate as a result of what they did or did not do. Understood. Yeah. Alright.
+
+Cool. Other questions? Feel free to unmute yourself and ask away. I have a question. Yeah.
+
+So most applications I've seen, and I have it in mind as well, is just to, like, hey. Do you agree to take the call in a space where with undivided attention? This is a Zoom call. Calls will be canceled if you don't show up.
+
+What are your thoughts on that? Okay. I think and and here's why. It's like, that's usually indicative that that business's salespeople suck ass.
+
+Like, it's indicative that their marketing sucks. It's indicative their marketing automation sucks. It's indicative that their salespeople are just bad. You can and it depends on the niche to be fair.
+
+Okay? It does depend on the niche. There's nothing wrong with implying, like, hey. I need you to I need you to ideally be sitting down.
+
+You know, this is, like, the best practice. But does that need to be a question? You know? Or can that just be something that's sent out via marketing automation?
+
+Can that be something that your salespeople use pre call? You know? Can you adjust those call reminder emails and text to imply that? You know?
+
+Why does that have to be a question? Got it. Yeah. It's taken up real estate.
+
+We can get rid of it. Yeah. Just again, it just artificially drives up your cost per call. I I just disagree with anything that artificially drives up the cost per call that can otherwise be communicated in the marketing automation or the salespeople's communication pre call.
+
+You know what I mean? Thank you. Okay. Other questions? Feel feel free to unmute yourself and ask away.
+
+So Alexander puts in the chat with this I close dot I o shit. You have to ask for phone and email before you qualify this slash disqualify. Yeah. Super whack.
+
+Fuck that. I think that gives us the answer we need on that software. Okay. Again, type four and Calendly for the dub.
+
+You know what I mean? It's just fucking undefeated. I have no idea why. I I just don't get how fucking companies can't compete with this shit.
+
+Makes it honestly makes no sense to me. But it is what it is. Okay. Again, final call, guys.
+
+Anybody got questions on anything before we go? Okay. Hope this call helped you with, getting some perspective that you need on best practices and applications and schedulers. Christian, you had some stuff you wanted to add.
+
+Right? Was wasn't there something that you had that you, you were gonna talk about today? What was it? Yeah.
+
+After this call, I don't know. I'm making my hands slap now because of that fifty percent drop off, but I can I can share it with you on how it looks for GH Allen, see how you feel? So so you're saying you wanna show something that has a separate application and scheduler. That's what you're saying with go high level?
+
+Yeah. I'll I'll do a quick two minute just run through what it looks like, and then, if you wanna slap my hand after you can. I don't wanna slap your hand. I mean, what first of all, you're doing you're doing something that works and and, you know, if you wanna present it, that's great.
+
+Go ahead. Yeah. So the first page here, just the landing page, you hit the schedule to the demo. It comes to the application.
+
+So this is going to be a survey. And depending on what you wanna do so for me, I have these first two. It goes to a disqualifier, which just pushes them to the cheaper inner circle. And then the more expensive ones will carry right into the booking page.
+
+And then when you go into the booking page, it'll actually have the form built in. So I don't I don't put enough in ad spend to know if I'm gonna have this fifty percent drop off that you're talking about. But, I mean, it carries directly from site to site, and everything is it's the same headers, and it it really looks like it's the same page. So as long as they're okay with the loading time, I don't know if we're gonna experience the drop off.
+
+So you'll you'll for sure experience the drop off because they're separate. The other the other reason and this is why I fucking hate HubSpot. You see how all your questions here are revealed already? Mhmm.
+
+That's what drops off a lot of users. It's just like, perceptually, this just looks like a lot of shit, you know, versus Typeform. And to be fair, Jotform as well does this. HubSpot also has this function, to be fair, where it shows, like, a singular question at a time.
+
+That tremendously increases application retention where you only show, like, a singular question at a time rather than all of them at once, just to be clear on a good best practice there. But, yeah, when you Christian, with that process, I'm not exaggerating, dude. I'm not in any way, shape, or form exaggerating. It's like every single time at scale that we separate the application from the scheduler, sometimes it's worse than a fifty percent drop.
+
+Sometimes it's marginally better, but it always averages to fifty percent. It's It's like the craziest fucking drop off in this thing. Yeah. I wonder if you would have the survey in the first part and just extend the first survey because you can go question by question.
+
+And then when they get all the way through it, pull over to that calendar. But, yeah, you'd still see the drop off moving over to calendar. They have to add the survey feature within the calendar. Let me close with this.
+
+If you have a really good setter team that can capture the people who drop off that were qualified that did not schedule, you can still benefit from doing the separated preferential software of your choice and just endure the drop off. Okay? Like with Josh's team with the wires from strangers examples where they always force me to use schedule once, They have a really good center team, and they still capture those people. So it doesn't piss me off as much.
+
+It just drives up my cost per call artificially, and it doesn't allow my qualified people to hit my pixel, which pisses me off more than anything else. You see what I mean? So, anyway, again, all I care about I don't care what software. I just want the two to be combined, and, ideally, I want it to be, like, one question at a time for what's revealed.
+
+That's the best practices I'm trying to articulate. Whatever software you choose, just make sure that it does those things, and you'll have a very high probability to replicate the success of the Typeform Calendly combo. That's all the Typeform Calendly combo really does that's beneficial. One question at a time that they see, and the application and calendar and the calendar are integrated together.
+
+That's it. That's what that's what makes it good. Yeah. And with go high level, I saw somebody saying you can't.
+
+What you do is you set up the go high level as a survey. And then in the survey, the last question, you'll just embed an HTML, which is the calendar. So just one survey question at a time, just like Jeremy said. The last one you're gonna want to make sure is the calendar, which is just an HTML embed on the last survey question.
+
+You'll embed the HTML code from go high level. You just wanna make sure that the calendar is not set to a redirect page because they're not gonna submit the application. If that happens, it's gonna redirect them to the page once they select their time on the calendar. So can you make a loom on that and put it in the group chat?
+
+Yeah. Yeah. I'll I'll film that. I'm I'm on my mobile right now. I'll I'll film it for you guys.
+
+Thank you. There you go, Christian. Alright. Cool. Alright, everybody. Good call today. Hope it helped you.
+
+Let's go let's go get Richo. Alright? Talk soon.

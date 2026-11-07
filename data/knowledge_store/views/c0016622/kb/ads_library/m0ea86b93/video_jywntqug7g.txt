@@ -1,0 +1,131 @@
+Hey. Welcome back. Now it's time to put everything that we've learned together into one comprehensive method. I'm gonna be using a tool called Poppy to do this.
+
+You could do the same thing in Cloud, but I wanted to show you another tool that you will get a lot of functionality out of, and it's Poppy. So I wanted to share that with you. So the first thing is you're gonna go to Poppy. And what we're going to do is we're going to use Poppy to create the hammer them strategy email.
+
+So what I'm gonna do first is, obviously, once you go into Poppy, you're gonna need account. You'll see something that looks like this. Okay? But before we actually get into this process, what I'm going to do is first get the questions that I need answered for the Hammer Them strategy.
+
+So I'm gonna go to hammer them strategy dot com, and this is a tool that I built specifically for Jeremy and all of his students so that they can create Hammer Them strategy questions really, really easily for emails, for content, etcetera. And this tool will allow you to do just that. So all you have do is go to this website and then enter your target niche. Let's just say that I am going to be working with lawyers, and let's say the top the target audience is law firms, and the pain point is they have too many sales calls.
+
+Right? And the communication style is gonna be professional. And the offer let's just say that the offer is going to be and let's say that the offer is going to be AI sales call implementation. Right?
+
+So basically, just a service that allows them to take calls using AI. Alright. So let's just click on generate hair rhythm strategy, and what's going to happen is it's gonna take about thirty seconds to analyze all the information from the audience and the offer, and it's going to give us forty different questions for each pillar. So this will make your life way easier when it comes to creating the HamRhythm content.
+
+So you can see here we got pillar one questions. We got pillar two, which is our second layer questions. We got pillar three, which are objections. And then we have pillar four, which are expectations.
+
+Okay? So now that we have all of these questions, we can actually start that process. Now the cool thing that Jeremy always does is he breaks down the concepts really thoroughly. So, obviously, we have the HamRhythm Strategy SOP, and we also have the HamRhythm breakdown that he has done as well.
+
+So what I'm going to do is I'm going to access that. So, basically, I just took this transcript, and it's a nineteen page transcript. So it's pretty lengthy. But what I'm going to do is I'm just gonna copy this.
+
+Okay? And what I wanted to do now is go back to Poppy. So now that we have the questions, we have a bit more context of how Jeremy sets these things up. Now I'm going to click on new board.
+
+Okay? Now in Poppy, it's really cool because what you can do is essentially have multiple conversations within this interface. So you can add TikTok videos, you can add YouTube videos, you can add props, you can add documents, and have all of that within a singular place and then connect a chat to that. And you can connect multiple chats to different medias or different elements, which is really cool.
+
+So I'm gonna show you how that works. So the first thing is we're gonna go down here and click on group. Now a group, you can think of it as a knowledge base. So you'll have information within this knowledge base.
+
+Now you can have multiple knowledge bases that have different types of information. So maybe you have a knowledge base just for the prompts, and maybe you have a knowledge base for YouTube videos that explain how to create the email structure. Right? There's different things that you could do here.
+
+So the first thing is though, in this, I'm gonna say I'm gonna say hammer them strategy questions. Okay? So this is gonna be all my hammer them strategy questions. I'm gonna add a document.
+
+Sorry. I'm gonna add a text and I'm just gonna drag this in. So now it's inside of this knowledge base. And what I'm going to do is I'm just gonna double click in here and I am going to paste in all of the context that was from that transcription that we got.
+
+So this will give us a bit more context. And then I'm gonna go to here, and then I'm gonna copy all of the questions. Okay? So all of these questions have been copied.
+
+And then it would go back to Poppy, and then I'm gonna add in a text here. And then I'm gonna say, these are the HammerThem. So these are the HammerThem strategy questions. Right?
+
+So now we got the context. We got the questions. Okay? So now from here, what we could do really is we can just stop here and add an AI chat.
+
+And you could think of this AI chat as like Claude or Chad GPT, but it's connecting to here. So it's like, I can connect this to this particular context. Really, really powerful stuff. But I can also add in additional videos or additional media here as well or documents or our or website.
+
+Right? You can add your website here. Let's just say that you had your website offer. I'm gonna delete this real quick.
+
+So let's just say that I had another group here that had all the information about your offer or about your, you know, your website. So what you can do is you can add in the website here. So let's just say that I'm gonna add in my my website here, best of a I dot com, and it's gonna analyze and scan the website. And there then it has context to your website, it has context to your offer, and it just makes it really powerful for you to do this process.
+
+So I can connect this, for example, to this. And now I have multiple knowledge bases into this one chat interface that it can interact with. So you can add a lot of context here. For now though, I'm gonna delete that because what I wanna do is show you another prompt that I created.
+
+So let me just go in here. And this prompt here will allow you to kinda create that that email type of flow here. So I'm just going to copy this and I'm going to go back into Poppy. And I'm gonna add another group here, and this is gonna be this chat is going to be the I'm gonna add this text here, and then I'm gonna add this prompt.
+
+And let's see if there's anything else from this initial prompt that I wanna add. I don't wanna add the examples just yet. I do wanna add this constraints, so we can add this. And this is because this is kind of what I was talking about earlier about, like, the components.
+
+Like, you can basically copy and paste or add different things into the props that you're like, prompts that you're creating. Okay. So now what we wanna do is this is copy the task. So I'm going to pop this in here as well.
+
+And if Jeremy had any other YouTube content, so we could just go to his YouTube real quick and we can just search for his channel. So his most recent video, which is this one, we're gonna copy this this link here. So copy link address. We're gonna go back to Poppy, and I'm just gonna show you this.
+
+So you just paste this and then just put that in there. And this would just add additional context. Right? So you can add multiple videos and other things as well.
+
+But now that we have these two groups, what I'm gonna do is just pop them in here. I'm gonna change this to Hammer then email prompt. And then in here, I'm gonna say, can you please create the first email in the HammerThem sequence based on the HammerThem strategy questions provided and using the contacts that Jeremy Haynes uses for these emails. And then I can also say reference the reference the hammer them email prompt to help guide you.
+
+Alright. And I'm gonna say only write one email. The intention is to have a total of fourteen, but we want to write one at a time. Answering answering answering one to two questions per email to help with the pre frame call.
+
+Alright. And now you can see we have a prompt here that's utilizing all of this context, which is really nice. And we can also change the model to g b t four o or g b t four o mini, but I'm gonna click on call three point five Sonnet because that's like the best model. And let's just hit enter and see what happens here.
+
+So now it has the additional context. We map in everything together. And now I'm just gonna say, you know, right. You know?
+
+Right? So this is the first thing about your your call with company name is confirmed. Hey. First name.
+
+Just want to confirm your call with our team, your date and time. Before we dive in, I want to share something that might interest you. A lot of people ask about our AI powered sales call technology and and how it's different from traditional call handling. Makes sense.
+
+You want to know what you're getting into. Here's the deal. Most law firms are stuck with outdated call systems that miss opportunities and waste time, but our AI solution is different. It doesn't just answer calls.
+
+It accurately qualify leads, handle think about it. Okay. So then let's see what would be better, honestly, is if we if we did it like this. So I'm gonna reframe this problem.
+
+So okay. Cool. Please write email to answering some and then let's just look at these questions here. So answering, let's say two of the pillar one questions that haven't been answered yet.
+
+And obviously the offer, like, you would have to give it a lot, like, more offer context as well, like, offer details. I'm just doing this really quickly just to show you the process. But the more details, like, you can add another document here or, like I said, add your website, like, your offer website so that it can analyze it and give you more like, give the like, give it the ability to answer more effectively. And then okay.
+
+So I wrote email too. So most law firms get this completely wrong. Hey, first name, quick heads up. This might ruffle some feathers, but I've watched too many law firms waste thousands on AI solutions that are nothing more than glarefly chatbots.
+
+It's painful to watch. Let me cut through the BS and answer the two questions I get asked most. What types of AI models do you actually use? Unlike the basic automation tools most vendors push, we fill our systems on GPT-four.
+
+Cool. So then we can go back and we could say, okay, now an email an email three answer let's just say answer one. You would have to know. So what we can do here actually before we do that is Jeremy said something really interesting in that transcript.
+
+So I'm just gonna grab a group here. Oh, sorry. Not a group. I'm going to grab a chat here, and then I'm going to disconnect this because what I wanna do here is can you please map out how Jeremy describes how many questions should be answered in each email and how to select which emails you should in or which which questions we should let me just zoom in here so you guys can see this.
+
+We should answer in the email if we have a total of forty questions. So how many emails do we need plus how many questions? Because it it it might honestly be more than fourteen emails. So how many emails do we need and how many questions do we need to answer?
+
+Alright. So basically, what I'm doing is I have another chat here. I add another AI assistant that's just referencing this information. That way I can just get better contacts.
+
+But again, it's just mess it's only referencing this information, not this information. So you can see how you can kind of like interact with your information and ask it questions to get better insight to frame your prompts when you're talking to your information. So let just get rid of that. Okay.
+
+So here we go. So it's here's how Jeremy breaks down the email. Question distribution, total emails needed eighteen emails, so you need eighteen, not fourteen. Frequency, six emails per day, typically over three days, timing usually between booking and sales calls, determine questions per e or email, take total content pieces, question objection, and divide by eighteen.
+
+So example, thirty pieces divided by eighteen is one point six pieces per email. Yeah. That's what he was talking about. Amazing.
+
+But some emails will have one piece. Most emails will have two pieces. Example two, fifty pieces divided by eighteen. Two point so for forty questions divided by eighteen emails, you need two point two pieces per email.
+
+This means you should have a minimum of two pieces per email. Some emails will need three pieces to fit all content. So then it says selection strategy. Start with high level questions.
+
+Okay. So what I'm gonna do is I'm actually gonna redo this. So I'm just going to click on new chat, and then I'm going to just enter this. And then I'm gonna say based on this information.
+
+And you know what? Now that I'm thinking about it, this might be better if we do let's expand this and add this actually as contacts so that it's not in the chat. And then we can reuse it. Oh, love it.
+
+Okay. So then let's maybe we don't even need to restart it. So because I added new context, let's just say, for email three, continue this process, but make sure to reference the how do we what do we what do we call this? Let me just this email sequence requirements.
+
+Okay. Please be sure to reference the email sequence requirements. Okay. So now that that as contacts out, it should be pretty good.
+
+So the dirty secret about AI in law firms. Most vendors won't tell you this, but implementing new tech in a law firm can be a nightmare if it's not done right. Your team resists change, clients get confused, and suddenly you're wondering if you made a huge mistake. Two crucial things you need to know.
+
+What level of customization can you actually provide? And then yeah. So the like, you get the point though. You can just keep going.
+
+So I'll say, can you continue this for email four using the info and contacts? Info and contacts. Okay. Now the point of this is that you get eighty percent there.
+
+Again, eighty twenty rule is what I follow. So these might be good enough. Right? But you definitely wanna review, read them, make sure that it looks good and it reads well.
+
+That way, you, you know, put in a bit of human flair, especially depending on the content that you're generating. Specifically, I'm talking about email scripts here, but you can do the same process for audio content. Right? All you have to do is create the context like I'm showing you here, and then create that prompt that will allow you to create those video scripts.
+
+So okay. Let's just quickly do email four, and then we can end this video. But you would wanna do this for eighteen emails. Right?
+
+Okay. So what happened when this law firm's AI went rogue? Let me tell you about a disaster that turned into a breakthrough. A law firm in Boston nearly fired us after the first week.
+
+Their AI system started scheduling consultations at three AM and sending weird responses to potential clients. Scary stuff. Right? But here's what you need to know about training and support.
+
+Our implementation team spotted the issue within minutes thanks to our twenty four seven monitoring. Turns out someone had accidentally uploaded the wrong workflow template. We fixed it in under an hour. This brings up the two biggest concerns law firms never think to ask about.
+
+What training and support do you actually provide? And then it goes through. What happens if something goes wrong? And then it goes through.
+
+Right? So you get the point. It's it's answering these questions, the Hammer them strategy questions, and you can continue on with this process and make sure you can even get more specific like I was doing earlier and just say, hey. Like, in email five, answer objections and expectations.
+
+Right? And kinda like mix and match that way. But the point is you're able to use Poppy this way to analyze information, get details and context from either a video or documents or, like I said, TikTok, Instagram, and use that information to either analyze, get insights, and then once you get those insights, use that as context for your other, you know, knowledge base or just group them together and have multiple knowledge bases into one chat. This is a very powerful workflow to not only get information, but to quickly get get really cool results or really great outputs.
+
+And like I said, you could do this in cloud, but I think this experience is a tad bit better for especially for media. So for YouTube videos, TikTok, Instagram, and stuff like that. That's it for this video. I hope you found value in it.
+
+Follow me into the next one.

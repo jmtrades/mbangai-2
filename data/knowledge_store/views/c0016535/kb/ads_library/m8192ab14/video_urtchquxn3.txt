@@ -1,0 +1,17 @@
+In most cases, your tracking and your feed management is gonna be the foundation of how your account runs. If you're running campaigns and you don't have the right data feeding into those campaigns, it's gonna do two things. It's gonna stop you from having the ability to make the right decisions based off of what's working. It's also gonna feed the wrong data into the campaign algorithm with Google, which will show your ads for the wrong people.
+
+It's not gonna allow you to optimize. So I cannot explain how important this is to get right. There are a couple simple ways that we're gonna show how to actually set these up properly, so it's gonna make your life easier. When it comes to tracking, it's a little different than traditional lead gen.
+
+Lead gen is simple. Right? You're just tracking when someone makes a phone call or reaches out through a form. When it comes to ecom tracking, you're getting very high level data fed back into your account.
+
+It's gonna be conversion data. It's gonna be the amount of purchase, value that's happening in the store feeding back to Google. So the amount of numbers change quite a bit. And the specificness of those numbers matter a lot because an average order value is gonna tell you whether or not your campaign is actually profitable at scale.
+
+It's gonna allow you to show how much profitability there is in the ROI of the actual campaign. But if the order value is coming in wrong to Google Ads, those numbers will be completely calculated incorrectly in the platform. So it's a lot different. But that being said, luckily, ecom tracking is actually easier to set up with Google than than lead gen tracking.
+
+We'll show you exactly how to do that. The last thing is gonna be really Google Merchant Center. Google Merchant Center is what controls the actual feed that's going into your Google account, that's going from your store. There's integrations as well that make this really simple.
+
+That being said, it's important to make sure your feed is very clean and built properly. You could have a good feed, but you could have the wrong titles. You could have the wrong descriptions. And it's gonna stop Google from having the ability to show your products to the right people.
+
+When it comes to this, not only is your targeting based off of what you're telling the campaign to show for, but Google will actually look at those titles and descriptions in your products to decide who they're gonna show the ads to. So it's really important to have very clean titles and descriptions. We'll talk about building those properly. Long story short, as long as this is all done properly, you have the right data coming into your account and the right tracking setup, and the right data feed setup with the Merchant Center, you're gonna be looking good.
+
+Then it's just a matter of dialing in your campaigns and being able to scale out on the right traffic sources.

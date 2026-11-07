@@ -1,0 +1,89 @@
+How to Book Sales Calls Using Partner Webinars Instead of Cold Outreach
+Cold outreach is broken. Email deliverability is a nightmare. Paid ads cost more every quarter. Most businesses try to grow by interrupting people who’ve never heard of them.
+There’s a better way: partner webinars .
+This is not about hosting a generic educational session and hoping people show up. It’s a systematic approach to getting in front of qualified buyers who already trust someone in your space, without spending a dollar on ads or sending a single cold email.
+This article walks through how partner webinars work, how to find the right partners, the content structure I use, and how to build this into a repeatable system.
+Why Partner Webinars Work Better Than Cold Traffic
+The mechanics are simple. You find someone who serves the same audience you do but doesn’t compete with you. You co-host a webinar together. They bring their audience, you bring yours. Everyone gets exposed to a new group of potential buyers who already have a relationship with someone they trust.
+That last part is critical: trust transfer .
+When someone’s already on an email list or following a brand, they’ve given permission. They have raised their hand. They are paying attention. When that brand says, “hey, I’m doing something with this other company,” there’s an implied endorsement. The friction drops dramatically compared to you trying to reach that same person cold.
+According to HubSpot’s research on referral marketing , buyers who come through trusted introductions move through the decision process differently than cold leads. You are not interrupting. You are being introduced.
+If you’re looking for a structured approach to building client acquisition systems like this, the 7-week live comprehensive training at Master Internet Marketing covers partner strategies and pipeline development in depth.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.
+How to Find Partners Who Serve Your Same Buyer Without Competing
+Most people mess this up by partnering with anyone who’ll say yes. That is a mistake.
+The partner selection process matters more than the webinar content itself. If you get this wrong, you’ll waste weeks planning an event that attracts the wrong people or nobody at all.
+What you are looking for: complementary positioning, not competitive . You want someone who serves the same buyer but solves a different problem.
+Example: If you run a CRM platform, a competitive partner would be another CRM. A complementary partner would be an email marketing platform, a sales training company, or a business consultant who helps companies build revenue systems. Same buyer, different solution.
+You also need to evaluate audience quality, not just size. A partner with 50,000 email subscribers sounds great until you realize their list is full of freebie seekers who never buy anything. Often it’s better to partner with someone who has 2,000 engaged buyers than 50,000 tire kickers.
+Look at engagement signals:
+How many people comment on their posts?
+How many show up to their events?
+What do their customers actually look like? Are they the same profile as your best clients?
+The part nobody talks about: execution standards . Some partners will agree to promote, then send one half-hearted email the day before. Others will build it into their content calendar, mention it multiple times, and actually show up prepared. Vet for commitment level before you lock anything in.
+How to Structure Webinar Content That Positions You as the Next Step
+Most partner webinars fall apart here. They try to be purely educational and avoid anything that feels like selling. The result: great attendance, zero conversations booked .
+The goal is not to teach people everything. The goal is to position both brands as the logical next step for someone who’s actively looking for a solution.
+That means your content needs to be problem-focused , not information-focused. You are not there to give a masterclass. You are there to diagnose the problem your audience has, show them why it matters, and make it clear that solving it requires expertise, systems, or tools they don’t currently have.
+Example: If you’re a marketing agency partnering with a CRM platform, your webinar isn’t “How to Build a Marketing Funnel.” That is too broad and too educational.
+A better title: “Why Most Marketing Funnels Leak Revenue and How to Plug the Gaps.” Now you’re talking about a specific, expensive problem. You can walk through the three places most businesses lose buyers, show them how to identify if they have those gaps, and position your agency and the CRM as the solution.
+You are not hiding the pitch. You are making the pitch the natural conclusion of the diagnosis.
+The format that works best is a combined expertise structure . Each partner takes a section based on their specialty. The agency talks about funnel strategy. The CRM talks about lead management and follow-up. Both are solving pieces of the same problem.
+Then end with a Q&A. This is where you handle objections in real time, build credibility, and give people a reason to take the next step immediately.
+What a Promotion Calendar Looks Like for Partner Webinars
+You can have the perfect partner and great content, but if nobody shows up, it doesn’t matter.
+Promotion is where execution separates the businesses that make this work from the ones that don’t.
+First, you need a clear promotion calendar . Not a loose agreement to “mention it a few times.” An actual schedule with specific dates, specific emails, specific posts. Both partners need to commit to this upfront.
+In my experience, the most effective promotion window is two to three weeks . Any shorter and you don’t build enough momentum. Any longer and people forget or lose interest.
+Email is still the primary driver. Each partner should send at least three emails: announcement, reminder, last chance. If one partner has a larger or more engaged list, they might send more, but three is the baseline.
+Social promotion matters too, especially LinkedIn if you’re B2B. Use short posts, video clips, and testimonials from past webinars. You are building social proof and visibility across multiple touchpoints. LinkedIn’s B2B marketing data shows that multi-touch campaigns significantly outperform single-channel approaches.
+One thing I always recommend: create a unique registration page for each partner. Same webinar, different URLs. That way you can track exactly where registrations are coming from and see which partner’s audience is more engaged. This data becomes critical when you’re deciding who to partner with again.
+And don’t sleep on organic reach. If you or your partner have any kind of platform, content, or community, use it. Mention the webinar in other videos, articles, and podcasts. Make it part of your regular content cycle, not a one-off promotional push.
+How to Use Registration Questions to Filter for Serious Buyers
+Not all registrants are equal. Some are ready to buy. Some are early-stage researchers. Some are competitors or tire kickers.
+Your registration form is your first filter.
+Do not just ask for name and email. Ask questions that tell you who’s serious: company size, role, what they’re currently struggling with, and what they’ve already tried.
+These are not just data points. They are segmentation signals. When someone registers and says they’re a VP at a company and they’ve already tried three other solutions, that’s a high-intent buyer. They go into a different follow-up sequence than someone who’s just exploring options.
+During the webinar, pay attention to engagement. Who’s asking questions? Who’s active in the chat? Who stays until the end? These are your hottest leads.
+Most webinar platforms let you tag attendees based on behavior. Use that. Create segments for people who stayed the whole time, people who asked questions, and people who clicked your CTA. These segments determine your follow-up strategy.
+What Post-Webinar Follow-Up Actually Looks Like When Done Right
+The webinar itself is just the start. The follow-up is where you actually book buyers.
+In my experience, the highest engagement happens in the first 48 hours after the webinar. That is when interest is highest and your brand is top of mind.
+Your follow-up sequence should be immediate and segmented:
+High-engagement attendees: direct outreach within 24 hours. Example: “Hey, saw you were active in the chat. Want to jump on a call and talk through how this applies to your business?”
+Medium-engagement attendees: nurture sequence with replay access, additional resources, and case studies.
+No-shows and low-engagement registrants: longer nurture track. They raised their hand by registering, so they’re not cold, but they are not ready for a sales conversation yet.
+Each partner should handle their own audience segment unless you’ve agreed on a different structure. If someone came from your partner’s list, your partner should follow up or at least make the introduction.
+Something most people miss: offer a relevant next step that is not a sales call. A free audit, a diagnostic tool, or a strategy session, something that continues the conversation without requiring a big commitment. This bridges the gap between “that was interesting” and “I’m ready to talk.”
+How to Track Partner Webinar Performance and Know What’s Working
+If you are not measuring performance, you are guessing.
+The metrics that matter for partner webinars are:
+Registrations tell you if your promotion worked. If you are getting low registration numbers, the problem is either your partner’s audience is not engaged or your messaging didn’t resonate.
+Attendance rate tells you if people actually showed up. According to ON24’s webinar benchmarks , industry average attendance is around 40%. If you are below that, your reminder sequence needs work or your topic wasn’t compelling enough.
+Engagement rate tells you if people stayed and participated. If half your attendees drop off in the first ten minutes, your content isn’t landing.
+Conversations booked is the only number that actually matters for your pipeline. How many attendees turned into calls, demos, or follow-up meetings? This determines if the webinar was worth the time.
+Track these metrics by partner. You will quickly see which partnerships drive quality leads and which ones just drive volume. Quality always beats volume.
+How to Turn Partner Webinars Into a Repeatable Monthly System
+Once you’ve run a few successful partner webinars, the goal is to turn this into a repeatable system.
+Creating templates for everything: promotion calendars, email copy, registration pages, slide decks, and follow-up sequences. You don’t want to rebuild from scratch every time.
+It also means building a pipeline of partners. Do not rely on one or two relationships. You should always have three to five potential partners in your network that you could run a webinar with on short notice.
+Running one partner webinar per month, once the system is dialed in, is often enough to keep your pipeline full without overwhelming your team or your audience.
+You can also start testing different formats: multi-partner webinars with three or four complementary brands, panel discussions, or live Q&A sessions. Once you have the core system working, there is room to experiment.
+But don’t scale before you have proof of concept. Run three to five webinars, track the metrics, refine your process, then scale.
+Common Partner Webinar Mistakes That Kill Your Results
+Common mistakes to avoid:
+Partnering with the wrong people. If your partner’s audience is not aligned with your ideal buyer, no amount of great content will fix that. Vet partners carefully.
+Making the webinar too salesy. If people feel like they sat through a 60-minute pitch, they will tune out and never come back. Deliver real value; let the pitch feel like a natural next step.
+Weak follow-up. The webinar is the introduction; follow-up is where you close.
+Not tracking performance. If you do not know which partners, topics, and formats drive results, you are flying blind. Measure everything.
+Inconsistency. Running one webinar and expecting it to fill your pipeline for six months does not work. This is a system, not a one-time tactic.
+How to Set Up Your First Partner Webinar This Month
+If you are ready to test this, the simplest way to start:
+Make a list of five brands that serve your same buyer but do not compete with you. Examine their content, audience size, and engagement. Pick the best fit.
+Reach out with a specific pitch. Do not just say “want to do a webinar together?” Propose a topic, a date, and a clear benefit for their audience. Make it easy for them to say yes.
+Once they agree, lock in the logistics: promotion calendar, registration page, content outline, and follow-up plan. Get all of this in writing before you do anything else.
+Execute. Promote hard, deliver great content, and follow up fast.
+Track your metrics. If it works, do it again with a different partner. If it does not, figure out what broke and fix it before the next one.
+This is not complicated. It is systematic. If you are an established business already generating revenue, this is one of the highest-leverage ways to fill your pipeline without spending money on ads or wasting time on cold outreach.
+For agency operators who want to go deeper on client acquisition systems, pipeline development, and building repeatable processes, the Inner Circle is where we work through these frameworks in detail.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.

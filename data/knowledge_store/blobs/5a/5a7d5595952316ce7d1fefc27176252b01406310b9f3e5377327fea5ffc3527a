@@ -1,0 +1,102 @@
+﻿How to Set Up Google Tag Manager and Track a Conversion
+Presented By adsronin.com 
+
+
+  
+
+Who It's For:
+Lead Gen, Info Space, and Ecom businesses tracking leads, booked calls, or purchases in Google Ads.
+________________
+
+
+1. Create the Tag Manager Container
+1.Open Google Tag Manager and sign in with the Google account used for Google Ads.
+2.Click Create Account.
+3.Enter the business name and select the country.
+4.Under Container Setup, enter the website domain and select Web.
+5.Click Create and accept the terms.
+  
+
+________________
+
+
+2. Install Tag Manager on the Website
+1.Copy the two code snippets from the Install Google Tag Manager window.
+2.In your website builder or CMS, open the header/footer code settings.
+3.Paste the first snippet into the header (head) field and the second into the body field.
+4.Save and publish the website.
+5.Back in Tag Manager, click Preview, enter the website URL, click Connect, and confirm the container shows Connected.
+
+
+Tip: Install Tag Manager once. Add future tracking codes inside Tag Manager, not directly on the website.
+  
+
+________________
+
+
+3. Set Up the Thank-You Page
+1.Complete the form, booking, or checkout on the site and note where it lands.
+2.If it does not land on a separate page, set the form or booking tool to redirect to a thank-you page after submission.
+3.Copy the exact thank-you page URL.
+
+
+Tip: Use a unique thank-you page URL for each conversion.
+  
+
+________________
+
+
+4. Create the Trigger
+1.In Tag Manager, click Triggers, then New.
+2.Name the trigger after the conversion (for example Thank You – Booked Call).
+3.Click Trigger Configuration and select Page View.
+4.Select Some Page Views.
+5.Set the condition to Page URL → contains → the thank-you URL path (for example /thank-you-call).
+6.Click Save.
+
+
+  
+
+________________
+
+
+5. Create the Conversion Action in Google Ads
+1.In Google Ads, click Goals, then Conversions, then Summary.
+2.Click New conversion action, select Website, and click Continue.
+3.Enter the website URL and click Scan.
+4.Click Add a conversion action manually.
+5.Select the goal category, enter a conversion name, set the value (Don't use a value for leads), and click Done.
+6.Click Save and continue, select Use Google Tag Manager, and copy the Conversion ID and Conversion Label.
+
+
+Tip: Use the Conversion Settings SOP for goal, value, count, and attribution settings.
+  
+
+________________
+
+
+6. Create the Conversion Tag
+1.In Tag Manager, click Tags, then New.
+2.Name the tag to match the trigger (for example Google Ads Conversion – Booked Call).
+3.Click Tag Configuration and select Google Ads Conversion Tracking.
+4.Paste the Conversion ID and Conversion Label.
+5.Click Triggering and select the thank-you page trigger.
+6.Click Save.
+7.If prompted, create the Conversion Linker tag and set it to fire on All Pages.
+
+
+Tip: Create a separate trigger and conversion tag for each conversion.
+  
+
+________________
+
+
+7. Test and Publish
+1.Click Preview, enter the website URL, and click Connect.
+2.Complete the form or booking on the site and land on the thank-you page.
+3.In Tag Assistant, confirm the conversion tag appears under Tags Fired.
+4.Click Submit, enter a version name, and click Publish.
+5.In Google Ads → Goals → Conversions → Summary, confirm the conversion action changes to Recording conversions within a day.
+
+
+Tip: If the tag does not fire, compare the trigger URL condition with the actual thank-you page URL.

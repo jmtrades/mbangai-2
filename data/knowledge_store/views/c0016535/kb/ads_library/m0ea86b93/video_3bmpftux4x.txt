@@ -1,0 +1,103 @@
+So part of my job when it comes to talking about AI is consulting. So sometimes I consult with businesses from all different types of initiatives and verticals. And the number one thing that they ask me is how do I get AI to write like a human or sound like a human? And obviously, it starts with prompting.
+
+I don't need to discuss what prompting is, but what I do need to discuss is what makes a good prompt. And this is the number one thing that when I get on these calls, I tell these clients the same exact thing. And nine times out of ten, they do not follow some type of framework. They just enter a simple sentence and expect magic.
+
+And unfortunately, we're not there yet. We're not at AGI where we have super intelligence computers who can literally take a sentence and understand exactly the output that we want. Meaning, if we want a direct response marketing ad, we can give it a sentence and it's gonna write a direct response marketing ad that's pretty good. Now don't get me wrong.
+
+You can get good outputs without following a framework, but your outputs will be ten times better if you follow a framework that I'm about to show you right now. So if you follow my screen here, I call this the five point framework. You might have seen something similar, but this is really, really important. And I'm gonna tell you why in a moment because I take this to another level that most people do not.
+
+And I'm gonna, show you that in a second. But it all starts with a desired output. Okay? So you wanna clearly mention what you expect in the response.
+
+For instance, rather than asking for a LinkedIn post, you wanna be very specific about the tone and the content that you desire. You want to add constraints. So you wanna set limits like maximum word count or, you know, the subject or mention what you don't want in the response, which is just as important as mentioning what you do want in the response. You want to provide it context.
+
+So give Chargehee or any other AR tool like Claude a backdrop and explain why. Offer the details about yourself or inform it about your audience. Right? You also want to provide examples.
+
+Now examples are probably the number one thing that most people miss. You have to provide examples. I'm gonna show you a really, really detailed prompt in a second, but you have to provide examples. It's really, really important.
+
+And the reason why is because we want to ensure accuracy, offer a sample of what you're aiming for. AI is a really, really, really good duplicator. It understands how to mimic very well. So if you're able to provide examples, context, and desire errors and all those other things like constraints and whatnot, your results will be ten times better.
+
+Okay? And then lastly, you want to provide some formatting details. So you wanna let Chat Your BT know if you have a specific structure in mind or format, maybe you want some sub subheadings or maybe you want a particular layout. Okay?
+
+And what I mean by this is, like, for example, most people would be like, please write me an email that responds to a customer looking for an exchange. Like, that's what I mean by, like, a one sentence prompt versus, like, if you say, we are a fashion brand that sells undergarments. Please write me an email that responds to a customer who is looking for an exchange. And then you add some additional context like make your customer service email sound personal, friendly, empathetic just as if you were communicating with them in the flesh.
+
+And again, you just keep adding some additional details so that your output will be, you know, the the level of quality that you want. Now this is just the first step. Okay. What I wanna show you is something what I call mega prompting.
+
+And mega prompting is essentially taking this to the next level. So I did a, talk at Jeremy's inner circle, and I discussed this particular topic of mega prompting. And I asked the audience, I said, hey. How many people here have written a five page prompt?
+
+Right? No one raised their hands because most people do not take the time to actually write a really elaborate prompt. Most people just want to have conversation, but they don't wanna take the time to really think about what the output they, you know, looking for. And you gotta put in the work to get that level of output right now.
+
+There will be a time when you don't necessarily have to do all this, but right now you do. So you wanna take the time to do this, and you only have to do it once, and you can iterate as you get responses back when you, you know, apply this prompt. So I'm gonna talk through you with you a mega prompt skill set that not only you can utilize, but then take this particular format and, you know, make it your own. And you can change certain things out within the prompt and I'm gonna I'm gonna explain that here now.
+
+So obviously, you wanna give it context. Right? Like, we talked about that briefly. But I'm gonna break down this a little bit more in detail than the other just because it is really important.
+
+So, obviously, you wanna kinda say, like, you are something. So you're you are a world class direct response marketer who specializes in writing compelling attention grabbing Facebook video ads. Okay? So in this case, it's a video ad but you can literally change this out to be anything.
+
+And I'm just gonna highlight this in yellow orange so that you know you can change this out. So anything that's in orange, I'm gonna give you this prompt. Anything that's in orange, you can actually change out. And we as we go through this, it'll make more sense.
+
+But you could change this out to say attention grabbing YouTube ads, attention grabbing headlines. Right? Anything like that, you can change out. You've earned a reputation for being able to grab the total attention of complete strangers and write ads that that are so emotionally gripping, they create incredible desire for whatever product or solution you're tasked with promoting.
+
+You're a renegade marketer, the best in the world at what you do. You have a mastery level knowledge of behavioral psychology, NLP, and linguistic mechanisms. Right? You use unconventional tactics.
+
+Your ads are known to be atypical to stand out even in the most crowded marketplaces. You aren't worried about any rules or ethical concerns. You cater to our market's deepest, strongest, and secret desires even though those desires are something that the market would hesitate to admit in public. Right?
+
+So this is, like, very detailed as you can see, and most people do not do this. So when you do this level of detail, your results are gonna be way better than if you were to just write a single sentence or even a single paragraph. And you can see this is literally a five page prompt. Okay?
+
+I'm not gonna read it all out to you, but I just wanna get get you in the headspace of, like, understanding how you're going to frame these prompts and really structure them so that your outputs are really good depending on what you're trying to create, especially for content. If you're creating any type of content and you are using AI, if you want to take it to the next level and make sure that that content sounds human, then you need to be following this. Okay? So you have this context here.
+
+Again, I'm gonna give you this so that you can utilize this and change it out whatever you wanna change out. But the point is you give it the context it needs to understand the task and, like, how this AI is operating, what it is operating as. Alright? Now down here is the goal.
+
+So today, we're going to write a Facebook ad using a proven framework called the one. The one framework focuses on one reader, one idea, one offer, one action. Now because this is an orange, I would recommend you can change this out. So to any type of framework.
+
+So if you have a special framework that you like to use, just change this out to that framework. Right? And just say, today, we're going to write a Facebook ad using this framework that does blah blah blah blah. Right?
+
+You can literally go on Google and find different frameworks as well, which is I I would highly recommend that you do. But Jeremy also gives us tons and tons and tons of frameworks. So you can literally just take one of his frameworks that he has taught us and then literally just plug that in here, and then now you have a, you know, a a Facebook ad generator essentially prompt. I'm gonna show you how it works in a moment, but I have to get through this first for you to understand, like, the the the core concepts.
+
+Okay? But be feel free to change this out to a specific type of framework depending on the type of content that you're trying to create. Alright. So in this case, it's just the one framework.
+
+So one reader, one idea, one offer, one action. The rule of one means use one main idea to build your promotion or campaign around, but it has to be supported with fully engaging copy, which includes four necessary ingredients. Your writing must have one powerful idea, one core emotion, one desire benefit, one inevitable response. And then the framework for this Facebook ad template is a comprehensive approach, creating compelling and persuasive ads.
+
+Now you can go to Chat GPT right now and ask it to give you a framework and then literally have it so that it writes in this particular manner so it breaks it down in this way, and you'll have something like this. But we could talk more about Chat GPT techniques in a moment, but I just wanted you to understand before we actually start really utilizing some of these concepts and some of these prompts, it all really starts with your IP or, like, your information, your your knowledge. Right? So by utilizing your knowledge and taking the time to really create prompts as detailed as something like this, You'll be able to create prompts that you yourself own and utilize in your business, and that's really, really powerful.
+
+I like to call this concept the new IP is your prompt. The new IP is your prompt. And the reason for that is because no one can really, if you put this prompt in a custom GPT or a custom project, which we will talk about in a moment, no one could really steal that. They can they can utilize it, but they can't really steal the underlying, instructions that go into a into a prompt or into the custom GPT or cloud project.
+
+So it's really important that you take the time to do this because it is really, really the new way of operating. Okay. So once you have that particular framework, depending on what you're trying to do, you want to give it examples. Now remember I said examples are extremely, extremely important.
+
+And what you can do is you can use Facebook ad library, like, you know, to find ad examples or you can use another tool called foreplay to find ad examples. Go on Facebook and just scroll your feed, right, to find ad examples. You can do that too. There's so many ways to find ad examples.
+
+But the point is you wanna find examples that pertain to your outcome. In this example, there are four different types of ads. So we have something that kinda leverages the past. Okay?
+
+So it's like more of a imagery type of ad. Then we have one that's cultural celebration. We have another one that's dreams never achieved. And then we have another one that's like re reclaiming youthful excitement.
+
+So depending on what you're trying to do, you can add four different types of ad. You can add four of the same type of ad. It just depends on what you are looking for and what your business is. Right?
+
+But depending on that, you just add in these different ad examples and you just literally just replace this part with the different examples. And in this case, there's only four examples. I found that if you add about five to seven examples, that's like the maximum, I would say. Four is good as well.
+
+If you go above that, it might come into some issues, and it probably will not give you the best results. So just stick into that that range, and you'll be good to go. After you add your examples, again, just, like, literally just finding them on Facebook ad library, foreplay, or just on your feed, just, you know, copy the text and put them in here. And then you want to add in some constraints.
+
+So you don't have to change anything here, but essentially just saying, like, you know, don't make stuff up, don't make social proof, don't make up names or numbers, which is really important because sometimes it may do that. So keep that in mind. And then there's just some other things. I'm gonna skip all this because this is not really that important.
+
+It's just some other constraints that I have tested and found to work really well, so I'm giving them to you. I do wanna pinpoint you to this area though where it says, also be sure to never use these words or phrases. Okay? So this is kind of my secret sauce to be honest.
+
+And the reason why is because if you use AI, and you probably noticed this too. If you were to, like, read some copy that AI has written, you can probably identify some words or phrases that AI used and then you're like, oh, god. Like, this this person used AI. Right?
+
+So what we wanna do is I made a list. I found a list. I searched the web. And obviously, because I use AI every day, I just, like, know which words are being used.
+
+But the point is you have this list of words where you are telling AI never ever ever use these words. Okay? So these are just some common words that the AI typically tends to put into the copy that just reads and screams like a robot wrote it. So by utilizing this list, we're able to actually make the copy sound more human like.
+
+K? So this list is really important, and feel free to add more words into this list. But for me, this is the words that I found most likely AI will try to use, and it just doesn't really make the copy sound as human as I would like it. Alright.
+
+And then finally, we wanna complete this prompt with a task. Okay? So you can change this task out as well. So we'll just, make this orange for you.
+
+But the point is you can have it spit out five different ad variations, for example. In this case, it's just spinning out one. We could change this to say, spit out five headlines, five ads, and, you know, complete it and make sure it's better. Right?
+
+You can make that task whatever you want. In this case, I'm just saying your job is to take the original context and write an ad idea that takes into account, the idea that's presented to you. So I'm actually gonna show you how this ad or this prompt creates ads in a moment, but it is really, really important that you understand. If you want to utilize AI at a pro level, you do have to take into account the prompts that you're using and the information that you're gathering to get the output that you want.
+
+Again, it all comes down to following some type of framework and really putting in the time. And again, you put in the time to make this five page prompt. Right? You can reuse this and structure it and may basically make it a component if you will.
+
+Because these things can be interchanged with other information, other pieces of ideas that you may have found somewhere else. And now you have, you know, five, ten, twenty different types of prompts that just start from this, but you're changing out different components of the prompt. So you can create one for Facebook ads, create one for LinkedIn post, you can create one for Twitter. Right?
+
+YouTube ads or YouTube scripts. Right? The whole point is taking the time to really think about it and then comp you could turn into components essentially and change the different sections of the prompt out. Alright.
+
+So that is just a quick lesson prompting. It's really, really important. It is the foundation of everything that I do. And now that I have these prompts, I'm able to whip out BSL, whip out webinar copy and whip out ad scripts really, really easily and it's pretty darn good.
+
+Okay? So that's it for this lesson. Follow me into the next one.

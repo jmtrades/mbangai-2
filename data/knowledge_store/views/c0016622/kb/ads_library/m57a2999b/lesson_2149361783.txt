@@ -1,0 +1,8 @@
+📌
+Video Chapters
+👉 [00:03] – Accessing Content Block Elements
+👉 [00:15] – Icon Element: Adding Visual Cues
+👉 [01:15] – Strategic Use of Icons with Text
+👉 [01:20] – Image Feature: Headline + Image + Text Combo
+👉 [01:43] – Using Content Blocks in Page Structure
+👉 [01:50] – Preview: Using Comments as Social Proof

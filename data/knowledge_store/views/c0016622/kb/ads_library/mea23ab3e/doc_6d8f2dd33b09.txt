@@ -1,0 +1,272 @@
+What I Learned from $1,000,000/mo
+Daniel Fazio
+
+
+What I’m Going to Go Over:
+My Funnel
+Why “Churn” Doesn’t Matter, and What to Focus on Instead
+Offers I See Working & How to Structure Yours
+Using AI to Analyze Sales Calls
++ How to use it to write your VSL
++ How to use it to write your ads
+
+
+I Run Two Companies:
+Client Ascension
+Coaching Business
+
+This is for cash flow.
+ListKit
+Software Business
+
+This is for an exit.
+
+Client Ascension Funnel
+
+ListKit Funnel
+
+But this is not the whole story. Because it’s much deeper than that.
+
+But in order for you to understand why, you have to understand the metric that is roughly 30x more important than churn
+
+Because we want to sell ListKit, we talk to a lot of PE & VC companies. These people are way richer than all of us.
+
+And the metric they’re concerned with is NOT churn. It’s NRR.
+
+Expressed in a percentage.
+
+It is quite literally the expression of natural growth of your company.
+
+100% NRR = Your upsells are exactly equal to your churn.
+
+80% NRR = Your churn outweighs your upsells to the degree of 20%.
+
+110% NRR = Your upsells outweigh your churn to the degree of 10%.
+
+A business with an NRR below 100% will atrophy over time and die.
+
+It is the exact equivalent of being metabolically impaired.
+
+Low NRR business = requiring progressively more food to feel at a baseline of energy. You are inefficient at converting nutrients into useable energy.
+
+Low NRR business = you are inefficient at converting traffic into sustaining revenue. YOU WILL DIE FASTER.
+
+
+
+Churn matters only exclusively to the extent that it impacts this equation.
+
+Does anybody in here run a subscription service?
+
+Have you ever wondered how it’s actually conceivably possible to have a churn rate of 3%?
+
+Nobody outside of enterprise actually has a churn rate of 3%. They just do data manipulation shit like this:
+“Pause Plans” where you charge $1 per year, so it doesn’t count as a churn, but only a downgrade
+Aggressive discounting on people who are churning (70, 80, 90% discounts)
+Substantially increasing ad spend to offers with a yearly subscription, as to delay the churn realization 12 months from now. Roll recurring revenue into progressively acquiring on this offer as to outweigh churn. Keep increasing ad spend to constantly manipulate the number, exactly like a ponzi scheme
+
+Therefore, the only way to actually make a shit ton of money ($3,000,000 - $10,000,000/mo) is through optimizing NRR.
+If you have 300 customers at $1,000/mo, and your monthly churn is 15%, but you want your NRR at 100%, that means that in order to stay at $300,000/mo, you must have $45,000/mo in upsell revenue.
+
+Meaning, 15% of your TOTAL revenue must come from upselling people other shit.
+
+45 customers churn. You have to upsell 45 to $2,000/mo.
+
+So this is what the funnel actually looks like:
+
+You must have so much shit available for sale that it’s inconceivable & borderline irresponsible for somebody to completely leave.
+
+Infinity upsells, cross-sells, downsells, upgrade offers, bundle offers
+
+So much shit available to buy, and so many active customers paying any amount of money at all, that you have to hire full time sales reps whose entire job is exclusively to prospect against ACTIVE PAYING CUSTOMERS.
+
+ZERO inbound leads. Outbound just to people ALREADY PAYING YOU.
+
+We call this person the “NRR Booster”
+
+If you’re at $1 million per month on a recurring offer with a 15% monthly churn rate (normal for every person in this room)
+
+You need to make $150,000 PER MONTH exclusively UPSELLING shit to already active people. If you want NRR to be 110% (like Hubspot, and every billion $ company on the planet) - you’d need to be finding $250,000/mo in upsells
+
+In December, when we hit our first $1 million month, about $200,000 of that was from upsells & cross sells to current customers.
+
+That’s why it was able to be achieved with only $194,724 of ad spend.
+
+The ads did not *actually* achieve 5x ROAS. They provided, over the course of 6 months & $1 million of spend, the quantity of customers required to maintain an MRR & pool of people to upsell more shit to
+
+Yes, I’m sorry Jeremy, I do use Opt-Ins
+
+No Opt Ins
+
+Opt Ins
+
+When You Should Use Opt Ins:
+You have setters that will dial the leads within 5 minutes
+If you fail to do this, opt-ins are completely useless
+You send a metric shit ton of emails
+Built out flows, multiple weeks long
+1-3x broadcast emails per day
+Works best when you have multiple offers
+
+OFFERS
+And What I See Working in the Market Right Now
+
+You do not need to differentiate yourself by coming up with some dumbass named unique mechanism
+
+“Triple backflip whiplash sales script AI formula” or whatever nonsense
+
+Unique mechanisms should be self descriptive. The clear description itself should draw attention
+
+Who remembers Cole Gordon’s offer that took the entire sales market?
+
+“We’ll place a proven appointment setter in your business and guarantee they book 40 sales calls in 90 days or you don’t pay”
+
+*** Placement ***
+*** Or You Don’t Pay ***
+
+Another one:
+AUTOMATION
+Amazon automation, Shopify automation, WalMart automation
+
+Most Annoying Question of all Time:
+“How do I differentiate myself?”
+
+Oh, I don’t know, perhaps by actually being different?
+
+What’s Working Right Now:
+“One Time Payment”
+
+“Setup Offer”
+
+“Done For You”
+
+A lot of you guys are trying to sling low value “coaching” offers. Nobody wants to buy coaching from you.
+
+Coaching offers are a great way to make $100k-$300k/mo, but the absolute worst possible way to make $1,000,000 - $3,000,000/mo.
+
+You traded off “easy fulfillment” in exchange for 3-5x harder acquisition. Which is retarded, considering every person in here is selling a DEMAND CONSTRAINED offer. There’s infinite supply to a finite level of demand.
+
+Not a single person in here joined this mastermind because they got a cold traffic ad from Jeremy.
+
+Either you found his YouTube, or somebody else told you to join. OR, years ago, you bought a lower priced offer from him.
+
+Because if Jeremy DID want to sell this to cold traffic, he would have to simulate the organic sales process (which is what his content based ad strategy is).
+
+Yet, you have failed to realize, that Jeremy makes most of his money from DONE FOR YOU SERVICES.
+
+And he never said some stupid shit like “it’s too hard to scale done-for-you.”
+
+Skill issue.
+
+CAC on DFY offers always has, and always will be 1/5th to 1/3rd the CAC on DWY offers.
+
+Because DFY offers have the most attractive value propositions baked into it by its very nature: DONE FOR YOU.
+
+Simply charge a higher amount of money to account for the logistical intensity associated with fulfilling it.
+
+CAC:LTGP
+
+Our main driver of revenue right now is a “Done For You Cold Email Setup Offer”
+
+Every person I am personally helping with ads, and are actively achieving scale, is selling some form of a “One time payment” or “setup offer.”
+
+Then, after it’s facilitated, are simply being upsold a recurring offer.
+
+DWY
+Product 1
+How most of your guys’ businesses look right now: 
+
+DIY
+Product 1
+Product 2
+Product 3
+How it Should Look:
+DWY
+Product 1
+Product 2
+Product 3
+DFY
+Product 1
+Product 2
+Product 3
+
+Anybody ever read this book?
+
+The Premise of That Book is as Follows:
+Build a product/offer
+Build processes to get it to $1,000,000/yr ($83,333/mo)
+Hire people to manage the growth of it & make it self sustain
+Repeat the same process with new products
+Therefore, this would mean, that at the base level of efficiency, you would need 12 products to be at $1,000,000/mo.
+But because you can cross-sell, upsell, bundle, and package, you actually need way less products.
+
+What We’ve Learned So Far Before Moving On:
+
+You need to be optimizing for NRR
+The best way to optimize NRR is to have additional products to sell
+The more products you have available for sale, the easier it is to not lose customers
+You need to have multiple DIY offers, multiple DWY offers, and multiple DFY offers
+Everybody selling only a coaching offer is suffering from a severe skill issue and you need to level up right now. You are not good enough. Get better.
+The hardest thing to sell cold traffic is coaching. The best way to sell coaching is to sell it to people who bought DIY or DFY.
+Setup Offers & “One Time Payment” value propositions are tearing the fuck up in the market right now.
+
+How to use AI for VSL’s & Ads
+
+First, here’s how I film VSL’s:
+
+Things to notice:
+I put timestamps in the VSL & leave player controls
+It’s side-by-side with a gamma doc (gamma.app)
+I don’t memorize anything, I just read off what I wrote in the document
+
+
+Paste this prompt into Claude:
+Can you extract the most common objections & questions & list them out for me in descending order of the frequency with which they're asked?
+
+When I do this for my setup offer, this is what it spits out:
+Expected ROI & Results
+How does the system work?
+What are the typical KPI’s? How many leads/clients will I get?
+What’s included in the offer?
+What’s the pricing?
+Do you have any case studies from companies like mine?
+
+Now here’s the table of contents in my VSL:
+
+Does this sound familiar?
+
+Listing out questions in the descending order of the frequency with which they’re asked mathematically always results in the uncovering of the 2nd layer questions. Because a 2nd layer question can only be asked upon the answer of an initial question. It will ALWAYS follow this pattern.
+Therefore, by doing this, you don’t need to come up with what the questions are. You just need the frequency of the questions
+
+Therefore, this practice can generate you:
+The topics of your Hammer Them content
+The topics of your Hammer Them emails
+The paint points & concerns you need to address in your ads
+The structure of the sales call
+The hooks for the ads
+
+I reveal prices in the VSL and Application
+
+If they’re below $3k/mo they get rejected. The typeform literally just ends
+
+Then, if they say no to this question, they are also rejected
+
+Actual Metrics from December:
+
+Total Ad Spend = $194,724
+Total NEW Revenue = $272,759
+Total Sales Calls Booked = 437
+Total Calls Booked by SDR’s (Setters) = 153
+Setters Book 35% of all calls
+Showed up Calls = 253
+Show Up Rate = 58%
+Live Call Close Rate = 33%
+
+Show Up Rates
+The more filled your calendar, the higher the no show rate will be
+Each person who books in must pick a progressively more inconvenient time for themselves. The proper amount of ad spend to have on any given day is the exact amount where only the next 24 hours are filled, and the next 24 hours are 50% filled
+Any ad spend beyond this increases cost per call booked
+
+If you want to scale ad spend WITHOUT hiring new closers:
+You can just increase friction in your typeform to get higher quality leads that show up. Reveal price & reject people who say they can’t afford it. Now you can spend more, because cost per booked call will go up - but so will close rate.
+
+Questions?

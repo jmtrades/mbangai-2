@@ -1,0 +1,70 @@
+[00:00:00]
+Once you launch your campaigns, there's going to be certain variables
+that you can do first, and these are going to allow you to diagnose
+what's going on with the campaign, whether they're succeeding,
+whether they're not, if they're not, why?
+And it really dictates where you should be your attention.
+The first is going to be your search terms.
+In search terms is a little different than keywords.
+I'm going to explain what that means in a second.
+But the search terms are what your ads actually specifically show for.
+So there's keyword targeting, and then there's the search term report.
+And the search term report specifically is what based off your targeting,
+the ads will actually show for.
+And the reason why this is important is because sometimes you might have the intention
+of targeting a certain term, but the actual search terms you get from that term aren't that great.
+So what you want to do when you're having poor results is go to your search
+term report, and that'll allow you to see exactly what types of traffic you got.
+And it'll allow you to show whether or not the traffic's not the issue because your
+goal here is to just have a really, really strong search term report.
+And what that means is you just have to really qualify traffic coming to the ads.
+And that allows you to make the quality of the traffic the fixed variable
+let's you move on from there.
+But really what you want to do here is isolate variables in a horizontal pattern,
+that way you can solve each one.
+And then eventually you get to the landing page
+or you start adding negative keywords.
+Like we talked about which will allow you to start cutting down on what the ad we'll show for.
+After the search term, there's going to be KPIs like click through it.
+And click through is indicator of how people are interacting with your ad.
+so if you have good traffic quality and we know we're trying to see how many people
+are clicking through based off the terms you're targeting and what you're showing for.
+And on
+that's where click through it comes in.
+Now click through it will change depending on where you're targeting the industry.
+But if you're targeting with say branded terms that might need to be 8 to 12% or even higher.
+Or it could be a very specific niche.
+There's a lot of competition so there's certain variables that will dictate what the CTR should be.
+But in most cases, 3 to 5% is a healthy range.
+And if you have a low range there, then you have to start looking at your ads.
+And what will happen is you might have great search terms or great keyword targeting.
+But your ads aren't super relevant to those terms.
+You're not using language in the ads, they get people to actually want to click on them.
+So that's going to be your next area of attention.
+Once you have quality of search terms coming through in that static.
+And then you have the ads at a strong click-through rate that proves you're getting the right terms,
+clicking through at a high rate.
+Then you're finally at the next thing which is is a traffic converting.
+There's going to be two sides.
+This because not all the controls on the platform side.
+If you have a strong click through rate and you have strong search terms.
+But it's not converting.
+It could be on the product of the service side or it could be the assets you're using.
+So there's different variables here.
+If you have let's say controlled assets where you know, let's say Facebook is super scaled out.
+And you know those assets convert on average, but they're not converting on the Google side.
+Then Google might be the problem, maybe you're targeting the right terms.
+But it's not the right intent behind those terms.
+Or you're not getting the right people based off your bidding model and using the wrong settings.
+And that's where you'll-go on the keyword testing and figuring out which new group of keywords
+don't want to test to see if we can get some conversions to start scaling.
+. Now
+Now, if the traffic quality is there and you know that no matter what, the terms you're targeting
+should convert based off competitors based ive of the research.
+Then you want to go
+go to the drawing board off platform, start focusing on the CRO to convert those terms.
+So the key here is using these different KPI's and variables to diagnose where the issue
+is and knowing that the issue isn't always going to be self-on platform.
+If you have great traffic quality, strong click through rate and you have ideal people coming
+through, Google's doing its job on its job.
+Then you have to go off platform figure out how I convert those people.

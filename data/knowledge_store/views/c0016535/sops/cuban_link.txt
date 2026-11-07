@@ -1,0 +1,217 @@
+﻿Cuban Link Method — Relationship‑Leveraged Deal Flow (SOP)
+
+
+Audience: Students & team members implementing the Cuban Link method
+Goal: Create predictable, high‑quality client acquisition by ethically leveraging existing relationships and second‑degree connections to open doors, speed up trust, and close deals faster.
+________________
+
+
+1) Core Concept (What & Why)
+Cuban Link = Chain of trusted connections. One trusted relationship links you to another, and another. Each link reduces friction and increases speed to trust and close.
+Why it works:
+* People buy faster from (or introduced by) someone they already trust.
+* Warm intros outperform cold outreach on response, show‑up, and close rates.
+* Network effects compound: each happy client becomes a new hub of intros.
+
+Principles:
+   1. Warm first. Start with people who already know/like/trust you.
+   2. Leverage mutuals. Use the mutual connection explicitly in your outreach.
+   3. Create win‑wins. Incentivize referrers (e.g., ~5% referral fee) where appropriate.
+   4. Ethical proof. Use only truthful, permission‑based credibility (e.g., mentor’s community, real results).
+   5. Compounding. Every call → 1) pitch, 2) ask for a referral, 3) map their following.
+
+________________
+
+
+2) Prerequisites (Readiness Checklist)
+      * Clear offer & ICP (industry, problem, promise, price).
+      * One‑pager or landing page (optional but helpful).
+      * Perfect Cold Video Pitch (Loom) template ready (see §7).
+      * Social profile optimized (header, bio, proof, clear CTA).
+      * Referral terms drafted (e.g., 5% on first deal; paid on cleared funds).
+      * CRM/Tracker set up (see §6 for columns).
+      * Permission secured to reference any mentor/community/case study you plan to mention.
+________________
+
+
+3) Step‑by‑Step Workflow (The Playbook)
+Phase 0 — Map Your First‑Degree Network (Day 1–2)
+      1. List 50 names (minimum 25; even 5 is a valid start). Include:
+
+         * Family, close friends, classmates, former coworkers, current clients.
+         * Your barber/stylist, nail tech, gym owner, landlord, accountant, etc.
+         * People you know who sell online courses, coaching, ecom, local services, B2B.
+
+            2. Add mutuals: Ask each person, “Who do you know that sells a course/coaching or runs a business that fits XYZ?”
+            3. Research: Open each person’s IG/LinkedIn → collect handles of those they follow & who follow them back (strong mutual indicator).
+            4. Prioritize by relevance & influence (fit with your ICP + likelihood to intro).
+
+Phase 1 — Activate First‑Degree Links (Day 2–4)
+               5. Ask for intros (scripts in §5). Offer a small referral bonus (e.g., 5%) where appropriate.
+               6. Send Looms referencing the mutual: “Hey [Name], I’m [Your Name]—[Mutual] suggested we connect…”
+               7. Book calls via Calendly/DM and track outcomes in your CRM (see §6).
+
+Phase 2 — Leverage Second‑Degree Links (Day 4–7)
+                  8. For anyone who passes (e.g., “not now”), don’t stop:
+
+                     * Open their following/followers → identify your ICP.
+                     * DM them using the mutual (“I’m friends with [First Person]…”) and/or ask the first person for a quick warm note to grease the wheels.
+
+                        9. Offer the same referral incentive to the first person to encourage the bridge.
+
+Phase 3 — The Pitch & Close (Ongoing)
+                           10. Use your Perfect Cold Video Pitch (Loom) structure (see §7) tailored to their niche.
+                           11. Name‑drop ethically: real community/mentor, real wins, with permission.
+                           12. Propose next step: audit, 15‑min fit call, or full strategy call.
+
+Phase 4 — Deliver, Document, and Create Proof (Weeks 1–4)
+                              13. Deliver your core service (e.g., webinar build, offer refinement, ads).
+                              14. Collect proof: wins, screenshots, testimonials, short quote + permission.
+                              15. Package a mini case study (1 page) you can reuse in future Looms.
+
+Phase 5 — Turn Every Win into 2–3 New Links (Ongoing)
+                                 16. Ask directly on success calls:
+“Who are 2–3 friends in your circle that would benefit from this?”
+                                 17. Reverse‑map their following: identify 3–5 warm prospects → ask for intros.
+                                 18. Rinse/repeat: each happy client becomes a new hub. The chain compounds.
+
+________________
+
+
+4) Cadence & Targets
+Daily (Mon–Sat)
+                                    * 5–10 asks for introductions.
+                                    * 3–5 Looms sent to second‑degree targets.
+                                    * 1–3 booked calls.
+                                    * CRM updated before EOD.
+
+Weekly
+                                       * 1–2 wins packaged (mini case study/testimonial).
+                                       * Review hit‑rate by source (Mom/Dad/Friend/Client/IG‑mutual).
+                                       * Expand the 50‑name list by +10.
+
+KPIs (guidelines; tune for your business):
+                                          * Intro request → reply: 40–70% when a real mutual is used.
+                                          * Loom → call booked: 20–40% (higher with strong mutual & offer fit).
+                                          * Call → close: 20–40% warm; 10–20% second‑degree warm.
+
+________________
+
+
+5) Scripts & Templates (Copy/Paste)
+A) Ask a First‑Degree for an Intro (DM/Text)
+Hey [Name]! Quick one — I’m helping [ICP] [achieve result] with [your offer].
+Do you know 1–2 people selling a course/coaching or running a business who’d benefit?
+If a deal closes from your intro, I’ll send you 5% as a thank‑you.
+If yes, could you either (1) intro us in a group chat or (2) let me mention you when I reach out?
+B) Warm Intro Message They Can Forward
+“Hey [Prospect], meet [Your Name]. We’ve worked together / I trust them. They help [ICP] [result], and I thought of you. Worth a quick look?”
+C) DM to a Second‑Degree Using the Mutual
+Hey [Prospect], I’m [Your Name]. I’m a friend of [Mutual’s Name] (we [how you know them]).
+I help [ICP] get [result]. Shot a 2‑min Loom with 3 ideas for you — want it?
+D) Incentivized Ask to the First Person for a Bridge
+Could you drop a quick note to [Prospect] that I’ll DM a short video?
+If something comes from it, I’ll send 5% as a referral — totally your call.
+E) Post‑Call Referral Ask (Client Happy)
+This was great. If you have 2–3 friends doing similar things, I’d love to help them too.
+Happy to make you look like a hero — I can draft a note you can forward.
+________________
+
+
+6) Tracking (Simple CRM Columns)
+Use a spreadsheet/CRM with these columns:
+                                             * Name
+                                             * Handle/URL
+                                             * Source (Mom, Friend, Client, IG‑Mutual, LinkedIn, Event, etc.)
+                                             * Mutual Name
+                                             * Warm Intro? (Y/N)
+                                             * Loom Sent? (date/link)
+                                             * Call Booked? (date)
+                                             * Outcome (Won/Lost/Follow‑up)
+                                             * Reason (if Lost)
+                                             * Referral Offered? (Y/N, %)
+                                             * Next Action + Date
+Pipeline stages (suggested): List → Warm Intro Sent → Loom Sent → Call Booked → Proposal → Won/Lost → Referral Loop.
+________________
+
+
+7) Perfect Cold Video Pitch (Loom) — Structure
+Aim for 90–150 seconds.
+                                             1. Hook (5–10s): “Saw you’re helping [niche] with [offer] — noticed [opportunity]…”
+                                             2. Context (10–15s): “I’m [Your Name]. I help [ICP] get [result]. [Mutual] suggested I reach out.”
+                                             3. 3 Specific Ideas (45–60s): Tactical, relevant to their funnel/offer.
+                                             4. Credibility (10–15s): Real wins / mentor/community (with permission).
+                                             5. CTA (10–15s): “15‑min fit call? If not, I’ll send the checklist anyway.”
+Checklist: clear audio, webcam on, screen share only if needed, their site/profile visible, their name said out loud, mutual mentioned, CTA on screen, link under the video.
+________________
+
+
+8) Ethical & Legal Guidelines
+                                             * Truth only. Never exaggerate results or relationships.
+                                             * Permission‑based proof. Get explicit OK before using names/logos or communities in sales materials.
+                                             * Referral fees: Keep them simple, disclosed, and written (email is fine): % amount, when it’s earned (on paid invoices), payment timing.
+                                             * Privacy. Don’t scrape or share private info; keep DMs professional.
+                                             * No pressure. Warmth wins; respect “no” and keep the relationship intact.
+________________
+
+
+9) Objections & Responses (Fast Answers)
+                                             * “Not looking right now.” Totally fine — mind if I send a 2‑min Loom with 3 free ideas? Also, is there someone in your circle who is focused on growth?
+                                             * “We already have a team.” Great — I can complement with [specific gap]. 2‑min Loom to show what I mean?
+                                             * “Budget tight.” Let’s start with a diagnostic/mini‑project to produce a quick win, then scale.
+________________
+
+
+10) 14‑Day Implementation Plan
+Day 1–2: Build your 50‑name list; set up CRM; finalize Loom template & referral terms.
+Day 3–4: Request 25 intros; send 10 Looms; book first calls.
+Day 5–7: Second‑degree outreach via mutuals; 2–3 calls/day.
+Day 8–10: Close 1–2 pilots; begin delivery; capture early wins.
+Day 11–14: Ask happy clients for 2–3 intros each; ship 1–2 case studies; repeat.
+________________
+
+
+11) Do’s & Don’ts
+Do
+                                             * Use the mutual’s name early and often.
+                                             * Be specific with value; tailor Looms.
+                                             * Track every touch; follow up politely.
+                                             * Pay referral fees promptly.
+
+Don’t
+                                                * Spam strangers or spray generic videos.
+                                                * Name‑drop without permission.
+                                                * Overpromise or share confidential results.
+                                                * Forget to ask for referrals when clients are happiest.
+________________
+
+
+12) Quality Bar (Definition of Done)
+                                                * 50‑name list completed & prioritized.
+                                                * 25+ intro asks sent.
+                                                * 10+ Looms sent with mutual reference.
+                                                * 5+ calls booked from warm links.
+                                                * 1–2 deals closed or pilots started.
+                                                * 2+ new intros generated from happy client(s).
+________________
+
+
+13) Appendix — Example Messages
+Intro Ask to Mom/Dad/Friend:
+“Hey! I’m helping course creators/coaches improve webinar conversions. Who are 1–2 people you know I should meet? If a deal comes from your intro, I’ll send 5% as a thank‑you.”
+IG DM to Mutual’s Follow‑Back:
+“Saw you and [Mutual] follow each other. I helped [ICP] with [result]. Want a 2‑min Loom with 3 ideas tailored to your funnel?”
+Happy‑Client Referral Ask:
+“If you’ve got 2–3 friends doing similar numbers, I’ll gladly shoot them personalized Looms and make you look like a hero. Want me to draft a note to forward?”
+________________
+
+
+14) Quick Glossary
+                                                * First‑degree: People who know you personally.
+                                                * Second‑degree: People who know your first‑degree contact.
+                                                * Mutual: The person connecting you two.
+                                                * Referral fee: % paid to the connector on closed‑won deals.
+________________
+
+
+Implementation mantra: Warm first. Mutual always. Proof ethically. Ask for two more. Repeat.

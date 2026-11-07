@@ -1,0 +1,20 @@
+https://docs.google.com/document/d/1y-TBPuxcYQU_CUj3fIf--YQd3LEQ5Zp0-sP7xh0bsoU/edit?usp=drive_link
+📌
+Video Chapters
+👉 [00:00] – Customer Research That Fuels High-Converting Ads
+👉 [00:12] – Combining Claude and ChatGPT for Smarter Research
+👉 [00:23] – Using a Prompt to Analyze Your Audience’s Psyche
+👉 [00:39] – Example Client Avatar: Agencies Needing Better Setters
+👉 [01:25] – Generating Deep Buyer Personas with Claude
+👉 [02:16] – Creating Ad Copy Variations Using Claude and ChatGPT
+👉 [03:42] – Analyzing Initial Ad Copy Outputs
+👉 [04:42] – Refining Ads by Adding Failed Attempts
+👉 [05:52] – Rewriting in the Voice of the Buyer Persona
+👉 [06:20] – Transforming Buyer Pain into Relatable Narrative
+👉 [07:21] – Applying the Process to Other Copy Formats
+👉 [08:38] – Using AI to Generate Ad Image Concepts
+👉 [09:30] – Running MidJourney and Ideogram for Visual Testing
+👉 [10:46] – Generating Facebook Targeting Ideas with AI
+👉 [12:58] – Comparing Visuals Across Tools and Refining Prompts
+👉 [13:32] – Compiling the Full Ad Package in Docs
+👉 [14:38] – Final Thoughts: Repeatable Process for Any Offer

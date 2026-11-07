@@ -1,0 +1,29 @@
+When it comes to remarketing, there's really two sides to it. There's gonna be setting up the audiences properly so you have the right pools to mark remarket with, and then there's gonna be the actual campaign side where you might utilize the remarketing audiences. In this video, we're gonna really talk about creating the audiences because the second half is a lot easier. This is gonna be more so making sure we have the right pools in place so they start collecting data, and you can use them when you wanna use them.
+
+So if you're in the audience manager section by clicking tools and settings, you'll be on this page. Following the last video, what'll happen is it'll prepopulate these audiences based off of the initial remarketing tag that we put in. It will prepopulate them with past data. But in most cases, it'll start also collecting data that'll keep pulling into there, and you can put limitations if you like, like only remarketing to people who have been in the audience for thirty days, ninety days, whatever it is so you don't have stale data.
+
+But these will start collecting regardless what we do here. One of the things you really wanna do is connect other data sources if you have them. So click your data services. And once you're in here, there's gonna be two main ones that you wanna look at.
+
+One's gonna be Google Analytics, and the other's gonna be YouTube. Google Analytics is very handy because if you have analytics set up with your website or other funnels you're using and you're sending traffic from, let's say, Facebook or other platforms, you can take those audiences from analytics and then push them into here as separate remarketing audiences. So let's say people don't convert on the Facebook side, then you can hit them on the Google side too. Same concept on the Facebook side.
+
+If you hit people who came from Google but didn't convert, you can kinda cross, attack in that way. And there's other ways you can do this. You can set up a lot more granular audiences on the Google Analytics side, but a lot of the times, you don't really need those. You're usually gonna get into overarching audiences anyways, but it is possible.
+
+Next is gonna be YouTube. We won't go through how to set up each of these because it's very simple instructions once you get in here and click link. But on the YouTube side, very handy if you have a YouTube, audience or channel you've been building. It'll allow you to target people watching your videos, subscribe to you, and subscribe for a certain amount of time, engage, whatever it is.
+
+So highly recommend connecting these and starting to pull that data if you have them that exist. If they don't exist, you're probably gonna wanna start putting effort into that for your brand. So either way, I would, set these up and create them. So once you're in here, you're gonna click segments.
+
+After all those areas are connected, you'll click on this big blue button, and this is gonna allow you to to create audiences based off of those different, channel sources. So we have website visitors set up. You You can go ahead and click this, and this is gonna allow you to set up different audiences based off of your website. So it could be all page visitors.
+
+You already have that audience set up. It could be specific pages that people are going to a certain product page or area of your site you wanna retarget. You can limit it by the amount of, days. So if you want only people who have seen it in the last thirty days or a longer period of time, if it's a lower ticket item and it's a short attention span and they'll forget about it, generally, you wanna stay shorter.
+
+If it's a higher ticket item, you can go a little bit wider because you're gonna keep hitting them until they actually buy. So, one thing I'd recommend too, unless you have some kinda issue where you don't want the data to come in, I would definitely prefill, you know, the segment with last thirty days. It's gonna allow you to get that last thirty days audience. That way, you don't start from scratch right right then and there.
+
+So once you set that up, what you can do is you can go you can save it, cancel, whatever it is. And then you wanna explore this a little bit. YouTube gives you a lot of cool different audiences that you can use. You can, you'll be able to click the actual channel you wanna use.
+
+And then based off of the channel, it's gonna give you different, actions that you can pick. The actions are pretty self explanatory. It's gonna be, like I said, people who subscribed. You could do certain videos.
+
+You could do people who have subscribed within a certain amount of time frame. I would generally create all of them. That way, it starts pulling those data. That just because you create them doesn't mean you have to use them.
+
+So it's one of those things better be safe than sorry. But I like going through here for our clients and setting up as many, remarking audiences that make sense. Now at least you get that data there. It's one of those things that, you know, in two months, you might find you wanna run a campaign you didn't think about right when you're setting this up.
+
+So highly recommend going through, setting up all of these segments in your past audience data that you can and then getting those start pool. Because if you don't have past data in there, it will take time to populate, and you can't actually market on these until you have a minimum amount of, people in that pool. So, get to it and start creating some remarketing audiences.

@@ -1,0 +1,153 @@
+Cool. So just to be clear, last week, I introduced a new content advertising strategy, essentially, the Forrester two point o, but we call it something different just for reference. We call it the, the tornado. Very fitting given its effect.
+
+We've already seen some of the inner circle members go out, take action on it, and start to get results with it, which is great, of course. To be clear, at the mastermind during my second talk on Sunday, which is officially uploaded in the group if you wanna go watch it, I introduced a second ad strategy that I had not had a name for yet. Last week, our boy, Tampa Nick, recommended to name the content ambush. I felt it was more fitting with the visual I'm gonna pair with it to call drop the hammer, otherwise known as the hammer them campaign.
+
+This is a very aggressive short term content advertising strategy, specifically for when you are using salespeople to close deals, and the salespeople are struggling Mhmm. To close organic leads and paid leads at the same rate. When you have a sales team that is bitching and whining about how the paid leads coming in are cold or not warm enough or simply put, their statistics of how well they're doing closing them are wildly different than the organic statistics, and you're getting that kind of feedback. The hammer them campaign, otherwise known as the drop the the drop the hammer campaign, this strategy in particular is for you.
+
+To be clear, I originated this strategy out of pain, frustration, and rage of trying to solve the salesperson issue over the past two years. And I remember, at the mastermind, I specifically talked about the fact that salespeople just consistently give this feedback. I tried to attack it with sales training. I tried to attack it by implementing the right types of sales processes, meaning, like, daily morning meetings, a certain amount of video trainings they need to watch before they can even get on calls, role playing, making the sales managers and the sales leaders more properly trained, writing up an untold amount of SOPs specific to salespeople, and only seeing marginal effects in doing so in the direction that I wanted to do.
+
+I would be substantially richer. Here in my second home, I'd probably have a second mansion if I didn't fuck as many deals as I did these past two years from salespeople losing me and the organizations we worked with money. K? So I originated this strategy to try to go the opposite direction.
+
+The opposite direction meaning, rather than attacking the salespeople, I just decided to give in to what they said. I decided to act like every sales team we ever worked with moving forward is the worst sales team they could possibly be, and it's my job as the marketer. The mindset that I chose to inherit instead to originate this strategy was, it's my job as the marketer to make the salesperson's job as easy as possible. And I'm just gonna act like they don't need to do sales training, and that everything should be as similar to the organic leads as I can possibly get it.
+
+And so what I did is I started off by disabling a salesperson from being able to talk to a lead for his seventy two hour period of time from the lead originating. This is where the entire strategy starts. To be clear, whatever scheduling tool you are using, whether it be Calendly, ScheduleOnce, GoHighLevel, or anything else for that matter, you immediately wanna start by taking those scheduled calls that come in. Or as an example, if you're using the Hydra ad strategy, where you're using lead forms or instant forms, or even if you just have whatever leads that are coming in that you're gonna have talk to your salespeople, you wanna immediately separate the lead coming in from when the salesperson gets to talk to them by a seventy two hour duration of time.
+
+That's where I started from my test window. So to be clear once again, I do not want somebody to have the ability to book today, tomorrow, or the next day. I want them to book a full seventy two hours from today. If a hydra lead comes in, an instant form lead, a lead form lead, I do not want that salesperson to know that that lead exists for seventy two hours from right now.
+
+I, in any way, shape, or form, no matter where that lead originates from, do not want the salesperson to touch them or know they exist. I don't want them to go into the pipeline. I don't want them to see them. I literally want them to think the lead is not in existence yet.
+
+I know the lead exists. I do not want the salesperson to know, And I want that window to be ideally seventy two hours. Just real quick. Does anybody have questions on that so far and why I'm saying that?
+
+Are you delaying that, like, in Zapier, for example, like, before they like, no CRM touch, none no no notifications, nothing, the delay of, like, seventy two hours? Great technical question. No. I am allowing them to go into the CRM because I want to hammer them in every way I can in between the time they originate and the salesperson knowing they exist.
+
+So to be clear, they will go into the CRM where I am doing my email marketing automation. They will get put into the retargeting buckets to get slammed with content for that duration at seventy two hours. But I am not populating them into the deal pipeline within the CRM where the salespeople will typically operate exclusively. Does that make sense?
+
+Yeah. And when you do that, are you just doing that via a delay in Zapier, for example, or something similar to that? I'll give you a I'll give you a technical setup I have in HubSpot and, ActiveCampaign. So to be clear, as soon as the lead originates, let's say the call gets booked or let's say the, whatchamacallit?
+
+The form? Comes in or yeah. Exactly. Whatever the fuck's filled out. There is no there is no Zapier delay.
+
+Immediately, I'll add them into the CRM. The CRM is where I will have the delay set up in the marketing automation sequence itself. Uh-huh. So marketing automation sequence, you know how you can time when what happens in your if this then that logic?
+
+Sure. Yeah. The if this then that logic will add them to the appropriate list as an example in ActiveCampaign or tag them properly in whatever CRM you're using. However, it just will not originate a deal in the closers pipeline yet.
+
+That is what will be delayed for the seventy two hour duration of time from when they originated. In the seventy two hour duration of time in that marketing automation setup within the CRM, Once again, the Zapier part of it is handling integrating that lead right away. We are emailing them aggressively just like we otherwise would prior to a call. We are doing the same things via email when it comes to, like, educating the lead, reminding them of their upcoming call, and just trying to push as much education based framing content as we can to them via email, via an occasional text, and more importantly than anything else, the content sequence that we're gonna run-in front of them.
+
+To be clear, after, like, a literal seventy two hours has passed, that is when we're gonna take that lead via the marketing automation, and we're gonna populate that lead as a deal into the pipeline stage as an example, an active campaign or close or pipe drive or fucking whatever CRM they're using. And to be fair, if they are not using the same CRM where the marketing automation is happening, at the marketing automation stage where seventy two hours passes, we'll have a tag that gets applied that triggers a Zap to then add them into whatever that external CRM is that the salespeople use exclusively.
+
+Like, close is an example or Pipedrive is another example. Does that make sense? Yeah. K.
+
+Cool. Other questions on just the seventy two hour delay part of it so far or or once again why we're doing it? Okay. Cool.
+
+Have you seen any cons to doing the the delay at all or or no? Yeah. Great question. So a big part of me from, like, a sales perspective has always been told you need to have the lead communicated with as fast as possible for the highest probability of the individual to close.
+
+So to be very clear, the way that I've worked around that issue is, as I mentioned at the mastermind, specifically in the email marketing automation and an occasional text, we have a link at the bottom of those emails that just says, I'm ready to buy. And if they press that link, it takes them to a schedule that has immediate availability with the closers. That way, there's still a possibility for that person to, to be clear, like, get closed ASAP rather than waiting the full seventy two hours in the instance that they are actually ready to buy. We'll put that at the bottom of every single email, and we'll send a text to be clear twice within the seventy two hours with that ability on day one and then halfway through day two.
+
+To be clear, it's important to note, when that person presses that button as well outside of just taking them to the scheduler via the marketing automation, we'll also then populate the deal into the deal stage in the pipeline so the salesperson has that lead assigned to him and can contact them ASAP. Those are the outs that we've given to the lead in the instance that they come through and they're already ready to buy. For a majority of the leads, to be clear, there's no other cons that I've seen. This has been nothing but pros.
+
+The feedback that we get from the sales team is pretty tremendous in terms of the differences. You know, it's really the only con once again is I just assume I'm missing some people that would otherwise be ready to buy that maybe didn't press that button of I'm ready to buy. Cool. Okay.
+
+Any other questions on this so far? Alright. Sweet. So to be clear, back to my point, what we're gonna do when the lead is originated is we're just gonna we're gonna delay the ability for the salesperson to know they exist for seventy two hours.
+
+That's it. We're gonna delay it for a seventy two hour period of time. To be clear, on a technical level here, what we're then doing on any channel that we have the ability to do it, for me specifically, Facebook, Instagram, TikTok, we have one client in which we also try to do this on LinkedIn. We create an audience that is people who have hit the call confirmation page, or if it's a Hydra campaign, people who have filled out the lead form within that seventy two hour duration of time.
+
+And to be clear, sometimes you have to widen the audience a bit further outside of these specifics that I'm giving you just because you don't have enough people to only target the seventy two hour window. So sometimes you might have to go as an example, like, two weeks or even a month of this specific set of audience targeting that I'm talking about. To be clear, the call confirmation page specific via the pixel, to be clear as well, the people who have interacted or watched a threshold of the ad video for the call funnel itself, we can also use that as a widening up option. In addition to that, we have our Facebook and Instagram page interaction that we can add in here as well to widen the audience a bit for a seventy two hour period of time and then continue extending it out.
+
+You will notice that you don't need a wide budget here. Doesn't have to be a big budget to be able to target this specific audience. I'll give you a great example. Nick, what are you spending per day right now to get that three or four frequency that you have on that specific hammer them campaign we're talking about?
+
+Oh, shit. I can't remember which camp. I'm spending performance and clicks. Where the fuck is that?
+
+I think it's ten bucks a day. Yep. And that's exactly where it should be. I I get up to about twenty to thirty dollars a day, like, tops when I wanna just simply spin the frequency up.
+
+Your cost, to be clear, in terms of how these campaigns are technically set up, you're either doing an engagement campaign, and then you're also duplicating it to do a video view campaign optimized for through play. Whichever option you do, remember, on broader content campaigns, you could typically see a cost per engagement or even a cost per through play for about a penny or sometimes as low as, like, a tenth of a penny or even a hundredth of a penny. You're not gonna see that on this specific campaign setup. It's typically gonna be a few pennies.
+
+Sometimes it'll be upwards of, like, three to even seven cents. To be fair, you can typically pull it down just a little bit if you see it get above five cents from my experience so far with this. If it gets above five cents, I'll try to reduce the budget by about ten to twenty percent, sometimes upwards of thirty percent. And if my frequency doesn't drop, then I know I was technically overspending.
+
+By overspending, I mean, you might have, like, a thirty dollar a day budget, and it could actually be, like, a twenty dollar a day budget, and it still reaches the same quantity of people per day. You were just technically overspending. I have a question about that real quick. Good.
+
+So I when I'm doing this, I actually open it up to thirty days because of the quantity of people. Yeah. And, also, like, this one account, like, they have at least a thirty day sales cycle, so I justified, like, doing that. Yeah.
+
+And, like, we were not get like, the full budget wasn't spending, and I guess that makes sense. So I upped it to ten bucks, and it was, like, five bucks before. Yeah. And, like, would you not recommend doing that to try to get more to get to hammer them even more just because the cost will go up more?
+
+Like, how would you justify? If you increase the budget and you see that your frequency is climbing, I personally view that as a good thing, not a bad thing because, remember, I'm trying to establish familiarity bias like what would otherwise happen organically over potentially weeks or even months within seventy two hours, essentially. So Yeah. I'm trying to do just to be clear, to go back to, like, the technical, aspects of this campaign setup, I'm trying to load this shit up with as many, like, framing pieces of content.
+
+I'm I'm a little more strategic than what I am in the tornado ad strategy that I talked about last week. The tornado ad strategy, I'll pick, like, every fucking piece of content the page has ever posted versus this specific hammer them strategy. What I attempt to do is be very particular about the pieces of content that I select where they have very high probability of successfully establishing familiarity bias, authority bias, and a perspective of these people are credible, know what the fuck they're talking about, and, like, are are good at what they do. So as an example of that, it's like testimonials, speaking content, like, literally on stages or things like this, talking head content would be another version of this, podcast content, case study videos.
+
+For, like as an example, ecommerce brands that we consult on this, we will ensure that they do, like, unboxing videos or, like, how the product is technically set up and making it look easy. If it's a service business, we'll do, like, a walk through of the process to generating results. To be clear, literally anything that establishes credibility, like, as an example, James on the call has a literal study from a university. That'd be an incredible video to break down, like, three or four ways into, like, short, medium, and long form with articulating how the study worked.
+
+They could do it with, like, b roll content. They could do it with, like, a talking head content. They could do it with, like, literally just fucking dude wearing a lab coat going through the study. You know?
+
+There's a lot of different ways that could be presented. But more on the story, I'm a little more strategic about what I specifically wanna get in front of them with that seventy two hours. And the more, the merrier. Like, if I can put, like, thirty to a hundred pieces of content in there and I allow Facebook, Instagram, TikTok, the algorithm gods to essentially determine what pieces of content are gonna get in front of the individual, I'm happy to allow that to occur.
+
+I've set it up technically in two different ways as a test just to see which one works better. I'm not technically sold on one versus the other. So for now, you know, I always share with you guys, like, in real time. So I just wanna make it clear on this as a caveat.
+
+I'm not sold on one technical setup or the other for what I'm about to articulate. I'm not, at a point where I've gotten enough data to determine which one's better than the other, but allow me to explain the two ways I've set it up. So as an example of how I set it up, I'll have a campaign, I'll have ad set budget optimization, and I'll have that warm audience that I talked about that I've selected. One per ad set, meaning I'll put one specific piece of content per ad set, and I'll create an a video view audience per ad set to exclude that video once it's watched for at least ten seconds.
+
+So to be clear, if I have a hundred pieces of content, I'm gonna have a a campaign. I'm gonna have a hundred individual ad sets all targeting the exact same audience with one unique piece of content in it per ad set. I will have that specific piece of content in it on the ad set level excluded once somebody watches ten seconds of that specific video. I do a three hundred and sixty five day audience for the video exclusion with the ten seconds because, to be honest with you, once again, I'm not sure the threshold like, I I'm not gonna do a seventy two hour fucking exclusion window for that.
+
+There might not be enough people. I wanna make sure I get as much people as I can into the exclusion bucket so it actually excludes them. So I do a full three hundred and sixty five days. This then and this technical setup ensures that once one of the videos is watched for the ten seconds, that they'll immediately get hit with one of the other ninety nine pieces of content in this example.
+
+The other way that I've set it up and once again, this is where I say I don't have enough data to assume which one's better than the other. I personally like setup number one before I articulate setup number two. Setup number two is I'll do a I'll do a CBO campaign. So campaign setup with CBO.
+
+I'll have one ad set within it targeting those options that I talked about at the beginning of the call, the seventy two hour audiences, expand it out a bit if necessary. And then I'll put all hundred pieces of content within that particular ad set. Now the two different times that I've set up set up number two, it's been an it's been a fifty fifty split for how it disseminates the content. In in one instance, it pretty much equally disseminates the content.
+
+So I'm assuming that people are seeing different pieces of content as that seventy two hours passes, but I can't ensure it like I can in setup number one. In setup number two, the other fifty percent of the time, what happens is I get, like, the shorter form content out of all the longer form content seems to be what actually gets distributed, and it's biased towards, like, one or two different videos as an example. And I've gotta cut those videos off to try to allow some of the longer form stuff to ride. So it's very, you know, different than setup number one.
+
+I if I put a bet on it just to be clear, I'd imagine that for the hammer them campaign, I'm gonna consistently bias towards setup number one just to ensure that once somebody watches a specific piece of content, they get excluded. And I'm also gonna ensure that I am going to to actually get reach on those hundred plus videos, whether they're long form or short form. There is one downside, though, to setup number one, which is why I've also deferred to using setup number two, which is we can only have a five dollar minimum budget. So as an example, if I have if I have a hundred piece of content times five dollars, I'm technically setting up a five hundred dollar campaign per day when I have a hundred piece of content at a minimum of five dollars per day.
+
+So I have the highest probability to overspend there, and it's also a much bigger daily budget than what it ideally be. I picked that setup on a client that has a very high volume of calls, and five hundred dollars a day was not considered a lot in comparison to what we were spending on literally everything else. In setup number two, I picked that specific way because I didn't wanna spend five hundred dollars per day in in relation to the total daily spend on every other campaign. That would have been a lot.
+
+So I didn't wanna have that same setup. And setup number one, I wanted it to be more cost effective. And when I did the CBO campaign the way that I articulated it to you, I was able to get the budget down to, as an example, ten to thirty dollars a day for the entirety of the campaign. I just had to be more I had to be more of, like, a moderator in a sense to ensure that the content, as I mentioned, that was, like, short form and long form mixed together.
+
+The short form stuff is naturally gonna be what rises to the top and gets the most reach. So I simply put, I just had to, like, kinda manually flick stuff on and off more frequently in setup number two than I did in setup number one. I'm still exploring options to find, like, much smaller daily budget cost effective ways without having to increase the total daily spend as an example, like, the five hundred dollars a day with five hundred I mean, a hundred different individual piece of content at five books a day. So open to ideas on that, but moral of the story, setup number one seems to be what to do at scale.
+
+Setup number two seems to be what you need to do when you had a low lower daily budget. Maybe we can, maybe we can test duping out the ones that are not getting enough spend into a new CBO campaign and just doing some shit like that. One thing one thing that I set up literally yesterday for for a client was I split the long form, short form, and, like, medium content into their own CBO campaigns. I was still able to do a thirty dollar, total daily spend on them just with ten dollars on short form, ten dollars on the medium form, and ten dollars on the long form.
+
+It just took a little longer to set up than what I'd wanted to because I literally had to go to each piece of content and be like, okay. This one's, like, two minutes or less. That goes in the short form bucket. This one's, like, fucking ten to twenty minutes.
+
+This one goes in the mid form bucket. This one's fucking an hour long. This goes in the long bucket. And I've only had a day worth of running that specific setup, but that does seem to be the best technical setup for it when you're at a small smaller daily budget than what I articulated in the first setup there.
+
+For the long form pieces of content, are you biasing towards doing video view campaign versus engagement because of the fact Yeah. Great question. I technically defer setting up both rather than one or the other. If I can only set up one or the other, then I'm happy to do, video views optimized for through play.
+
+Over engagement? Correct. Yep. Because I don't really care about, like, the actual engagement part of it.
+
+Like, I I want them to watch the video. I that's my intention. I see. My intention is to, like, literally get them to watch it to increase the probability they come through frame for the salespeople the right way.
+
+Alright. If you're doing the if you're doing the video view campaign, what do you what would you tolerate for the cost per through play? Because that that same camp that same account Yeah. The the cost per through play on the same, like, max time frame is six cents per cost per through play.
+
+I was gonna say, I'm getting about three to seven cents on my cost per through play on that setup that I just talked about with the three different buckets of short, mid, and long form. Long form being the higher end of the seven cents. Got it. Okay.
+
+Jeremy, if your sales cycle was longer than, like, let's say, the seven days because because we don't really do a one call close, would you have the retargeting window longer? Yes. Absolutely. That's a that's a very, very, very good technical question.
+
+That's also another justification to widen the audience rather than just doing the seventy two hours from the time they booked to literally whatever amount of time the sales cycle is. Got it. Cool. Okay.
+
+Any other technical questions on this? Because as as essentially it. So if anybody has anything that they wanna add to it or, you know, ask, feel free. Alright.
+
+Cool. So to be clear, once again, let me talk you through real quick when one campaign over the other is most appropriate to set up. So when it comes to the tornado, the tornado ad strategy that I referred to last week is very cost effective when you have multiple direct response objectives running at once that you wanna influence the statistics for in a very positive way. If I want a higher show rate, lower cost per call, lower webinar cost per lead, higher show rate to my webinars, like, higher close rates to webinars, call funnels, the tornado is a very effective way to do that, and it's also a very scaled ad strategy.
+
+You can pull the budget down to a lower level. You can also run it at thousands of dollars a day, and it's very successful no matter what, whether it's small or big. It is a very I think the best word, honestly, is just aggressive campaign. It just fucking swarms people with content.
+
+And you could also set it up in the same technical way that I talked about in the first setup with the hammer them campaign. The important thing to note about the tornado is I'd I'd defer to telling people it should be at least a couple hundred dollars a day that you put towards it just given its size and its potential, especially dependent upon the amount of people that you have in those warm audiences that you're trying to warm up. It's a broader campaign, though, to be fair. It's not as niche specific to a specific person that's within your sales cycle versus the drop the hammer campaign, the hammer them strategy.
+
+This particular campaign is very, very specific to people that are ideally actively within your sales cycle. So as an example, if they're registering for a webinar or if they're showing up for a call, we ideally are targeting that demographic more than anybody else. That way, we are seeing in real time the people that are a part of our sales strategies and our sales processes actively are coming through more framed like they otherwise would organically. Okay?
+
+That's what I'm attempting to replicate with the hammer them strategy. Okay? And the hammer them strategy can be a much more, like, small daily budget campaign that has big outcomes on your sales process when executed successfully, but it also requires a more specific type of content to be selected. Rather than our tornado strategy, we're picking every and all pieces of content.
+
+We're trying to get every piece of content that we ever see fit to get in front of somebody to get in front of somebody. Whereas with the hammer them strategy, what we're attempting to do is a little more specific. We're once again, it's kinda like the Venus flytrap in that regard. We're attempting to be, like, curate, you know, a a select type of content that influences people relative to the fact they're actively in our sales cycle.
+
+So we should be a little more strategic about the content in that example. Requires a little less daily budget, And the feedback in particular for whether it's successful or not comes from salespeople saying, hey. These people are coming through a lot warmer. You should see the differences in your show rate, your close rates.
+
+You might even see a little bit of a difference in, your your sales cycle shortening a bit. I've seen that effect so far as well. But very, very different strategies in that regard. So be particular about when you pick which one.
+
+I also just wanna note as a caveat, I technically, on two different accounts right now, run both at the same time. So I'll have the tornado strategy that's just fucking hammering people with content all the time. And at the same time, once somebody enters into the direct response part of the pipeline, I will then curate the pieces of content that go in front of them in an attempt to, once again, get the effect of, those particular pieces of content influencing the sales process better. I think that in combination, these strategies are powerful together rather than just picking one or the other.
+
+However, both isolated and running on their own have also proven very successful with the initial use cases for these. So they don't have to be run together by any means. But, I I would imagine the best way to articulate it in a metaphor would be, there's a lot of people who love crack cocaine, and there's a lot of people who love heroin, and there's some fucking wild people out there who mix both. You know?
+
+Those are the crazy ones. Moral of the story is, I'm trying to mix both, and I get a wilder effect than what each one would do individually on its own, which are respectively very powerful. Moral of the story is, you can't go wrong with doing one or the other, but if you do choose to do both, I personally see that as the best fit. I think that's a little more powerful of a strategy in its in in itself to do both together.
+
+Okay. Cool. Any questions on this? Alright. Cool. To be clear, I will spend some time this coming week typing, detailed SOPs on both of these, and I will distribute those likely towards the end of this coming week.
+
+So to be clear, apologize. I don't have any documentation on it, but I tried to give you guys this kind of stuff as real time as it gets to, like, me doing it and seeing great things working. So moral of the story, I'll have more documentation on this in the coming seven days, and I'll distribute that to you guys once it's done. Yeah.
+
+If you guys don't got anything else, then we're good to go. Great talking with you guys. Enjoy your weekends. Thanks, Jeremy.
+
+Bye.

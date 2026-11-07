@@ -1,0 +1,23 @@
+OK, now I want to talk to you a little bit about tracking specifically Google tag manager, Google tagging manager makes your life easier because the problem with when you start running traffic to a lot of different networks, you know, when Google and beyond you, you start having a lot of different pixels. Like if you're using hot jar or other tracking maybe Quantcast or, you know, just places things, pixels you need to put on the page. It helps so much to be able to put all of those pixels into one pixel container, which is called a container within Google tag manager, and then fire those pixels selectively on the pages that you want, which is called a trigger.
+
+So if you go to my screen here, I have a little illustration. This really helped me conceptually when I was learning about tracking a Google tag manager and how how it all worked. So. What we have here, we have our Facebook pixel are being pics or Google pics, so we're using hot jar add roll.
+
+So we put all of those pixels in in our container. This is the place that holds them. And I can make a video about how to do this. Exactly.
+
+But once we have our container. We we can fire them on the pages that we want. So each one of these things that we're adding to the container is is called a tag. So the Google ads conversion pixel will add it as a tag in our container and each one of the networks and whatever tags or pixels we need to add to the container are called tax.
+
+And then once we have our tags added container, then we can specify where we want those tags to fire. So with the Google ads pixel, there's the base code. And then there's the event snippet, like the event tag about the specific conversion event that we want to fire. So so we're going to fire the Google tag on everything, but we're going to fire the event snippet.
+
+We're going to create a trigger to fire on, let's say, page. You are what we'll say that somebody bought our product and we want the event snippet, the purchase snippet to fire on the thank you page. So we could tell the trigger this guy to fire on the page. You are all.
+
+Forward slash. Thank you. And because the Google tag manager container is on every page, we can say, OK, when somebody buys fire the tag. On this page, which is called a trigger, so the trigger.
+
+Specifies what page or firing the tag on? That makes sense. Anyways, the Google tag manager is awesome. The other reason I really like Google tag manager is because you can create data layer variables.
+
+The data layer, it's layer of data that you can stuff information into and then send it back to Google Google Analytics. So if we have a Shopify store or a lead gen and we assign a dollar amount when somebody purchase a shirt and that dollar amount, how much they paid. We can put that variable into the data layer with Google tagging manager. And then from and then push that information from the data layer back into Google Analytics, into our e-commerce tracking.
+
+And this allows us to have crystal clear tracking in Google Analytics and not just for Shopify stores, but anything. If you have a developer that knows JavaScript, you can attach variables into the data layer and pass those back, regardless whether it's lead generation or e-commerce doesn't matter. So that's the goal. We want to we want to have values attached to everything we do.
+
+The purchase or the sale, even down the road. So we can pass it back to Google Analytics and see very clearly the revenue that was generated at a channel level, at a campaign level, at a key were level. And we can do all that with Google tag manager. And then which will lead me to my next video about Google Analytics.
+
+So.

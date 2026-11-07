@@ -1,0 +1,1098 @@
+﻿Ad Scaling Framework SOP
+Presented By Jeremy Haynes
+  
+
+
+
+Made For: Personal Brands, High Ticket Product or Service Businesses, Digital Marketers, Agency Owners, Entrepreneurs, and Anyone looking to scale ROAS positive campaigns to maximum profitability while avoiding the common pitfalls that keep most advertisers stuck at low spend levels.
+
+
+________________
+
+
+
+
+Welcome to the Ad Scaling Framework SOP. This isn't just another "how to run ads" guide—this is your complete roadmap for taking profitable campaigns and scaling them to the moon without losing your dry powder in the process. If you've ever had a campaign that was printing money at $1,000 a day but fell apart when you tried to push it to $5,000 or $10,000 a day, this SOP is going to change your life.
+
+
+Here's the thing: most advertisers are what I like to call "nerds." They get so caught up in optimizing CPMs, click-through rates, and other metrics (that do matter when things aren’t working) that they completely miss the forest for the trees. They'll sit on a 7x ROAS campaign and refuse to scale it because the CPM is $130 instead of $30. Meanwhile, the real Chads in this game are out there turning that same campaign into a million-dollar-a-month money printer.
+
+
+  
+
+
+
+This SOP is going to teach you how to think and act like a Chad when it comes to scaling. You're going to learn the exact frameworks, triggers, and systems that separate the guys spending $1,000 a day from the guys spending $100,000 a day. More importantly, you're going to learn how to make that transition without blowing up your account or your business in the process.
+Why This Framework Exists
+Let me paint you a picture. I've worked with clients who were stuck at $80,000 a month in ad spend, making a solid 2x ROAS, but they were terrified to scale because they didn't have a system. They were making $160,000 in revenue, gross netting about $80,000 after ad spend, and they thought that was pretty good.
+
+
+But here's what they were missing: if they had the balls and the framework to scale that same 2x ROAS to $500,000 in ad spend, they'd be making $1,000,000 in revenue and netting $500,000. That's $420,000 more in their pocket every single month, just because they learned how to scale properly.
+
+
+On the flip side, I've seen advertisers try to scale without a framework and completely destroy profitable campaigns. They'll take a campaign that's humming along at $2,000 a day with a 4x ROAS, try to push it to $5,000 a day overnight, and watch it crash and burn because they didn't understand audience saturation, creative fatigue, or proper budget allocation amongst many other best practices covered in this SOP.
+
+
+The Ad Scaling Framework eliminates all of these problems. It gives you the confidence to scale aggressively when the numbers support it, and it gives you the systems to do it without destroying what's already working.
+What You're Going to Learn
+This SOP is broken down into three main parts, each building on the last:
+
+
+Part 1: Scaling Foundations - This is where we build your scaling mindset and set up the infrastructure you need to handle serious spend. We'll cover the "Chadvertising" philosophy, risk management, and how to calculate your scaling triggers.
+
+
+Part 2: Scaling Strategies by Spend Level - Different spend levels require different approaches. What works at $1,000 a day will kill you at $50,000 a day. We'll break down the exact strategies for each level.
+
+
+Part 3: Scaling Execution - This is where the rubber meets the road. You'll learn the tactical systems for creative production, audience management, and budget allocation that make scaling actually work.
+
+
+By the time you finish this SOP, you'll have everything you need to take any profitable campaign and scale it to whatever level your business can handle. More importantly, you'll have the confidence to actually do it instead of sitting on the sidelines watching other people get rich.
+When to Use This Framework
+This framework is designed for campaigns that are already profitable. If you're not profitable yet, go fix that first. This isn't a "how to make ads work" guide—this is a "how to make working ads work at massive scale" guide.
+
+
+Specifically, you should use this framework when:
+
+
+* You have campaigns consistently hitting your ideal or close to ideal ROAS targets
+* You have the operational capacity to handle more leads/sales
+* You have the cash flow to support increased ad spend
+* You're ready to prioritize growth over perfect metrics
+
+
+If any of those boxes aren't checked, handle those first. Scaling a broken campaign just breaks it faster and more expensively.
+What You'll Need
+Before we dive into the framework itself, let's talk about what you need to have in place to scale successfully:
+
+
+1. Multiple Business Managers - You can't scale to serious money on a single business manager. You need redundancy to reduce risk.
+
+
+2. Substantial Credit Lines - If you're planning to scale to $10,000+ per day, you need credit lines that can handle 30-60 days of spend without breaking your cash flow. You could also get approved for “invoicing” from your preferred ad channel like Meta Invoicing to operate on net 30 with them.
+
+
+3. Proven Creative Systems - You need to be able to produce fresh creatives consistently. One-off videos won't cut it at scale.
+
+
+4. Clear KPI Triggers - You need to know exactly what numbers trigger a scale-up decision and what numbers trigger a pause.
+
+
+5. Operational Capacity - Your sales team, fulfillment, and customer service need to be able to handle the increased volume.
+
+
+If you don't have these pieces in place, scaling will be a nightmare. Take the time to build the foundation properly, and the scaling will be smooth. Try to skip steps, and you'll end up like most advertisers—stuck at low spend levels wondering why everyone else is making more money than you.
+
+
+Let's get started.
+
+
+________________
+
+
+PART 1: SCALING FOUNDATIONS
+Chapter 1: The Chadvertising Mindset
+Before we get into the tactical stuff, we need to completely rewire how you think about advertising at scale. Most advertisers have what I call a "nerd mindset"—they're obsessed with perfect metrics and optimization. Chads have a different approach: they focus on scaling profitable campaigns and optimizing for more ROAS while they scale.
+
+
+  
+
+Strike While the Iron Is Hot
+When you have a campaign that's profitable—I mean truly profitable, not just "looks good on paper" profitable—that's your red-hot iron moment. That's when you need to strike aggressively with scale, not sit around trying to optimize your CPM from $130 to $100.
+
+
+I've seen this play out hundreds of times. An advertiser will have a campaign running at 7x ROAS with a $130 CPM and a 0.5% click-through rate. Any nerd would look at those metrics and think, "This is broken, I need to fix it." But here's the thing: if you're getting 7x ROAS, those metrics aren't broken—they're perfect. The platform is giving you permission to have "bad" metrics because your campaign is converting so well.
+
+
+The Chad approach is simple: scale that motherfucker. Don't sit on it, don't try to optimize it first, don't wait for better metrics. Scale it while it's hot, and optimize while you're scaling.
+ROAS Trumps Everything
+This is the most important lesson in this entire SOP: ROAS trumps every other metric. There is no static answer for what constitutes a "good" CPM, CTR, or any other metric. The only question that matters is: "What's the ROAS?" That then determines what is good or bad.
+
+
+Let me give you a real example. I have an Jeremy’s Inner Circle member named Rob whose ads absolutely destroy me every time I see them in my feed. His stats look terrible on paper:
+
+
+* $230 CPM
+* 0.48% link click-through rate
+* Metrics that would make most advertisers panic
+
+
+But here's his ROAS: 6.7x. Basically seven to fucking one.
+
+
+Now tell me, is $230 a high CPM? The answer can be "yes, that's way too high." The Chad answer is "who cares, he's printing 7x ROAS." If your ROAS is strong, the platform is essentially giving you permission to have whatever metrics you need to maintain that ROAS.
+
+
+It's like breaking the speed limit. I speed almost every time I drive (hypothetically, of course). Am I breaking the law? Technically, yes. But if I don't get caught, did I really break the law? The punishment is what makes the law real, not the act itself (not legal advice lol). 
+
+
+Same thing with advertising metrics. You can "break" all the traditional rules about good CPMs and CTRs, but if you're getting phenomenal ROAS, you didn't actually break anything. The platform is telling you that your "bad" metrics are actually perfect for your campaign.
+Front-End vs Back-End Focus
+Here's where most advertisers completely fuck up their scaling potential: they focus exclusively on front-end ROAS and ignore the back-end completely. This is like judging a movie based only on the opening scene.
+
+
+Let me break this down with a real example. We recently ran a challenge funnel for a long time client of ours. Our front-end ROAS was 1.9x—not terrible, but nothing to write home about. We spent $292,000 and got that 1.9x return on the front end.
+
+
+But here's what the nerds miss: the back-end. That challenge had a $10,000 price point, and we collected $3.4 million on the back-end cash collected. When you factor in both front and back-end, our total ROAS was massive.
+
+
+But wait, it gets better. About 12% of those $10k buyers eventually upsell to a $35,000 program within about three months. We had over 300 people buy at $10k, which means roughly 36 people will spend another $35,000. That's an additional $1.26 million in revenue that most advertisers never even track.
+
+
+This is why you can't just focus on front-end metrics when you're scaling. Some of my most profitable campaigns lose money on the front-end but print cash on the back-end. I've had clients where we're under 1x ROAS on the front-end, but when you factor in the back-end, we're at 12x ROAS within 90 days. That strengthens the justification to continue scaling while also trying to improve the front end ROAS.
+
+
+The lesson here is simple: when you're calculating your scaling triggers and minimum ROAS requirements, you need to factor in the entire customer journey, not just the initial purchase.
+Avoiding "Split Testing Into Poverty"
+This is probably the biggest mistake I see with advertisers who are trying to scale. They get so caught up in testing and optimization that they never actually scale anything. They literally split test their way into poverty.
+
+
+Here's how it usually goes: They have a campaign that's profitable, but instead of scaling it, they decide they need to "optimize it first." So they start testing different audiences, different creatives, different bid strategies. Meanwhile, their profitable campaign is sitting there with a $500/day budget when it could be running at $5,000/day.
+
+
+Three weeks later, they've tested 47 different variations, spent a bunch of money on tests that didn't work, and their original profitable campaign has fatigued because they didn't scale it when it was hot.
+
+
+The Chad approach is different: scale first, optimize while scaling. When you have something that's working, your first priority should be getting more spend through it, not making it work better. You can always optimize while you're scaling, but you can't get back the opportunity cost of not scaling when you should have.
+
+
+I've seen advertisers sit on 2x ROAS campaigns for months, trying to get them to 3x before they scale. Meanwhile, they could have been making an extra couple hundred grand per month by scaling the 2x campaign to higher spend levels.
+
+
+Remember: you're here to make money, not to have perfect metrics. Perfect metrics don't stuff your accounts full of cash - scale does.
+The Two Modes of Operation
+When you're scaling, you need to understand that there are two distinct modes of operation, and you can't be in both at the same time:
+
+
+Mode 1: Optimizing for Profit - This is where you're focused on maximizing margins and efficiency. You want the highest possible ROAS, the lowest possible costs, and the tightest possible operations.
+
+
+Mode 2: Optimizing for Growth/Scale - This is where you're focused on maximizing revenue and market share. You're willing to accept lower margins in exchange for higher volume. In this mode you want the number of gross rev to be bigger and the thinking is you can optimize for profit later once you’re at a far bigger overall number.
+
+
+Most advertisers try to do both at the same time, and they end up doing neither well. You need to pick a mode and commit to it.
+
+
+I had a client who was doing $1.7 million per month with about 20% profit margins. They brought in a CFO who wanted to get them to 40% margins. To do that, they had to reduce their ad spend from $500k to $300k per month and tighten all their metrics. Their minimum ROAS requirement went from 2x to 3.5x.
+
+
+That's a perfectly valid approach if your goal is profit optimization. But you can't do that and expect to scale at the same time quickly. If your goal is growth, you need to be willing to accept artificially lower margins in exchange for higher volume.
+
+
+It’s artificially lower because you’re sacrificing some of the profit for investing it back into ad spend for growth.
+
+
+The key is being intentional about which mode you're in and making sure your entire team understands the current priority. Don't try to optimize for profit and scale aggressively at the same time—you'll end up doing neither effectively.
+
+
+________________
+
+
+Chapter 2: Scaling Prerequisites
+Before you can scale to serious money, you need to have the right infrastructure in place. Trying to scale without proper preparation is like trying to go to war without enough ammunition—you're going to get destroyed before the real war even begins.
+Risk Deleveraging Setup
+The foundation of successful scaling is deleveraging risk. When you're spending $10,000+ per day, a single account suspension or payment method failure can cost you hundreds of thousands in lost revenue. You need redundancy in everything.
+
+
+Multiple Business Managers - You can't scale to serious money on a single business manager. I don't care how clean your account is or how good your relationship with Facebook is—shit happens. You need at least two business managers, preferably more.
+
+
+Set them up with different business information, different payment methods, and different admin access. Don't put all your eggs in one basket, because when (not if) something goes wrong with one account, you need to be able to keep running traffic immediately.
+
+
+Payment Method Diversification - This is where most people fuck up. They'll have multiple business managers but use the same credit card across all of them. That's not diversification—that's just multiple points of failure connected to the same weak link.
+
+
+You need different credit cards, from different banks if possible. When you're scaling to $300k+ per month, you're going to hit credit limits, payment processing issues, and fraud flags. Having multiple payment methods means these issues slow you down instead of stopping you completely.
+
+
+Facebook Invoicing - Once you're spending serious money, you want to get on Facebook's invoicing system. This gives you net 30 payment terms instead of having to pay upfront, which dramatically improves your cash flow when scaling.
+
+
+The threshold for invoicing varies, but generally, you need to be spending at least $10k per month consistently. Once you qualify, you can pay your Facebook bill 30 days after the charges instead of having them hit your credit card immediately.
+
+
+The FOX Tag Implementation - This is a technical setup that helps prevent AI disapprovals on your ads and accounts. It's basically a way to signal to Facebook that you're a serious advertiser who should be treated differently than the typical dropshipper running sketchy ads.
+
+
+I won't go into the technical details here, but make sure your team implements this before you start scaling seriously. It's much easier to set up proactively than it is to fix account issues reactively. You do this by paying a plug to put it on your account or asking a high level rep you may have assigned to you.
+Credit Line Requirements
+This is where the math gets real. When you're scaling aggressively, you need credit lines and cash velocity cycles that can handle your growth without breaking your cash flow.
+
+
+  
+
+
+
+Let's say you're currently spending $4,000 per day and you want to scale to $20,000 per day over the next month. That's $600,000 in additional ad spend. If your sales cycle is 14 days (pretty typical for high-ticket), you need to be able to front that $600,000 for weeks before you start seeing the revenue come in.
+
+
+Most people don't think about this until they're already scaling, and then they hit a wall when their credit cards max out. By then, it's too late—you've lost momentum and probably damaged some campaigns by having to pause them abruptly.
+
+
+Here's the math you need to do: Take your target daily spend, multiply it by your average sales cycle length in days, and add a 50% buffer. That's your minimum credit line requirement.
+
+
+Example: $20,000/day × 14 days × 1.5 buffer = $420,000 minimum credit lines.
+
+
+The AmEx Plum Card Strategy - One of my favorite cards for scaling is the AmEx Plum card. It gives you the ability to pay 10% of your balance within the first 30 days, and the remaining 90% within the following 60 days. This is good as a last resort card because you don’t get any points but it helps with cash flow and bets in generally.
+
+
+This means you effectively get 60-90 days to pay off your ad spend instead of the typical 30 days. When you're scaling aggressively, that extra time can be the difference between smooth growth and cash flow disasters.
+
+
+AmEx business cards also typically come with no preset spending limits, which means they'll grow with your business. Just be aware that AmEx will eventually audit your business financials and may impose hard limits based on your actual revenue and cash flow.
+
+
+Chase sapphire, chase cards in general also get an honorable mention. Get as many as you can though from all business credit card companies that will load you up and take a risk on you.
+Business Manager Redundancy
+I can't stress this enough: you need multiple business managers, and they need to be set up properly. Here's the exact setup I recommend:
+
+
+Primary Business Manager - This is your main account where you run most of your traffic. It should be under your main business entity with your primary payment methods.
+
+
+Secondary Business Manager - This should be under a different business entity (LLC, corporation, etc.) with different payment methods and different admin access. This is your backup for when the primary account has issues.
+
+
+Tertiary Business Manager - This is your "break glass in case of emergency" account. It should be completely separate from the other two—different business entity, different payment methods, different everything. You likely used something like the friends and family insurance policy on this account.
+
+
+The key is making sure these accounts are truly independent. Don't use the same phone number, email domain, or payment methods across accounts. When Facebook decides to suspend accounts, they often look for connections between accounts and suspend related ones as well.
+Operational Capacity Planning
+This is the part most advertisers completely ignore until it's too late. You can have the perfect ad account setup, but if your business can't handle the increased volume, scaling will destroy your customer experience and kill your long-term profitability.
+
+
+Sales Team Capacity - If you're running call funnels, your sales team is probably your biggest bottleneck. Before you scale from 50 calls per day to 200 calls per day, make sure you have the closers to handle that volume which generally takes weeks to open up.
+
+
+More importantly, make sure you have a system for training new closers quickly. When you're scaling aggressively, you don't have time for 90-day training programs. You need closers who can be productive within 2-3 weeks max otherwise it gets scary paying to fill up their calendars.
+
+
+Fulfillment Systems - If you're selling physical products or services that require delivery, make sure your fulfillment can scale with your advertising. There's nothing worse than scaling to $50k/day in ad spend only to have customers complaining about slow delivery or poor service.
+
+
+Customer Service Infrastructure - More customers means more support tickets, refund requests, and general inquiries. Make sure your customer service team can handle the increased volume without letting response times slip.
+
+
+Cash Flow Management - This ties back to the credit line discussion, but it's worth emphasizing: scaling requires significant upfront cash investment. Make sure you have enough working capital to handle the increased expenses while you wait for revenue to catch up.
+
+
+The general rule is that you need 90-120 days of operating expenses in cash when you're scaling aggressively. This gives you a buffer for unexpected issues and ensures you don't have to pause campaigns due to cash flow problems.
+
+
+________________
+
+
+Chapter 3: Scaling KPIs and Triggers
+This is where most advertisers completely fuck up their scaling decisions. They either have no triggers at all (and just "feel" their way through scaling), or they have the wrong triggers (and end up scaling campaigns that shouldn't be scaled or not scaling campaigns that should be).
+
+
+You need clear, mathematical triggers that tell you exactly when to scale, when to pause, and when to optimize. No emotions, no gut feelings, just math.
+Minimum ROAS Calculations
+The most important number in your entire scaling operation is your minimum ROAS. This isn't some arbitrary number you pull out of your ass—it's a mathematical calculation based on your business model, expenses, and profit targets.
+
+
+Here's how to calculate it:
+
+
+Step 1: Calculate Your Total Business Expenses Add up everything: salaries, rent, software, fulfillment costs, customer service, everything except ad spend. Let's say this comes to $100,000 per month.
+
+
+Step 2: Determine Your Profit Target Decide what profit margin you want to maintain. Let's say you want 25% net profit margins.
+
+
+Step 3: Calculate Your Revenue Requirement If you want $100k in expenses plus 25% profit, you need $133,333 in revenue to hit 25% margins ($100k expenses + $33k profit = $133k total, where $33k is 25% of $133k).
+
+
+Step 4: Factor in Your Ad Spend Budget If you're planning to spend $50,000 per month on ads, your minimum ROAS is: $133,333 ÷ $50,000 = 2.67x ROAS.
+
+
+This is your absolute minimum. Anything below this ROAS means you're not hitting your profit targets, and you shouldn't be scaling.
+
+
+The Physical Product Adjustment If you're selling physical products, you need to factor in cost of goods sold (COGS). A 2x ROAS might sound good, but if your COGS is 40%, you're actually losing money.
+
+
+Example: $100 in ad spend generates $200 in revenue. Sounds like a 2x ROAS win, right? But if your COGS is $80 (40% of revenue), your actual profit is $200 - $100 (ad spend) - $80 (COGS) = $20. That's only a .1x return on your total investment.
+
+
+For physical products, I generally recommend a minimum 3x ROAS to account for COGS and other variable costs.
+Collected Dollars Per Booked Call
+This is one of my favorite scaling triggers, especially for high-ticket call funnels. It's a metric that Josh Troy from Wires From Strangers uses extensively, and it's incredibly powerful for scaling decisions.
+
+
+Here's how it works: Take your total collected revenue and divide it by the total number of calls booked. This gives you your average collected dollars per booked call.
+
+
+Example: You collected $500,000 in revenue from 100 booked calls = $5,000 collected per booked call.
+
+
+Now compare this to your cost per booked call from your ads. If you're paying $200 per booked call and collecting $5,000 per booked call, you have a 25x return on your call generation investment. That's a massive scaling opportunity.
+
+
+The beauty of this metric is that it accounts for your entire sales process—show rates, close rates, average order value, everything. It's a more holistic view of your funnel performance than just looking at front-end ROAS.
+
+
+Setting Your Triggers Once you know your collected dollars per booked call, you can set clear scaling triggers:
+
+
+* If collected dollars per call ÷ cost per call > 10x: Scale aggressively
+* If the ratio is 5-10x: Scale aggressively
+* If the ratio is 3-5x: Scale aggressively
+* If the ratio is under 3x but still profitable enough: Optimize while scaling aggressively
+Comparison Bias and Scaling Paralysis
+This is a psychological trap that kills more scaling opportunities than any technical issue. Advertisers get caught up comparing their metrics to other businesses instead of focusing on their own profitability.
+
+
+I had a client doing $400k per month with 20-40% net margins. Incredible business, right? But they wouldn't scale because they heard about other businesses netting 80% margins. They got stuck in comparison bias instead of focusing on their own math.
+
+
+Here's the reality: 20% margins on $400k per month is $80k in profit. If they scaled to $1M per month and maintained 20% margins, that's $200k in profit. But they were so focused on getting to 80% margins that they missed the opportunity to more than double their actual profit dollars.
+
+
+The lesson: focus on your own math, not other people's percentages. A lower margin on higher revenue often equals more actual profit than a higher margin on lower revenue.
+
+
+  
+
+When NOT to Scale
+Just as important as knowing when to scale is knowing when NOT to scale. Here are the clear signals that you should pause or optimize instead of scaling:
+
+
+Signal 1: Declining ROAS with Increased Spend If your ROAS drops significantly when you increase budgets, you're hitting audience saturation or ad fatigue.You might also be dealing with issues relating to the algo update Meta Andromeda. Scale back to the spend level where ROAS was stable, then work on expanding your audience or improving your creative.
+
+
+Signal 2: High Frequency with Low Reach If you're seeing frequency above 3-4 with low reach relative to your audience size, you have a minority hook problem. Your creative is only appealing to a small segment of your target audience.
+
+
+Signal 3: Operational Strain If your team is struggling to handle current volume, scaling will just make things worse. Fix the operations first.
+
+
+Signal 4: Cash Flow Issues If you're already stretching your credit lines or struggling with cash flow, scaling will put you in a dangerous position. Build up your cash reserves first.
+
+
+Signal 5: Inconsistent Performance If your campaigns are profitable some days and unprofitable others, you don't have a stable foundation to scale from. Figure out what's causing the inconsistency first. This pattern can be helpful for building out a contextual scaling plan that works around scaling into great days and pulling back on bad days.
+PART 2: SCALING STRATEGIES BY SPEND LEVEL
+Different spend levels require completely different approaches to scaling. What works at $1,000 per day will potentially destroy your campaigns at $50,000 per day. This section breaks down the exact strategies for each spend level so you know exactly what to do as you grow.
+Chapter 4: Early Stage Scaling ($1k-$10k/day)
+This is where most advertisers live, and it's where most scaling mistakes happen. The good news is that early-stage scaling is the most forgiving—you can make mistakes without losing your house. The bad news is that the habits you build here will either set you up for massive success or massive failure as you grow.
+The Audience Progression Framework
+This is one of the most important concepts in this entire SOP. When you're scaling cold audiences, you need to understand that there are different tiers of audiences, and you need to progress through them in the right order.
+
+
+Based on Chet Holmes' "Stadium Selling" concept, here's how your target market breaks down:
+
+
+In-Market Audiences (3-4% of total market): These are people who already know they want what you're selling. They're actively looking for solutions, they have the problem identified, and they're ready to buy. They just need to find the right provider.
+
+
+Example: Someone who's already excited about Airbnb investing and is actively researching different courses and mentors. They don't need to be convinced that Airbnb is a good investment—they just need to be convinced that you're the right teacher.
+
+
+Needs Convinced Audiences (~30% of total market): These people are aware they have the problem and know that solutions exist, but they're not actively seeking a solution. They need to be convinced to take action now rather than later.
+
+
+  
+
+
+
+Example: Someone who knows real estate is a good investment and has thought about getting into Airbnb, but hasn't taken any concrete steps. They need urgency and persuasion more than education.
+
+
+Mass Market Audiences (~33% of total market): These people don't even know they have the problem you solve. You need to create awareness of the problem before you can sell them the solution.
+
+
+Example: An Uber driver who's never thought about real estate investing. You need to convince them that their current path isn't sustainable and that real estate could change their life.
+
+
+Non-Buyers (~30% of total market): These people will never buy what you're selling, no matter how good your marketing is. Don't waste time or money trying to convert them.
+Scaling Progression Strategy
+Here's the exact progression you should follow when scaling cold audiences:
+
+
+Phase 1: Dominate In-Market ($1k-$5k/day) Start with in-market audiences because they're the most profitable and have the shortest sales cycles. You can typically spend a low couple hundred thousand dollars per month just targeting in-market demographics before you saturate them.
+
+
+For smaller niches (under 100k total addressable market), your in-market segment might only be a few thousand people. For massive niches like real estate or sales or stocks, you might be able to spend $500k-$700k per month and still be mostly in-market.
+
+
+Phase 2: Expand to Needs Convinced ($5k-$15k/day) Once you start seeing declining performance in your in-market campaigns (higher CPMs, lower ROAS, higher frequency and you’re following all of the direct response best practices), it's time to expand to needs convinced audiences and adapt the messaging to this new demographic.
+
+
+These campaigns will typically have slightly lower ROAS than your in-market campaigns, but they should still be profitable. The key difference is that your messaging needs to be more persuasive and create more urgency.
+
+
+Phase 3: Test Mass Market ($15k+/day) Mass market is not for the weak. It requires sophisticated creative strategies, longer sales cycles, and the ability to convert people who don't even know they have the problem you solve.
+
+
+But when you crack mass market, the scale potential is virtually unlimited. I've had clients convert Uber drivers and nurses into high-ticket closers by convincing them to abandon their career paths entirely.
+
+
+Strategies that work best for this level are The Tornado or The Harvester. 
+Platform-Specific Scaling Considerations
+Different platforms require different approaches to audience scaling:
+
+
+Facebook/Instagram: These platforms are heavily biased toward broad targeting. The algorithm is sophisticated enough that you don't need to be super precise with your audience selection—you need to trust the prediction machine.
+
+
+Facebook's "Advantage Detailed Targeting" (or "Advantage Audiences") will automatically expand beyond your selected audiences to find people who are likely to convert. This means you're often reaching warm audiences even when you think you're targeting cold.
+
+
+The key on Facebook is messaging and creative quality, not precise audience targeting. Focus on hooks that appeal to majority audiences rather than trying to find the perfect demographic segments.
+
+
+Google Ads/YouTube: These platforms give you much more control over targeting in-market demographics because you can target based on search intent and specific video consumption.
+
+
+You can target people based on:
+
+
+* Keywords they've searched for
+* Specific YouTube channels they watch
+* Individual videos they've consumed
+* Search behavior patterns
+
+
+This makes Google much better for precision targeting of in-market audiences, but it requires more sophisticated campaign management.
+
+
+TikTok: TikTok falls somewhere between Facebook and Google. You can target based on hashtags and video engagement, which gives you some ability to find in-market audiences, but the platform is still relatively broad in its targeting capabilities.
+
+
+The key on TikTok is understanding that the audience skews younger and has different content consumption patterns. Your creative needs to fit the platform's native style.
+Cold vs Warm Audience Scaling
+This is a critical decision point that will determine your entire scaling strategy. Both approaches have advantages and limitations:
+
+
+Cold Audience Scaling:
+
+
+* Advantages: Virtually unlimited scale potential, consistent performance, can run high-frequency campaigns, longer ad fatigue cycles
+* Disadvantages: Higher cost per conversion, longer sales cycles, requires more sophisticated conversion mechanisms that deal with people who don’t know you
+
+
+Warm Audience Scaling:
+
+
+* Advantages: Lower cost per conversion, higher conversion rates, easier to optimize, a lot more forgiving because have some level of familiarity bias
+* Disadvantages: Limited scale potential, faster fatigue, dependent on organic content production to grow the audience size to enable you to scale bigger, audience can contract randomly because only targetable for 365 days from last social interaction so can randomly grow or shrink while scaling
+
+
+Here's the key insight: cold audiences are where you get serious scale. I have clients who can only do one webinar per month because they rely primarily on warm audiences. Their scale is limited by how fast they can fill up their warm audiences through organic content.
+
+
+Compare that to clients who focus on cold audiences and can do twice-weekly webinars because they're constantly reaching new people who have never heard of them.
+
+
+If your goal is scale, you need to prioritize cold audience strategies. Warm audiences should be a supplement, not your primary scaling vehicle.
+Creative Rotation for Early Stage
+At the $1k-$10k/day level, you don't need the sophisticated creative production systems that higher spend levels require, but you do need consistent creative rotation to avoid fatigue.
+
+
+The 5-Video Rule: For each audience segment, you should have at least 5 different video creatives. This gives people multiple "entry points" into your funnel and reduces fatigue.
+
+
+If someone doesn't resonate with Video A, maybe Video B will hook them. Having multiple options speeds up your funnel flow because people can self-select into the content that resonates most with them.
+
+
+Majority vs Minority Hooks: This is crucial for longevity. Majority hooks appeal to the largest segment of your target audience and will run longer with less fatigue. Minority hooks appeal to small segments and will fatigue quickly.
+
+
+You can identify minority hooks by looking at your reach and frequency data. If you're targeting 1 million people but only reaching 20,000 with frequency climbing above 2-3, you have a minority hook problem.
+
+
+Creative Refresh Schedule: At this spend level, plan to refresh your creative every 1-4 weeks. You don't need daily creative rotation like higher spend levels, but you do need consistent fresh content to maintain performance.
+Budget Allocation Framework
+Here's how to allocate your budget across different campaign types at the early scaling stage:
+
+
+Foundation Campaigns (80-90% of budget): These are your proven winners—campaigns that consistently hit your minimum ROAS targets. Put the majority of your budget here because these are your money makers.
+
+
+Testing Campaigns (10% of budget): These are new audiences, new creatives, or new campaign structures that you're testing. Keep this budget smaller because most tests will fail, but you need consistent testing to find new winners.
+
+
+Optimization Campaigns (10-20% of budget): These are campaigns that are profitable but not quite hitting your scaling thresholds. Use this budget to test improvements to existing campaigns rather than starting from scratch.
+
+
+The key is being disciplined about these allocations. Don't get excited about a new test and throw your entire budget at it. Scale your winners and test your experiments.
+
+
+________________
+
+
+Chapter 5: Mid-Level Scaling ($10k-$50k/day)
+This is where scaling gets serious. At this level, you're dealing with significant budget, real business impact, and the need for more sophisticated systems. The mistakes that were annoying at $1k/day can be business-threatening at $20k/day.
+Advanced Budget Allocation
+At mid-level scaling, your budget allocation becomes much more sophisticated. You're not just running a few campaigns—you're managing a portfolio of campaigns with different objectives and performance levels.
+
+
+Foundation Campaigns (80-90% of budget): These are your absolute best performers—campaigns that you could run forever if audience size allowed. At $20k/day total spend, this might be $16k-$19k going to your proven winners.
+
+
+The key difference from early-stage scaling is that you now have multiple foundation campaigns instead of just one or two. You might have 3-5 different audience/creative combinations that all perform at your target ROAS.
+
+
+Scaling Campaigns (10-20% of budget): These are campaigns that are performing well and you're actively trying to scale up. They're not quite at foundation level yet, but they're profitable and showing potential for growth.These eventually get rolled into the foundational campaign category.
+
+
+Testing Campaigns (10% of budget): Your testing budget percentage actually decreases as you scale because you have more proven campaigns to put money behind. But the absolute dollar amount increases significantly.
+
+
+Optimization Campaigns (5-10% of budget): These are campaigns that are borderline profitable and you're trying to improve. At this scale, you can afford to spend money optimizing marginal campaigns because the potential upside is significant.
+Fatigue Management at Scale
+At $10k-$50k/day, ad fatigue becomes a much bigger issue. You're hitting your audiences harder and more frequently, which means you need more sophisticated fatigue management strategies.
+
+
+  
+
+
+
+Frequency Monitoring: At this spend level, you need to monitor frequency daily. Here's what to watch for:
+
+
+* Frequency under 2: You're probably fine, but watch for performance changes
+* Frequency 2-3: Start preparing fresh creative, performance may decline soon
+* Frequency above 3: You're likely going to be seeing fatigue soon, get ready to refresh
+
+
+Reach vs Audience Size Analysis: This is one of the best ways to identify minority hook problems before they kill your campaigns. If you're targeting 10 million people but only reaching 100,000 with high frequency, you have a hook problem. What you’re saying isn’t appealing to a broad enough audience.
+
+
+Good performance: High reach relative to audience size, frequency stays low 
+Bad performance: Low reach relative to audience size, frequency climbs quickly
+
+
+Creative Refresh Cycles: At this spend level, you need fresh creative every 1-2 weeks, not every 2-4 weeks like early-stage scaling. The higher spend accelerates fatigue cycles significantly.
+
+
+If I'm profitable and scaling, I do not care about frequency being high. It doesn’t matter until it matters. 
+Multi-Cam Creative Production
+  
+
+
+
+This is where your creative production needs to get more sophisticated. You can't just shoot one video per hook and hope it lasts—you need systems for creating multiple variations of successful concepts.
+
+
+The Multi-Cam Setup: Have your talent shoot with at least two camera angles—a primary talking head shot and a secondary angle from a different position. This simple setup allows you to create dozens of variations from a single shoot.
+
+
+From two camera angles, you can create:
+
+
+* Standard talking head with captions
+* Multi-angle cuts with captions
+* Different B-roll overlays on each version
+* Various lengths by changing cut points
+* Different caption styles and positioning
+
+
+I've had clients create 175+ unique creatives from just 15 original hooks using this multi-cam approach.
+
+
+B-Roll Integration: Having a library of relevant B-roll footage allows you to create even more variations. You can take the same talking head footage and overlay different B-roll to create completely different feeling ads.
+
+
+The key is shooting B-roll that's relevant to your hooks and audience. If you're in real estate, shoot footage of properties, neighborhoods, people looking at houses, etc.
+
+
+Hook Iteration Strategy: When you find a hook that works, don't just run it until it dies. Create multiple versions of the same core concept:
+
+
+Original hook: "Baby boomers are dying and their businesses will die with them"
+
+
+Variations:
+
+
+* "75 million baby boomers are retiring and need someone to take over their businesses"
+* "Successful business owners are looking for successors who can keep their legacy alive"
+* "There's a massive opportunity in businesses whose owners are ready to retire"
+
+
+Same core concept, different angles and emotional triggers. Entire SOP on that here.
+Audience Expansion Strategies
+At mid-level scaling, you need more sophisticated audience expansion strategies than just moving from in-market to needs convinced.
+
+
+Lookalike Audience Stacking: Create lookalike audiences based on different customer actions and stack them together:
+
+
+* Lookalikes based on purchasers
+* Lookalikes based on high-value customers
+* Lookalikes based on email subscribers
+* Lookalikes based on video viewers
+
+
+Stack these together in the same campaign to create broader but still targeted audiences.
+
+
+Interest Expansion: Instead of targeting narrow interests, start combining related interests to create broader audiences:
+
+
+* Real estate + investing + entrepreneurship
+* Sales + marketing + business development
+* Fitness + nutrition + personal development
+
+
+Behavioral Targeting: At this scale, you can start targeting based on behaviors rather than just interests:
+
+
+* People who have purchased similar products
+* People who travel frequently (for travel-related offers)
+* People who have recently moved (for local services)
+Performance Monitoring Systems
+At $10k-$50k/day, you can't just check your campaigns once a day. You need systems for monitoring performance in real-time and catching problems before they become expensive.
+
+
+Automated Alerts: Set up alerts for:
+
+
+* ROAS dropping below your minimum threshold
+* CPM increases above normal ranges
+* Frequency climbing above 3
+* Daily spend significantly over or under targets
+
+
+  
+
+
+
+Daily Performance Reviews: Every morning, review:
+
+
+* Previous 7, 30, 90 day's ROAS by campaign
+* Frequency, CPMs, link CTR, opt in, show rates, close rates, AOV, cost per result metrics
+* Any campaigns that need creative refresh
+* Budget allocation adjustments needed
+
+
+Weekly Strategic Reviews: Every week, analyze:
+
+
+* Which campaigns should be scaled up more aggressively 
+* Which campaigns should be paused or optimized
+* What new tests should be launched
+* Creative production needs for the following week
+
+
+The key is having systems that catch problems early rather than reacting after campaigns have already declined significantly.
+
+
+________________
+
+
+Chapter 6: High-Level Scaling ($50k+/day)
+Welcome to the big leagues. At a few million per month ($50k-100k+ per day), you're playing a completely different game. The strategies that got you here won't get you to the next level, and the mistakes that were manageable at lower spend levels can now destroy your business.
+
+
+At this level, you have what I call a "fire hose of data." Companies like Amazon can run split tests in a couple of hours because they have massive traffic volume. You now have that same advantage—you can make decisions faster and test more aggressively than advertisers at lower spend levels.
+The Foundation vs Split Testing
+At high spend levels, your budget allocation becomes much more strategic. Here's how to think about it:
+
+
+Foundation Campaigns (80-90% of budget): At $10k/day, this means $8k-$9k going to your absolute best performers. These are campaigns you've proven work consistently over time. They're your money printers, and the majority of your budget should always go here.
+
+
+These campaigns have:
+
+
+* Proven hooks that appeal to majority audiences
+* Consistent ROAS above your minimum thresholds
+* Demonstrated ability to handle increased spend without performance degradation
+* Long-term stability (running profitably for weeks or months)
+
+
+"Doing Okay" Campaigns (10-20% of budget): These are campaigns that are technically ROI positive but nothing you'd brag about. They might hit your minimum ROAS some days and miss it others. Over the course of a month, they're profitable, but they're not consistent enough to be foundation campaigns.
+
+
+You keep these running because:
+
+
+* They provide additional volume when your foundation campaigns hit saturation
+* They sometimes have breakthrough days that make them very profitable
+* They give you options when foundation campaigns need to be paused for creative refresh
+
+
+Testing Budget (5-10% of budget): At $10k/day, this is $500-$1k per day dedicated purely to testing new audiences, creatives, and campaign structures. The percentage is smaller than at lower spend levels, but the absolute dollar amount is much larger.
+
+
+This budget is for:
+
+
+* Testing completely new hooks and angles
+* Exploring new audience segments
+* Testing new campaign structures or optimization strategies
+* Validating concepts before scaling them up
+* Testing new funnels
+
+
+  
+
+All-In vs Segmented Testing
+At high spend levels, you have two distinct testing approaches, and choosing the right one can make or break your scaling efforts.
+
+
+All-In Testing: This is where you take a significant portion of your budget and test a completely new approach. You might take $3k-$5k per day and test a new audience segment, creative angle, or campaign structure.
+
+
+Use all-in testing when:
+
+
+* You have a high-confidence hypothesis about a new approach
+* Your current foundation campaigns are showing signs of poor performance and improvement efforts are failing for sustained durations of time
+* You need to find new winners quickly to maintain growth
+* You have enough budget that the test won't hurt if it fails
+
+
+Segmented Testing: This is where you test smaller variations within your existing successful campaigns. You might test new creatives within proven audiences, or new audiences with proven creatives.
+
+
+Use segmented testing when:
+
+
+* You want to optimize existing successful campaigns
+* You're testing incremental improvements rather than breakthrough concepts
+* You need to maintain stable performance while testing
+* You're in a more conservative growth phase
+Creative Production at Scale
+At high spend levels, creative fatigue happens much faster. You might need fresh creative every 3-5 days instead of every 2-4 weeks. This requires industrial-level creative production systems.
+
+
+Monthly Creative Shoots: Plan for your talent to shoot 10-20 different hooks every other week. This sounds like a lot, but when you're spending $50k/day, you're burning through creative fast.
+
+
+Use the multi-cam setup I described earlier, but take it further:
+
+
+* Primary talking head angle
+* Secondary angle from different position
+* Wide shot showing full body/environment
+* Close-up shots for emphasis
+* B-roll footage relevant to each hook
+* Veo3 ads for working in new start of videos
+* Veo3 full length ads with same talking head scripts
+
+
+From one shoot with 15 hooks, you should be able to produce 100+ unique creatives.
+
+
+Creative Refresh Schedule: At $50k/day spend levels:
+
+
+* Monitor frequency daily
+* Prepare fresh creative when frequency hits 5 AND ROAS diminishes
+* Have backup creative ready at all times
+
+
+You can't wait until campaigns fatigue to start producing new creative. You need to be producing constantly and have a pipeline of fresh content ready to deploy.
+
+
+Hook Iteration Systems: When you find a hook that works, you need systems for creating multiple variations quickly:
+
+
+Original: "Baby boomers are dying and their businesses will die with them"
+
+
+Rapid variations:
+
+
+* "75 million baby boomers need successors for their businesses"
+* "Successful business owners are looking for someone to take over"
+* "There's a massive opportunity in retiring business owners"
+* "Business owners are desperate to find qualified successors"
+* "The largest wealth transfer in history is happening right now"
+
+
+Same core concept, different emotional triggers and angles. You should be able to create 5-10 variations of any successful hook within 24 hours.
+Macro Event Management
+At high spend levels, you're much more susceptible to macro events that can disrupt performance. Elections, holidays, major news events, and economic changes can all impact your campaigns significantly.
+
+
+Seasonal Planning: Plan for major seasonal events:
+
+
+* Q4 holiday season (November-December)
+* Back-to-school season (August-September)
+* Summer (June-August)
+* Tax season (January-April)
+
+
+  
+
+
+
+During these periods, you might need to:
+
+
+* Adjust budgets up or down based on performance changes
+* Refresh creative more frequently due to increased competition
+* Modify messaging to account for seasonal mindset changes
+* Have backup campaigns ready for when primary campaigns fatigue faster
+
+
+Economic Event Response: Major economic events (elections, market crashes, policy changes) can impact performance within hours. Have plans for:
+
+
+* Quickly pausing campaigns if performance degrades significantly
+* Shifting messaging to match current economic sentiment
+* Adjusting budgets based on audience behavior changes
+* Communicating with your team about response protocols
+
+
+Competition Response: At high spend levels, you're more likely to attract competitor attention. Be prepared for:
+
+
+* Competitors copying your successful creative concepts
+* Increased competition driving up costs
+* Audience overlap with other major advertisers
+* Need to differentiate your messaging and offers more clearly
+
+
+The key is having systems that can respond quickly to changes rather than trying to predict everything in advance. At $50k/day, a few hours of poor performance can cost thousands of dollars, so speed of response is critical.
+
+
+________________
+
+
+PART 3: SCALING EXECUTION
+Now that you understand the strategy and preparation required for scaling, let's get into the tactical execution. This is where most advertisers fuck up—they have the right strategy but execute it poorly. The difference between successful scaling and expensive failures usually comes down to execution details.
+Chapter 7: Creative Scaling Systems
+At scale, creative production becomes your biggest operational challenge. You can't just shoot 5 videos per month and hope it works. You need creative agent level systems for producing, testing, and refreshing creative consistently.
+Majority vs Minority Hook Strategy
+This is one of the most important concepts for creative longevity at scale. Understanding the difference between majority and minority hooks will determine whether your campaigns run for weeks or days.
+
+
+Majority Hooks: These are hooks that appeal to the largest segment of your target audience. They have broad appeal and can run longer with less fatigue because they resonate with more people.
+
+
+Characteristics of majority hooks:
+
+
+* High reach relative to audience size
+* Frequency stays low even with significant spend
+* Consistent performance across different audience segments
+* Broad emotional appeal that transcends specific demographics
+
+
+Example majority hook for real estate: "Most people will never build wealth because they don't understand this one investing strategy for accumulating real estate with other peoples money."
+
+
+This appeals to anyone who wants to build wealth, regardless of their current situation or specific interests AND because of people hearing about these concepts before.
+
+
+We call it the grandfather rule. If your grandfather tells you something is legit, the trust and awareness are at extreme levels.
+
+
+Minority Hooks: These are hooks that appeal to a small segment of your target audience. They might have very high conversion rates within that segment, but they'll fatigue quickly because they only resonate with a small percentage of people.
+
+
+Characteristics of minority hooks:
+
+
+* Low reach relative to audience size
+* Frequency climbs quickly (above 2-3)
+* High performance initially, then rapid decline
+* Very specific appeal to narrow demographics
+
+
+Example minority hook for real estate: "If you're a nurse tired of working night shifts, this real estate strategy can replace your income in 12 months"
+
+
+This only appeals to nurses who work night shifts and are unhappy with their schedule. It might convert extremely well within that tiny segment, but it will fatigue fast.
+
+
+The Data Signals: You can identify majority vs minority hooks by watching your reach and frequency data:
+Hook Iteration Framework
+When you find a hook that works, don't just run it until it dies. Create multiple versions of the same core concept to extend its life and reach different segments of your audience.
+
+
+The Core Concept Method: Start with your successful hook and identify the core concept, then create variations that hit the same concept from different angles.
+
+
+Original hook: "Baby boomers are dying and their businesses will die with them"
+
+
+Core concept: Opportunity in business succession
+
+
+Variations:
+
+
+* "75 million baby boomers need someone to take over their businesses"
+* "Successful business owners are desperate to find qualified successors"
+* "The largest wealth transfer in history is happening right now"
+* "Business owners would rather sell to you than let their business die"
+* "There's a massive opportunity hiding in plain sight in every city"
+
+
+Same core opportunity, different emotional triggers and entry points.
+
+
+The Emotional Angle Method: Take the same factual hook and present it through different emotional lenses:
+
+
+Fear angle: "Baby boomers are dying and their businesses will die with them" Opportunity angle: "Baby boomers are creating the biggest business opportunity in history" Urgency angle: "You have a limited window to capitalize on retiring baby boomers" Social proof angle: "Smart investors are already capitalizing on baby boomer retirements"
+
+
+The Audience Segment Method: Take your successful hook and customize it for different audience segments:
+
+
+General: "Baby boomers are dying and their businesses will die with them" For employees: "While you're stuck in your 9-5, baby boomers are looking for successors" For entrepreneurs: "Forget starting from scratch—buy a baby boomer's established business" For investors: "The best ROI opportunity isn't stocks—it's baby boomer businesses"
+Creative Refresh Schedules by Spend Level
+Your creative refresh schedule needs to match your spend level and fatigue patterns:
+
+
+$1k-$5k/day: 2-4 week refresh cycles
+
+
+* Monitor frequency weekly
+* Refresh when frequency hits 3+ consistently
+* Have 2-3 backup creatives ready at all times
+
+
+$5k-$20k/day: 1-2 week refresh cycles
+
+
+* Monitor frequency every 2-3 days
+* Refresh when frequency hits 2.5+ consistently
+* Have 5-7 backup creatives ready at all times
+
+
+$20k-$50k/day: 3-7 day refresh cycles
+
+
+* Monitor frequency daily
+* Refresh when frequency hits 2+ consistently
+* Have 10+ backup creatives ready at all times
+
+
+$50k+/day: 1-3 day refresh cycles
+
+
+* Monitor frequency multiple times per day
+* Refresh when frequency hits 1.5+ consistently
+* Have 20+ backup creatives in constant production
+
+
+The key is staying ahead of fatigue rather than reacting to it. By the time you see performance decline, you've already lost money.
+
+
+________________
+
+
+Chapter 8: Audience Scaling Tactics
+Audience management at scale is completely different from audience management at low spend levels. You need to think about audience progression, saturation management, and platform-specific optimization strategies.
+Broad Targeting Optimization
+Modern ad platforms, especially Facebook, are heavily biased toward broad targeting. The algorithms are sophisticated enough that precise targeting often hurts performance rather than helping it.
+
+
+Facebook's Advantage Detailed Targeting: This feature (sometimes called "Advantage Audiences") automatically expands your targeting beyond your selected audiences to find people likely to convert. In many cases, this means you're reaching warm audiences even when you think you're targeting cold.
+
+
+The Trust the Machine Approach: Instead of trying to outsmart the algorithm with precise targeting, give it good conversion data and let it optimize:
+
+
+1. Start with broad, relevant audiences (10M+ people)
+2. Optimize for your actual business outcome (purchases, calls, leads)
+3. Let the algorithm learn from your conversion patterns
+4. Focus your optimization efforts on creative and landing pages for dialing in messaging
+
+
+Platform Differences:
+
+
+* Facebook/Instagram: Heavily favor broad targeting with algorithm optimization
+* Google Ads: More precise targeting available through search intent
+* TikTok: Somewhere between Facebook and Google, trending toward broad
+* YouTube: Can target based on specific channels and videos watched
+
+
+  
+
+Exclusion Strategies
+At scale, what you exclude becomes as important as what you include. Proper exclusions prevent wasted spend and improve campaign performance.
+
+
+Warm Audience Exclusions: If you want to target truly cold audiences, exclude your warm audiences:
+
+
+* Website visitors (180+ days)
+* Email subscribers
+* Social media engagers
+* Video viewers (all thresholds)
+* Previous purchasers (unless selling recurring products)
+
+
+Geographic Exclusions: Exclude areas where you can't fulfill or where performance is consistently poor:
+
+
+* Countries/states where you can't legally operate
+* Areas with consistently high costs and low conversion rates
+* Regions where your product/service isn't relevant
+
+
+Demographic Exclusions: Exclude demographics that consistently don't convert:
+
+
+* Age ranges that never buy your product
+
+
+________________
+
+
+CONCLUSION
+Scaling profitable ad campaigns is both an art and a science. It requires the right mindset (Chadvertising over nerd optimization), the right infrastructure (multiple business managers, credit lines, creative systems), and the right execution (systematic budget scaling, fatigue management, performance monitoring).
+The Key Principles to Remember
+1. ROAS Trumps Everything Never let vanity metrics distract you from profitability. A $130 CPM with 7x ROAS is better than a $30 CPM with 1.5x ROAS.
+
+
+2. Scale While the Iron Is Hot When you have profitable campaigns, your first priority should be scaling them, not optimizing them. You can optimize while you scale.
+
+
+3. Infrastructure Enables Scale You can't scale to serious money without the right infrastructure. Build redundancy into everything before you need it.
+
+
+4. Creative Is Your Biggest Bottleneck At scale, your ability to produce fresh, effective creative becomes your primary limitation. Invest in systems for consistent creative production.
+
+
+5. Audience Progression Is Key Start with in-market audiences, expand to needs convinced, then test mass market. Don't skip steps in the progression.
+
+
+6. Fatigue Management Is Critical At high spend levels, creative fatigue happens fast and costs a lot. Build systems for predicting and preventing fatigue.
+
+
+7. Data Drives Decisions At scale, you can't rely on gut feelings. Build systematic approaches to performance monitoring and decision making.
+Final Thoughts
+Most advertisers never scale beyond $5k/day because they don't have the right frameworks, systems, and mindset. They get caught up in optimization instead of scaling, they don't build proper infrastructure, and they make emotional decisions instead of data-driven ones.
+
+
+The advertisers who do scale successfully—the ones spending $100k+ per month and making millions in revenue—all follow the principles in this SOP. They think like Chads, not nerds. They build systems for scale from the beginning. They focus on ROAS over vanity metrics.
+
+
+The difference between making $100k per year and $1M per year in your business often comes down to your ability to scale profitable ad campaigns. Everything else—your product, your sales process, your fulfillment—can be optimized over time. But if you can't scale your customer acquisition, you'll always be limited in your growth.
+
+
+Use this SOP as your roadmap. Follow the frameworks, build the systems, and develop the mindset. Most importantly, take action. The best scaling framework in the world won't help you if you don't implement it.
+
+
+Now go scale some campaigns and make some money.
+
+
+________________
+
+
+
+
+About This SOP This Ad Scaling Framework SOP was developed based on real-world experience scaling campaigns from $1k/day to $2M+/month across multiple industries and platforms. The strategies and frameworks have been tested with clients spending millions in ad dollars and generating tens of millions in revenue.
+
+
+For questions about implementation or advanced scaling strategies, refer to the weekly Inner Circle group coaching calls where these concepts are discussed in detail with real campaign examples.
+
+
+________________

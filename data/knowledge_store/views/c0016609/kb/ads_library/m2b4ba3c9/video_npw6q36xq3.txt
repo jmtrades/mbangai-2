@@ -1,0 +1,201 @@
+Going on, ladies and gentlemen. So I wanted to make this video for everybody who might be a little bit concerned about these upcoming iOS fourteen changes. And what they're gonna do for the different ad channels. Just to be clear before I start this video, these changes that Apple has made have broader implications than just impacting Facebook advertising.
+
+This will impact Google AdWords. This will impact TikTok. Even Pinterest has come out and said how it's gonna affect their platform and what changes they're gonna make around it. LinkedIn is still late to the party.
+
+By the time you're watching this video, they may have announced what they're gonna be doing and how to prepare for it. But to be clear, essentially, a nutshell, what's occurred, you know, obviously, public opinion is not on Facebook's side for privacy. This opened up an entire conversation around how all advertising works. Apple took the route of taking the privacy side.
+
+So Apple has created behind the scenes this privatized, almost anonymous ad tracking system to where advertisers can still track results and can still target people, but it's like anonymized data rather than right now. It'd kinda be like all of your data about you. You know, on average, Facebook has fifty two thousand data points per targetable user is just, you know, attached to you and your and your personality as a person. So anyway, long story short, Apple essentially created a system that, separates the person from the data.
+
+So it still makes the data targetable. It still makes everything able to report back to the ad channel. So because, All these platforms have to make huge changes around this. Otherwise, they'd get taken off the Apple App Store entirely in the instance that they didn't.
+
+So that's why you're seeing everybody kinda, like, chaotically catch up. There's a lot on the line. Now what I've seen, it's a very small percentage of people that are actually thoroughly aware and educated around how these, you know, essentially new changes on all these ad channels are gonna impact you as a business owner or impact you and your clients. So, you know, one by one, I'm gonna go through the changes specific to Facebook that they have made and what you need to do as a business owner or what you need to do for your clients in order to make sure that their ads don't get shut off after this change.
+
+Takes effect. You're gonna be educated about this at the end of this video. Make sure that you have the discipline to actually watch it through. Excuse some of the stuff that might sound overly complex.
+
+I will attempt to simplify what they say to do as much as possible for you, so you have very clear understanding in what to do in terms of action. But some of this stuff in its nature is just a little more complex. It's not necessarily for all the beginners. But let's dive right in.
+
+So I've also put the link for this specific article from Facebook's resource center in the description of this video so you can see their step by step on what to do to prepare for this. Let's go through it together. So for starters, essentially, what's gonna happen is there's gonna be a prompt. And it's a tracking prompt.
+
+And on this, it's gonna say, know, do you wanna be tracked or do you not want to be tracked. And this is what it looks like so you guys can get an idea of of kind of the visual on this thing. So this this is gonna be on every single app on iOS fourteen when you open it up. Let's read it carefully.
+
+It says, allow Facebook to track your activity across other companies, apps, and websites. So you'll still be able to track the actions that happen in the app even if the person says no. But this Update really limits what Facebook and all these other ad channels can track outside of its application that somebody has opened. If somebody does Track.
+
+You are still limited in what you can actually report back and use for data to retarget these individuals. We'll talk about that here in a moment. But nonetheless, this is the prompt that people see. Okay?
+
+This is what's caused all this controversy. To be clear, what you tactically need to do from what Facebook says. K? This is something that has been available for a long time, but most people just haven't done It's called a domain verification.
+
+So the very first step that Facebook wants you to accomplish is going in to your business manager, which you can do so by pressing this little gear here. You can also just go to business dot facebook dot com. I'll actually walk you through it together so you can see it. So business dot facebook dot com.
+
+Pick a business manager that, you know, your ad account is inside of. And when you click into it, you'll see your ad accounts. You wanna go over here to the left in this column where it says business settings. Sometimes this is also compressed on the side, and it might just be this little gear.
+
+You can press that as well. Now when you go to the business settings, going down the left hand side, there's this option called brand safety. And then there's an option in that subfolder called domains. Now when you press on domains, you're going see either a a screen that says, hey.
+
+You don't have any domains yet. Go ahead and add one. Or you're gonna see a screen like this where you potentially have added and verified domains in the past. So what you're gonna wanna do if you don't see anything, just press on the blue add button and go ahead and add your domain.
+
+Now I'd encourage you don't use the h t t p s colon slash slash w w w dot. Don't use any of that stuff. Just put the whatever it is dot com or dot net or whatever. So to be clear, once you type the domain in, you are gonna see three options that that show up on your screen, and they're gonna look like this.
+
+They're gonna be subfolders here. Now this is a verified domain. This is what we're looking at here. It's a verified domain.
+
+After you add this in, you're gonna see a little red circle right here. It's gonna say not verified. Gonna give you three options. The three options are the DNS verification, the HTML verification, or the last option, which is a metatag verification.
+
+This is one of those things I was talking about, by the way, where it just kinda sounds complex in nature. I'm gonna simplify it for So I believe the first option is one of the simplest, which is the DNS verification. Now to be clear, just so you understand how the Internet works, you have a domain where the website shows. For that to show when you type in the domain, it's hosted somewhere.
+
+So you have you have a host where your domain is is essentially being stored at and populating all that data that loads whenever somebody types that domain into the URL bar. K? So The host, you know, some people host with Cloudflare dot com, Some people host, you know, Bluehost is one of them. Sometimes people just use GoDaddy as well.
+
+You can buy hosting through there directly now. Namecheap dot com is also another hosting. There's tons and tons of different places that host domains. Okay.
+
+You need to go log in to your to your host, whatever your hosting service is, and there's actually something in there called DNS settings. So once you're logged in to your host, you're then gonna see a list of all the domains that you own and that are being hosted there, and then there's gonna be an option, it says DNS settings. Okay? There's a really simple step by step on how to do this.
+
+You can always just go to Google. I'll show you right now how it works. Type in DNS verification step by step Facebook. And I'll make it easy for you guys right below in the description of the video here.
+
+I will also post this article for you so you can see the exact step by step from Facebook on how to accomplish this. So each one of these, after you also click inside of your ads manager there and you're seeing, if you clicked on DNS verification, it'll also show you all the steps to follow. But I'll make sure once again I post this link for you guys below. The DNS verification is quite simple.
+
+There's this when you press on DNS settings and you're inside of your host, it's it's quite easy once again. There's a little button that usually just says Add. You're going to add, it's going to give you a little dropdown of different things that you can add to your DNS settings. One of them says TXT.
+
+It's a text file. So all you have to do is go to your go to your host, log in, find the domain, Click on the DNS settings, and then there's usually an option somewhere around there that just says Add. You gonna wanna press that button. In the little drop down it gives you for what do you wanna add, press on TXT.
+
+And then Facebook gives you a little a little, You know, bunch of random letters and numbers that you're gonna add to that TXT file. Now all you gotta do is just press save. Sometimes it takes about twenty four to seventy two hours after you do that to actually see the result inside of your inside of your, your business manager settings there. But to be clear, once again, once you actually have verified your domain, that's the first step that Facebook wants you to take in this process that they're putting you through.
+
+Because once you verify your domain, you then have to go and do the second thing. Okay. Now Remember, this prompt here that sparked all this controversy. Right?
+
+If somebody says yes or if somebody says no. Remember, I told you I said if somebody says yes, you're technically still limited on what you can track. So what I meant by that is if somebody presses yes, you're actually limited to only being able to track Eight standard events. Now for people who don't know what standard events are, just to kinda give you a rundown, standard events are essentially a signal that gets sent back to Facebook for what somebody did in your funnel process.
+
+So let's just say you have a simple product funnel that your your ultimate goal is to sell something through. If somebody goes and clicks on the sales page, the standard event that might be linked to that is view content. That's that's an example of a standard event, view content. Now the second step where somebody might be on a an add to cart page or like an order form, You might have the standard event linked as initiate checkout or add to cart or added payment info.
+
+All three of those are examples of standard events that are usually linked to the order page of the cart. Now, to be clear, after somebody actually buys the signal that's sent back to Facebook is called purchase. That's also a standard event. So if somebody says yes to tracking, you're gonna be able to track eight standard events, which for most people is more than enough.
+
+For some people, though, they'll be pretty heavily impacted by this if they have broad ecommerce stores that are well built out with dozens of products. You're not gonna be able to track each individual product that somebody is technically clicking on anymore to pass back to Facebook with a unique standard event. So that you can still technically use one standard event that you roll out across all your different ecommerce products, but the the the unfortunate thing about that is it's no longer unique, so you're no longer able to see which one was individually clicked on unless you prioritize eight of those products as the events that you want passed back.
+
+App developers also seem pretty heavily impacted by this because imagine all the activity that happens inside of a phone application. Previously, almost every action could be linked to a standard event and passed back to Facebook or passed back to any other ad channel. Now to be clear, even if somebody says yes to tracking, you only pass back Eight of those standard events. Pretty huge implications once again, depending on your scenario.
+
+Now, the other side of this, let's say somebody says no to tracking. So somebody sees this pop up here and they press no. I do not wanna allow tracking. What happens then?
+
+You're limited to one standard event that can be passed back. So this is not necessarily a bad thing. I think that it could be a lot worse. You know, what this essentially means in a nutshell Is that when you have a ad account optimized let's say you have a set of campaigns.
+
+One's optimized for purchase. You know, it's a product funnel. Maybe you're running like a lead campaign, and you're you're trying to optimize for the standard event that's called lead. Well, the thing is is like you can still get the data to pass back even if somebody says no to tracking.
+
+Because that So all these standard events that you see here inside of this funnel where it says page view initiate, these are all standard events. So this data that gets passed back well, if people say no, I can only pass back the highest priority standard event for that domain, which is very important to understand. I'll say it again in a different way. Okay?
+
+So this domain here that's called I am a comeback dot com. Okay? This is one of my clients. The highest priority standard event, meaning if somebody says no to tracking, the one standard event that we still wanna have passed back is complete registration.
+
+That's the one standard event in that funnel that is the highest priority. Now to be clear, the steps before that in that same funnel, I would love to still be able to get that data. Submit application, lead, view content. I would love to be able to optimize campaigns for that, but if somebody says no to tracking as an advertiser, I need to make sure that I'm focused on optimizing all my campaigns for whatever that highest priority event is.
+
+It's also important to note what I'm saying here. As you can see in inside of this visual, the highest priority standard event is per domain. You can only have one of them. So right now, let's say that you have three different funnels.
+
+Okay? And let's say they're all using the same domain, domain dot com. Well, you're using domain dot com with a funnel that you wanna have optimized for purchase. Let's say the second funnel is, your highest priority standard event.
+
+That funnel is like you see here, registration. And then the third the third funnel is built out for let's say it's a webinar and you're optimizing for lead. Well, to be clear, if you use the same domain, you know, domain dot com across all three of those funnels, but all three of them have different standard events that you need to optimize the campaign for, you're gonna have an issue. Nowadays, the new paradigm is each funnel that has a different standard event that's the highest priority thing you wanna optimize your campaign for, it needs to have a unique domain.
+
+Because as you can see here, once again, each domain can only have one highest priority standard event. So if somebody says no to tracking, what is the one standard event that you still wanna have passed back to Facebook for reporting purposes and to optimize those campaigns? So to clear once again, just to simplify everything I just described, once you verify your domain, what you have to do, if you don't verify your domain overnight, your ads are gonna get paused soon as this change happens. So right now, as you're watching this video, this might be the time to prepare for this change upcoming.
+
+Maybe you're watching it post change, and you're wondering why your ads are paused. Because you didn't verify your domain yet. Now, once you verify your domain, this happens automatically where it already knows what the standard events are that are highest priority for you and your funnel. It's essentially the standard event that fires the most frequently for that domain.
+
+Whichever one you've optimized the most campaigns for on that domain. That's what it takes into consideration. You do have the ability to edit, of course, whatever you consider the highest priority standard event to be, but it will set it up for you automatically to make it easier. Now once you go and just look at this, this is in the, this is in the events manager section.
+
+So if you go to the events manager and you click on your pixel that you're using on all your pages, there's an option here that you should see where it says aggregated event management. This is what you're gonna click on, and then there's this blue button here that says configure web events. That's how you can get to this screen that we just saw here. You can successfully verify that your domains are in fact verified, and then you can look at which standard event is currently considered the highest priority, and you can also change it here.
+
+Very important that you do this once again because if somebody says no to tracking, you're only gonna be able to pass back one standard event. If they say yes to tracking, you're still gonna be limited. You're only gonna be able to sit to pass back eight standard events. Big implications there once again, depending on the use case for, like, how you're currently using Facebook.
+
+So you can see here, after you complete the domain verification, just be prepared to operate with only eight standard events. As I mentioned, something that they don't talk about here that's very important, make sure that you have a unique domain per funnel type that you're gonna be sending traffic to. If you're gonna have one campaign that's for purchase and one campaign that's for lead, they need to have different domains so you can pass back the highest priority standard event since the highest priority standard event would be different for those two different funnels. Now we just talked about the configuration and how to change it.
+
+We walked through that together. Now these are the three things that Facebook talks about. Okay? And I think personally that they've they've limited this data.
+
+Like, why wouldn't they tell you about the domain thing that we just mentioned? You know? So many different use cases for how people use Facebook. You know, with good reason.
+
+They probably missed out on some things. Now I'm gonna go through some of the other things that you need to make sure that you do to prepare for this. Okay. Now in terms of tracking, let's look at that prompt one more time.
+
+K? The prompt says that Facebook's gonna be limited on tracking activity across Other company apps and websites. So that means when somebody clicks on an ad in the ad platform, if they said no to tracking, you can only pass back one standard event that happens on that Funnel. Even though it's an in app browser that Facebook, Instagram, YouTube, all the other ad platforms have built, it still technically counts as a website even though it's happening in the app itself.
+
+You know, a little discrepancy that I wanna make sure I clear up. You're still gonna be limited. Now, what's cool about this from how it reads let's read it one more time. Allow Facebook to track your activity across other companies, apps, and websites.
+
+That means what happens in the app is still trackable. So what that means for me is, you could retarget people right now based on how much of a video they watched. You can retarget people right now based on how how much interaction they have on your social media pages. You can retarget people like that for up to one year from the, from the time that they took those actions.
+
+I can retarget video views. All that stuff happens in the app, and all that stuff is still trackable. There are no limitations on that. So for years, I've been a proponent, and I've created several of these content first ad strategies.
+
+I'd highly encourage that you make sure that you're well educated on these. The three that are inside of this specific document right now are the Venus flytrap, the Forester, and the Harvester. These are all unique to me. I've created each one of them.
+
+They've had literally millions of dollars in profitable ad spend just on my campaigns, not including the thirty two hundred plus students that I've taught this stuff to, extremely valuable to use. People who rely exclusively on website targeting, you know, anybody that has a strong amount of revenue that comes from retargeting website visitors is gonna have a hard time with this update. I've seen inside of some of these accounts that up to ninety four percent of all the standard events that were being passed back have been throttled by ninety four percent. So think about that.
+
+You might have a plan right now that relies on sending traffic to a website and then retargeting those people. You're gonna have a bad time. Some of the things that you really need to start planning for to be strong with all these changes that are gonna give you a competitive advantage, Find ways to extract emails and phone numbers on the websites that you are sending traffic to. Don't just try to create random opt ins.
+
+Make sure they're actually valuable and that people want them. Sometimes, and you'll probably reflect on this too, I'm sure, your own behavior. You ever go to an ecommerce site where you intend on buying something, they give you one of those pop ups like, hey. Give us your email and we'll give you ten percent off.
+
+Do you ever do it? I'm sure some of you watching this probably do. But for me, I don't really care about ten percent. You know, it's really not that substantial of a price point for most of this stuff I'm probably gonna buy on that store for me to care and give up my email for it.
+
+Make it a compelling thing. The point I'm trying to make with that, ten percent is not enough. You need to get a lot of people to actually give you that email so you have an opportunity to retarget people who visited your page and might not have bought. Two step order forms, I think, are also gonna be a really smart play.
+
+Generally, when you have a two step order form, that means that you're collecting, let's say, their first name, last name, and email, then you're taking them to a second step where you then collect the rest of the payment information. So just in case somebody doesn't actually buy, you've still collected their email and you'd have the opportunity to retarget the people who added to cart. You know, there's all kinds of creative things that we're gonna see. In addition to that, two different tools that I'd highly encourage you get, especially if you're spending a lot of money.
+
+It's just either or. Wicked reports are Hiros. A lot of people right now in this day and age are talking about high roast, and this is simply because high roast advertises. Wicked reports have been around for a long time.
+
+To be quite frank, I have clients who use both of them. I don't really favor one versus the other. The difference is, in my perspective, Wicked Reports will actually talk to you. Like, they have upsells that you can buy to get a dedicated consultant, like, from Wicked Reports to just help you with everything and get on calls.
+
+They also just have general support that's free where you can, like, call up and just ask questions. Hiros, they don't get on a call with you. That's the one thing I don't like about them. They're just not willing to get on the phone at all.
+
+Everything's through Facebook Messenger where you have to talk to these guys for support requests. Not to say that they're not helpful through support to be clear, like they will still help you. It's just for some people you're gonna prefer to actually be able to ask questions and like hop on calls in real time rather than just being available through like chat. So that's honestly the biggest differences I tell people.
+
+The other one advantage that I think Hiros has Is, you know, in comparison to Wicked reports, they have a, a Chrome extension. So you can actually overlay on top of the ads manager what high roast data shows for those active campaigns in your ads dashboard. Now the reason you're gonna wanna do this and the reason I bring this up for our next topic here is because Facebook is gonna have an attribution delay. So they covered this inside of a webinar on January seventh twenty twenty one, where they talked about all the implications of this.
+
+They said that there's going be a potential seventy two hour delay before you can go into the ads manager and see a result. So that means most advertisers, if you rely on your source of truth in the ads dashboard, you're gonna have a hard time. Because you're currently going into the ads dashboard expecting to see truthful data in real time. That's not gonna be the case anymore.
+
+You're gonna see a ton of underreporting. You have a seven day attribution window now, Meaning any results that happen outside of seven days, you're not gonna be able to see in the ads dashboard. You're only gonna be able to see what happened in the last seven days for the conversions on that campaign or ad set or ad that you're looking In addition to that, once this change rolls out in full effect and everybody's seeing this prompt, you're gonna have an issue with, once again, what's called an attribution delay, They're actually gonna delay. Let's say you're looking at your ads today.
+
+People might be buying. You know, people might be opting in. People might be scheduling calls, but you're not gonna see it. It's potentially gonna get delayed up to seventy two hours for you to actually be able to look back three days later and be like, oh, hey.
+
+That's what happened on that day. So that's why I bring up high rose and wicked reports. You've got to have a tool that gives you, like, real time visibility into what's happening right now on a campaign ad set and ad level so you can make scaling decisions and so you can cut the turds for the losers that aren't pulling their weight. That's a huge competitive advantage.
+
+In addition to that, can't express this enough, With the limitation of website retargeting taking full effect now, You've got to learn the content first ad strategies. That is such a huge advantage. I can't express that enough. Make sure that you watch my videos on this.
+
+Make sure that you consume this content. Make sure that you guys get your hands on this. This is not like a plug on my own shit. This is like a you absolutely need this in order to have honestly cost effective advertising results.
+
+With all these recent changes because you're gonna have a lot of limitations in data. And through time, the average amount of data per user will become less and less contextual in real time. Meaning, of those fifty two thousand data points that Facebook holds on the average user, how long if people continue saying no to tracking are is are those fifty two thousand data points gonna be real time accurate to, like, what the person cares about right then and there? My bet is that they'll get less and less accurate through time without a doubt.
+
+So long story short, I really encourage you rewatch this video for the areas you potentially didn't understand. Make sure that you also go through and that you read The different support articles that I've put below direct from Facebook themselves, Like I said, some of it's a little technical. I've tried to simplify it as much as possible here for what you need to do. There's one final thing that we need to talk about, and it's called the conversion API.
+
+So in terms of reporting, most people have successfully, you You know, just It's very simple. They've gone in. They've used what's called a pixel. They've set it up on their website.
+
+It's that little piece of code. And, you know, that's what most people have relied on for for tracking. Not to say that there's been anything wrong with that, but the issue is is that, like we talked about, that Tracking is gonna get less and less accurate for what's happening on the website as more people say no. So Facebook came up with this thing called the conversion API.
+
+So what you're probably used to once again is you go in here and you take this code and you go put it on your website in the header section and you press save. And then all of a sudden you're able to track everything about people and and what's happening on the website, you're able to pass back those standard events. Well, now you have to do this thing called the conversion API. Now it might sound a little intimidating because API is typically like a developer term that requires you to go do a bunch of web development, but it's not the case.
+
+This is actually quite simple thing to set up, and I'm gonna walk you through it right now. I'm gonna show you also the support articles that Facebook has on this depending on the path you choose to take. So what you do in order to set up tracking now at from this point forward, I would encourage you to do this for all your existing campaigns you're running traffic to, and definitely just plan this into your process from here on out as you continue to to to move forward with any other advertising efforts. Now as you can see, they actually put it as the first option now because this is what you need to do from here out.
+
+The Pixel is getting less and less reliable. That's why they lowered the priority in terms of the the the option here as you can see. So when you press on use the conversion API, there's an opportunity for you to use what's called a partner integration. So you can, to be clear, if you're a developer, code everything into your server.
+
+You can manually go in and code everything into some marketing automation if you wanted to. But the easiest thing for ninety nine percent of people watching this video is going to be to use what's called a partner integration. So when you press on user partner, it's gonna give you all the options that you can use. My opinion, I think Zapier is the easiest.
+
+And when you press on the Zapier option, it's gonna give you this little toggle right here. You just need to flick that toggle and make sure that you turn it on. And once you turn it on, it's gonna walk you through a step by step process. And this is something that I'll attach below in the video here so you can see it.
+
+It's quite simple. You go into Zapier, and what you're gonna do is you're gonna create a zap. Now, your trigger can be a bunch of different things. Like, let's just say that you're running a purchase campaign through Shopify.
+
+You know, you're driving traffic to an ecommerce store. Your ideal outcome is to track purchases that happen on the website. So So your trigger might be Shopify in Zapier. And then you might say when a purchase happens, send this data back to Facebook.
+
+Let's say you're using ClickFunnels or Webflow or one of the other funnel builders out there. You might be building a funnel for lead generation. You know, you might be running a webinar campaign or you might be running a a book funnel or, you know, a a product funnel or something. The point I'm trying to make is whatever actions happen in ClickFunnels can act as triggers where you pass that data back to Facebook for a conversion to occur.
+
+So the point I'm trying to make with this conversion API, all you really have to do is just go to Zapier, select a trigger within your funnel, and then just set it to the Facebook conversion API to pass that data back. It's just like setting up any other Zap that you've done. It's quite an easy process. I can't express that enough.
+
+It's not it's not complex, and it's very easy to do. But you need to make sure that you do this for every funnel that you're running traffic to. Otherwise, you're gonna have a lot of underreporting if you're solely reliant upon the website pixel. The the pixel itself has not died a hundred percent, but it's it's pretty close.
+
+So make sure once again you use the conversion API. What's cool about the conversion API, it does attribute the data back to the pixel, which helps for optimizing campaigns. I'm not gonna go too deep on this topic in this video, but just so you understand the basics of how those campaigns work in any ads manager, when data gets passed back, it acts as a signal. So out of everybody you're targeting, let's say you're targeting a million people and out of your ads that have you know, maybe hit like thirty thousand people so far, You've got five people to convert.
+
+So there's been five signals that have been passed back to Facebook. Hey. Out of these million people, these five types of people right here were the ones who converted so far. Then it's gonna go scan those million people for people who are most like those five, and it's gonna go find people who are most similar and most probable to take the action you're optimizing your campaigns for.
+
+Considers a bunch of other variables behind the scenes, like how many times that user has taken actions like you're optimizing your campaign for in the past. And then it shows the ads to the people once again who are most likely to do whatever you're saying you want your campaign to do. So the conversion API, it does attribute the data back to the pixel, which is really good because that means that you're gonna have data for your campaign to use to go through that process I just described. It strengthens your campaign, having accurate data to go on.
+
+Now, the downside about the conversion API versus the pixel is you're used to a pixel being able to track what happens on the site and make it available for retargeting. The issue with the conversion API, this is not a piece of code that sits on your website and gives you website visitors to retarget. Okay? This is just an attribution tool that helps take the conversions that did happen and successfully attribute that data back to the pixel.
+
+There is no functionality in the conversion API once again to act as a website pixel builder. You know, it doesn't, it doesn't create a retargeting audience for you is the point I'm trying to make. It just accurately attributes data back that happened that Facebook couldn't track through the pixel itself. So back to the trigger that you choose.
+
+K? Your trigger could be your funnel tool. It could be an action through an embedded tool, maybe like Typeform or Calendly or ScheduleOnce or Jotform or whatever you're using. It might be Shopify as your trigger for when a purchase happens or for when somebody adds to cart.
+
+It could be even your CRM for when a certain tag gets applied to send that traffic back. Point I'm trying to make, just make sure that you set your conversion API up. The steps are so simple. Like I said, I plugged this exact how to article right below this video here.
+
+So I don't waste your time doing something that Facebook has already laid out for you to do step by step. Just making sure you understand what you need to do to avoid problems here with all these recent changes. So you are now educated on what you need to do. Now you need to go take action on it.
+
+Can't express it enough. Facebook has directly said, if you don't even do the domain verification, which is the very first step to do, they're gonna pause your campaigns overnight once this prompt rolls out to everybody. So it's very important that you go and do this because there is a lot on the line in the instance that you're a heavy advertiser spending a lot of money and, or even if just you're a small business and your entire business is built on Facebook or whatever ad channel, Go look at what that specific ad channel says that you're reliant on. I've put all the support resources below this video here for Facebook specifically.
+
+I'd encourage you to look up what AdWords has to say, what Pinterest has to say, what TikTok has to say. Snapchat has put out their how to on this stuff. All of all of these ad channels have been responsible, and they put out the steps for you to take. Make sure that you do it.
+
+If you need any help, reach out to me. Let me know. And, yeah, I look forward to seeing you pull all this off. Not tough stuff.
+
+Don't think it's too complex. Just follow the steps in this video, and you'll be fine. Alright. Good luck.

@@ -1,0 +1,36 @@
+This lesson showcases the 4 types of webinar pages. You’ll also get to see an example of a webinar funnel.
+📌
+Video Chapters
+👉 [00:07] – Webinar Umbrella: 4 Page Types in ClickFunnels
+👉 [00:25] – Russell’s “Perfect Webinar” Training
+👉 [00:35] – Why Webinars Matter (Russell Pushes Them Hard)
+👉 [00:52] – Agency Feedback: “You Need a Webinar”
+👉 [01:22] – Russell’s Recommendation: 3 Indoctrination Videos
+👉 [01:31] – Tool Stack: ClickFunnels Pages + External Webinar Platform
+👉 [01:44] – Why He Uses EverWebinar (Infusionsoft + Automation)
+👉 [03:23] – Marketing Automation: Tags + Sequences
+👉 [03:44] – Technical Concept: Data via HTTP Posts + APIs
+👉 [03:50] – Behavioral Segmentation: Missed vs Attended
+👉 [04:50] – Retargeting Strategy: Email + Ads Follow-Up
+👉 [05:56] – Webinar Funnel Starts Like an Opt-In Page
+👉 [06:07] – Registration Page: Pass Data to Webinar Platform
+👉 [06:37] – Confirmation Page: Dynamic Countdown
+👉 [07:13] – Webinar Broadcast Room (Live Event)
+👉 [07:20] – Webinar Replay Room (Recording Access)
+👉 [07:26] – Webinar Conversion Path: Webinar → Button → Checkout
+👉 [08:22] – Wizard Setup: ~70–78 Questions
+👉 [08:54] – Webinar Templates: Registration, Thank You, Broadcast
+👉 [09:06] – Russell’s Rule: Live First, Evergreen Later
+👉 [12:11] – Asset Example: Multi-Demographic Targeting Videos
+👉 [12:47] – Webinar Funnels Require Multiple Video Assets
+👉 [13:00] – Confirmation Page Tip: Autoplay “Next Steps” Video
+👉 [13:41] – Indoctrination Pages: Priming Beliefs Before the Event
+👉 [14:05] – Goal: Increase Attendance Rate
+👉 [14:29] – Re-Register Button as a Micro-Commitment
+👉 [15:26] – Broadcast Room Features: Chat + Embeds + Live Options
+👉 [16:07] – Live Online Seminar / Summit Concept
+👉 [17:17] – Creating a Replay Room: Clone the Broadcast Step
+👉 [17:36] – Routing Logic: Live Room vs Replay Room
+👉 [17:51] – Ethics Tip: Don’t Pretend Evergreen Is Live
+👉 [18:16] – Funnel Scripts: “Perfect Webinar Wizard”
+👉 [19:25] – Transition: Next Module → Membership Pages

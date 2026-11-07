@@ -1,0 +1,55 @@
+The ClickFunnels training. We're going cover some basic, some advanced. We're going to cover every single element, page, funnel that you're going to need to know from Mr. Russell Brunson, the funnel god himself.
+
+For all those who don't know Mr. Russell Brunson, he's a creator of ClickFunnels. Clickfunnels got evaluated at a billion dollar company. Personal results I've had with ClickFunnels over the last four years or so I've been using it have been faster page turnaround time.
+
+No more need to have a bunch of developers that you're waiting on to change headlines and rearrange stuff on pages and, you know, different plugins update at different times and all of a sudden everything breaks and, you know, it's just all random. And it's chaotic inside of WordPress and, you know, Marketo. Shopify is simple. Know they use the app approach as well but they have more consistency and not crashing.
+
+But you're also reliant upon that centralized system just as you are in ClickFunnels. There's competitors to ClickFunnels like Leadpages, Optimize or OptiPress back in the day was a competitor that was a plug in to WordPress. Long story short, there's been a lot of variations of these like template builder websites. And you know none of them really stand the test to ClickFunnels for what's done for me once again as an agency owner.
+
+You know, you're gonna see me plug several things throughout this entire, you know, series if you will of trainings is I have had extreme impact using ClickFunnels. Nine hundred percent faster turnaround times on all pages, not just some pages, all pages comparatively to WordPress. I've had such I I can't even quantify the reduction in cost for what it has enabled me to not have to spend as an entrepreneur. Being able to fix things myself, being able to execute things myself in real time, or just being able to hire a graphic designer, be able to get that person to have the multi hat skill of being able to use ClickFunnels.
+
+I teach everybody inside of my entire agency how to use this tool. This is the most effective tool for getting online nowadays. So any business period, has to be online. Professional services, ecommerce, service businesses, brick and mortar businesses, even just Joe Schmo down the road.
+
+He should have a ClickFunnels page representing his online personality brand because Joe is a person and people are personality brands. So long story short, ClickFunnels is built for everything. It has integrations with every popular service that you can imagine. Zapier, for example, can integrate it with all popular, third party tools that it doesn't natively integrate with.
+
+And it has dozens of native integrations. I'm talking payment processors. I'm talking email gateways. It's a built in tool if you get the premium version or the the Edison suite as I think what they call it.
+
+We get Actionetics is what it's called and Backpack which gives you the ability to create affiliates for whatever funnels that you want. Unlimited access to, you know, unlimited visits, unlimited accounts, unlimited pages, blah blah blah. Long story short, I I absolutely love ClickFunnels. You're gonna see me talk highly about any other tool or program out there because of the support from Russell himself, the CEO, from the support from the actual business because they have an entire support team that's incredible when they're in the US and they all they also have different people around the world.
+
+They're twenty four seven. Never never have I had any issues with this. I mean, it goes down, it comes right back up if it ever does go down, which it hasn't in the last couple years. And I've had great consistency and support from this tool.
+
+Everything that I'm about to teach you, been from experience. But also some of the information I'm gonna describe and is close to you has been taught to me directly by Mr. Russell Brunson. My team, when I say taught to me directly by Russell Brunson, I'm not talking on one on one conversations, so don't misconstrue that.
+
+I'm talking through his training programs, through the immense amount of YouTube content that he has out there. I have paid Russell Brunson a lot of money through time, is exactly what he teaches and preaches in all of his programs. He will teach you as I will today exactly how to transcend a customer from a lead, to a sale, to an upsell, to sequentially buying from you more through time. All just from your availability to give value not to just take money from people or generate leads, It's your ability to just create at an extremely fast level and a very efficient level and a very productive level inside of this tool to get your message and to get your value exchange out there quicker than what you used to be disabled to back in the day of WordPress.
+
+As we all know, technology gets more powerful through time, reduces its cost. So without further ado, I won't keep rambling too much. What we're gonna cover today, elements that stuff, all the different stuff that you can use to build these pages. Headlines, you got media stuff, you got all types of stuff.
+
+We're gonna go into all that. We're gonna have, pages, which is, you know, the individual steps inside of a funnel. There's, I think, thirty seven different types of pages out there that you can build. And those pages sequentially tied together in a series of steps that usually have actions in between or purchases or opt ins in between those steps.
+
+Those are called funnels. We're gonna go over, those funnels together. We're gonna funnel hack as Mr. Russell Brunson teaches and I'm gonna teach you how to funnel hack where you pull apart different funnels on the Internet and you reverse engineer those processes that they've built.
+
+You see the front end, the back end, and then I'm gonna show you guys how to do the same. We're gonna look at some popular funnels out there. We're gonna find some stuff out there and, go through the different funnel types that we can identify together. We're gonna break down the psychology of how these people are using it, but more importantly, ClickFunnels.
+
+How to build this stuff, how to create yourself, how to build for your clients, how to profit, how to generate leads. Whoo. Don't get hot. So without further ado, I wanna give massive respect before I start this course, mister Russell Brunson.
+
+Truly, if Russell ever ceases, thank you for everything that you've done for the entrepreneur community. I've I've truly never had a greater tool at my fingertips as a marketer, but also as an entrepreneur, nor have I been able to provide a greater service or create a greater income through one specific tool that you can use all by yourself and that you can scale out to an unlimited group of people that, you know, has enabled my agency to profit and flourish. Big shout to Russell Brunson. Also, he dubbed us one of the design a thon top thirty ClickFunnel designers in the world.
+
+My team had gone out there to Idaho. There was two of them that were invited, one of them ended up going that person no longer works with my agency. They'd actually stolen all the funnels from my, ClickFunnels account that we're about to go through together in order to retain that status themselves. Hold tight onto that little that little title.
+
+So anyway, my agency has it. I'm an alpha male. I'm gonna show you guys exactly what we did to obtain that title, exactly why Russell dubbed my digital agency Megalodon Marketing one of the top thirty ClickFun designers. Who in the world.
+
+We're about to get it in. So without further ado, guys, I'm covering the basics. I'm I'm jumping into advanced content. I'm gonna make sure that you guys have a foundational knowledge, and then you're also able to take the advanced actions.
+
+I just need you to understand some stuff first. So even even when I say basics, I want you to know basics to me are gonna be, you know, maybe a little above your head as well depending upon where you're at in your knowledge with ClickFunnels. If you're brand new, number one, you need to sign up below. You can get the ninety seven dollar version.
+
+You get fourteen days free with the link below. There's also another link below that where you instead of getting a fourteen day free, you can just pick out some different funnels right away that Russell's gonna give you. Incredible opportunities with both of those options if you're not already a user. If you are a ClickFunnels member already, congratulations.
+
+What I'd encourage you to do is open up your account. Take out a notepad. You're gonna need a pen and paper here. You're need, you know, digitally typing this stuff up.
+
+Whatever you're doing, take notes. This is actionable data. It's all stuff that you're gonna need to, implement right away. I want you to be able to refer back to these things.
+
+I also wanna have a full disclosure. Russell Brunson has an enormous amount of information on all the stuff we're gonna cover. Okay? I'm not your support guy.
+
+I'm not your your dude that you're calling on the support line asking some basic added questions here. Literally, in the bottom right corner of every single ClickFunnels page, guys can see a giant get help button. That support team is on it. Okay?
+
+They have a giant group full of literally hundred thousand plus different entrepreneurs all using the Ask ClickFunnels questions inside of the group. If you wanna ask advanced digital marketing questions, go into the DSP group, the Digital Skillpad Group, Ask Away. If you wanna ask questions on how to use this stuff as an agency, how to sell it as an agency without further ado, guys, let's just jump right into it.

@@ -1,0 +1,12 @@
+📌
+Video Chapters
+👉 [00:07] – Introduction to Bidding Strategy Testing
+👉 [00:38] – Why Start with Lowest-Cost Bidding
+👉 [01:16] – Pro Tip: Where to Set Bid Strategy in Facebook UI
+👉 [01:43] – Bid Cap vs. Cost Cap: Key Distinctions
+👉 [02:29] – Use Case for Cost Cap in Scaling
+👉 [03:58] – Limitations of Cost Cap
+👉 [05:06] – Value Optimization: Eligibility & Setup
+👉 [05:39] – Bid Cap Strategy Recap (Bully Method)
+👉 [06:30] – The Power of A/B Testing Bid Strategies
+👉 [06:35] – Target Cost: Long-Term Optimization Play

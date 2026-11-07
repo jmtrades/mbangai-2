@@ -1,0 +1,27 @@
+﻿@bestofaidaily | https://bestofai.com
+
+
+
+
+Prompt:
+
+I want to create a claude artifact that is a web app that will allow me to enter some copy and it will grade it and also improve based on the below contraints from jeremy haynes. 
+
+
+So jeremy outlines the steps for a compliant ad and we want to use that to analyze the copy we enter in the web app artifact:
+
+
+Here is the details for ad compliance:
+
+
+Below is a simple step-by-step outline you can follow. This setup helps keep your ads compliant, maintain trust with potential buyers, and protect your ad accounts from shutdowns.
+Step 1 – Know Why Compliance Matters • Ad platforms align with government guidelines, especially those from the FTC. • They dislike anything that looks misleading or risky. • Some add extra policies, like banning the use of trademarked brand names.
+Step 2 – Avoid “Money + Time” Promises • Promises such as “Make $10,000 in 30 days” lead to quick disapprovals. • These claims look unrealistic, trigger algorithmic flags, and can cause account shutdowns.
+Step 3 – Use Creative Phrasing • Swap words like “Passive Income” with “Passive Returns.” • Mention client numbers or broader results instead of direct dollar amounts. • Example: Say “Learn how to gain 20 new clients and charge higher rates” rather than “Make $100k fast.”
+Step 4 – Provide Proper Disclaimers • If you share big wins (like a million-dollar month), explain they aren’t typical. • State average outcomes when possible. • This transparency appeals to serious buyers who look for honesty.
+Step 5 – Watch Out for Trademark Usage • Avoid brand names such as Facebook, Instagram, or TikTok in your ads. • If you must mention them, do so indirectly (like “a popular social platform”).
+Step 6 – Keep Up with Updates • Visit official sites (for example, FTC press releases) and read about recent cases. • Ad rules shift when new industries face fines or legal action.
+Step 7 – Simplify Your Messaging • Hype-free ads are less likely to be flagged. • Customers with bigger budgets appreciate honest and realistic pitches over wild promises.
+Step 8 – Check Before Launch • Scan your scripts, copy, and landing pages for any risk words (money-time combos, brand mentions, etc.). • Include disclaimers in your video or text where needed.
+Step 9 – Stay Organized • Keep records of any proof or data you reference in your ads. • If questioned, you’ll have evidence to show you’ve been transparent and upfront.
+This outline should serve as a reliable guide for building compliant ads. The main goal is to keep things transparent, avoid exaggerated claims, and create an experience that both the ad platforms and real buyers can trust. Good luck with your campaigns.

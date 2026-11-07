@@ -1,0 +1,1 @@
+This is where you're learning to collect user data that can be captured as a lead or sale given the page template type you are building on. Let's learn some forms!

@@ -1,0 +1,25 @@
+[00:00:00]
+It's important, but you can also have settings on top of what you're targeting for keywords
+It'll actually dictate when Google shows your ads and they're very important because they will change how the campaigns behave
+We're going to talk about those they're called match types and there's three main match types
+You're going to the use when doing keyword targeting there's going to be broad
+And broad match type is pretty self-explanatory. It's the broadest format targeting for keyword you're going after
+There's going to be phrase
+Which is telling Google you only want to show for the
+The keyword you're targeting or keywords around that keyword which I'll explain in a second and then there's going to be exact and
+Exact as does it sounds as well, which is your
+Add is ideally showing for only the term you're going after. So I'm going to show you what that looks like with the live example. We'll say
+best
+Roofer
+Near
+Me now if you're using broad you're going to get variations of this term, right?
+You're not going to get just people looking for best roofer near me
+You're going to people who might be just searching for a roofer near me best roofer
+Roofers in my area really variations are even synonyms of what you're trying to target
+Show your ad for ity's not going to be exactly towards the keyword you're targeting now if you're using broad you're using broad you're going to get just people looking for best roofer near me
+Where's the best roof
+It's not going to be phrases that build off of your main phrase like phrase match
+It's ideally going to be people who are searching very specifically what you're putting as a keyword
+You might get tiny tiny variations, but for the most part it's pretty strict
+There are use cases for this as well. This is a little bit more rare because it restricts the level of scale
+But we'll explain that in the next video

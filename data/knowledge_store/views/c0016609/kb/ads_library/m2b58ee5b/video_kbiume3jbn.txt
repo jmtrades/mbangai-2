@@ -1,0 +1,15 @@
+All right. So I wanted to take a second and talk about quality score and how important it is to in the search network to optimize toward quality score. So if you look at my screen here, we have four advertisers here, all of them with varying max species like the max you've seen the most. You're willing to pay for a click.
+
+So if we look at the bottom here, Acme is willing to pay six dollars a click. But his quality score is a two. So it's a one to 10 ranking. And the guy at the top will say us, you know, we're willing to pay three dollars, but our keywords are really optimized with our ads and our landing pages.
+
+So ah ah. Quality Scores hired an eight. Notice that we will pay half the amount. The other advertiser is willing to pay and will show up higher in the ad auction by having higher quality scores.
+
+So the formula that Google uses is they take the max CPC bid the most. You're going to pay. Times your quality score. And that gives you something what's called your ad rank.
+
+And so that auction, that same auction, whenever somebody types a query. That same auction happens in that same equation runs for all of the other advertisers. So if you have a higher quality score. You can pay 50 percent, less or less than what other advertisers are paying.
+
+And when more of the impression share. So, you know, if we're talking about the dog chain example and a thousand impressions, you know, people type that a thousand times a month in the US. So that's like the impression share. Right.
+
+So our goal is to show up for as much impression share for our ad to just show as much as possible. And and not only show, but like outrank our other competitors. And so the key to getting the most impressions here and paying the least amount as possible is to optimize your search accounts for quality score. Now, what breaks down quality score?
+
+That's I'll talk about that the next video. Talk about how to what determines quality score.

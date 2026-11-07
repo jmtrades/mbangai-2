@@ -1,0 +1,1406 @@
+{
+ "channel": "https://www.youtube.com/@TheHaynesFeed",
+ "fetched": "2026-10-21T17:06:51+0100",
+ "tabs": {
+  "videos": {
+   "status": "ok",
+   "count": 87
+  },
+  "shorts": {
+   "status": "ok",
+   "count": 186
+  },
+  "streams": {
+   "status": "ok",
+   "count": 12
+  }
+ },
+ "status": "ok",
+ "header_count": "273",
+ "channel_id": "UC7EIBYGtlrTn6l8iDP5ibog",
+ "rss_latest": [
+  "_758oFN5_sk",
+  "tpKOu2xbpPQ",
+  "KhelJtKyAmU",
+  "0ogQizCPgUM",
+  "RL1YM0Wv4EU",
+  "r6ZkU3V_-bE",
+  "mGFOyIgJ45U",
+  "_7m0tyVeBpE",
+  "24g4xAsyM-U",
+  "5W27Ejz0buA",
+  "1DaBtyfaQO8",
+  "YpbtBNtHzKA",
+  "C3Uk3aFyD54",
+  "FTZi1tNiPZo",
+  "OsFRkKCf9VU"
+ ],
+ "videos": [
+  {
+   "id": "_758oFN5_sk",
+   "title": "My Ads Lose Money Upfront. Should I Keep Spending? (Raise the AOV, Not the Budget)",
+   "tab": "videos"
+  },
+  {
+   "id": "tpKOu2xbpPQ",
+   "title": "When to Raise Your Prices (The 3 Signals)",
+   "tab": "videos"
+  },
+  {
+   "id": "KhelJtKyAmU",
+   "title": "People Can't Afford You, Create a Low Ticket Offer?",
+   "tab": "videos"
+  },
+  {
+   "id": "r6ZkU3V_-bE",
+   "title": "Your Low-Ticket Buyers Want to Pay You More (Adding High Ticket)",
+   "tab": "videos"
+  },
+  {
+   "id": "mGFOyIgJ45U",
+   "title": "Why You Need to Charge More (Your Cheapest Customers Cost the Most)",
+   "tab": "videos"
+  },
+  {
+   "id": "_7m0tyVeBpE",
+   "title": "Why Do You Keep Attracting People Who Can't Afford Your Offer? (Starve the Pixel)",
+   "tab": "videos"
+  },
+  {
+   "id": "C3Uk3aFyD54",
+   "title": "What Should My Cost Per Result Be? (Good, Great and Intolerable)",
+   "tab": "videos"
+  },
+  {
+   "id": "FTZi1tNiPZo",
+   "title": "Should I Raise My Prices and Sell to Richer People? (Fix Cash Collected First)",
+   "tab": "videos"
+  },
+  {
+   "id": "4FvHoj4C3OU",
+   "title": "What Should My Revenue Goal Be? (Build It From 3 Variables)",
+   "tab": "videos"
+  },
+  {
+   "id": "Wxgb65UTIHc",
+   "title": "How Do I Find My Audience's Pain Points? (Take Them to the Pit)",
+   "tab": "videos"
+  },
+  {
+   "id": "3AAx_YgZ9ts",
+   "title": "Why Your Webinar Didn't Proft (Improve it With This)",
+   "tab": "videos"
+  },
+  {
+   "id": "GYGmdd0moag",
+   "title": "How Much Should I Budget to Test Paid Ads? (Set a Gambling Budget)",
+   "tab": "videos"
+  },
+  {
+   "id": "8Sam3s23bPU",
+   "title": "Scared to Scale Because Fulfillment Might Break? Raise Your Price",
+   "tab": "videos"
+  },
+  {
+   "id": "tauzGyv3a-E",
+   "title": "What Should I Charge for My High-Ticket Offer? Too Low vs. Too High",
+   "tab": "videos"
+  },
+  {
+   "id": "F-ZkLFRvsWg",
+   "title": "How Full Should My Closers' Calendars Be? (Hire at 80%, Not 100%)",
+   "tab": "videos"
+  },
+  {
+   "id": "INfZxQeFrSE",
+   "title": "Should You Broaden Your Niche? Why It Won't Fix Your Scale Ceiling",
+   "tab": "videos"
+  },
+  {
+   "id": "fFjXdK57Ick",
+   "title": "How to Stop Attracting the Wrong People With Your Ads (Aim for 80/20)",
+   "tab": "videos"
+  },
+  {
+   "id": "2iki9oDFGzc",
+   "title": "Every Business Trying to Scale Hits This Same Problem | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "FLHcxvCoRt0",
+   "title": "Selling The Same Thing To a Different Audience Made Me Soo Much More Money",
+   "tab": "videos"
+  },
+  {
+   "id": "f7zVOm7SCbA",
+   "title": "No Brainer Upsells and Retention Systems That Should Be in Your Offers",
+   "tab": "videos"
+  },
+  {
+   "id": "nu9FTaz8ZAU",
+   "title": "The Bigger The TAM The Better Your Offer Will Do | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "sLQFMVA8O-A",
+   "title": "you can grow as fast as you can solve problems | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "DgptVpwVT7k",
+   "title": "\"how should i reinvest my roas?\" | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "7EkKngNxNiM",
+   "title": "you can make all the money you need in your earning window | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "5fOH8E1DB0I",
+   "title": "DM Ads to hit $1m Month? | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "czqM_BI5p68",
+   "title": "Challenge Funnels: The Big Money Play That Most People Can't Endure | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "p94-4o9zRxw",
+   "title": "Call Funnels Are One of The Best Funnel Types, If You Have The Right Team | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "Q8MCZ4_2s7I",
+   "title": "Increase Your Show Rates With This Five Part System | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "dXiSOZ0Q6mw",
+   "title": "Why Webinars Are The Most Popular Funnel Right Now | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "KySDeyBIDnI",
+   "title": "Organic Is A Funnel, And It Compounds Like Nothing Else | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "anNtNEWqjws",
+   "title": "The Content That Actually Generates Sales | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "lPJKc_Liczk",
+   "title": "The Myths That Keep Personal Brands Small | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "zQPDn5Llk2c",
+   "title": "Your Roas Will Change When You Scale | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "kOVZKbgOung",
+   "title": "You Don't Need To Do More. You Need To Be More Efficient. | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "WCdrRjFSbME",
+   "title": "Your Skills Have An Expiry Date In This Market | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "40oCQ0iPDUQ",
+   "title": "Growing Your Business Doesn't Require More Time | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "YlN7hijbkYc",
+   "title": "The Unknown Unknowns Keeping You Stuck Below $1M/Month | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "u21Y5u0wQlo",
+   "title": "I Don't Want To Be Right. I Just Want To Make Money. | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "uQu0OhC0OXI",
+   "title": "The Speed You Solve Problems Dictates Success | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "757e-3pp2HE",
+   "title": "Simple Way to Craft Your New Offer | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "m9JrZ-qtPYY",
+   "title": "When to Scale Ad Spend | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "zRJnUTu3vk4",
+   "title": "What You Need to do First Before Creating Content | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "UVJZQgiZXn4",
+   "title": "The Biggest Reason Businesses Stall | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "Uk99okAai8o",
+   "title": "How Much You Should Spend on Marketing Tests | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "C5Xkqwvo2rM",
+   "title": "Should You Run a VSL or Webinar Funnel in 2026 | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "kZ4fblEsUz8",
+   "title": "Best Way to Validate Your Offer: Organic vs Paid | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "sv9CrLQtvyA",
+   "title": "Advertising with Meta Ads is Gambling With an Edge | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "wTTAfHi8WiM",
+   "title": "Can You Actually Sell a Personal Brand? | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "YwWW3onEbm0",
+   "title": "Investing in Organic Content VS Paid Ads | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "qAqo1FADITk",
+   "title": "Your Ads and Landing Pages Dont Sell, This Does. | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "eAZ2W6oe42U",
+   "title": "Best Way to Test Ad Creatives: My Thunderdome Strategy",
+   "tab": "videos"
+  },
+  {
+   "id": "qNa8UoISBvw",
+   "title": "Selling to a Skeptical Demographic",
+   "tab": "videos"
+  },
+  {
+   "id": "WOQHWiMR6xU",
+   "title": "My Thunderdome Ad Strategy",
+   "tab": "videos"
+  },
+  {
+   "id": "HGmv5y1rqI8",
+   "title": "Increasing Prices Will Get You Better Customers",
+   "tab": "videos"
+  },
+  {
+   "id": "-TPdrzmuMdE",
+   "title": "How to Get Your Business to Show Up in AI Chats",
+   "tab": "videos"
+  },
+  {
+   "id": "qdMpIjt7sBc",
+   "title": "Referral Structures to Grow Your Business | Jeremy Haynes",
+   "tab": "videos"
+  },
+  {
+   "id": "N23HzVCySMs",
+   "title": "The Systems That Help You Increase Show Rate",
+   "tab": "videos"
+  },
+  {
+   "id": "XjzPDK_6mNQ",
+   "title": "A New Offer Could Be Your Next Boost in Revenue",
+   "tab": "videos"
+  },
+  {
+   "id": "RA8oi4c89xc",
+   "title": "The Best Pricing Structure for Marketing Agencies",
+   "tab": "videos"
+  },
+  {
+   "id": "leJz1k2MOd8",
+   "title": "If You Failed at Facebook & Instagram Ads Watch This",
+   "tab": "videos"
+  },
+  {
+   "id": "P0XPnpbpCqw",
+   "title": "What we do to Scale Clients",
+   "tab": "videos"
+  },
+  {
+   "id": "jKHZII_LyRI",
+   "title": "You Need to Only Take On Perfect Clients",
+   "tab": "videos"
+  },
+  {
+   "id": "97yt8rIJJ34",
+   "title": "Watch me do a Bottleneck Analysis on a Webinar With a Declining Conversion Rate",
+   "tab": "videos"
+  },
+  {
+   "id": "JebiTbFcQ84",
+   "title": "Buying Out Small Businesses In Your Niche",
+   "tab": "videos"
+  },
+  {
+   "id": "aBFfQcoSNTE",
+   "title": "Why it Is So Hard to be Super Succesful",
+   "tab": "videos"
+  },
+  {
+   "id": "FBT40BF9D-Q",
+   "title": "Adapt Your Offer to the Market's Sophistication",
+   "tab": "videos"
+  },
+  {
+   "id": "gf8bkULvteg",
+   "title": "Having One Funnel is Losing You Money",
+   "tab": "videos"
+  },
+  {
+   "id": "RxauHcmmi2U",
+   "title": "How Completely Starting Over Made Me More Money",
+   "tab": "videos"
+  },
+  {
+   "id": "Xhqp3O78PKk",
+   "title": "If Paid Ads Aren't Working For You, You need this.",
+   "tab": "videos"
+  },
+  {
+   "id": "aeEosmF8V2M",
+   "title": "Every Great Offer Offer Has This in Common",
+   "tab": "videos"
+  },
+  {
+   "id": "VkRy0M2hr2g",
+   "title": "How to Dial In Your Offer Messaging",
+   "tab": "videos"
+  },
+  {
+   "id": "sLSCnwzqJFY",
+   "title": "How Payment Plans Change Customer Psychology",
+   "tab": "videos"
+  },
+  {
+   "id": "IbUlrbRuxKU",
+   "title": "Address the Political Events Surrounding Your Services",
+   "tab": "videos"
+  },
+  {
+   "id": "AgFpwCglCNM",
+   "title": "How to Keep Your Clients Longer: Client Retention",
+   "tab": "videos"
+  },
+  {
+   "id": "frzMsLY8ljU",
+   "title": "Done For You Services Should Always be an Upsell",
+   "tab": "videos"
+  },
+  {
+   "id": "oTEldBHRLig",
+   "title": "The Best Time to Upsell a Customer",
+   "tab": "videos"
+  },
+  {
+   "id": "vwYmpQrRfQA",
+   "title": "How to Increase Your Call Funnel Showrate.",
+   "tab": "videos"
+  },
+  {
+   "id": "yCutGDRaphA",
+   "title": "Scale Your Meta Ad Campaigns With Cost Per Result Goals",
+   "tab": "videos"
+  },
+  {
+   "id": "5_eD2MAAtfM",
+   "title": "How to Avoid Audience Fatigue in Your Meta Ads",
+   "tab": "videos"
+  },
+  {
+   "id": "iyRB8JGcmRA",
+   "title": "How to Structure Your Meta Ad Campaigns Cold & Warm",
+   "tab": "videos"
+  },
+  {
+   "id": "XjUDdh-xVY8",
+   "title": "Landing Page Best Practices for Meta Ads",
+   "tab": "videos"
+  },
+  {
+   "id": "k3aL9y567go",
+   "title": "Why Most of Your Facebook Ads Get Zero Reach & What to do",
+   "tab": "videos"
+  },
+  {
+   "id": "HD3QNuxOt3U",
+   "title": "Marketing Doesn't Work For You? Here's the Real Problem",
+   "tab": "videos"
+  },
+  {
+   "id": "a6QHjvtqmBk",
+   "title": "Retirement Is More Expensive Than You Think",
+   "tab": "videos"
+  },
+  {
+   "id": "ccW5aTwcM5k",
+   "title": "Cold vs Warm Webinars & How Often You Can do Them",
+   "tab": "videos"
+  },
+  {
+   "id": "oKC7_LULtBk",
+   "title": "Paid Advertising is Your Biggest Asset",
+   "tab": "videos"
+  },
+  {
+   "id": "CvFeJUG8424",
+   "title": "Why Your CPM'S are High",
+   "tab": "videos"
+  },
+  {
+   "id": "0ogQizCPgUM",
+   "title": "Rich Customers Have Fewer Problems And Want Less Of Your Time",
+   "tab": "shorts"
+  },
+  {
+   "id": "RL1YM0Wv4EU",
+   "title": "Financing Broke Customers Is A Time Bomb",
+   "tab": "shorts"
+  },
+  {
+   "id": "24g4xAsyM-U",
+   "title": "Ideal CPR Goals: Good, Great And Intolerable",
+   "tab": "shorts"
+  },
+  {
+   "id": "5W27Ejz0buA",
+   "title": "Most People Leave Their Scale Trigger Undefined",
+   "tab": "shorts"
+  },
+  {
+   "id": "1DaBtyfaQO8",
+   "title": "The Difference Between Selling to The Rich Vs Poor",
+   "tab": "shorts"
+  },
+  {
+   "id": "YpbtBNtHzKA",
+   "title": "Rich People Get Turned Off If It Sounds Too Safe",
+   "tab": "shorts"
+  },
+  {
+   "id": "OsFRkKCf9VU",
+   "title": "Tai Lopez's 33% Rule For Who You Spend Time With",
+   "tab": "shorts"
+  },
+  {
+   "id": "ASC9SFa4bro",
+   "title": "$700K A Month And Nobody Left To Chase",
+   "tab": "shorts"
+  },
+  {
+   "id": "3UgvflFtlg4",
+   "title": "Every Time I Raised My Price I Delivered More, Not Less",
+   "tab": "shorts"
+  },
+  {
+   "id": "2zJBD4t5nqU",
+   "title": "Scared Fulfillment Will Break You're Probably Underpaid",
+   "tab": "shorts"
+  },
+  {
+   "id": "fUzOz7BvYeg",
+   "title": "Don't Price Your Offer Like Fruits And Vegetables",
+   "tab": "shorts"
+  },
+  {
+   "id": "Z6yShnaNCpA",
+   "title": "Charge What You Need To Do Your Best Work",
+   "tab": "shorts"
+  },
+  {
+   "id": "eM0YwC13Oe4",
+   "title": "Closers Booked To 100% Can't Follow Up Or Train",
+   "tab": "shorts"
+  },
+  {
+   "id": "MfZaCpj6mSI",
+   "title": "When to Hire Closers | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "bSb5aK36zGs",
+   "title": "Your Two Messaging Angles Overlap More Than You Think",
+   "tab": "shorts"
+  },
+  {
+   "id": "HGdPlbX_E_0",
+   "title": "Should You Broaden Your Niche You Probably Hit A Scale Ceiling",
+   "tab": "shorts"
+  },
+  {
+   "id": "DhgmcLH4Tjw",
+   "title": "Stop Telling People With Jobs To Quit Them",
+   "tab": "shorts"
+  },
+  {
+   "id": "lwLkACx7UAk",
+   "title": "One Or Two Words Can Wreck Your Ad Targeting",
+   "tab": "shorts"
+  },
+  {
+   "id": "JXLnt07I1lE",
+   "title": "The Market You Picked Is Capping Your Revenue",
+   "tab": "shorts"
+  },
+  {
+   "id": "_bauxbZF5I0",
+   "title": "The Algorithm Is Sensitive: Two Words Hijacked His Targeting",
+   "tab": "shorts"
+  },
+  {
+   "id": "88ILST4-7nU",
+   "title": "Fully Booked Closers Could Be Costing You Sales",
+   "tab": "shorts"
+  },
+  {
+   "id": "ujvXJTo0HRI",
+   "title": "You Will Hold Back Your Business if You Are Too Involved",
+   "tab": "shorts"
+  },
+  {
+   "id": "VkKVaovUzlY",
+   "title": "How Good Your Sales Team is Determines What Your Offer Should Be | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "ZpsJGCOKJkU",
+   "title": "Stay Winning by Practicing The Art of Detachment | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "K6wmqDlphmQ",
+   "title": "hire the knowledge you don't have | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "MVx1KcVSfws",
+   "title": "\"my ROAS is dropping, what do i do?\"",
+   "tab": "shorts"
+  },
+  {
+   "id": "Qu2qoAGx11U",
+   "title": "there will come a time that you wont be able to make the money you can right now | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "BPyLefCs7ck",
+   "title": "growing in business means letting go of what no longer works | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "RvyrmrXqSZo",
+   "title": "a good tree costs more than you make a month",
+   "tab": "shorts"
+  },
+  {
+   "id": "44HI82THIjI",
+   "title": "Call Funnels Print When You Push Organic Audiences to Them",
+   "tab": "shorts"
+  },
+  {
+   "id": "yYcAd8U0qeU",
+   "title": "There is a lot of money in doing a Challenge Funnel but most people can't endure the burn period.",
+   "tab": "shorts"
+  },
+  {
+   "id": "57qTcUzsms8",
+   "title": "How to Decide How Much to Spend On Your Ad Test Budgets | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "UhYzEpbO8Lk",
+   "title": "You'll Never Make Paid Ads Work For You If You do This",
+   "tab": "shorts"
+  },
+  {
+   "id": "g_Wl0PvzCLE",
+   "title": "Your Customers Will Buy Again When You Deliver Value | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "uNudraTUVos",
+   "title": "How To Stop Being A One-Sided Person",
+   "tab": "shorts"
+  },
+  {
+   "id": "STaJgRj_v70",
+   "title": "If You Don't Know What To Ask, AI Gives You Almost Nothing",
+   "tab": "shorts"
+  },
+  {
+   "id": "Ojargoi_CpQ",
+   "title": "They Look You Up Before They Buy... Be Where They Look",
+   "tab": "shorts"
+  },
+  {
+   "id": "wqFZc7jpjQ0",
+   "title": "Find Content You Can Make Easily and Consistently",
+   "tab": "shorts"
+  },
+  {
+   "id": "31kBsPUQoQ8",
+   "title": "There's A Lot Of Uniqueness At The Top And Almost No Copycats",
+   "tab": "shorts"
+  },
+  {
+   "id": "lDwOA5ObB3s",
+   "title": "Organic Content Helps Your Paid Ads | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "OvDuabhZti8",
+   "title": "Stop Copying The Ad Testing Strategies Of Brands 500x Your Size | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "aNopSRYlk9c",
+   "title": "The Reddit Thread About You Is Part Of Your Funnel",
+   "tab": "shorts"
+  },
+  {
+   "id": "2yA3C4ux3PI",
+   "title": "If You're Not Getting Results, You're Wrong",
+   "tab": "shorts"
+  },
+  {
+   "id": "WtehEd_-ik8",
+   "title": "Blaming The Algorithm Costs You The Creativity To Beat It",
+   "tab": "shorts"
+  },
+  {
+   "id": "oGiqEOCrazM",
+   "title": "Why Your Fifth Marketing Hire Underperformed Too",
+   "tab": "shorts"
+  },
+  {
+   "id": "wPacudlto4w",
+   "title": "The Trillion-Dollar Company Isn't The One That's Wrong, It's You!",
+   "tab": "shorts"
+  },
+  {
+   "id": "_nKFEUKyuqE",
+   "title": "Your Pixel Has Been Covering For Bad Messaging",
+   "tab": "shorts"
+  },
+  {
+   "id": "rXMIwI79N_w",
+   "title": "One Bad December Stopped Them Scaling For Eight Months",
+   "tab": "shorts"
+  },
+  {
+   "id": "-U3nd8N97WE",
+   "title": "Running Ads is Gambling With Better Odds | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "hWgLoRAtlfE",
+   "title": "A Transactional Million Means Starting From Zero Every 30 Days",
+   "tab": "shorts"
+  },
+  {
+   "id": "PHzsiaXWnd4",
+   "title": "He Thinks Scaling Costs Him His Life | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "OyBwTG5y64s",
+   "title": "The Most Powerful Dollars You'll Ever Invest Are The Ones You Have Now",
+   "tab": "shorts"
+  },
+  {
+   "id": "lX125VPdTTM",
+   "title": "Offload The Cheap Work, Keep The Revenue Work",
+   "tab": "shorts"
+  },
+  {
+   "id": "WMshEvByBVU",
+   "title": "Say No To Client Calls, Send The Report Instead | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "yKcDBY_kLjo",
+   "title": "What's Hurting You Today Started Two Months Ago | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "yqmvq0AmqSE",
+   "title": "Unearned Money With No Purpose Stays Unearned | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "v4Enq4ZA1Tc",
+   "title": "Most People Set Goals Around The Wrong Offer",
+   "tab": "shorts"
+  },
+  {
+   "id": "2wd5gsiP0jk",
+   "title": "What You Consume Decides What You Do | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "E3RluwXM0wM",
+   "title": "Your Earning Window Is Open Right Now | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "snMs28sg_z0",
+   "title": "He Thinks 5x Means 5x The Work. It Doesn't. | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "ukPuzco--88",
+   "title": "$700K In The Bank At 22 And It's Holding Him Back | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "cXgP1LDZ2fM",
+   "title": "You're Not Trying To Ruin Your Life As You Scale | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "-B18XjP7iCs",
+   "title": "A $500K Goal Builds You A $500K Ceiling | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "uTYMZ4nMrwM",
+   "title": "Know Your Company Math Before Making Advertising Decisions",
+   "tab": "shorts"
+  },
+  {
+   "id": "Xn4aHlO9Qa0",
+   "title": "You Don't Know What You Don't Know.",
+   "tab": "shorts"
+  },
+  {
+   "id": "glGG9ckb7J0",
+   "title": "Why 20 Year Olds Run Circles Around You",
+   "tab": "shorts"
+  },
+  {
+   "id": "3NwUIxvEWd4",
+   "title": "The Best Business Owners Can Detach",
+   "tab": "shorts"
+  },
+  {
+   "id": "JGnAMFL2TjE",
+   "title": "Your First ROAS Should Be Reinvested | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "DzIq8br7T24",
+   "title": "Your Businesses Content Online Is Digital Real Estate | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "uGndGZCmV0E",
+   "title": "Ad Fatigue Can Affect Your Pages Too | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "zP-c6odrNLU",
+   "title": "Where To Put Your Call To Actions In Youtube Videos",
+   "tab": "shorts"
+  },
+  {
+   "id": "JolZDLoWPTc",
+   "title": "The Real Reason You Need to Make More Money Than You Think",
+   "tab": "shorts"
+  },
+  {
+   "id": "OZkbxCJgzpo",
+   "title": "Not Taking Risks Sounds Insane When You Put it Like This",
+   "tab": "shorts"
+  },
+  {
+   "id": "G7ji2NbHBWM",
+   "title": "The Best Performing Ad Creative: Talking Head Ads | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "2OaVCCtTQ2s",
+   "title": "Best Ad Creatives to Run in 2026: Static Reels | Jeremy Haynes",
+   "tab": "shorts"
+  },
+  {
+   "id": "iorzRJJSg08",
+   "title": "I Got 40,000 Responses From One Email",
+   "tab": "shorts"
+  },
+  {
+   "id": "LE9iINKajwQ",
+   "title": "Creating Content to Get Clients Should Not Get a lot of Views",
+   "tab": "shorts"
+  },
+  {
+   "id": "lFqRwTH10YI",
+   "title": "You've Stalled in Life Because You Don't Have Reasons",
+   "tab": "shorts"
+  },
+  {
+   "id": "ZAUcuVvAzAg",
+   "title": "The Cheapest Leads Aren't The Best",
+   "tab": "shorts"
+  },
+  {
+   "id": "IJBUchXgYCg",
+   "title": "How Long do You Wait to Change Your Marketing Tactics",
+   "tab": "shorts"
+  },
+  {
+   "id": "dRXxiGhjo_8",
+   "title": "How to Spot a Fake Guru Instantly",
+   "tab": "shorts"
+  },
+  {
+   "id": "VjpJStGr0DE",
+   "title": "Your Sales Teams Will Develop Limiting Beliefs. Make Sure You Call Them out",
+   "tab": "shorts"
+  },
+  {
+   "id": "7QimTXqo3dE",
+   "title": "The Art of Pimping Your Deals",
+   "tab": "shorts"
+  },
+  {
+   "id": "0nowOJNOG1Q",
+   "title": "Why You Need Bigger Margins If You Are Running Paid Ads",
+   "tab": "shorts"
+  },
+  {
+   "id": "wXC_4AdWdSk",
+   "title": "Do Your Sales People Suck or Your Ads?",
+   "tab": "shorts"
+  },
+  {
+   "id": "-QlNuqEJy2A",
+   "title": "Rich People Get Richer Because They Adjust Their Risk",
+   "tab": "shorts"
+  },
+  {
+   "id": "w0MMJBSbLD0",
+   "title": "Charging More is Better For Your Clients and You",
+   "tab": "shorts"
+  },
+  {
+   "id": "n713GWjm40U",
+   "title": "Creating Content as a Business Owner Isn't for Views or Leads",
+   "tab": "shorts"
+  },
+  {
+   "id": "2g9-DWruFdk",
+   "title": "People Win When They Move Confidently Even Without Certainty",
+   "tab": "shorts"
+  },
+  {
+   "id": "apQNnng3A8I",
+   "title": "The Selling Starts After Someone Opts in Or Books a Call",
+   "tab": "shorts"
+  },
+  {
+   "id": "w968B9klzOU",
+   "title": "Trying to Sell to Rich People? Look like who you want to attract.",
+   "tab": "shorts"
+  },
+  {
+   "id": "C3HLvlmFZkI",
+   "title": "The Best Way to Test Ad Creatives FAST",
+   "tab": "shorts"
+  },
+  {
+   "id": "2A9De9wbotQ",
+   "title": "Results and Speed is Why You Keep Clients",
+   "tab": "shorts"
+  },
+  {
+   "id": "CR4TOuvrPkc",
+   "title": "How to Look Legit When Selling to Richer Demographics.",
+   "tab": "shorts"
+  },
+  {
+   "id": "5SAO4KFo8J0",
+   "title": "Don't Let Loss Aversion Keep You From Growing",
+   "tab": "shorts"
+  },
+  {
+   "id": "dYjeVDOJxqM",
+   "title": "If You Want to Sell To Rich People Use Their Vocabulary",
+   "tab": "shorts"
+  },
+  {
+   "id": "ifzXp4xe-d8",
+   "title": "Audacious Claims Don't Work",
+   "tab": "shorts"
+  },
+  {
+   "id": "qpzPxd0SA1k",
+   "title": "Every Decision You Make is Because of Money",
+   "tab": "shorts"
+  },
+  {
+   "id": "HHgRT5oiLUk",
+   "title": "The Million a Month Business Owners In my Group All Did This",
+   "tab": "shorts"
+  },
+  {
+   "id": "2XuVihffOog",
+   "title": "Messaging is The One Thing That Changes Every Stat",
+   "tab": "shorts"
+  },
+  {
+   "id": "GVt4bW-bs2g",
+   "title": "Your Staff Should Be Abusing Ai Tools",
+   "tab": "shorts"
+  },
+  {
+   "id": "Ed3JaFOvOkU",
+   "title": "You Should Never Complain About Something You Wont Do Anything About",
+   "tab": "shorts"
+  },
+  {
+   "id": "BzJzBrn2YuA",
+   "title": "The Two Types of People You Should Exclusively Hire",
+   "tab": "shorts"
+  },
+  {
+   "id": "hZRjioXpTGk",
+   "title": "Identity is a Choice, Choose One That is Beneficial to You",
+   "tab": "shorts"
+  },
+  {
+   "id": "FBK1XB2CdX4",
+   "title": "Leveling Up Your Life Usually Requires a Gamble",
+   "tab": "shorts"
+  },
+  {
+   "id": "jZRVB2VJew4",
+   "title": "Never Hire This Type of Person",
+   "tab": "shorts"
+  },
+  {
+   "id": "ztNb2O7gk7Y",
+   "title": "Taking on The Hard Situations and Conversations is What You Need to Get Richer",
+   "tab": "shorts"
+  },
+  {
+   "id": "V0qLRKoMbPg",
+   "title": "Having Money Lets You Make The Decisions",
+   "tab": "shorts"
+  },
+  {
+   "id": "kGdZlPJePyA",
+   "title": "Audit Yourself, Why do you do the things you do",
+   "tab": "shorts"
+  },
+  {
+   "id": "4FeVXsi1CY8",
+   "title": "The Way to Present Your Offers to People in 2026",
+   "tab": "shorts"
+  },
+  {
+   "id": "TMSEvszK-7A",
+   "title": "30% Of People on Your Webinar Need to Watch More Than Once",
+   "tab": "shorts"
+  },
+  {
+   "id": "x6UgE0iYlMw",
+   "title": "Creating Content Isn't to go Viral if You Have a Business",
+   "tab": "shorts"
+  },
+  {
+   "id": "qbqswRtD0aw",
+   "title": "Why You Should Trust Which Ads Meta Distributes",
+   "tab": "shorts"
+  },
+  {
+   "id": "95a863utI2o",
+   "title": "This is When You Should Scale Your Webinar",
+   "tab": "shorts"
+  },
+  {
+   "id": "5Sxh48ta9Hs",
+   "title": "You Need to Look Different Than Everybody Else",
+   "tab": "shorts"
+  },
+  {
+   "id": "VEvHkJpXI2Y",
+   "title": "Talk at the level that your ideal buyers are actually at",
+   "tab": "shorts"
+  },
+  {
+   "id": "_K6qcYlmaTU",
+   "title": "You Should Close for at Least an Hour in Your Webinars",
+   "tab": "shorts"
+  },
+  {
+   "id": "wDKNtozBRLk",
+   "title": "Easiest Way to Re Engage Lost Leads",
+   "tab": "shorts"
+  },
+  {
+   "id": "fUHyMPiZVMQ",
+   "title": "You can choose who you work with if you are in demand",
+   "tab": "shorts"
+  },
+  {
+   "id": "Sks2Qqqm0oA",
+   "title": "You Know What Will Make You The Most Money. Stop Getting Distracted.",
+   "tab": "shorts"
+  },
+  {
+   "id": "f16c2Xof_l8",
+   "title": "You Never Stop Working In Your Business",
+   "tab": "shorts"
+  },
+  {
+   "id": "z2IziS3BHlU",
+   "title": "Are You Actually Incentivized to Make More Money?",
+   "tab": "shorts"
+  },
+  {
+   "id": "M9K4ho5cntQ",
+   "title": "This is How You Would Change If You Got Richer",
+   "tab": "shorts"
+  },
+  {
+   "id": "ZltTEw10RJs",
+   "title": "Your Beliefs About Rich People Could be Keeping You Poor",
+   "tab": "shorts"
+  },
+  {
+   "id": "tvDfjxNtUgM",
+   "title": "FBI Examiner Hooked Me To A Lie Detector Full Video In Description",
+   "tab": "shorts"
+  },
+  {
+   "id": "2WL_tox-uwQ",
+   "title": "Sent From My iPhone Email That Skyrocketed Sales",
+   "tab": "shorts"
+  },
+  {
+   "id": "39bHFB6aAMY",
+   "title": "Use The Manager Close in Your Sales Proccess",
+   "tab": "shorts"
+  },
+  {
+   "id": "NnfHp5ngNzE",
+   "title": "Gurus VS Educators: How to Choose Who You Learn From",
+   "tab": "shorts"
+  },
+  {
+   "id": "EuDijl_khxM",
+   "title": "How to Find Good Closers",
+   "tab": "shorts"
+  },
+  {
+   "id": "OeF1XWuhxTg",
+   "title": "Best & Easiest Way to Re Engage Lost Leads",
+   "tab": "shorts"
+  },
+  {
+   "id": "GbOXt1xbtWY",
+   "title": "Ai Sales Managers Crush Real Sales Managers",
+   "tab": "shorts"
+  },
+  {
+   "id": "bIIzMac8X1g",
+   "title": "Scaling Webinars Cold vs Warm",
+   "tab": "shorts"
+  },
+  {
+   "id": "_IyGUIxPcZ4",
+   "title": "How Top Sales Teams Keep People Accountable",
+   "tab": "shorts"
+  },
+  {
+   "id": "x4evufWIwpE",
+   "title": "Customers Don't Trust Businesses Anymore",
+   "tab": "shorts"
+  },
+  {
+   "id": "6HUfnp5mq9w",
+   "title": "The Best Performing Marketing Email Ive Ever Sent",
+   "tab": "shorts"
+  },
+  {
+   "id": "1u0MOlmi7DU",
+   "title": "Does Money Make You Happy: Lie Detector",
+   "tab": "shorts"
+  },
+  {
+   "id": "_uEHKWGJE1U",
+   "title": "The Best Funnel EVER is a Call Funnel",
+   "tab": "shorts"
+  },
+  {
+   "id": "xbCqNbucE2s",
+   "title": "Online Gurus Need to Stop This",
+   "tab": "shorts"
+  },
+  {
+   "id": "aBUKGPSNL2U",
+   "title": "The Key to Getting More Money is to Master Your Time",
+   "tab": "shorts"
+  },
+  {
+   "id": "hK8oUQoqcHs",
+   "title": "Ive Worn The Same Shirt For Four Years, Here's Why",
+   "tab": "shorts"
+  },
+  {
+   "id": "xUF4DFC7HV8",
+   "title": "Every Objection Should Be a Video On Your Confirmation Page",
+   "tab": "shorts"
+  },
+  {
+   "id": "8nJ1VL0mf4M",
+   "title": "Guarantees Attract the Wrong Buyers",
+   "tab": "shorts"
+  },
+  {
+   "id": "X_VJx3dpYeA",
+   "title": "Never Make Decisions Based Off Revenue Alone",
+   "tab": "shorts"
+  },
+  {
+   "id": "72JOyNbMpk0",
+   "title": "How to Get The Best Targeting In Your Ads",
+   "tab": "shorts"
+  },
+  {
+   "id": "X-zdSF5j4iM",
+   "title": "Why You Should Separate Warm and Cold Traffic",
+   "tab": "shorts"
+  },
+  {
+   "id": "7Lh0Oi-jgUo",
+   "title": "Disclosures Will Increase Your Lead Quality",
+   "tab": "shorts"
+  },
+  {
+   "id": "O56vjgegtBc",
+   "title": "Your Ads and Landing Pages Need to Instantly Tell People What They Need to Know",
+   "tab": "shorts"
+  },
+  {
+   "id": "dYkdOK8X5rg",
+   "title": "The Bias That Stops You From Taking Simple Actions",
+   "tab": "shorts"
+  },
+  {
+   "id": "67gE3jC6xrc",
+   "title": "Targeting Doesn't Matter as Much Anymore With the New Algorithim",
+   "tab": "shorts"
+  },
+  {
+   "id": "mXNc4o8J1gg",
+   "title": "If Your Offer is Common You Have to Adjust to Market Sophistication",
+   "tab": "shorts"
+  },
+  {
+   "id": "3EHNGa53XJM",
+   "title": "Rich People Will Buy Via Text, Stop Forcing Them to Get on a Call",
+   "tab": "shorts"
+  },
+  {
+   "id": "x_LDSDI01Ac",
+   "title": "The Work is Never Over With Your Marketing",
+   "tab": "shorts"
+  },
+  {
+   "id": "doGo8uugcFQ",
+   "title": "Comparison is The Thief of Progress",
+   "tab": "shorts"
+  },
+  {
+   "id": "grTSt7OcDUU",
+   "title": "Be Honest About Why You Want To Make Money",
+   "tab": "shorts"
+  },
+  {
+   "id": "IqAQdFEyz-I",
+   "title": "The Follow Up Text That Gets the Highest Response",
+   "tab": "shorts"
+  },
+  {
+   "id": "mF37RooE7Sw",
+   "title": "Comparing Yourself to The Wrong People Will Keep You Stuck",
+   "tab": "shorts"
+  },
+  {
+   "id": "XNfnO28l2uY",
+   "title": "The Benchmarks You Set Determine Your Actions",
+   "tab": "shorts"
+  },
+  {
+   "id": "1-QyEhE77vM",
+   "title": "Real Life Example of Why You Shouldnt Make Decisions Based off Revenue",
+   "tab": "shorts"
+  },
+  {
+   "id": "ybZr_Xpdpwg",
+   "title": "The Fastest Way To Increase Webinar Revenue",
+   "tab": "shorts"
+  },
+  {
+   "id": "aP7ra8Frcas",
+   "title": "Call the People Who Aren't Buying Your Services",
+   "tab": "shorts"
+  },
+  {
+   "id": "-aL8ilpW88g",
+   "title": "Transitioning From Organic to Paid? Watch This",
+   "tab": "shorts"
+  },
+  {
+   "id": "qL7CQKQ1D1k",
+   "title": "How to Properly Test Business Changes",
+   "tab": "shorts"
+  },
+  {
+   "id": "vbTa4xJf0uQ",
+   "title": "The Role of a Customer Success Manager as a Silent Sales Person",
+   "tab": "shorts"
+  },
+  {
+   "id": "pp_Rd9dOAlI",
+   "title": "Marketing Agencies Are Cooked, This is What I Sell Instead.",
+   "tab": "shorts"
+  },
+  {
+   "id": "h5VPJ8iXd0Q",
+   "title": "Your Buyers Will Watch Your Content Online Before They Buy",
+   "tab": "shorts"
+  },
+  {
+   "id": "9b0tHM2VO5M",
+   "title": "Why Going Viral is Terrible For Your Ad Account",
+   "tab": "shorts"
+  },
+  {
+   "id": "qKe29R1UW-Y",
+   "title": "How to make serious progress in your business",
+   "tab": "shorts"
+  },
+  {
+   "id": "bi693iM8rCs",
+   "title": "You dont need all your ads to get distribution.",
+   "tab": "shorts"
+  },
+  {
+   "id": "5cakQOpW3k4",
+   "title": "Have you tried lying?",
+   "tab": "shorts"
+  },
+  {
+   "id": "5Dq_q0pjiO0",
+   "title": "The Secret to Meta Andromeda Ad Creatives.",
+   "tab": "shorts"
+  },
+  {
+   "id": "Xepowb1l_74",
+   "title": "Here is the real way to train your sales people.",
+   "tab": "shorts"
+  },
+  {
+   "id": "94q5DafGuUs",
+   "title": "Stay in Proactivity as Much as Possible",
+   "tab": "shorts"
+  },
+  {
+   "id": "5gOhxfk71G0",
+   "title": "The Bottleneck Analysis Every Business Should Be Using",
+   "tab": "shorts"
+  },
+  {
+   "id": "VN1cB9UI4yU",
+   "title": "Solve The Con of Moving Fast in Your Business.",
+   "tab": "shorts"
+  },
+  {
+   "id": "1erh-C8roIQ",
+   "title": "What kind of lead can your sales team close?",
+   "tab": "shorts"
+  },
+  {
+   "id": "yfbePrVQjys",
+   "title": "Proactively Solve Your Biggest Bottleneck When Scaling",
+   "tab": "shorts"
+  },
+  {
+   "id": "3CUde_XCubs",
+   "title": "The thing that is driving you today will fizzle out.",
+   "tab": "shorts"
+  },
+  {
+   "id": "YYlksgMP4Kk",
+   "title": "Operating with real data is the only way to make real change",
+   "tab": "shorts"
+  },
+  {
+   "id": "aMIrAELk_10",
+   "title": "Should You Always go High Ticket?",
+   "tab": "shorts"
+  },
+  {
+   "id": "74quP6ZzO_g",
+   "title": "Comparing Yourself to Your Peers Will Stunt Your Growth.",
+   "tab": "shorts"
+  },
+  {
+   "id": "O4QXd8_rei8",
+   "title": "Cost Per Result Goals Vs Bid Caps, and why you should use them.",
+   "tab": "shorts"
+  },
+  {
+   "id": "Ee-LmZ-NIQc",
+   "title": "Automated Bidding is Telling Facebook to Charge You More",
+   "tab": "shorts"
+  },
+  {
+   "id": "Rl6QfqKWT64",
+   "title": "Why Setting Small Goals Will Kill Your Business",
+   "tab": "shorts"
+  },
+  {
+   "id": "pCFw8vKvyCs",
+   "title": "Most People Have a Goal but Never do The Math",
+   "tab": "shorts"
+  },
+  {
+   "id": "s15zFZAWXzo",
+   "title": "Paid Ads is The Best Way to Validate Your Offer",
+   "tab": "shorts"
+  },
+  {
+   "id": "JD8ukJ-P2sk",
+   "title": "Why I Only Sell to Rich People",
+   "tab": "shorts"
+  }
+ ],
+ "total": 273
+}

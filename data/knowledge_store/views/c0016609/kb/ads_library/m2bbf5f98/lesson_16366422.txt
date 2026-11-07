@@ -1,0 +1,1 @@
+The survey funnel allows you to collect data. You can then split prospects into different funnels depending on their answer.

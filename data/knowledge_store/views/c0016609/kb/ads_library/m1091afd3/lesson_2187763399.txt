@@ -1,0 +1,58 @@
+Here is the list of n8n videos that I've watched in the past. In no particular order:
+https://docs.google.com/document/d/146UhPU5okXpwkV0iPRF9stRmPpAgJ1_pgENUomiAZ6g/edit?usp=sharing
+📌
+Video Chapters
+👉
+[00:24]
+– Welcome & Purpose of the Call
+👉
+[00:44]
+– Jelani’s Credibility & Track Record
+👉
+[03:13]
+– Session Roadmap: Slides, Live Build & FAQ
+👉
+[03:56]
+– Turning Internal Knowledge into AI Tools
+👉
+[04:26]
+– No-Code Builders to Productize Prompts
+👉
+[06:51]
+– Automation vs AI Agents (Key Difference)
+👉
+[08:57]
+– The “TOP” Framework for Agent Opportunities
+👉
+[09:51]
+– Simple Agent Example: Email Notifier
+👉
+[10:57]
+– Complex Agent Example: Automated Content Pipeline
+👉
+[12:47]
+– Plan Visually Before You Build
+👉
+[14:35]
+– Replacing “People” with Knowledge-Backed Agents
+👉
+[17:34]
+– Modular Agent Chains Beat “One Big Agent”
+👉
+[22:43]
+– External APIs Expand Agent Capability
+👉
+[23:11]
+– Live Demo: Building a Market-Research Agent in n8n
+👉
+[30:06]
+– Learning Path & Resources
+👉
+[41:08]
+– Structured Output for Re-Useable Data
+👉
+[48:15]
+– Human-in-the-Loop for Quality Control
+👉
+[58:59]
+– Routing & Conditional Logic in Workflows

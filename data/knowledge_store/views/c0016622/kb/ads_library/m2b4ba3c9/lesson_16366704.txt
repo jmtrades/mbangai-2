@@ -1,0 +1,26 @@
+📌
+Video Chapters
+👉 [00:03] – Introduction — Business Manager Audit Overview
+👉 [00:28] – Accessing Business Manager
+👉 [00:59] – Navigating to Business Settings
+👉 [01:22] – Users — People & Partners
+👉 [03:04] – Accounts — Pages & Ad Accounts
+👉 [03:51] – Line of Business — Monthly Invoice Billing
+👉 [04:13] – Ad Account Best Practices — Max Out and Diversify
+👉 [05:35] – Data Sources — Pixels
+👉 [06:55] – Organizing with Business Asset Groups
+👉 [08:33] – Apps — Managing Third-Party Integrations
+👉 [08:58] – Instagram Account Access
+👉 [10:55] – Data Sources — Catalogs & Dynamic Retargeting
+👉 [13:36] – Data Sources — Offline Event Sets
+👉 [14:55] – Custom Conversions & Standard Events
+👉 [16:28] – Event Source Groups & Shared Audiences
+👉 [17:26] – Brand Safety & Block Lists
+👉 [18:32] – Registrations Tab (For Publishers & Transparency)
+👉 [19:23] – Integrations — CRM & Lead Access
+👉 [19:52] – Payments — Add Backup Cards
+👉 [20:42] – Security Center — Two-Factor & Verification
+👉 [21:51] – Requests — Managing Access Invitations
+👉 [22:10] – Notifications & Communication
+👉 [22:58] – Business Info & Verification Status
+👉 [23:14] – Final Step — Why Audits Matter

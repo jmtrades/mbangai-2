@@ -1,0 +1,13 @@
+📌
+Video Chapters
+👉 [00:00] – Introduction to Automation with Zapier and Make
+👉 [01:00] – Why Airtable Powers the Automation
+👉 [01:47] – Step 1: Writing and Adding the Script
+👉 [03:40] – Step 2: Triggering the Zap
+👉 [04:59] – Step 3: Configuring Zapier Filters
+👉 [05:43] – Step 4: Customizing Avatar and Voice IDs
+👉 [08:28] – Step 5: Delay for Video Rendering
+👉 [08:59] – Step 6: Fetching and Updating the Video URL
+👉 [10:49] – Error Handling: Avoid Quotes or Line Breaks
+👉 [11:43] – Confirmation: Video Successfully Generated
+👉 [12:19] – Conclusion: Fully Automated Workflow

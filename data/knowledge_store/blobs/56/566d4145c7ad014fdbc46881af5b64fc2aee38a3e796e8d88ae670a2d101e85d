@@ -1,0 +1,61 @@
+# Financial Model Mastery
+- Product: mgo-training-library | Category: Live Training | Duration: ~67 min | Source id: tk5140uyu9
+
+Note: transcript (~5,100 words for ~67 min) has gaps and loops, especially at the start (student wins round) and near the end. The financial model spreadsheet itself was screen-shared; a link to the sheet is in /workspace/course/Financial_model_sheet.txt.
+
+## Core idea
+Scaling is a choice made from numbers, not brute force. Build a financial model of the acquisition funnel, know your minimum ROAS and collected dollars per booked call, run underperforming/conservative/ambitious scenarios, change one variable at a time to find the highest-leverage, fastest-to-execute fix, and plan sales capacity (hiring and ramp-up) ahead of ad scaling.
+
+## Process / steps taught
+1. Know two numbers by heart: ROAS (and your minimum ROAS before scaling) and collected dollars per booked call.
+2. For a new client/offer with no data, build three scenarios: underperforming, conservative, ambitious. Base them on realistic expectations, not perfect ones (e.g. never model a 100% show rate).
+3. Sensitivity analysis: change one metric at a time (show rate, close rate, CTR, spend) and see the effect on monthly cash collected.
+4. Pick what to fix by "what's easiest to double" × speed of execution. Example: raising show rate via existing best practices (confirmation page, reminder emails, selfie videos, back-end selling/pre-call nurture, setters manually contacting every lead) is faster than re-shooting a VSL.
+5. Then check upstream speed-to-lead and scheduled-call rate as quick wins.
+6. Capacity planning: know how many calls one stabilised rep can take per month; when a spend increase will add N calls, calculate how many extra reps need to be ramped by month end.
+7. Run an always-on hiring funnel so you can predictably add sales talent; use high-friction vetting.
+8. Track the "performance index": gap between a stabilised rep's close rate / collected-per-call and a ramping rep's (~70–75% of stabilised); that gap is revenue leakage. Aim to ramp new reps to KPI within ~30 days.
+9. Before firing a rep, account for sales-cycle length and "pipeline maturity": if your sales cycle is ~30 days, judging a rep after two weeks is premature. The speaker's own practice: ~2 weeks after detailed feedback to get back to KPI.
+10. Use the model in sales conversations: show prospects projections backed by their own funnel math.
+11. Make issues visible on the spreadsheet (e.g. "every week this isn't fixed costs us X") so the team acts.
+12. Compensation (Q&A): speaker pays closers 10% commission only for a working machine with warm leads; for cold calling, add a base fee for security, but remove reps who miss KPIs and keep recruiting.
+13. Hammer Them retargeting ads can point to a WhatsApp group or Skool community as the destination (see SOP).
+
+## Scripts, templates, frameworks named
+- Financial model sheet (Google Sheet; link in Financial_model_sheet.txt).
+- Three scenarios: underperforming / conservative / ambitious.
+- "Doubles game" one-variable sensitivity.
+- Performance index / revenue leakage from ramping reps.
+- Pipeline maturity and sales cycle.
+- "Glass ball operator" (forecasting by model).
+- Restaurant no-show story (reciprocity) for setters.
+- Referenced SOPs: Hiring A-Players, Direct Response Ad Creation (expanded), Ad Fatigue protocol, back-end selling/show-rate best practices, Hammer Them.
+
+## Metrics / KPIs used
+- ROAS: cash collected ÷ ad spend; minimum ROAS = the floor needed before scaling.
+- Collected dollars per booked call: cash collected ÷ booked calls (speaker's verbal definition is garbled; this is the standard meaning).
+- Show rate, close rate, CTR, scheduled-call rate, speed-to-lead, calls per rep per month (call capacity), ramp time to KPI, sales cycle length, pipeline revenue / leakage.
+
+## Flagged claims
+- A participant claims a prospect deal worth "1 million" was about to be finalised, and a 15% rev-share deal (student situational).
+- Speaker claims raising show rate from 50% to 80% in his model "adds another 500k" (1.1M → 1.6M collected).
+- Speaker claims modelled outcomes from CTR changes (e.g. 270k → 540k by doubling spend; ~900k at 2.5% CTR).
+- Speaker claims "this month we had a hundred percent show rate" and that doing all best practices gives an "85% show rate minimum".
+- Speaker claims a client at 34% show rate would make "50k this month" if it doubled.
+- Speaker claims a team's show rate was "90% last month" and that pre-selling turns "closers into cashiers".
+- Speaker claims organisations making 200–300k/month often scale blindly without this visibility.
+- Speaker claims "every single week we don't solve that problem we lose 50k".
+- Speaker claims his lowest offer is $8k ("inner circle").
+
+## Honesty conflicts
+- "No one is going to say no... it's backed by math": presenting projections to prospects as near-certain risks turning a model into an implied income guarantee; projections must be labelled as scenarios.
+- Show-rate advice "giving them what they want to hear" leans toward telling prospects whatever gets them on the call.
+- The "85% show rate minimum" claim presented as a near-guarantee.
+- Recorded, not endorsed.
+
+## Maps to
+- 5.10 Reporting & finance: financial model, scenarios, sensitivity, forecasting.
+- 5.3 Sales: show-rate levers, rep capacity, performance index, sales cycle.
+- 5.13 Hiring (Talent agent): always-on hiring funnel, ramp-to-KPI, comp structure.
+- 5.7 Media buying: minimum ROAS gate before scaling.
+- 5.4 Contracts & billing: sales comp structures.

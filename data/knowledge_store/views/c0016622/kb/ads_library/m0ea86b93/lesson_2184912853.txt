@@ -1,0 +1,11 @@
+https://docs.google.com/document/d/1o6SCs9trc0CIS9A0OZ8ywMBQBk3M5N1pW_oJ4kNl0yw/edit?usp=drive_link
+📌
+Video Chapters
+👉 [00:03] – Why ChatGPT Is Still Powerful for Data & Workflows
+👉 [00:50] – Creating Custom GPTs in ChatGPT
+👉 [02:14] – Adding Instructions & Knowledge to GPTs
+👉 [03:00] – Using Knowledge Files to Guide GPT Behavior
+👉 [04:39] – Stacking Custom GPTs Together
+👉 [05:19] – Live Demo: From Customer Research to Sales Letter
+👉 [06:01] – Modular GPT Workflows = Prompt Inception
+👉 [06:15] – Final Thoughts: Prompts Work in Any AI Platform

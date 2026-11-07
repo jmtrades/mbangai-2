@@ -1,0 +1,449 @@
+Sorry. There's no ladies. It's all gentlemen. Alright. Welcome to the weekly group call. Today, we're gonna be going through, just a current best practices guide on call funnels.
+
+I realized it's been a bit of time since we've gone through in just a condensed way and talked about call funnels, all the best practices of them. I'm gonna kinda do, like, a too long didn't read version of it. That way, I condense everything into a singular video for us. We're gonna call it a master video.
+
+So without further ado, let's dive in. So number one, when we talk about call funnels, obviously, we're talking about essentially VSLs that have applications, schedulers, and give people the opportunity to book with us direct onto the calendars. When we go through this process, obviously, our main goal and intention is to attempt to get qualified people through scheduled, talking with the closers, and, obviously, buying and piffing. Okay?
+
+Let's go call funnel best practices. Alright. So number one, let's start with some of the direct response. Obviously, here in the inner circle, our weekly group call library, we have entire videos that talk and discuss on each one of these steps in rather excessive detail.
+
+I will be putting together an SOP on call funnels where we kinda combine all of that into a doc. But to be clear, like I said, just to kinda do, like, a too long, didn't read version of this, we generally start with call funnels just doing direct response. If we have a warm audience to target, that's great and preferential. If we have to do cold audiences, that's also fine.
+
+Direct response is pretty simple for these. There's not a lot that we have to cover on this besides the standard stuff. What we're trying to do is bring in qualified people, and usually on this step, it starts with the messaging. One key thing that underlays every single step within this process is the lesson and value of targeting and talking to the right type of people that we actually want coming through and converting on these things.
+
+If we don't communicate effectively and talk to the demographic that we actually wanna convert, we're gonna have a bad time. I'll give you a great example of this. We have a client right now where we initially started off. It's an info client selling a real estate offer on this concept called coliving.
+
+And when we started off, all we would really communicate is the offer in general. We would say, like, here's what coliving is. Here's a little bit about how it works. You know, if you're interested in it, like, you know, press this button.
+
+Go watch the video I put together for you. Now that was good. However, it didn't bring in the most qualified people. One example of messaging that we applied that immediately made a substantial difference was we said the exact same videos.
+
+And at the beginning of every video, we just started it off with, if you have seventy thousand dollars liquid or access to seventy thousand dollars in capital, pay attention. I'm gonna introduce you to a new real estate opportunity. And then we would say the exact same stuff. So sometimes messaging looks like qualifiers, and other times messaging can just be differences of specific words.
+
+So as an example, if I target rich people, I I don't wanna use words like cash, money. I wanna use words like revenue, capital, liquidity. Okay. And just slight differences in terms make the biggest difference to who originates through the funnel.
+
+So when we look at the simple direct response that we typically start with in call funnels, we have to use it to call out who specifically we're going after. If you have cold targeting nowadays, you're generally also gonna be doing advantage audience targeting if you're on Facebook. Obviously, the other ad platforms currently don't have their variations of this rolled out by default on your account. They do have their own variations of it, but they don't have it rolled out by default like Facebook and Instagram does.
+
+So long story short, if you have the advantage audience by default turned on on your account when you're doing your targeting, that essentially just means you're defaulted to broad. And if that's the case, that means that you have to understand messaging, Okay? Messaging and the standard event you optimize for is what determines who you actually target. Okay?
+
+So in that example I gave you with the coliving offer, it was cold targeting. I had no warm audience to target. It was completely cold. So the singular difference that made a better quality person come through was just adding that qualifier at the beginning of talking about, do you have seventy thousand dollars liquid or access to seventy thousand dollars in capital that you're able to invest.
+
+Okay? So, again, very simple. It all starts with messaging, and it all starts with just standard direct response. No complicated shit.
+
+Remember this rule. We always want to do what has the least friction first. And then as time goes on, we slowly are going to increase the friction if necessary. Okay?
+
+Like, I'm not gonna buy default launch with the Venus flytrap. I'm gonna buy default launch with standard direct response ads. I'm not gonna, by default, add, like, fifteen fucking questions to my application. I'm gonna add the smallest quantity of questions that are qualifying people and or that my salespeople are actually gonna leverage in the sales call.
+
+Through time, I'm gonna make adjustments and add more free. Okay? Only if necessary. Always start with the simplest stuff first.
+
+Do me a favor. Drop a one in the chat if that makes sense, and if you're picking up what I'm putting down so far. Again, try to do, like, a too long, didn't read version of call funnel best practices here. If you want a lot more in-depth information on direct response, we have several resources that can support you, including our newest SOP at the time of filming this video, which is our direct response ad creation framework SOP.
+
+There's also a too long didn't read version of it, which is much shorter. This version is about six pages in length. The other version that we just looked at here is the expanded version. It's about fifty two pages in length.
+
+In addition to those, we also have our inner circle weekly group call library that has almost an hour and a half call just on direct response and all the best practices of it. That's what that's not what this specific video is about. We're just talking about call funnels in general and the best practices. So we'll continue to the next step.
+
+Next step is generally our page. Our pages are still super simple. What we see consistently work the best on call funnels is a headline, a VSL, and an embedded application. Ideally, the application also has the scheduler built into it.
+
+The scheduler being built into it helps reduce drop off. I do wanna be fair in saying that we still technically see drop off when we combine the application and the scheduler. But through Typeform, as an example, we have a feature now called partial submit, which gives us the ability to still capture that application data. And, we see a substantially smaller drop off when we combine the application and the scheduler into one.
+
+Comparatively, if we have the application on one page and then the scheduler on the next, usually, we see about a fifty percent drop at this specific step if they're separated. If we combine the application and the scheduler onto the same page, meaning right here, we typically will see a drop of about fifteen percent. Okay? Meaning, people will still fill out the app that are qualified, but we'll see about fifteen percent of them drop off and not actually complete the application by by ending it by submitting a call.
+
+They'll complete the app, but they won't schedule. We still, literally, right now, are seeing Typeform and Calendly work best. We do have clients mainly when we do Josh Troy deals where they do schedule once, and that's by their preference. Anybody that listened to Josh Choi's mastermind talk, he explicitly said, in order for him to be able to scale up his operations and his systems efficiently, they have to have, like, the exact same software across almost every deal.
+
+So I wanna be very direct in saying, though, that doesn't mitigate what I just described with that fifty percent drop off. When we are forced to use tools like Schedule One's GoHighLevel, HubSpot, whatever fucking alternative tools people like to use, Again, fifty percent drop between app and scheduler is pretty standard. When we use the Typeform and Calendly combo, we reduce that drop to about sixteen percent. That's generally where we end up at as an average when we use that comparatively.
+
+And we still capture the person's data with the partial submit. Okay? There's this new function. It's not necessarily, like, brand new to be clear, but, I mean, it's new relative to how we're talking about it now, where we'll see right before we place the scheduler or at different points in the application, just that little function called partial submit to still capture the data regardless if they fill out the call schedule part of it or not.
+
+I do also wanna be clear. We have an entire weekly group call that goes through application question best practices and what types of questions you should ask and in what order just to kinda, again, stay at a high level here on this call specifically where I'm trying to do, like, a too long didn't read version of the call funnel best practices guide with you guys. I like to start off with a financial qualifying question or just a qualifying question in general. Preferably, it's some type of just standard nonfinancial qualifying question.
+
+And the second question is where I love to do my financial qualifiers. From there, the only additional questions I'm asking are things that the salespeople are actually gonna leverage in their sales calls. Okay? If those closers are not gonna leverage the application data that you are getting in your apps, there's no reason to get those in your apps at all because you're just adding friction.
+
+I do, however, wanna ensure that I have qualifiers to route people to one of two confirmation pages, potentially up to three depending on how you choose to do your app grading. Real quick. Before I continue, I just wanna take a moment to answer any questions. I see one from, Jose here in the chat.
+
+Jeremy, add direct to VSL, no opt in. Yes. Thank you very much for that question. We, when selling to rich people, never use opt ins.
+
+There's no sense at all for having an opt in for rich people. Okay? There's no point in that. There are tools, which I will discuss now, such as get emails dot com or retention dot com, which can both enable you to capture users' data without having to force them to opt in.
+
+So retention dot com is a great example of that. Again, there's another tool called get emails. You essentially are just placing, like, a pixel on the page when it identifies the person based on places that they've in other places already opted into and given their information from and it matches to their IP. You have to make sure you add it to your privacy policy, and you often also have to make sure you add it to, like, your cookie banner consent tools for those who are targeting the EU and California as examples to use these tools.
+
+But, again, we can still capture their data without actually having to add the friction point of capturing their data. So we don't give a fuck about adding an opt in. When we target the general public, we will, in almost all instances, use an opt in because they are much slower at making decisions. They have a much lower probability to actually convert.
+
+One thing I also wanna take quick note on, usually, this page's conversion rate generally comes out to about three to seven percent. So that means the quantity of people that hit the page that actually book a call and are qualified and report back to the ads manager as a qualified call that was booked, usually, we see about three to seven percent of people actually convert. So, obviously, that means that we have ninety three to ninety seven percent of people that are not gonna convert, and that's okay. That's where we have retargeting.
+
+That's where we can push people to other conversion mechanisms. Don't be shocked if you see that conversion rate. Generally, that level of conversion rate can create, like, a fifty dollar all the way up to about three hundred dollars on average for a cost per scheduled qualified call, which we're totally cool with in all our financial modeling. We generally see that that results in an extremely profitable, like, five x plus ROAS outcome, when we see those types of conversion rates.
+
+Okay. Again, just wanna take a moment to answer any other questions before we continue on. Anybody have anything? Feel free to unmute yourself now.
+
+Drop it in the chat if you'd like. Ask away. Give you guys a few seconds. Okay.
+
+Cool. We'll continue on. So, usually, what happens from here is one of two things. Usually, we'll drive people over to two different confirmation pages.
+
+I wanna be fair in saying sometimes we will push them to upwards of three confirmation pages depending on how we do our app grading. So there's really two ways that we can push people through the applications themselves. We can do conditional logic to determine where they are gonna get routed to, or we can also do a logic score is what it's called inside of type form, which is referred to as app grading. And based on their score or based on their answers from their conditional logic, we will be pushing people to a qualified page or an unqualified page.
+
+Generally, what we will do is we will add the standard event to the confirmation page where the qualified people go. We will typically use schedule or complete registration. I wanna be fair in saying some of you operate in niches where you are under the new restrictions, where you don't have the ability to use standard events, and that's okay. If that is the case, then this is where you're gonna place your custom conversion code.
+
+Okay? So, again, you're placing your standard event onto the qualified confirmation page. You can still pixel the unqualified people, but you are not placing any kind of standard event code here. Okay?
+
+This is very important to understand. We're not placing standard event code. You can, if you'd like, add a custom conversion just to track these people inside of the ad dashboard if you want, but we will not use a standard event code on this page. We would only add a custom conversion for the sole purpose of tracking them since, obviously, we're not gonna be optimizing around unqualified people.
+
+I do wanna disclose as a pro tip real quick. The other smart reason to pixel this unqualified page is sometimes people lie. So if you get a fuckload of people that you notice are coming through unqualified that are actually qualified people and they're just lying on the application, adding the custom conversion code gives you the ability to optimize around those people too if you ever choose to do so. That's a very rare instance where you would need to break that out.
+
+However, it does help a lot in the instance that, again, you're getting people that just straight up lie. Okay? Now if you notice between these two different pages that I just discussed, we're using pixel code, okay, which means that we are autonomously firing off who's qualified and who's unqualified solely based on the answers to their questions that they've provided us in the application. Now, again, as you guys know, people lie.
+
+So if they do lie and if we're seeing let me give you a few examples. If I'm seeing inconsistency in lead quality. So let's say that I get a few days where the salespeople are saying the leads are really good, and then I get a few days where the salespeople are saying leads are really bad. That's okay.
+
+Okay? That's okay. I can solve that by instead of using the pixel code, I can use the conversion API. Okay?
+
+So let me articulate this next step real quick for you guys so you guys understand. Once these people go from these confirmation pages here, they're obviously gonna get put into the CRM. Now in the CRM, this is where I can have the conversion API fire off instead of my pixel code autonomously firing people off to the pixel. Okay?
+
+And, therefore, that results column on Facebook. Let me articulate this clearly and make sure you guys understand this. Okay? Because it's really kind of an either or scenario for us.
+
+If I am getting good, consistent feedback from my salespeople that they like the lead quality. They have no issues with the lead quality. Okay? They're happy with the lead quality.
+
+I am gonna stick to the autonomous pixel firing. Okay? I'm gonna stick to the pixel code on the website. If I'm getting feedback from the salespeople that qualified people are lying and they actually end up being unqualified, I don't wanna feed that data back to the pixel.
+
+Okay? I wanna control the data that goes back to the pixel. So how do I do that? I do that with the conversion API.
+
+Okay? The conversion API can be fired off in two ways. Okay? So just recently, we've been using a tool.
+
+It's called LeadFi. These guys don't pay me, but they wanted to. We tried in the group through one of our members, Jimmy, to come up with a solution that was a little cheaper than what LeadFi charges. They'll charge, like, two to three dollars a lead.
+
+Let me be really clear in saying, I think you can negotiate these guys down, give or take the volume and, like, the quantity of referrals that you could send their way. But it's generally about three dollars a lead. And all they're really doing is is they're getting you FICO credit scores, and they're also getting you IRS income that's been reported based on the leads that come in. So if I get LeadFi data and I enrich the data of the of the information that I've acquired from the lead with a FICO score and an income, I can create conditional logic in my CRM that says, hey.
+
+If their FICO score is above this and if their income is above this, send them back to the pixel for that standard event that I'm optimizing for. That'll ensure regardless of the application questions that they've answered that the qualified people based on credit scores and income get pushed back to the pixel. But, again, that's done through enriching the data first through a third party tool like LeadBot and then creating conditional logic within your CRM to push those people back through the conversion API in place of the pixel autonomously firing people off. Okay?
+
+The other way that I can do this is just salespeople marking who's qualified and who's unqualified after speaking with the leads. Okay? So you guys know how you have salespeople that typically have, like, stages of the pipeline and, you know, the first step might be, like, needs contacted. The second step might be, like, scheduled or applied.
+
+The third step is, like, you know, whatever it is. If they have a stage that they put people into that marks them as qualified like, let's use the example that, like, this specific bucket represents that they're qualified. As soon as a lead gets placed into that bucket, I can do the same exact thing. After a salesperson talks to them on the phone, manually moves them into a deal stage in my pipeline that shows that they're qualified, I can have marketing automation fire off that leads information through the conversion API back to the pixel to represent who was qualified and who's unqualified.
+
+Now the one pro tip in this for for what's important to understand between these two differences is, technically, the lead solution will be faster because you're you're acquiring the lead, you're enriching the data of that lead within, like, seconds or minutes, and then my conditional logic might take another minute to fire off that lead back to the platform, the ad platform, and therefore hit that results column. The faster I get data back to the platform that I'm advertising from in that results column, the more entrenched the ad platform is in that type of audience. You see? Very important to understand.
+
+In comparison, if I get the person to schedule a call and then it takes, like, three days on average for my salesperson to do this and mark that they were qualified or not, I'm gonna have a three day delay in the data firing back to the ad platform where they originated from. Now that might not sound bad, but here's the downside of that. The downside of that is if that platform, that ad channel does not get that data back hitting the results column, what's it do? It switches the audience that it's targeting because its whole purpose when it's not getting data back in that results column is to get data back into the results column.
+
+You see? So if it's going after a specific subset of people and it's not getting data, it thinks it's failing. So then it switches people. It moves to a different bucket of people that it's gonna target next all in an attempt to try to get people to hit that pixel.
+
+You see, a suit all it knows is it's blind, guys. Like, it doesn't have vision. Okay? How does it know if it's working or not?
+
+How does the giant prediction machine on these ad channels know if it's working or not based on the data that hits that results column? Okay? So if no data hits that results column, it's gonna change audience types, and it's gonna move into a different bucket of people. When it gets data back to that result column, especially in a high quantity at a high frequency, it entrenches itself into that audience type, and it tries to stay as close as it can to that type of person as it continues to try to find more people like them.
+
+You see what I'm saying? So to be clear and just to reiterate, if I am getting qualified people that just through the standard pixel being placed on my page and they're actually qualified, okay, if that's happening, great. Stick to that. If I am getting inconsistency in the qualified people showing up and actually being unqualified and my salespeople saying, hey, man.
+
+Like, some days they're good and some days they're shit. That's because people are lying on the application, and they're hitting your pixel. And remember, the pixel goes after whoever hits it. You see?
+
+So if that's the case, I'm gonna take the pixel code. I'm gonna leave it on the page. It's okay to leave it on the page, but I'm gonna remove the standard event code that's on the pages. Okay?
+
+So, again, if I'm getting inconsistency in lead quality, that's generally because the people are lying. And if they're lying, okay, I can leave the pixel on the page, but I'm gonna remove the standard event code, and I'm gonna instead switch to the conversion API. Okay? And I'm gonna do those one or two things.
+
+I'm either gonna have a tool like LeadFi, or I'm gonna have my salespeople wait until they determine if somebody's qualified or unqualified, mark that in the CRM. And you could do it in more ways than just the deal stage pipeline, by the way. You could do it by the salesperson adding a tag to the contact record. You could do it by having a custom drop down box in the CRM on that contact or deal opportunity that just literally says qualified or unqualified.
+
+You see? So, again, my point being, if I'm getting inconsistency through my call funnel and lead quality, okay, but I'm still getting good volume, I wanna I wanna assume control in the best way possible, which is through the conversion API to get that data back to the results column instead of the pixel itself. Again, I'm just gonna take a moment, answer anybody's questions, make sure that we all understand this before we continue to these next steps. Jeremy, I have a question.
+
+Go ahead. So if you're gonna have your salespeople determine whether they lie or not in the application, how do you solve for the speed to send the information back to the pixel? The salespeople would need to talk to the leads faster. Okay.
+
+Because usually what happens is someone completes the application and book the call with the setter. So, I mean, not always that call happens within twenty four hours. Right? So I would have to have the setter reach out before the scheduled call or don't schedule calls with setters at all.
+
+Ideally, they reach out fast because, remember, there's an unknown time period. Nobody can give you a solid answer. But if they do, they're making it up on how long it takes without getting data in that results column before it switches audience types. Okay?
+
+Nobody can give you a solid answer on that. I like to project and assume that it's somewhere between about seventy two hours. So it's simply put, if my ad campaign does not get data for about seventy two hours, we typically see it switch We see it switch audience types that it's going after. Okay?
+
+So simply put, my biggest risk of having my salespeople be the ones that mark people qualified or unqualified out of my total leads is that first seventy two hours of the campaign. Okay? Now here's the good news. Even if it does switch audience types, as soon as it gets data back to it, it typically will bias towards who's reporting back to the pixel.
+
+So we can also assume that when or if it switches audience types that it's targeting due to a lack of data reporting back to it, that as soon as we get data reporting back to it, it'll switch back to that original audience type. We can assume that, but it might not happen instantly. It might take a few more days. You see, you gotta factor that into the equation.
+
+I do like it when companies have speed to lead. And the only thing I don't like about putting it in the hands of the salespeople is look. I mean, sometimes salespeople are just fucking stupid. You know?
+
+Like, they mark leads as qualified or unqualified based on if they showed up or not, based on if they responded to a text or not, you know, based on, like, something that just happened on the call. We have to really trust our salespeople if we're gonna put this in their hands. Okay? So we have to train the salespeople on how this logic works too.
+
+They essentially control the targeting based on who they allow to be marked as qualified or unqualified if you do put it into their hands. That make sense? Yeah. That makes total sense.
+
+Now, Jeremy, another quick question that I have. Is there any reason why you would separate the schedule your call from the application? Because right now, we're running our application in Typeform. And through logic, I'm choosing who to show the last question of the application, which is literally the book your call through Calendly.
+
+Is there any any reason why you're having the confirmation page and not directly in the Typeform application? Yeah. So to be clear, when we have the application and the scheduler together and we route them to a confirmation page, We're gonna talk more in detail just right after I finish this point here on the conversion API logic on confirmation page best practices. I I assume you're asking, like, why not just keep them right there in Typeform and give them an end screen?
+
+We we don't do that because, again, we can't pixel it properly and because we can't build out that page to be as good as we need it to be for the confirmation best practices that we wanna see. We wanna see, like, breakout videos and testimonials and a bunch of framing content on the confirmation page. So we don't we don't wanna keep them in type form after they officially complete it with a type form end screen, if that's what you're asking. No.
+
+So so what happens is so imagine in type form, you're building all your questions, and the last question is actually a Calendly link, which is inside the Typeform. So what happens is as soon as they book, they get redirected to the confirmation page. Yeah. Great.
+
+What was happening to us is we we're getting a lot of qualified people completing the application, And then in the book your call, they wouldn't they would not book their calls. So I would like to write it in. Those two steps, just make sure you have the partial submit. Again, you'll have a much lower drop off when they're embedded like that than you will if you put the scheduler onto a separate page.
+
+Like I said, we usually see about a fifty percent drop in qualified applicants scheduling when we separate the scheduler from the application itself. Whereas, on average, we see about a sixteen percent drop when we have the scheduler in the application itself. Okay. Great.
+
+Other questions on this? Timothy, in the chat, is that cost per qualified call factoring in setters or just marketing booked calls? It's a cost per qualified booked call, Timothy. It's what the ads manager sees for a cost per qualified call.
+
+I assume that's what you're asking about. Okay. Great. Yeah. That, the question was actually, like, before you had paused and asked if anyone had questions, you had mentioned the average call.
+
+You saw it was, like, it was fifty to three hundred, and so I was just curious if that factored in setters or if it was I just answered your question. It's the people who book the call right then and there that's qualified. Okay. So no setters would be factored in?
+
+Again, it is the quantity of people that booked right then and there on the page. That is what we're talking about. Okay. Cool.
+
+Okay. Awesome. We'll continue on. So let's talk about confirmation pages real quick. So on confirmation pages, we've talked about this before.
+
+And, again, just to reiterate, we have an entire in-depth training in the weekly group call library. Specifically, we spent a whole hour talking about this going through confirmation page best practices and what we call modern due diligence. Okay? These modern due diligence, modern show rate best practices all start with the confirmation page.
+
+We will cover it lightly here. Generally, on the confirmation page, we have a headline that confirms they booked their call. Okay? From there, we will have a very short video at the top of this page.
+
+This video is generally something like this. It says, hey. What's going on? Thank you for booking your call with us.
+
+My job from here forward is to help you do your due diligence. Okay? You're gonna have questions about the offer. You're gonna have questions about us and whether we're legit.
+
+You're gonna wanna know about the result potential. You're gonna wanna know about how fucked you could get if the deal goes wrong. We're gonna answer literally all of those questions between now and your call starting right now on this page. My job from here forward is to help you do your research prior to the call to make sure you show up well framed, well educated, and totally aware of to whether this is a good opportunity for you or not.
+
+I, from here forward, am here to help you hold your hand in that research journey. Go ahead and scroll down on the page and check out the videos that you will find here answering some of the most common questions on our process. You didn't have two sections on this page. Okay?
+
+You have breakout videos, and you have testimonials. Okay? Everybody thinks that you just need to place the best testimonials on your page. You need to place the best, the worst, and the average.
+
+Okay? I would fucking love to get a testimonial from somebody that's like, yeah. You know, I joined into the inner circle, and it was pretty cool. I didn't really consume a lot of stuff.
+
+You know? I think, honestly, within, like, six months of being in there, I watched, like, two videos from Jeremy, and I made back the money from what I what I spent. You know? I didn't do, like, spectacular.
+
+I didn't make, like, a million a month or, like, even a couple hundred grand a month. But, you know, I easily paid for being a part of it. I would fucking love, you know, a testimonial like that because it would show something that is not just, oh, dude. I fucking joined into this offer and, like, I made a fucking kajillion dollars and, like, it was the best thing ever.
+
+People don't believe the cherry picked testimonials that you have. They want to see how fucked they could get if they do the deal with you. Okay? It's like when people go to a new restaurant, they don't just wanna see all the good food photos.
+
+They want a motherfucker who's like, yeah. You know, I went to the restaurant. I think it was a little overhyped. I mean, don't get me wrong.
+
+Like, it felt worth it, and the food was good, but, you know, I don't think it was anything crazy. It's, yeah, it's a good date night spot. Like, the bread was good. You know?
+
+They wanna see something like that. Okay? Yes. They wanna see the spectacular ones, but they also wanna see, like, the low end of the spectrum too.
+
+Okay? So the point of the testimonial section is to not just highlight the biggest and best fucking people you've worked with. Highlight an absolute fucking no name person who started off in, like, a super fucked condition and got, like, a little bit better than they are now. You know?
+
+Like, nothing crazy. Like, pick some average fucking testimonials too to put onto the page. Okay? Pick some great ones.
+
+Pick some average ones and articulate to people in the testimonial section with what you're and, again, you're probably not gonna capture this. Okay? You're probably not gonna have a testimonial of your shitty stuff. It's like try to make a video for the testimonial section that says, listen.
+
+Here's how bad it could be if you did this deal with us. That's what builds trust. Okay? That's what builds trust is you being an actual fucking honest person and not acting like every single person who comes through your offer comes out the other side of fucking superstar.
+
+Okay? They think you're full of shit when you do that. You have to be able to articulate how bad the deal could be and what you do if it ends up being bad. So let me give you an example of how I do this for the inner circle.
+
+We openly tell people. We're like, listen. Like, guys, you guys all just witnessed it the other day. My fucking salesperson sold some guy into the group who runs an automation business, which we think is a fucking retard offer.
+
+You have to be dumb as fuck to run an automation offer in twenty twenty five onward from how fucking new that niche was. Every company went bankrupt. Not a single fucking company pulled it off. It was truly the worst niche that I've seen in my career to date.
+
+Okay? It was like a flash in a pan in and out in under two years. Okay? So when my sales guy sells somebody like that into the group, I immediately find out who it is and that that's what the guy does.
+
+And what did I do? What did I do to that guy? I fucking immediately kick him out of the group. Okay?
+
+Bye bye. And we fucking refund the guy. It's like, I will now flex that on the front end of my inner circle offer. I will openly state on my fucking confirmation page.
+
+Listen. If you somehow applied for this and, like, you're not the right person, we will literally kick you out. My whole group is a testament to that. They've witnessed it more than just once.
+
+You know? If somebody is dumb as fuck and they don't mesh well in the group, we kick them out and we give them their money back. We have seen people be like, I'll give you a good one. There's a guy named Roy.
+
+Roy joined into the group with a marketer named Jerome. Jerome was smart and knew about marketing. Roy was an agency owner is how he labeled himself, and he claimed that he knew a lot about marketing too. Roy eventually says within the first, like, two weeks of being a part of the group, hey.
+
+I don't wanna pay for Jerome to be a part of the group anymore. You know? Can you drop him out? I said, yeah.
+
+Sure. And I told Roy I was like, listen, Roy. Just to be clear, you don't give me the impression that you're gonna be, like, in the fucking trenches learning marketing and, like, mastering everything that we talk about in this group. Make sure now that you don't have Jerome in there that you actually spend time putting your education hat on and consume the fuck and apply everything that we talk about in this group.
+
+He says, yeah. Yeah. Of course, man. Like, fuck yeah. I'm gonna do it. Within, like, two days, Roy sends me a question.
+
+He says remember, Roy's an agency owner. Roy says in a question to me, hey, Jeremy. Does a pixel belong on websites? Again, a fucking agency owner says, does a pixel belong on websites?
+
+I instantaneously kick them out and refund them. Okay? That's me demonstrating how bad it can get and what I do when it's as bad as it can get. Okay?
+
+Yes. We have fifteen people in the group that make more than a million a month. Okay? Yes.
+
+We have several I don't even know the number. Several people that make high hundreds of thousands of dollars a month. The true average for the group is about two to three hundred k a month when somebody joins in. Okay?
+
+Those people typically take, like, three months to make, like, an extra hundred k a month, which obviously pays for the inner circle fucking ten times over. We like to say, look. We teach you a lot of one things that are gonna make you a lot of money. Imagine how many one things you're gonna learn over the course of the year that we want you to be in here.
+
+Okay? We have people that's we still have literally almost all of our original members who joined in. You know? We have people that stay in here for years.
+
+What I'm trying to do here, guys, I'm trying to demonstrate, like, yeah. We have guys that have joined in at a hundred thousand and made a million. Those aren't the fucking testimonials I'm gonna put on my damn page in mass. I'm gonna show, like, one of those.
+
+I'm gonna show a bulk of them being, like, the actual true average, and then I'm gonna show some worst case scenario ones for, like, how fucked it could be if things go bad and what we do about it when things are fucked. You see what I'm saying? Okay. Now breakout videos.
+
+Breakout videos are also very important to understand. These are common questions that come up in your sales process that your salespeople hate having to talk about. These breakout videos are typically what get people further along in the sales process. Okay?
+
+So what salespeople typically hate, they hate talking to people that are in this part of the sales process at the beginning. Okay? Generally, they're pretty neutral to talking to people in the middle. These are generally the ones that require more follow-up calls.
+
+Whereas what they love talking to, who they love talking to, are the people who are further along in the sales process that are more probable to close. Okay? That's what they love talking to. So moral of the story is, if we do our jobs correctly as marketers, we can create more people in these two ranges.
+
+We can create more people that are in the probable to close zone and the neutral zone. We wanna try to avoid people who are in the first part of the sales process. If you get a fuckload of people that are in this first part of the process here, you are doing an awful job with what I'm communicating to you right now. You likely don't have breakout videos.
+
+You likely have testimonial videos that people don't believe. You likely have reminder based emails and no value dense emails, and you likely aren't doing the hammer them campaign. Okay? So, again, just to continue on to all these other things I need to talk about, the confirmation page is where a lot of this starts to make sure that you get people further along in the sales process.
+
+The breakout videos are extremely simple. And, again, just to reiterate, we have a whole training going through in-depth just about this. Okay? But to reiterate, listen to your salespeople.
+
+Whatever questions they're talking to people about, those become the videos that you make breakout videos for. Okay? These are just very simple. You're talking to people in, like, two to five minute videos.
+
+Sometimes they're even shorter than that, and you're just answering a simple question. You know? So a good example, like, for our master Internet marketing offer, it costs five k. Okay?
+
+We have a video on our master Internet marketing confirmation page we're adding that says, listen. The price of the program's five k. We don't wanna put you into debt. We don't want to do a payment plan with you.
+
+You either got five k to do it or you don't. Almost everything that we're gonna teach you after requires you to have some money. Okay? We don't do deals.
+
+We don't fucking do discounts. We don't do anything other than pay in fulls. If you wanna get some kind of funding on your own, that's on you. We're not putting you into debt.
+
+We want you to be in a financially comfortable position if you buy this. Okay? That's a breakout video for us. Okay?
+
+Some of the other things, like what comes with it? Okay? We'll answer those questions. We'll do a little demo video.
+
+We have a common question of how does it work? Like, it's a live class, but what happens when there's not a live class? So we answer the questions about getting immediate access to the recordings. Okay?
+
+Again, just all the common questions that come up in your sales process are what you're gonna answer here. Ash asks, where is the training on the breakout video, please? Yes, Ash. Go into the weekly inner circle group call library, and there is a call labeled modern show rate best practices.
+
+We talk about it in-depth on that video. In addition to that, we also talk about it at the most recent mastermind, and, also, we talk about it at the q one mastermind. The mastermind. The q one mastermind talks about the trust flywheel as a great example of breakout video topics that you can leverage as well.
+
+Omar asked, what's the max and, Omar, unmute yourself. Ask you a question. You mistyped. I was saying, like, what's the max, like, number of breakout videos on the actual page?
+
+I have You can have as many as you want. Generally, the number is somewhere between, like, six and twelve, but don't feel limited to that. You can add as many as you'd like. Okay.
+
+Cool. Thanks. Okay. Now let's continue on. So there's obviously two other things that we're gonna talk about with this that are all presales call.
+
+Okay? Number one is the email sequences. So we need value dense email sequences. Okay? These are typically education based.
+
+They have sales assets. They have trust assets. And this is in addition to the reminder emails. Okay?
+
+Reminder emails should be limited to about three, maybe four max. Okay? This typically includes an initial confirmation of the booked call. Okay?
+
+A twenty four hour reminder, a two hour reminder, and a ten minute reminder. Okay? That's typically all the reminder based shit we did. We will typically also do texts as well, and it's the same exact thing.
+
+Twenty four hour confirmation, two hour, and then ten minutes. Okay? So that's four total reminder based messages. In terms of the value dense emails, we will typically start off at about four a day.
+
+We will work our way up to about six a day. What we look for is that our open rate does not drop. Okay? So simply put, we ideally wanna see that our open rate stays flat.
+
+Okay? It's gonna go up and down, give or take the specific emails. Okay? But we don't wanna see this.
+
+We don't wanna see a diminishing return on open rate as time goes on. Once you start to see a diminishing return, get rid of whatever emails come after that. Okay? You wanna push up the quantity of emails that you can send until you see a diminishing open rate.
+
+Okay? You can start it off at three if you want. You could start it off at four. Typically, we see that you can go up to six per day.
+
+Okay? Per day. Moral of the story is once you see a diminishing open rate, that is where you no longer send the emails. That make sense?
+
+Drop a one in the chat if that makes sense, and you're picking up what I'm putting down. Ones in the chat if you're picking up what I'm putting down. Very good. Very good.
+
+Okay. Let me be clear on these value dense emails. A lot of people get frustrated, mainly salespeople. You'll hear this feedback commonly.
+
+Oh, they didn't watch the BSL. It's like some people even go as far as doing this dumbest fuck tactic where they will have a question in their application that says, oh, did you watch the video in full? You know, some salespeople will not take a call unless somebody's watched the BSL in full. That's a retard play.
+
+That's a retard play. Do not do that. Okay? Never do that. Value dense emails and the hammer them strategy are where we are going to ensure we drop the pre frame material that we want to ensure they consume.
+
+The confirmation page breakout videos are where we are going to add framing material that we want to ensure they consume. So let me reiterate. The confirmation page has more consumption than the VSL. The emails have more consumption than the VSL.
+
+The hammer them campaign will have more consumption than the VSL. Therefore, all the things that our salespeople get frustrated are not answered belong where? On the confirmation page, in the email sequence, and in the hammer them strategy. Okay?
+
+If your salespeople say, oh, I'm tired of people not watching the BSL, you are failing miserably with confirmation page best practices, value dense email sequences, and the hammer them campaign. That is where those questions and framing occur. Okay? So, again, value dense emails, it's okay for them to be long.
+
+It's okay to take the same stuff. Let me tell you something as an educator. Okay? The amount of times that you individually will ask me question for things that I've covered on a weekly group call that you've been on, that I've covered in a training library that you have access to, that I've covered at a mastermind where you were looking me in the eyes, that you'll then follow-up and ask me in writing again a week later.
+
+Okay? Instead of getting frustrated, I just make more consumables for you to help you get the information. Instead of getting mad at you, I create more consumables that reiterate the same things. Okay?
+
+You must understand, as a business, the things that you want understood by your leads are going to be reiterated in all of these places. You will reiterate them in the BSL. You will reiterate them on the confirmation page. You will reiterate them in your email sequence.
+
+You will reiterate them in your in your hammer them content. Okay? It's very simple. You are gonna take the things that you want people to know, and you're gonna put it in all four of these places.
+
+Again, drop a one in the chat if that makes sense to you. Okay? Eradicate the bad salesperson feedback. Drop a one in the chat if you're picking up what I'm putting down.
+
+K? Super fucking simple. Super simple. We reiterate it everywhere. So what should my emails be about, Jeremy?
+
+They should be about the things you want people to know before they show up to a call. Okay? And they shouldn't be selfish and stupid. This is a very common mistake that some of y'all make, where you're, like, treating people surface level with the answers you provide.
+
+These should be again, value dense has a meaning. It's not a random hype term. Value dense means that these are going to actually answer the questions likely better and in more explanation than what your salespeople would otherwise answer on a call. That way, by the time they get to the call, you're getting people that are in the neutral zone or the ready to buy zone.
+
+Okay? And you avoid people who are in the early stages of the sales process. You want people that are far along in the sales process. You answer their questions they'd otherwise ask on sales calls before the sales call in-depth.
+
+Okay? Very simple process. Anyway, to continue. And then the final thing we have is obviously the hammer them campaign.
+
+Just to reiterate like I have for all the other things, we have an entire SOP and many training videos on the hammer them campaign in-depth. Just to reiterate shortly, though, we have short form and we have long form that we are going to leverage in the hammer them campaign. We typically have twenty to thirty long form videos and thirty to fifty short form videos. Let me tell you what drives me up a wall.
+
+When you guys do anything less than those numbers okay? You guys think that a man like me who works with busy rich people for a living hasn't tested doing it with smaller quantities of content? Of fucking course I have. You know how ridiculous it is for me to go to multimillion dollar a month earners and say, hey.
+
+I need you to film thirty to fifty fucking short form pieces of content for me to help with our sales process. Okay? Of course, I go to them and I say, hey. Can you do, like, ten?
+
+And I saw that ten didn't work. Then I said, hey. Can you do, like, fifteen? And and fifteen didn't work.
+
+You know what I saw work? Thirty to fifty pieces of short form content. You know what I saw work for long form? Twenty to thirty pieces of long form content.
+
+Do not fucking hit me up and say, hey, man. My hammer them campaign is not working. And I look at it, and you have, like, fucking ten pieces of content in that bitch. Okay?
+
+You have to have the minimums. Put the work in. You will get more pips. You'll get a higher close rate.
+
+You'll get higher show rates. Okay? You will achieve the outcomes that the hammer them campaign is for. In terms of frequency, we ideally see a minimum frequency of fifteen to twenty with the short form before the call.
+
+And with long form, we ideally see a frequency of ten to fifteen before the call. Okay? This is important you understand this. This is a really high quantity of pieces of content that are individually reaching people before your calls.
+
+It creates a massive familiarity bias cognitive effect. Okay? It also pre frames, warms people up, and answers their questions just as all the other steps that we've talked about will do as well. Does this all make sense?
+
+K? At this point, your fucking salespeople should have damn near layup deals. Okay? You should have a massive difference in the salesperson feedback that you get when you do it this way.
+
+That's the whole point of doing it this way, is you make it easier for your salespeople to close. That's the whole point of this. Okay? Some of you, like, I like to use Devin as an example.
+
+He didn't do the hammer them strategy. He didn't even do the fucking value dense emails. He just did the confirmation page best practices. Devin, what was the improvement to your show rate after just doing the confirmation page best practices?
+
+Yeah. It went it went to north of eighty five percent. What was it at prior? Like, sixty.
+
+Sixty sixty sixty sixty five. Yeah. Twenty to twenty five percent show rate improvement from just doing one of these three things. Okay?
+
+That's the point. We don't wanna do one of the three things. It honestly drives me up a fucking wall when you guys only do one of the three things. Because, again, you should be doing all of them.
+
+It's a combination of all of them. That's what's like the fucking powerhouse of call funnels right now. When you don't do all of them, you get a lower ROAS. You know, when you don't do all of them, it's harder for your salespeople to close, and it therefore lengthens your sales process.
+
+You know, you dramatically lower your probability of getting a one call close to, like, two or three over weeks. You know, when you do all this, it changes the game dramatically. Okay? Obviously, from here, need I not say that we didn't have the phone call.
+
+K? It's important to understand. I'm not gonna sit here and go through all the best practices of calls. I'm not gonna act like a sales trainer to you.
+
+But I will tell you this. In your training libraries, you all have access to a seventy part video course on sales training for the hydra and for call funnels. It's labeled as sales training. You also have Josh Troy's most recent mastermind talk from q two twenty twenty five.
+
+He did two talks, but went through extensive amounts of information on sales management and sales best practices. If you look in our mastermind talks library, you also have a lot of information from past masterminds from sales trainers like Josh Troy and from Jordan Stupar as an example that go through all kinds of best practices for these things. Okay? What I wanna close with is after the sales call.
+
+So the post call tactics. In our weekly inner circle group call library, there is an entire video on post call tactics. Everything to do after the call happens, okay, which really just includes using dispositions. I think I mix I honestly think I fucked that word up every time.
+
+I'm just gonna explain it a different way. When your salespeople, after they get off a call and didn't close somebody, have a little drop down in the CRM that says, this person didn't close because of these reasons that they can then select. You ideally wanna have contextual marketing automation that helps address some of those objections and gives that additional information. You also wanna use through a report.
+
+You wanna look at all those that are most commonly referenced as reasons people don't buy and go back and then strengthen your front end part of the process, like your hammer them campaign, like your email sequences, and like your confirmation pages. Okay? Help your salespeople when you get those reports. Okay.
+
+I'm now gonna spend some time just answering a few questions on this, and then we're gonna wrap it up and we're gonna get out of here. So Jesus says, quantity over quality and in quantity, we see hold on one sec. We see which ones have the highest hundred percent retention rate and we keep the best ten. Then we record forty to fifty more and we keep the best of those new ones to arrive to the perfect hammer.
+
+Yeah. You can do it that way, Jesus. I mean, listen. We just like to go through all those questions that are answered.
+
+If you read the hammer them SOP, it's four quadrants of content that we wanna make. We wanna answer questions. The second layer questions that come up after the first ones get answered, expectation content, and then objection content. It should be super easy to rip through thirty.
+
+Keep in mind, we also have our hammer them software that we created that is inside of the hammer them SOP. You can use command f on your computer and just type the word software when you're looking at the SOP. It'll take you right to it. And in that SOP, it talks in-depth about how to use the software.
+
+Super easy, though. You go in and you type some information into a few fields, and we help you come up with what your thirty to fifty pieces of content should be. Devin asks, with the hammer them campaigns with call funnels, what kind of volume do we need for it to work? Great question, Devin.
+
+Ideally, you have in that seventy two hour time frame at least a hundred people that can get targeted. You're likely not operating at that volume of calls when you're first starting off, so you supplement it with people that are in the sales process actively that are still unclosed. Okay? You just wanna widen it up a little bit at the beginning.
+
+That make sense? Yeah. That does. Thank you. Cool. Other questions? And feel free to unmute yourself and ask away.
+
+Jeremy, quick question. Thoughts on tackling the the the investment for our products in one of the breakout videos. Say that again? So in the breakout videos, could you talk about how much is investment for the product, for the service?
+
+We love to do that, especially for rich people. I do wanna be fair in saying that can spook the general public, and that can make it so they, you know, freak out and and don't buy and don't show up because they're all money conscious. With rich people, they view it as a huge waste of time if you don't tell them the price upfront. A great example of this, name a single car that you don't own, but you still know the price of it.
+
+Like, what's a what's a fucking Aventador cost? What's a Rolls Royce Cullinan cost? What's a fucking Huracan cost? What's a McLaren cost?
+
+You know the prices. You know the general range of what they cost. You don't go on to the store until you're financially qualified to buy it. You know what Rolexes cost.
+
+You know what APs cost. You know what Patex cost, and you don't go waste their fucking time until you have the money to buy it. You see? It's like you're you're not not buying it.
+
+You're waiting until you're in a financial position to buy it. So you either waste your closer's time or you disclose the price and get people that show up well framed and ready to buy. Okay? The argument against doing that is, well, dude, I want more people to show up because I can convince them to buy anyway.
+
+Right? And that's fine if that's what you choose to do. I don't choose to do that. I choose to disclose price and get financially qualified people to show up instead, and I respect the rich people's time.
+
+Okay. Other questions? Yeah. Jeremy, I got one. So for Advantage Plus being turned on with the Hammer Dem custom audiences, Can you still do this, or is there anything specifically that The title custom audience is not exposed to advantage audiences plus.
+
+That's the only thing that Facebook respects at this point is what you put into the custom audiences fields. They do not apply advantage plus targeting to the custom audiences that you've put in there. They apply it to the detailed targeting that you enter on cold audiences. Cool.
+
+Thank you. Other questions? Anybody? Yeah, Jeremy. I'll I'll ask one. Right. So I I've I've implemented the ham the pre call hammer them, couple of about three, four days ago.
+
+So I'm doing four emails a day, and on my breakout page, I have a total of eight videos. Right? How many podcasts we're gonna get you on? How do I know they're gonna be the right ones, etcetera?
+
+So, obviously, those should be emails in themselves. But other than that, I've I've added, like, case studies and just a bunch of other what I would perceive to be value dense emails. But I asked this at the mastermind too. When we think of the word value dense, what are we really trying to communicate in those those emails besides, you know, like, my standard eight breakout videos that I have turned into email.
+
+Does that make sense? I wanna make sure I'm I'm answering. Questions that come up on those sales calls that you want answered, those are considered value dense. Case studies are absolutely examples of what can be value dense.
+
+Okay. Expectation. It's pretty much the four quadrants that they hammer them. Like, question, second layer questions, expectations, and objections.
+
+Those are the main things. Gotcha. Alright. That's and that answered my question. Thank you. Very good.
+
+Other questions? Can you just scroll kind just back up with Apple notes, Jeremy? Just one sec to where the the the the, the landing page. That bit.
+
+Yeah. Cheers. Confirmation page? Yeah. That one. The that's the confirmation phase. Right? With the breakout videos, testimonies.
+
+Yeah. Got it. The confirmation page. Correct? Yeah. Got it. Cheers. Other questions? Alright. Great. Love doing this call.
+
+As I mentioned throughout the call many times over, there is in-depth training on many of these things individually. I wanted to use this specific call as an opportunity to create one specific, you know, concentrated video of all the best practices together with some, like, too long didn't read tips on each one of them. That way you guys have a place to consume it more efficiently rather than having to consume, you know, many hours over of all these things individually. And if you choose to, at this point, consume the other ones that I've just talked about for individual questions you have on these steps, I think that's beneficial at this point.
+
+So, again, weekly group call library, mastermind talks library, SOPs. That's where you get much more dense and granular information on each one of these things individually that we've talked about throughout this call. Thank you all for being here. It's been an absolute pleasure.
+
+Talk soon. Go get Richard. Peace.

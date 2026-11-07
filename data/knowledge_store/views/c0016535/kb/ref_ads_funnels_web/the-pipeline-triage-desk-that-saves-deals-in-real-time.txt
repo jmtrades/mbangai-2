@@ -1,0 +1,90 @@
+How to Build a Pipeline Triage Desk That Catches Dying Deals Before You Lose Them
+Most sales pipelines leak. Deals sit at “Proposal Sent” for three weeks. Prospects who were engaged suddenly ghost you. Opportunities that should close just don’t.
+What I see constantly: most sales teams don’t even know which deals are dying until it’s too late. They’re running reports at the end of the month, wondering where all their forecasted revenue went. By then, those deals are stone cold dead.
+That’s where a Pipeline Triage Desk changes everything.
+It’s not another sales ops function. It’s not a fancy dashboard. It’s a dedicated system that identifies at-risk deals in real time and intervenes before they’re lost.
+Think of it like an ER for your pipeline. The critical cases get immediate attention. The stable ones get monitored. Nothing falls through the cracks.
+Let me show you exactly how this works.
+Why Your Pipeline Fails Without Anyone Noticing
+The reality most sales leaders don’t want to admit.
+A significant portion of deals in your pipeline right now will stall out and never close. Not because your product is bad. Not because your reps aren’t trying. They stall because nobody caught the warning signs early enough.
+A prospect doesn’t respond to three emails. Your rep assumes they’re busy and moves on to hotter leads. Two weeks later, that deal is marked “Lost – No Response.”
+Or a high-value opportunity sits in “Negotiation” for 45 days. Everyone thinks it’s progressing. Nobody realizes the champion left the company three weeks ago.
+The problem isn’t effort. It’s visibility.
+Traditional pipeline management is reactive. You review deals in weekly meetings. You check reports. You ask reps for updates. But by the time something shows up in a report, the damage is done.
+According to Gartner’s research on B2B buying behavior , modern buyers spend only a fraction of their time actually talking to sales reps. The rest of the time, they’re researching, deliberating internally, and getting distracted by competing priorities. This means your window to intervene when engagement drops is shorter than ever.
+A Pipeline Triage Desk flips this completely. Instead of waiting for problems to surface, you’re actively hunting for them every single day. You’re looking at engagement signals, activity patterns, time in stage, and response rates. When something looks wrong, you intervene immediately.
+If you want to learn how I approach pipeline management and sales systems inside a structured training environment, check out my 7-week live comprehensive training where we cover operational frameworks like this in detail.
+What a Pipeline Triage Desk Actually Does Day to Day
+A Pipeline Triage Desk is a dedicated function (either a person, a small team, or a hybrid of people plus automation) that monitors your entire pipeline for risk signals.
+Every morning, they review deals that meet certain criteria: no activity in seven days, proposal sent but not opened, meeting scheduled then canceled, or a high-value deal stuck in the same stage for two weeks.
+These are the red flags most reps miss because they’re focused on closing active deals.
+The triage desk catches them. Then they either handle the intervention directly or escalate to the right rep with a specific action plan.
+This isn’t about micromanaging your sales team. It’s about creating a safety net that catches deals before they slip away.
+In my experience, operators that implement this see immediate improvements in pipeline flow. Not because they’re suddenly better at selling, but because they’re no longer letting winnable deals die from neglect.
+How to Build Your Triage System From Scratch
+How to actually set this up without overhauling your entire sales operation.
+Start with your CRM. You need clean data and clear stage definitions. If your pipeline is a mess of inconsistent data, fix that first. The triage desk only works if it has reliable signals to monitor.
+Define your risk criteria . What signals indicate a deal needs attention? For most B2B operations, start with these:
+No logged activity in the last seven days. Any deal, regardless of stage, that’s gone silent needs a flag.
+Proposal or quote sent more than five days ago with no response.
+Deal sitting in the same stage for longer than your average sales cycle .
+Meeting scheduled then rescheduled twice or more.
+High-value deals with any of the above signals get automatic priority.
+Set up your daily triage ritual . Every morning, someone reviews the flagged deals. This typically takes 15–30 minutes for most pipelines.
+They triage, sorting deals into buckets based on urgency and assigning interventions.
+HubSpot’s sales pipeline management guide outlines similar principles around stage definitions and activity tracking that form the foundation of this approach.
+The Daily Triage Process Step-by-Step
+Exactly what that daily stanup looks like:
+Pull your risk report. This should be automated in your CRM, a saved view, or a dashboard that shows all deals meeting your criteria.
+Score each flagged deal . Use a quick framework to prioritize. One approach is a simple point system based on deal value, days without activity, proposal response status, and engagement history patterns.
+Add up the scores. The top 10–15 deals are your focus for the day.
+Assign interventions based on the risk level:
+Low-risk: a simple check-in email.
+Medium-risk: a call plus a new angle or piece of content.
+High-risk: an executive introduction or a complete strategy reset.
+Log everything. Every intervention, every response, every outcome. This data becomes your playbook over time.
+The whole process takes 20–30 minutes. But it creates a systematic approach to pipeline management that most teams lack.
+Intervention Strategies That Actually Re-Engage Prospects
+Once you’ve identified at-risk deals, you need a playbook for bringing them back.
+For deals that have gone silent, don’t just send another follow-up. Change the pattern. Send a piece of valuable content related to their specific challenge, reference something from your last conversation, or give them a reason to re-engage that isn’t “just checking in.”
+Use the takeaway approach : send a brief email acknowledging they’re probably busy, say you’ll close out the opportunity in your system, and invite them to reach back out if timing improves. This often prompts an immediate response.
+For deals stuck in negotiation or legal review, the problem is usually internal on their side. Escalate: get your executive involved, offer to help navigate their internal process, and provide case studies or documentation the champion can use to build internal support.
+For proposals that went unanswered, diagnose the real issue. Call them instead of emailing and ask direct questions: “I sent over the proposal last week and haven’t heard back. Usually that means one of three things: the price doesn’t work, the timing isn’t right, or I missed something in the scope. Which one is it?” Direct, confident, and focused on moving the deal forward or disqualifying it cleanly.
+Technology and Tools That Power an Effective Triage Desk
+You don’t need expensive software to start, but the right tools help as you scale.
+At minimum, configure your CRM to track the signals mentioned. Salesforce, HubSpot, and Pipedrive can do this with custom fields and saved reports.
+Set up automated alerts. When a deal meets your risk criteria, it should notify someone immediately. Slack integrations work well for this.
+For higher volume, AI-powered tools like Gong or Clari can analyze conversation data and identify at-risk deals based on language patterns and engagement signals.
+Don’t let technology be an excuse to delay. I’ve seen operators run effective triage desks with nothing more than a spreadsheet and a disciplined daily process. The system matters more than the tools.
+Common Mistakes That Kill Your Triage Desk Before It Works
+I’ve seen implementations fail for these reasons:
+Flagging too many deals. If everything is urgent, nothing is urgent. Focus on the 10–20 deals daily that are most at risk and most valuable.
+No clear ownership. If the triage desk only identifies problems but doesn’t drive interventions, nothing happens. Either the triage person handles the intervention directly, or they assign it to a specific rep with a specific action and deadline.
+Treating this like a report instead of a daily discipline. The triage desk only works if it runs every single day. Miss a week and deals slip through.
+Ignoring the feedback loop. If you’re not reviewing what’s working and what’s not, you’re just repeating the same ineffective process.
+Every week, review the deals you triaged. Which ones moved forward? Which ones died anyway? What intervention strategies worked? Use that data to improve your criteria and playbook.
+How to Scale Your Triage Operation as Your Pipeline Grows
+Once the basic system works, scale it this way:
+Rotate reps through triage duty. This distributes workload and trains your team to think about pipeline health proactively. Each rep does a week or two on triage, then returns to their normal role.
+Add AI-powered scoring as volume grows. Manual triage works well up to about 100–150 active deals. Beyond that, use automation to surface the highest-priority cases.
+Use tools like Salesforce Einstein or custom models built on historical data to predict deal risk based on patterns.
+Segment your triage by deal type. Enterprise deals need different interventions than SMBs. New business needs different handling than renewals. Create specialized triage lanes with tailored playbooks.
+Who Should Own Your Pipeline Triage Desk
+Who runs the triage desk depends on team size:
+In smaller operations, this is often a sales ops person or a senior rep who’s good at deal strategy, someone who understands the sales process deeply but isn’t carrying a full quota.
+In larger teams, you might have a dedicated triage analyst or a small team that monitors and intervenes on at-risk deals.
+The key: the person needs to be empowered to act. They can’t just report problems and hope someone fixes them. They need direct access to reps, the authority to escalate to leadership, and ownership of outcomes. The best triage operators are often former reps who understand deal psychology and can diagnose problems quickly.
+How to Implement This Starting Tomorrow
+A simple launch plan:
+Day one: define your risk criteria. Pick three to five signals that indicate a deal needs attention. Keep it simple.
+Day two: build your risk report in your CRM. Create a saved view that shows all deals meeting your criteria.
+Day three: run your first triage session. Pull the report, score the deals, assign interventions.
+Do this every day for two weeks. Track what you’re finding and what happens with the deals you intervene on.
+After two weeks, review the data. Are you catching real problems? Are your interventions working? What needs adjustment? Refine your criteria and playbook based on what you learn.
+This isn’t complicated, but it requires discipline. The operators that win with this are the ones that commit to the daily practice. They don’t skip days and they don’t let it slide when things get busy, because that’s exactly when deals start dying.
+The pipeline you already have is worth more than you think. You just need a system to protect it.
+That’s what a Pipeline Triage Desk does: it’s your safety net, your early warning system, and your deal rescue operation.
+If you want to go deeper on building operational systems like this for your agency, my 7-week live comprehensive training covers pipeline management, client acquisition frameworks, and the daily disciplines that separate struggling operators from those running tight ships.
+For operators ready for a higher level of implementation support and direct access to my team, the Inner Circle is where we work through these systems together in a more intensive environment.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we cannot and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies .

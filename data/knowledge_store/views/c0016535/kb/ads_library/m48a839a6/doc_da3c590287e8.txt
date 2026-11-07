@@ -1,0 +1,9 @@
+TikTok vs. Facebook - The Algorithm,,
+TikTok,Facebook,Importance
+Works On A Content Graph,Works On A Social Graph,"This means that good creative goes further on TikTok than any other platform.
+A huge following is not needed in order to go viral, get views, or gain awareness."
+Organic-Feeling Ads Perform Well,Mainly Professionally Filmed & Scripted,"In our experience, organic ads have outperformed more professional-looking ads on TikTok. You can also take TikTok Ads and use them on other platforms like Facebook and Instagram, but using creatives directly from Facebook or Instagram onto TikTok does not usually work."
+Been around for 3 years,Been around for 15 years,The algorithm for Facebook ads has been around for over a decade while TikTok has only been around for 3 years. Be mindful that this means the level of sophistication of the machine learning on Facebook is way more advanced than TikTok and so it will take a little time for TikTok to catch up.
+Requires no social following for virality & engagement,Needs social following for virality & engagement,TikTok's algorithm favors engaging and powerful creatives above all else. So even users with no social following can have a chance for a viral video.
+50 Conversions/Week To Get Out Of Learning Phase,50 Conversions/Week To Get Out Of Learning Phase,"Whether you're on TikTok or Facebook, getting out of the learning phase is a high priority in order to stabilize CPAs and conversions. The metric that both platforms use is getting 50 conversions in 7 days time."
+Do not optimize more than 2 - 3 times a week,Wait at least 24-48 hours before optimizing,"TikTok's algorithm takes a little more time to learn over the span of 7 days. You might be see little progress in the beginning and results start to pick up after several days, whereas you may be able to start making conclusions on Facebook after a day or two."

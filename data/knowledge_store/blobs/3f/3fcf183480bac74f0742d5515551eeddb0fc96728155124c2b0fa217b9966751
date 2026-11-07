@@ -1,0 +1,111 @@
+I want you guys to be able to see Each individual component of what is inside of the ads manager. Now, some of the stuff that's in the ads manager, we're gonna cover. Some of the stuff, we are not being. Some of the stuff you're really just not gonna need.
+
+However, when we say you're not gonna need it, that just comes from our Perspective. Now from that same viewpoint, let's go ahead and dive right into the first section, which we are gonna cover as The audiences section. So when you go into your ads manager, if you press into the top left, We're gonna navigate over to Audiences. This is my favorite.
+
+Honestly, is my favorite part because Yeah. This is where all the power comes in of retargeting, being able to take people from watching your videos a certain length lengths to actually, you know, showing them a new promotional Yeah. True. So when you go into audiences, it can look like either one of our screens right now depending on which one you guys are going into.
+
+If you have a brand new brand new ad account, you're gonna Yeah. Have it look like Ryan's here. Ryan, you wanna walk through what that would look like? So exactly.
+
+If you guys are are brand new on this, this is what will pop up. You're gonna have custom audiences, look alike, and then saved audiences. So if we go up here and we can click on create custom audience, There's gonna be a few different things you guys can do here. Do you wanna explain on any of these with custom file website traffic?
+
+And they all mean different things. Yeah. Absolutely. So when you go in and you create an audience here and you click custom audience or you do what Ryan said at the very beginning, it just brings that up.
+
+Customer file, website traffic, app activity, offline activity, and engagement all have different things within them. If we click on customer file to start, let's go right down the list. You can add customers from your own file or copy and paste the data in. So if you have Excel files that have, you know, first name, last name I think I actually have it right here if we just if we just open it up.
+
+They have email, phone number, mobile advertiser ideas for big corporation companies that have app IDs or mobile IDs for each one of their people. First name, last name, ZIP code, all the all the address information, date of birth, age, gender, everything. You can copy and paste a CSV, and they also have downloadable CSVs for a template that you guys can follow. I I've learned as well just because you downloading from anywhere that doesn't say, like, forty columns that you don't need, you could still upload it.
+
+It'll just automatically say do not upload. For example, like, Shopify drop shipping stores, I'll always export all of my customers' emails, upload them into Facebook, Create a lookalike audience off those emails, and then Facebook will obviously optimize, how it does. And so and so using the word lookalike audience once again, so let's define what that means. If we take, for example, let's say a big group of my customers.
+
+Okay? So a big customer group. Let's say there's a thousand of of my customers or or a thousand of Ryan's ecommerce purchases or a thousand of your clients' customers or your customers, whoever it is. Even a hundred.
+
+You can have a minimum of a I recommend uploading two hundred, They have to be they have to be at least a hundred from each country that you wanna create a look like audience from. So long story short, here's how this works. After you've uploaded a file and Facebook has successfully sourced those people being on Facebook or Instagram and are targetable, it puts them into an audience that you can now retarget. Now once that audience is available and populated, you can then select it.
+
+You can create a lookalike audience off of it. You can select a specific country that you want it To look up and create that audience from. And it's going out Facebook is going out and identifying the same demographic interest and behavioral traits of the people that you've uploaded into that list that you've said you wanted to go out and find similar people to, and then it congregate being being it, Facebook congregates an entire list of people that you can now retarget at a at a minimum of two point one million at the most concentrated point of similarity all the way outwards of of ten million plus that you know, are obviously less similar to the people at the most concentrated.
+
+And the cool part about that, which I've actually found effective, is if you're when you're creating an ad, you might be going after a hundred thousand people. Right? Yep. But then when you create that lookalike, it expands to two million after you've gone after that specific niche.
+
+So that's the cool part is you can go a lot broader and obviously spend more to reach more. And you and you can create lookalike audiences off of very specific actions. For example, there'll be some tools that we cover in the do's and do nots category like Connect. Io and Connect.
+
+Retarget, where you can, for example, create lookalike audiences off of the web traffic who have been on the landing page for more than twenty seconds, and then exclude and create lookalike audiences off of those people who have only been there for three seconds or less. And then you negate you negate those people and you and you target the people who spend more time and are more likely buyers. All types of stuff. But anyway, that's just under customer file and some of what you can do with lookalike audiences.
+
+You can also add the lifetime customer value of each list that you import, giving you more opportunity to expand what you're doing. Now, website traffic, pretty simple, but let's hop right into it. If you have a pixel on the website, so this just this just does not give you the opportunity to do this. If you do not have your pixel from this ad account on whatever web page that you want to be able to retarget website traffic from.
+
+This is awesome. You're able to try, trial. I'm sorry. You're able to target all of the traffic from every website visitor is is what this initial setting is, down to specific landing pages where you're actually is powerful.
+
+Purchases, specific, yeah, URLs where products or pages are? So this is like I don't wanna say, like, one of your ecommerce stores, but, like, ecommerce store dot com. And then here, for example, if you wanted to retarget people who went to the cart page, you'd put forward slash cart. So any pixel that you have out there with forward slash cart on it would then be retargetable and put into this specific audience.
+
+I find it great to sell people into. Yeah. I find it really effective for specific products to actually track them by the product and to create a custom audience off That. Yeah.
+
+Absolutely. Very effective for multitude of reasons. But if you're selling it to people, this can be very effective because you have an opportunity to tell people all the different ways that they could retarget and get in front of traffic, but that traffic, unfortunately, is not gonna be followed up with and not gonna be retargeted if they don't know anything about how to retarget and how to follow-up. So this is this is a great way to do that.
+
+This is great way that you could do that as well. So let's go back. You can also do logic here. I think it's important to touch on if then logic.
+
+Like, you can include and exclude websites as well. So if they've gone to this, but if they haven't gone to this, put them in an audience. And that can be effective to speak to people in the advertising a specific way. It's to touch on on how strong this can be if they understand the include and exclude option.
+
+Yeah. Hundred percent. You know, not not a great variable if you don't have a lot of website traffic, incredibly strong variable if you do. App activity.
+
+Now I personally have never had an app, but using app activity would be if you have an app and if you do have the Facebook pixel within the app code, you'd have the opportunity to retarget people based on specific events and variables that are met within the app itself. And once again, effective just within application usage. Website traffic just for Off activity is pretty cool. Mapping where your specific businesses are, getting them verified by Facebook gives you the opportunity to retarget people with those offline events and then engagement.
+
+My personal favorite. Part. Right? Yeah. My my personal favorite. After running engagement, I'd say, oh gosh.
+
+Here we go. So so a lot of you have probably been targeted by the engagement campaigns that I've run. Every piece of content that I run, I always put an engagement campaign behind it because you can then go into the audiences section and you can actually follow-up with people who, for example, start the topical videos on Facebook or on Instagram. You can you can put people into an audience that have only watched three seconds of it, aka, you can exclude those people and then, you know, you can retarget people based on twenty five percent, fifty percent, seventy five percent, ninety five percent view length for the amount of time that they've spent watching individual videos.
+
+So if your videos are strategically targeted or strategically created, you'd want to target a specific type of person and then put those people in a bucket that you can then follow-up. And it's powerful too if, you know, if you know if they've watched ninety five percent, they're hot. Right? They're rated by they know what you're promoting, so it's like retarget them to a different kind of ad compared to the people only watching twenty five percent or three seconds.
+
+You know? Yeah. Absolutely. And then and then create lookalike look excuse me. Create lookalike audiences off of those people who watch ninety five percent of the videos.
+
+And then negate, meaning meaning create lookalike audiences off the people who only watch three seconds. And then in your cold audience campaigns, include lookalike audiences in your target, and then exclude lookalike audiences that only meet the three second criteria. Very effective for getting more video views. It's also qualified and then decreases your cost per engagement.
+
+Lead form activity, pretty simplified, but you're able to actually see in real time. You know, who opened the form, who looked at the form. So so technically, when you're running a lead campaign, you don't even need people to opt in. Yeah.
+
+Because you can retarget people who just clicked on it. If someone clicks on it, you could you could run it differently. As a lead For sure. You could run a different ad to it being like, hey.
+
+Why'd you click on this and not opt in? Like, literally, that's how you could retarget. So at at the same token, though, it's it's context that you guys get. So understand this.
+
+That's how powerful this is. Even if they don't opt in, you can retarget the people who have opened up the form who have opened it and didn't submit it, who opened and submitted. Just to create that online presence. I mean, how effective can that be?
+
+Folks full screen experience, if you guys are creating Canvas ads, you guys can engage people based on how much they've engaged in a Canvas ad, which can be effective. Canvas ads are just long, essentially, landing pages created by Facebook to Essentially, take people away from having to go to a different landing page outside of Facebook. I think it's effective in some means when you have a more cost effective budget. You have a big ad agency who spends a lot of time working on that.
+
+But I've I've had effectiveness with it. I've also tried it for several clients. I I just I don't know. I'm I'm not big into Canvas ads, are you?
+
+No. Yeah. Okay. So not big in the Canvas ads, but maybe you are, and this is where you can retarget them if you are.
+
+Not not, Yeah. Not necessarily saying anything against it. No. Yeah. I'm just it hasn't hasn't been my bread and butter.
+
+Maybe it's yours, but, whatever. Facebook page. This is awesome. So let's say I want to follow-up with everybody who engaged in my page or everybody who visited the page and didn't even didn't even have to engage.
+
+Everybody who engaged with a post or an ad. Everybody who clicked on a call to action button, sent a message, saved any page or post. I mean, how effective is that to be able to follow-up with from any page that you manage on both Facebook, and you can do that same thing for any Instagram business profile. So This is huge for all you big Instagram influencers who maybe wanna get into marketing.
+
+Absolutely. You can retarget so many people based off of all they've already done on your Instagram page. So effective. And then if you're if you're also using the content that you post and you're running content engagement campaigns with that content you're targeting towards people that you want to sell, this is where you could go in and and through your engagement audiences, follow-up with those people that you strategically targeted with content now representing the fact that you know they engaged with it.
+
+So even if they liked it, commented, shared it, and opted in or not, doesn't matter. You know that they they engaged, which means which means you now can treat them like they're in that different part of the sales process because they are technically, whether they expressed it or not, you have the data to know that. That's your job as the advertiser is to know that as data is king. This is an example Being able to actually do this is huge.
+
+I've only seen very minimal people do it. Yeah. It's unknown. It's an unknown unknown until you go in here and dive deep.
+
+So that's why we're doing the training. But, yeah, don't suck anymore. Go in and use all these different audiences. Can also in my in my opinion, it's very important just to touch on real quick.
+
+I've had ad accounts shut down before from from overstepping ad policies, and it's kind of a pain in the ass to get your ad account back in a short period of time. You will get it back if you continue to persist on communicating with Facebook, it takes a long time. Anyway, share your audiences to the five total ad accounts that you can create underneath your business manager. So so if you're in a business manager, which is brand new, which you can use, you get to create up to five ad accounts under that business manager.
+
+Share your audiences to all of your different ad accounts that you have. That way you have them all backed up because one ad account gets shut down, you can still utilize the audiences. Share them over. That way that way you're not, you know, you know, at loss here.
+
+Because these are very important. They're very effective. This is like your your Facebook and Instagram email list is is what I refer to these guys when we sell clients. So Hey, guys.
+
+When you're creating an ad, you'll also see a little thing that says to import these lookalike audiences. So you're not gonna go after cold traffic, and we'll obviously jump into that when we're ads? Yep. Super settled to import.
+
+Absolutely. So long story short, guys, this is an incredible tool to be able to utilize. Also, underneath your asset library here, you'll notice that audiences goes under your asset library because these are considered assets. It's like I said, that's why I call them email list is because these are very important.
+
+Share them over to different things, understand them, get what lookalike audiences are. Here, we'll create one real quick. You check the box, you go to create lookalike audience, and then you get to select the location. So keep in mind, you have to have a hundred people from one location to get it to work.
+
+Soon as you select the location, it will tell you if it's gonna work or not. The minimum concentration go ahead. Yeah. I just gonna say you can go to show advanced options.
+
+And you can create multiple look like audiences. Correct. So if you wanna go in a really broad range like this, obviously, we're going after three of them. Yep.
+
+You know, zero to one, one to two, two to five. And you get you get to control that range too, guys. You get to you get to expand. You get to decrease.
+
+So take that upon yourself to also control the metrics. You also get to select the number of audiences here and control the country. After you click on create audience, You can see right here it says, I can't create that audiences. I've already created one for that specific audience.
+
+Were about to test there for you guys, but nonetheless, that's what you would do. And then it would tell you right here. The audience would populate at which point it's gonna have a specific little blue dot says populating, allowed to populate, do its thing, then it becomes a targetable asset that you can use in the ads manager. So Definitely doesn't even take that.
+
+Under twenty four hours for sure. The next day, import that as your new ad, and you're to roll. Alright. So, yeah.
+
+Anyway, that's how you use audiences and, some Facebook ads training.

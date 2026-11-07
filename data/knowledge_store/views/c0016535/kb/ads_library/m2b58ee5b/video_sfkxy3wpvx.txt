@@ -1,0 +1,29 @@
+All right. Now that we talked about why you need to optimize for quality score, being able to pay half or even sometimes a fourth of what your competitors are paying for the same clicks and be more relevant and higher in the ad auctions. Now, I want to talk about how to optimize for quality score. So Google bases the quality score on three things.
+
+One, the expect and click through rate to the add relevance and three, the landing page relevance. So what do each one of those things mean? So landing page is relevant also. They also call Landi landing page experience by Google's definition.
+
+They say that you can that it's both automated and your landing page can go for human evaluation, which it does sometimes, especially when you get to higher spend levels. Things that factor into your landing page quality score are whether it's optimized for mobile, whether it loads fast. So make sure you do a speech at use Google speed check to see how they see your your page speed. Make sure it's secure.
+
+And, you know, they do still kind of keep it vague. I mean, they don't fully reveal the secret sauce of the algorithm that goes into. Into the quality score. How they how they give landing page quality score.
+
+But some things that I've noticed personally. This is this is just me talking. And based on my experience, you know, I've. Like pages, I've done heavy SVO to towards a certain keyword.
+
+And if it's the same keyword I'm bidding on. That has helped quality score go up. Like naming images the keyword, like random images. And, you know, kind of some of the old school allessio tactics.
+
+But so this is just purely me speaking. But I do I have seen value in doing like your landing page, doing the MCO free landing page toward a certain keyword. Like maybe one of your head terms. And as helping getting your landing page quality score up.
+
+So the next one is add relevance. Google defines that as how closely related your keyword is to your ads. So making sure you're here. This is where negatives comes.
+
+And if you have a lot of, like, irrelevant queries that are clicking on your ads and going to your landing page one year, you'll lose money. But to it's going to bring your quality score down as well. So having a healthy, regularly maintained negative list is important. And then the third one add relevance or clickthrough rate, which is pretty self-explanatory.
+
+You can have high relevance, add relevance to your to your landing page. But if the click through rate isn't average or above average, your competitors, then your quality score will suffer. So things can at the quick the rate up. You know, a lot of advertisers, Google advertisers think like, oh, well, I'll just use DKA, which is dynamic keyword insertion.
+
+And at first at first glance, this seems like a good idea because whenever you insert the keyword there, the user is specifically typing for into the ad dynamically. The click through rate does go up. But we've seen a if you if you do it too much, it actually hurts the account more than it helps it. So.
+
+DGI seems like a good idea just to spite quality, despite quickly the rating and in some cases it does. But as a macro strategy, that actually ends up hurting the whole acount quality score. So, yeah, it comes down to split testing your ads and getting your clicks rate up. Also utilizing all of the extensions, possible site links, call outs and all of the available extensions that you're that are relevant to your business.
+
+So that does definitely help increase the quickly rate. So that's how that's how you optimize for quality score, as is your landing page experience, your add relevance and the click through rate of your ad. And I've seen just, you know, trying to get your clicks rate up has a really big impact. So and also making sure your land based quality.
+
+It does make a big difference. And then having higher quality scores is going to allow you to pay half and a fourth of what your competitors are paying in the auction. And you're gonna be ranked higher and you get more the impression shared Google is going to reward you with more of the search volume. They're gonna show your add to that the volume of people that are searching for it.
+
+So. And as well. And the video there and move on.

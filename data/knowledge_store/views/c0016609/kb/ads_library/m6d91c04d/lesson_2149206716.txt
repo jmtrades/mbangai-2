@@ -1,0 +1,12 @@
+📌 Video Chapters
+👉 [00:03] – Welcome to Keywords: Where Automation Gets Real
+👉 [00:31] – Why Live Chat + Keyword Insights Matter
+👉 [01:25] – Understanding Match Types: “Is,” “Contains,” “Starts With”
+👉 [02:04] – Build Contextual Flows From Simple Inputs
+👉 [02:58] – Triggering Conditional Flows Based on Keyword Responses
+👉 [04:15] – Using Keywords to Create Lighthearted Engagement
+👉 [04:49] – Start Every Message With a Delay for Realism
+👉 [05:13] – Stack Actions on Keywords: Messages + Sequences + Zapier
+👉 [05:31] – Creative Potential Is the Only Limit
+👉 [06:52] – Building Long Delays? Use Sequences Instead of Keyword Stacking
+👉 [09:07] – Efficient Architecture: Keywords → Sequences → Flows

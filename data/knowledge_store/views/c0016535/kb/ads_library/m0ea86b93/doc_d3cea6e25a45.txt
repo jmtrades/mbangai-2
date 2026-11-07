@@ -1,0 +1,140 @@
+﻿@bestofaidaily | https://bestofai.com
+
+
+
+
+
+
+5 Point Framework: 
+
+
+Desired Output: Clearly mention what you expect in the response. For instance, rather than asking for a "LinkedIn post," be specific about the tone and content you desire.
+
+
+Constraints: Set limits like the maximum word count, the subject, or mention what you don't want in the response.
+
+
+Context: Give ChatGPT a backdrop – explain the why, offer details about yourself, or inform it about your audience.
+
+
+Examples: To ensure accuracy, offer a sample of what you’re aiming for.
+
+
+Formatting Details: Let ChatGPT know if you have a specific structure in mind, like the inclusion of subheadings or a particular layout.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Prompt Without The 5-Point Guidelines: 
+
+
+Please write me an email that responds to a customer looking for an exchange. 
+
+
+Proper With The 5-Point Guidelines: 
+
+
+  
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+We are a fashion brand that sells undergarments. Please write me an email that responds to a customer who is looking for an exchange.  
+
+
+Make your customer service emails sound personal, friendly, and empathetic, just as if you were communicating with them in the flesh. Bear in mind that when a customer reaches out to you, you are not just trying to solve their problem, but also trying to build a stronger relationship as you go along. 
+
+
+The email should be friendly in tone, but assertive letting the customer know we don’t do exchanges. We’d be happy to give them a partial refund. Most customers will take the partial refund but only once we reiterate that when they purchased they agreed to our terms and conditions. 
+
+
+Please write no more than 300 words. Be brief but make it effective and concrete. 
+
+
+Make sure to split the sentences so that it is easier to read. 
+
+
+Do not use exclamation points. Do not use the words dear. Speak human-like, not robotic. 
+
+
+Here is an example of an email that you can emulate in quotes:
+
+“Hi {first name} 
+
+
+We appreciate you reaching out to {brand name}. 
+
+
+We let our customer support team know that you would like to see additional models of the product. {customer rep name}, should reach out to you in a few hours to confirm the models you want. 
+
+
+Do you want to get on a call prior to discuss any other details? If so just let me know. 
+
+
+Best, 
+Name”

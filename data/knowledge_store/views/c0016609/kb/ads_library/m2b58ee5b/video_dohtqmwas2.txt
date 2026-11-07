@@ -1,0 +1,107 @@
+So, ladies and gentlemen, we're about to build a survey funnel together, this is an incredible following. You can use you can use a lot of context. You can gather a lot of data. We use the survey found you can forward people over two different funnel types dependent upon what answers they give you.
+
+And that's exactly what we're going to do together today. So if you go and create a new funnel and you're gonna create a survey page, the intention of this is to once again collect more data, maybe capture one element of your customers value, like an email or a first name. Maybe you're now forwarding them over to a second question on another page after the answer. One of.
+
+Any any of the answers that you provide that they can answer with maybe just Fortum over two seconds debris, collect another piece of their information and then a third step through another piece of information. Those little micro commitments along the way are pretty big when it comes to neurology and neuromarketing, which is where you're getting people to commit just by answering a question to them, in their mind, is actually registering as a little bit of trust because, you know, they're giving you time, energy and now action in the real world, which is big inside of mind because it's exerting energy toward something in energy.
+
+On subprime, a level is actually the mere possession of it is very important. That's what survival is. You know, we're very exhausted and we don't have energy. We we seek it when we want to replenish ourselves of food.
+
+We require nutrition because once again, he gives his energy back in the day. Obviously, we needed to require it, keep our energy as it was a requirement in order to survive, in order to go out and hunt, in order to run away when it was necessary from big animals that were there. Dangerous nowadays, once again, to exert energy towards a specific brand or a product online is very important, understand, because the person is choosing to lower their energy part, taking moral combat and somebody get beat up. Their energy bar is going down like a health bar.
+
+More comedies throughout the day. So more action you give them. Take more combat. Just another blow to get to the credit card form or maybe like your fourth upswell form, then it's like the finish finish you blow kind of thing.
+
+Long story short, guys, let's go in and build a survey funnel. Let's just to beat out these elements here, I'm going to add in just a basic question that I'd like to ask from my survey itself. And in the survey element of not mistaken, actually could be mistaken. You know, if it gives us the ability to ask the question on the survey, if we have to create a headline read above it, but underneath the survey element, underneath the additional forms, we can go ahead and select it, at which point, oh, it does this.
+
+Go ahead, delete the headline, read above it. Maybe you want to put a logo above this when you're editing in the settings. Keep in mind this is in beta. He may have some issues.
+
+You may not depending on your issues. Go ahead, reach out to support. I want to go in and I want to add a question. OK, so my question is going to be, how can Jeremy help you today?
+
+Now, your questions might be something like, are you male or female? Then you want to send him to a page is based on the fact you're male or female, or you can subliminally ask them a question to see if they are V and A or K, a visual, auditory or kinesthetic. A question like how would you respond to a person in this situation? Would you show them a way to do this?
+
+Would you hear them out and then explain to them how to do it differently? Would you show them something that they can do and then teach them a way that they can overcome it next time? Has those three different answer types can then, based upon the answer, lead them all from just having this this survey page in a survey funnel that takes them over to a page that's in built out with no more auditory information, more sound players, you know, more long form sales copy versus the visual person who who clicks on one of those answers that talks about showing that person can then go to a page, has more images.
+
+Same thing. More videos, more explanation on it that can be understood to the to the optic nerves in the eyes. And then you have kinesthetic people which are more action oriented, which is why I said show and then teach in and overcome, because as are all verbs now, you want to you want to be able to take that seriously and then understand that can increase conversion seriously because you're increasing the rate at which people can understand the information you're providing. So if you provide great information on the page, very clear, actionable, articulate strategy on what to do with the information that they're seeing in that call to action that they have the opportunity to make, you're going to get great conversions.
+
+Now, the question, this case, how can Jeremey help you? Maybe I don't need a subclan headline. Maybe I do. We have world.
+
+We have. Support products. Now, let's go at this. She's a better word. We have mentoring products.
+
+To support you on your path. Freedom of choice. My favorite. My favorite. Now, if I want to add a visual of this, I would click on show image and then I would add the image here just by clicking this my case.
+
+I do not want to add an image or a thumbnail unless I'd want to showcase the specific products and add that additional time into this training, going into once again, clicking on show image, editing the thumb now and having a sized image that is of that little square here. I'm very familiar with the actual thumbnail size for this, but you can see here maybe ask click find support and speckling. This button in the bottom here. What size this image is and then dot further.
+
+Do you select what does the answer do when selected? Now, in my case, I'm not going to ask them anything too fancy. I'm gonna give them the opportunity to let's say, how can Jimmy help you lose? I started taping in my program.
+
+The answer should be something of action that they would want to possess. As far as a gain. But people are also more inclined to not want to lose something. So how can Jimmy help you today?
+
+Start. Roskill. A digital marketing agency. And then add another answer real quick. Build my true marketing skills.
+
+Yeah. Look at that. Learn how to think the right way with the right data. Oh, this is hot.
+
+Now check this out. What I'm gonna do is I'm going to gather three different links. Okay. I'm going to take these people specifically to either sales pages or I'm going to take them to lead pages.
+
+Why wouldn't I want to walk them through getting more information from these people? Keep in mind, depending upon how I'm sending them and where I'm sending them to, is going to depend on what kind of information I'm to collect. I'm also going to get different answers from them. I can redirect them to different URLs or can redirect them once again to different survey questions that they then have to answer next.
+
+And all of this data. Keep in mind, is captured and then held in the back end, depending upon what data you capture with it. So in my case. Metaphor's page load up here.
+
+What I want to do is clearly need to get this thing worked up. Maybe it is not working. Go ahead and add some triggers here and triggers our actions instantly. Take somebody to something when a specific question is answered.
+
+That's actually what I need to do. First, I, I don't need to question types. Let's go ahead. Why this puppy out?
+
+See if I can delete this one, because I don't need the test question. You can see here underneath the answer redirects. This is where you can actually select the triggers. I just read this.
+
+We got to cut up my own thoughts underneath. Adding the trigger to the trigger title could be, let's say, DMM. And then the specific question, it looks like it's just not showing up. Well, they would.
+
+Let's say that we want to have somebody that is trackable on Facebook and also trackable on Google for our Facebook tags and for our Facebook pixel. What this is saying is that the event itself that you've created inside of your Facebook ads manager inside, if you Google tags manager is this said name. That way the information can be relayed to the tracking pixel that you've already installed onto these page types. I'm wondering why I have the ability to get any specific person.
+
+I'm sorry. Get any specific actions set up here. Need my trigger types. But long story short, you'd create a trigger and underneath the triggers, once it would give us the ability to edit it, we'd want to have a specific option set up to for them over to the.
+
+You are for a different funnel in our case for how we'd want them to go. Now, if we'd not have that ability, if you're having like I am here, what I would tell you is use a headline and then under your headline, you can create an icon next to another sub headline, what looks like a button that can be selected. So, for example, because you can see this is in beta and sometimes just flat out doesn't work as we decide not work right now. So pretty interesting to run into on the training, but as a backup, just in case you ever do use it and it does work, I want you to be able to go in, click on headline, as you can see here.
+
+I think we really need to do is reproduce what this survey looks like. So let me give you an example of how that can come to fruition pretty quickly, just by having a survey right above us to duplicate. We went had a progress bar right below the sub headline. And by the way, guys, this is entrepreneurship, what I want.
+
+We literally run into an issue most of presenting you with the issue, because this is literally what happens in entrepreneurship. So I'm always here to show what would be normally perceived as a failure. I think by some entrepreneurs. But to me, it's just something that happens all the time.
+
+I mean, software is digital. Marketing should just stops and doesn't work, but it doesn't discount click follows benefit. How impactful it is. And more importantly than that, just the demonstration itself that sometimes you just gotta create workarounds.
+
+After you guys are gone and have gone in and edited the the options here to be to your desire, I'm going to add in a subhead headline, as I was saying, and I want to add an icon next to it. And we kind of indent it a little bit and shrink the text, form it over to the left, and you add an icon once again, need the advance settings and you can learn that underneath the element training if you haven't gone in there and done that yet. But let's select something like this. And if that works, just to be speedy with this, it will do.
+
+Now, keep in mind, if I wanted to go the extra mile, which in this case I really do, just because I want to make sure that I duplicate it the right way. I would add in another row, in another section underneath this, and I'm also going to duplicate that very quickly because I'm going to need to bring this stuff down here. He's a we drag it down in. The reason that I'm doing that is I'm going to resize how wide my little bullets can be here.
+
+So I bring in in a little bit, because what I'm what I'm gonna try to do is mimic how this service section is here by reducing the padding. So if you see I'm trying to get it lined up, looks perfect. And then now I'm going to reduce the padding on both the top and the bottom, and then I'm gonna do the same thing on the element itself. Now, what I just did here.
+
+Very effective. If I if I duplicate this and then I add some padding, I can just now add in a different survey options and I can now hyperlink them and then just remove the underlined variable very easily. So check this out. Let's say that that first option once again is start and scale a digital marketing agency.
+
+Well, I could just simply retype that. And then once again, hyperlink it out to where I wanted it to go. And then now it's a little protip it's actually a great page for FCL. Vote also had a navigation bar at the top of this in order to get a little bit of juice because it just directly links out to other pages, which is what the intention of the Servia was.
+
+And as we saw since the survey is still in beta right now, I'm a little bit of an issue now as I'm getting done doing this. Does you saw me do in a survey above. Want to make sure that I have all my answers actually typed out right away that way. Do do do do nice.
+
+Having issues that I run into shrink this up a bit. Now, what we'll do as well, we had that down to 18 information that we shrink our other text, that we don't have any imbalances on the page. What we can do is we can also shrink our text above there. As we saw, it looked like click.
+
+Was that already balance that out? Maybe it reduced it alongside of the survey funnel. So I'm sorry, the survey wizard itself being able to just kind of reduce all this stuff at once. But nonetheless, like I said, when the middle working round mode looks good right then so does that sub headline a little bit.
+
+Now, check this out. One thing that I would point out is that when people aren't answer a specific question nagging you progress by move. So if you would use the survey element, type some, you guys might be saying, well, Jeremy, you know, the survey is not going to do what it could do because I can I could add more than one question inside of the survey. And then you guys could see through the different automation and triggers that it can lead people to the next step in that funnel based upon.
+
+I'm sorry, the next the next question after you've answered the first question in the survey so you can have, for example, three different questions in this one survey or like I'm trying to do right here. Well, you could do as well. After. After we've now duplicated our survey successfully, we could delete out this element.
+
+We're gonna we're gonna wrap it up here by typing in the element that we had here. And Jerry, how you lay boom. Know it's also type in a subway line, just we duplicate the page fully so I can show you guys what's up. So we help.
+
+That's OK. So now that this is easily duplicated up, I don't really want to have a button on the page. The only other thing that I'd really like to add or kind of kind of make clear, maybe reason branding with a logo on this and then through each one of these, I'd want a hyperlink it out that way when clicked. It's going to bring them right to that page.
+
+Now, keep in mind, when you guys do this, you're going to see all this color and be like, oh, gee. And we know it doesn't work. No, it does. You got to make it white.
+
+And now it looks great. So it's very easy to do. Guys, click photos gives you the ability to truly edit everything. I think Roosevelt is broke for exact situations like what you guys just saw.
+
+I think I think he truly ran into a lot of issues as entrepreneur as you guys can go and look up Russell's journey as entrepreneurs do before he really struggled with click funnels. And then now he's just been crack. I mean, he's he's Barry Bonds at the players, as I call him, Russell Brunson, phone guy, just crack and everything out of the park. So Charlotta Russell, great guy.
+
+And now we have everything hyperlinked you guys, as you can see when I hover over it. These are all now clickable. If I save this page, he might bring on my ACL. And if I already just built up that Peter Garrett, he did in this case, I need to change it up.
+
+So change WCO guys, make sure that you guys duplicate this out. If you're having an issue with the beta version of the survey form, you can then create a second question by clicking Klown final step. What this does is going to take this exact page that you just did create it and added into this list of all the other funnel steps that you have available to add into the funnel and impress this blue button here to add it in the funnel, it now becomes the second step in the funnel. So let's say I want to have two different questions.
+
+And then I ran into issue like the other beta survey thing, not working. Well, now, let's say on that last page, each question that I'm sorry. Each each answer to the question on that first page here would have just been hyperlinked to the second question link. That would then have whatever answer is linked to either another question, maybe the third one or two, the pages, just like you saw me do in the first page, you know.
+
+Very simply put. In the reason I said this is grief ratios, because just a little back linking here, essentially taking whatever domain this survey could be on, which could be a different domain completely. And if you drive a ton of traffic towards this domain, could be great for us humans. Again, pointing towards other links that you already have out there that you want to increase the rank of and search engines.
+
+And then also, if you have those other pages out there pointing towards this link, it validates validated in the search engines that those two pages, not only one points towards towards just one of them, but both towards both point towards one another, which shows the search engines that they are linked up. And technically, you interweb if you've ever heard that funny joke. Anyway, that's a survey funnel galangal, create one for yourself. They're very effective.
+
+And do not be soft if you run into one. These little baby issues, they are software can hold you back. Keep going. Don't be soft in the computer work around you guys in their training video.

@@ -1,0 +1,23 @@
+So Tag Manager is a really cool application. Essentially, what it is is it's a hub for codes you wanna put into your website. Back in the day, you'd have to have a developer throw in all the codes, make sure they're in properly. It's a huge pain.
+
+With Tag Manager, what you can do is install it once and then manage all codes from there very simply. So what we're gonna use this for is to create any kind of remarking audiences, but on top of that, also set up all the tracking necessary outside of the main, symposus tracking, which we'll show in a separate video. So one of the things you wanna do is, you're gonna go to tag manager dot Google dot com. This is where you're gonna go to actually create your account.
+
+If you haven't used tag manager before, it may populate you to a home screen, or it's gonna take you to this page. On either, what you're gonna do is click create account. Once you click create account, it's gonna prompt you to have your account name. You can just name this, whatever you'd like to label it.
+
+Most of the time, it's the name of your store. Click the country you're in, of course, and then you're gonna have your URL. When you do your URL, just make sure it's w w dot no h t plus. It's gonna make you take that out anyways.
+
+And then you can click web and click create. Once you click create, it's gonna prompt you to pop up with this, code. Pretty simple. If you have somebody who manages the code of your website, we can do is just copy and paste all of this and just send it their way, and they'll know exactly what to do with it.
+
+If you do not have that and you wanna put it in yourself, what you'll do is you're gonna click, copy on this this header code. Go to your store. Once you're in your store, you go to themes. You'll click on the little three dots next to customize and click edit code.
+
+Once you get in here, you're gonna make sure that you're on theme liquid. Theme liquid's gonna be the overarching header that's on every single page of your website. So click on theme liquid, and then this is where you can paste the code in. Whenever you paste a code in, make sure it's not within another code.
+
+One of the things you can tell to see that is making sure that the script starts and closes out. So for example, this started the hot char code, and then this, this closes it out with a little forward slash here and so on. So it doesn't necessarily matter where you put it. I'd always recommend putting it somewhere at the top so it loads it faster.
+
+This is the order of how how things load. So we will put it right above here. Just make some spaces and then click paste. Once you click paste, you can go ahead and click save.
+
+Once that's in there, one of the things you can use is what's called the Google Tag Assistant. This is a Google Chrome, extension. It's pretty handy. And what it'll do is on a website, it'll actually show you the, the tags are currently active.
+
+So if we go to the actual example store website for the course and we click, the tag assistant, you'll see everything that's currently active within here. And you're you're gonna wanna make sure that you see the Google Tag Manager, which is opening a bunch of stuff right now. In our case, you'll see right here Google Tag Manager, and that's gonna be the one relevant to the, the one you open. Make sure the code matches the actual account code that you've submitted in.
+
+So once you've done that, checked it, and everything's clean-cut, you're good to go. And then we can move forward to actually using Tag Manager to do the the rest of the deployment that we talked about on the tracking or remarketing.

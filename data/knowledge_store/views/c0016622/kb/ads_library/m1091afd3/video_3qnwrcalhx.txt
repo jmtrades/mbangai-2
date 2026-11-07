@@ -1,0 +1,413 @@
+Alright, ladies and gentlemen. Welcome in. Today, we're gonna go through what to do when your webinar is not working. Your webinar not working means that you either are breaking even, a little bit profitable, maybe not as profitable as you wanna be, not getting the right people in that you wanna be getting in, or maybe in the blue moon instance that you actually lost money testing a webinar, this will be applicable to you.
+
+So a great call if you're in one of those specific circumstances. Also a great call if you're doing good with your webinar and you wanna avoid catastrophic failures that would **** ***. So anyway, without further ado, let's dive in. The first things first, and this is the most important to consider, is we have to determine what specifically is going on that's ******* us.
+
+So per usual, as always, we start off with a bottleneck analysis, however you spell that word. And long story short, the reason that we start off with the bottleneck analysis is because this is gonna help us from a statistical perspective determine what specifically may have gone wrong. I do wanna throw in one quick caveat, which is sometimes you may have a really good bottleneck analysis up to the booking rate as an example. So let me give you, like, the literal statistics as though we're mapping it out together.
+
+So CPMs link click through rate. Sometimes, by the way, people confuse this one for the regular click through rate. Don't confuse it. It's link click through rate that we give a **** about.
+
+We then have the opt in rate. From there, we have our show rate. There's a few other things inside of a webinar that matter. The retention rate.
+
+Just to be clear on this, there's a few questions I sometimes get from people on the technical level for the show rate and for the retention rate. And so let me just clarify these real quick before we continue. For the show rate specifically, what we're looking for is we are trying to determine how many people were there concurrently at the same time. That's what really we wanna look for when we look at show rate.
+
+If you looked at the total peak show rate, meaning how many people joined in in total and then just left, that's technically in my opinion a manipulated show rate in a negative way. It's kinda like measuring your **** from your *******. It doesn't make much sense. You're stat padding when you do it that way.
+
+The better way to do it is to measure it based on the concurrent amount of people that were there at the peak. So if I have the statistic of as an example, the total amount of people that joined in, that doesn't really count. Right? If I have the total amount of people that were there at one actual time and that the highest number of that is my actual showing, that's a better statistic and a more true and honest statistic.
+
+It's a better way to measure it. For retention rates specifically, that statistic is very simple to measure. What we're looking for there is how many people out of the people who were there at that peak concurrent show rate actually stayed until the time of the pitch, the start of the pitch specifically. So as an example, if you were doing a bridge close where you had your presentation and then you transition over to the close and you're like, hey, guys.
+
+I officially have an offer I wanna make you. At that point, that's where you'd measure the retention rate specifically is how many people made it to there. To be clear, the other statistics that we care deeply about are the following. We care about the booking rate.
+
+So out of the total amount of people that were there at the start of the pitch, how many of them booked a call? So we take the quantity of people that booked divided by the amount of people that were there at the start of the pitch. The other thing that could happen at this specific step is a direct to checkout. If you're doing direct to checkout, then long story short, you're just telling people to go buy some ****.
+
+And from there again we're measuring that against people that were there starting at the time of the pitch to how many actually bought. After that, obviously if we're doing a call booking, we have the call show rate. And the call show rate specifically, again, total calls that were booked, how many people actually showed up to a call. Some little nuances here just so we're all on the same page with measurement.
+
+Some of you guys hear that, and you're just like, let me manipulate the **** out of that statistic. You'd be great at politics. So here's how you actually measure that specific statistic. The total amount of bookings versus the total amount of people that showed up.
+
+Yes. That means you factor in self cancellations. Yes. That means you factor in cancellations that your team made.
+
+It means that you factor in literally everything. The total calls booked from the webinar versus how many people actually showed up, that's your call show rate. From there, we have the close rate. Let me also disclose there's literally never ever in the history of webinars a need to do a two call close after a webinar.
+
+Full retard mode if you're doing two call closes after a webinar. The webinar acts as the first call. Should never add that willful friction otherwise. And then lastly, we have the AOV.
+
+AOV meaning average order value. How much cash did we actually collect per sale? How many dollars did we actually collect? No.
+
+It's not on contracted revenue. No. It's not off revenue that you're gonna get paid in the future. How many actual dollars did you literally collect through your payment processor that are gonna go into your bank account off of the people who gave you money?
+
+That's how we measure the AOV specifically. Now, again, back to my point outside of just how we measure it. Let me give you a specific specific scenario for some things that may occur. Let's say that you had really good CPMs.
+
+Let's say you had a forty dollar CPM. Let's say that you had a good link click through rate, one point seven percent. Let's say that you had a decent opt in rate of nineteen percent. Let's say that you had a decent show rate of twenty five percent.
+
+Let's say that your retention rate was eighty percent. Let's say that your booking rate was seven percent. So before we even go on further, we wanna stop there and we wanna say why. Right?
+
+And so I just wanna be really clear when I say this. This is where we start getting into some if this, then that logic based on the bottleneck analysis. Some of you will have really good stats up until the booking rate. That might mean that you sucked ass in the close and that you therefore need to improve the pitch section of your webinar.
+
+However, it might also mean that you just had the wrong people there. So as an example, we have Steffi here in the inner circle. She was just messaging me about this literally yesterday. She had rather good stats up until the point of her she did a direct to checkout.
+
+And she had a if I'm not mistaken, she either literally didn't close anybody or she had closed like a super small quantity of people, like a very low single digit percentage. And when I asked her, I'm like, are the right people there? She said, no. No.
+
+Everybody there thinks that I should be doing this for free. And I'm like, okay. Well, that sounds like we have a messaging problem then. That sounds like we're attracting the wrong people in the first place.
+
+We have a framing issue. Right? And so I want you to I want you to just understand this right away in the context of, okay. So if your webinar is not working and, like, that specific scenario occurs where you have a low booking rate or a low direct to checkout rate, the very first question you gotta ask yourself is, are the right people actually there?
+
+So when you do webinars let me just help you understand something. You ideally, throughout the webinar, wanna be asking people questions that you literally get feedback to in real time in the chat. So you know if the right people are there or not. So as an example, let's say I'm doing the webinar that I recently demonstrated to you guys where I'm improving show rate, improving close rate, and shortening sales cycles by teaching the back end selling systems.
+
+Inside of that specific webinar, multiple times throughout the webinar, I'll say things like, drop a one in the chat for me if you're currently at least making a hundred k a month and and you're just trying to improve your show rate a lot. Put a two in the chat if you're below a hundred k a month right now. Right? And it's like, I'm trying to get answers from everybody to gauge, like, who's there and who's not there.
+
+Right? Because that's also gonna determine how I talk in the webinar in real time based on who's specifically there. I want you to remember something because a lot of people are afraid to do this. A live webinar specifically gives you the opportunity to have context about who you're specifically presenting to, which should give you the opportunity in real time to be able to adjust how you're talking to be able to maximize the conversion rate of each specific statistic that you control and have influence of.
+
+I walked into a speaking event the other day. It was from one of the Inner Circle members named Pierre. He had an event here in Miami that he invited me to come and speak at. By the way, always happy to come and speak at your guys' events if you guys have any.
+
+I'm always down to get the footage, put it on YouTube. It's fun for me. So Pierre wanted me to do a get richer talk to his people that he had gotten to this event. And so very first thing before I do anything is I make everybody stand up.
+
+So it's like, hey. This is Jeremy Haynes. Welcome. And I get up. I'm like, alright, guys.
+
+Hey. Nice to meet you. Everybody stand up. Alright. Do me a favor. Sit down if you make less than a hundred k a month.
+
+Okay. Sit down if you make less than two hundred and fifty k a month. Okay. Sit down if you make less than half a million dollars a month.
+
+And there's, like, maybe, like, one or two people left standing, and I'm like, how much do you make? How much do you make? Okay. Cool.
+
+So a majority of you are between a hundred and two fifty a month. Let's do a get richer talk specifically for where you're at right now. You gotta remember, if you're in a live webinar specifically, the context of who's actually there matters a lot because it's gonna determine things like objection handling that you strategically do. It's gonna determine how you pitch it and what kind of framing mechanisms you do.
+
+As an example, if I'm ever pitching to regular people, right, one of the number one things that I have to harp on are more of the mental constraints that an individual will have that would otherwise prevent them from taking action. One of the other things that I have to consider if I unknowingly have a bunch of regular people in the audience is I have to adjust to what they specifically care about. Remember, there's a bunch of best practices for selling to regular people. So in Steffy's case, when she has her webinar and she's teaching dog training specifically and you're looking to train your animal, and she gets a bunch of people that are there saying, hey.
+
+I thought this was gonna be free. Yeah. I mean, technically, you could argue that the wrong people are there and that they could come in framed better, but you could also argue that in real time, there could be more and better framing techniques and mechanisms. So you can handle this problem from two different perspectives.
+
+I wanna be really clear. You can handle it on the front end with who you attract in the first place, but you can also handle it by working into the webinar what you actually need to say to that demographic that's actually there to get them closed. One pro tip that we've seen time and time again with people who are struggling with any point in the actual webinar process itself, Let's use the example you have a low opt in rate. Take your webinar opt in page, send it to Jeremy AI and say my webinar opt in rate is this.
+
+I'm selling to this specific demographic. I'm trying to get these types of people to show up. Like, what am I doing wrong to not get them to opt in? Right?
+
+Jeremy, I will literally rewrite the entire page and tell you what you need to do to change it. If you have a low show rate, right, it's likely a nuclear level threat. There's likely a Reddit threat about you. There's likely negative trust pilot reviews.
+
+Your email deliverability may be ****** up and catastrophically bad. You may have no text reminders going out from tools like Roseanne as an example. You may have no setters that are dialing and texting on people prior to the webinar, getting people to show up. Again, if you have a retention rate issue that typically means that the actual webinar presentation itself sucks, throw the webinar transcript into Jeremy AI and say, hey, I had this specific retention rate statistic.
+
+This is who I'm trying to sell to. What am I doing wrong? Right? And it'll literally rewrite the whole ******* presentation for you and spot what you're doing wrong at what time you're doing it wrong.
+
+It'll give you tips, and we've seen a huge lift in statistics for literally every single stat that we're sitting here looking at just by going into Jeremy AI and talking to it in real time. I just shared the other day inside of the group chat, we had Shelly that had gone from I think it was a one she had a seven percent booking rate if I'm not mistaken. She threw her entire webinar transcript into Jeremy AI, and she got it up to a twenty five percent booking rate literally the next webinar. So to be clear, this is important to consider.
+
+If and and again, let me just go through this so you can really understand this in detail. Okay? Because I wanna make sure we go through this truly step by step everybody's on the same page. If you have a CPM or a link click through rate perspective, your ads are the problem.
+
+Okay? That's it. You just need new ads. Okay? If your opt in rate sucks, there might be incongruency between your ads and the landing page.
+
+If your opt in rate sucks, then your page might just suck ass. Maybe it loads too slow. Maybe the copy isn't compelling at all. Maybe you're using a minority hook that nobody gives a **** about.
+
+Maybe you're talking to a super aware audience as though they're completely unaware. Right? Imagine selling cars to people and literally every time somebody walks onto the lot or every time we run an ad or every time we run a commercial, we just sit there and we introduce people to what a car is and we explain its benefits. Right?
+
+We'd be looked at like we're ******* idiots because we're talking to a market who obviously already owns a car, knows what a car is, probably has had a few, knows that there's infinite dealerships. We have to talk at the market for where they're currently at. Right? Maybe you're specifically using something on your page that your market doesn't give a **** about at all.
+
+You know, every time I've ever bought a sports car, I've literally never asked what the ******* torque is. I've never asked what the wheel horsepower is. I've never asked what the brake horsepower is. I don't even know what the **** brake horsepower is.
+
+I'm buying the car because of status because it sounds sick and it looks cool. Right? It's like that's it. Not buying it for **** all else.
+
+Right? It's like moral of the story is is learn what your people are actually there to buy. Learn what they care about and talk to specifically what they care about. If you have too low of an opt in rate, you're likely talking towards things that people don't care about.
+
+You could be talking to a hyperaware market as though they're unaware, or you could be talking to the smallest problem of the market that a majority of people don't give a **** about even if you know that there's a percentage of the market that cares about it. When you get into your actual show rate statistics, this is pretty simple. Right? You start off with looking at your email deliverability.
+
+You want forty to sixty percent open rates on those emails that are the reminder based emails. You, in addition to that, wanna make sure that you are getting people a value dense email sequence prior to the webinar. So I give you guys this. This had a forty four percent show rate when we ran it, and this is an example of the emails that we ran.
+
+This is the literal first email that somebody gets right after they opt in. Keep in mind, this specific webinar, just to give you context, was about improving show rates, improving close rates, and shortening sales cycles. Instantaneously, I'm teaching them that in the email sequence. Instantaneously.
+
+Like as an example, if Steffy is teaching people how to train their dog, the first email shouldn't just be, Hey, congratulations, you're registered. It's on this time and this date, make sure you show up. It should be, here's the number one thing we find people need about their dogs and training when they come and work with us. Right?
+
+The number one thing that pisses people off who own dogs is that their dogs feel chaotic and out of control. They bark at every single person who walks in the door. They bark when they hear a sound outside. They bark when they see a ******* lizard or a little animal.
+
+They bark when they're on walks. They don't listen. They don't feel in your control. Here's one tip you can immediately implement.
+
+And I want you to notice this. At the end of every single one of these education based emails, look at the literal last sentence right here specifically. Look at that sentence. That's the reminder.
+
+It's at the very bottom of the email. It's the literal last sentence. It had a forty four percent show rate. Get ****** trying to do it any different.
+
+You're wrong. You understand? It's like you you don't just do basic ass reminders. Right? What you're trying to do is you're trying to make sure that you actually educate people.
+
+So in this case, look at this email. This is me teaching immediately about confirmation page. So I'm like, hey, you'll notice on the confirmation page that you just opted into, there's all these videos. And these videos are called breakout videos.
+
+The reason that we do this is because it helps get people to show up, helps make them enthusiastic, helps show transparency. The whole outdated make sure you show up stuff doesn't work. By the way, just to give you an example, here's my actual ******* dispute rate. By the way, you see that little spike there where it went above one point five percent?
+
+Wish I could say this black and white, but we just sold to India during that period of time with low ticket products. Those people ****. *** know? So I I say, you'll see a bigger spike there back in twenty seventeen, twenty eighteen time frame.
+
+That's from when we sold low ticket. It's also before we geo fenced a lower GDP country that starts with the letter I from being able to buy anything with us. Like, that's how transparent we are. Look.
+
+I I use the word lull because I write like a regular person because I'm doing people to people. Right? It's an illusion to think you're doing b to b. It's an illusion to think you're doing b to c.
+
+You're literally just selling to people. Right? Like, talk like a ******* person. I didn't link them on top of that to an actual video about confirmation page best practices.
+
+And by the way, I'm pitching in this training master Internet marketing. Look at the ******* video that I plug them to. Questions all the I pitch them in this ******* video on Master Internet Marketing. I show them the confirmation page of Master Internet Marketing in the most subtle indirect way of doing it possible.
+
+This is subliminal **** right here. This is an insane pro tip. I am actively teaching them in this video about the thing I'm literally gonna go sell them and how I'm executing the confirmation page for that. Insane.
+
+And then I say at the bottom, time and date. Right? Next email, value dense on hammer them sequences. Look how long and valuable it is with multiple references to different strategies that they can immediately go watch and learn from.
+
+Number three, to be clear, in this specific one, I'm teaching them about messaging. In this specific one, I'm teaching them about setter pre call best practices. In this one, I'm showing them all about how they can do well on their ads and how that can also impact show rate. Right?
+
+And so look at all these. I'm teaching about funny I'm teaching them a bunch of **** in all these emails. Right? So, again, back to my point.
+
+If you have a cooked show rate right now, meaning your show rate stat just sucks. Okay? And you're wondering like, hey. What can I do?
+
+Make sure you don't have a Reddit thread. Make sure you don't have negative Trustpilot reviews. Trustpilot is genuinely the devil. They are the worst.
+
+You should never have a Trustpilot. Number three, make sure your email rates are actually high. Forty to sixty percent open rates at least. Number four, make sure your email sequences are actually valuable and not full of absolute rubbish ******** that nobody gives a **** about.
+
+Make sure when your setters reach out that they don't create a negative impression. So when you have setters reach out, it's also the simplest thing. Hey. What's going on, Jan?
+
+Saw you registered to our training tomorrow in the afternoon at three. Is there anything you want me to ask Jeremy to work in there that you specifically give a **** about learning more than anything else? Is there any any questions you wanna make sure that I have the guy cover? Then shoot me a text back and let me know.
+
+I don't get a response. I don't give a ****. I'm gonna message him again. Hey, Jen.
+
+Saw you didn't respond to that last message. All good. I've got two different valuable trainings that we send to people. These are unlisted videos.
+
+They're not public. They're exclusive to people who are coming to the training tomorrow. One is on this and one is on this. You want me to text them to you or email?
+
+Everything is engagement bait. I'm attempting to solicit a response, right, when I have a setter reach out. In addition to that, of course, we have the regular text reminders. Usually, we send about six of those.
+
+To be clear, three the day of. Jay, text text for our webinar reminders right now. Are we doing three day of or four day of? Four.
+
+So four on the day of to be clear. And then we have two the day before that go out. So, again, show rate best practices, ideally, to be clear in terms of these benchmarks, CPMs can range pretty widely. Thirty to eighty dollars is ideal.
+
+Two percent link click through rate is ideal. I know this is a wide range. Twenty to fifty percent on your opt in rate is ideal, very dependent on the demographic of people you're converting. Also dependent on cold versus warm.
+
+Twenty percent show rate is average. Thirty percent show rate is good. By the way, look at these kids right here. These were their stats yesterday.
+
+They're at a ******* fifteen x ROAS. At forty one dollar CPM, two point nine percent link click through rate, twenty two percent opt in rate, twenty five percent show rate, eighty percent retention rate, a forty five percent booking rate, fifty three percent show rate to call, twenty two percent close rate, and then three point five k AOV. These kids were teaching a Christian focused day trading offer. They went from a hundred something k a month to two hundred something k a month to three hundred and eighty six k a month, month over month over month.
+
+It's insane. So, anyway, back to my point. Thirty to eighty r CPMs, two percent link click through rate, twenty to fifty percent opt in rate, ideally a thirty percent plus show rate. Your retention rate should be eighty percent.
+
+Dude, Nick, it was actually pretty funny. I was like, guys, what do you mean Christian day trading offer? And they were like, yeah. Listen.
+
+We actually deeply believe that, like, every everything that you could do in trading relates to what God taught us in the Bible. And I was like, you gotta explain yourself. And they were like, yeah, let's say you revenge trade. That's literally in the name of the term revenge trade.
+
+That's a sin. He's like, or let's say you have a good day and then you overtrade, that's greed. Right? So he just tied everything back to sins and and and taught it from that perspective, which I thought was hilarious.
+
+I mean, dude, honestly, kinda made sense. Okay. Anyway, eighty percent retention rate or more. Okay?
+
+You ideally want a thirty percent booking rate or more. This is on cold traffic numbers, by the way. And you want a ten percent direct to checkout rate, to be clear. Your call show rate, ideally, you get seventy percent plus on your call show rate.
+
+Your close rate should at least be thirty five percent, if not forty percent from these calls. And then your AOV, obviously, you wanna cash collect as much as you can. Very contingent upon what you actually sell, of course. Okay.
+
+Back to my point here. If our retention rate is low, it means our presentation sucks. Right? And so remember, the reason that we separate retention rate from booking rate is we could have a really good retention rate and a terrible booking rate.
+
+We wouldn't necessarily want to change the presentation much, if any. We'd want to focus on the booking rate and the pitch. If we had a really good pitch rate, a really good booking rate, but we had a terrible retention rate, we wouldn't want to change anything about the close. We'd wanna change things about the presentation itself.
+
+That's why we separate those two statistics. Again, very simple. If your retention rate sucks, the number one thing I'd encourage you to do from how many positive experiences I've seen with this, take the webinar transcript and put it into Jeremy AI and say the actual statistic, describe who you're attempting to sell to, and watch the magic, you will get an updated webinar. You will have the opportunity to obviously go back and present it again.
+
+And that's the whole point is you have to remember you're going through a process, if you do them once a week as an example, where you get one opportunity a week to improve the whole thing. So you wanna have Picture it like you had a castle, right, and we're in medieval times and you knew that there was an enemy that's gonna come attack your castle once a week and you get an entire six days in between to regroup, prepare, prep for battle, get your defenses right, fortify your walls, etcetera. That's what you're trying to do. A lot of people really **** *** in between webinars.
+
+They don't do anything to actually attempt to improve. They gaslight themselves and think they do, but they really don't. You wanna be doing dry runs. You wanna get better at the presentation.
+
+You wanna be watching other people's presentations. You wanna, as an example, I just articulated to you, be using Jeremy AI to throw your webinar transcript into it to get a better analysis and get a better conclusion on what you need to change. All steps of the process are, again, isolated because of how the bottleneck analysis works. We don't wanna touch anything that's doing fine.
+
+We exclusively wanna put attention into what's not working. And when you are not profitable or when you are breakeven and barely profitable and simply things aren't working as well as they should, it's because there is a bottleneck in the process. That's always what you have to conclude to. You need to map the bottlenecks specifically, and you need to isolate all your attention to that one specific thing and keep attention there.
+
+Keep in mind, again, retention rate and booking rate are really the same in terms of how you improve them. Take the webinar transcript, take what you're specifically doing and who you're trying to sell to, throw it into Jeremy Yea to get the analysis and the improvement and the update. The one caveat with booking rate specifically is I've seen really good stats all the way up to the booking rate, and you may just have the wrong people there. If you conclude to that, don't necessarily think that fixing the booking rate section or the direct to checkout section, the close, is gonna make a difference, try to go back and get the right people to come through in the first place.
+
+So for Steffi as an example, I gave her the advice because she was getting people who showed up that wanted free dog training. That's the impression they had. I told her to add a very simple sentence. I was like, Stephanie, all you realistically have to do is just add one simple thing to your entire process here, and it would improve everything for you.
+
+Like, it it puts you in a really good spot compared to where you are now, and it'd give you what you're looking for. Let's see if I can find that message. It's probably better if I just search for it. No.
+
+Not there. There we go. Okay. So look at this look at this specific section that I told her to add.
+
+I was like, yeah. I mean, this just sounds more like a friend end issue. You have the wrong people there. We know that with certainty now.
+
+What you do in this situation is is you get the messaging tweaked. This is all a framing issue. The best way is to add frame here with a simple callout. And I told her, I'm like, your ads should end in a call to action that says, put together a training where I'll I'll show you exactly how our system works.
+
+And at the end of that training, if it makes sense, I'll make an offer to you so you can get the full help that you need on training your dog. Right? I told her, I'm like, you need to add that in, kinda massage it into the messaging on the opt in page. We need to get that into the emails.
+
+Right? Like, we need to work it in just so we have that frame that we're gonna be pitching people. She claimed she was like, oh, you know, I said that on the actual webinar. She's like, but I didn't work it into the messaging literally anywhere else.
+
+You know? Sometimes that one thing can make a difference. Sometimes you technically get people that are willing to pay, but they're all poor people or broke people or the general public and that's not really what you're going after. You're trying to get people that are showing up with enough cash.
+
+In that example, the frame would be set an expectation on how much cash they need to actually take advantage of what you're teaching. Right? So I could say, hey, if you're looking to get the training for your dog that's gonna make your life easier, funner, really create a far better relationship between you and your best friend, your dog, I've got a system for you that'll cost you on average about six thousand dollars that will change your life forever. If six thousand dollars is worth the and then just list a fuckload of alphas.
+
+If six thousand dollars is worth the cost of getting this, this, this, this, then press this button below and come to the training that I've put together for you. Right? Some of you guys, you have systems that cost tens of thousands of dollars where the better call to action might be something along the lines that set a framing expectation. If you're looking to pay zero dollars in taxes next year, what I want you to do is show up to this training I have.
+
+I'll show you how you can deploy about two hundred and fifty to three hundred thousand dollars to completely wipe out your tax burden to zero, acquire a potentially cash flowing asset, an appreciating asset that's gonna also give you equity as soon as you purchase it, and put you into a spot where you end the year with a higher net worth, no tax burden, and some cash flow. On top of that, maybe a place to vacation. Right? And it's like sometimes all you gotta do is just add a number to what you're saying instead of just saying everything without the number for a simple framing mechanism.
+
+So again, my point is it could just be one little tiny thing that you need to do on the front end to tweak who's actually there. Okay. Once you get to the call show rate section, okay. How many people are actually gonna show up?
+
+I'll give you an example. So these guys, although they were at a fifteen x ROAS, they had a fifty three percent call booking, and I was like, guys, that sucks. It should be seventy percent at least. Listen to this ****.
+
+Anybody wanna take a guess on what day of the week they were doing their webinars? Somebody say it in the chat. What day of the week of the week guys were doing their webinars? Friday, Thursday, Thursday, Sunday.
+
+Dude, they did their webinar on a Saturday at two in the afternoon. I literally looked at him, and I was like, well, I mean, to be fair, y'all are at a ******* nine x to a fifteen x ROAS. Sounds good to me. I was like, but here's the question I have for you.
+
+When are you allowing people to book? And they said, yeah. On Saturday, Sunday, Monday, and part of Tuesday. I was like, dude, you can't do it on Sunday.
+
+That makes no sense. And they were like, yeah. No. You're right. We actually get a ton of people that complain to us that we that we haven't booked calls on Sunday because, you know, getting Christian day trading offer doesn't make that much sense.
+
+Right? It's like even on Saturday, I'm like, gosh. You're selling to regular people. Right? They're like, yeah.
+
+I go, yeah, boys. Regular people take Saturdays off. I'm surprised they're showing up for your webinar at all. Anyway, moral of the story.
+
+That simple issue, I was like, you guys don't have anything negative about you on Reddit, negative about you on Trustpilot? They were like, no. We don't even have a Trustpilot. I was like, good.
+
+Trustpilot's the devil. Glad to see the Lord's protecting you guys from that. I was like, but to be clear, we need to adjust this day of the week to a different day of the week because I bet that one thing would change their show rate. So the days of the week that you allow people to book, obviously, that can determine your call show rate.
+
+I can't stress enough though, man. After the webinar, if they go look you up and you didn't address whatever they're gonna look up on that webinar or after they booked the call, you don't have back end selling systems for there. Sometimes people don't understand the context of back end selling systems for how you can use them at multiple points in your process. As an example, I could introduce back end selling systems right here after the opt in, but I could also introduce back end selling systems right after the call's booked, and I could update the context of those back end selling systems for, okay, now you watch the webinar.
+
+I know that you have more awareness about what I just talked about. Let me answer the questions you likely give a **** about now at this stage in the process. Right? So, again, we want seventy percent plus show rates to those calls that get booked.
+
+So it makes sense. Let's get contextual back end selling systems there. Let's also make sure that we introduce something to mitigate any kind of Reddit or Trustpilot that's out there. Let's make sure, same thing, our email deliverability's dialed in.
+
+Let's make sure that we aren't annoying them with setters prior to those calls. Let's make sure we're creating a good impression for people. Let's make sure we remind them with urgency reasons why it makes sense to do now. And let's make sure, like the the Christian Day Trader guys, let's make sure we're not doing it on a Saturday, Sunday, and Monday, the worst day of the week for people to try to show up for a call, especially to regular people.
+
+The close rate, this specific statistic matters a lot, of course. This statistic, we want to ideally have a thirty five percent to upwards of forty percent plus close rate on the showed calls, to be clear. That stat can sometimes be a little skewed if you've just got **** closers, but I I gotta I gotta keep it super real If your closers aren't closing thirty five to forty percent on webinar leads, they suck ass. Right?
+
+I don't wanna offend any woman here, but whenever I watch the WNBA, it's a laughable thing. Like, have you seen that Angel Reese lady when she tries to make a layup? Like, she supposedly has the most rebounds out of anybody. Dude, it's like the lady's just missing her shots an infinite amount of times and then just rebounding them herself and then just hucking it up there again and rebounding it herself.
+
+Right? It's a made up stat. It's a terrible stat. It's not real. Right? It's not a real stat.
+
+It's like, I don't know how they tolerate that. I really don't. Like, it's not good. Right?
+
+What you tolerate is the standard that you put on display. Okay? And I wanna be really direct when I say this. If you could imagine that exact same scenario happening in the NBA, like, dude, you'd be insane.
+
+That's not how it works. That person would get benched. That person would get let go. That person would get replaced by like a ******* twenty year old superstar that's coming into the league that's desperate for that dude's spot on that team.
+
+It's like that's how you need to run your operations. You don't wanna be tolerating the Angel Reese, you know, what do they call me bounds, I think is the joke that they call the Angel Reese rebounds. It's like, we don't want we don't want a ******* closer that's doing me bounds. Okay?
+
+We wanna make sure that we have the highest close rate possible because those are the easiest ******* layup deals that exist. It's like, guys, if we're golfing and we are trying to make a putt from a foot away, right, if they don't make that ******* putt, get off the golf course, get the **** *** my course. Right? It's like they're out of there.
+
+They're not tolerated. We're gonna fire them because those are the easiest deals that exist, period. However, I'll give you one caveat. If you book the wrong people onto the calendars, you may have a worse close rate and so you've got to be fair.
+
+You've got actually know that they're the right people. If they're the right people, they're getting fired if they have a stat that's lower than that. If they're the wrong people and they weren't properly framed now I want you to go Christian day traders. Look at their stat here.
+
+So now we're focusing now we're focusing our attention on this specific statistic. They had a twenty two percent close rate. And I'm like, guys, why do you have a twenty two percent close rate? Like, that that should be way higher.
+
+And I go, are you are you pitching the price on the webinar? And they said, no. We're not pitching the price. And I said, alright.
+
+Out of the total amount of deals you do, how many are funding versus PIFFs? And they said it's about fifty fifty. They say get fifty percent PIFFs. And and keep in mind, this the amount they close for, it's six k for six months.
+
+That's what they're closing for up there. And their AOV, keep in mind, is about what they say, three point five k down here in the bottom left now. Right? So, again, if you look at their close rates specifically at twenty two percent, I dig into it on this business breakdown.
+
+I'm like, why is your guys' close rate so low? They had said on the webinar just one simple time. They were like, hey, man. Look.
+
+If you're even considering doing this, book a call in with the team. We have funding options. We have ways that we can get you approved. They're using Clarity Pay with WAP.
+
+They also have commas as a backup to be clear for Clarity Pay, but they said WAP has given them better options. They said something about Clarity Pay as like a debit versus a credit option, and WAP was giving them both and commas wasn't. The the moral of the story is they were pushing people who weren't otherwise financially qualified to book a call. They didn't disclose what the criteria was to get approved for funding.
+
+So although they had a very high booking rate, forty five percent as you'll see there, their close rate sucked. So it's it's kinda like an artificially higher booking rate than it should be. Right? They'd probably be around the thirty percent booking rate that they actually should be if they just add a little more qualifications to the call to actions.
+
+I still told them not to touch **** and just spend a lot more money because they were averaging the nine to fifteen x ROAS to be fair, which, again, circumstantially, if any of y'all are in that condition, you probably aren't watching this call. But nonetheless, don't touch anything. Just scale the **** out of it. So I told them, though, I was like, look.
+
+If you guys are gonna test it, you guys are gonna try to tweak something, you're gonna try to improve something, like, your close rate could be improved a little bit likely by how you're trying to close people on the on the webinar itself. And they agreed with that. They were like, yeah. That makes a lot of sense to us.
+
+So, anyway, back to my point. If your close rate is lower than you think it should be, and you're like, hey. What can I do to get this up? Again, consider how you're if you have an artificially higher booking rate and you're and you're really killing it and you have a lower closing rate, that might be why.
+
+You might be you might be framing people wrong. If you had as an example, if you had a two call close process and you had a setter and you had a closer, right, and the setter has a really high booking rate on the closer's calendar, but the closer has a terrible close rate, you'd look at the setter in that example too. You'd say and and in the webinar, you are the setter. You are what is booking people onto the calendar.
+
+So you have to look at you and how you're pitching people is my point. But, again, if you're if you're actually booking people the right way and those closers suck, they're getting fired. We're not tolerating me downs. They're out of there.
+
+So, again, from this perspective, these are really the only things that could **** your webinar up. There's really not much else. Time and date, you know, keep in mind Tuesdays, Wednesdays, and Thursdays, as well as Sunday afternoon. Those are typically the best times and days for webinars.
+
+If you're doing a b two b demographic and you're trying to sell to businesses, they do surprisingly, they do technically justify webinars as like a business action, and they're willing to show up to them in the middle of a business day. We've seen a lot of b to b demographics have willingness to show up on, like, a Tuesday, Wednesday, or Thursday afternoon at, like, eleven in the morning EST. It works well, believe it or not. However, for regular people demographics, seven PM EST on a Tuesday, Wednesday, or Thursday, or three in the afternoon EST on a Sunday.
+
+Those are great times and dates to consider doing a webinar if you're having issues with show rates or if you're just having, you know, a test a testing environment where you wanna try to change it and do something else. Yeah. So moral of the story, that's about it. I'm I'm open to questions at this point for, like, very specific things that you guys may be dealing with.
+
+Feel free to unmute yourself or ask in the chat. Looks like we got one in the chat already. Let me answer this real quick. Austin says, I wanna do three x webinars a week.
+
+Was going to do Tuesday, Thursday, and Saturday. What other day should I do if I don't wanna work on Sundays? Yeah. I mean, it's tough.
+
+It's tough, to be honest with you. Austin, what's what's likely better to do in your situation is to do two live webinars a week, preferably in that example, maybe on a Tuesday and a Thursday. And with that specific cadence, dial in the live webinar. And then on the other days of the week that you may wanna test and run something, you could run an automated webinar for the third one a week.
+
+That way, it can still run at a specific time and date, and then you actually get the opportunity to kinda test both at the same time. Don't automate a ****** webinar, though. Do not automate a ****** webinar. If you have not dialed in the live webinars, do not do what I just said.
+
+Once the live webinars are dialed in, that's where it makes sense to put an automated at a specific time and day. I'm not talking about just in time webinars when I'm talking about automating a webinar. Just in time webinars are still performing like doo doo. The specific time and day webinars that are automated are surprisingly doing kind of well.
+
+But, again, it's gotta be a dowed it's gotta be a dowed in webinar. Let's see. Austin also says, is the value dense sequence the same thing as the reminder sequence? Because my value dense is the only reminder sequence I have since there's one liner at the bottom.
+
+Yeah. Yeah. Austin, that's good. You can pepper it. You can still do, like, the as an example, like the Zoom reminders.
+
+I have no issues with doing the Zoom reminders. I'm I'm personally fine with having Zoom reminders. That makes sense to me personally when I have those. Austin says, got it.
+
+Currently at a six x ROAS. Yeah, so Austin, in that example, makes sense for that third webinar a week. You could test out doing it automated if you prefer. You could also, by the way, just consider, could you just scale more for the two days a week that you're doing it?
+
+That could be considered. Nick says, what was the name of the tool for SMS reminders? Roseanne. Yeah, so there's a guy in the inner circle group, his name's Devin.
+
+Devin runs a tool called, I don't know how to spell this tool, dude. I gotta I gotta keep it with you. It's like wrote Roseanne or something like that. You put it in the chat.
+
+Yeah. There you go. Roseanne. This, Roseanne SMS reminders. And if you're gonna use this tool, I just wanna be really clear, by the way.
+
+We were using Roseanne before Devin joined into the Inner Circle. He actually joined into the Inner Circle for completely unrelated business. He he's one of our million dollar a month award winners. If you're gonna use Roseanne, you can hit him up.
+
+And to be clear, he'll give you some kind of inner circle discount. I don't know what the discount is. No. I'm not an affiliate of it.
+
+I I don't get any kind of money from him. I don't even know where to search my own members in this group. Jeez. Here we go.
+
+Sorry. I'm I'm in the call, bro. I'll put it in the chat for you. Devin, this right here.
+
+Devin Zander. This is him. What's up, Devin? Yeah. Cool. So we hit Devin up, and then he put he put a link into the chat here.
+
+So, yeah, again, not an affiliate, just a good tool that we like to use. Okay. Cool. Other questions you guys have on this?
+
+I'm looking to leave simple text way too expensive. Yeah. Well, we we you know, I remember using simple text like back in the day when we were doing text blast. That was a fun time.
+
+What was the name of the tool? Okay. Cool. Did anybody else have questions? You feel free to unmute yourself or I got a question for you, Jeremy.
+
+Yeah. What's up? So we so I think the problem we were facing because we've been changing a lot within the presentation, have good stats up to the booking rate. And I think our our demo we are targeting is like twenty five to like forty forty five.
+
+But we found out majority of the people booking on the back end of our webinar were like fifty five to like ******* seventy two years old. So we think and this is like two two pronged question. So I think it answered the question initially there in terms of we were bringing just a older demo to our webinar and just, you know, not having those people that were there just being older to book. So on the front end coming in through ads, we're switching our messaging already.
+
+Would it be why Did you just do age restrictions on the targeting? We had it a little bit more broad and then our ads were a little bit more broad. So we're like, okay, that's probably likely the reason. Now we're gonna age restrict on the ads and have more callouts in terms of age in the actual ads themselves.
+
+And we're running a lot of statics that were just super broad as well too, which I think was hurting us. But would it be wise at all to put like an optional age like, form next to where they opt in at all just to kind of gather some data for the next one? Or if we set up the messaging properly, we should be good? Just to be very direct with you, this is like, the first thing that you would do compared to literally anything else is just on the ad set, literally do age restrictions for the specific ages that you're actually trying to get spend for.
+
+And then also, just so you know, Eddie taught me this. Eddie Maloufi came over here to my office. He's he's doing a little copy and paste of what we do here in Miami down the road in Wynwood. He's gonna get himself a little office and put an office slash event venue thing there.
+
+So he came over here and I finally met him. And he was telling me about this he's telling me about this tool that he wanted me to affiliate for. I don't have an affiliate link or anything for that, but you can hit him up if you want to do what I'm sitting here telling you about. He has some software.
+
+He claims that he's connected with the terms and service guys inside of Facebook. And he literally showed me the terms and service that actually says this, which I thought was pretty cool. There's If you target a specific age or a specific geographic location and they serve your ads outside of those restrictions that you've put on it, you are actually entitled to a refund for spend that went towards those outer targeted, the people that got targeted that weren't a part of your restrictions. So usually on average it comes out to like four to six percent of what you spend in a month could actually get refunded to you, and they take half of that.
+
+So they take fifty percent of whatever they can get you back. And they do it through the Facebook invoicing tool. It's done within like a couple minutes. And I was like, why does Facebook incentivize that?
+
+Because they said that if they don't, they would get sued by a tremendous amount of people. So they literally have it in their terms and conditions to like fight inside of courts to say, hey, look, we already do this for people. This advertiser just didn't **** hit us up about it. So I thought that was pretty sick, be honest with you.
+
+And if you just do the actual age restrictions and any spend goes outside of those age restrictions, you're technically entitled for a refund on that ad spend, just to put it in perspective. Second to that, the age restrictions are what make the most sense in comparison to literally anything else you could do. You don't even have to do the callouts inside of the ads if you just had the age restrictions first. That'd be the first place I'd start before I added any additional friction beyond that.
+
+Remember in marketing, the goal is to try to keep everything as simple as possible and as frictionless as possible until with certainty we know we need to add more friction to the process. Willful friction will drive up costs. Willful friction, especially for callouts like that, usually just add unnecessary text or unnecessary parts of the ad itself that aren't problem circumstances or outcome based messaging, which just is like wasted filler in a lot of people's mind when they read it. Nobody sits there and says like, Hey, I'm between twenty five and forty five.
+
+Let me make sure I continue reading this. They read something that has a problem, a circumstance, or an outcome that they actually want, and that's what gets somebody to be responsive to a creative. So the moral of the story is the actual age restrictions on the ad set level would be better there. And then, again, making the ads specific to who you're actually trying to get to show up with problem circumstances and desired outcome based messaging would be better.
+
+Do you understand? Yep. Perfect. Thank you. Okay. Very good. Nick, you have a question? Could you go through an example of how you would engineer a prompt for Jeremy AI to rewrite something on a webinar based on, like, what somebody's diagnosed in their bottleneck analysis?
+
+Yeah. I'd go into Claude personally. And in Claude, I'd literally say, hey, I'm gonna use Jeremy AI to do an analysis of my webinar. The intention that I'm attempting to accomplish with you is to create a master prompt to upload into Jeremy AI to do the webinar analysis.
+
+I'm gonna provide Jeremy AI the webinar transcript and these specific analytics and statistics. Want you to write a master prompt for me to get this specific outcome that I'm after with Jeremy AI. And then I would take the prompt that gets created by Claude because it's gonna create it in like a ******* millisecond. And then I'd go and I'd put that in Jeremy AI.
+
+Jeremy AI for a webinar transcript analysis can probably take like fifteen minutes potentially on like a response time to you. So although Jeremy AI could create the prompt for you to then go prompt Jeremy AI to do that same thing, it'd just take longer unnecessarily. We're in the middle of response time compression right now and optimizing around that. So until then, I'll just use Cloud to create the master prompt first.
+
+Okay. Very good. Thank you. Cool. Anybody else got questions? Okay. I just wanna be very direct.
+
+I'm not in any way, shape, or form trying to oversimplify this or just say, hey. Do a bottleneck analysis. You have to do a bottleneck analysis first. You literally have to.
+
+If something's not working, you need to know what specifically is not working. If you have a clue that tells you, hey. My booking rate's low because I have the wrong people here, or hey. My opt in rate's low because I'm probably getting the wrong people to click from the ad, or hey.
+
+I'm I'm I think I'm losing a lot of people in my retention because I'm doing too many callouts and aggressive qualifications, so therefore I probably have the wrong people here. That's really the number one underlying thing that may manipulate a statistic besides something that is way more obvious that's manipulating the statistic. That's the only time where you can kinda be like a conspiracy theorist in a way about your stat, where you're like, this stat could be ****** because the wrong people are coming through. So if you have that inkling, I just wanna remind you that's a messaging problem.
+
+Sometimes people ask me, like as an example, if you guys noticed in the message that Steffi had sent me inside of Telegram to follow-up on our conversation there, Steffi had asked, do you think this is a pixel conditioning issue? And I just wanna be clear, if you have the right messaging and you have the wrong people coming through, then yes, you could definitely consider it a pixel conditioning problem. But if you have the wrong messaging and you're conditioning your pixel with the wrong people, you obviously have to start with messaging first. No amount of wrong messaging will overcome bad pixel conditioning.
+
+Starts with the right messaging first. Now I did a video. I think I filmed it yesterday. One of the guys in the group wanted me to film it.
+
+The most valuable meta ads training you'll ever watch was the title of the video. I just yapped for, like, forty minutes on a few things, but here's the first thing I started with. I said, targeting starts with messaging. Only then does pixel conditioning matter, And pixel conditioning only has recency bias for about a hundred and eighty days.
+
+A pixel only carries data for a hundred and eighty days. And I I put this timeline to it. I was like, where that hundred and eighty day timeline actually factors in the most and operates off recency bias, it'll realistically bias towards the most recent, like two ish weeks worth of data that's come into the pixel. As an example, some of you guys have had this happen where you have like six months where you're on an absolute tear.
+
+We had Abram in the group as an example of this. I think he ran a webinar, whatever funnel he was running. He went viral on Facebook randomly, and then that just flooded his his pages and his pixel with trash, just garbage, straight donkeys. And long story short, every webinar I ran after that, just terrible people kept showing up, but it was the same messaging that was proven for like upwards of six months.
+
+Again, that's a demonstration of what I'm talking about here where if the wrong people are hitting the pixel in the most recent period of time, yes, that can definitely influence you. But remember, people are attracted by the messaging. That's what makes people feel like it's for them or not in the first place. And then, absolutely, we wanna factor in the pixel after we know we have the right message.
+
+Yeah. Cool. I I truly can't think of much else that would really **** *** here or that would prevent you from from doing better. I will say one last thing is just morale in general.
+
+When you do a webinar and you're in the super blue moon bucket of you actually lost money on it, that's gonna be super demoralizing just because, again, it's such a blue moon event that that actually occurs. It'll make you feel like you're really just terrible at it. It's still the same process for what I just described. You still have to go through the same process.
+
+If you broke even or if you made like a little bit of money, like almost everybody does when they're losing on webinars, again, it's gonna be demoralizing but less demoralizing than if you actually lost money because it's just gonna feel like wasted time. The other part that sucks about it, to be honest with you, is just the cadence. Not everybody has a big enough test budget to run them twice a week or three times a week. So running them once a week or at whatever cadence you're running them.
+
+The other part that's really important to just maintain mentally about this whole thing is that you have consistency and showing up with the best attitude, the best frame, the best I'm gonna make this **** work. It will make a substantial difference truly to the success of your overall webinar performance. I can't stress that enough. If you show up demoralized, if you show up discouraged, if you go through the process that way, there's not a single thing that you could sit here and tell me in terms of sports, business, literally anything that has benefited somebody when they show up in a low morale state.
+
+It's just it's just not how it works. You gotta keep a good head on your shoulders. Hunter, have a question for us. How long out should your marketing window be for a webinar to maximize show?
+
+Three days out. Yeah. Three days out max. Your highest show rate will be the day of registrants.
+
+Your second highest show rate will be the day before registrants. The third highest show rate will be the the two days out. Fourth high show rate will be three days out, etcetera. So, yeah, keep that dialed in.
+
+Alright. Cool. Good talking with you all. Keep me posted if you have follow-up questions. Go make some money.
+
+Talk soon.

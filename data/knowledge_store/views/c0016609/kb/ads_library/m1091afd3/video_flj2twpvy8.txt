@@ -1,0 +1,415 @@
+Alright, everybody. Welcome to a weekly group call. Today, got a banger. We are introducing the fifth back end selling system.
+
+Historically, keep in mind back end selling systems have consisted of four main things. Those four main things have been our confirmation page best practices, value dense email sequences, setter best practices, and of course, the hammer them strategy. Now introducing the fifth back end selling system, AI manipulation mastery. This is a critical fifth back end selling system from what we've seen.
+
+Look. It's no it's no shock to anybody on this call that, you know, AI is definitely not going anywhere, but it's also actively being used more and more and more than all the historical research mechanisms. Historical research mechanisms like Google have also been taken over by the AI search overview. We're going learn how to manipulate that.
+
+Obviously, you have every major LLM, ChatGPT, Gemini, Claude, etcetera. We're gonna learn today how to manipulate that, and we're gonna go through it in detail. We're also gonna plug you guys with a few vendors that can help you with each one of these things. I wanna be very clear when I say that there's a cost to this specific back end selling system.
+
+There's only so much you could do for free. We'll go through what costs money, and we'll go through what is free in this specific back end selling system. This being the fifth, that now means that there are two of the five back end selling systems that have a cost, the HammerThem strategy and the AI manipulation. Beyond that, very simple to be clear, The other three don't cost any money.
+
+Confirmation page best practices, value dense email sequences, setter best practices, no cost to those. So anyway, without further ado, let's go through this. First of all, we find that five major things influence being able to successfully manipulate the AI. Okay?
+
+Let me just start by talking about the simple issue at hand first of all. The issue is that when people go do their research, it's generally a simple search. So it could be something like, is Jeremy Haynes legit? Is Jeremy Haynes a scam?
+
+Is Jeremy's inner circle a scam? Is Jeremy's master Internet marketing program legit? It could be anything like that. And all an LLM does, or in this case as well, the AI search overview inside of Google, is it pulls from different sources.
+
+Okay? And so the first thing that we have to be aware of is, like, what these sources are when a search occurs for what it's pulling from. It doesn't give a random answer. Okay?
+
+There's no such thing as an LLM that gives a random answer. It pulls from what's called source data. And, generally, source data is just information that ranks inside of a search engine in almost all cases. And this source data ranges from a few different things.
+
+We typically find five specifically. So one of the number one places that it pulls from is Reddit. Of course, you got the devil, Trustpilot. In addition to platforms like TrustPilot, we have what we call authority platforms.
+
+We'll talk about all these here in-depth as we go through today's class. It also can pull from press. And in addition to that, it can pull from blogs, which are essentially just written words. A few other random sources it can pull from, but we put a lot of those inside of the authority platforms category specifically.
+
+So, anyway, long story short, we find essentially five key things to have all the impact on where source data is pulled from. K? And with this in mind, we introduced this system that we call the Pentagon solution. So within AI Manipulation Mastery, the Pentagon solution is a five part system to attack the AI and get it to say what we want it to say instead of whatever the fuck it says right now about you.
+
+Okay? Very simple. We're trying to manipulate the source data that the LLMs pull from or that the AI search overview pulls from, and we use these five specific areas to attack. Okay?
+
+What we find is it's pretty retarded to play defense on this. We encourage more of an offensive approach. Just to be articulate on that rather than waiting until you get put into a reactive position where you have to do this, we encourage being proactive comparatively. Simply put, when you go and do a search for yourself, we did this at the mastermind as an exercise.
+
+I had everybody pull out their phone and I had them type Is whatever your name is or whatever your product name is or whatever your company name is legit? Question mark. And what you typically see is the LLM depending on what you use. I had everybody use ChatGPT.
+
+It says searching the web, and then right here, it shows a little icon. Okay? And, typically, these icons are all of these specific sources. Okay?
+
+So moral of the story, then it kicks out a result. And once it kicks out that result, what you guys all found it doesn't matter whether it's JETGPT or the AI search overview. It just lists a bunch of, like, bullet points. Generally, it doesn't answer with a flat yes or no.
+
+Generally, it answers with something like, look. There's things that could go both ways. There's some stuff that says good things. There's some stuff that says bad things.
+
+And rarely does it ever actually list the source of the good things. From what we've seen time and time again, it typically lists most of the bad things. And the bad things can be very low ranking websites that were just successfully scraped by the LLM, Or it can rank something that has really high domain authority like Reddit as an example. One thing that's extremely clear When it gives an answer, whether it's the AI search overview or whether it's an LLM like ChatGPT as an example, there's a consistent pattern.
+
+It tries to pull from places where humans actually gave their experience on things rather than places that seem manipulated by businesses. Okay? So we currently don't know the algorithmic weight of each individual source, What is apparent is that all five of these in the Pentagon solution are necessary to attack as a result of not knowing which one has the most algorithmic weight. We also believe that as time passes, These companies that scrape this data and program these LLMs are gonna become cognizant that businesses like us are manipulating it in our favor by exploiting whatever they do currently algorithmically wait at a high rate.
+
+So just to put that in perspective, when it says searching the web and it shows the Reddit icon, it's very obvious that people like us that are more cutting edge are gonna immediately start to manipulate Reddit in our favor. There's already many companies, two of which we'll talk about here today, including TrustReviews and CrowdReply is two examples of these, and I'm sure there's many more, where we can obviously just pay for high karma aged Reddit accounts to post threads, completely fabricate entire conversations. And threads and responses. We can do takedowns of comments and entire threads or de index things off of search results entirely.
+
+Currently, though, Reddit is very clear as one of the highest algorithmic weight out of every one of these other five in the in the Pentagon solution. Okay? So to be clear, right now, we wanna manipulate the fuck out of it. But if we only talked about Reddit, if we only manipulated Reddit, I think we'd put ourselves at a disadvantage.
+
+And that goes back to the play offense, not defense analogy. K? Defense right now would be manipulating Reddit exclusively. Offense would be manipulating all five of these specific areas at once so you ensure longevity in this solution and don't have to consistently go back and redo your efforts on a new platform or a new ranking heavy weighted source.
+
+Okay? So first things first, when we go through this process, what I would obviously encourage you to do is start with awareness. Okay? Usually, awareness equals just searching something that relates to your business on these different places that customers could.
+
+So as an example, if you search inside of Google like is your company name a scam? Is your company name in the word reviews? Sometimes people will also especially for those of you that aren't putting price out there, people will look up what does blank cost or what does blank charge. You wanna have the awareness to be able to search through a lot of these different Simply put, searches that people are actively looking up about your company, you, your organization.
+
+And you wanna see what sources exist. Okay? And you wanna see where it pulls from and what it answers with. So you wanna find what specifically these answers are made up of.
+
+K? So what these answers are. And when you find this, that's where you're typically gonna start to attack first. Okay?
+
+So what these answers are. One person that comes to mind that we do this with quite quite regularly, one of our consulting deals, one of our million dollar a month inner circle members, mister James Swanick. James had some interesting variations of this over these last couple months that we attempted to fix and attack and solves for. Again, and to be clear, typically, the awareness starts in the sales team, more in a defensive way and kind of in a reactive way.
+
+Sales team starts bringing things up like, hey, when people search is our company name a scam, there's some AI search overview that's giving a response that doesn't make any sense. And then on a consulting call, we naturally search that to try to come to awareness about what the fuck the sales team was talking about, and bam, there's a fucked up answer right there inside of the AI search overview. And when you click on the sources of where it was pulling from for saying that this company was a scam, It was a random Apple iTunes podcast review. So this company had a podcast.
+
+This podcast used a tool to distribute the podcast on every podcast platform, including Spotify, Apple Music, and a whole bunch of other places. What they didn't realize when they paid for this service to distribute this podcast on all these different places is that naturally it made a podcast page for each one of these platforms. So in this particular case, there was on Apple's fucking podcast website, a page that looked like the podcast. Right?
+
+It had the little podcast image. It had all the podcast links to be able to go and listen to it. It's just Apple's podcast website. But what it also had was a review platform built into that podcast website to review the podcast, not the product, the podcast.
+
+And this podcast was named the product name and the company name. Okay? So moral of the story, AI is not as smart as what most people make it out to be. These LLMs are not as smart as what most people make it out to be, and you'll find that very commonly throughout this discussion here today.
+
+The AI associated a random set of one star podcast reviews to the actual product that was being sold. And so when somebody would search, is this product name a scam? One of the sources that it would pull from to say that it's a scam was just, again, a podcast review. Thankfully, in this case, James and his company controlled this random page, and they had the ability to take it down, which they obviously promptly did.
+
+That immediately removed all those reviews, and that immediately manipulated the AI search overview to be more favorable since it didn't have that type of source data to pull from anymore. It gave a far more neutral answer after that takedown occurred. Not every takedown is in your control because you won't control every platform that data like that exists. Okay?
+
+So if data like that gets pulled from Reddit, we have to pay people at almost all instances to take it down. Okay? The companies that we currently pay as an example for this, there's one called trust reviews, which many of us here in the inner circle have used many times over. And in addition to the fact that trust reviews can take down information like this, like comments or entire threads, They claim, by the way, that they can only do this about sixty percent of the time.
+
+So it's not a hundred percent guarantee in any way, shape, or form that they have the ability to take everything down, but still, it gives you an opportunity to have something taken down with more than fifty fifty odds in your favor, you know, sixty forty, which is still pretty good. So anyway, back to my point. If we can't take something down, then we have to manipulate it with additional data. And so both trust reviews as a company and CrowdReply are both platforms where you can pay to have high karma, which for all those who aren't familiar with what that means on Reddit, the more like comments and engagement and threads and like essentially life that your account has, the more karma you accumulate, the more, like, upvotes and things like that.
+
+They're also aged accounts. Right? So they have high karma aged accounts on both trust reviews and on CrowdReply where you pay to say something inside of those same threads. Okay?
+
+And, obviously, as you guys know, we've been talking about this one for more than a year at this point. Take these same Reddit threads that you don't control and the ones that you proactively create and do control and send them off to your customers as the review platform preference, where you have real customers go and talk about their experiences. That way there's not just negative, but there's also an excessive amount of positive. Right?
+
+Most human behavior indicates that when somebody goes and looks at a review platform, they're not really reading the four star, the five stars. They're generally biasing towards one star and two star reviews to see how fucked they could get by doing a deal with you. You do have to understand that when you pay to produce a comment or a thread, it has to look real. It has to look natural.
+
+It has to look like real people having real conversations. It can't just be overly positive. It's gonna be very clear that it's just manipulated if you do that. And one thing that you'll that I really want you to make sure you take note on is that these platforms, like specifically ChatGPT, they also know, like, when you are actively manipulating it.
+
+Okay? So one thing that you guys will see in an SOP that will drop here in a few hours, I still have to finish it off, is that inside of these review plat like inside of ChatGPT is a great example of this. It knows when when somebody's trying to manipulate it. And, like, it it says here it is right here.
+
+You see this right here? So this is a screenshot from ChatGPT that you see in this little image where it says number two, check reviews and complaints across multiple sources. Look at the second bullet point for what it says. The second bullet point says, beware of overwhelmingly positive reviews with no detail or reviews that appear fake, generic wording, new accounts.
+
+Okay? And so what you have to be really mindful of when you go and you create with crowd reply or trust reviews, threads or comments on Reddit threads as an example, they have to literally look real. Okay? And I wanna be very, very direct when I say this.
+
+Typically, of the best things that you can do is pull from actual testimonials and actual customer experiences and stories. I do not encourage, in terms of my personal ethics fabricating anything here, I encourage, obviously, Using these platforms like CrowdReply or TrustReviews when you pay them to comment something or create an entire thread, like, pull from actual customer experiences. Like, obviously, talk about things that you would want people to know about, but from a perspective where you're not fabricating things out of thin air. You know what?
+
+This is this is giving you something that's really powerful both for good and technically for bad. And I just wanna stress the ethics of this. Like, you can get in trouble if you blatantly lie doing this, to be clear. Like, it is technically something that the FTC would consider bad, And this can act as evidence in a negative way against you, to be clear, if you did lie about something when you use these tools, just to be rather direct on that.
+
+So anyway, back to my point. It all starts with awareness. Right? Like, go search in Google what questions customers would actually search.
+
+Go search in ChadGBT. Go search in Gemini. Go search in Claude. And try to see what the sources are that it's answering with.
+
+Okay? And typically start playing offense there. So one other thing that's really important to note, like back to my story with James, The Apple Podcast site, we would consider as what's called an authority platform. Right?
+
+Like, that's not Reddit. That's just a high ranking site. It's fucking Apple's podcast website. So naturally, that pulls as a source.
+
+Okay? So it doesn't just have to be Reddit. It doesn't just have to be Trustpilot. It doesn't have to be like when I say press that you just pay for like a Forbes article.
+
+It's actually in most instances like the dumbest shit that ranks that you would never otherwise think of that's just like a high ranking site. Okay? So another example of an authority platform, I use this inside of the SOP. When I'm when I'm searching, like, is Jeremy Haynes legit?
+
+Like, you know, here are some examples of what it does. Okay? So first of all, it says, you know, some positive or neutral sources. And you could see here, like, these links that you see below each one of these bullet points, those are where you click to to see the source.
+
+Okay? So in this case, like, the Better Business Bureau is now a high regarded, high authority platform. Right? That falls into authority platforms.
+
+Make sure you're accredited on BBB as an example of this. Okay? Then the second one, he publishes YouTube videos about scaling businesses, and then it links to my YouTube. Okay?
+
+And it also links to specific YouTube videos. Now this third one, this is not me. Okay? There is some guy that took a podcast, like, almost fucking ten years ago and turned it into a book that he literally sells on Amazon.
+
+Okay? Which brings me to my next point that we talk about inside of this SOP, which is lawyer takedowns. Okay? So in the inner circle, we have a lawyer that we all use very frequently.
+
+His name's Kyle. It's spelled k I e l. Kyle runs, in this case, Polymath Partners. And let me be extremely direct when I say this.
+
+I have no influence over the ability to take down a fucking random guy selling a book that I make no money on that he turned into a book from a podcast unless I send him a demand letter to do so. Like, I literally have to involve a lawyer in that example to be able to take down that specific source. There's no other way for me to do it. So to be clear, I'm not sure if I already put this in the SOP or not.
+
+Like I said, I I have to I have to go through this, and I have to finish it off. But here's this doc that Kyle put together. You could see here at the top, like, he charges twenty five hundred bucks to do what I'm sitting here telling you he can do. Obviously, to be very direct, you can't guarantee that somebody's gonna take it down, but typically, it works at a very high rate from what we've experienced.
+
+And he has a whole thing within the SOP that you'll see on all the shit that they can technically take down. Okay? And one example of this in this case is very obvious to me, a book on Amazon that I don't even fucking sell myself to some asshole who wrote did a podcast with me, turned into a book and is now selling. Right?
+
+We're gonna send that guy a demand letter and tell him to fuck himself and take that thing down. Okay? And it'll cost me twenty five hundred dollars. Now back to the point I'm trying to emphasize, you look at authority platforms like Amazon is an obvious authority platform.
+
+Okay? And when you look at this specific ranking, like, that's the third thing that ranks inside of whether I'm a scam or not. Now wanna be very clear when I say this. That book, if you look up that random book, that guy also has, like, three star reviews on it on Amazon.
+
+Like, it's it's just a fucking podcast that the guy turned into a book. And now that there's podcast information out there that, again, turned into this book that's sold, by the way, on more than just Amazon. You can see here, like, look look at where the source is. It says Barnes and Noble.
+
+Right? So I gotta pay to take this thing down. I gotta pay twenty five hundred bucks to Kyle to take this shit down, like, everywhere. Okay?
+
+And then look at the fourth bullet point. So his agency is listed in in BBB under Megalodon Marketing with Jeremy Haynes named as the owner principal. So the Better Business Bureau ranks twice as to whether I'm legit or not. Okay?
+
+So and this is why I say you wanna bring this to awareness. Okay? Because from a perspective of awareness, I don't give a fuck about the BBB. Okay?
+
+I've never given a fuck about the BBB. But now because it ranks twice out of four different instances for whether I'm legit or not, I'm obviously gonna give a big fuck about the BBB. Okay? Like, we'll send customers to leave positive reviews about us there as an example.
+
+Okay. Now some of the next stuff that it asks. Somebody to use and to be mindful of is this here under this red flag slash negative reports. So let me be clear when I say this.
+
+Okay? There are two different rip off reports from rip off report dot com about me. Rip off report dot com is like a very OG, like, scam forum website from back in the day. I don't see this come up nearly as often nowadays, thankfully.
+
+However, to be very direct with you, like, back in the day, this used to be, like, the number one problem for everybody, kinda like how Reddit is the number one problem right now while we sit here and talk. So, anyway, listen to this. Okay? As Soon as I quit my job at Grant's office, I believe and this is with no evidence, just my suspicion to be clear.
+
+So I in no way, shape, or form, I'm allegating this. I believe that one of the high ranking people at Grant's office who was pissed that I quit immediately tried to damage my reputation. They went on ripoffreport dot com, which coincidentally Grant was dealing with as an issue at the time. So it was top of mind for the executives as something that ranks well in Google.
+
+And they tried to claim that I took keep in mind, I was responsible for their CRM. So they tried to claim that I exported all of the data and have that list. Okay? Which just to be extremely clear, I can't even tell you the amount of times I've exported that fucking data because that was my job.
+
+Okay? So, anyway, moral of the story is I have a rip off report about me where apparently I stole Grant's list, okay, Which I didn't. But again, just think it was a malicious intent from their executive team to try to fuck me. However, I don't have any proof of that.
+
+So it's just just an allegation. The other one, I had a Megalodon marketing Facebook page at the time, and this is just like a standard Facebook page. Some fucking dickhead who viewed himself as competing with me paid to get, like, fifty fake reviews on my Facebook page and then goes and writes a fucking rip off report that I pay for fake reviews. Asshole.
+
+So those are my two rip off reports. Okay? And these are both without exaggeration, like, first, like, six months of running my marketing agency, these things get fucking posted about me. Okay?
+
+Now just to be clear, you can also then see the third point. Okay? The third point is is this BBB page. So even though it ranks it as two credible sources that point towards me being legitimate and legit for the specific question that we prompted it with.
+
+It also then says under the negative slash red flag areas that BBB doesn't really mean anything. And then to be clear, it then for the fourth point, doesn't say anything about me. Okay? Read the fourth point.
+
+Some people online express skepticism towards influencer marketers in general, not specific to Hanes, about overpromising, under delivering, or using marketing hype. This is general caution, not necessarily about him. So to be clear, again, it uses Reddit in this specific case, not even anything about me because there is nothing bad about me to go and say this. So here's my point.
+
+Okay? For the negative slash red flag stuff. In this particular instance, like, we don't give a fuck about these rip off report things. We actually are happy to have these because if you actually click through to the source and you read these things, First of all, like I said, they're a decade old.
+
+And number two, they're totally fucking retarded, and they don't actually, in any way, shape, or form, ever come up as something that holds somebody back from buying from us. So we don't care about those. Like, we wanna be really clear when we say this. We actually think it's good to have a few negative things about you out there that don't actually mean anything or negatively impact you and your ability to sell to folks.
+
+Okay? I wanna be really direct when I say that because it makes your manipulation of the AI search results look more legit when there's something negative for it to pull. Okay? So let me give you a great example of this.
+
+If I went on Reddit and I play I paid CrowdReply or TrustReviews to essentially pay for a comment. Let's use the example that I actually chose to write something that's nitpicky negative. I'll give you a private example. Let's say that I wrote a review about Jeremy's inner circle on a Reddit thread, and this is me paying for a comment in this example.
+
+And I said, I love Jeremy's inner circle. The only thing that I wish that the guy would do more of is more one on one calls. I felt a little scammed only being able to talk to the guy twice a month. He helps me make so much more money.
+
+I wish I could talk to him more, or I wish I could buy more calls. It's like by using the word scam in that example and making it sound like somewhat negative, it's a high probability that the AI that goes and scrapes Reddit would have that rank inside of these types of answer fields. Right? And so think about what that would look like in the context of these bullet points.
+
+It would say something like, some users report that they feel scammed that they can only talk to Jeremy twice a month in his Jeremy's inner circle program through one on one calls, and they wish they had more. You understand? So it's like, I wanna be very direct when I say, like, you wanna you wanna not just think in terms of positives here. Okay?
+
+You also wanna think in terms of what I call strategic negatives. Okay? Strategic negatives are very important in my opinion when you look at this whole concept of manipulating the AI in your favor. Okay?
+
+And it's the same thing across the board. Okay? So back to the Pentagon solution. Like, when you look at Reddit as an example of a place to manipulate, like I said, you're thinking in terms of strategic negatives.
+
+Obviously, you're gonna be talking in neutrals. Like, you have to be able to manufacture an entire conversation. Now I don't know about y'all, but really use Reddit that often. Like, I I don't find myself, like, going on Reddit and, like, talking on Reddit.
+
+You know? I find myself looking at Reddit here and there, but, like, honestly, probably the number one reason that I go and look at Reddit is because of how often it comes up fucking people that we're working with that need to figure out a way to make it not fuck them anymore. Okay? So, anyway, here's my point.
+
+Due to the fact that I don't use Reddit as, like, an actual user that frequently, here's what I do instead. I go and I read actual Reddit threads before I would ever try to manipulate a Reddit thread. I need to see, like, how people actually talk on the platform. Okay?
+
+One of the obvious things that you could do, by the way, is just use Manus and AI agent mode. You can also use ChatGPT in AI agent mode. We obviously prefer Manus because it's a credit based LLM. And just to be extremely clear, you can tell Manus, like, go research three dozen Reddit threads where people are having conversations about a company and their experiences with the company.
+
+And then after you've done that research, I want you to take this product that we sell and I want you to write a Reddit thread including simple questions, comments, positive, neutral, but strategic negative reviews, experience, and I just want you to write the whole thread. Let's say that it's twenty total comments that you prompt it with to create. Right? And then what you're trying to do, just to be extremely clear, is you're trying to obviously start the thread with some general question.
+
+Usually, somebody immediately comes in and says something. Right? And that could be positive neutral or strategically negative. Somebody might ask a question to that person, then there might be a response from that original person.
+
+Right? And then somebody else who's completely different might come in and share their experience within the replies of that first comment. And then another person comments, and it's not within the replies of the first comment. You understand?
+
+So moral of the story is is like this is what you have to be thinking with when you're paying companies like CrowdReply or you're paying companies like TrustReviews. You have to be able to articulate yourself to them when you work with them for what you're strategically attempting to accomplish. So just to be very clear with you on like what specifically I'm saying. So let's use the example that you pay for a Reddit thread.
+
+Right? So you you have what's called the thread Question or, like, the threat like, the post, essentially. This is like the original post. And let's say that this comes from, you know, profile one.
+
+Okay? And then the first reply, right, This comes from profile two. And then on Reddit, it's like somebody replies to this. So it's like the reply to that first comment, this comes from profile three, and then you might get a reply to that from profile two.
+
+Right? And so just as an example of what I'm sitting here trying to tell you to do, in this particular instance, we have, just in this so far, three total profiles that we need the ability to access again for when we talk to each other throughout the thread from those profiles. It can't just be like, you know, this person right here replies to the thread. This random profile asks a question, and then this response is from a completely different profile.
+
+Right? Like, we'd want this response right here to be from this person in this example. Right? And it's okay, obviously, if this is a completely different person if it isn't the original person replying, But, like, that's how you manufacture a conversation that looks real.
+
+You guys have to remember, like, remember, these AI platforms aren't, like, super genius. They're just scraping data, and then they have, like, little filters in terms of the algorithmic weight that they use. Like, does this look fake? Does this look generic?
+
+Does this look manufactured? And so moral of the story is you can even ask ChadGPT about this just to be clear. You can literally say, hey. When you pull Reddit threads, When users ask you about whether a company is legit or not, what makes a Reddit thread that you use as source data that you reference legit versus what makes one look fake?
+
+And literally have ChatGPT tell you what looks fake. It'll tell you to the team what you essentially need to do by asking that question. Be very mindful, though, that you don't wanna ask a question about how you can manipulate it. Okay?
+
+Because then as you sit there and attempt to manipulate it, it's gonna know what you're doing. Okay? So, anyway, be mindful of that. Moral of the story is when you manufacture the conversations, just be mindful of, like I said, strategic negatives.
+
+Be mindful of this, like, total profile thing. The reason I say this, by way, is because you need to be able to articulate yourself to a company like CrowdReply or a company like TrustReviews and say that this is what you wanna have happen. So when you say like, alright, Reddit thread starts with this profile. First comment starts from profile one, then profile two says this in reply to that, and then profile one says this in reply to that.
+
+Right? Like, you have to be able to strategically map it out, not just write the actual comments is the moral of the story. You understand? Put a one in the chat if you understand what I'm saying.
+
+Please unmute yourself if you have any questions on this. I wanna make sure you guys understand this shit. Okay? Again, one's in the chat if you're picking up what I'm putting down.
+
+Okay. Very good. Also, I've seen a few questions in the chat. Like, is there a link to trust reviews or, like, how do you contact CrowdReply?
+
+Just wait, like, two, three hours, guys. I'm gonna finish off this SOP that I have. I have an entire vendor list down here at the bottom that we have for all of what I'm saying, and I had every single one of these vendors put together a list of what services they offer and, like, how much it costs. Like, as an example of that, here's the doc that trust reviews gave me.
+
+They said a list of every single service that they have. So they can take down Trustpilot reviews. They can add positive reviews from Trustpilot. From accounts, by the way, that have high Trustpilot scores and thirty to fifty reviews already and, like, you see what I mean?
+
+They can do Reddit post removals, comment removals. They can build out these Reddit threads that we're sitting here talking about. As I mentioned, CrowdReply can also do the Reddit thread build outs. I'm under the impression CrowdReply can do a few things in addition as well, but I did not get a list from them.
+
+So for now, all I can say is is that I know they do Reddit posts and comments. Okay. They can also as an example of this, this is from trust reviews. A few of you guys brought up in the group chat this week that there's, like, a a Facebook group that has a post or something about you that's ranking in Google that the AI search overviews are pulling from.
+
+Trust reviews can also apparently take down posts within groups, or they can also take down groups entirely. So keep that in mind for anybody that needs to take down a Facebook group post. Now very important to note, there are some limitations when it comes to Google specifically. They used to be able to de index a site entirely.
+
+Okay? And with that, that no longer is the case for a lot of the stuff. Like, can't de index everything off Google like they used to be able to. They also claim that they can do YouTube channel takedowns, video takedowns.
+
+They also claim that they're about to start being able to create YouTube videos on customer behalfs. And one big thing that I wanna make clear, like, they're just using lawyers too. So when you see, like, DMCA takedown or other, this would be an example for the authority platforms. Like, if for some reason Kyle and his legal team isn't able to help you take down a specific site that has something stupid that you don't want ranking as a source inside of these LLMs or the AI search overview, Like, again, you can pay trust reviews to try to take it down as well.
+
+Trust reviews will always try to upsell you, like, a press package or some kinda, like, multi thousand dollar shit. You don't need to do that to be clear. Like, you could just pay them for a single comment takedown for like three hundred bucks as an example. But naturally, they're always gonna bias towards trying to sell you more shit.
+
+So just be mindful of that when you talk to them. Like, you'll have this entire list, like a menu at a fucking restaurant for what you actually want. Okay? I highly doubt this is applicable to most of you, but if you have an Indeed dot com profile, they can add reviews or remove reviews from employees or random people that are exploiting that.
+
+They can do Quora, which I wanna be really direct. I haven't seen Cora rank as a source yet in but, again, when you're playing offense, like, could consider that depending on your budget for this whole thing. Okay. Moral of the story is I have lists like this for every single vendor that we have.
+
+I have contact information. We're officially in contact with both cofounders for trust reviews as an example. These are these are networks that if they fuck you, you need to immediately let me know because we will then press them about it. We had an example where an Inner Circle member was past their thirty day guarantee window by, like, four or five days and they hadn't heard back from trust reviews, we immediately pressed everybody in their organization, and that person got a review within like an hour of that.
+
+They also then got some free services as a result of us flowing them so much deals. So just keep that in mind. Like, please let me know if any of these people fuck you because I will I take that very seriously, and I make sure to protect our group, of course. I also wanna be really clear when I say this.
+
+I do not have an affiliate relationship with any of these people. I am not getting paid when you pay them. Okay? I am referring these solely out of the fact that they have been legitimate vendors that have helped us overcome these issues so far.
+
+So a vendor's only good until they're no longer good. So again, you tell me if they start fucking us, and I'll make sure to put some pressure on them. Uzma Patel, you got a question? Hey, Jeremy.
+
+Hope you're doing well. How's it going? I'm can you hear me? Yeah. You're good. What's up?
+
+Yeah. I just wanted to ask you previously said that you would ask Manus, for example, to scrape the three hundred Reddit threads, for example. On other companies' Reddit threads to create to replicate. Yeah.
+
+That's correct. Okay. Thank you. Take question. Okay. Anyway, long story short. Sorry. That was my question.
+
+Yeah. All good. Yeah. So long story short, just tell Nannis. Be like, go on Reddit and try to find different companies that you can think of in the info product and education space for you as an example, or you can even further that by saying for your specific company, like, go look up Airbnb info product brands and their Reddit threads.
+
+Find me Reddit threads that are positive and find me a few that are neutral and find me a few that are negative. And I want you to manufacture a conversation with twenty total comments throughout the thread. And I want you to use these specific fifteen testimonials and customer experiences that I have to propagate those specific comments in that thread. And report back to me when done, you know, and use use an agentic AI for that.
+
+To be clear, this is not applicable to everybody because not everybody has access to this currently. We just rolled out for, like, I think eleven of you alpha testing to Utari Armanis Agent clone. You can use Utari as well in that example. We would appreciate your feedback as an alpha tester on that too if you're one of those people using it for that specific task.
+
+Let Jelani and I know how it does in that group chat that we added you to. And before anybody else asks, no, we don't have room for more alpha testers. We'll roll it out to beta testers next. We just need a handful of people first to tell us what's fucked up, then we'll roll it out entirely as a new asset for all of us in the inner circle to have access to.
+
+Anyway, back to my point. So back to the Pentagon solution, like, as you can see, like, platforms like TrustReviews, like, they allow you to manipulate Reddit. They allow you to manipulate Trustpilot. They also allow you to manipulate authority platforms.
+
+Authority platforms are any site that ranks as a source that's not a press platform, a blog, Reddit, Trustpilot, etcetera. So authority platforms could be as we talked about like Apple's podcast platform. It could be fucking Amazon dot com with some random book that has one star reviews because some dickhead took a podcast and turned it into a book. You know what I mean?
+
+So these are the things that you wanna be very considerate of When you are trying to manipulate the AI in your favor. Okay? Now also when you look at authority platforms and playing offense, not defense and just taking things down, you obviously wanna propagate these platforms with source data to rip from too. So authority platforms to be clear range from all kinds of things.
+
+Like, let me just give you a clear example of this. If you have a podcast and it's on Apple's podcast website, Send it off to your customers who listen to the podcast. Post it on your stories and be like, hey. If anybody listen to my podcast and you have a good experience with it, can you go leave a review?
+
+Because, again, it's a authority platform and it will be ranked and it will be scraped and it will be something that's used inside a source data for the AI search overviews, and it will be used as source data inside of the LLMs as well. So anything simply put that ranks high in Google, you want to manipulate. Okay? That's the moral of the story.
+
+In addition to that, we find this very interesting press platforms. Let's talk a bit about press. So I haven't paid for press in a very long time. We occasionally get some free press, but we haven't, like, proactively paid for press for a while now.
+
+And one thing that these LLMs seem to know is that press is manipulated by businesses and is obviously paid for by businesses. So very rarely does press rank as one of the sources. The only time that we've seen it rank is when it talks in more of an interview style. Okay?
+
+So I'm gonna give you an example of this. I have this article about being hypnotized by doctor George Pratt out in La Jolla, California, and it's written in, like, an interview style. Okay? So in this specific article, see how it's, like, question and answer based?
+
+So it's like, recently, I sat down for an interview with Jeremy Haynes. So the bullet point is the question, and then me right after that, that's me answering. So question to answer. Question to answer.
+
+Question to answer. Now here's when we've seen this rank. When one of these questions is asked and the article itself ranks inside of a search engine, this will be used as source data. So let me give you a perfect example of this in the most, like, retard proof way of saying it.
+
+Okay? If I had an article like this that interviewed me, I'll just use Jeremy's inner circle as an example. Let's say I did the same exact article, but I sat down for questions asking me about Jeremy's inner circle. And let's use the example that, like, the third question was, what do you say to the people who ask, is Jeremy's inner circle a scam?
+
+Right? And so that could be, like, the question that's asked right here. And then my answer that I provide here in this following answer like this is what is then gonna get pulled as the answer inside of the AI search overview in that example. Okay?
+
+Now even smarter than that, like a fucking five hundred IQ move, is in this example, you can see it's talking from me. Like, so I'm getting asked a question and then I'm answering the question as Jeremy Haynes. Imagine an article like this, but it's written from a customer perspective where we have a customer that gets interviewed. So you know how sometimes you guys get on Zoom and you'll interview a customer and then you'll just put that on YouTube or something or clip it up and put it on social media somewhere?
+
+What if you also then paid to have that interview turned into a press release And that interview became all the questions that are strategically asked are what are getting searched in the search engines or in these LLMs, and then those specific answers from your customers are what pulls as the LLM source data answer. You understand? So it's like it's it's important to note, like, this style of press is working really well to rank inside of search engines for the AI search overview, and it's also being used inside of LLMs. The downside is you gotta pay for press in most instances, especially this type of press.
+
+The good news is it's fucking super easy, and we also have an inner circle member who does it named Alex Quinn. He runs Pegasus Press. Alex has the ability to post on all fucking kinds of press platforms that are highly probable to rank. It's also super cheap because he's been an Inner Circle member since, like, twenty nineteen.
+
+So he's not gonna fuck any of us. He's not gonna charge us remotely close to what he regularly charges, and he also understands what we're actively using it for in this case because I literally called him and told him. So moral of the story, we have that to use as a group as well for one of the other Pentagon solutions is paying for press. Now, again, I just wanna be extremely direct.
+
+You can have, like, regular press. Okay? But it doesn't rank as well. The ones that rank well are essentially sites that just rank inside of search engines.
+
+But this is just another place to get more data out there on authority platforms, but we label it as as as its own Pentagon solution. We label it as its own thing solely because it can be manipulated in a different way beyond just regular authority platforms. Regular authority platforms are much harder to manipulate. Like, I can go on Amazon and I can leave reviews for a company product, and that product can be named whatever the company name is or whatever the product name is.
+
+And then those reviews are gonna be what gets pulled. When I write press, it's like every single fucking thing in the press article obviously I control and therefore there's a much higher probability I can propagate better data into these LLMs. Okay. And then just to be extremely direct on the press topic as well, the interview style is what I wanna make sure you understand I'm trying to say is retard proof.
+
+Just interview yourself, and then in addition to that, just take the customer interviews that you've already done or start doing customer interviews and just turn those into press releases too. You'll pay, I don't know, a couple hundred dollars to, like, maybe at the highest possible fucking site you can imagine, like Forbes, like, a couple grand. You know, you don't need to go for, like, super high ranking sites like a Forbes or an entrepreneur dot com. You just need to you just need to have sites that rank in general.
+
+So, like, that press is on a is on a site called thrive global dot com, but it ranks inside of the search engines as you can see as the highest fucking article right there followed by doctor George Pratt's website. Okay. And then lastly, we have blogs. Okay?
+
+So one thing that we know to be true is that blogs are starting to also be used for the AI search overviews more than anything. This is Jeremy Haynes dot com, and these are blogs. Okay? I pay a guy.
+
+His name's Justin. Again, I will refer you Justin. Honestly, Justin is like the most costly shit out of all of this. Justin is not, like, a part of the game yet where he's not pricing in a way that's like appeal he still prices high.
+
+Like, he tried to charge me, as an example, ten grand a month to do what I'm sitting here showing you. I told him to go fuck himself, and then I'll pay him five k a month. And then I told him I was like, look, dude. I'll refer you some deals, and this is a great example of that.
+
+Okay? I would not pay the guy ten k a month to do what I'm sitting here telling you. There's, like, zero fucking dollars that are gonna be made from this. I wanna be fair to the guy, though, in saying that from an SEO perspective, we have actually seen, like, a rather significant uptick in organic search, and it will be a channel that brings us traffic as time goes on.
+
+But, like, I'm not fucking paying ten k a month for something that brings zero result in the short term at all. What I am paying five ks a month for though happily, is this kind of shit. So as an example, if somebody searches something, all these answers that I have show up inside of the search engines. Okay?
+
+Now I wanna be clear when I say this. None of my current blogs are necessarily solely geared towards manipulating reputation management in the AI overviews or inside of the LLMs like ChatGPT, etcetera. What these are really used for for the way you're currently seeing it now is me having specific terms in these articles that have a high probability to get searched and the answers that we have are obviously going to be ranked in the AI overviews, and then our site will be ranked as a source. That's actually, believe it or not, where a lot of these specific clicks are coming from for the traffic that we do already have from all this.
+
+Okay? And every single blog that he writes is not just a bunch of AI bullshit. Like, are like very long, like, thorough, good, well written blogs. And just to be clear, like, if y'all haven't actually checked out my blog yet, it's really good.
+
+He'd essentially, just to be clear, just takes my YouTube videos. They just turns them into blogs. You know? So, anyway, moral of the story, you can obviously take blogs and do exactly everything that I'm sitting here telling you about right now, where you use them to interview customers, you use them to propagate these different AI search overviews and manipulate them in your favor.
+
+In in addition to that, you just get the value of also manipulating it from a traffic perspective with getting inbound clicks to your brand based on different questions that are applicable to you and what you specifically do. So keep that in mind. I think it's good. This is an example of one of those ones that I'm doing as, like, a future proof solution to this whole system.
+
+This isn't one that I'm seeing in the short term currently rank inside of, like, is Jeremy Haynes legit type questions or is Jeremy Haynes a scam type questions. We're seeing it rank, though, at a very high rate. Period when people ask questions that are inside of these blogs. Right?
+
+So that's the moral of the story. It helps from an AI SEO perspective, so we keep it as a part of the Pentagon solution because we believe through time that, with the right types of blogs, of course, it'll still act as a source to pull from. We've seen this where I'll give you a perfect example of another context for blogs besides like your literal own blog. This technically falls under the authority platform section of this whole Pentagon solution, but nonetheless, it's a blog.
+
+We'll have People that you go and get on a podcast with, they'll take their podcast and they'll turn it into a blog on their own website. So back to James, the consulting deal that I was telling you guys about, the Inner Circle member that you guys likely know. James has a product that cost seventeen thousand to twenty six thousand dollars. Way back in the day, before he had this product, on a podcast, somebody asked him a question.
+
+Hey. You thinking about coming up with a product for this? And, like, what what do you think it would cost? And he answered that question with, yeah.
+
+You know, I'm thinking about doing something to help people cut out alcohol, and I don't know. I might charge, like, five to seven grand for it. I'm not too sure yet. And when you go search what does this product cost, it pulls from that podcast.
+
+But it doesn't pull from the podcast audio. It pulls from a written blog of that podcast on some random lady's website who didn't even host the podcast. It's just like a random website that transcribes podcasts and turns them into blogs so they can get traffic to their site that turned that podcast into a blog, and now that is used as a source data to answer the question, what does this product cost? Now what do you guys think that does to a customer when they go search what does this product cost?
+
+And they see five to seven thousand dollars, and they show up to a call and they hear it cost seventeen to twenty six thousand dollars. You think those people buy? Fuck no. So it's like that'd be an example where you pay Kyle to do a fucking takedown through the lawyer method and get that shit removed.
+
+Right? So you have to remember this. This is really simple. I'm gonna summarize all this for you, and then I'll answer a few questions.
+
+Okay? So with the Pentagon solution, it's both an offensive and defensive play, but you should definitely bias towards a heavy amount of offense. You can pay to remove Reddit threads. You can pay to remove Reddit comments.
+
+You can pay to post Reddit threads. You can pay to post Reddit comments. You can pay to remove Trustpiler reviews. You can pay to post Trustpiler reviews.
+
+You can pay a lawyer to take down any random authority platform, but it's not guaranteed. Because if you try to pay, as an example, to take off a rip off report, they'll extort you for far more money than you'll pay that lawyer. And they make money with their business model by extorting businesses who have random rip off reports. So some of these businesses are literally set up to extort you as a business.
+
+Other businesses are very easy to take down. Like that guy who wrote the book as an example from a podcast I did with him, he will take that shit off Barnes and Noble, Amazon, or we literally will sue him. Okay? Moral of the story is you pay a lawyer to take down anything off authority platforms.
+
+On offense, you want to proactively consider what sites are authority platforms and what are you specifically going to propagate on those authority platforms. Most of them are gonna be review based platforms. Okay? The fourth one, press.
+
+You are gonna pay for press. When you pay for press, you have to understand that the stuff that literally looks like it came from you is not probable to rank as a source piece of data because the AI is smart enough to know if it looks like it came from you or actually was written about you as press. You wanna have something that looks like it was actually written about you as press that you didn't pay for. Interviews are a great way to pay for press and have it rank as a source that the LLMs pull from.
+
+The press that you pay for specifically when I say it's interview format, look up Jeremy Haynes hypnotized if you need an example of that, but instead of writing it from me being the spokesperson, I would ideally pay for press where I'm just interviewing a customer and the questions that I'm asking the person who's being interviewed, the customer in this case, their answers should ideally be based on questions that are actually gonna be searched. That way it ranks as a source when those things come up. And then blogs. The offensive play is to create your own blog and have those blogs be things that are searched frequently that you want to have ranking with source data.
+
+In addition to the blogs being an offensive play, just a total side note from an AI SEO perspective, I think they call that AEO now or some stupid fucking term. I'm a call it AI SEO. Long story short, you can also use the blog play. Don't pay the guy fucking ten grand.
+
+Pay him five grand. You'll get the blog site, It'll rank well inside of searches. It'll be used as source data. It'll get you inbound traffic, but also consider it from a reputation management perspective.
+
+And then also remember in the blog category from a defensive place, there may be random blogs written about you that you don't even know about that have just been some random website transcribing podcasts. So they get inbound traffic from people who are looking shit up that you talked about trying to steal your traffic that you need to pay a lawyer like Kyle as an example to fucking take down. Okay. That's the Pentagon solution.
+
+These five specific things help with the AI manipulation mastery through and through. Okay? It's not that much more complicated than how I've just laid out here. It's actually rather simple.
+
+Now just to be rather direct, again I have an entire AI manipulation SOP. That that we will be releasing here later today. If you happen to be watching this live, obviously, I have it right now. It's gonna take me another, like, two to three hours.
+
+If you're watching this pretty much anytime than later today, like, look down in the description, and you'll see the link to this specific SOP. If you are here with me live right now, just to be rather direct, want you to make sure you understand. I'll obviously drop this in the group chat here in a few hours from now. I'm just gonna grab some lunch right after this finishes and then just knock this shit out.
+
+Got, like, ninety percent done tomorrow. Excuse me. I got ninety ninety percent done yesterday. I plan to finish it today.
+
+So, anyway, inside of this specific SOP, this is where you'll also find each individual vendor that I've talked about throughout here. So as an example, in each section, like here as an example is trust reviews and their document. Here's their main website. In addition to that, for press, we have Alex's information here on everything that he can do and, like, how much it costs.
+
+In addition to that, we have Kyle under the authority platform site for the lawyer side of things to, like, take things down. I'll plug the SEO guy in here. Like I said, I still have to also plug CrowdReply and a few others. But, yeah, moral of the story, I have to I have to polish this up, so give me a little bit to finish that.
+
+Okay. Very good. Just to be clear, does anybody have questions? Feel free to throw them into the chat or unmute yourself.
+
+I'll make sure to answer them. Andrew has a question. He says, is there a way to get rid of public Facebook group posts? Yes, sir.
+
+That one of the things we talked about, I think, a little bit before you joined, Andrew. TrustReviews has the ability to take down entire Facebook groups, but they can also take down posts, whether it be a Facebook group post or just a Facebook post in general. So TrustReviews would be the company that can do that, sir. Okay.
+
+Anybody unmute yourself or throw your questions into the chat? I wanna make sure you guys understand this fifth back end selling system. Anybody? Yo, Jeremy.
+
+What's going on, man? I'm just gonna throw I was gonna just give a little bit of feedback too. If you guys are selling high ticket stuff, what we ran into earlier this year, we have a a service agreement. Right?
+
+It's thirty thousand dollars to to sixty grand as our ticket. And a lot of these people that we sell to literally just throw it in the chat GPT and say, hey. Is this a good contract or not? And it fucked up a ton of deals.
+
+So what we did, because, like, these guys are idiots. Right? They're like, they have no idea what even a fucking, you know, means. But we put it into ChatGPT and said, hey.
+
+What are the red flags, and how can we lessen the, you know, red flag or whatever, and it gave us suggestions. And then, obviously, we had our attorney sign off on those suggestions, But, that was a big roadblock because no one wants to read a contract anymore. So just keep that in mind as well. It was it was a big roadblock for us, and we've seen literally no contract issues now.
+
+They just read it and sign it. So Smart play. Thank you for that. If anybody else has any comments that you guys wanna chop up in here right now and throw out for everybody.
+
+It's always appreciated. Just to be clear, one other thing from that same perspective, more on, like, the free note. This is just harder to do because at the end of the day, like, I'm sure you're not gonna get a lot of people that actually give a fuck to help you do this, but I tried to do it for you guys at the mastermind as an example. If you have the ability to get other people to search something for you like as an example, if you guys searched is Jeremy Haynes legit, and then it answered with the same answers that it always answers with, and you see those two rip off reports.
+
+And then I told you while I'm standing there with you in person or telling you to do this remote, ask it. Say, why are you ranking rip off reports that are a decade old that don't even have context to what I'm saying? That can manipulate the future search result outcome that occurs. The downside of it is is it's isolated to that specific platform and it doesn't have a hundred percent certainty to actually manipulate the answer.
+
+One thing we did as an example, I pointed this out at the mastermind that I did at the q four talk here recently. I had said there was this random fucking company called Haines Media Group. I do not own Haines Media Group. I have no affiliation with whatever this Haines Media Group company is.
+
+And simply put, ChatGPT had found and chose to correlate this Haines Media Group company to me. Well the Haines Media Group company is on some random website that essentially tells people to be careful when doing business with that company. And as a result of that, it ranked it as one of those potential red flags to look out for. And it also acknowledged, it was like, I'm not certain if this Haines Media Group company is associated with Jeremy Haines.
+
+It doesn't look like it is. But that specific site ranks on this website that says don't do business with these people. And then all I had to do when I searched that myself is I just told ChadGBT, was like, look. I'm Jeremy Haynes.
+
+I have no fucking affiliation with this Haynes Media Group company. Why in the fuck are you ranking that inside of this type of answer? And it literally told me, it was like, oh yeah, you're right. There is no affiliation.
+
+I'll be sure not to use that. Do you want me to update my memory for that in the future? And I said, yes. And then it did, like, the memory updated thing.
+
+And I originally thought that the memory updated thing was, like, exclusive to me as a user, And then I had other people not on my Wi Fi. I was around, like, five people at that time. And I was like, hey. Can y'all search, like, is Jeremy Haynes legit and see if it gives you a different answer?
+
+And every single person's phone from that point forward no longer answered with the Haynes digital media issue that we had brought up. So in some instances it also appears that you can literally talk to ChadGPT But again, just wanna be rather direct in saying that you'd have to do this for every single one of these platforms. You'd have to go to Claude, you'd have to go to Gemini, you'd have to go to Manish. You'd have to do this across the board.
+
+And so therefore we find it better to just manipulate the actual source data that it scrapes and then uses for its answers. That way you don't have to go out of your way from an efficiency perspective and have this conversation with every single fucking platform. You obviously don't get the ability to have a conversation with Google AI search overview as an example. You just have to manipulate that with search engine manipulation.
+
+So anyway, keep that in mind. It's something to consider. It is technically a free way to be able to manipulate it, But, you know, you have to do it with every fucking platform, so it's kind of a pain in the ass. Okay.
+
+Cool. Does anybody else have anything? Dawson says, had Chad GBT point out what it thought was aggressive or red flags then had legal rewrite to appease, but still got legal ramifications to protect us as well. Nice.
+
+Alright. Cool. That's what you were just talking about. Right, Dawson? That's what that's what you're saying?
+
+Yeah. Okay. Cool. Thought so. Alright. Sweet. Again, does anybody else have anything you wanna comment on, contribute to this conversation, questions that you want clarified before we go?
+
+Feel free to unmute yourself and ask away or just drop it in the chat if you got anything. Gone once, Going twice. Alright. Very good.
+
+We'll drop the SOP in a few hours. Again, if you're watching the recording beyond a few hours from now, check-in the description. You'll see it there. Talk soon, everybody.

@@ -1,0 +1,571 @@
+Alright. Sweet. First of all, welcome in. Today, we're gonna be going through BSL best practices.
+
+I've got some great data for you here today, and I think it's gonna be quite helpful for all of us who run, BSL funnels, of course. I'm gonna do a little bit of note taking, and then we're also gonna look at some data from some existing VSLs, that we run traffic to. And we're gonna see together, what specifically is working best. So first of all, when we talk about VSLs, it's important to note I'm obviously talking about the videos that go on pages that look like this.
+
+Okay? My VSLs are typically on call funnels, and they're typically super simple. We usually have a headline. We have our BSL, and then we have our application slash calendar scheduler right below that.
+
+Okay? So for starters, the place where you put the BSL and how you frame the BSL to either be consumed or not makes a substantial difference. Okay? The reason that I've simplified pages down to literally just this is because this isolates the attention to where I want it to go, which is watching the fucking video.
+
+Okay? I wanna be clear. We've already had in our group chat today, one of our new members, Oscar, say something about opt ins, so allow me to address that right off the rip. I never make people opt in opt in to watch my BS sales.
+
+Okay? Opt ins mathematically drastically increase our cost per qualified call. In addition to that, lowers our ROAS. It just compounds negatively throughout the rest of our statistics in our funnel.
+
+I fucking hate opt ins on a BSL page. You'll never hear me say, hey. Go ahead and run an opt in on that thing. Why don't you have an opt in?
+
+Makes no sense. I will say this. The only time that you should consider some kind of opt in is when you are selling to poor people. Okay?
+
+If you are selling to poor people or the general public, they are typically not as prone to take immediate action unless it is some kind of, what's the right word here without sounding like highly classist? You know? I don't wanna sound like a dick to poor people, to be clear. But it's like, okay.
+
+Poor people will go buy, like, junk food on the spot. You know? Like, poor people will go to, like, a casino and throw it down on black without even, like, blinking twice. You know what I mean?
+
+Poor people when it comes to buying something that can improve their life, like a product or service from a business, believe it or not, it's typically slower. You know? So that's why I mentioned, like, if you are selling to more of, like, a regular working class person and you are not selling to rich people who are more probable to make immediate decisions that benefit them, especially for things that make them money, save them time, etcetera, that's really the only time for an opt in. And I still would not put the opt in page first.
+
+Okay? What I would do if I was selling to, once again, a less financially well off demographic is I would put a pop up opt in when they're gonna leave the page. That way I can capture some of those people. I would not do that for rich people.
+
+That's super annoying. To be clear once again, I fucking hate opt ins. They're they're net negatives on BSL funnels. Okay?
+
+To be clear, in terms of terminology, some of you have heard me use terms like the mini webinar or, you know, the mini webinar two point o, or you potentially just heard me use the term VSL. In either sense, that is just the difference of what that video looks like. In most instances, people are not good enough to film VSLs on their own in a in a well structured way. Most people need a script or some type of template to follow, and that's where the mini webinar one point o and the mini webinar two point o come into play, just for clarity.
+
+The mini webinar one point o is like a great universal, template that you can use. The mini webinar two point o is meant for, like, a more sophisticated product or service that you're selling that typically makes people money. If you are doing any kind of make money offer, the mini webinar two point o should be what you use. It is so well proven.
+
+I've spent I honestly don't even know it, to be fair. I'm not gonna make up a number of how much money I've spent on that funnel and how much money I've made on that funnel for clients over the years and myself, but it's fucking insane. The mini webinar two point o, once again, if you're doing a make money offer, should be your go to. The mini webinar one point o is used for, like, everything else.
+
+Like, we've used the one point o for ecom funnels. We've used the mini webinar one point o for, like, info products. We've used it for, like, just regular run of the mill products and services. We've used it for local businesses.
+
+The the one point o is pretty universal, to be clear, but the two point o, once again, isolated specifically to make money offers. Now what do I mean when I say, well, you don't necessarily need a template all the time. You know? If you can just go into a BSL and know what to say, okay, you have a high probability to be able to just stand in front of a camera and and rip some some great content out.
+
+And, to be clear, there's plenty of examples of that. I'll give you a few. As an example, if you go to any of my funnels, I typically just stand in front of the camera, and I will film a standard VSL. So as an example, like, that'll look more like this where to be clear, you'll just, once again, stand there, talk, and, you know, looks great.
+
+These funnels are usually structured in a way where they could be a little longer. To be clear, this is more of an application funnel that has additional information about the program, so it doesn't necessarily follow that exact structure that I just laid out. It's got, like, infinite testimonials below as an example. But this is because this is not a product that's typically sold to rich people.
+
+This is a product that's typically sold to a lesser financially qualified person who's just getting into digital marketing and wants to learn some digital marketing skills. So I have to have more information on the page. In addition to that, we'll talk briefly about what's called your play rate. To be clear, a play rate is the quantity of people that go to the page and press play on the video.
+
+I'll sideline that for a moment. We'll talk about that later. But when you have a low play rate, simply put, you can also add more information that's covered in the BSL below the BSL so people consume the points you're trying to make. Now to be clear, the emphasis of what I'm trying to say.
+
+Right? If you're not using a mini webinar template or any kind of BSL based template, here's the simple flow of how BSL typically works. Okay? So when you run a BSL and you're not gonna use a template or you just want to potentially make your own template, it typically starts with what you can help them with.
+
+And this is very direct. Okay? This starts off as an example if I use this funnel. Hey.
+
+My name is Jeremy Haines. I'm gonna help you master Internet marketing. If you wanna learn digital marketing skills, I'm your guy. And then you have to start to give credibility.
+
+K? Credibility is what follows, otherwise known as the why. Okay? This is why you can do whatever it is that you just made a claim about.
+
+So as an example, once again, hey, guys. My name is Jeremy Haines. I can help you master Internet marketing. If you are looking to get into digital marketing, this is the best program you could possibly take.
+
+It's seven weeks' worth of a of a set of classes each week, has a different topic. I'll go over that here in a moment. But to be clear, you know, why am I the person that can teach you this? You know, why am I your guy?
+
+Allow me to introduce myself. You know, my name is Jeremy Haines. I've been a digital marketer now for over twelve years, and I've spent a shitload of money. To be clear, paid advertising is a skill set.
+
+All these different digital marketings are a skill set, and the better you are at this of those skills, you know, the more money you can make. My first skill set was and then I just start going into my backstory. You know? So to be clear, you wanna avoid those, like, super cheesy, like I don't really know how to I I usually just trash Russell Russell Brunson when, I tell people, like, what not to do in webinars and BS sales because he typically makes it, like, the cringiest out of anybody that you could copy from.
+
+Russell has this, like, you know, backstory stack that typically is very dry and cringy. It's like points that people don't really give a fuck about. Like, I don't need to tell you where I'm from in this backstory. I don't need to tell you anything that's not relevant to my hook.
+
+You know? I just need to tell you things in this case about why I'm great at digital marketing, how much money I've spent, how much money I've made. I need these numbers to be specific. I need these numbers to be believable.
+
+I essentially need, like, credibility assets here. You know? The backstory is just one piece of the credibility assets. Okay?
+
+It's not always just your backstory. Credibility assets can also be considered like you could potentially just plug some testimonials right after this if you wanted to, and you wanted to avoid having to give a backstory on the character if it's not like a personality back a personality backed business. You know? It doesn't always have to be a backstory.
+
+Okay? It doesn't always have to be, like, why you're selling what you're selling either. You know? People don't give a shit about that.
+
+They care about, once again, like, how can I trust you? That's essentially what they're looking for when I say credibility assets. Okay? Does that make sense to everybody?
+
+Okay. Hold on one sec. We got a few questions in the chat already. Sanjay said, what about the client I told you that has a ninety five percent Indian audience?
+
+Opt in to deter all of the Indian yeah. I mean, to be fair, Sanjay, it's actually a very valid question. To be fair, once again, we've already talked about this a little bit. But, yeah, to reiterate, you could do an opt in in that case, and the opt in could actually have conditional logic on it.
+
+So I love using conditional logic. I'm a huge fan of deterring the wrong people from the funnel. And just to be clear, as ridiculous as this might sound, I might do something as significant as, like, okay. Name, email, phone number, and then this product cost this amount of money.
+
+Do you have that amount and do it best? You know? And if they say no, once again, it's like, I'm not even gonna collect their information. I'm a forward them to some other shit.
+
+They're out of the funnel right away. You know? That could be something that you could do when you're, to be clear, not sound racist against Indians, to be fair. It could be any type of unqualified demographic that's coming through your funnel.
+
+But regardless, like, yeah, if you're getting a lot of unqualified people, then conditional logic can be your best friend to deter people from getting this far into your process. Nick says two point o for my book a call page for my ad agency. Yeah. Nick, the two point o for your advertising agency would make a lot of sense for the advertising agency would make a lot of sense for the mini webinar two point o for sure.
+
+Noah says, is the two point o in the workshop training? Yeah. Noah, I'll make sure in the group chat after this to put the, mini webinar two point o and the one point o templates for you So you have access to both of them. I'll put that in the group chat afterwards so you guys all have it.
+
+Daniel says, are these covered in the course, the differences between them? Yeah. To be clear, the templates themselves, once you go through them, Daniel, like, you'll see the differences yourself. I wouldn't necessarily say that you need to waste your time, like, going through an entire course about the differences between the two.
+
+Literally, just read through the templates. It's pretty night and day for, you know, why one's different over the other. Alright. Cool.
+
+So, So once again, back to the BSL flow. Okay. So what can you do to help them? That's like your opening hook.
+
+It's why they're gonna watch the video. It has to be strong enough to, like, make them think they're in the right place, you know, that you can help solve whatever problem it is that you can that you can, once again, help this person with. You didn't go in right away to why you're the person, why you're the company that can actually help. Could be a backstory.
+
+It might not be. It's really just, like, how they can trust you. You know, it's credibility assets. To be clear, right after that, you ideally sell them on this at a little broader.
+
+Okay? So as an example, like, if I'm selling that master Internet marketing program and I'm trying to tell somebody, like, look. Digital marketing skills are one of the most valuable set of skills that you can possibly have. Like, here's why.
+
+You know? I'm gonna start trying to sell them more on, like, the opportunity of what I'm selling, like, the industry itself, you know, and why it's important. Real quick. Somebody just give me some random shit that they're selling or that a client's selling, and I'll use that as an example too so I can give you more context beyond just this.
+
+Feel free to unmute yourself or just throw it in the chat. Anybody? Okay. Multifamily real estate offer.
+
+Okay. So I'd be like, listen. Is it a course, Sanjay, or is it, an investment opportunity? M m mainly course.
+
+Okay. So to be clear, VSL flow. Okay. My name's whatever. I wanna help you get into multifamily real estate.
+
+It's one of the greatest opportunities that exists in real estate. And as we all know, real estate creates generational wealth. Okay? Why am I the person or why am I the company that's able to help you with this?
+
+You know, here's a little bit about me and my portfolio. Here's how much cash flow I'm able to pull. Here's, like, the amount of tax deductions I'm able to get out of my real estate portfolio on a year to year basis. Here's some people that we've already helped, by the way, in terms of other people that have already trusted us and done deals with us.
+
+To be clear, I want you to understand, like, why multifamily real estate over all the different types of real estate. Like, you might be hearing nowadays about section eight, flipping, single family home rentals, commercial real estate, you know, industrial real estate, estate, storage units, land. Like, why pick multifamily real estate over every other thing that's available to you out there? Let me go through the details of of, once again, why is it multifamily real estate.
+
+So it's like you're selling them on the thing that you are trying to, like, centrally talk about and pitch. You know? So I'll give you a good example. There's this, company that my old digital marketer runs now.
+
+And to be clear, it's this company called, Rez, and it's this, like, THC drink. I won't click on their ad out of respect to not charge them. Hope you do the same. Okay.
+
+Has anybody ever heard of this before? Put a put a yes or no in the chat. Have you heard of, like, this drink category, not necessarily this brand? Okay.
+
+No. Yes. Okay. So so look at this. So to be clear, I'm still trying to wrap my head around whatever the fuck this is.
+
+Okay? But, apparently, they take THC and other components of weed, and they put it into a drink. And long story short, they add other nootropics with it, and they try to sell it as, like, something that creates, essentially, like, an alternative to alcohol. And a euphoric kind of feeling is typically how I see it marketed.
+
+The point I'm trying to make is this is like a new category. Okay? So as an example, if they had a BSL here, it'd be like, okay. Just to be clear, if you're looking for a way after a long day just to be able to kick back and relax and you're tired of the effects the next day of alcohol and hangovers and, you know, you're just you're looking for something that can, essentially, without negative consequences, help you kick back at the end of a long day, let me introduce Brez.
+
+Okay? To be clear, Brez is a nonalcoholic beverage. It's an alternative drink. We infuse cannabinoids and mushrooms and other nootropics that create, like, a euphoric feeling without necessarily getting you high.
+
+They just make you feel calm. They make you feel good. You know? It's a great product.
+
+Once again, if you're looking for something that can help you kick back. To be clear, like and this is where you transition to the credibility part. Like, look. We're not some random unlicensed, you know, making it in our kitchen company.
+
+We're a fully licensed FDA backed, beverage company that manufactures these products at scale. As an example, last month, we sold over six hundred thousand cases of our product. You can find our products online. You can find our products in some liquor stores.
+
+You can find our products even as even in some target locations currently. To be clear, we as founders, you know, we were tired of the negative effects of alcohol, and we were looking in the market for something that could give us, something to just kinda take the edge off, you know, make us feel better at the end of a long day. But, you know, we also loved to occasionally kick back and smoke weed. But as we grew older, we also noticed a lot of negative effects from that.
+
+It just wasn't what it was when we were younger, and it was having same kind of thing, like, some negative effects on us. It wasn't a hundred percent what it used to be. So that's when we came out with breast. You know?
+
+That's when we took an opportunity to create an alternative beverage that did exactly what we wanted, you know, removed all the negative consequences of drinking alcohol, still gave us, like, a euphoric kinda, like, social feeling. You know? We could drink it at a bar and feel like, you know, kind of the same effects of alcohol just without being drunk. And to be clear, you know, I wanna I wanna talk to you and then we sell them on the thing.
+
+I wanna talk to you about, like, why this, you know, is such a huge thing right now and why why we consider it like a groundbreaking opportunity. You know? And then to be clear, when you look at their at their product page, okay, they start to go through essentially what could be covered inside of a BSL. Like, there's a lot of benefits that they could start to cover about THC, CBD, lion's mane, to be clear.
+
+They could start to talk about this, like, non addictive, you know, fucking alternative drink. They could talk about you know, once again, like, you could drink fucking twelve of these. My point being, this specifically, like, this part here is what I would consider plugging into the seldom on the thing part. Like, what are the actual benefits of consistently consuming full spectrum cannabis in lion's mane?
+
+And then you're selling them on, like, these beneficial things that you put into one drink, and then some of the subpoints, like non addictive, non addictive characteristics. You know? It's different than smoking. Doesn't have the negative effects of smoking.
+
+And once again, like, the nootropic benefits of lion's mane as an example. My point being, VSL flows work fucking perfect for damn near any product. Okay? But once you once you go broad, okay, and you're selling them more on, once again, like, the industry or the why like, the big why, you know, or the the huge overarching benefit of the whole thing.
+
+You gotta get back into the nitty gritty. Okay? And this is typically where you transition to your offer about how you wanna get them involved. Okay?
+
+So from here, this is where we actually are gonna present, like, how we're gonna help them do this. K? So as an example, like, with Sanjay's, multifamily real estate, it's like, once again, we'd say, well, let me let me tell you why, you know, it's multifamily real estate instead of commercial or section eight or flipping and, you know, then I explain everything about multifamily and why it's the shit. And then I go, look.
+
+And this is this is how I wanna help you get involved in this. Okay? Let me show you what I can do for you to help you take action and get involved in this opportunity. Okay?
+
+And then, bam, I'm gonna immediately pitch what my offer is. K. I wanna be very clear. This is this is one of those examples where I like to trust trash Russell Russell Brunson's, BSL offers and his his full webinar.
+
+Do not do a value stack. Okay? A value stack is retarded. A value stack meaning, hey.
+
+It comes with this, and this is nine thousand dollars, and it comes with this, and this is forty five hundred dollars. You know? It's like, don't fucking do that. Okay?
+
+First of all, it's f t it's not FTC compliant. K? Second of all, it is horrendous when it comes to degrading trust. Immediately, all the trust you build is out the fucking window when you start making up exceptionally high prices that you've never charged for any of this shit you're selling and then just saying, and instead of charging you fucking one hundred thousand dollars, I'm gonna charge you nine ninety seven.
+
+Don't fucking do that. Okay? What you wanna do is you wanna list what comes with it. Right?
+
+That's what you wanna do. So as an example, like, for the for the master Internet marketing offer, it's pretty simple. I'd be like, yeah. So listen.
+
+When you invest into this product, here's what you get access to. You're gonna get access to immediately the recordings of all our past cohorts. Okay? It's a seven week live class.
+
+They're about three to five hours per class. There's worksheets paired with every class. There's downloads paired with every class, like strategies and SOPs and just how to do all this stuff. There's also these tremendously large homework libraries in between each one of the live classes.
+
+They're essentially full courses that I have you consume in between each live class. This immerses you in a shitload of information. In addition to that, we go live with this class every year or every other year. It kinda just depends when new stuff happens in the digital marketing world.
+
+But to be clear, you get access when you buy to all the future live classes. Any future live class we ever do, you get access to no matter what. K? In addition to that, we have a community on Telegram.
+
+It is active. You can tag me and ask questions. I'm active in it as well, and it's it's incredibly valuable. My point is I'm just trying to go through what comes with it.
+
+Okay? Hey. When you work with our marketing agency, to be clear, we charge fifteen thousand dollars. We charge ten percent of a net rev share.
+
+I'll talk about that math here shortly for how that works, but let me just break down what comes with it. We're gonna run your advertising. We typically start on Facebook and Instagram, but we also do TikTok, Google AdWords, LinkedIn. By the way, YouTube is owned by Google, in case you didn't know.
+
+So Google AdWords covers the search engine and YouTube and even the display network. But to be clear, we run ads on all platforms. We'll write copy for those ads. We'll tell you what to say inside of your videos.
+
+We'll edit your ad videos. You know, we'll tell you what to say inside of BSLs when necessary. By the way, we'll build those funnels for you as well. You don't gotta worry about any of that.
+
+We'll connect all the marketing automation together so all the different softwares we use communicate. And, we'll build some email sequences as well to help follow-up with people, some text sequences if needed. And, you know, more of the story, last thing that we include in our offer is a little bit of consulting. Typically, every business relies on us to tell them what to do, how to do it, and, we just call that consulting.
+
+But moral of the story is that's typically everything that comes with our offer when you work with us. And, you know, allow me to just cover some of the most common questions that come up, when you first hear about what our offer is. To be clear, this becomes the opportunity to transition to objections. Okay?
+
+So you wanna say, though, yeah. Allow me to answer some of the most common questions that come up when people are considering working with us. Okay? And these are really just the objections.
+
+Okay? So to be clear, this can be as many slides as you want it to be. This could be, like, literally just the most common ones. This could be, like, you know, the fucking nitty gritty ones that you go over.
+
+My point being, it's officially time to, like, go through once again what's gonna hold people back and just answer it right then and there on the BSL. So, you know, as an example, this is where I could start to handle some potential pricing objections. I I wanna be very direct on this as well. On this part specifically, I want you to bring up price.
+
+Okay? I use this example in our group chat this week when I think it was Brandon. He was asking something about if he should bring up price. And I think it's I just simply put I mean, I think it's retarded not to bring up price.
+
+Like, you don't go to a hotel, and then they tell you the price when you fucking show up to check-in. You know? People book the hotels they book because of the prices that they cost. You know?
+
+You don't go to a restaurant and order food and just wait for the check to show up to fucking then learn what the prices are. You know? That that's what keeps people at McDonald's versus people going to Michelin restaurants. You know what I mean?
+
+It's like every every single thing like, you don't go and book a fucking flight, okay, and then show up and they tell you the price then. You know? It's like they always tell you the price first. That's what dictates whether you fly economy first, to be clear, business class or fucking private.
+
+You know? It's the cost. So this is this is an opportunity to be clear to, like, disqualify. You know?
+
+You wanna disqualify. And to be very direct, we have a we have a whole separate section of the presentation here where, you know, typically, after we transition to objections, we just wanna be extremely clear. Who is it for, and who is it not for? Okay?
+
+Classic qualifying. And my point being who is it not for? Okay. My point being, we have to be able to say the price confidently because that's what real fucking businesses do.
+
+Okay? We do not want infinite calls on our calendars clogging our lines. Okay? Even if you're just getting started, one of the most retarded justifications I consistently see is, well, I don't have a lot of calls yet.
+
+You know, I'd rather have more calls than less calls. No. You wanna have the right calls. Because if you send that data back to your advertising pixel with the wrong people on it, you're setting yourself up for failure by conditioning your pixel with the wrong fucking people.
+
+And then the pixel's gonna go after more of that type of person. We only want the right people coming through our offers. And and once again, for some reason, there's this illusion in the Internet marketing world of, oh, I don't wanna say price so I can get a lot more people through. It's like, no.
+
+You like, once again, the the fucking airport, you know, Southwest Airlines or Spirit, like, they exist as a Frontier Airlines. Like, they exist for the people who wanna pay that little to fly. You know? Flying private, like, they tell you what the fucking price is all the time so you don't show up there expecting to fly with them, and then they waste all the time on you, and then you leave because then you found out what the price was later.
+
+It's like, that's not how that shit works. So my point is, when you talk about the offer, like, say the price. Okay? Always say the price.
+
+And, typically, you wanna say the price first. So it's like once again, back to Sante's example, like, okay. This is this is why multifamily real estate is the shit once again in comparison to all the other vehicles. Let me tell you how I can get you involved in this industry.
+
+Okay? I wanna go through my offer and what I can do to help you get involved in this space. So first of all, my offer cost this. Okay?
+
+And let me explain what comes with it. There's a concept that I learned back in the day when I was working for mister Grant Cardone, and it was always bring up price first and then justify the value after. Okay? When you say price last, it leaves it as a cliffhanger.
+
+When I say it first, it's like everything that I say after, therefore, justifies that price that I brought up at the beginning. Does that make sense? So say the price, then go through your value, okay, of, like, what comes with it. And from there, once again, we transition to our objections.
+
+So when we get to the point where we're at the objections, this is pretty simple. Like, you are either guessing if it's a brand new offer. In most instances, it's not a brand new offer, and you've already had, like, some conversations. You've already got feedback from your sales team.
+
+You've already got, you know, some potential, like, DMs or some messages back and forth with customers that go through, like, why somebody would not do it or the questions that somebody has. Objections don't necessarily always have to just be, like, straight up objections. They could just be, to be fair, the most common questions that people have. That's okay to do both there.
+
+But it's like slide by slide by slide. You answer that right here. Or once again, if you're just doing a VSL without a presentation, you're literally just saying, like, okay. Hey.
+
+By the way, so some of the most common questions we get after people hear that offer are, you know, things like this. So first of all, why is it five thousand dollars? Well, to be clear and and, you know, then I answer that question. One of the one of the other common questions that we get from people is, are there any kind of payment plans?
+
+You know? Is there some way to make it easier? Is there any financing options? You know?
+
+Is there anything like this? Some some of the things that we get are, well, why why do you structure it this way, Jeremy? Like, why the seven week live class? You know?
+
+Why not just like a video course? You know? My point is, I just wanna go through the most common things. Again, I wanna go through the most common things.
+
+I wanna go through, like, what's the timeline to get results? You know? Like, what, what are you expecting from me in order to, you know, ensure that I get the results that that, you're promising here? You know?
+
+What are the expected results I can get? Just go through it all right here. Okay? Okay.
+
+To be clear, Brandon says, is there a way to clean the pixel if it's been seasoned with the wrong audience? Yeah. Brandon, a lot of people get really attached to their pixels. There's like, if I if I was the advertiser on that account and you told me there was a bunch of dog shit on the pixel, I would literally just start a new pixel.
+
+Like, I wouldn't be too concerned about that at all. If you wanna unmute yourself, you can walk me through the specific circumstances. Like, is that for that accounting business that has a ROAS of seven, or is this for a business that's kinda struggling with the return on investment in their ads? No.
+
+So the the problem with this business is there's, we kinda target two peep two different groups in in a sub subsegment. Right? So it's bookkeepers generally, but we also have a lot of first time bookkeepers. Right?
+
+And those are the broke people. K? And then we also have people who are successful bookkeepers who are looking to upskill, and and that's where this more expensive higher ticket product comes in. And I'm concerned that, like, almost we're, like, we're cross pollinating the sub audience there for our higher ticket product.
+
+We're drawing in a bunch of first timers, and it's just not a good fit for them. So I'm wondering if there's a way to, like, separate those two audiences. And, again, I apologize for maybe using the wrong terminology. I'm not a digital marketer here.
+
+So I'm learning, so plea please be patient with me. Yeah. I'll get to be clear, you could use the same pixel in that example. You would you would separate the entry level people from the higher level people based on what's referred to as the standard event.
+
+So when you when you start a campaign and you optimize the campaign for a specific standard event, like, there's several. You might use lead as a standard event or submit application or complete registration or schedule or purchase as a few common standard events that are used in advertising on the ad platforms. So as an example, when your broke people take a specific action, you could send that data back to the pixel using a specific standard event. Because to be clear, when you optimize future campaigns for that same standard event, it's gonna go after the people who have already taken that action on your pixel and who are probable to take that based on who you're targeting, who have also historically taken that action on their advertising accounts.
+
+So if I'm a Facebook user and I constantly am, like, opting in for lead magnets, I'm essentially constantly adding lead as a standard event to my Facebook profile. So then when some random advertiser targets me as a Facebook user in the future, I have a higher probability to convert on a on a lead magnet as an example in comparison to somebody who never opts in as a lead magnet and therefore never gets that standard event of lead assigned to their profile. So the moral of the story is the higher level people, right, if you just use a specific standard event for them when they take an action that signifies they're a higher level person, and you send that data back to the pixel, in all your future campaigns where you specifically wanna target the higher level people, you would optimize the campaign for that specific standard event.
+
+Like, as an example, you could use complete registration or or, you know, once again, any number of the other standard events that are available to you to optimize for. Does that make sense? Yeah. No.
+
+That that actually really helps. So then, basically, for each product then, I'm optimizing for the standard event for that specific audience and then sending that data back to the pixel for that specific product. Yes. Exactly.
+
+Exactly. So to be Sprite Friday, basically. If I if I'm, constantly sending like, if I'm sending people to that low ticket thing that you mentioned and I'm just trying to get them to buy, like, through a sales page, you're probably getting people to to hit the standard event of purchase. Okay?
+
+Yeah. You're gonna get low level people and high level people that do that. But let's use the example that, like, after they purchase, there's some type of call funnel that has conditional logic that can separate, like, the lower level people from the higher level people and get them on a booked call to upsell them something else. The lower level people, maybe I use, like, submit application as my standard event for the low level people.
+
+And then maybe for the high level people who separate themselves and signify their higher level, I use the standard event of complete registration or schedule. And I I just constantly remind my advertiser in that case, never fucking use the standard event for the high quality people for the low level people ever, and never use the low level standard events for the high level people ever. But, like, to be fair, there will be crossover Yeah. For funnels that technically can attract both.
+
+Does that make sense? No. That makes so much sense. Thank you for for clarifying. Yep.
+
+No problem. Appreciate it. Okay. So to be clear, back to the BSL flow. Right? So what can you help them with?
+
+The credibility or the why, you know, essentially, like, the how they can trust you data, to sell them on the thing. K? Then we're transitioning to the offer. We're bringing up price.
+
+We're saying what it comes with. We're essentially telling people, like, how we can actually help. We do not do that stupid fucking value stack where we make up random numbers and then say it's only this amount. Okay?
+
+We literally just lead with what it costs. We don't make up any bullshit. To be clear, we then transition to the objections. Look.
+
+These are the most common questions that we get. You know? Here they are. Boom. Boom.
+
+Boom. Boom. Now let me just be very direct. Okay? This is who it's for. This is who it's not for.
+
+This is typically who we get the best results with in terms of, like, demographic traits and characteristics and circumstances that people find themselves in. These are typically terrible deals for us. And we don't really like to do these kinds of deals. Okay?
+
+To be clear, at this point, we wanna do a few things. Okay? Number one, we wanna make our call to action. So our call to action could be like, hey.
+
+By the way, like, you know, if you're sold, you're ready to go. Just you'll do this, blow this video, and, you know, you'll take the next steps. That could be purchased as an example. Typically, it's a plier schedule.
+
+Now from here, we wanna throw in some testimonials. Okay? And this typically, I like to do three to sometimes even four testimonials. Sometimes I get people that ask me, should I do, like, videos here?
+
+Should I do just, like, text based testimonials? You know, like, it's really up to you, but the best thing I want you to remember is it needs to be believable. Okay? This fails if it does not come off as believable.
+
+So this is the most important part. Okay? And I typically if I'm not gonna use a video, I'm going to use, simply put, like, a screenshot of where it came from. So as an example, like, if I ever wanted to highlight Jeremy making a hundred and thirty six k off of that one client that he was talking to us about in his weekly wins here today, well, he shared that in Telegram, and he literally showed a screenshot of the wire.
+
+And although, yes, like, he talked about it here today, you know, we don't record those weekly wins to be direct, and I wouldn't use that regardless. I would just show the screenshot because the screenshot is highly believable. It shows a literal fucking wire from a bank. Okay?
+
+And in addition to that, it shows it in the natural environment where it came from, which in this case was on Telegram. I want my testimonials to be real. I want them to be believable. I want them to come off as high trust.
+
+I would encourage deeply that you do not try to, like, make testimonials pretty. Okay? As an example of that, if we look at this page, like, tell me if you would look at all these testimonials and say, oh, these are all fake. You know, it's like, could I make all of these pretty and, like, copy specific parts of the text and then, like, use their name and, like, you know, fucking no.
+
+It's like, I could do that, but that then it makes it less believable. These are just the literal screenshots from Telegram of all the students going through the master Internet marketing class just saying how fucking awesome it was. You know? And it it goes for miles.
+
+Okay? How how much belief do you have when you see that many fucking testimonials? And by the way, people will look up these people on social media, and they'll they'll ask them. They'll say, hey.
+
+Like, how was your experience with national Internet marketing? Like, did you still like it? You know? And that also helps, by the way, is having the first and last name of these folks with some kind of, like, photo that people can see about this individual.
+
+You know? And you can make it easy on them as well, by the way. And you could link their social profiles, which also help them organically, by the way, for the person that you're linking as a testimonial, just to be clear. But you don't have to do that.
+
+My point is is just any kind of testimonial you use, like, make it believable. K? Make it real. And, ideally, you show, like, three to four.
+
+Okay? From here, if you have any kind of, like, refund policy, this would be good. This is essentially the point in the presentation where if there is anybody left, they're the analytical skeptical, like, kinda on the fence folks. And this is where you need to start, like, pushing that person over the fence and kind of optimizing the presentation around that person.
+
+I wanna be clear in kind of creating a separation here. Anything above this are the action takers. Okay? These are the people who are like, yeah.
+
+This all makes sense. Like, I'm ready to go. Okay? Below this is typically the skeptics and the people who are more analytical.
+
+Okay? These are also typically where the poor people lay. So this is important to understand. The analytical folks, they require, like, a lot of a lot of data to make decisions, and they require you to go from, like, big picture to a more, like, smaller detail oriented picture.
+
+Okay? The action takers, like, they just need to hear what it is, how it works, how much it is, what comes with it, ask answer some common questions that they might have, just literally signify that it's for them through the who it's for part, and then tell them to go do the action. Okay. Below this, like, this is where the BSLs can get a lot longer if you wanted them to depending on the level of skepticism and, essentially, how, like, cold versus hot somebody can be.
+
+Look. This is rather broad in terms of this specific part of the advice, but I will say regardless. You kinda gotta have this understanding of your demographic that you sell to for whether you have more action takers or more skeptics. Okay?
+
+Once again, typically, when you sell to less financially well off people, you have more skeptics and more highly analytical people, okay, who, like, take the decision more seriously. Okay? But I'll give you a perfect example. So right here on this call, there's a whole bunch of you guys who obviously purchased being in this very group.
+
+Okay? Really think about your buying decision. Was it that fucking hard? You know? Did it really take that much time to make the decision?
+
+Like, think about the information that you needed and at what point you were officially sold and you were like, okay. I'll do it. You know, versus to be fair, there probably have been some people in the group that Leo's followed up with for a while that are a little slower or required more data, you know, or required, like, something that they saw that officially pushed them over the fence. My point being, dude, the more financially well off somebody is who comes into this group, the less time it takes for them to take an action.
+
+That's, like, again and again and again and again and again and again. My point being, action takers are typically more financially well off and would prefer shorter VSLs. Okay? If you sell to a more financially well off demographic, the length of the VSL to go through this specifically should no exaggeration be, like, two to ten minutes max.
+
+Okay? Versus when you sell to a less financially well off demographic, your VSLs are typically gonna be somewhere between, like, fifteen minutes all the way up to, like, forty, forty five minutes long. Sometimes even an hour depending on how long you really wanna go through this bottom part. Okay?
+
+My point being, make sure from a length perspective, you optimize it around the demographic financially that you're selling to. Okay? So, okay, back to the point. Testimonials, ideally, three to four.
+
+Refund policy, and then you repeat this same part here again where I want you to go through more testimonials. And, ideally, you repeat this exact process over again. And then from here, we do a call to action. Yeah.
+
+Hey. So testimonials. Here's our refund policy. Here's more testimonials. Here's our call to action. And then once again, remember, ideally, in this section of video, you're dealing with the skeptics.
+
+So it's like overcome more questions and objections that people might have. Remember the four quadrants. Okay? Those four quadrants being questions questions that come from those other questions getting answered.
+
+I use this example of the water in New York where the fucking New Yorkers always talk about their bagels and their bread being better. To be clear, if you ask a New Yorker, you say, hey. Like, what makes what makes your bagels so good? They'll be like, oh, it's the water.
+
+And it's like, well, based on that answer, you probably have another question right away. You're like, what the fuck are you talking about? Like, what about your water? Like, what do you what?
+
+You know? So it's like, okay. The question gets answered, then you immediately have another question. Okay.
+
+We did this. I think it was, like, two weeks ago where we were using Andrew as an example and then Chris as an example with their offers where Andrew was selling sober living homes. And, you know, when you first heard it, it made sense, but he brought up something about the fact that it's considered a real estate class. Like, it's an asset class within real estate.
+
+And then immediately, you're like, woah. Like, hold on. It's it's a real estate plan? Like, you had a bunch of other questions that immediately came from getting the original question answered of, like, what's a sober living home?
+
+You see? From there, we have our objections, and then we have our expectations. Okay? So for this part specifically, where I say more objections, you could really take the four quadrants and plug it here for this step specifically.
+
+Okay? It's important to note, it's a repetition once you get to the second half of the presentation based on how long you wanna do it. Okay? It's typically testimonials.
+
+And then I like to end it off here, which is the final call to action. This half of the of the presentation, once again, if you choose to go this long, this is what can lengthen it significantly. This is where you can get into, like, the twenty minutes, like, an hour mark. Okay?
+
+My point being, this is our BSL flow. So if if once again, if I'm not using the mini webinar or I'm not using the mini webinar two point o and I'm just gonna stand there and I'm gonna film, this is specifically what I'm gonna remember to do if I'm just gonna do it without some type of template or some type of script. I'm just gonna go through this specific flow. Does that make sense to everybody?
+
+Like, no. You're gonna disclose everything about it. You're gonna make sure they understand it. You're gonna answer the questions they have about it.
+
+Like, you're essentially in a VSL going through what the other person would otherwise ask on a sales call. That's all you're doing. Just without the other person conversating with you. Does that make sense?
+
+Absolutely. Yeah. Got it. Okay. Great. Other questions? When it comes to, like if you have a client that's running mainly organic versus a client who, like, obviously, you're scaling with cold, do you have separate VSL funnels, or are you using the same framework for organic and cold?
+
+Great question. We will try whatever's working on the organic with the paid first. But in most instances, you're gonna find that you do need to create separate assets for those. Just to your point, it's the difference in whether somebody's already, like, very familiar with the business or and the offering to be fair or whether somebody is completely new to the business and, like, requires a little bit different, or potentially, like, more more trust assets as an example or, like, more credibility assets or, like, different explanations for how things are gonna work just in an attempt to optimize, like, somebody who's never heard of you converting.
+
+So to your point, yes. Typically, separate assets is where you end up. So, like, if I have someone who's running, like, an organic funnel and a cold funnel, typically, in the organic funnel, like, I'm I'm assuming that they're more model aware. Like, I don't have to explain what the opportunity is.
+
+Like, I was explaining it to a fifth grader, and they're a little bit more trust, like, built with the person. So I'm usually going lighter on those aspects and more of just, like, selling the offer. Whereas, like, cold traffic, it's more selling the model and then more establishing credibility, more trust for the person. So, obviously, they're very different lengths.
+
+Would you change that, or you think that's on the right track? Not it's on the right track, to be fair. And and once again, like, it just requires testing to see, like, how how like, what are the differences that need to be made. You know?
+
+Does it need a lengthier sales page because you get a really low play rate? Does it need, you know, substantially longer BSLs? Technically, believe it or not, you'd probably with the cold audiences actually be optimizing for less of their attention with a shorter BSL. Mhmm.
+
+There's, once again, like, a lot of differences that you find through testing that are necessary, and you kinda gotta let that data reveal itself to you. Try try to take your best shot first, of course, and, ideally, it will work. But in most instances, you're gonna have some, you know, some significant iterations that are gonna be required between organic and and, cold audiences to get it to convert. From what you found, is that different case by case, or have you found any, like, commonalities between different It's it's pretty it's pretty different case by case, but one of the most common things that we find, especially when it comes to VSLs, is the VSLs need to be shorter for cold audiences.
+
+They give you less attention. Okay. But more the content will be curated more towards, like, selling them the model, selling them the person, whereas, like, a direct organic VSL Yeah. They do organic.
+
+I mean, in some instances, like, I'll use Andrew as an example. Like, Andrew is pretty strong on YouTube, and he gets a lot of his revenue from that. He just has a fucking application funnel without anything else on it inside of his, you know, fucking description on YouTube, you know, versus, obviously, they would work on cold audiences in comparison. So, yeah, to your point, like, you can you can strip things down to, like, the bare basic call to actions in an organic funnel, and people will still take that action.
+
+Versus, obviously, when you talk about cold audiences, you're talking about, like, direct response best practices and direct response principles, which, you know, once again, can vary give or take what the client is. But keep in mind, like, you just typically have to earn their attention more inside of a cold audience funnel in VSL in comparison to what you're gonna do organically, if that makes sense for you. Mhmm. Yeah.
+
+That makes sense. Okay. Cool. Other questions on this? Alright. Sweet. Alright. Real quick. I wanna go through some data with you guys on, BSLs.
+
+Okay? So to be clear, this was a client that I sent the mini webinar template to. Okay? And I told this client I said this mini webinar should be no longer than, like, fifteen minutes.
+
+They sent me back an hour and seven minute VSL. Okay? So first of all, horrendous in terms of actually following what I needed them to do. You know, all that aside, the, the point being, look at this look at this what's called engagement rate.
+
+Okay? So you see how steep the decline is just in the first four minutes of this video? Like, we go from over eight hundred people to less than two hundred people in four minutes. Okay?
+
+That's that drop off is pretty significant. However, look at the retention for the people who watch to the full hour. Although, yes, it's not a significant amount of people who originally pressed play getting to the very end. I mean, to be fair, that's pretty decent retention.
+
+You see that? So this specific business is an eleven thousand to thirty four thousand dollar offer. Okay? And although, yes, they lose a significant amount of people at the beginning, remember what I said about action takers versus the skeptics in the analytics.
+
+Okay? A lot of this at the very beginning is just a basic hook and then the who am I. So to be clear, are we losing action takers in that first four minutes? No.
+
+We're probably just losing people who think this guy's talking too long about these things. So when you hear me say, like, in the BSL flow, the what you are and how you can help them and you go into the credibility, I mean, that's gotta be fast. Like, if you really look at it, that should have all been accomplished in, like, under a minute. And then he should have gotten into the why this opportunity matters kind of hook right after that.
+
+But instead, it took him four minutes just to finish off the first two points of the BSL flow. You see that? Pretty fucked. And you lose a lot of people that way.
+
+And remember, on an eleven to thirty four thousand dollar offer, a lot of the qualified people are gonna be, you know, looking for speed. Like, they want you to be direct. They want you to be punctual. They want you to be to the point.
+
+They want you to to not be over articulate. You know? Just articulate it enough for them to understand and then and then make your next point. Okay?
+
+To be clear, this is an a a nine minute BSL. Look how low the retention is on this video. You see that? So this shows that what is said in the first fifteen seconds is so bad, okay, that people just like, damn near everybody who presses play just leaves.
+
+Five percent of people stayed at the very end. This is truly one of the worst BSLs. Even though the length of it is only nine minutes, this is to a very financially well off demographic. This is actually I'll give you the context here.
+
+This is actually for an Amazon automation business after all the other Amazon automation businesses already fucked everybody. So to be clear, this business is trying to sell you on an Amazon opportunity after everybody's already been scammed. So this is essentially the result of okay. Once somebody finds out in the first thirty seconds that it's just another Amazon automation business, they don't even give them a shot.
+
+They just leave. You see that? Okay. To be clear, this is an asphalt contractor. He's he's coaching people on scaling up their asphalt business.
+
+This is a twelve minute BSL. This is a nine minute BSL for comparison on the engagement rate here. Okay? Look look how many more people stick.
+
+You see how this is a little more gradual of a decline? This is good. This is usually indicative that you're doing a good job at getting people to peel off in the VSL to take the action below the video. Does that make sense?
+
+So remember, like, once the action takers for that matter, once anybody feels like they understand something, that's it. They're done. They just leave. They're like, alright.
+
+I got what I needed. I'm ready to go. You see? It's like people don't need to stick around for the full thing.
+
+The illusion in VSLs and this is very important to remember. The illusion in VSLs is that people are gonna stick around to the very end and consume all of it. That's never the case. That's a facade.
+
+If you want people to understand what you're saying in the BSL and you realize that they're not gonna watch the whole thing, you'll use content ad strategies and the six emails a day and they hammer them, then they hammer them strategy to get those points across after they've already taken the action. Once again, total illusion and a bullshit facade for people to it's Wistia, Daniel. This is Wistia that we're looking at. To be clear, it's an illusion once again that people are gonna watch the full thing.
+
+If we want people to understand those points, we use the hammer them strategy. Okay? But this to be clear, I think this is a great example of once again, people understand what the guy's saying, at multiple points throughout the VSL, and they're like, alright. Cool.
+
+Like, I'm ready to go, and they take action. Okay. Now this this is a two minute VSL. Do you see how great the retention is on this video?
+
+This is phenomenal. This is literally the best example out of my entire Wistia account of clients that I can show you in terms of retention. It's the highest retention out of any video. The average engagement is sixty two percent, which means which means on average, out of everybody who plays, sixty two percent of people get to the end.
+
+It's fucking sweet. I'm sorry. Sixty two. You they get to about sixty two percent of the video, which is awesome.
+
+And more than forty five percent of people get to the very end. That's crazy. Now this guy, he took the concepts I talked about in the VSL above the action takers line, and that's what he put inside of this. Okay?
+
+Now one thing I also wanna show on these different videos is the play rate. Let's focus on this now. Okay? So this is the quantity of people that hit the page and press play.
+
+Okay? So on this guy's page, only one only thirty percent of people are press and play. What's that what's that mean? Is that bad?
+
+Is that good? That really depends on your cost per call. It depends on your cost per whatever you're optimizing for. So to be clear, like, this guy's cost per call was about two hundred and twelve dollars.
+
+Keep in mind, it's an eleven thousand to thirty three thousand dollar offer. Is that good or bad? That's pretty good. You know?
+
+Pretty good. What can make the play rate better? Great question. Typically, better thumbnails, and in some instances, how your page is designed.
+
+In other instances, it's how you frame them coming from the ad. So if you tell people, like, hey. I've got a video I put together for you on this next page. Press the button below.
+
+There's a higher probability. People go to the page and watch the video. If you make some kind of call to action, like, hey. Talk to my team, and then they go to the next page and there's just a fucking video, Low qual low quantity of people gonna press play because they weren't framed to watch it.
+
+That's what I mean when I say, like, based on how they're sent to the page. Okay. To be clear, this play rate, on the other hand, is seventy four percent. One of the worst retention videos ever, but seventy four percent of people go to the page and press play.
+
+Unfortunately, for him, in this case, as soon as they find out it's an Amazon automation company, they're like, get fucked, and they leave. But, I mean, dude, the ads did an incredible job at framing people to come to the page and got them interested enough to come here and press play. That's a really good play rate, by the way. I I just wanna be clear on something real fast.
+
+I've had million dollar a month clients that have a nine percent play rate. Okay? So the higher the play rate, the better, but I just wanna be fair in saying what really matters is is the engagement rate. Play rate is, once again, indicative of more of the funnel design, the thumbnail, and how people were framed going to the page.
+
+Higher the play rate, the better, of course. Okay. This client, fifty thousand dollar offer, selling to a blue collar demographic. I don't know about you guys, but if you've ever sold to a blue collar demographic, I don't know why, but they fucking hate technology.
+
+They, they think it's the devil. So we typically get a lower play rate on funnels that are for blue collar entrepreneurs or business people or that demographic in general. Unfortunate, but true. Twenty five percent, believe it or not, in this particular client's case, I actually I love the cost per call here.
+
+We were getting thirty nine to eighty dollar cost per calls on this client. And once again, the engagement rate, not terrible. Now once again, this client look at this. So hot, dude.
+
+The statistics here are fucking insane. Hundred percent play rate. And it's not like it's on a lower quantity of people. Look at this.
+
+Five point one k plays, three k plays, five point four k, one point one k. So it's like, dude, this this is this is fucking great. Once again, tremendous in terms of a BSL. Okay?
+
+So my point being, once again, you can typically influence play rate based on how people are framed coming to the page from the ads, the, the style of the page itself, and then the thumbnail. Sometimes you ever go to a page, you see a video, and the thumbnail is just whack, and you're like, I'm not fucking watching them. You know, versus other times, like, the thumbnail is so appealing, you're like, oh, that's great. That's how YouTube works as an example.
+
+All my YouTube guys typically master thumbnails and do really well on VSL VSL play rates as a result of that skill set. Okay. And then, as you noticed, just in terms of platforms we prefer to host VSLs on, I love using Wistia. Wistia is hands down my favorite, just based on the analytics, and I also love the video thumbnail function that they have.
+
+I'm I'm a big fan of it. I think it makes the videos much more enticing to watch having a video thumbnail in comparison to an image. That's another little pro tip just to kinda close it out. Okay.
+
+To be clear, does anybody have questions on any of this? Feel free to unmute yourself and ask. Drop a question in the chat if you've got anything. How do you set up the ads for this?
+
+Are you running, like, cold conversion for for these bookings and then re re hammering, like, retargeting them with the hammering? Good question. So to be clear, we we will typically have that headline, the video, and then the Typeform and Calendly for our combination of the application and scheduler. We'll optimize the campaign for the standard event of schedule in in almost all instances.
+
+And to be clear, after somebody takes that event of of scheduling to be clear, that's when we'll implement the hammer them strategy, six emails a day, try to get the content frequency to about fifteen to twenty within that seventy two hour period of time, and start the process of of trying to turn the salespeople into cashiers after they take the action. Okay. So, like, that's cold that conversion, essentially, the top of funnel is that that schedule? To be fair, it could be, could be totally cold audiences.
+
+In most instances, it's a combination of warm audiences and cold audiences, in two separate campaigns. So we'll typically have, depending on the depending on the business. I mean, not every business has a warm audience to leverage. But if they do, we'll have a campaign for warm audiences, and we'll have a campaign for cold audiences.
+
+Sometimes to be fair, just as a pro tip, we'll also create a duplicate version of the funnel. That way, the analytics are totally separate for the cold versus the warm so we can see the differences on the funnel as well beyond the ads. That would include duplicating the Wistia video as well so we can also see the retention differences between the two. Yeah.
+
+To be clear, more of a pro tip when it comes to, like, the separation of assets like that, but it gives you the clarity that you need because there are significant statistical differences between cold audiences and warm audiences that will signify what changes need to occur. And if you blend the two together, it's much harder to see what those changes need to be. Okay. Jeremy.
+
+What's up, Ash? You you, you said at the very beginning, you were talking about how you wanna put all attention on the VSL. Yeah? Did was did I misunderstand?
+
+Were you saying don't have a long landing page? For example, don't have lots of testimonial videos underneath it? Because then I also saw you shot all those screen show all those screenshots, and I was wondering if they were on the same landing page. Right.
+
+It depends on, once again, what your play rate is. So if you're getting a low play rate, meaning, essentially, your BSL is not being consumed, or sometimes it's also a combination of you're getting a higher cost per call than you want, that's where you should build out a longer landing page below it that emphasizes the points that are made in your BSL. So to be clear, anytime that you see, like, a longer landing page that has a BSL on it, that's that's one of those two situations occurs. Your cost per call is usually just too high, and you've made, like, thumbnail changes.
+
+You've made changes to the ads for how you're framing people going to the page to watch the videos. You're still not really seeing the result that you're after, so then you start to build out the page in a little more length. That's interesting because I just started with a long landing page because I didn't have this advice before. But to be clear, you're if if I haven't tried my landing page as a short one, I should probably try a short one as well.
+
+Right? I'll definitely split test it to be very unless just keep up. Unless you're satisfied with your result. It's like as an example, Brandon the other day in the chat was asking about some changes he should make.
+
+The first question I always have is, well, what's the ROAS? Dude, he was getting, like, a fucking seven ROAS. You know what I mean? It's like, no.
+
+Don't literally don't change anything. Just spend more money. You know? You don't need to change anything else.
+
+To be clear, so if you're satisfied with your result, then, I mean, just keep doing whatever you're doing. But, yeah, we'll typically start the opposite the way you did. We'll start with a shorter page and then work our way up to a longer page through time. Got it.
+
+And where do you which course do you talk about VSL two versus one if we wanna go and look at that course? I'll take sure you just watch this video then. Yeah. Yeah.
+
+To be clear, I would I would encourage you just look at the template differences. So once again, in the in the chat right after I upload the recording here, I'll share the, the mini webinar two point o, the mini webinar one point o PowerPoints. And they're they're pretty night and day for the differences when you just scroll through the templates themselves. The the flow of a VSL, this is once again, I always make everything the best that I can for you guys as inner circle students.
+
+So long story short, the, the point I'm trying to make that the VSL flow that I just covered here is more in-depth than anything else I could refer you in terms of a course I am. Got it, mate. Cheers. Other questions?
+
+Anybody else got anything? Okay. Cool. Yeah. And as you could see, just to be clear, make sure you all see the price.
+
+Okay? As you can tell, I'm very passionate about that. Sorry that Noah was the, the the the end of the stick for that one. You know?
+
+Don't don't don't fight that battle against me. Okay? Yeah. Yeah. I I hate not showing the price too.
+
+So at least we have everything. Yeah. Because like like I said, I mean, to be clear, did you just think about it like this. Right?
+
+Just try to find any business that hides the price. Like, can you even think of anything? Yeah. I mean, a lot of them that have annoying funnels where it's like I'm talking about, like, a real business.
+
+Like, give me, like, a real business in, like, real life that, like, hides the price from you. And, like, that's I guess, any company that does, like, actual quotes where it's, like, you know, get, like, get a quote now and then they fill out some opt in form, and they're like, alright. Give us a call. We'll give you a quote, or we're gonna call you with a quote.
+
+I guess those are the only ones that I could think of, but those are for custom quotes. So can't really think of another one. Yeah. Like, you're talking about product, like, like, bulk products or something like that?
+
+Yeah. I mean, again, I'm not variable. Like like, high ticket SaaSs with, like, enterprise packages and stuff like that. But other than that, if it's like a if it's a a steady price, then no.
+
+Yeah. Makes sense. Okay. Did you say something, Ash? Premium gym memberships will often hide the price of one of the higher prices, and they'll say it's bespoke enterprise SaaS will also hide the price.
+
+Like what? Like Equinox? Yeah. Exactly. Exactly. Stuff like that. There's one in London called Harbour Club where they're like it it costs, you know, two k entry fee and then monthly and stuff like that.
+
+Exactly. I don't know about Equinox, to be clear. Yes. They make you do this. That's what you're saying?
+
+Yeah. No. I just playing along, right, with your question. But I do I do agree with your logic.
+
+I just I also find it annoying, right, when they do that because you would rather see and know, but they they do hide it. And enterprise SaaS is the other one. Right? I do I do just to be glad, I, it's very important.
+
+Right? I follow a good quote. I don't wanna be right. I just wanna make money.
+
+So to be fair, I mean, you're not wrong in saying enterprise b to b SaaS. You know? Equinox looked like they didn't just openly disclose their price, but, obviously, they're doing very financially well. So to be clear, that's important to note once again, almost all all businesses that have made us a substantial amount of money that I've, like, either once again worked with, helped directly, coached, showing the price versus not showing the price.
+
+We always see a significantly greater quantity of qualified people come through, which is typically praised and appreciated by the salespeople that are taking those sales calls. The one the one thing that also is really important to understand about, like, why we like to show the price and not bog down the salespeople with a bunch of shit leads is they operate on narrative. So to be clear, like, have you ever worked with a sales team where they start to get a bunch of bad leads, and then even if they start to get a bunch of good ones, well, they just got conditioned that they're all bad, so they all they also just kinda default think, like, these are bad leads?
+
+You guys ever had that happen? Yep. Or, like, same thing with salespeople's morales. Like, dude, their morale is fragile.
+
+You know? So to be clear, like, when we go through the process of getting a bunch of qualified and then and then we work through a bunch of unqualified leads at the same time, dude, if if that ratio is off, like, give or take a particular day like, let's use the example. There's, like, a whole week where there are more unqualified than qualified. Okay?
+
+What do you think that does to a salesperson's morale after just five days? Like, what do you think that makes them think about their job? You know, does that make them excited to go through the phones? Does it make them does it make them less excited?
+
+Like, you know, the the thing that really has, like, I always talk about this with Fat Cat closers, and I like to say that it's an Internet business phenomenon that salespeople only like to take qualified scheduled calls. But the reason that behavior got conditioned into these Internet salespeople is because there were such dog shit leads that they were calling, you know, that they just said, what's not worth our time and effort to ever call on leads that aren't qualified and coming straight onto my scheduler because from their own experiences, you know, they've learned from conditioning that there's just so many bad leads that they have to dial through otherwise versus once again, like, I can get Hydra leads as an example coming through lead forms that are filling out conditional logic that are exceptionally qualified people that to be clear, man, you'd be happy as a salesperson to call through those leads even if they didn't schedule onto your calendar.
+
+But at the same time, like, all that historical experience tells you it's gonna be a waste of a time it's gonna be a waste of your time because of all of that all that stacked experience against you just saying it's bad leads. You know? Like, they're not gonna be qualified. They're turds.
+
+So just kinda keep that in mind. Like, I also, as a marketer, you know, I I I keep the salesperson's morale, and I keep the essentially, the narrative that they're living in. I try to keep it in this frame of, like, all the leads are good. All the leads are worth dialing.
+
+All the leads are worth following up with. You know? Like, this marketer does a great job of getting qualified leads onto my calendar and just for me to contact and dial on. You know?
+
+As soon as you break that trust, that sacred bond with your sales team, you get that game of sales versus marketing, and it leads to, just like a horrendous set of conditions that aren't beneficial for anybody. You know? It leads to, like, a distrust in your sales organization, and it leads them to to just be in that bias of, like, I only want scheduled qualified calls on my calendar, which really limits what the business can do to make more money. Do you get what I'm saying?
+
+That's that's that's my experience to be clear for why I'm so passionate about showing the price. I, I just it's, you know, it's conditioning, I guess. No. That makes sense.
+
+We actually just to kinda add to that, we, had, like, a one funnel that was just it was producing a lot of leads, but, again, like, the the quality is about, like, twenty, thirty percent qualified. And the second we added pricing, our opt in rate went significantly down. But, like, you know, like, maybe a fifth of people are now opting in. But every time they opt in, the sales team's, like, super pumped to, like, actually dive in and call those leads now.
+
+So, and before, they were just ripping through the dialer on Alaware and just not pumped about it. Now they're like, I'm gonna harass this person as much as possible because I could probably close this. And that and that's the state you want them in. You know?
+
+And then Daniel's not here anymore, but he did ask. He said, do you bring new salespeople on if their morale gets drastically affected? And at the end of the day, I mean, yeah. I usually use the example of a relationship where, like, let's use the example you just cheat on your significant other all the time.
+
+That trust is, like, so mangled and fucked up that, like, you know, could you potentially ever get the trust back up to what it was? I mean, I highly doubt it, but, like, maybe. You know? And at the end of the day, is it probably easier at that point for both of you just to go out there and get in a new relationship?
+
+Yeah. I mean, you have a higher probability of just starting things fresh and getting off on a better foot faster to the point you're trying to get at in a relationship than you do trying to mend, like, a just once again, horrendously fucked up situation in comparison. You know? So, yeah, in some instances, once again, if their morale is just totally fucked, much easier to just get new salespeople that come in fresh in comparison.
+
+So you know? But once again, like, view it as your job to maintain morale. Maintain morale and maintain narrative. Two very important things when when it when it comes to working with sales team.
+
+Alright. Sweet. Anybody else got questions on anything? Alright. Cool. Alright. Hey. Just a disclosure. I'm a clip that part where y'all didn't know.
+
+Okay? That was that was, that was mean. I'm sorry. My bad. All good, man. It was a tough one.
+
+You want me to make a lot of money. I appreciate it. Alright. Bye, guys.

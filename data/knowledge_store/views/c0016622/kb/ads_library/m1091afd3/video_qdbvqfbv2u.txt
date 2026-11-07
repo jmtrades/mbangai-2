@@ -1,0 +1,443 @@
+Alright. So the request today was from Robin. He says, how do you launch a funnel in a few hours? Team yourself template.
+
+How do you spot the macro trends for ad ideas? Mentioned on the last call, so I don't have to split test a bunch of stuff. So let me go through how we are knocking out client launches and onboarding processes in under two hours. We start off with understanding like, when you go sit at a restaurant, what's the first thing they hand you?
+
+A menu. Okay? The menu has a preset list of items that you could order and that you can that you can get whatever quantity of that set list that you want. But there's sometimes a little wiggle room on those things on the menu.
+
+You know? Like, maybe they'll take off some pickles on a burger you order or something like that. But for the most part, they stick to the preset list on that menu. Why do restaurants do that?
+
+Efficiency. Go ahead. Say it. Efficiency. Exactly. So they have a repeatable, scalable process because as soon as you add more variables outside of what's on that preset list of menu items, the game starts to change, the list of ingredients that they need changes, the process of the the complex system in a kitchen, to be clear, just even out of McDonald's is like a multi compartmentalized department that has to run with whatever they're assigned to do in order to make everything else next to it in that compartment and that department run smoothly, efficiently so they can get their part done.
+
+There's a lot of complexity that agency owners add to their operations and that businesses in general add to their operations when they don't have, like, their version of a menu. Okay? So my version of a menu is my strategies. Very important to understand.
+
+When I go and look at a client that we are going to launch, I like to have a specific set of strategies that I'm gonna consistently be able to use when we onboard new deals. So if that's taking on an econ client, we have specific strategies, specific actions, you know, specific executable things that we are gonna do to drive revenue, and we're likely gonna repeat those things across the board whenever we come into somebody's business. When we have a service based business that needs leads and it's a lead gen deal, we have specific repeatable efficient strategies that we are gonna use again and again and again.
+
+So as an example, I'll use lead gen with, like, a service based business. Nine times out of ten, we're gonna launch two different strategies for a lead gen based business. Number one, we're gonna launch my mini webinar, and we're gonna do, essentially, a call funnel. And it's a very simple, repeatable, duplicatable process that requires us to not do very much because it's already a templated process that we're just gonna interchange some assets into.
+
+That way, we can execute on it simply. A second strategy that we're typically gonna launch on behalf of a LeanGen business is the Hydra. Hydra being leveraging instant forms on Facebook, Instagram, TikTok as examples of ad platforms that have these in their in their ad platforms. And same kind of logic.
+
+We're gonna have, simple ad strategy that ties in with the instant forms that pushes people to book a call after they fill out the instant forms. When it comes to the marketing automation that supports those two different strategies, It's something that we can plug both of those strategies into and same kind of logic. Most of the service based businesses that we're gonna work with, they have, like, a templated flow that we can interchange different assets and messaging into that are gonna allow us to swap out those variables on the fly, not have to think from the ground up, more so just thinking about interchanging those specific assets in order to get the result that we're looking for of launching the client the client as quickly as possible.
+
+There is a a when I say efficient, templated, repeatable process, this is a ClickFunnels account for a client. Okay? This particular client has three different offers. All three offers leverage the same three step flow.
+
+Okay? I wanna be clear when I say this. This exact process of using ClickFunnels in this case or using go high level, because it's pretty much a copy and paste duplicate of ClickFunnels, allows us to take the share URL from one client account and import it into another client account. This then gives us the shell of what we're gonna interchange these different assets into.
+
+Damn near, every funnel that we launch has a very similar look to it in terms of the style of the page. The variations on this page can change. Like, sometimes we'll add some additional sections to the page, but we won't do that commonly to be fair. Most of the time, we're gonna stick to what we know works, and we'll test against that on a client by client basis.
+
+So to be clear, headline, mini webinar, application. This application uses conditional logic. We like to use the same tools on every single funnel that we like to use. We'll use Wistia.
+
+We'll use Typeform, and we'll use Calendly. Calendly because it integrates with Typeform and it allows us to reduce our cost per call by integrating that to the last step. This particular client, you can see this is another this is another offer, headline, VSL, this technically mini webinar, and then application. Same thing here, headline, VSL, application.
+
+So when we go and we duplicate this process out to different clients, like I said, we're just gonna take the share URL, and we'll happily do this to be clear. Like, I tell you guys all the time in terms of efficiency, efficiency is built into our sales process as well. We wanna make sure that when we are saying to a client, like, yeah. We can onboard you.
+
+We're excited to help you out. You know? Here's what we need you to do. We're gonna give them some tasks and actions upfront, and we're also gonna put some skin in the game upfront.
+
+But But it's because, once again, we have these simple repeatable processes. So this is a totally different client, headline, mini webinar, application. Okay? So you'll see similarities like that across the board.
+
+And to be clear, when I say we'll add additional sections occasionally, ClickFunnels obviously makes that extremely simple. Same thing with any other funnel builder you choose to use. Doesn't matter if it's Webflow, GoHighLevel, ClickFunnels, as long as you have the ability to quickly add sections. So in this case, we can add templated sections.
+
+So we might already have a templated section for testimonials as an example. We might already have a templated section for, you know, like, an about the company. If we do choose to add those same kind of logic, we'll already have them built out so we don't have to sit here and build everything by scratch even though, you know, to be rather direct, building these things by scratch still isn't that hard because of the speed that these different these different, funnel builders allowed us to operate at now. So, anyway, moral of the story, we wanna use tools, softwares, templated processes that make everything quicker.
+
+And allow me to just go through my onboarding process real quick specific to this action. So if I get a client that says, yeah. You know, we wanna move forward. Like, what do we need to do?
+
+Very repeatable flow that we are gonna put that individual through. So last night, as an example, I did a follow-up call with, Tai Lopez. And Tai's like, hey. I got this real estate guy.
+
+I wanna refer you. You know, let's, like, get him onboarded. Like, what do you need from me? I send everybody the same exact actions.
+
+They're very simple, and I'll show them to you now. So these actions, we'll typically just send over in an email. Ty, for some reason, asked me to send them over in a Google Sheet. We'll label that email final follow-up actions.
+
+In that email, it says the same thing damn near every time. There are slight variations to this. The slight variations being, like, maybe a client said something specific to me, like, they already have ad videos or they already have a VSL or, like, they already got one thing or the other. This is how that email typically looks.
+
+So we'll say, you know, grant me advertising access to Facebook. We'll sometimes add an add an additional option, like add me into TikTok, add me into Google AdWords, etcetera. Send me logins to whatever CRM you use. Send me over logins to your ClickFunnels account.
+
+Account. And we tell the client to be clear on the call. We say, hey. We're gonna send you over this email.
+
+It says final follow-up actions. And I want you to to know that if I name a specific software, whether you have it or not, you know, let me know and get signed up for it if you don't. If you have something similar, like, as an example, if they don't have ClickFunnels but they have go high level, that's totally fine. Because once again, ClickFunnels and GoHighLevel are pretty much the exact same thing when it comes to the funnel funnel building functionality.
+
+If they do not have a ClickFunnels account, we'll specifically tell them we can use ours, or we will tell them if they wanna own the funnel, meaning they want it in their own account. Make sure they sign up for ClickFunnels one point o. I think ClickFunnels two point o is absolute trash. When it comes to these softwares, like Zapier Typeform, Calendly, same thing.
+
+We'll happily use our Typeform. We'll happily use our Zapier. We will need them to sign up for their own Calendly, and we will not allow them to vary against these. Like, if a client's like, oh, I got schedule once or I got Acuity booking.
+
+Like, we don't give a shit sign up for Calendly. It's because we've tested it against all those softwares, and we know it drives down the cost per call. It's also so we're consistently using similar software so we can become more efficient within those softwares. When it comes to typeform, the logic of us being able to use my typeform account also adds efficiency.
+
+Because same logic, we can duplicate out a typeform, interchange the questions and answers in that said typeform, leverage the same conditional logic, and just, once again, speed up the whole process. We're typically gonna tell somebody, hey. We're gonna have you sign an agreement. And then these last three things are more of the interchangeable variables.
+
+So in some of my final follow-up actions emails let me try to just find some as an example. I'll specifically say, like, hey. I need you to shoot some ad videos, and you can see, like, I'm having trouble finding something that's different because they're generally all the exact same. Okay.
+
+Here you go. So I'll say, you know, like, here, I need you to fill me three to five ad videos. This would be if the client told me, like, oh, yeah. I don't have any ad videos yet.
+
+So we would say, okay. Send me over these ad videos, and I'll send them a list of what I want them to shoot. And I'll give the client ad ideas. And we'll typically also give them some examples of what I want them to model after.
+
+Okay. So long story short, sometimes there's also variations like this, like, you know, send me your closers emails. I'm gonna add them into a sales training, that kind of stuff. But, generally, once again, the final follow-up actions are all relatively the same.
+
+Okay. Now in terms of our onboarding process, I'm gonna have the client do things ahead of time, and I'm gonna do things ahead of time before we actually charge them. This lesson was learned, I wanna say in, like, late probably two thousand and seventeen, maybe two thousand and eighteen, we started doing this. Not sure on the exact time frame.
+
+Somewhere in there. We would typically charge clients to, like, do all of the onboarding stuff, which is super dumb. What does a client care about? Client cares about making more money than what they're gonna spend on you and spend on ads.
+
+So if a client pays me and then I do all this legwork, like build out a funnel, build out their marketing automation, you know, all this kind of, like, tech it wouldn't be fair in saying, technically, those like, building a funnel, building a marketing automation, like, connecting altogether. Technically, yes. Those are all involved in the revenue generating process, but they don't drive any revenue by themselves, not a dollar. Ads going to those assets drive the money.
+
+Okay? So what I'd find is is, like, we'd get a client to pay us, and then they'd have to pay us again in thirty days. And we would take, like, that full first thirty days or, like, maybe, like, two to three weeks out of that first thirty days just to do some of these things. Like, we would tell the client, like, alright.
+
+We need you to film a VSL. It would take them, like, two weeks to do that. We would tell them they need to film ads. It would take them, like, two weeks to do that.
+
+So to be clear, just to get the client to do, like, some of these basic things that we needed from them, that would eat into the time from when they first paid us to when we were gonna get paid again. And, you know, the client wouldn't be happy about paying us a second time at that next thirty day interval because they didn't make any money. So we took out some of those actions from what we're gonna do after we get paid, and we put them before we get paid. So to be clear, the very first thing that we're gonna have a client do before we do anything is we're gonna have them film that mini webinar, and we're gonna have them film some ad videos no matter what.
+
+We're having them do those two things. It has them put some skin in the game right away. And at that point for them to do those things, I'm typically gonna write an ad idea document like what I've shown you guys, like this. Okay?
+
+And same thing. If I go here and I type in ad ideas, there's a very high probability that I've got ad ideas written for almost every person that, you know, like, we could work with. So, like, if we're working with, like, an info product person or an ecom person or, like, whatever it is, it's a high probability that I've already got, like, an ad idea doc created for a niche that's very similar to theirs. So same thing.
+
+We're gonna duplicate that out. We're gonna interchange from different assets, interchange from different hooks. We're gonna leverage efficiency right off the rip when it comes to us putting some skin in the game, like telling them what ad ideas they need to shoot, when we're gonna build out a mini webinar with an individual. So we'll tell them, hey.
+
+We'll happily help you do this. However, we need you to get on, like, a twenty, thirty minute call with us. What we're gonna do is we're gonna have our mini webinar template, and we're gonna duplicate a variation of that out. And then we're gonna get on a call with that client.
+
+And like I said, this takes about twenty, thirty minutes. We're not gonna build out the presentation with them. We're gonna walk them through the template on the call. So we're gonna open up this kind of template right here, and we're just gonna we're just gonna go through this twenty slide flow.
+
+And we're gonna make sure they understand what they need to plug into it. We're just gonna help make sure they get what they need to do. Could I do this in a video training? Yes.
+
+Will clients watch it? No. Higher probability that they're gonna do it when we actually get on that twenty minute call. And that then I assign them to build it out.
+
+So this is like a recent client. The guy who created the BlueBlockers brand, he has this, like, stop drinking alcohol program now. We've had some success in that niche, so he hired us in. And I walked him through it, and then he came up with this, like, seventy four slide presentation and plugged a bunch of assets into it for what I needed him to do.
+
+He sent me over a Loom video, like, going through it and just the presentation itself. I watched the Loom on, like, two x speed, and I just went through the presentation, gave him some notes, and then simply put, he then films this, does a screen recording and a voice over with it. Same thing I didn't tell him he needs to film some ads. That on average will take a client about a week or two.
+
+So timeline here. Client says, yeah. I wanna get started. We say, okay. Great. We need to schedule a follow-up call to build out a mini webinar.
+
+They say, okay. Cool. We get on that call, typically, like, a day or two later. Sometimes if it's, like, the weekend or Friday or something like that, they'll book it for the next week.
+
+So maybe a couple days go by. We get on a call. We walk through the mini webinar that they need to build. We then give them the template.
+
+We say, go build it. Typically, that'll take the client about a week, sometimes two weeks to build it, have us review it, and then film it. Okay? So right now, from the time they said they wanna start to them actually getting that mini webinar done, about two weeks has elapsed.
+
+Okay? Generally, within that same two weeks, we are gonna tell the client they need to film some ad videos as well. That way, we don't add additional time. So we're gonna give them that ad idea document and some examples and make sure that they do that as well.
+
+And once again, typically, they're gonna execute that within that same two weeks. If they don't, then about another week will elapse for them to go and film the ad videos. Just real quick. Put in the chat.
+
+Are you keeping up with me so far on this process? Okay. Cool. Seeing a bunch of head shake.
+
+So anywhere from about two to three weeks has elapsed for the clients to get us the two assets that we need for us to then do this other stuff that we're willing to do without getting paid yet. So once they get us that mini webinar and once they get us the ad videos, we then tell the client. We say, once you get us those two things, it's gonna take us, like, a day, maybe two days max to get you launched and, like, ready to go. And at the point that the client sends us or tells us, hey.
+
+You know, I got the mini webinar done or, hey. I got the ad videos done. We're gonna send the client that final follow-up actions email. Okay?
+
+So the final follow-up actions is literally the final things that we need for them to do in order for us to get launched. They'll typically do that within, like, hours of them receiving that email. And we're gonna send two things. We're gonna send the final follow-up actions email, and we're gonna send them an agreement.
+
+The agreement will typically date for that next day. And just to reiterate once again, this is an example of the final follow-up actions email. In my business, we use DocuSign. You could use any software you want.
+
+We just once again, we send the agreement with this email. Okay? So they're gonna get a DocuSign email for what they need to sign as well. The DocuSign, and just in terms of our agreement, I'll just show you this just for reference.
+
+This is when we have people actually, like, sign that they're gonna do the deal. And this is when we'll have them, you know, put their, their credit card info on a payment authorization form. Like, this is when we're gonna do all that fun stuff. So long story short, let me find a, let me find an example for you guys real quick.
+
+Okay. So long story short, we're gonna get the name of the company, and same thing. It's a very templated process. So we're gonna do command f.
+
+We're gonna copy paste. We're gonna do find this, and then we're gonna change out the company name for whoever we're creating that agreement for. Outside of this, we are gonna do the same thing with the date. Outside of that, we might have a price change, so we might do some updating to the price.
+
+And then to be clear, all this is just kind of the legal mumbo jumbo of the agreement. This part will be filled out in DocuSign, and then we have the payment authorization form at the bottom of the page here. Same thing. This is also all being filled out in DocuSign.
+
+We'll export that, get it into once again, get it in DocuSign for the client to sign, and then that's the end of that. Once the client gets us over the logins, we can start doing the work that we need to do. So as soon as they add me into Facebook, as soon as they add me into the CRM, as soon as they add me into all these different login softwares that I need from them, we'll wait until the agreement's signed. Very important to point this caveat out.
+
+Okay? We if they send me all the logins and stuff like that, we'll still wait until we actually have the signature in DocuSign to actually then do our work that we need to do. We will not charge them to do this work. We will charge them once we actually go into the ads manager and press publish.
+
+We just wanna make sure we have a signed agreement before we actually do any work. So to be clear, little caveat just to point this out. My total exposure of unpaid time that I've worked up to this point is the sales call and and then that twenty to thirty minutes I spent with them on going through the meeting webinar. Does that make sense?
+
+Once they sign the agreement, my total exposure of work time is at a max of about two hours, generally far less. In terms of tactics of how this gets executed, so they add me into Facebook. Okay? And I have my marketing helper slash video guy, Jay.
+
+Many of you have probably met Amir at the masterminds. Jay will go in with me when we do these client launches, and he will handle building out the funnel and plugging everything together with the marketing automation via Zapier, getting the type form created, getting the Calendly created. So my personal work time is still at a limited, probably at this point, like, forty five minutes, including that thirty minute call with the mini webinar, fifteen minutes of additional time being spent with Jay, my, marketing helper once again, to essentially task him with, hey. We're building this out.
+
+You know, here's the client assets that I need you to plug into it. Here's the VSL. I'll then go start doing some things, like, I'll upload the ads to the media library inside of Facebook. I'll then go do things like write some ad copy.
+
+I'll then go do some things like plug in some new marketing automation into the templates that we use. Once again, Jay will be building out the funnel, connecting everything via Zapier, getting a type form created, getting Calendly created, etcetera. This ends up collectively being in total about two hours worth of time, including the mini webinar time at a max. Does does this all make sense so far?
+
+Okay. And I hope you can understand tactically, you know, without me needing to go into much detail. If you have questions on it, I'm happy to answer them on why it's so fast. Because once again, we have a strategy or a set of strategies like the mini webinar and the Hydra or maybe like a DSL funnel as an example.
+
+And we do this across the board. We'll do this for people that are raising capital, for info product people, for, like, some kind of high ticket service or product that's being sold. Sometimes we even do this for ecom if it's some type of higher ticket ecom product or service. And moral of the story, repeatable, templated, already have the assets built out for it using softwares that we can duplicate them into the into the same software even if it's a different account.
+
+And to be clear, since we've also done this so many times, it's important to also just note one caveat of this whole thing is look. I've been marking it for a decade. Okay? So when it comes to, like, writing the copy for these different assets, that is a fucking breeze at this point, okay, without even having to use softwares like chat g b t or all this other shit.
+
+Because we've been doing it for so long. You know? The amount of marketing knowledge for, like, the specific niches that we operate and that I have from just straight experience is extreme in jet in most instances. It's a very rare instance where I go into a completely new niche that I've never been in before.
+
+And also to to to note, because of my education company, I have four thousand plus paid students that I teach how to start and scale marketing agencies and digital marketing lessons to. I get exposure to almost every niche that exists, and I help students come up with different hooks on the fly all the time for different niches that I've never been a part of, and they still are awesome fucking hooks. So I'm also consistently tested and, like, the knowledge of different hooks is constantly expanded as well from just being tested consistently with people coming to me and asking me questions about what the hook should be for, like, their specific niche and consulting deals and just, like, general questions that I get.
+
+So a part of that two hours being so fast and efficient is also just the skill level that my organization and myself operate at from the amount of time that we've been doing it and from the exposure that we've had collectively to whatever it is that we're gonna go into and and and execute on on behalf of a client. There is rarely something new that we are gonna do. So few few other, you know, kinda like side notes to point out. There is an occasional client that's already doing something that really works well that's, like, not a strategy that we're running.
+
+Like, maybe they're running a challenge funnel, or maybe they're running, like, a live webinar, you know, or maybe they're running, like, some type of low ticket. People buy it, and then they get called, and they get sold a high ticket thing. And that's that's all great. We do those things too.
+
+It's just not typically the strategies that make the most money. So it's not typically the strategy that we're gonna recommend the client to do upfront. There there are clients who are in the process of scaling that we will add those strategies onto later on. And then there are there are clients that are already using those strategies, and they've proven they worked for them, which also reduces the amount of work that we're required to do upfront because they already have something that's working well.
+
+They might just need us to come in as the advertiser and scale up what they're already doing. Does that make sense? So there's there's instances where we don't have to build anything out upfront. We don't have to do something new.
+
+We can tap into what's already working for that individual, potentially optimize it to be better, and once again, just be required with our advertising skills in that case to come in and and just do something different. So we love those. You know? Those are great.
+
+But that's a minority of the time. Definitely not a majority. To be clear, almost every client that we work with does so ecom is an example, same general process. Like, we'll have a specific set of Shopify apps that we'd like to work on.
+
+We have a specific set of, like, CRO actions that we know from experience typically work best and generate immediate revenue. You know, we have a specific, like, set of hooks. You know? I'll I'll give you an example.
+
+Like, the breaking news hook, you know, that can typically be good, just to, like, throw one random one out there that could be applicable across multiple niches. There's the same logic of being able to tap into, like, Shopify and, you know, plug in what we already know works best into it rather than having to build everything from scratch and, like, do complete redos. There's and now back to my back to my initial point, okay, which is the restaurant, like, menu logic. So there's a bunch of stuff that we won't do.
+
+Like, if you come into a burger restaurant and you want them to, like, make fine dining, you know, steaks and and, like, do, like, steakhouse dishes for you, like, they're not gonna do it. Okay? Because it first of all, it might not be in their ingredients that they have, and it might be way outside of what they're willing to do. They might not have the equipment for it.
+
+There's things that, like, we just aren't willing to do because we know they take an exceptional amount of fucking time. So let me give you some of those examples. Number one, I'm not willing to launch a business from scratch. No fucking way.
+
+Too high risk, too much time. Most of those types of business owners have no idea what they're doing. They don't have the experience already. Like, we wanna work with somebody that's already making some money, already has, like, you know, the the offer at least and has sold it a bunch.
+
+We like them to have we we call we like to have their shit together, or we like to have their shit somewhat together. We don't wanna work with the people that don't have their shit together at all. So to be clear, hate doing launches for new stuff that has not been proven at all. I will say there's an occasional instance where I see somebody's offer that they've never advertised it before.
+
+And as a marketer, I I, like, believe in the fact that it could be scaled and that it could be good and, like, that it has potential. I will occasionally do that. But, you know, once again, it's with a person who has their shit together. You know?
+
+Like, as an example, like, when Tai Lopez, like, hey. I'm launching a new offer in January. I'm not gonna say no because Tai has his shit together. Okay?
+
+He knows what he's doing even though it's a new offer. Does that make sense? There's a lot of dialogue that goes on to, like, validate that it's a good idea before it's executed on. Okay?
+
+And there's people that aren't Tai Lopez, you know, who are smaller that equally have their shit together that will happily do that kind of stuff with. But majority of the time, you know, we don't wanna we don't wanna launch your new stuff. Second thing. So I had a referral the other day.
+
+Some random guy texted me. I didn't have his number saved. That's why I call him a random guy. And he's like, hey, Jeremy.
+
+I got this guy. I wanna refer him to you. I'm like, yeah. Who is it?
+
+And he said the name of the company, and I looked up this name of the company. Okay? So it was in it was in this niche that we that we have some success in. It's called automation niche.
+
+And the name of this particular company, I'll happily throw him under the bus, called done done for you commerce, d f y commerce. Okay? This is the name of this particular automation company. They're one of those, like, done for you, Amazon businesses.
+
+Okay? So look look at this. Okay? I googled the brand name. The first organic search result that's not sponsored is BBB.
+
+They have a one out of five and a f on BBB. They have eleven complaints. And I'm like, alright. Like, let me read some of these.
+
+You know? Sometimes to be fair, they're spam. Like, the automation space is rather competitive right now. Okay.
+
+So then I start reading some of these. Go ahead. You know, feel free to read them while I'm sitting here talking. These are pretty fucked, okay, to say the least.
+
+And I don't feel good about advertising on behalf of any organization that's got reviews like this. Anyway, these are just three bad reviews. I didn't come here. There's something called customer complaints, and these are recent.
+
+You know? October twentieth. That's, like, within thirty days. This is a little more than thirty days.
+
+And same kind of logic. Like, these are people saying they paid thirty k and, like, didn't make shit and just been blown off. And, yeah, long story short, this person's in August, something about paying thirty thousand dollars. And then I read, like you know, they responded to this one, and I read, like, their response, you know, and how they're handling it.
+
+And, yeah, I don't know. Seemed like doing a pretty poor job. I didn't, you know, outside of BBB, try to do some additional research on these guys. You know, like, I go to their website.
+
+I'm not sure if this is their website or not. I think it is just based on, like, what they sell, but I'm not sure. There's not a lot going on here. I then, scroll down a little further.
+
+We got a lawsuit pending as of March. Okay? So, yeah, not good. So I'm like, yeah.
+
+I don't want that deal. You know? I want nothing to do with that. And the guy's like, what do you mean?
+
+And I'm like, what do you mean what do I mean? Like, I don't wanna work with fucking scammers. Like, I'm not into that. And on top of that, like, there's nothing I could do.
+
+Even with everything that I can do, like, I'm not overcoming that level of resistance when that's all on the first page of Googling their company name without even Googling the word scam. You know? That's just the first thing that shows up. I was like, it's not happened.
+
+Like, there's a lot of skepticism in that niche. And he's like, couldn't you just charge more to do, like, a rebrand? And I'm like, no. I don't wanna work at fucking dirt bags like that.
+
+Like, not have it. You know? I've been in business for a decade. You can't find shit about me like that online because I have integrity and ethics, you know, and I do good, and I follow through.
+
+It's like, I look these guys up for, like, how long their business has been in business. It's been, like, three years, and they already have shit like that. So poor job. Moral of the story, we don't want a client that has a lot of resistance that's gonna lower the probability that we're gonna be able to get deals.
+
+Okay? So we're always gonna look somebody up. It might not be as obvious as that. Like, that's very obvious that you're gonna get resistance, and there's gonna be some skepticism when you're generating leads for some type of high ticket service or product or any kind of company for that matter.
+
+We wanna make sure, simply put, that when we launch whatever we're gonna choose to launch, that it also has a high probability to work. Okay? We wanna make sure that we're gonna actually get a result and that there's not gonna be some, like, booby trap shit that, you know, ends up getting brought up as the reason they're not selling people, and then that becomes a refund liability for us. We don't want anything to do with that kind of stuff.
+
+So same kind of thing. We're looking for clients that also can, like, plug into our systems the way that we want them to be. Another example of that would be efficiency. So I hate doing weekly group calls.
+
+It's my it's my least favorite thing. And I'm not referring to this. I'm referring to client calls. Like, if I did a weekly call with every client that I have, I would fucking hate running my marketing agency.
+
+It'd be my least favorite thing to do. Those calls, I hate them. There's there's no good that ever comes out from those calls on a recurring basis. I will say this, an occasional client call, happy to do.
+
+Okay? Happy to do it. I'd love to be clear, I love talking to my clients. I really do.
+
+Like, they're cool people. You know? I intentionally try to pick people that I actually like so I don't have to work with a bunch of dickheads that I don't like. Okay?
+
+And a part of that is we don't need to get on a weekly call. We need to talk to each other in real time via message since we're both busy rich people. Most of the time, my clients are busier and richer than me. So I wanna be clear when I say I want clients that also plug into my systems of how we like to communicate.
+
+We'll communicate with you on Slack, WhatsApp, iMessage, Telegram, fucking email. We don't care. Just do not get me on a weekly call. Okay?
+
+Waste of time. You're taking away my precious hour to talk about something that we could've just messaged back and forth on in real time and made some kind of actionable decision on. Well, I had a client this morning. He paid he's he's the guy I was telling you guys about to pay us a hundred and fifty k upfront and for for, like, an annual cost.
+
+He messaged me. He's like, this is specifically what he said. He goes, hey. Can I get three minutes on the phone with you?
+
+I wanna run through this idea with you real quick. And I was like, yeah. Ended up being eight minutes. It was, like, ten minutes after I opened my eyes, and I was happy to jump on that call.
+
+Why? Because he proposed something about his offer that was that was a good new idea, and I specifically told him what to do in order to create what he needs for us to be able to market that. That was the end of the conversation. That that was that was it.
+
+Other than that, it's like we're back and forth via message on WhatsApp in that case. Does that make sense? So we're also looking for, like, people that we can plug into our preferred communication methods. Okay?
+
+So we'll ask clients that upfront in our sales process. We'll be like, hey. We don't do weekly calls. We'll jump on the phone with you when and if necessary, but, like, we want you talking to us in real time so we can actually make you more money sooner.
+
+We don't wanna wait for, like, a fucking weekly call to talk about a bunch of shit that needs done. Like, talk to us about it, like, when it needs done, You know? So we can make more money and so we can save time. Literally, ten times out of ten, every fucking busy rich person I work with is like, hell, yeah.
+
+There is I'm not exaggerating. There's never been an instance where somebody who is once again busy and rich demands of me to get on a call. The worst clients I've ever worked with are the ones who tell me I need to get on a weekly call. There's one caveat to that.
+
+I do a weekly call of Brandon Carter because he is my friend, and we take about ten minutes to talk about the business stuff. And we take, like, thirty minutes just to kinda shoot the shit and, like, just literally talk with one another and, like, just kinda like boys talking. You know? And I'm happy to do that weekly call because it's just an opportunity for both of us and, like, our busy business schedules to connect and just, you know, get to kinda shoot the shit, which is cool.
+
+You know? That's that's literally the one weekly call that I do. Okay. Before I continue, questions on any of that?
+
+Maybe one. How would you transition? Like, I now set that expectation over the last, like, two months, like, our last three clients. I've got that expectation in place, But I got, like, a dozen older clients that I've stuck myself, like, in these biweekly or weekly calls.
+
+How do you get out of that? If You need you need twelve hours a week? Just a week. It's fucked.
+
+I I've I know that for, like, months that like, we're spending way too much down on calls. So just to be clear, out of your entire thirty day schedule right now, two full twenty four hour days go towards just talk time to clients. That's what you're saying? Correct.
+
+And that's not even work schedule, by the way. That's literally two full forty eight hours. And that's not just me. My creative strategist, my client services director, and my on that call.
+
+So all of us. So there's, like, six full days of productivity being wasted there or eight. Yeah. Because if you take four how long do your client so forty eight divided by eight.
+
+Yeah. That's literally six. So so you low you lose Monday through Saturday of work hours literally just to talking to your clients. Do you see what I'm saying?
+
+Pretty much. Yeah. Like, dude, I fucking hate that. Like, that makes me so angry. I I don't know how you're not infuriated by that.
+
+No. But that I I am now hearing hearing about it that way. So how do I get myself out of it essentially? Okay.
+
+So what you wanna do is you wanna go to these guys. You wanna sell them on the idea that it's not in their interest to continue wasting that same amount of time. So you wanna you wanna let them know. I I'm very sold to be clear that this is actually a real thing.
+
+It's not just like a made up thing just to get out of having to talk to your clients. I wanna talk to people in real time. Okay? And I wanna save them time as well.
+
+Because answer me this, Justin. Those calls are very repetitive, and I'm sure that there's not a lot of new shit that's getting talked about on those weekly calls. I'm sure that they're highly unproductive and that Mhmm. They're almost damn near a total waste of time outside of maybe the first ten minutes of those conversations.
+
+Yeah. And we repeat ourselves. Like, the same thing we send them on Slack. We just, like, reiterate it orally.
+
+That's pretty much the bulk of the call anyways. So yeah. Yeah. So two things. Okay?
+
+And there's two solutions to this. The first one is what you wanna propose, and then the second one is, like, your fallback plan b if they, like, insist on doing, If I can't put my fucking fingers okay. So so two things two things you wanna do. Okay?
+
+Plan a and then plan b just in case they insist on a call. So plan a is, hey, Justin. We find that a lot of our clients like, we did this little test with a few of our new deals and a few of our old clients where we just did real time communication, like, whether it was Slack, iMessage, WhatsApp, like, whatever. We insisted that these clients communicated with us about things that they would normally wait to talk to us about on a weekly call, like, in real time.
+
+You know? Like, if they wanted to know something about reporting, just ask. If they wanted to, like, ask us about an update on something, just ask, like, in real time. And we would share with them.
+
+And what we what we found is we saved them, you know, that four hours in the month that they were talking with us. First of all, that they really appreciated that. And second of all, we found that we were faster and more effective, and we and we got a little ROAS bump from reducing that talk time and using it for work instead of the talk time. And And we just wanna propose doing the same thing with you.
+
+Are you open to that? And then if they say, yeah. Cool. You fucking remove the recurring call right away.
+
+And if they say, you know, no. We do prefer to do a weekly call, then say, okay. Great. We're gonna reduce that call time to ten minutes.
+
+Okay? Because we find that the constraint enables us to communicate in a much more concentrated way and and be less drawn out with you, and we wanna make sure that you do the same. So with that time constraint of ten minutes, to be clear, our attempt is like tweeting. You know?
+
+Generally, you can get the same message out in a full ten minute YouTube video. You could still distill the same point in a tweet that's two hundred and eighty characters. Does that make sense? Yeah.
+
+And you want to say, yeah. You know, be like, alright. Cool. And the same thing, you go back and you adjust that calendar time from one hour to ten minutes.
+
+Does that make sense? Yep. Yep. Even if it rolls over, like, fifteen, twenty minutes, you still save forty, fifty minutes of time.
+
+Perfect. Perfect. Awesome. Yeah. Okay. Yeah. There's little situations like that where, like, just gotta do math sometimes.
+
+You know? Like, I'll never forget I think it was, like, two thousand and sixteen when I did this shit. My barber was thirty minutes away from where I lived, and I went twice a month. So driving there and driving back was an hour, and I would do that twice a month.
+
+That's two hours in a month of just driving to and from my barber. And then that times twelve was twenty four hours. And I was like, oh my god. One full calendar day of twenty four hours out of my three hundred and sixty five days a year is literally spent driving to and from my barbershop.
+
+Like, no fucking way. You know? And from that moment forward, I just always paid a barber to come to me instead of me going to the barber. And then I rolled that out with, like, all this other shit, like grocery shopping, doctors, chiropractors, fucking masseuses, food, like, whatever.
+
+And just it was I'm I've reduced that a lot. To be clear, like, I'll probably hang up after this and go drive my Ferrari and, you know, have some fun and just, like, go drive. I'm not, like, opposed to that, to be clear, but I am opposed to, like, the wastefulness. And, it's it's like a lack of awareness around wastefulness.
+
+Okay? You have to be to be efficient, you have to be aware of the inefficiencies. And you talking to people for literally six full workdays worth of time for eight hours to be clear, forty eight hours total, out of, you know, fucking thirty days in a month that you have to work is fucked. That's an example of inefficiencies that could otherwise be spent on dude, even if you just spent that time literally doing nothing, you'd probably come up with some better ideas during that time than actually talking to those fucking clients about what you're gonna do to make them more money.
+
+You know? If you spent that time reading or educating or, like, just taking action, like, there's a much higher probability that time is better used not talking to the client. Does that make sense? Yep.
+
+Yeah. Awesome. Thank you. Okay. Great. Alright. Other questions on, what I've what I've talked about?
+
+Hey, Jamila. Let me get your thought on something. We have, we have about, kinda, like, fifty something brands at the moment in our agency. And I noticed that same thing with some of my teams.
+
+They got themselves into, like, this really bad habit of kind of, like, pandering to clients, wanting to hop on calls. The majority of the time, the the the reason is because the brand themselves is potentially quite unorganized. They're a good they're a good brand, their experience, but quite unorganized. Either they don't have a support team in their brands, or they don't have other people, like, on their team that can help them stay organized.
+
+So a lot of times, it's my team probably on a call with them because they're unorganized themselves. So I can see a path of how we can walk back from that. What I will say is we find that with some of those brands, because we are highly organized and we have a good contact calendar with them, that keeping them organized helps everyone to just make more money, but we're sacrificing the times. I just wanna get your thought on that.
+
+How can you keep them organized in a more efficient way than you are right now without having to use Talk Time? Yeah. So that's where what we're considering is right now, our clients, like, we don't have we don't have them in Slack with us. They're in our, ClickUp, which is our project management.
+
+And so it kind of makes the the real the real time communication quite isn't there. It can be, but it's not quite that quick. So that's one thing that we're thinking about experimenting with is, like, can we let us in those calls, get everyone in a Slack channel? And the other thing from there is, frankly, having them hire a VA or, like, a part time marketing coordinator on their side to help them stay organized.
+
+So it's also there's also, I call them punishment services, but, like, you wouldn't call that to the client. So if you find that I like it already. If you find that client's unorganized, you could you could essentially add an additional service based on conditions being met to, like, hire that VA on their behalf and, like, charge them so you could also profit a bit. That's a good point.
+
+Second thing that you could do so give you an example. Act like one of your clients right now and act like I'm you and you wanna talk to me. Like, hit me up and ask you. Yeah.
+
+So it would be like, hey, Jeremy. Let, we're hopping on a call because there's so many moving parts getting ready for Black Friday, and I just I feel like I just need to understand what's happening on your side so I can be organized on my side because I just haven't had time this week to do any the stuff I need to do. Sure. I got five minutes right now.
+
+Do you wanna jump on? Sure. That's it. Time constraint. So That that that was a good suggestion.
+
+I actually I took that note about shortening the times that everyone feels the pressure to make them more productive. Exactly. So the time constraint. In addition to that, do the same thing again.
+
+Okay. Hey, Jeremy. Can we hop on a a quick call? Because I don't feel like I know what's gonna happen this week because I just haven't had time to think about this weekend.
+
+Sure. Can you do me a favor real quick? I'm on a few calls for the next couple hours. Can you just send me specifically what you wanna talk about?
+
+Oh, sure. Yep. Or voice messages. Gonna send me that list. And to be clear, you can also put a caveat in there.
+
+Fuck voice notes. Okay? You can put a caveat in there that says, hey. Please don't send me a voice note.
+
+I'm on a few calls. I'm not gonna be able to listen to it. I you know, just text me out what what questions you have or what you wanna know. And then when they text you those questions, that gives you an opportunity to just respond via text instead of having to respond via on the phone.
+
+Does that make sense to you? Yeah. It's a really good handle. I appreciate that. So most of the time, like, when people think, like, you know, especially unorganized people, oh, I need to fucking get on a call with you.
+
+No. You fucking don't need to like, you said it out loud. You said, I didn't have time to think about it this weekend. Alright.
+
+Great. Well, think about it right now and text me what the fuck you need to know. And then, typically, it's, like, a handful of questions max that are easily answerable questions that then boom, you know, you answer. And then there's also the time, it's a therapy session, frankly.
+
+See. So, generally, in these questions, there's also opportunities for you to create more more efficient I didn't even put my thumb up that time. There's also opportunities for you to create efficiencies with, like, SOPs or, like, video trainings. Like, one thing for me earlier this year was the amount of sales training based questions I was getting was, like, off the fucking charts.
+
+Like, it was, like, greater than any year by far. So I just spent a weekend. I think it was one day in particular, maybe two, where I filmed an entire sales training course, and then I typed an entire nineteen page SOP specifically on show rates and connection rates. Wow.
+
+And ever since I did those two things, like, the quantity of time that I put towards any kind of sales training related thing has gone to, like, near zero. Wow. Okay. Because I have the system to consistently put people through or have, like like, if you ask me some question right now, Raymond, and I'm like, alright.
+
+I could answer it right now, but it's like a long answer, and I'd prefer to go through it in more detail, but I don't necessarily wanna spend the time to do it. I might already have a video or, like, some kind of SOP for it where I can be like, hey. Hey. I'd prefer for you to go through this because this is gonna answer you in a lot more detail than what I have time to answer right now.
+
+And that's generally true, not just a selfish thing to, like, save my own time. It like, I generally when I build the SOP or when I build the video training, it's like I'm thinking in real time when I do those things. I'm like, I have to do this in, like, the best possible, like, most detailed way that I possibly can. Like, let me put my most, like, concentrated best effort into this right now so I never have to answer this fucking question again.
+
+Does does that make sense? Yeah. It makes a lot of sense. Yep. So, yeah. Anyway, find in the questions they ask potential inefficiencies that you could address via SOPs or via via video courses.
+
+You know? Re rely on what I call it digital Jeremy. Okay? Digital Jeremy helps people literally around the clock all the time with things that real Jeremy doesn't have to address or answer anymore because digital Jeremy's already got it covered.
+
+You need to have digital Raymond that's, like, on the fucking top of whatever the most common things that real Raymond is having to deal with right now. Yeah. I appreciate that. That made a lot of sense.
+
+Thanks. Cool. Anybody else got questions? Jeremy, if you're at the beginning of your career, like, you're just kinda starting out, does it make sense to kind of placate to your client and adhere to their kind of unreasonable demands on your time to just to kinda get your foot in the door, build your case study, build your track record?
+
+Not necessarily. I mean no. Look. What what advances your career is the results. Okay? And that's what builds a case study in the first place.
+
+That doesn't mean you have to be inefficient to build a case study. So I just didn't know. Like, when I first started, I didn't know anything about efficiency. I didn't know anything about SOPs.
+
+I didn't know anything about, like, video courses and shit like that. I didn't know about, like, time constraints when clients asked to get on calls with me. You know? I was just doing it because I didn't know better.
+
+And, you know, once I knew better, it's like I just did it, and it didn't, like, negatively impact me at all. It's not well, to be clear, like, I don't get to do these things because I've generated clients' results. It's like, I do these things to save me and the client time, and I still generate them results. Does that make sense?
+
+Yeah. Does playing the politics ever help you buy more time if you are not producing results, like, kind of build more rapport? The first Tai Lopez call I did, like, a week ago was, like, two hours long. And first hours, like, me and Ty just kinda shooting the shit, like, catching up.
+
+Been a while since we had talked. The last hour was, like, you know, us talking about these these offers and, like, ID eating around what he could do. It made sense that it need to be that long. But it was quite honestly, at the same time, quite unpleasant to be on call for that amount of time.
+
+This most recent call we just did last night was, like, forty five minutes, and it was much more, like, concentrated and, like, respecting one another's time. And to be clear, what we talked about on the call, like, needed to be talked about on a call. There would just it honestly be more inefficient to have gone back and forth on that stuff via message in comparison to just talking about it on the phone. I'm willing to talk on the phone when those are the when those are the situations.
+
+You know? Like, right now, all the things you guys are asking, like, imagine if we did all this via chat. It'd be fucking long time. And makes more sense to do this on a call in comparison to doing it via message.
+
+So that's the that's the situation that I'm in when I do that. And then second thing, there is never an instance where politics trumps efficiency for me. Okay? Like, when I worked specifically in Dan Lok's organization, at first, it was extreme efficiencies.
+
+There's twelve people who were some of the best people I'd ever worked with, concentrated levels of talent, responsible for their individual departments, fucking hitters, hit squad. And then he hired, like, two hundred of the most BNC players I've ever worked with in my life. They were fucking terrible. And the entire organization became political.
+
+And everybody was like, dude, I get complaints all the time about how direct I was being. Like, Gabe himself on this very call come to me and, like, oh, Jeremy, like, being egotistical and, like, fucking not respecting the team. It's like, fuck the inefficient team that's being political. Okay?
+
+That is not like, look what happened to his business. You know? Y'all didn't see it in real time. I watched it in real time.
+
+I knew exactly what was playing out. I don't participate in the politics for that exact reason. Politics don't advance organizations. They slow organizations down.
+
+Like, the bureaucracy and people willingly participating in politics within a corporation is is, like, intentionally being a saboteur, in my opinion. I think it is unethical and, like, unintegris. I literally view it as, like, wrong and behavior that should not exist within corporations to participate politically and, like, act like any of that shit matters. I just refuse to participate in.
+
+So I'm not the right person to ask about whether you should participate in politics because I don't. I'm, like, actively against it at my core, if if that makes any sense to you. But Yeah. To be clear, I still earn the respect of the people.
+
+Like, you gotta understand. Like, the people the people who you want to impress via, like, politicking, they don't give a fuck about what you think they give a fuck about when you politic. Okay? Like, that didn't that didn't save anybody's job in Dan's organization by politicking.
+
+Okay? It didn't. It technically lowered the revenue substantially via the quantity of people that chose to politic. Okay?
+
+In their short term window where they impressed Dan a little bit and, you know, meanwhile, it's like, I was still getting paid tremendously more than everybody who chose to politic because I tied myself to the revenue and the result. Okay? And that impressed Dan more than all the fucking people who politic. Okay.
+
+I still talk to Dan Dan. I'm super cool with Dan. So my point being, it's like, I've never been in a situation where the person who chooses to politic outearns me, and that also validates my thinking with notpolitik. Yeah.
+
+That's a really good point. Yeah. Okay. Does that make sense? Gabe, am I wrong in saying that?
+
+Do you disagree? Not at all. Okay. Great. Thank you. Appreciate politics since the organization. Okay.
+
+Cool. Other questions? Yeah. But can I ask you a follow-up question? Yeah. I wanna see if your advice would still stand.
+
+So one thing we do is, every single month, we send out a text to our brands, like an NPS question. Right? It's a chance for them to provide that kind of, like, feedback. And one thing that routinely comes back as something they like is they like how, like a better word, how hands on, high touch it feels working with our team.
+
+So it's so it tends to be, like, the fact that we are quite present, and it may be maybe even able to hop on calls is something that they like and helps with retention. Would your advice still stand? Like, how I'm thinking about it is is maybe there's a way I can still engineer that with my team because I'm not client facing. My team is, but it's the way I can still engineer that with my team when they can still feel that, but still I can save us a crap ton of time avoiding a lot of these calls.
+
+Yeah. You, you digitize it. So long story short, everything that you're talking about in terms of, like, touch points and talking on the phone could be like a video text or a voice note or, like, just any like, the high touch points don't have to be talk time on the phone. The high touch points could also just be literally going back and forth via message.
+
+Like, I talk to my I talk to my clients rather frequently. I don't I don't infrequently talk to them. There are a few to be rather direct that I do rarely talk to, but they're they're the ones who don't really care about that. There are ones who will talk to me in a high frequency, but it's via message.
+
+You know? And they would answer that same way. Like, they would consider us to be the same as what you're getting as feedback just without having to actually talk to them on the phone about those same kind of things. Okay.
+
+Yeah. Appreciate it. That make sense? Yeah. Totally. Okay. Other questions? Going once? Alright. Cool. Good call, guys.
+
+Let me know if you have any follow-up questions after you after you think about this or anybody watching the recording later on. Let me know if you have any follow-up. It was, good talking to you guys. Bye.
+
+Thanks, Jamie.

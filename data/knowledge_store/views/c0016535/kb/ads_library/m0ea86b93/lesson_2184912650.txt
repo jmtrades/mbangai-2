@@ -1,0 +1,12 @@
+📌
+Video Chapters
+👉 [00:00] – Introduction: Why Use AI Voices
+👉 [00:13] – Pricing and Accessibility
+👉 [00:28] – Exploring Voices in Eleven Labs
+👉 [01:30] – Testing and Selecting Voices
+👉 [02:21] – What to Look For: Dynamics Over Monotone
+👉 [04:45] – Integrating Eleven Labs with HeyGen
+👉 [06:23] – Cloning Your Own Voice
+👉 [07:04] – Example: Generating Realistic AI Speech
+👉 [09:17] – Professional Voice Cloning
+👉 [09:53] – Conclusion: Pairing Voices with Avatars

@@ -1,0 +1,14 @@
+https://docs.google.com/document/d/1JTcULkxw_uYQANCvfQEDWTGoiaTswIQilhRJ1cLW7sY/edit?usp=drive_link
+https://docs.google.com/document/d/1jxeSabyLagfJeUYdNIIkWr-LF3Jn_pIlve4BZK3HC7s/edit?usp=drive_link
+📌
+Video Chapters
+👉 [00:00] – Mastering Human-Sounding AI with Prompt Frameworks
+👉 [00:50] – The Five-Point Prompting Framework
+👉 [02:59] – Introducing Mega Prompting
+👉 [04:15] – Building Your First Mega Prompt
+👉 [06:13] – Using Frameworks Like 'The Rule of One'
+👉 [08:16] – The New IP Is Your Prompt
+👉 [08:46] – Finding and Using Great Examples in Prompts
+👉 [10:32] – Avoiding Robotic Language with Word Restrictions
+👉 [12:35] – Making Prompts Modular for Any Platform
+👉 [13:09] – Prompting Is the Foundation of Everything I Do

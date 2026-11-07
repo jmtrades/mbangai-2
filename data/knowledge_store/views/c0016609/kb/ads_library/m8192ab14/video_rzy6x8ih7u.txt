@@ -1,0 +1,43 @@
+[00:00:00]
+are a few different areas you'll pull remarking audiences from to actually target them with Google
+ads and I want to walk through those two main areas and also what you would want to pull from them.
+So the first is going to be a website. Now, website could be either a WordPress site or
+independently built site that might not be connected to a main platform. The other could be a shop-fi
+site if you're an ecom store or really whatever site it is. There's going to be different ways of
+pulling these audiences to Google ads. We'll talk about that in a second. And then the other is going
+to be your organic soot audience. And in most cases, I always recommend starting to pre-populate
+these audiences because what's going to happen is you need a minimum amount of people in each
+audience to populate it and you want to also pull automatically over time that way it keeps filling
+and there's different windows where you can show up. But when it comes to the website,
+the main audiences you're going to pull in are going to be visitors, people who take certain
+actions. So if I go to certain pages, let's say they're going to landing page or product page.
+And then actual actions as far as down the line for conversion. So you can get pretty segmented
+with this. It doesn't hurt to get very segmented because you're not necessarily going to use all
+them, but it'll still collect the data. So it's nice to put the effort in on the front end,
+so you have all this happening in the background. And then if you ever do want to pull from them,
+then you have them ready to go. They're populated and you can serve ads to them. But as far as
+conversion actions, it could be something like add to cart. It could be becoming a lead. It could be
+booking a call. Whatever it is, it's generally going to be the action that people take down the
+line to actually fully converting. But you also can do like full conversions. So if you do a full
+conversions, what's nice is if you're going to ever sell something else to these people or you want
+to drive them somewhere else after they convert. That's where you use an audience like this. Even though they've
+. Technically converted at the point of the process that you're pulling
+them in for that moment, it's stills still nice to have that end all goal of being a full qualified
+conversions. You have that there, there. When it comes to YouTube, YouTube's really cool because you can do
+a lot of different audiences. When it comes to the channel, you can do things like subscribers.
+Generally, subscriber is going to be, you know, cream the crop. It's going, it's going to be the best
+as long as they're populating. You can use them later in that brings me to the window of how you,
+want to collect them. So what you can do is if people are in an audience for certain amount of time,
+you can have them start coming out of that audience. Now, this will all depend on the type of business.
+You have a higher ticket program. You might still want to cash people who have been in that audience for a year
+or certain months, whatever it is. But you have something really low ticket. People that are going to move fast.
+Even if they don't choose you, they're going to go with someone else. You don't want to keep showing those people ads
+because it's going to cost you money. So you want to figure out where that balances, how far out when you collect them,
+do you want to still show them ads. And if that window caps at certain point, make sure to put that
+as a maximum? That way, you don't keep spending money on traffic that actually won't convert because
+one would have taken an action like these somewhere else. I'll wrap this up by
+by saying when it comes to the ads that you're, showing for different types of audiences, because you're
+going to show ads depending on where they are in that funnel. You're not going to show the same ads.
+Somebody goes to your website. They would show to somebody who actually converts at different parts of
+the process. So make sure to plan this accordingly. But the most important thing is to start pre-populating
+these audiences.

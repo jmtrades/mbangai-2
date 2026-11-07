@@ -1,0 +1,78 @@
+{
+ "tars": {
+  "9ac97dc1572768e952fa11f34dee896811bbd8c92bfcb5abb9c971849308f977": {
+   "status": "done",
+   "at": "2026-10-21T20:21:20+0100",
+   "promoted": true,
+   "result": {
+    "files": 4014,
+    "videos": 677,
+    "superseded": 67,
+    "ref_ads_funnels:ok": 266,
+    "ref_ads_funnels:no_english_captions": 2,
+    "ref_ads_funnels_clips:ok": 273,
+    "ref_webinars:ok": 136
+   }
+  },
+  "ebe160b5fe941e45cc8f5b0c8a1900f4eaf3367c3e6f91562b4b3e284f8eeddc": {
+   "status": "done",
+   "at": "2026-10-21T21:51:03+0100",
+   "promoted": true,
+   "result": {
+    "files": 2253,
+    "videos": 770,
+    "superseded": 0,
+    "changed": 634,
+    "ref_webinars:ok": 624,
+    "unchanged": 136,
+    "ref_webinars:no_english_captions": 9,
+    "ref_webinars:too_short": 1
+   }
+  },
+  "d8bc9d63e2ac4f9a2838cd52a129227d58fc1183aebfc8b577f3da61432271f8": {
+   "status": "done",
+   "at": "2026-10-21T21:54:19+0100",
+   "promoted": true,
+   "result": {
+    "files": 797,
+    "videos": 268,
+    "superseded": 0,
+    "changed": 0,
+    "unchanged": 268
+   }
+  },
+  "50e9cf9ea78d89a9d8e9e7ad9b2cd3fa8e969f8df81b2091780aaca09a034077": {
+   "status": "done",
+   "at": "2026-10-21T21:54:42+0100",
+   "promoted": true,
+   "result": {
+    "files": 807,
+    "videos": 273,
+    "superseded": 0,
+    "changed": 0,
+    "unchanged": 273
+   }
+  },
+  "3cf0090bf87813746266134a23c60dc74f37341829991d9068b74679a70737f1": {
+   "status": "done",
+   "at": "2026-10-21T23:41:25+0100",
+   "promoted": true,
+   "result": {
+    "files": 4092,
+    "videos": 1389,
+    "superseded": 1,
+    "changed": 619,
+    "unchanged": 770,
+    "ref_webinars:ok": 610,
+    "ref_webinars:no_english_captions": 9
+   }
+  }
+ },
+ "seen": {
+  "yt_20261021_1938.tar|1730948096|1792608032": "9ac97dc1572768e952fa11f34dee896811bbd8c92bfcb5abb9c971849308f977",
+  "yt_20261021_2139_JasonFladlien.tar|4231662592|1792615321": "ebe160b5fe941e45cc8f5b0c8a1900f4eaf3367c3e6f91562b4b3e284f8eeddc",
+  "yt_20261021_2139_JeremyHaynesTraining.tar|965569024|1792615353": "d8bc9d63e2ac4f9a2838cd52a129227d58fc1183aebfc8b577f3da61432271f8",
+  "yt_20261021_2139_TheHaynesFeed.tar|306469376|1792615363": "50e9cf9ea78d89a9d8e9e7ad9b2cd3fa8e969f8df81b2091780aaca09a034077",
+  "yt_20261021_2336_JasonFladlien.tar|4703251968|1792622252": "3cf0090bf87813746266134a23c60dc74f37341829991d9068b74679a70737f1"
+ }
+}

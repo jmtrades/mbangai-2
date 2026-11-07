@@ -1,0 +1,11 @@
+📌 Video Chapters
+👉 [00:00] – Conversion Tracking Setup Is Essential for Lead Gen
+👉 [00:14] – Use Two Primary Conversion Types
+👉 [00:37] – Call Tracking: Google vs. Dynamic Options
+👉 [01:22] – Google Call Tracking Setup (Website Calls)
+👉 [04:44] – Call Tracking Setup (Ad Click-to-Call)
+👉 [05:20] – Form Submission Tracking (Thank You Page Method)
+👉 [06:04] – Manual Setup via Google Ads + GTM
+👉 [08:01] – Trigger Form Conversion by URL Contains "Thank You"
+👉 [08:47] – Always Submit & Publish GTM Changes
+👉 [09:11] – Optional: Segment Form Conversions by Page/Funnel

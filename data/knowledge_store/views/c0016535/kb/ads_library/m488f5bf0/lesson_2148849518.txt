@@ -1,0 +1,13 @@
+📌
+Video Chapters
+👉 [00:27] – CBO Strategy Overview & Current Meta Updates
+👉 [02:43] – Initial Campaign Structure: CBO Setup
+👉 [03:26] – Using Dynamic Creative to Accelerate Testing
+👉 [05:32] – CBO’s Learning Phase and How It Works
+👉 [08:50] – Horizontal Scaling: Duplicating Campaigns to Test Suppressed Ad Sets
+👉 [09:12] – What to Do with Original Campaigns After Scaling
+👉 [09:44] – Vertical Scaling: Increasing Daily Budgets
+👉 [10:20] – Facebook Scaling Philosophy: Rewarding Performance
+👉 [13:41] – How to Scale Fast Without Re-triggering Learning Phase
+👉 [15:59] – CBO Scaling Strategy Summary: 3 Paths
+👉 [16:17] – Optional Tactic: Bully Method Mention

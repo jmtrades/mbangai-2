@@ -1,0 +1,28 @@
+https://chatgpt.com/g/g-686c29e6c8388191827e507126987e1b-task-assigner-gpt-aam-internal
+This is the SOP Creator we made as well:
+https://chatgpt.com/g/g-686c4b15ce208191bf2470e1ad74011a-sop-creater-aam-internal
+VEO3 SOP:
+https://docs.google.com/document/d/1p4mUPvwDl8fCTwFS1H6_tlnXqoPn2xFAF1AZj8w3Bl8/edit?usp=sharing
+from @timschucker
+____________________________________________________________
+📌
+Video Chapters
+👉 [00:01] – Introduction to VO3 and Its Industry Impact
+👉 [01:20] – Why VO3 Matters for Ad Creators
+👉 [01:36] – Meet Timothy and the Context of His Campaigns
+👉 [01:59] – Turning ‘Boring’ Niches into Engaging Ads
+👉 [02:59] – Addressing VO3 Limitations & Learning Curve
+👉 [04:00] – Early Use Case: Replacing Yourself with AI Characters
+👉 [07:54] – Massive Performance Improvements from VO3 Ads
+👉 [09:02] – The Modular Advantage of VO3 Ads
+👉 [09:30] – Creative Freedom & Scene Variations in VO3
+👉 [10:22] – Multiple Use Styles: Full AI vs. Hybrid Hooks
+👉 [12:21] – Script Repurposing & Prompting Best Practices
+👉 [13:42] – Live Demo: Building a VO3 Ad Step-by-Step
+👉 [18:39] – Frame-to-Video Scene Continuation Strategy
+👉 [22:10] – Character Consistency Hacks & Limitations
+👉 [32:56] – Optimizing Creative Diversity with VO3 Variants
+👉 [33:30] – Performance Metrics & Sales Insights
+👉 [34:29] – Posting Tips and Meta Compliance
+👉 [37:34] – Best Practices for Ad Assembly & Editing
+👉 [44:20] – Going Beyond VO3: GPTs for SOPs and Ops

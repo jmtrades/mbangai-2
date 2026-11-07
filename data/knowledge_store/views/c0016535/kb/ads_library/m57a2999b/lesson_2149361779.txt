@@ -1,0 +1,11 @@
+📌 Video Chapters
+👉 [00:04] – Understanding SMS Compliance (CAN-SPAM Law)
+👉 [01:47] – Animated Element Reveal to Boost Conversions
+👉 [01:59] – Billing and Shipping Address Fields
+👉 [02:35] – Using the Survey Element (Beta Feature)
+👉 [04:09] – Triggers and Outcome Conditions
+👉 [04:17] – Segmenting Audiences via Survey Responses
+👉 [05:34] – Theme and Display Settings for Surveys
+👉 [06:25] – Transition to Countdown and Misc Elements
+👉 [07:20] – Use Case: Data Collection Without Email First
+👉 [08:03] – Building Multi-Channel Retargeting Systems

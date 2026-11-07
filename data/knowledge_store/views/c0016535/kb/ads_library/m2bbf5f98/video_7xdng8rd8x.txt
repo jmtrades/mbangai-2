@@ -1,0 +1,105 @@
+So if you go over to your elements tab and you're adding something in, you scroll down to the bottom here right underneath the countdown section here, countdown timer section, you got content blocks. Okay? The first one is an icon. Now, as I've described before, you've watched the headline section, an icon is simply just out of all of the options that ClickFunnels provides us with an opportunity to place a symbol on our page based upon whatever ClickFunnels can provide us here in this long list that may be applicable to your page.
+
+Now the cool part about these are you can obviously edit them to go to left, to right, to be centered. You can also have different colors and different, types of icons that are placed out of whatever you select. So if you remember when we've selected a bullet list and then the check mark that was inside of that green box, we wouldn't change it to an anchor. As an example, that's what you could do inside a theme.
+
+You'd be able to select a particular, layer or background or, icon, type behind what it is that you're gonna put on top as an icon. So, you know, it can be very effective. Same thing when you when you, center them or maybe use it in a column, you know, with, more more than one piece of content within that column. Yeah.
+
+You can use these. However, I find that adding an icon next to text is more effective for me personally. Now image features are pretty cool. This is where you can have an image with headline text and paragraph text underneath it.
+
+Of course, if you would have maybe, I don't know, three of these stacked on top of each other, this would be a great content section if you had one main headline on top of this with maybe a video somewhere above it or maybe off to the right. This could be this would be great. And then below this, after you've edited in some images and you've changed up your headline, maybe you add in some Facebook comments, which you have the ability to do under your miscellaneous tab. So you can add people with the ability to comment right below what you're talking about here in these content sections.
+
+You can go grab a URL from your Facebook page that has comments on it, and you can you can specify how many comments from that post you want Facebook to allow to pull to click files in this page to show. You can add the theme for what color you'd like your Facebook theme to show up as. There's no there's no advanced settings for this, unfortunately. But, nonetheless, that's a cool miscellaneous setting.
+
+And long story short, this is where you can get in the content block section a little more, you know, crafty in what you can procreate in a funnel. So you can take it away from just headlines, sub headlines, videos, buttons. You can go outside of that pricing tables by adding in some of what you're gonna find in the content blocks. I mean, these image features look awesome.
+
+And if you have the ability to comment below that, how can you stop yourself if you had a big video above this and you decided to create an entire content platform where you had your own video hosting platform site now just because ClickFuns gave the ability to do it in under five minutes to build a page. Simple. Check this out. Besides the image feature, you have navigation, which simply put is the ability for ClickFunnels to plop down some links for you real quick.
+
+And you can have up to, depending on what you set in the advanced tab, five different links exposed here. And you, of course, can change the color to whatever you'd like here at the bottom. I personally on my my pages, I just use the regular text. Then I make sure like I've told you guys before, I open up new windows every time that somebody clicks on one of the links, that would be in my navigation as whatever page you're currently on.
+
+As soon as they open up a new link, I want them to have both pages open, not just one page because this is the Internet. You wanna interweb people into your part of the Internet. So navigation marks can be pretty effective. They can easily be created just under that content block section.
+
+Another very effective thing that I think that a lot of people kind of sleep on is the ability to produce the type of content that you're gonna create anyway on a landing page even though you could, in theory, very quickly, and I've I've done this before several times throughout my ClickFunnels career. Make a three column section here, and then let's go ahead and add in elements like headline text, and we can add in some of the other content blocks at the same time we're giving this contextual example here, like a divider bar. That way right below this headline, we have some separation between the text we're about to place below that.
+
+And now that we have our divider bar, let's reduce the margin on top of that. That way we have it maybe fifty percent as well and centered. And let's make it so it's not dark. Let's make it so it's white.
+
+Fantastic. You know, let's let's take that headline. Let's reduce it down a little bit. And if I'm trying to add an FAQ section is the example I'm trying to give you guys, where I have a question and then an answer right below that that question that is really just me objection handling on the page, that's essentially what an FAQ is.
+
+Now you can see here from the process that I'm going through while I'm also speaking to you about the process itself, and it can be a little tedious. Because as you're building it out, you then have to type the question, type the answer, and you have to create the three step process. You then have to duplicate each one of these elements and copy it over to the other option to the other column that you've created here. And you have to make sure that your settings are created and and set up the right way in the first one that you create.
+
+That way when you duplicate it over to the other to the other two, you don't have to edit the settings again because it'd be it'd be an extreme inefficiency if you would do something like this as an action. And this is something I used to do, but ClickFunnels gets better through time. So what I'm saying there is that now I can just go and I can add an element, and I can click on FAQ, and I get the ability to have a question, an icon. I can add, for example, three columns.
+
+Right? Watch this. So if I if I duplicate this column right here. Okay? And I'm gonna go ahead just just for the sake of it and act like I just created a blank, set of three columns so you could see how how efficient this would be.
+
+So it'd be the press of a blue plus button. We'd press the three columns. We would get this blank canvas for us to add something into. We would just add a new element.
+
+We would go over to our content block section, and we would just add an FAQ box. So we would just pop right down here. And once we have that one created and it pops in, we can then simply duplicate it over. And and same concept.
+
+Once we are done editing the settings for it, that is when we would want to duplicate it over to the others. Now watch this. Let's say I have more than just three questions. Oh, easy.
+
+I can just duplicate it, duplicate it, and now I have nine questions in an FAQ. And and look. That looks super clean. You know, that looks super clean.
+
+I changed all this to white and obviously balance out my page a little bit and spend a little extra effort. I mean, check out how quick that was to get a clean page with an FAQ section now added, in no time. All from ClickFunnels, prepopulating that content in the content block section just by having little FAQ element already prepopulated for us. So these little things are efficiencies.
+
+And when you seek efficiencies and you seek a higher level of productivity, that's where some of these elements are gonna come in handy knowing. The divider bars you saw is just simply adding a bar underneath whatever piece of content or whatever specific element that you want the divider bar to go under. You can add the or or remove the margin. You can change the width of it, which removes or adds to the bar itself for the size of the bar.
+
+And you can also center it or change the positioning of the bar here. Simply put, the same thing with the color. You can also add a shadow to the bar if you wanna give it a little depth, and you can also change the, padding and the actual, pixel width of the bar itself. That way you guys have, more thicker, you know, slimmer bar depending on what your needs are for your for your landing page.
+
+Now one of the one of the last elements we're gonna go over here, the last section of elements, is the progress bar, and then we got about four more after this. We're just gonna burn through them real quick, and these are all very effective for you. Okay? So the progress bar, as you can see here, in this case, is not animated until we choose to select the option under themes to make it animated with the animated stripes option.
+
+These are the other options underneath themes. But simply put, you're typing something here that represents that person is almost done with a set of actions that they have to take. So it represents that there's another action coming or that they're almost done, and this could encourage somebody to take that final step to convert if you want them to. And you could change the color of the box here.
+
+I typically find a really good and effective means using the color of money green on landing pages that are getting people to buy something. Same thing on anything I'm I'm doing with a form. If you have a longer form, a great way you can increase conversions on that is have whatever inputs you have. And then towards the bottom of the inputs, have a progress bar that shows, like, ninety five percent full.
+
+That way in their mind, their subconscious is like, oh, I'm almost done. I see a finish. This last one, I need to get the vicar, and you got I gotta fill the bar, because we're we're trained on that stuff, especially when we play video games as a kid, filling up the progress bar. So, anyway, let's add another element in here.
+
+Image list is pretty cool. So this is like bullet points, but the literal only difference is that you can add an image that you want to be the icon for that list of bullets. So let's say that you're some personality brand and you wanna cut out, like, little little versions of your face. Right?
+
+Where these arrows are that you're seeing on the screen here, that could just be the little version of your face. It could be whatever image you want. It's it's typically one image. May I also add to that?
+
+So if you wanna have more than one image. Right? So let's say you wanna have more than one bullet point with different images is what I'm trying to say. You would have to use, that image, and and you would just have to go like this.
+
+So you'd have to reduce it down to one bullet point, and then you would you would go to the settings, change the image for whatever image you want that first bullet point to be, and then you would duplicate the element, reduce the padding on the top here. That way, it just looks like a normal normal bullet list, and then you would just change the image in the second one to whatever different image you want, then etcetera for however many bullet points you want. But image image list is pretty cool because you can get really creative with this by adding whatever image you'd like for your bullet point list.
+
+So a lot of people sleep on this too, but for effectiveness and efficiency, would tell you, you can also use the existing icons that they have. They literally have hundreds of icons. So if you use a normal bullet point list, don't be afraid to still use the icons. Still very effective.
+
+Pricing table. Let's say I have three columns like you can see I have below here. I wanna go and I wanna add in three different options that people can buy from my recent product I've launched for my services. I can edit this to a lot of different themes.
+
+I can change the colors all I want. There's a ton of stuff you can do inside of this. But long and the short is, make sure you control it by putting it inside of because let me show you the difference in how it looks inside inside of one of these smaller columns. It's it's much more effective like this.
+
+You know? So what I've what I've done here is I've made just three columns, and then I've just added in that pricing table inside of these three columns. So it looks it looks much better once you change the color of it a little bit. You can do some custom CSS on this stuff as well.
+
+You can hire somebody on Upwork. Super simple to say, hey. I want a little circle around this, or I wanna make this this gray background, like this custom image background. Whatever you wanna do here is is pretty effective.
+
+But make sure that you're adding it in to a three a three section, column and not just a one row column. That way, you have the ability to, see how these different elements interact with ClickFunnels inside of different section types and inside of different column types. Let's go down here to the miscellaneous tabs. So under miscellaneous elements, the social share option, super simple.
+
+Facebook, Twitter, Google plus, you can click on edit, and you can just change the links for what page is getting shared. So you'd wanna put the link of the URL for this page. That way when somebody press the Facebook icon, it shares this URL that you're displaying that social share on. And on Twitter, you can add whatever title, aka whatever tweet that you wanted the person to tweet when they press the tweet button, and then you can add in your username.
+
+So you could say, I'm on this website right now, and it's super awesome. And then it says, thanks, and then you put your username at whatever you are. You had theme for this stuff. There's a bunch of different options you can select, but you can add more than just this.
+
+Great way to get around this, obviously, because there's more than just these social links that matter a lot, like Instagram, YouTube, Pinterest from all my females out there, and just a just a lot of different stuff, obviously, for whatever you use, Reddit, for my all my crypto people out there, Telegram. You can add the custom icons, and just condense it into a column that you have a tight left and right padding on. That way, as you are building this thing out, you have no inefficiencies, and you're not limited by ClickFunnels just in the social sharing element that they give you being limited to, Facebook, Twitter, and Google Plus.
+
+Because I I know we all have been sharing on Google Plus a lot recently. One of the last elements here, guys, besides Facebook comments is already described to you guys. TextBlock, super simple. It's just like paragraph element.
+
+It just adds in a different style of text. And so a TextBlock, I find, is effective for disclaimers at the bottom of the page. Just simple text that you need to add in. Nothing crazy, but, you know, good for styling.
+
+You know, it reduces the time that you put into it to shrinking down the font size, shrinking down the type of fonts. You can see it's a different style here. So good stuff. Last one, custom JavaScript and HTML.
+
+Now inside of this, you have absolutely no need for it unless you have a program externally or unless you know how to code JavaScript and HTML and you want to add a custom element to your page. And it's and if an external program, when I say that, like you have some integration out there that's telling you that you need to integrate JavaScript like ManyChat. ManyChat is not telling you to come and create a custom JavaScript HTML element on the page. It's telling you to put that JavaScript element into the header tracking code of the page, which is which is behind what the user sees.
+
+So it's behind the scenes. Right? Now people can still see that if they have different pixel finders, and that's there's a whole different thing. Those are Chrome extensions.
+
+But hear me out. This is very important to understand. Don't get confused by this if you're if you're more on the novice side of things, which which is okay. Just do not think that if somebody gives you, like, Facebook Pixel or Java Tags Manager or something like that, that this is where you need to install that stuff.
+
+You can install that stuff once again under settings, tracking code, place that stuff in the header. This stuff would be, let's say, mini chat. You create a widget for a button or for a box. Right?
+
+That widget iframe, right, or that widget JavaScript element that they give you, that's what you would go and put in here, and that's what you would save to the page. You can also see you can change it up to third party embedded codes as well. So pretty effective, guys. Long story short, these are the different elements.
+
+You gotta master the elements because now when we're rolling into the different page types, we're gonna cover up to twenty seven different page types for how these things are built, the structures of these general pages. So you're now gonna see all these different elements for every single thing that we just covered randomly throughout all these different pages that I'm gonna go through. And I'm gonna expect you to understand what I say when I point at something and I'm like, oh, that's a price table. That's an FAQ section.
+
+This guy changed this section and added this element and put padding on it. I want you guys to know that vocabulary now. And I feel that you if you if you genuinely watch this content now and really consumed it can, in an articulate and educated way, go through this next part and also be able to show others, including your team members, your clients, and yourself exactly what I've just shown to you. So long story short, guys, make sure you go get practice.
+
+Go mess around. Get in the sandbox. After you're done, feel free to delete this page, or feel free to use this as your test subject if you'd like. In the next section, when I say we're going over pages, by all means, maybe video by video, you you are able to kinda test out building the structure for these different types of pages.
+
+But I wouldn't necessarily encourage you or recommend to spend an entire, you know, project time period, if you will, developing the graphic design and the copywriting and all the necessary elements to to build a true funnel page for what we're about to talk about. What we're about to discuss inside of the page section, by all means, you can take action on and build an incredible page with. However, I want you to be able to flow through this stuff, flow like water, and I want you to able to master it and learn it and embrace it, and then maybe you come back to it and you you then take action on that one specific funnel page to build the funnel that you're going for.
+
+Right? Because in pages, keep in mind, a page is just one step within a funnel. A funnel is a series of those pages strung together with actions in between them.

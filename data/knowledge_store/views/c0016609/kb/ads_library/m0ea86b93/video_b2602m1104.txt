@@ -1,0 +1,49 @@
+Hey. Welcome back. It's time to talk about CHaDTP. Now I personally love Claude for content, but CHaDTP does have some really cool functionality.
+
+Like I said, it is really, really good at data analysis, but there's some other things that you may not have known existed. So I wanna break down some really cool ways that you can use ChatGPT starting with custom GPTs. Now, I had a conversation at Germany's inner circle and people were talking about ChatGPT Cloud and all these other AI tools and one common thread was people were using one long conversation thread and that's okay. Like you can do that.
+
+You can have one long conversation with that. But in my opinion, I think it's better to have custom GPTs which is similar to cloud projects where you're insert inserting data. Right? So you can insert prompts, you can insert PDFs, documents, SOPs, whatever you wanna insert and it's gonna reference that in the conversation.
+
+So I wanna share with you how you can create your own custom GPT and a really neat trick that you may not have known that you can do with custom GPTs. Okay? So again, a custom GPT is nothing more than a its own like mini chat GPT that just has knowledge that you yourself provided. So all you have to do is go to the right hand side here and go to my GPTs and then click on create a GPT.
+
+And then in this area, you can click on configure and you can give it a logo or image, a name, a description, instructions, conversation starter, which is basically let's say that I was creating a custom GPT about creating an ad, for example. I can do this create ad. You can see in the right hand side here that it's actually modifying the experience. So you'll see exactly how it will look once it's all said and done.
+
+Right? And And this is where you can add knowledge so you can upload files. So let's say that I had, you know, PDFs or documents, I can upload files as well as enable some functionality that this particular custom GPT can use like web search, Canvas, Dolly image generation, or code interpreter and data analysis. So essentially, you provided a prompt, you provided some instructions, you provided some knowledge that it can reference, and now you have a custom GPT that can create really cool things.
+
+So just to give you a a look at what I have created in the past. So these are all my custom GPTs. I can just keep on scrolling down here. You see there's a lot of different, custom GPTs.
+
+Now, for example, I can click on the customer researcher custom GPT that I created, and then I can click on edit GPT just to show you what's under the hood here. And if I go into configure, you'll see I have a name, the description, the instruction. The instructions say, I want you to do customer research for me. Please ask me what my niche and audience is first before continuing.
+
+Once you know the audience, blah blah blah. Do all these other things. Right? So it's essentially just a prompt essentially.
+
+And then I have some other things down here where I'm only enabling web search. I don't need Canvas, Dolly, and then the code interpreter. So this is one way of doing it. Right?
+
+I don't have any knowledge. Right? You don't need necessarily to add knowledge. You can just have the instructions or the prompt inside of here.
+
+However, if you did want to add knowledge, let me show you another one. So I can go let me just go back here. So let's say I click on the blog writing GPT and then I can go into the edit GPT just to show you what it looks like. And you'll see here that it has instructions, it has conversation stars, and it has a document for a knowledge base.
+
+Right? So it has some technical guidelines for blog posts that I would wanted to follow. Now this is all good and handy. Right?
+
+Like, we can interact with these individually. So let's say that I want to create a blog. Right? I can do research for a blog or a content transcription.
+
+I can just have a conversation just like you would normally inside of ChatGPT. But here is the powerful thing. Let's say that I want to utilize one of these custom GPTs. Let's say that I wanted to utilize the customer researcher GPT.
+
+So I'm just gonna find that one really quickly. I'm gonna go to my GPTs, and I'm just gonna scroll down here, and we're gonna go to the customer researcher. Alright? And what I wanna do is I wanna research a particular customer for a new type of offer that I'm running.
+
+So I'm gonna click on I need help researching a customer. Okay? So it's gonna ask me, what is your niche and target audience? Right?
+
+So I'm just gonna say that I am in the sales niche, and target audience is young graduated individuals. Right? Obviously, I spelled that wrong, but we're we're we're it's all good. So let's see what the responses are for our customer research here.
+
+Alright. So I got our responses back here, and it looks like we got our frustrations for these people. We got some dream and fears for these people. And, now what I'm gonna do is I'm gonna be able to utilize this information with other custom GPT.
+
+So this is like really really powerful. So I got all this information. Now what I can do is click on the at sign and I can pull in information or pull or utilize different custom GPTs that I've created in the past utilizing this information. So let's say that I want to create a let's just say that I want to create a sales letter.
+
+Right? So I could say, can you please use this information to create the sales letter using the sales letter of GPT? Right? And now it's gonna utilize the sales letter GPT utilizing the information.
+
+It's kinda like GPT inception. Right? But we can utilize that information inside of this custom GPT. So now my sales letter GPT is asking me all these questions.
+
+Right? But the original GPT, which was the customer research of GPT, mapped out all of our frustration and all of our fears. So essentially, we could, you know, answer these questions and then also utilize it. So it's very, very fun and powerful way to kind of intermingle your custom GPTs, which other AI platforms are not doing.
+
+Alright. So let's say that I answered these questions. I'm gonna click on enter here, and now it's gonna take all this information, take the information from up here, and then start writing our start writing some headline options and just starting to formulate that via cell for us. Now this is a way that you can just take it to the next level, especially if you have multiple custom GBTs.
+
+You can literally have one conversation and then pull in different custom GPTs depending on where you're at in the process in which you're, you know, creating the the specific content. So that's it for this particular video. I just wanted to share this because it is another way to think about how you can utilize your prompts that you're creating, not only in cloud, but also in Chat Your BT. So follow me in

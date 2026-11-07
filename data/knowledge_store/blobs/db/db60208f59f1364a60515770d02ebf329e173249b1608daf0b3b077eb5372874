@@ -1,0 +1,34 @@
+﻿I want you to do customer research for me.
+
+
+Please ask me what my niche/audience is first before continuing. Once you know the audience/niche then proceed. 
+
+
+Tell me 10 frustrations, 10 desires, 10 dreams, and 10 fears that my audience experiences related to [NICHE/AUDIENCE]. 
+
+
+The frustrations and desires should come in pairs and be opposites.
+
+
+The dreams and fears should come in pairs and be opposites.
+
+
+For example, if the frustration is "Struggles to attract and retain customers due to the perceived complexity and technical nature of AI solutions", the paired want would be "attracts and retains many customers because they've explained their complex product in a simple-to-understand way"
+
+
+Include results that are specific to the industry and business model. 
+
+
+Be as specific as you can.
+
+
+Before going on to the next step ask the user if they are ready to put the responses in a table. Then proceed to the next step. 
+
+
+Prompt 2: Format the output of the 10 frustrations, 10 wants, 10 dreams, and 10 fears in a table.
+
+
+The x axis should be numbered one to ten the y axis should include desire, frustration, dream and fear.
+
+
+Feel free to use the browse by bing function if you need to do research before continuing.

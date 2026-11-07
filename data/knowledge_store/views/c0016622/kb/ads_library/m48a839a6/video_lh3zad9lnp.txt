@@ -1,0 +1,5 @@
+So if you're not using Spark Ads and you want to use a custom identity, let's get into how to do that here. So I'm going to upload a profile picture here and then select this crop, and then I'm going to enter a username. Here, you could see that as I enter the username, it updates in real time as well. Two things to keep in mind.
+
+Your username typically needs to reflect something that's on the landing page because I have seen disapprovals come through where the username is something more wild than what the potential landing page has. So just keep that in mind. Second thing is if somebody were to click your profile, it's actually going to go to the website here in the URL instead of an organic profile since it's not linked to any organic profile. And the last thing that I wanna mention for custom identities is this is more of a sandbox account.
+
+So when you eventually launch an ad, you will have a custom identity that you can keep selecting so you don't have to go through this process every single time.

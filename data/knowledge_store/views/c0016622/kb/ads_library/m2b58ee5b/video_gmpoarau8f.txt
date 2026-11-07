@@ -1,0 +1,15 @@
+All right. Secret over 18. High data security. One of my favorite tests that we ran was we ran SSL, some SSL sites.
+
+SSL is the little lock sign and the top of the bar Google ads will not show your ads. Now, if you if your site is not SSL, if it's not HTP, TTP s and you'll be penalized and for not essentially having a secure site. So we ran a split test where we had one of the SSL companies. We'll give you like this green badge in the top left and you have to pay additional for it.
+
+There's a lot of free SSL out there and a lot of the page builders come with an SSL built in to it. Yeah. A lot of them do already. But we did the split test of having a green one, one of these other third party companies verify it.
+
+It makes us like Kneisel Green, you know, trust icon at the top. And that actually increased conversions. And we had a ton of traffic to do these little my new my new shows split test with. So we saw that having a green lock icon and top left that you are all boosting conversions.
+
+Also, you know, specifically when you're doing it, depending on the industry. But like the financial industry and software personal information, you know, there people are giving person information that's really important to show. You know, your McAfee, your various on your your better business bureau. You know, if you're taking person information me, you know, illustrating that your PCI compliant and showing that on the Web site.
+
+Has shown an increase of conversion. So there definitely is a happy medium of this. You know, you don't want to make people feel like they're in like a TSA airport, you know, like the security everywhere and everything. But just letting them know in a subtle way that, you know, the site is secure.
+
+You know, having those trust badges, essentially, that's what they are as trust badges that people recognize to help both SSL and McAfee get assigned BBB, having those on there as extra trust and security factors. For your landing page, those boost conversions, you need a split test like how big and where and everything. But most of the time we've seen that it does boost conversion. So having a High-Rise data security, which is important anyways on your on your Web page, increases conversion.
+
+That's number 18. Secret 18.

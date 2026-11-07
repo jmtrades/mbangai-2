@@ -1,0 +1,10 @@
+📌
+Video Chapters
+👉 [00:07] – Why I Prefer Claude for Content Creation
+👉 [00:47] – Understanding Claude Projects
+👉 [01:24] – Setting Up a Claude Project Step by Step
+👉 [02:41] – Working Within Claude’s Context Window
+👉 [04:01] – Running Ad Generators Inside Claude Projects
+👉 [04:38] – Using Claude to Generate Multiple Ad Angles
+👉 [06:07] – Tip: Click ‘Retry’ for Better Outputs
+👉 [06:43] – Preview of Next Lesson: Adding YouTube Videos to Claude Projects

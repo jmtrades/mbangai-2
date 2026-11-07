@@ -1,0 +1,27 @@
+All right, now we're going to talk about match types. This is a very, very important to give, like a total understanding of how Google looks at different keywords. And how match types affect the different traffic and different queries and other keywords that you're going to push your ads are going to show up for. So could we screen here?
+
+Exact match put brackets around it. That makes the exact match. This example, we have woman's hats. It is an exact term and close variation of that exact term.
+
+So women's hats. It's pretty straightforward. Sometimes they'll do like misspellings in there with exact match. So moving on to phrase match, it's put phrases around it, put phrases around it.
+
+And if you put phrase match around a woman's hats. You can have words. You can have the phrase woman hats. Be in the keyword either before or after.
+
+Or in the middle of other words. So. The example here is by woman's hats. Right.
+
+So and that opens up, you know, just just having woman's hats, like there's so many free women's hats, like Craigslist, women's hats, like there's so many different variations that come out of just putting phrases. So you really open yourself up to a lot of different type of queries. When you phrase match something next is the broad match. Monifa, I really like this one for expanding your account and finding other relevant keywords.
+
+That match and that can be profitable in your account. So this one, we have the broad match modifiers like you mentioned the previous video, plus mark in front of the words. Ads show on searches that contain the modified term or close variations of the modified term, but not synonyms in any order. So.
+
+Instead of women's hats, you could have hats for women. So basically they'll show variations of your keyword, but not synonyms. That makes sense. And then moving on to the broadest of all is this broad match keywords.
+
+You just it's just the keyword. You don't have to put any modifier on on the front and back of the of the keyword string. If we typed in women's hats, broad match, you know, basically every single word Google will match can match a synonym for it. So honestly, it's like the Wild West when you beat on broad match.
+
+I've had the weirdest things come up for my searches, like completely unrelated, just like weird symbols and numbers and, you know, like. For an example, like if I was advertising on woman's hats, I could have like how to train my lizard or spice weird random stuff. So this is definitely the most risky. There are know instances where.
+
+So Broadnax has a place in. Time to use it. I prefer to have my negative keyword list built out that I built from Frase and Broadfoot broad match modifier. Broadman for my Bronn for short.
+
+So a lot of people call it. So have your. I recommend having your negative key wordlist built out pretty robustly. Because it'll filter out a lot of the queries that you don't want to show for in broad match.
+
+But there are you know, it can help you generate ideas. You just the key with advertising on broad match is you have to check your search query reports a lot because you'll just get like random stuff and you don't want to be wasting money on Just don't be wasting money. So you can usually set the bids a little, you know, set the budgets a little lower. If you're doing an exploratory campaign with broad match keywords, set the budgets a little lower.
+
+And, you know, set aside a little bit of your marketing budget for testing and finding other profitable keywords. So hopefully this makes sense. Private a link to this info graphic below the video and you can refer to it and study it a little more. But definitely take the time to understand the match types, keywords and match types are definitely the lifeblood of the account for search.

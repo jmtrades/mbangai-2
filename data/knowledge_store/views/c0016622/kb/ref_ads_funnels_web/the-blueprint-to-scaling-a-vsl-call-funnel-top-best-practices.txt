@@ -1,0 +1,71 @@
+How to Build a Call Funnel That Actually Converts High Ticket Offers
+If you’re serious about building a predictable sales process, call funnels should be the cornerstone of how you operate. I’ve built my entire business around them, and they remain one of the most direct systems for converting high-ticket offers .
+Call funnels are simple, direct, and align with how financially sophisticated buyers prefer to purchase. When executed correctly, they allow you to educate prospects thoroughly and frame them properly before and after the call.
+A lot of operators use webinars or multi-call closes because they fail to properly educate and frame prospects through their call funnel. When you nail the fundamentals below, you won’t need those inefficient workarounds.
+If you want to go deeper on these systems, I cover the complete frameworks in my 7-week live comprehensive training and inside of my Inner Circle .
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we cannot and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.
+What a Properly Structured Call Funnel Looks Like from Start to Finish
+Let me get you on the same page with what a properly structured call funnel looks like. I always default to this exact setup before trying anything else.
+Start with a headline that clearly states what the offer is about and who it’s for. Nothing fancy, just direct and to the point.
+Next comes either a mini webinar or a VSSL. The mini webinar is a templated presentation that I give to students in my Inner Circle and 7-week live comprehensive training. It’s a deck you build out, screen record, and narrate over. The mini webinar 2.0 is my current go-to template.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we cannot and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.
+The VSSL is similar but typically shot as a talking-head video. Not everyone can pull this off effectively, which is why the templated approach works so well.
+Here is a critical best practice: the more financially qualified your demographic, the shorter and more direct your video should be. I am talking anywhere from 2 minutes on the low end to about 15 minutes maximum. Busy buyers do not have time for 45-minute presentations.
+How to Integrate Typeform and Calendly to Reduce Application Drop-Off
+This is where most people create friction in their funnel.
+The traditional setup looks like this: VSSL, then application page, then scheduler page, then confirmation page. The problem is you typically see significant drop-off between the application and scheduler steps.
+People fill out the application thinking someone will call them, but they never actually schedule. Your sales team either does not follow up effectively, or your setters can’t connect. Either way, you are losing applicants who showed intent.
+I use Typeform integrated with Calendly to address this drop-off. The scheduling step is built directly into the application itself. No separate scheduler page. No additional friction point.
+According to HubSpot’s research on form optimization , reducing the number of steps in a conversion process directly correlates with completion rates. This integration approach applies that principle to call booking.
+Every time I mention this, someone brings up some justification for why they need to use GoHighLevel or ScheduleOnce for “reporting purposes” or “scalability.” That is usually coming from your head of sales or operations person, not you as the business owner. Evaluate what actually reduces friction in your booking process.
+How to Set Up Your Pixel to Find More Qualified Buyers
+Here’s how the flow works with proper pixeling: you have your main funnel page with the headline, VSSL, and integrated application. From there, qualified people go to one confirmation page, and disqualified people go to a separate DQ (disqualified) page.
+Only pixel the qualified confirmation page. I optimize for either “schedule” or “complete registration” as the standard event.
+When qualified people hit that confirmation page, the pixel sends that data back to the ads manager to find more people similar to them. The pixel is a prediction machine. When you send it data about qualified buyers, it looks for more qualified buyers.
+Never send disqualified people to your pixeled confirmation page. You will train your pixel to find more unqualified leads. Send them to a drop-sell page instead to liquidate ad spend. You can even have setters call the disqualified folks since people lie on qualification questions all the time, but don’t pixel that page.
+This is fundamental. Your pixel should only learn from qualified prospects. Meta’s documentation on conversion optimization emphasizes that the quality of conversion data directly impacts campaign performance.
+Why Your Environment and Visual Presentation Affect Who Sees Your Ads
+This is a pro tip I learned from Tai Lopez back in 2017. I watched him film an ad at one of his Beverly Hills properties, and he was very specific about incorporating certain elements into the background: a basketball hoop, German Shepherds, some women, plants, the compound itself.
+I asked him why he was so intentional about including all that stuff. His answer changed how I think about ad creative forever.
+The algorithm analyzes everything in your video or image: not just what you say, but how you look, what’s in your environment, and what physical items are visible. When you incorporate things that your target demographic cares about, your distribution changes and you reach more of the right people.
+These platforms are engineered to keep people engaged by showing them content related to their interests. When your environment and the physical items in your content align with what your prospects care about, the algorithm serves your ads to them more effectively.
+You have to play the character. Better yet, you have to BE the character.
+I am not filming these blogs from a one-bedroom apartment. I am at the top of one of the most iconic buildings in downtown Miami. I have a tree behind me that I paid someone to install. I drive a Rolls-Royce, two Ferraris, and a Range Rover SVR.
+I am the character you’d expect to deliver this information. That alignment matters more than most people realize.
+Think about your own ads. Are you the character your prospects expect you to be? Is there alignment between who you are, how you present yourself, and what you’re selling?
+I have had agency owners pitching lawyers who wore regular clothes to sales calls. I suggested they try wearing suits. Their engagement on calls shifted noticeably.
+Businesses I have worked with that pitch doctors have bought doctors’ coats to wear during calls and in ads. Some have even paid dentists to use their offices for 15 minutes to shoot ad content in the environment.
+This adds synergy. You become the character in the environment where that character belongs.
+How to Use Content Between Booking and the Call to Prepare Prospects
+This is where you separate yourself from everyone else running basic call funnels.
+The typical process looks like this: direct response ad leads to funnel, funnel leads to call, call leads to close.
+What I call the “Hammer Them” strategy injects contextual content at different stages of this process. When you use all of them at once, I call it the “Tornado.” When you focus on one specific stage, that’s the Hammer Them approach.
+Before the direct response ad, you can run content to cost-effectively build warm audiences. For very low costs, you are adding people into retargeting pools. CPMs tend to be lower when there’s previous page interaction from your advertising pages to those people.
+Between the direct response ad and the funnel, you can retarget people who saw your ad but didn’t take action. Show them content that explains why they should move forward.
+Between booking the call and the call itself, this is where sophisticated content makes the biggest difference. Answer the most common questions. Address objections. Set expectations for success with your offer. Create content around the questions that come from the original questions getting answered.
+According to Gartner’s research on B2B buying behavior , buyers spend only about 17% of their time meeting with potential suppliers. The rest is spent on independent research. Your content between booking and the call feeds that research phase with information you control.
+These four quadrants of content can influence show rates , engagement on calls, and overall sales process efficiency. They help replicate the organic sales process where prospects have multiple touchpoints with you before making a decision.
+In my experience, businesses that implement this approach see meaningful improvements across their sales metrics.
+How to Train Your Sales Team to Send Selfie Videos That Increase Show Rates
+Sales teams require three things that often get overlooked.
+Repetition of the same lessons. This might sound obvious, but salespeople need to hear the core fundamentals over and over again.
+I’ve told sales teams to send selfie videos to prospects before calls. Just pull out your phone and record: “Hey, really excited to connect with you. My name’s Jeremy, we have our call at 3 PM tomorrow. This is my personal cell; if you have questions let me know. I saw your application and noticed you mentioned this specific thing. I have a great video that addresses that. Can you let me know if you have 10 minutes to watch it? Looking forward to our call.”
+Sales reps who do this consistently see their engagement rates improve. People are more responsive on calls when they’ve already had a personal touchpoint.
+Three weeks later, I’ll notice their show rate dropping. I will ask if they are still sending selfie videos. They stopped.
+This happens constantly. Sales teams need repetition of what actually works. You can have a 2–3 week training cycle and just repeat it continuously. That is more effective than constantly adding new material on top of the proven fundamentals.
+Hire consistently as you scale. Don’t wait until your calendar is completely full to start recruiting. If it takes 3-4 weeks to recruit, hire, train, and get someone on the phones, you need to start that process when you’re at partial capacity, not when you’re already maxed out.
+Businesses that wait to hire until they’re at full capacity end up scaling in bursts instead of consistently. That creates unnecessary constraints on growth.
+Proper sales management. This includes consistent training, repetition of lessons, hiring coordination, and analytics reporting.
+Your sales manager should be tracking show rates, close rates, rebooking rates, and cancellation rates. More importantly, they need to implement dispositions.
+Before increasing spend, use the VSL / call funnel calculator to model how those numbers affect revenue and net profit.
+When a salesperson says leads are “bad,” that is useless feedback. Dispositions tell you WHY they are bad. Were they financially unqualified? Uncertain about the offer? Did they have too many objections? Need to talk to a spouse?
+That specific feedback allows marketers to make adjustments. It informs what content to create. It helps overcome obstacles systematically.
+How to Put These Call Funnel Systems Together for Consistent Growth
+When you combine proper funnel structure with strategic advertising and sophisticated sales processes, you create a more predictable, scalable system.
+The businesses I’ve worked with that implement these practices see consistent growth because they’ve addressed the inefficiencies most operators accept as normal.
+Your call funnel should educate thoroughly, frame properly, and convert efficiently. Your advertising should reach the right people cost-effectively by using environment, character alignment, and strategic targeting. Your sales team should operate with consistent training, proper management, and data-driven optimization.
+These are not theoretical concepts. These are systems designed to compress timelines and address obstacles faster.
+If you’re still using webinars, multi-call closes, or inefficient funnel structures, you may be creating unnecessary friction in your sales process. The path to consistent growth runs through optimized call funnels executed with precision.
+The operators who understand this and implement it systematically are the ones who break through ceilings while everyone else stays stuck.
+If you want to implement these systems with direct guidance, check out my 7-week live comprehensive training or apply to my Inner Circle .
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we cannot and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.

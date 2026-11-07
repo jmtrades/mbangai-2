@@ -1,0 +1,11 @@
+📌
+Video Chapters
+👉 [00:00] – Why Use Google Tag Manager (GTM)?
+👉 [00:27] – How to Access GTM and Create an Account
+👉 [01:19] – Installing GTM on Your Website or Funnel
+👉 [01:59] – WordPress Shortcut: Use the 'Global Header and Footer' Plugin
+👉 [02:31] – Verify Installation Using Tag Assistant
+👉 [03:00] – Add a Conversion Linker Tag
+👉 [03:32] – Add Google Ads Global Site Tag (aka Google Tag)
+👉 [04:43] – Always Submit and Publish Your Changes
+👉 [05:02] – You’re Now Ready for Conversion Tracking Setup

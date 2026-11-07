@@ -1,0 +1,38 @@
+TikTok Budget Calculator,,,
+Metric,Value,,Explanation
+1. Finding Out Your Estimated CPA (If Not Known),,,
+"The first and most important step is understanding what your cost per acquisition (CPA) is, in other words, your cost to acquire a single customer.
+If you already know your CPA, you can move to #2 Finding Your Suggested Minimum Daily & Weekly Budget.
+If not, you can use the calculator below to get an estimate of what your potential CPA might be.",,,
+Traffic To Conversion Objective %,1.20%,⬅️,Conversion Objectives are the Standard Events within TikTok's Pixel. You can also look at funnel stats and see the conversion rate % for how many visitors trigger the step in the funnel with your associated conversion objective.
+AdTok CTR (Clickthrough Rate),0.30%,⬅️,Conservative estimate would be between 0.3% to 0.5% as a baseline assumption. Anything above a 1% is considered good.
+CPM (Cost Per 1000 Impressions),$6.00,🔒,"DO NOT TOUCH! The average CPM on TikTok is $6. Do not be discouraged if it's higher, but do see how you can improve your creatives to lower this number. Think AIDA."
+Estimated Traffic Per 1000 Impressions,3,🔒,"DO NOT TOUCH! By multiplying CTR by 1000 impressions, you're able to see how much traffic you'll generate for your landing page per 1000 impressions."
+Estimated Conversions Per 1000 Impressions,0.04,🔒,"DO NOT TOUCH! If this number is less than 1 for you, it's because your current conversion metrics are not strong enough to confidently produce a single conversion in 1000 impressions."
+Estimated Cost Per Acquisition,$166.67,🔒,"DO NOT TOUCH! By taking the CPM (cost per 1000 impressions) and dividing that by the Estimated Conversions Per 1000 Impressions, you can get a rough estimate of your CPA before you even run ads."
+,,,
+2. Finding Your Suggested  Minimum Daily & Weekly Budget,,,
+"Now that you know your CPA (or your estimated CPA from the previous step), you can calculate your minimum required spend in a week in order to get out of the learning phase.
+(50 conversions in 7 days)",,,
+CPA,$50.00,⬅️,"This is your average CPA that you can get from previous ads run by your clients (can also be other platforms like Facebook & Google Ads), or you're using the estimated CPA that was calculated in Step 1  "
+Minimum Weekly Budget ,"$2,500.00",🔒,DO NOT TOUCH! This is your CPA multiplied by 50 (CPA * 50). This gives you the cost of how much you'll need to spend in a week in order to get out of the learning phase.
+Minimum Monthly Budget,"$10,000.00",🔒,"DO NOT TOUCH! Taking your Minimum Weekly Budget, multiply it by 4 for the amount of weeks in a month, in order to get your minimum monthly budget needed to get out of learning phase."
+Minimum Daily Budget ,$357.14,🔒,"DO NOT TOUCH! This comes from your minimum weekly budget and dividing it by 7 (days in a week), giving you the budget you will need to spend per day to get out of the learning phase in that 7 day timeframe."
+,,,
+3. Understanding How To Use Your Budget (Ad Groups),,,
+"After you've calculated your daily budget, you can now see where your ad spend should go, and how many ad groups you should be creating for your current budget to get the most return. This is important because you might want to run multiple ad groups and test different objectives, but your budget may not allow for that based on the following calculations. Be smart and efficient with your spend.",,,
+Daily Budget,$657.00,⬅️,"This is your daily budget based on how much ad spend you are working with. If you are using your minimum daily budget, your max number of ad groups will always be 1 since that is the number needed to achieve 50 conversions once."
+CPA,$92.00,⬅️,"This is your average CPA that you can get from previous ads run by your clients (can also be other platforms like Facebook & Google Ads), or you're using the estimated CPA that was calculated in Step 1  "
+Conversions Per Day,7.14,🔒,"DO NOT TOUCH! Depending on how much your daily budget is and your current CPA, this will be affected. In order to increase your conversions per day, either increase your daily budget or lower your CPA."
+Conversions Per Week,49.99,🔒,DO NOT TOUCH! Multiply your Conversions Per Day by 7 days and this will give you the amount of conversions you can get in a duration of a week.
+Recommended Number Of Ad Groups,1.00,🔒,"DO NOT TOUCH! This is determined by how many conversions you can accomplish in a week's time by sets of 50, which is the minimum number of conversions needed per ad group to get out of the learning phase."
+,,,
+4. Top Of Mind Ad Groups To Test / Optimize Next,,,
+This is a general guideline of what ad groups / campaigns you can potentially prioritize to test when your budget allows for it.,,,
+Campaign,Ad Group Audience,,
+Prospecting,Broad,,"In our experience, what we've seen work is starting with a Broad audience to get the most amount of reach. After that, you can start testing All General Interests to get a more refined audience of interest-attributed users to see if you can achieve better conversions. And then lastly, you can target a Specific Interests audience to narrow down to particular interests you know your audience would be attributed to."
+,All General Interests,,
+,Specific Interests (Narrow),,
+Remarketing & Retargeting,Page Views (30 - 90 Days),,"When you generate a large enough list of visitors you can retarget them with retargeting ads. This may not always be possible depending on the list size, but this can be a powerful strategy to convert people who are already warm and aware of your product/brand."
+,MOF Standard Events,,
+Retention,BOF Standard Events (180 Days),,Maximize LTV by targeting purchasers from the last 180 days and getting old customers to continuously keep buying your products.

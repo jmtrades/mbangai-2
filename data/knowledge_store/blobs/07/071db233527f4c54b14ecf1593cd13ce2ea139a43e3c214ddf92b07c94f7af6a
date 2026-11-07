@@ -1,0 +1,495 @@
+Amen. Alright. Cool. So new weekly inner circle group coaching call time, Fridays, eleven AM EST.
+
+Welcome in to all those who made it live. All those who didn't, be sure to join us for the next ones. Again, new coaching call time, Fridays, eleven AM EST. You guys voted for it, so here we are.
+
+Today's coaching call specifically is gonna go over some AI operations architecture. This is stuff that we have implemented. This is stuff that we're seeing clients implement. This is stuff that we've seen some of you implement.
+
+To be rather direct, the whole intention of this is to replace staff that you would otherwise hire unnecessarily. There is a lot that we've seen in both large organizations and small organizations as it relates to replacing staff with AI agents. And one of the main functions that we've seen with success has been replacing staff who are managing processes. Okay?
+
+That's one of the number one functions that we've seen so far when it comes to replacing specific key staff members with agents is any kind of staff member that is a non revenue driven staff member, you don't need that anymore from what we've seen. There's a few people that are holding on to the idea that you don't wanna replace certain staff members with agents that are client facing. We disagree with that. Like, we're happy to have you guys interact with agents.
+
+We're happy to as you guys consistently do, as an example, with our Jeremy Content Finder bot, Jeremy AI, we have no issues with replacing agents excuse me, putting agents in place of staff across the board in all kinds of traditional roles. So I'm gonna go through all of what we've done. And in addition to that, I'm gonna go through some of our top clients that I think have executed this the most successfully so far have done. So without further ado, let's jump into it.
+
+First far? Excuse me. I'm gonna mute. There's a there's a whole bunch of different tech that you can use for this.
+
+Obviously, one of the current ones that's being leveraged the most is OpenClaw. In addition to that, we have Delphi, which a lot of us have implemented. I think Delphi is soon gonna go away. I just wanna take a quick note on that.
+
+I'll go over why here soon enough. In addition to that, there's all kinds of other specific tech that's used. We have Claude code. We have codex from OpenAI.
+
+We have tools like Cursor. We have Replit. In addition to that, we have some specific tools like Manus as an example. Since they just got bought by Meta, that's been quite helpful for them, and they've been slowly approving everybody else's agents.
+
+We obviously have other tools like all the traditional ones that we can have utilized, like just the standard interface tools, Clog, Chat, etcetera. Okay. Now moral of the story, I wanna be really clear when I say this. I'm gonna go through how each one of these currently being used, but I I more importantly wanna also help you understand, like, the general direction that things are trending so you can also start to not just architect current operations, but also consider, like, what you're gonna be capable of doing in the future.
+
+So one bet that a lot of us had recently made was Open Claw, so let's start with that. I went out and I got fifteen Mac Minis. In addition to those fifteen Mac Minis, I went and I bought fifteen iPhone, sixteen I think it's the SE. To be clear, these are all on Mint Mobile.
+
+I did this so all my agents could have phone numbers. There's a lot of tech platforms right now that are preventing agents from accessing their tools. As an example, like Google implemented a feature where if you want a Gmail account, it has to be linked with a phone number. There's a certain limit for the amount of times you can use your phone number.
+
+So with fifteen Mac minis, like, obviously, you can imagine I ran into that issue extremely quickly. So long story short, we went and got fifteen iPhones with fifteen different phone numbers on them for each one of our agents. That way, they can work around two factor authentication issues and enable them to use all these different tools. To be extremely clear, let me go through the architecture of the fifteen Mac minis.
+
+So number one, we have what I call CEO bot. This one is named Meg, to be clear, short for Michael Dunn. Long story short, CEO bot looks over the entire fleet. CEO bot, I interact with.
+
+CEO bot interacts with all the other OpenClaw instances in this other fourteen stack that we're about to go through. Mine specifically is trained on all my material. Just like what we've dumped into Delphi as a platform, we've dumped into CEO bot. This includes all my one on one calls, group calls, client calls, consulting calls, YouTube videos, text based transcripts from exports like Telegram, all my platform usage on social, iMessage, whatever, you name it.
+
+It's dumped into this in terms of training material. That way it truly understands my voice. In addition to that, it is fully equipped with every goal that I have in terms of revenue goals, business goals, staff goals. Like, it again, this is, something that you just sit there and yap with while you just dump a fuckload of data into it.
+
+Again, I'm gonna go through the configuration of what each one of these is set up functionally for. I'm just gonna kinda disclose some random stuff along the way, and then I'll make it all make sense here towards the end. Again, that's CEO bot. Two, we have what we call the CMO.
+
+This is my marketing helper. The marketing helper is specifically geared towards my actual, like, human being marketing helper, Jay. This specific marketing helper is defined as an agent with a whole different training stack. So it has all that same training material from me.
+
+But in addition to that, we plug in a ton of other random **** into it. So as an example, every single landing page we've ever created for a client, all the stats of all those landing pages, all the stats of every webinar funnel that we've ever run, sales pages, low ticket, high ticket, events, like every single possible, like, client facing asset or asset from us with the analytics for it has been dumped into this specific training material for this bot. This bot is intended to do all kinds of random things. Number one, image ads, video ads.
+
+In addition to that, landing pages, emails, texts, like, pretty much anything that my actual marketing helper would do. He can just go and talk to this specific bot, and it will go and do it for him or at least get it to about a ninety percent point where it reduces a tremendous amount of work and creates a lot more productivity and efficiency in the marketing helper role. Few things on this. As an example, like, we need a landing page done, we could just say because every single VSL funnel that we ever create is pretty much exact same.
+
+Like, go make a VSL call funnel for this in this specific account. And it goes and it does that. And it gets it to a point where, like I said, it's pretty much ninety, ninety five percent done. We just go in and polish it and update little things that it doesn't have the capacity to do for us yet.
+
+VSL scripting, webinar slides, this specific marketing helper is both functional through OpenClone that we also have it tied to Utari through API access. We will be rolling out API access. We've just been testing it with our own bots, of course, before we roll it out and give you guys the opportunity to all use it as well. The long story short, Marketing Helper bot is also connected to Manus.
+
+That way it has the capacity to go into client accounts because currently, Utari is under review for our Meta approval. So we just use Manus in the meantime since, again, Manus has a lot of functionality with Meta currently and the capacity to do things like client reports, dashboards with that data, insights from that data. It's really cool what you can do with Manus and Meta right now. Moral of the story, this specific role is very functional and very beneficial and connected to a whole bunch of random APIs.
+
+Higgs field is an example, image creation through Nano Banana two for image ads, things like that. Again, the functional aspect of this role is just an efficiency based role in an attempt to collapse the amount of time and effort that's required from my real life human being staff member marketing helper. Just essentially equipping with, like, superhuman capacity capabilities with this AI tech. Then we've got the head of sales.
+
+That's Leo. Leo's bot's currently being configured. So long story short, let me explain some of the ethereal ******* theoretical **** that we're gonna have this do. This is what we're actually currently configuring today for Leo specifically.
+
+So Leo will take all of his data, Telegram data, iMessage data, all his social platform data for how he communicates, any kind of call recordings that he's ever done. In addition to that, we'll give that specific bot access to HubSpot, which is where Leo currently manages his pipeline for his CRM. And we'll, again, connect it to these actual tools. We'll train it on that specific set of data.
+
+We'll train it on all the data that I talked about that the CEO bot Meg is currently trained on as well just so it's equipped with everything for our company goals, aligned with all of my training data, and capable of actually answering questions in a technical way. And we'll optimize this one to be geared specifically towards helping Leo with sales. This is intended to help, as an example, remind Leo of specific follow ups, find opportunities that may have been missed or dropped through the cracks, help him craft specific messaging at scale. He can literally have this bot go and message people for him that have fallen out of a certain time frame where it's mathematically impossible for him to continue following up with people because he only has a certain amount of time and effort in the day that he can exert.
+
+The bot will be capable of doing that twenty four seven, three sixty five, and manage a pipeline just like you would be capable of doing in HubSpot as a user. Moral of the story, again, same exact concept. It's intended to increase the productivity of that specific role with the human being, not replace it, and it just augments the role. That's what I wanna make wanna make clear.
+
+These are augmentations. Okay? Very important. Augmentation. Make efficiency the number one aspect and productivity the number one aspect of the human being who use these specific roles.
+
+That's the point of these first three within the tech stack. Very important to note, this is something we talked about in a previous weekly group call. None of this is set up by somebody like me sitting here doing all this tech **** all day like some of you ******* losers. Can't believe the poor people behavior that I've seen just to reiterate that.
+
+You do not do this **** yourself. Okay? You hire a full time role who sits there all day and does all this **** for you instead of you doing it on your own. You do not do anything that I'm sitting here saying on your own.
+
+You'd be a genuine ******* retard to do that. This takes so much time and effort. So much time and effort. Full, like, twelve to fourteen hour days with this dude sitting here just configuring every single thing that I'm sitting here yapping about right now as I go through all this.
+
+Do not do this on your own. Hire somebody to actually set it all up for you if you're gonna actually take action on this ****. Okay. Back to my point.
+
+Then we've got some of our other bots in our stack. This is again where we get into specific use cases for replacing people at this point. So our clipper bot, this is intended to cut about sixty two hundred a month in costs from our clippers. So we have one clipper we pay four cam a month to.
+
+We have another clipper we pay eighteen hundred bucks a month to give or take the month. It averages out to about sixty two hundred bucks a month depending on the total volume of content. There are actually one really cool thing about OpenClaw or any kind of agentic AI, including Claude Claude Claude CoWork, to be clear, is you have skills. So skills are something that we equip equip this specific bot with.
+
+And, again, the training material that we put into this specific bot is also very important to consider. The training material for this bot is just a fuckload of edits that we like. Right? That's it.
+
+It's just here's the style of editing that we like. Watch it. Replicate it. Figure out how to edit like it.
+
+That's all we're trying to do with this specific bot is give it a link to a long form piece of content and have it do exactly what the human beings that we pay sixty two hundred bucks a month to do. The skill part of this, which is very important to understand, these are skills that somebody else already spent the time and effort developing that you can just plug right in for a low cost of tokens to your existing bot in order to acquire that skill without having to develop the entire skill yourself on your own. You can take either path to be clear. If a certain skill that you want your bot to do is not available, you have to code and you have to be capable of using, like, ClaudeCode, Cursor, codex to be able to add the skill to your bot.
+
+Some instances, you can tell your bot to figure the skill out, and it may be capable of doing that. But we've seen that we have to code specific skills in some instances. This bot, we were capable of finding different skills for in order to enable the bot to do what we wanted to do. We're currently fine tuning it.
+
+So we've gotten it to the point where we can successfully put a long form video into it, have it clip out a viral moment or just a moment that we like that has value, add jump cuts and captions to it successfully. Now we just have to **** with the editing styles, and that's where a lot of that different training material comes in. So that's the part that we're currently optimizing in this specific bot function. This will replace the sixty two hundred a month that I pay in April at the absolute latest, which is a less than thirty day period of time from where we are right now.
+
+This is one of those bots that's currently being fine tuned. But, again, fully functional with what we wanted to do. Again, just editing styles, what's gotta be done in. Then we have our email marketer.
+
+Our email marketer, pretty simple role. This one was really easy to create because it's just all copy based. Again, just take a fuckload of training material off of emails that we like, my writing style, all the same training material that we uploaded into the CEO bot Meg, put it into the email marketing bot. We took every single, as an example, like one on one call from the inner circle, every master Internet marketing class, the entire community chats for all of these, put it into this specific bot.
+
+And long story short, this bot, very easy job. Just write emails and then go into ActiveCampaign where we currently use for our CRM and email marketing functionality and write emails on our company's behalf. To be clear, we do have a bot that you're gonna see here shortly that approves the emails that are written rather than just having this bot, like, blindly go and post stuff without approval. There is a manager bot that you're gonna see here soon enough.
+
+And in addition to that, we currently have that set up as Meg in the meantime while we're just waiting for, to be clear, the other bot that I'm about to talk about in, like, ten through fifteen to be set up. In the meantime, again, c CEO Meg approves anything that the email marketing bot puts out. Very simple again. Just literally write to emails, sends them off to CEO Bob Meg.
+
+CEO Bob Meg approves or changes, sends it back to email marketer. Email marketer changes based on whatever CEO Meg may have given as feedback improvements. From there, hands it back off to the email marketing bot. Long story short, that from there, autonomously goes into ActiveCampaign and just adds it to a specific email marketing sequence or sends a broadcast.
+
+It's all done through ActiveCampaign's API. Just make sure whatever CRM you're using nowadays has API access, which pretty much every single one of them do. HubSpot, GoHighLevel, ActiveCampaign, whatever the **** you're using. That's how you that's how easily that one is to set up.
+
+Okay. Six we have. Let me actually just take a moment before I continue on. Do you guys have anything as questions so far in these first five before I continue on?
+
+You put any questions in the chat. You can just unmute yourself. You got some? Yeah.
+
+How do you how do you think about, like, the right tool for each of these tasks? Like, the CMO seems like, yeah, you could use OpenClaw, but, like, couldn't use UTARI to accomplish the same thing or similar thing? Like, how do you how do you justify or determine which is the best tool to actually use for each of these agents or each of these workers? Yeah.
+
+So Jelani, my CTO for Utari, is rolling out a function literally today where we'd have the capacity for, like, Open Claw like interaction with it, Where as an example, you and I at the end of today will be capable of talking to it just like Open Claw and say like, hey. Go do this for me. But until literally later today, that functionality hadn't existed in Utari. We would otherwise have to go into Utari and set it up ourselves, like, as a human being manually setting up those things.
+
+So comparatively, Open Claw, we can just tell it with a prompt. Like, here's what I want you to go do. Tell me whatever you need step by step, and I'll get it for you if there's something that limits your access or capability capabilities to accomplish this action. And then it tells us exactly what it needs step by step where it goes and figures it out.
+
+Vutari will be capable of doing that here. Again, later today, we'll roll that out as a beta feature. I'll **** with it first just to make sure it's not, like, junk. But long story short, after that, we'll roll it out as a beta.
+
+You guys will technically be the alpha users for that. Then we'll roll it out to the master Internet marketing community as a beta set of users. Then we'll roll it out to the broader Utari users in general as the final, like, actual rollout. But it just didn't have that functionality up to this point.
+
+The only functionality I've had with Utari as it relates to the marketing helper is just through API access to Utari, which OpenClaw does use Utari in its functions, but, again, through API, which, again, we'll roll out as another function here for everybody to be capable of using too. So in this case, it's just the efficiency of being able to talk in a telegram setting to the OpenClaw instance to get it to go do what we want it to do. And OpenClaw currently has that tech to be capable of, like, its own problem resolution scenarios where, again, if it runs into a problem, it just goes and, like, continues to try to figure out more ways to to solve for it.
+
+If it actually needs us to do something, it just alerts us to whatever it needs. We get it done for it, and it just continues on. Utari comparatively just didn't have that functionality. Does that make sense?
+
+Yeah. Yeah. Makes sense. I think, like, my reservation so far in this OpenCLO thing is, like, historically, it's been really easy to flip from one LLM to the next.
+
+Like, if I wanna use ChatGPB one day, but then all of sudden Claw, it's better. Like, that's an easy switch. But even if you outsource everything, the investment, like, what you've done here, like, that's a pretty significant not just cash investment, but there's still time involved in, management of all this thing and coordination and architecting it, like, even at the highest level. So, like, if all of this all of a sudden now Utari is capable of doing eighty percent of it, you know, like, I just wanna make sure that I'm not ******* myself by doing all this work, and then now there's, a better, easier, faster thing.
+
+That that's sort of the thesis behind the question. So So far from what I've seen in AI is consistent advancement literally by the day. So I don't, in any way, shape, or form, attach myself to that same line of thinking. My total cost, just to be transparent on this, nine k in Mac minis.
+
+I think this was about seven k if I'm not mistaken. It may have been nine, but I think it was seven k. And then my full time role for my guy that currently sits there, my full time, like, AI guy, this only cost me six k a month. And we're within that first month still, so I'm only six k a month on this right now.
+
+That's my total out of pocket cost. And then the only other thing I have is, token usage, which is roughly, like, a few hundred bucks, like, hundreds of dollars so far. This will likely accumulate into the low thousands of dollars over the course of the rest of the month. But, again, like, right now, it's only at low hundreds of dollars projected to be about three ish k, maybe, like, five k a month.
+
+To be clear, if this entire stack becomes redundant due to other tech, like, we don't care about that. Like, we'll just gonna switch to the other tech. Like, we're happy to do that because we wanna be at the cutting edge of whatever's gonna be capable of getting us the most result. That's all we give a **** about.
+
+This is also very important to note if you look at this total cost, call it roughly twenty five grand over the course of a thirty day period of time. I wanna be very direct in saying that when you look at Clipper bot cutting out sixty two hundred a month, when you look at the email marketer as an example because, again, all these other bots that I'm about to articulate, like, this is where actual cost saving is on employee replacement. So Clipper bot cuts out sixty two hundred a month. Email marketer cuts out about six k a month.
+
+Our SEO bot cuts out five k a month. Our executive assistant bot cuts out three k a month. So we start to get in, like, some real cost savings here. And a lot of this upfront cost that I put out of this twenty five k on the actual hardware itself is just a onetime cost.
+
+The only ongoing cost that I have is the sixty the six thousand dollars a month for my current full time AI guy, and then obviously the cost of actual token usage, which let's just round that up and say that it's like nine k, maybe ten k a month in total cost. I have, over a period of time the ability to sustain that financial return over like maybe three, four months max to put all that back in my pocket. Does that make sense? Yeah.
+
+Perfect sense. Yeah. Yeah. And then long story short, like to your point, if out of nowhere Utari or any other tech for that matter comes along and is capable of doing that same function as my current stack, then it's as simple as I just tell my AI guy, like, hey.
+
+******* abandon that. Let's go do this because it's more efficient, more cost effective, more capable, etcetera. We're we're happy for that. We're not, like, saddened by that.
+
+Comparatively, what you're looking at it through as a lens is the loss of time and effort. That's the most important thing to consider. My personal efficiency in all this is extreme. Like, I do not put in in any way, shape, or form more than a handful of hours a month into all of what I'm sitting here describing to you.
+
+That's where the full time role comes in. The full time role puts about twelve to fourteen hours a day into what I'm sitting here talking about to you right now. And that's why I say do not do this yourself. That's why I say you need to have a full time role if you're gonna actually try to take advantage of anything I'm sitting here yapping about.
+
+Does that make sense? Yep. Okay. Very good. Okay. So long story short, again, email marketer cuts about five k a month in cost off of us, so that's good.
+
+Okay. Executive assistant, this role specifically cuts about three k a month. This is my EA. To be clear, my EA doesn't do much for us that can't be replaced by an agentic AI.
+
+Like, there's there's nothing really as an example, like, one of you guys joins a chat, she'll make sure that you get added to everything. That can be done by an agent. She'll make sure that she messages you and that you got added to whatever you needed to do. Like, you guys have all experienced it where you joined into the group chat.
+
+Like, as an example, Zach just most recently joined. He didn't have a Telegram username. It's like the bot can just check if he has a Telegram username and just say, hey. Go create a Telegram username.
+
+And once he does, the the Telegram username then becomes the if this, then that part of the logic where once it exists, it gets added into Delphi for Jeremy AI access. From there, the bot can also do things that our EA currently isn't doing, like automatically add his email that he purchased with to the master SOP list, automatically ensure that he gets access to all the course library content and messages him, make sure that he gets added into the Telegram group. Yeah. Like, again, every single thing that an EA could do, our open client instances would be capable of doing proactively, not even just reactively, but, like, proactively, which is great.
+
+So executive assistant functions are different for every single business and organization. For us, it's just a bunch of, like, random ****. Like, as an example, we get everybody who's outside of the United States, like, mainly Europeans that need invoices with their company information on the invoices to be capable of writing it off. Otherwise, your governments **** ***.
+
+So when you guys hit us up with that annoying ass request, I obviously don't do it. My ******* EA historically has done it, but now our OpenClaw instance will do that. So when you hit us up for our EA to do something like that, again, it goes off and it does it instantaneously rather than having the human delay component to it. Think that's another thing that's really important to consider is as organizations adapt to essentially like real time communication through agents, that's what they'll come to expect across the board.
+
+So if your organization lags on the capacity to deal with like real time customer support requests, think about how frustrating it is to just wait in a support queue for something that you need done that, like, prevents you from getting something you wanted to accomplish done in real time. That's an example where I think human behavior is also gonna start getting, like, more frustrated with organizations that haven't adapted to agents. So I I think from that perspective, it's also important to consider. Okay.
+
+Long story short, next bot is our SEO bot. SEO bot is literally just writing blogs for Jeremy Haynes dot com. If you go to Jeremy Haynes dot com, most of them have been written in a combination of human beings and AI. They're all and, again, this is, like, so easy to do to be clear.
+
+Like, really think about this in terms of training material and skills. Training material and skills are the most important things to consider here. I can take infinite wisdom that's been distilled in courses that we're happy to buy, YouTube videos, all the information that's available online at no cost. In addition to that, all of the best practices that are on our search console in Google that and and our and our GA four analytics to be clear.
+
+And I can just feed it to the bot. And in addition to that, we take all that training material from me as an organization. And by the way, most of our blogs are just essentially repurposed YouTube videos written out and then have the video linked into it. This was like one of the easiest roles to replace.
+
+This guy charges ten k a month. He charged me five k a month because of referrals and the opportunity that obviously having me as a case study will get the guy. This one this one was super simple. Again, if you just go to jeremy hayes dot com, we got it at WordPress account.
+
+We gave it access to all my training material, all the SEO training material that we could provide, all the Google Analytics data that we plug it into, and all of our Google Search Console data. And in addition to that, it also took all my YouTube analytics from the back end and it did a deep dive on what grew us the most subscribers. Every piece of YouTube studio data for analytics that you guys could go see, just imagine a super intelligence going and looking at it by comparison and compressing everything I just said into a combination of what the next blog should be and what has the highest probability to rank.
+
+And by the way, we don't even just give it access to our data like what I just said and some external data. We also give it access to things from Google directly that it can go and use for research purposes for embedding particular keywords. It can autonomously go and add backlinks. This one was a ******* breeze.
+
+I I personally love this one a lot. I thought this one was this is also one of the ones I've seen talked about most frequently in the most recent couple weeks. Okay. Then we have our CSM.
+
+To be clear, customer success manager. Customer success manager historically is like a six k to eight k a month position, give or take how you pay. Real quick, put in the chat how much you guys pay for a CSM right now. Have you guys currently hire and employ CSMs?
+
+Put how much you pay them in the chat. Yeah. Five k. Five k. Five k.
+
+Yep. So we're a little higher than that just due to incentives. But long story short, CSM roles typically, again, from what you guys are saying, five k seems the range that most of you guys are hiring for were a little higher than that. Again, this is really simple to understand, and we think that the tech is actually making this role more capable than what a human being would.
+
+So what is what is the CSM really intended to do? Well, for us specifically, it's intended to increase activation rates. Meaning, as soon as somebody buys our info, we want them to go and actually consume that info. And it can monitor that because we give it access to Kajabi, which is where we host all our courses.
+
+We give it access to all the Telegram accounts. So this specific bot can go and see if somebody joined the group. If they're active in the group, it can then also monitor their consumption patterns inside of Kajabi. It can proactively reach out to people.
+
+It can also see specifically what they're consuming. So as an example, let's say that let's let's let's use Zach as an example. Zach just recently joined in. Zach, did you cherry pick specific information from the course library to consume?
+
+No. You just started from the top and you're working your way down to the bottom? Yes. Week one and then the homework inside of week one.
+
+Very good. So Zach's consumption is essentially linear. Right? In that example, the bot would reference it as linear is how it would look at it.
+
+So Zach's progression is step by step by step by step. It would pattern recognize that, and as soon as he stops consuming at a specific step, it would just go in and it would remind him as though his pattern has historically been linear to consume whatever the next thing is. Now let's say by direct comparison, one of you join in and you immediately have an issue with lead quality and you care deeply about messaging in that example. You'd care about messaging, you'd care about pixel conditioning.
+
+You could literally join into the group. It monitors what you say, what you're asking inside of the group. It monitors what specifically you're consuming inside of Kajabi. It monitors what you're asking the content finder bot.
+
+And, again, if your consumption all of a sudden stops, you get a proactive message from this specific CSM bot that just hits you up Instead of with linear data, like here's the next specific video that we'd want you to go consume, it hits you up and it says, hey. I've noticed you've consumed a few different videos on messaging. I noticed that you didn't go and open the mastering messaging SOP yet. Here's that just in case you missed it.
+
+It's like now imagine that functionality in a human being to be capable of understanding those same patterns. It would take a lot longer because the human being would have to go and analyze each individual person across thousands of people in my main product or hundreds of people within this product. Human being just literally doesn't have that capacity. Comparatively, this one CSM instance can handle all of what I just described at scale at any specific moment.
+
+So again, cuts out cost and makes the position that much more effective and productive. This next one is what we call the CFO bot. To be clear, we have two CFOs. We do not in any way, shape, or form really look at them as CFOs.
+
+They're mainly just tax strategists from what I've experienced with them so far. They've saved me high hundreds of thousands of dollars per year. Like last year, they saved me eight hundred and ninety something grand. I've appreciated that and obviously, I love that.
+
+I paid them a hundred and fifty thousand dollars to be capable of doing that. I'm fine with that cost. When it comes to what a CFO to me really is, it's somebody that has the capacity to do what like a true CFO does. Like cash flow projections, analyze subscriptions that may be redundant or that you're all of a sudden overpaying for, find potential alternative softwares that may do the exact same thing for less money, monitor Reddit threads or user platforms where forums are existing, where people are just talking about what works and what doesn't work.
+
+Same thing inside of all our chats as an example. Monitor things like Amex statements, Apple Card statements, any kind of credit card usage that we have, obviously, our bank account statements, monitor for trends, potential overcharges, monitor emails for receipts and transactions for those same potential overcharges, and then just give us essentially CFO dashboard reporting and insights into potential ways that we're getting ******. That's the main function of the CFO bot. Again, this specific role is typically an executive level role.
+
+We have attempted to hire for what I just described, and we're quoted around about eight k to upwards of fifteen k a month. We're just gonna call eight to ten k a month because that's likely the range that we would actually hire for for essentially just an in house account that would sit there and do that **** all day. Again, fully functional with the specific OpenClaw instance because all it's doing is just reviewing data and pivoting it into visual visual dashboards. And if there are specific subscription companies that we would need to cut out or potentially negotiate with or cancel or vendor relationships that we would potentially wanna monitor through our statements, or as an example, maybe I go buy some clothes and we then need to process a return.
+
+Don't need to be a human being to do that. We can just tell the ******* CFO bot that we need a return and it can go and process all that stuff for us or at least get us to the point where a human being can go and print the label. So again, CFO bot, very functional. We like it a lot.
+
+I don't really know if you'd call, like, a full blown CFO just in the sense that, like, it doesn't go do everything that our actual, like, CFOs do from a tax strategy perspective. But, again, very functional for us for, like, the roles I just described. Ten, eleven, and twelve are all part of a little pod that we have. This specifically is our Utari promotion team.
+
+So our Utari promotion team does three things. There is a manager solely responsible for approvals and training. And then we have the blog slash tutorial bot. And then we have the social media social media marketing bot.
+
+Okay. So few things just to be clear on this. This operates like a little pod like this. Okay.
+
+So social media bot here, blog bot here, manager here. Okay? So long story short, here's how this goes. You're right?
+
+All three of these are trained in terms of the training material on Utari. They all have API access to Utari. They all have back end access to Utari as well to be able to see all the different use cases that people are using it for. It's fully trained on how Utari works in its entirety.
+
+In addition to that, it monitors things like Reddit threads. It monitors places like Twitter. It monitors YouTube videos as well for anything that agentic AI platforms can do, and it puts that into the use case library list that it then references for what it's going to create next. To be clear, again, this specific bot for our blog bot and our tutorial bot is literally just creating blogs for Utari's website that are how to articles, essentially just use cases like, here's the use case.
+
+Here's how to execute it in Utari. Gives it to the manager, manager either approves it or gives it feedback and sends it back to the bot. Bot approves it, gives it back to the manager. Once manager approves, gives it back to the bot with permission to post, goes and posts.
+
+In the Utari platform, inside the actual, like, logged in platform, we'll have section on the left hand side that says in app tutorials. That specific function is solely derived from AgenTic AI that is sitting there and just writing how to articles, writing in app tutorials, and then occasionally, Jelani or I will contribute to that as well as we see fit for, like, videos or different things. Again, front end blogs to rank on how to use cases, and then in addition to that in app how to tutorials. This bot over here with the social media bot, this one's a little more complex.
+
+It takes those use cases that have been approved to post, and it pulls them over for front end social media content. Its goal is to create nine by sixteen content where on the bottom, it is an AI UGC creator done through Higgs Field AI. The top of this is the video of the actual use cases in Utari being executed and or visual representations of something that may be being said by the AI UGC creator. This content is created by the social media manager bot, handed off to the manager.
+
+The manager, again, monitors, reviews, and approves or gives feedback to the social media manager bot. Social media manager bot fixes it. This social media manager bot also leverages the skills of the Clipper bot tool that has been created in bot slot number four. Long story short, this process of the approval is done by the manager.
+
+It's reviewed by the manager. This is the one spot where we do have human interaction, to be clear. Instead of the social media bot going and actually posting these things, all it does is it puts it in a drive folder for a human being to then review to make sure that it doesn't look retarded, and we then have a human being that'll go and post, to be clear. That is not something that we're gonna have AgenTic AI go and do in terms of posting because every single major social media person that I know, including one of our newest Inner Circle members, Julius Dean, who gets literally hundreds of millions of views a month across AI theme pages, He does not have any AI post because he claims that those will get shadow banned and very limited reach from his testing.
+
+So we believe in listening to the guy who gets hundreds of millions of views a month, we have a human being currently do that last step of actually posting. Although, obviously, we could autonomously do that too, but, you know, we don't want we don't wanna get shadow banned. We want the page to actually get some reach. These three, they operate in their own little pod.
+
+Again, they're, like, isolated by themselves. They don't do anything really beyond that. These last three, one of them is unassigned, just to disclose. Two of them, we are currently very far off from actually configuring.
+
+So this one is unassigned, currently not in use. These two are trading bots. So in twenty twenty three, I started trading, NASDAQ futures, and I did that through a prop firm called Apex Trader Funding. It was April of twenty twenty three through October of twenty twenty four.
+
+I spent about eighty ish thousand dollars, and I did about a million eighty eight thousand five hundred. A million eighty thousand five hundred in profit off of that. Again, minus the eighty thousand I invested. I had a very specific strategy.
+
+A lot of it was learned off of a YouTube video or I should say YouTube channel. Excuse me. A lot of the strategy was learned off a YouTube channel called eTMFX. And with this specific channel, I just talked about liquidity strategies.
+
+That's all it really was, and it was meant for the forex markets. One of my clients, one of our inner circle members, TJR, he also talks consistently about liquidity strategy. So his YouTube channel in terms of the actual training material related to trading is very good as well to train this bot on. And then I had to, due to the fact I was trading with a prop firm, make several videos.
+
+I mean, upwards of six videos that I had to send to the platform in order to demonstrate to them that I was actually trading and making this amount and doing this well with my strategy. So I also have videos of me sitting there executing the trades and explaining how I was doing what I was doing. We are hiring a separate AI developer specifically for this that has Python experience in addition to, like, quant experience with actually making these trading bots live. We are not gonna use prop firms.
+
+We're gonna use actual money. I'll probably put about fifty thousand dollars of the gambling budget into this. To be clear, one bot, we're specifically gonna have replicate my trading strategy. Another bot, we're just gonna try to gamble on some of these things that we've seen in prediction markets like Polymarket or Khaleesi.
+
+We're just gonna feed it a bunch of tweets. Again, we're far off from these two actually being executed. We care much more about the first twelve that I've described. And then the final one we currently have unassigned.
+
+So, again, moral of the story, these bottom these bottom, let's see, four through twelve, those are all the cost saving ones. So those are the ones where it's very obvious that will obviously exceed the return of the front end cash that was fronted on this entire thing in the month over month cost that off front. Very important to note, like I said, we are using OpenClaw specifically. Like Cameron brought up, we are happy to change it anytime in terms of the tech that's being utilized or the models that are being utilized behind the scenes to actually go and execute on behalf of these.
+
+As I mentioned, we currently have the fifteen different Mac Minis, and we currently have fifteen iPhones. Fifteen iPhones, I think, is redundant. I don't think you need fifteen iPhones. I just personally wanted them all to have iMessage functionality.
+
+I thought it was cooler. And, you know, I'm rich. I didn't really care about the fact I was gonna buy a more expensive So, anyway, you don't have to do it with an iPhone. You could definitely do it some way cheaper than that.
+
+Same thing with the Mac Minis. I'm under the impression that you don't even have to do a Mac Mini for an open client instance that there's, like, cloud hosting platforms to, like, VPS that you can use to avoid having to use your own, like, local compute. Again, I just bought fifteen Mac minis because that's the trend that I saw that was going around, and I'm not really, like, tech savvy in that regard, so I did exactly what I thought other people were doing, and it worked out quite well for us in that regard. Token usage token usage seems to be the biggest randomness out of all these costs that I've articulated.
+
+Could be as low as couple hundreds of dollars, give or take, what model you're using. We're we're currently using Opus on CEO Megbot, and then there's variations of different models that are being used across the other stack the ones that are currently configured and in use. In terms of all this up here, I wanna be clear. This this is just the stack of things that we have agentically running for us that are in use right now.
+
+Okay? In addition to that, we have a lot of these other tools that I'm sitting here talking about in use in staff members, give or take whatever their current roles are. Like, as an example for Manus, we have my marketing helper use that, and I use that specifically because it's bought by Meta. And it has incredible functionality actually for just being able to essentially talk to the data in your Meta account.
+
+It's it's actually really cool we've seen so far. Like, it gives you insights into how your CPMs are calculated, gives you insights into potentially wasted spend. As one example we saw with Maxfield, one of our Inner Circle members, he didn't have his pixel set up properly on his site. Manus proactively reached out to him and told him that.
+
+In addition to that, he didn't have a view content standard event configured on his main landing page. And so, therefore, his essentially cost per landing page visit and his CPMs were artificially inflated because he didn't have his pixel set up and he didn't have a way for the platform to see how long people were spending on the site, what they were doing on the site, whether they were having good or bad experiences on the site. So his CPMs were essentially artificially inflated, and Manus proactively told him to get a pixel set up and get view content configured on his main landing pages.
+
+That's pretty ******* cool. Obviously, we've all had usage with tools like chat, Claude, Gemini, you know, like platforms like that. There's very specific use cases that some of us have have seen platforms like Higgs Field as an example for having the capacity to just make things with AIUGC or ArcAds or things like that, give or take the roles and, like, what you all do. You may have had that kind of usage.
+
+Some of the more, like, advanced coding based platforms that we've seen, like ClaudeCode, Codex, Cursor, even Replit. These these are incredible from what we've experienced so far. But, again, like, full time roles just sitting in these positions, actually having use cases for them has been great. As an example, this this whole, like, AI guy role, whatever you wanna call it, like the vibe coder, this is something that we're gonna hire, like, a multiple of this type of person to sit here and just do different **** on behalf of our organization.
+
+I'm gonna give you a really good one with Delphi here, but, again, I just wanna take a moment to answer questions before I continue on. Just wanna sit here and yap. You guys wanna make sure that it's interactive. Zach, you got some?
+
+Yeah. Appreciate this. Couple questions, actually. One, like, know, this is obviously about my scope of ability to do and iron out is the way to go.
+
+There's so many people that kinda offer this this and the believability on some of the capabilities of doing all this. One, from that, do you know anybody you would recommend or, have anywhere to point? And you can answer that in the chat or later, I guess. And then the second part of that question would be like, what's the expected time of build out, and what would you kinda do?
+
+Obviously, I'm at a smaller scale. So what would you kinda like recommend? Hey, Zach. Probably, you know, knock these first four out and then maybe these here would be something I would try to go in next.
+
+Yeah. I would first of all, in terms of hiring for this, this is like a brand new skill for things like Claude code, Codex, Cursor. Like, I mean, these things have been out for months. Know?
+
+Like, if I I honestly I don't think Codex has been out for longer than a month, if I'm not mistaken. You know? So it's like February third February thirteenth, I think, is when it came out. Yeah.
+
+So, like, this is like all, like, nice new ****. You're not hiring anybody that's gonna come through like a true expert by any means. Pretty much everybody that you're hiring like I said, mean, that's why this guy costs six k a month because, like, I mean, this guy's got like nobody's got any level of experience in this. You're essentially just gambling on somebody who you'd wanna hire off like their characteristics and some base level of skill.
+
+The way that we interview to be clear for this specific role is we just test them. Like we have them literally like open up a laptop or jump on one of our devices or on Zoom like show us their skill set and like what they're capable of doing or like random projects they've done. Like as an example, my specific AI guy that I hired, his name's Nick, he's talked to me about how he was working in a like he was a manager of a call center and at that specific role he just started using Claude code to build them out like dashboards and reporting tech and management tech that that company just didn't care about, they just disregarded.
+
+I saw all those things that he was doing as a great example of his skills. He spent a lot of time, I went to his social media platform, every single ******* story the guy reshares every day is just about AI. I go and I look at his Twitter as an example. I literally have them just open Twitter and I have them scroll through and show me their feed.
+
+Bro, if I open up my X account right now and I literally just scroll, every single ******* tweet is about AI. That's a good example to know that the person's just sitting there consuming all that kind of ****. That's the way that we interviewed for this role is just what have you ****** around with and made so far? Can you show me you in the platform?
+
+I'm just gonna give you some random **** and show me how you'd execute it. We'd throw out some ideas like, hey. Here's what we're thinking we need done. What are your thoughts on that?
+
+You just wanna hear if they sound competent or not in what they're talking about. And then outside of that, like I said, we audit their actual social channels and have them show us so can see if the things that they're actively consuming are about this industry as a whole because that determines whether they're gonna be on top of all the next levels of ******* innovation which happened damn near every twenty four hours. Moral of the story, I posted on my stories for this. So I didn't like hires.
+
+I didn't like to have some random person. I will say there are a lot of communities, like as an example here in the inner circle, have Jordan Jacob who have been doing this all of twenty twenty five where they have a course. They're one of our five million dollar a month earners to be clear. Hopefully one of our ten million dollar a month earners.
+
+They have a course program where they just teach people how to go use all this **** and how to sell it to businesses. You could hit them up as an example. There's all kinds of different people right now that have those same types of offers just at a much lower scale. Another one of our Inner Circle members has recently started talking to agencies about that, Daniel Fazio.
+
+He had an offer that he launched a couple months ago that did half a million bucks off that. You're just looking for people that have communities of folks that they're selling into these skill sets. Twitter's a great place to post about it. Again, my Insta Stories, I've gotten a few people off of that.
+
+I will say due to the fact that it's so new, there are not a lot of people that have this skill set at all. You're pretty much is anybody interested in this and actively paying attention to it and do you wanna take a gamble on hiring them to come into your organization and do it? I would tell you this point blank. If you choose to hire a role like this, you're at the most cutting edge of the whole thing.
+
+You shouldn't pay a lot of money. It's a hallucinated position. What I mean by that is half the people hit me up. I got a guy just yesterday, works at eBay.
+
+He was like, dude, give me like a ******* chunk of equity and like twenty thousand dollars a month and like there's like these really serious actual like AI engineers that work for like major corporations. Those are the most in demand ******* people on earth right now in terms of payroll positions. Like they command like hundreds of thousands of dollars a year and an equitable stake in an organization in most instances. That's not the type of person I'm talking about.
+
+I'm talking about a person like Nick who I've hired at six k a month that just like ***** around with this stuff on the side and sits here in my office for ******* twelve to fourteen hours a day and just goes so **** ** this and deeply gives a ******* loves it and does a great job too. Does that make sense? Yeah. Perfect.
+
+And I got a couple guys that I have in Pakistan that do a pretty phenomenal job for where they're at, and I I'm just wondering about to put on it. But what was your timeline with this guy to get a lot of these capabilities done? It's really fast, actually. That's one of the coolest things about this whole thing with all these skill sets.
+
+It condenses the **** out of time. So the very first one that we configured was Megbot, the CEO bot. Dude, that was configured within, like, three, four, seven day and fully functional, like, trained. Like, it was **** it was ******* sweet.
+
+The CMO bot took a full day. Head of sales, I talked about earlier in the call, is currently being configured today. That'll probably take half a day. Honestly, it's really contingent on Leo actually sending over all his data because he hasn't sent it to us yet.
+
+The Clipper bot took a few days. This was done in the background of other tasks for these first couple bots. So this likely again would have taken about a half day or a day. Email marketer bot was like a quarter of a day.
+
+That one was real easy. Executive assistant bot was real easy. SEO bot was real easy. And by real easy, I mean like a quarter of a day, a quarter of a day, a quarter of a day.
+
+CSM bot was a little harder just because we wanted to make sure that it wasn't gonna ******* represent us poorly. About a half day. CFO bot was super easy by a half day. Took more time to get CFO bot hooked up due to all the financial platforms having a little bit more stringent API access.
+
+We had to figure out a way to get the PDFs out of there for it to analyze. The Atari platform bot, these are still being configured to be clear. The manager bot setup, the blog editorial bot setup, and the social media manager bot, still actively configuring. That that specific that one out of three is still being configured.
+
+And then the thirteen and fourteen, this one seems to be the longest time span. Thirteen and fourteen, we're projecting to take upwards of, like, two to three weeks. We have to back test a lot of strategies. Like, we can't just put money into it and have it have it do what I historically have done as a human.
+
+It's obviously capable of doing that, but we expect it to take a lot more time just to do to just do to back testing. And then we don't know what to do at fifteenth. We'll wait until something obvious comes up, I guess. But, yeah, about about a day to like a day or take.
+
+Okay. That's that's about less than I thought. And you have you strategically let this go in and start, like, messaging with the human interaction you usually have, like text messaging? I know you use a lot of personalized stuff right now.
+
+I feel like people that come to you are a little bit more focused on what they're doing. You get probably better leads quality off the bat, whereas, you know, in my world, it's more sporadic. And so any alleviation of manual labor there there would help me out greatly. Yeah.
+
+So just to be clear, the only one that we don't have interacting with you guys yet is a CSM bot, and we still have our executive assistant on for the remainder of this month while we just test out the AI executive assistant bot in place of it, and then we'll cut that rollout at the end of this month. Moral of the story, everything else, like, we already have actively in motion. What I described here besides the one I disclosed, we're still configuring. But the Okay.
+
+Yeah. The moral of story, we haven't had any I mean, to just to be clear, Zach, like, you interacted with Jeremy AI yet? Like, you messaged it. Have you have you talked to, like, our content finder bot as an example?
+
+Like That's what I mean. Like, we just rolled up. Those are just agentic AIs. There's little things that have task functionality for you.
+
+Well, I shouldn't I shouldn't say Jeremy AI is agentic to be clear. Jeremy AI is pretty much just like a chatbot to a degree. The the JMEAI content finder bot, though, that's an example of, like, a really simple agentic AI that just grabs **** for you and has a specific function. So very important note, those are both reactive tools where, like, you gotta go interact with it for it to interact with you.
+
+Some of these other ones I described are proactive, and you wouldn't be able to differentiate them from a person or not just as you wouldn't be able to differentiate my actual executive assistant from a person or not. You just assume it's a person. So it depends. Voice functionality, you do have the ability to, like, call people too.
+
+You can watch our most recent weekly group call on that from Tom where he was using his oxy cell company where he sells hyperbaric chambers. He specifically goes through how he uses eleven labs and his his historical tech that he's used, like, his stack to handle full blown sales ops for him. And he scaled to a million a month without staff, just literally using agents as his salespeople. So if it's functional for that, I just view anything that relates to, like, back end fulfillment as, like, a ******* fart in the wind compared to risking sales opportunities comparatively.
+
+You know what I mean? So I'm I'm I'm all in on the idea that these things can handle back end fulfillment and human interaction. I've seen it. You know?
+
+So I'm I'm Okay. Thank you. There was a sec there was a second question in the very first thing you asked. I don't remember what it was.
+
+Do you remember? The first question I asked was the functionality of, like, you know, getting this going, who to who to try to get the hire, and then and then the bill the bill of time, which you got. Alright. Thank you.
+
+Alright. No problem. Okay. Does anybody else have questions before we continue? I I have one more thing I wanna wrap this up with just in terms of like where we're headed.
+
+Okay. Cool. Marco has put in the chat this community has a bunch of AI nerds you can poach. It's called it's on x dot com.
+
+It's called AI Front Runners is what he put. I just wanna be clear. I have no idea if that's good or bad or not as I sit here and say it, but Marcos has put that in the chat. So if they're bad, yell at Marcos, not me.
+
+Okay. So long story short, let's close it up with this. When I say Delphi specifically is gonna go away, let let me just tell you, like, where I think the most obvious possible thing is headed. Okay.
+
+So Delphi for us is a platform, first of all, that we use for Jeremy AI. Okay? Now this is really simple to understand, or at least I think so. Please stop me if if you guys don't believe that I'm explaining this well enough.
+
+Jeremy AI is just trained. On tens of millions. Of words that they call data points. Right?
+
+And so with this training data here, we can just transfer that training data to any other ******* platform. There's some to be clear, they use Claude. Okay? We're not sure which model of Claude, but it doesn't matter.
+
+There's some transparent prompts that are on the back end of their platform that, like, literally, we can edit and change so we can also pull all those out. And long story short with this, this is where we get the ability to do text, talk. You can talk to it on the phone. You can talk to it in the portal.
+
+And then we used to have video functionality, but they pulled the video functionality, so we no longer have the video. We only have text and talk. Now they recently pissed me the **** ***. They transition in my annual So so, like, I pay them annually for this thing they have called the Immortal Plan, which is like a done for you version of their offer.
+
+So twenty five k a year. Okay? And it gives me damn near unlimited credits of, like, the text and talk, so you guys can just abuse the hell out of it. I can offer it to you in your current stack and, like, not worry about you having to exceed a token usage limit or anything like that.
+
+And moral of the story, with this, we've seen an exponential usage from all levels of members. Like, we've gotten the best feedback from people at the highest levels of of income. We've gotten the best of feedback with, brand new people who are just starting. It's a way to get instant answers from me.
+
+As all of you know, when you guys DM me, I can't ever ******* instant respond to you unless I'm literally sitting there, like, looking at the conversation in real time as I talk to you. I get, like, three, four times a day max where I can sit there and, like, put my fullest intention and attention on these conversations with you guys in DMs. Jeremy AI, by comparison, has, like, damn near instant answers and answers pretty much the same way I would in most instances, in almost all instances. It's trained on, just to be clear in terms of the training data, every message I've ever sent on every platform I could export from, every one on one call, every group call, every client call, every consulting call, every single ******* video that you could possibly imagine in my course library, every YouTube video.
+
+So a bunch of stuff that some people can see on the front end and then way more, it's like an iceberg. You can see a little bit of what's trained on it on the front end and there's this massive portion of it that nobody would ever see as the training data that goes into it that makes it fully capable to be like me. Now all this does, to be clear, is this just essentially gives us damn near a chatbot is kinda what it feels like. And here's the other very important thing.
+
+I'm gonna fragment off a bit, and then I'm gonna tie it all together for you so you can see this clearly. Then we got smaller tools. Okay? So we have things like the content finder bot.
+
+We have things like a larger tool, an entire agentic AI platform like Utari that we give you guys in your tech stack. In addition to that, we have things like some softwares that we've created that make things easier for you guys. Think as an example like the HammerThem strategy software that we created that gives you the ability to just prompt a few things and it'll kick out all the ideas that you realistically need to go film. So you as the user right now, you have a fragmented experience.
+
+If you want AgenTik AI from me, you have to go into Utari. You have to go and connect all the random apps and softwares to it. You then have to prompt Utari to get it to do whatever you want it to do. You have to upload knowledge based data, which is beneficial, of course, relative to what you specifically want that worker that you're defining to go and do.
+
+Right? You'd want that capacity. However, you, as the Inner Circle members, are the only people currently that have the Utari version of my trained material already in there as well. Otherwise, you'd have to go and manually upload all those things into your knowledge bases.
+
+Just to be very direct on this, think about this. Right? So it's like if you want to essentially talk to me in AI form and get real time answers, you have to go and talk to Jeremy AI, which is hosted in Delphi. If you then wanna go and find like very specific pieces of content, you have to go into the content finder bot and tag it and ask it.
+
+Right? Just right there alone, you should be capable of asking Jeremy AI for that and have it provide you whatever the **** you're asking for, like a financial model, an SOP, or a training video on that specific thing. It should be capable of doing that too. Those are separate tools right now.
+
+Same thing with Utari. You guys want stuff done for you or done with you, like making a VSL script, making image ads, making video ads, making webinar slides, making a financial model, crafting a dashboard. Just like Manus has the functionality to go in and do things on your behalf inside of your ad account or pull data to help you understand what's going on in your ad account, Utari will have that same functionality here soon enough once Meta gets over our review process with them. And all these things in my opinion should just be combined.
+
+It should be combined into one specific AgenTik AI platform where Jeremy AI becomes an agent. So imagine you get the opportunity to talk and this is what we're hiring a full time dev team for now. I will have specific staff dedicated to this specific internal tool that we'll create. I don't currently have any intention on selling this to other people.
+
+I just have the intention of doing it because I think it's an incredible play and it's obvious to me that all these, like, little fragmented software is like, it's so ******* annoying to have to go and, like, log into Higgs Field or ArcAds to make AI UGC. It's so annoying that I didn't have to go over here to, like, Claude Code or ******* Codex or Cursor to, like, go and code **** and make software. It's just all fragmented right now. And what's extremely obvious is in terms of things that you guys should understand about where the future's headed and a way to be the most competitive possible, one centralized place for your customers to have the opportunity to have something that is like, imagine, just to be clear.
+
+You don't have to watch as many imagine watching training videos like this just to become aware of things, and then right away afterwards, you just go into Jeremy AI and you're like, make me a post for my story. Tell me what to say. Give me a ******* image I can use with it. Nine by sixteen, and it just does it for you.
+
+And then you just ******* go post it on your story. Imagine you have something that you wanna update after your webinar stats just came in and you ******* bombed it. And you just go to Jeremy and you're like, here's my webinar stats. Analyze all the people that opted into my webinar.
+
+Go and find everybody on social platforms and tell me if they appear like the right demographic or the wrong demographic. Here's my ideal demographic. It does, like, a full analysis for you. Does all that ****, and then it updates your webinar slides relative to that with all of my information that I actively have given you factored into that decision making process and that execution process.
+
+To me, that is the most obvious possible play that I could provide to you is a centralized platform with an agentic function with layered specialized knowledge and expertise on top of it. That's the moral of the story. That's what to me is extremely obvious. That's what I'm willing to invest into and build to avoid this current fragmentation.
+
+Now the fragmentation's tolerable currently because it's a brand new set of tech. Like, we're on a tech frontier here and everything that we're talking about. Mutari's ******* awesome. The content finder bot's ******* awesome.
+
+All these little softwares you create are ******* awesome. Jeremy AI is ******* awesome. It's all still awesome. But I'm saying I'd rather be proactive than reactive, and I don't want you guys to be in a reactive position either.
+
+And I think it's extremely obvious whether you have an info offer, whether you have some kind of service based business, whether you have something that is even just a product based business and people want specific knowledge or things like help with setting it up when they first buy it, that's what agents are. That's what that's what AgenTic AI's promise is, is doing stuff on your behalf that could otherwise be executed by a person for money. And I'm very excited to be on the cutting edge of that frontier. This this specific way I'm closing out the call is just me trying to give you perspective on something that I think is a huge shift that we will see.
+
+We will see consolidation softwares. That's the next wave of what you're gonna witness. You're gonna witness all these random ******* softwares collapse into singular institution levels of platforms. They'll all have the capacity to do all of what we're describing but just in one place.
+
+And for specific people like me, it makes sense for me to have my own stack. Like, as an example, Delphi, Utari, Content Finder Bot, all the random softwares we create just in one specific Agenic AI experience for you guys, and we just label it as Germany AI. So that's in terms of the next wave of bets that we're making with all this. So I've on this call, just to be clear and kinda reiterate, I've gone through the current AI architecture stack that we have and that we're actively developing.
+
+In addition to that, I've talked to you about some of the different roles that we have in our organization and some of the different roles that we've seen in clients' organizations and some of your organizations that you guys are currently using to stay on the cutting edge of all this and to integrate it and to make efficiency and productivity at the highest levels possible done within your businesses. We've seen it cut out a tremendous amount of staff and payroll bloat that has otherwise historically been allocated to managing simple processes that agents can clearly manage in place of human beings.
+
+So you're saving a lot of costs with this. There might be some upfront costs. There might be some ongoing costs. But, again, those costs are generally excessively lower than the human being costs that would otherwise be considered bloat.
+
+And then I closed this call by demonstrating to you that I think it's very obvious that there's ways for you to take advantage of this in a foresight perspective that I'm gonna take a gamble on, I'm gonna take a bet on, and I think you'll all appreciate that after it's obviously developed and as you guys have the opportunity to use it. And maybe you and your organization have something that comes off as extremely obvious that you should make some kind of gambler bet on relative to where all this tech currently is and relative to the fact that some of your competitors may be thinking the exact same thing and actively investing into this same type of idea stack.
+
+I wanna close it out with just an opportunity for anybody to ask questions on any of this. I know some of this can come off, like, excessively technical and maybe a little bit over your head relative to where your awareness currently is in AI. And I just wanna reiterate in a very, like, normal, non disrespectful way of saying it, the dumbest thing you could do is try to do all this **** yourself. That's the dumbest thing you could do.
+
+You absolutely want full time staff members for this. I've witnessed firsthand the amount of time and effort that some of you have leached into doing this, and you don't know because you don't see it like I do. I see all of you from above. Right?
+
+All of you from above, I saw a few of you hit me up in this first couple days of March and telling me that you got ****** in February. The very first thing I did is I went into that open claw chat, and I saw how active you were in there. And I saw how much time and effort you guys put into some of these things. And I'm not in any way, shape, or form shocked that some of you guys contracted in February by taking your time and attention off of the revenue driven actions you should have otherwise been consistently putting your time and attention on.
+
+That's why I consistently say it's dumb as **** to do all this yourself. It makes sense to explore it. It makes sense to have some time in your day or in your week set aside to kinda ******* around with this stuff and seeing what's possible. I don't disagree with that.
+
+However, do not set all this **** up yourself that I've just gone over. Do not take on that initiative. If you are gonna do anything related to this initiative and what I've just talked about, hire a full time role to sit there and do all this **** for you. I will not hire an agency to do any of this on my organization's behalf.
+
+I will only hire full time roles. This is not something that is fragmented. This takes a dramatic amount of time and effort, like a dramatic amount, not just to set it up, but to manage it on an ongoing basis as well. You need, a full time in house IT person to get all this **** consistently managed and done.
+
+I just wanna make sure I wrap that up and disclose that because, again, I don't wanna see you guys lose money, time, effort, and financially contract as a result of trying to do something, you know, cutting edge that's just a financial bet to potentially cut some payroll and maximize some revenue. Just kinda keep that in mind. Okay. Questions.
+
+Gmm says, I apologize. I missed you answering this. Do you have a go to place to pull already made skills versus making them on your own, I e skills for Claude, for your clipper bot? No.
+
+I don't. I'm not familiar with that because I do not put my time and attention into that. If you want, I can go ask Nick real quick. Hold on one sec.
+
+Nick. No. You. AI Nick. You. Hey, do we have a go to place for already made skills that we use or do we prefer to build our own skills comparatively?
+
+It really depends because the other thing is if you use other skills like of other people, they can have malicious code in it. So you'd wanna go ahead and like have it like run through in like a sandbox. You could also go ahead and just let plug. Do we have a place that we currently use?
+
+Like, do we have a I have a a whole skill repos, two hundred and twenty eight different skills. I can send it. Got it. Yeah.
+
+Can you put that in the inner circle group, Jeff, and these guys? And then, to be clear, he's gonna put you you put a GitHub link. That's what you're gonna put? Yeah.
+
+It's all those good. GitHub link with two hundred and twenty skills for Claude specifically? Yeah. Yeah.
+
+For Claude. Well, they can put it in anything, actually. You can apparently put it in whatever the **** *** want. We'll put that in the inner circle chat after this.
+
+And then in addition to that, if you're watching this recording, I'll put it into the description of the video as well so you guys have okay. Does anybody else have any questions? Feel free to unmute yourself or just ask in the chat if you do. Okay.
+
+Cool. Thanks, man. We should follow-up. Okay. That it? No nobody else got anything? Okay. So I'm gonna close out with this.
+
+I mean, what a day and age. You know? What a day and age. Pretty ******* cool.
+
+It makes it makes a ton of sense to me that we'd be here in the timeline of tech. Gotta remember how this **** works. Tech is, by definition, on Moore's Law's growth curve. It compounds exponentially on itself.
+
+It will get faster than what it is right now. What it is right now, to be rather transparent, is already very overwhelming, I'm sure, anybody on this call. I think you'd be gaslighting yourself if you try to say otherwise. Every day I log on to X, I see some new ******* achievement or model or some new tech that just rolled out.
+
+The major platforms like OpenAI, Anthropic, I mean, even those guys are ******* releasing audaciously wild technology every, like, two weeks, three weeks at this point. They're obviously in a highly competitive race with one another. There's nothing to be scared of, though. I just wanna be really clear.
+
+Like, one thing that I see is like a very common misconception with all this is to have some kind of fear based opinion on the whole thing. I think that's quite silly. This is ******* awesome. Okay?
+
+By no means are people gonna get replaced by AI in your positions. Okay? Your position is to be the money. Like I talked to you about two calls ago where I said stop being retarded and doing these things on your own.
+
+Just hire people. Be the money. Allocate the money to the right people. Hire new people in your organization.
+
+These are just new roles. Right? It's like imagine back in the day when marketing automation came out with like if this, then that logic inside of a CRM. You know?
+
+It's like that was probably ******* world renowned back then and a really cool advancement. You know? A role that an organization would not have historically hired for would have been like an email marketer slash marketing automation expert, somebody who manages the CRM. Right?
+
+It's like a new role crops up and all of a sudden the business has to be intelligent enough to allocate money towards that new role when it pops up. The clearest the clearest day new role that exists inside of organizations that have the opportunity to integrate this tech is like these AI guys. You can call them an AI director. You can call them a ******* vibe coder.
+
+You can come up with whatever ******* name you want. But somebody who can literally sit there all day and just put time and attention into this is the most obvious hire of the ******* year that I will be making many times over through this year. I will likely have at least three of these people in my organization by the end of the year. Not, like likely not more than that.
+
+But I can't stress enough. You shouldn't have any fear about this. This is extremely exciting. I ******* hate payroll.
+
+Okay? I ******* hate having bloated staff. I don't know a single one of you that has ever told me that you ******* love the people that you work with in your organization to the point where you'd wanna keep them forever when it no longer makes sense to keep them in different process based human being roles. Okay?
+
+This is an opportunity to cut payroll. This is an opportunity to dramatically increase productivity. This is an opportunity to dramatically increase efficiency. You may, just to be clear, have some beliefs that come into your head as you become the person that you've been hearing about.
+
+You have been hearing about businesses that are gonna cut out staff and replace them with AI. You are now that person that is doing that when you do what I've just talked to you about on today's call. You may have some level of ethics in your head that are gonna crop up for you that you need to deal with. You may have some kind of concerns about replacing people with ******* bots.
+
+That's on you if you choose to continue to pay people instead of ******* agentic AI less money to be more capable. I personally wanna make it really clear that if that is something you struggle with in these next couple weeks as you grapple with this and start executing on these things or not, I just want you to remember that when you hear about people getting wiped out by AI, you then hear somebody who's smart say, it's not AI that's gonna wipe you out. It's the people who use AI that's gonna wipe you out. Your competitors who do this stuff will be just like me where I will be excessively more capable, excessively more productive.
+
+I will have excessive more efficiency, and I will quite literally capture more of my money and profit more because of this decision. It's not even something that I put ethics or morals into as a decision because it solely comes down to do I wanna compete in the current marketplace and do I wanna be on the cutting edge of that, right? That's the moral of the story that I think is very important for you to consider when it comes to urgency in this type of decision making. I think that a lot of what I've sat here and talked about is obviously stuff that businesses are ******* with and testing with.
+
+And there can be a lot of businesses who try these things and they lose money, some of which may be you. There's gonna be some businesses that immediately save tens of thousands or maybe even more on their payroll costs and profit that much more per year by implementing agents instead humans. Right? And then to be clear, there's gonna be some middle ground people that, maybe it's about the same net out that they got before with human beings and then they can have a preference over one or the other.
+
+There may be business models that this makes no sense to implement into. I'm not trying to sit here and say every business owner is gonna need to implement this but I will tell you this, For damn near every single one of your businesses that I've actively been intimately involved with, I'll make this loud and clear for you. I would highly encourage taking this **** seriously. Just try to wrap your head around it at the very least and then remember, be the money.
+
+Do not be the executor. Be the money. Okay? Does that make sense to everybody here?
+
+Alright. Anybody have any clarifying questions before we continue on? That's it? No. Not clarifying, but, like, if people if you guys haven't seen, there's a the company blocks, the CEO, Jack, posted something on Twitter recently.
+
+I'll drop it in the inner circle chat. But, basically, like, fired, like, eighty percent of their workers. He fired six thousand out of ten thousand staff, and he claimed he replaced them with agents. Like, it was straight up about it.
+
+On X was just like, hey. I'm not gonna, like, pretend like it's anything other than, like, we're just more efficient now with technology. We don't need these people. And you, like, paid them, like, six months severance and stuff too.
+
+It it pretty pretty sick. But, yeah, indicator of, like, the biggest companies in the world where they're going to. So Thank you for that. Alright.
+
+Cool. Well, again, what a time to be alive. Super ******* sick. Great opportunity to get richer.
+
+Excited to see what y'all do with this. Alright? Talk soon.

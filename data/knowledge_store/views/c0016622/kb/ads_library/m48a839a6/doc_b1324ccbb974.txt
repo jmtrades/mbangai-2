@@ -1,0 +1,37 @@
+Production Guidelines,,
+Rule,Why,Importance
+Creative,,
+Be compliant,"Incredibly important. Understand the compliance for your particular brand so you do not get your ads, or worse, your ad account shut down completely",Always
+Make sure first 2 seconds grab attention,"Having a powerful hook and grabbing people's attention is where you should be spending the most amount of your time with creatives. Without attention, you cannot drive conversions and get people to even stay on to keep watching.",Always
+"Adding a clear, strong call to action","Give people an action to take. Otherwise, people will move on. Indicates 152% lift in conversion.",Always
+"Be native to the platform (selfie filming, fast cuts, transitions, varied scenes, etc.)","You want the user experience to be seamless when viewing your ad. Like they are watching any other video on their feed.
+Indicates a 38% lift in conversions.",Almost Always
+Speak to the viewer and be intentional,Have the intent of sharing a story and making a connection. Your ad will look more native like other videos on the platform this way. Indicates a 40% lift in impressions.,Almost Always
+Show off the product or preferably use / apply the product while talking about its benefits at the same time,Give people an idea of what the experience would be like if they bought the product.,Sometimes
+,,
+Sound,,
+Adding a Sound of any kind,TikTok is a sound on platform and there are a huge amount of trending sounds. Be native to the platform and utilize them for your videos. Using any sound indicates a 16% lift in impressions.,Always
+Only use Sounds from the Commercial Sounds Library for ads,Ads that use non-commercial sounds/songs will get disapproved and shut down otherwise.,Always
+Find ways to utilize Trending Sounds / Songs for Ads,"If the sound/song is available for commercial use and viral, find a way to incorporate it into your ad to share some of its virality with your ad/product.",Sometimes
+Voiceover audio can be used if there isn’t already someone speaking in the original footage,Adding a voiceover to talk about the product indicates an 87% lift in conversion and a 9% lift in impressions.,Sometimes
+,,
+Filming,,
+Good lighting is a MUST,Gives off low quality and does not capture attention. Actually pushes people away.,Always
+Vertical Video with a 9:16 aspect ratio,Horizontal videos aren't made for TikTok and TikTok can detect the black space. This will impact your videos and get limited reach. Typically vertical videos indicate a 91% lift in conversion.,Always
+Videos with 720P and above,"People like clear, crisp videos. Especially with majority of videos on the platform being filmed on newer iPhones. Indicates a 5% lift in impressions and 312% lift in conversion.",Always
+Film mutiple hooks / CTAs,Filming multiple hooks/CTAs allow you test more. Make the most out of each filming session versus having to refilm over and over again.,Always
+Film segments modularly (If Possible),"Have a distinct cut between filming the hook, value, CTA. This will allow you easier editing later on in case parts need to be refilmed.",Always
+Videos with a duration of 21 - 34 seconds,The best TikToks on the platform fall within this range. Being in this range also indicates a 280% lift in conversion and a 2% lift in impressions compared to ads not within the same range.,Sometimes
+Voiceover audio can be used if there isn’t simultaneous speaking & applying footage,Adding a voiceover to talk about the product indicates an 87% lift in conversion and a 9% lift in impressions.,Sometimes
+,,
+Editing,,
+"Utilize TikTok video style (fast cuts, transitions, varied scenes, etc.)","You want the user experience to be seamless when viewing your ad. Like they are watching any other video on their feed.
+Indicates a 38% lift in conversions.",Always
+Important visuals and graphics must fit within the “safe zone”,Impacts performance as people will not be able to see or read your visuals/texts if they are being blocked.,Always
+Voiceover audio can be used if there isn’t simultaneous speaking footage already,Adding a voiceover to talk about the product indicates an 87% lift in conversion and a 9% lift in impressions.,Always
+Get raw footage from clients after filming,"You never know when you need to edit videos, add texts, add CTAs, etc. This will allow you to repurpose and make additional creatives even when your clients aren't filming. Once edits and captions have been added, it will be too late and more difficult for you to make optimizations and changes.",Always
+Add closed captioning helps when there is talking,People like to be able to read and hear what you're saying at the same time. It helps with comprehension and retention. Doing this indicates an 80% lift in conversion and a 16% lift in impressions.,Almost Always
+Closed captions for your offer or CTA (Ecommerce),Clearly and visually articulate your offer and what action you want viewers to take. Indicates a 56% lift in impressions.,Almost Always
+Have a person emphasize the offer (Ecommerce),Makes the ad more personable because the viewer puts a face to a name and humanizes the brand. Indicates a 68% lift in impressions.,Almost Always
+Don’t put text all over your video,Don't bombard your viewers with walls of text. Make it succinct and easy to follow.,Almost Always
+Pick a good thumbnail,More important for Organic growth as people will be able to go through a TikTok account and see what the video is about.,Sometimes

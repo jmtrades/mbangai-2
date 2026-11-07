@@ -1,0 +1,54 @@
+{
+ "ok": false,
+ "checked": "2026-11-06T15:23:13+00:00",
+ "seconds": 1.6,
+ "deep": false,
+ "entries": 16376,
+ "blobs": 11558,
+ "blob_bytes": 1907014013,
+ "view_files": 10907,
+ "problems": [
+  "mirror: 1 mirror pack(s) not in the primary's pack log (e.g. p000028-000016404-000016434.tar)"
+ ],
+ "warnings": [],
+ "replica": {
+  "path": "/var/lib/mbang-knowledge/replica",
+  "entries": 16376,
+  "chain": "ok"
+ },
+ "mirror": {
+  "path": "/cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge/datacenter",
+  "seq": 16376,
+  "packs": 25,
+  "updated": "2026-11-03T23:23:33+00:00",
+  "append_only": "ok"
+ },
+ "records_by_source": {
+  "haynes": {
+   "records": 7266,
+   "bytes": 1960892948,
+   "blobs": 6737
+  },
+  "library-sop": {
+   "records": 10,
+   "bytes": 122290,
+   "blobs": 5
+  },
+  "library-sop-authored-by-haynes": {
+   "records": 35,
+   "bytes": 2062363,
+   "blobs": 19
+  },
+  "mbang": {
+   "records": 1279,
+   "bytes": 28967594,
+   "blobs": 1115
+  },
+  "third-party": {
+   "records": 4657,
+   "bytes": 22959416,
+   "blobs": 3759
+  }
+ },
+ "head": "14e490fac3c3fee51777f7061f44afa488acbd1868ed29e360b1cd23785635ee"
+}

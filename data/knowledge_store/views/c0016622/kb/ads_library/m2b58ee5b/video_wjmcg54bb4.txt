@@ -1,0 +1,123 @@
+All right, so text elements, you, your headlines, sub headlines, paragraphs Bullis. I personally, I don't like the paragraph option I make. I explain why here. But let's start with headlines.
+
+Gay can come off as big text right away. You do have the ability to edit it by either clicking into it and you can even right away just type in whatever you like. For this example, I'm going to type in for this example headline because this first thing came in in my head. We can highlight it.
+
+You can put it in bold. You can debone it. You can italicize, underline it, strike. Do it.
+
+But I'm a gun. Treat you like you dumb gay. You can hyperlink simple shit. Click in the setting in the top right.
+
+You can go over here, add what's called a top margin, which means you're going to add margin on top of it. So you have an element that if you add a margin to it at the top, it's now going to give it additional space and it's going to separate itself more from the top border of the row or the column that you've created, that blue section. Right. You can do the same thing in each one of these.
+
+You can add top margin in an element. You can add top and bottom margin and left and right margin inside of a column or otherwise known as the row. And then instead of a section. Same thing.
+
+Top, bottom. Left, right. So back to our element. Let's reduce our margin. Same thing. Come play around that Family typically leave it at whatever font family that it is, as I would never want to change something on this level specifically unless I want to make this specific font different than the font of whatever is above it or below it, or just make this specific font, maybe somewhere else on the page where it's more appropriate.
+
+But for my main headline, if I would want to edit the universal font once, I'd want to do that at the settings level in the top left there of the page itself, you can then edit the font size. So for headlines, I like to keep it pretty big mobile font size. You can edit it right here, ok. You can right away go here and change the size.
+
+That way. When you look at it on a mobile device versus looking at it on the desktop view, you can just change it right here. And that's that's efficient. What I personally do is after I built out an entire section, I duplicate the section and I make this one desktop only, and then I make this one mobile home, and that is after I fully built out the section itself.
+
+Right. So every element that I want added in there, every single thing that I wanted added in there is like Fogdog I like on desktop. I drin duplicate the section. Right.
+
+And on the on the first one you have to change it to desktop on in a second when you have changed mobile only. That way I can then change it at free will do whatever I want with it. I have to rely on these two things where like I'm bouncing back and forth inefficient for me and my workflow specifically but maybe is different for you and your workflow. So, you know, do whatever your preferences.
+
+But once again, back to business. If I change that, setting back to his universal stuff, I'm back editing the element itself. As we are going through this now, we see the mobile size difference. We can change the text color here.
+
+We can also go to the bold color being different. So maybe I'll want to have this this first part. I do not want to bold, right. I just want it to be regular.
+
+And then I would like the bold color to be a nice money green, you know, or maybe maybe a nice blue in this case. So that's how you can edit one versus the other is by going in here, making one second bullet, making making the other not. You can also edit the opacity principle. You can also just add a straight hexes.
+
+And now when you see this icon color section, you pray like what? What. Iconic. What is that?
+
+Talking about changing this around doesn't do anything. You know what I can. Well, if you go up to the advanced section here, you have several more options you are about to go through. But if you scroll to the bottom or towards about any way, you can add in an icon and so you can select through any one of these icons.
+
+There's a ton of them. Maybe add some context to that specific headline or that specific text element that you've now added to your page. So if you go back to editing your elements, just read back to the regular sections and you go to the icon color their simple way to do it once again. If you ever have an icon and if you're ever wondering how to do that.
+
+Long story short, if we delete that out, you go in here to our ultimate whoopsie daisy. Let me see if I can get this puppy out of here real quick. We tried to wipe out the icon. OK.
+
+I do not want trash can. So if I'm back to editing my settings here, guys, and I'm looking through this stuff, border color. Simply put, you can add a border around the element itself and you can also bring in through editing the column or the row, the left and right vertices. And so if you have a border, it's going to add it around the entire outside of this, you'd add a border.
+
+And when I see entire outside of this, you'd go around that whole orange little little rectangle here you can edit. Being rounded, you can add a border to anything that you'd like, this can once again be good to know just for creative limitation and not be limited just by knowing what you need to know for all perspectives. Pretty simply put. You can just add something on top of bottom.
+
+Maybe it's maybe it's online or little divided by opacity and then typography. So typography means that if you already have universal settings set for content type versus headline and how you want those fonts to be, you can quickly edit it and change it right here. If I go over to the advanced tab now. Just start at the top line height.
+
+This is if you have more than one set of verbiage inside of your headline here, how does it stack up? Do you want to add more height in between these two lines of text? You want to reduce it as you can do on that advanced level there? Same thing.
+
+This is just low stuff. You can no text transform. This is cool. Let's say that you copy and paste something onto your funnel from an email that you wrote and you want to add that to your page or let's say the funnel scripts.
+
+If you start using that to populate your content, to not have to think of headlines and not have to think of some headlines and just to be able to answer questions you can use in the description here, there's actually no one, just a video that takes you to I'm sure there's a webinar that Russell Brunson is and Jim Edwards put together on what funnel scripts is also a training for you that I added in the DSP on how to use phone scripts and how I effectively use it inside. Click phones takes a little while to go over it, but I did add it. Read into the description here that you can use it right now if you McGilvray.
+
+But check it out so far to make each one of these words uppercase. I can, but you know, that looks a little aggressive. Maybe want to make it a lowercase maybe you want to capitalize all of them really effective, especially if you have a lot of text, especially if you copy and pasted something and you just want to get everything done a little faster. You want Abbi's little efficiency's chat.
+
+Text transforms when my favorite things, we write a letter spacing. Same thing. You bring the letters closer together, spread apart more tech shadow. Very important.
+
+I always add chateaus. I like to give things depth. Right. So if I have a section that's in the background and then I have a row and a quote unquote column that has an element on top of it, I want to make sure that if it's text, it doesn't look like it's pressed into the back version.
+
+I want to make it look like it's on that third layer because maybe I have a video that I want to add into, like the second layer, you know, and then maybe I want the background to be a parallax scroll. So, like, as people are scrolling on the Web page, it's like the backgrounds moving. But this looks like it's in the foreground now and it's 3D. You can do a lot of this stuff and click phones.
+
+It's really awesome. Text columns. You can separate the text. Pretty effective as well if you just want to separate something you've copied and pasted.
+
+Notes are meant to be in there. We've kind of covered icons already. But just go in a little more detail on this. You can have an icon to the left.
+
+You can also an icon to the right of things, depending on which element type it is. You could scroll through this. So lots of elements. You can also search through them.
+
+I find that these can be very effective depending on where you use them. I also add emojis in my headline sometimes depending on what page that you're looking at to perform. For example, if I if I go over to one of my where my opt in pages, which would be a presell page, which we're going to go over and we will take more time to drill down on this, you can a straight up copy paste emoji and your headlines as well. So if I am adding any padding in, that's adding padding to the outside, which can bring the text in further.
+
+It could keep things away from this border radius, as is how you want your border to space versus the text that you've added into this. And then you can also add two computer types of covering. Same thing with different styles. In addition to that, the size can be edited and the shadow of the element itself.
+
+So you can have a shadow in around that rectangle. And if you reduce the padding, you can add some depth and page a little more through that element. Now, under Animation's, this is describing a timed delay. So if you want something to go from being hidden on the page to then showing up after a period of time, you would do it under the time delay section, under the type you would edit it for on page load or when they get to that particular particular section.
+
+This is cool for if you want the effect of when people are scrolling to have different elements that are like showing up on a page, like as their scrolling. This would give it that effect. So you can also do that for an entire section. You can also edit that for an entire column underneath the animation in Advanced Settings TAPS.
+
+So that's a headline tab as an example. If we add a new element to it by having our mouse over and over the Orange Square here and we click on that bar, you can add a sub headline pretty much, guys, just smaller text. It comes pre-built. So whole point of these elements.
+
+You're like, oh, yeah, well, can I just duplicate my headline quickly and then edit my text to a smaller size and then change my color to a different type. And, you know, just give it some top margin and when that be just as quick. And, you know, my answer to you is, yeah, that could be just as quick for you. Maybe you do it that way.
+
+Because I do. I do it that way sometimes. Or you can add in what's called a sub headline, which is as it as we just showed guys, you click on add a new element. You click on sub headline here.
+
+There's. No difference between this text and the last text in the settings that come with it. OK. The options that you gave are the exact same.
+
+It just comes populate on the page. A little simpler than the headline will. Softer, more quiet, like a sub in line with something will go right. Or the headline.
+
+As I also showed you how quickly a cooking show you one more time. You can go hover over the element. You can move it around. You can edit the settings.
+
+You can duplicate it or clone it. You can even trash it to have you clone it. Then you edit the settings. You can quickly change the font size, added the color if you like, add a little padding on top, maybe reduce it from not being bold at all the way it looks more like a sub headline and boom, you got yourself a sub headline.
+
+Pretty simple. What I mean by sub headline once again, if I show you guys some examples, we'll go right back to that page I showed you with the Imodium Scott DMM Digital. You may script only pitch you guys on. I know what it is, but if you don't go check it out.
+
+It's a free opportunity right here to get in something that's gonna expose you to some awesome knowledge. But this would be a headline. The six billion dollars spent in 2015 on advertising online is gone to X since that's an opportunity. And then the subhead line is pretty much a reiteration or a summary of whatever that big steam is made with.
+
+So you can get clients and deliver results while building business. It's consistent. Watch the video for details. So your subin lines typically summarizing whatever it was that you said in a headline.
+
+In this case, on my page, I added a call to action to give context to me, wanting them to watch the video right here. Since auto play is banned on Safari Chrome, Google is going to penalize Web sites who use auto play and to also use pop ups on the exit or pop ups without somebody taking an action to get the thing to pop up. You're gonna get tarnished in the SEO search engine results because guys are doing stuff like that. So be careful.
+
+So anyway, some headlines pretty effective once again. Same same exact editing settings for the advanced and the basic there. Now, when you click on add new element and you add a paragraph. The reason I said I don't like this is because no one comes pretty wide.
+
+So you then are left to have to edit the padding in the column. So you then have to left to edit this. You can go past what it gives you the availability to do here. And when you're adding and editing the paragraph type, you can only edit the text through the paragraph editor.
+
+It's kind of annoying because when you edit it right here and then you go to change it, it comes out, like I said, lots more. It comes out pretty wide. This reads I say, I don't like it because I like to have the quickness. Right.
+
+I like to have speed and power inside of what I do. So I'm saying is that if I quickly duplicate this and then I just go over here, I change up my my size of it real quick, like to the same size. I just I just go over and I start typing a paragraph. I mean, it's was pretty simple to do the same thing as what I gonna do.
+
+Unless I'm just trying to literally populate the page of random law maps, some text to kind of lay out where I'd want what they think could be very efficient, maybe you like the paragraph. Text is it gives you the ability to quickly add in a style to then, you know, show the perspective of what you're gonna build if you would lay it out that particular way. Could be could be effective for that. Also could be effective just to quickly add in and and copy and paste a paragraph in there.
+
+Last one into the tech section, guys. Bullet list. That's pretty cool. I want to I want to keep a focal point on the fact that this has a great set of themes that can right away skyrocket how these things look.
+
+So if you go to settings, you can you can edit the top margin and you can change the font family, usual stuff. You can also change the font size, of course. And right away you can change the text color and the icon color. OK, so cool stuff.
+
+But let me make a cool cat. I like it when you go to themes and you can press on these different options for how these things can look. Because same thing can go back in and edit the text tab you'd like and you can also edit how these things look. But this to me comes out a little more fancy than what you're gonna get if you would just go and select the regular bullet list option now.
+
+Hear me out. If you have selected the regular book list and you don't like any of the themes, write like none of these. None of these appeal to you and you want to change them. You can go to the advanced section and you can you can just pick whatever icon you want.
+
+Maybe you want a bunch of anchors or whatever you can do that you can also, as you can see. Change the background type or you can simply add in that icon plane just by adding in regular ball. Check this out. Going to the settings, clicking on advanced.
+
+And then let's just change the let's just change these icons real quick. Let's do like one Android guy. Let's do a No. One Amazon logo.
+
+Let's do whatever this thing is. Apple logo. Right. Let's go back. We'll change up or will increase the size.
+
+We'll make it white so everybody can see it here and you can see the difference. Right. If I went and selected the bullets, I chose a theme and then I added in the icon, it edits the icon within the theme that I've selected. So it's cool.
+
+Versus editing the regular bullet points. You can see the effect I'm getting more simple set of bullet points was effective. Not that it's something that I'm saying I'm for or against either way, too. Simply, I want you guys to play around this, see the different perspectives that you can get just by playing around and getting in the trenches, getting an operations, how this stuff works.
+
+You much select some different themes. And in some of the different icons, just you see if you can build out a little section on page type for yourself and you'll get familiar with the elements inside of the tech section. Gordon, press the button. You're going to roll into the media section machine, guys, some tips and tricks, especially compressing pages for your image types and all of your media types.
+
+You can add to the page. So some dos and don'ts in there and some advance information along with the basics and how tos. Let's do it. Press the button.

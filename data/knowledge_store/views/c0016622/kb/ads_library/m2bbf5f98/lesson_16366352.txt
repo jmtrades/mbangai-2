@@ -1,0 +1,25 @@
+In Clickfunnels you’ll find all kinds of buttons, as well as blue and orange boxes. What are they all about?
+📌
+Video Chapters
+👉 [00:12] – Elements vs Pages vs Funnels (Reinforced)
+👉 [00:21] – Element Basics: Editing Text & Buttons
+👉 [00:34] – Timer Elements & Behavior Controls
+👉 [01:20] – Row Structure (Blue): Columns & Layout Options
+👉 [01:55] – Sidebars for Article/Blog Layouts
+👉 [02:05] – Section Structure (Green): Width & Full-Page Backgrounds
+👉 [03:02] – Clearing the Canvas: Deleting Elements, Rows, Sections
+👉 [03:39] – Editor Orientation: Top Bar + Desktop/Mobile Toggle
+👉 [03:56] – Editor Apps & Advanced Add-Ons
+👉 [04:16] – Integrations on the Page Level
+👉 [04:57] – SEO Metadata & Social Sharing Image
+👉 [05:31] – Tracking Code: Header/Footer Scripts (Pixels, Chat, Analytics)
+👉 [05:59] – Custom CSS for Advanced Control
+👉 [06:45] – Built-In Asset Libraries: Pixabay, Unsplash, IconFinder
+👉 [07:33] – Background Controls: Image, Parallax, Video
+👉 [07:47] – Typography: Google Fonts + Theme Presets
+👉 [08:11] – Save a Page as a Template
+👉 [08:19] – Affiliate Badge Visibility
+👉 [08:49] – Digital Assets + Form Behavior (Redirect on Submit)
+👉 [09:15] – Structural Recap: Sections → Rows → Columns → Elements
+👉 [10:03] – Action Plan: Build From Blank (Section → Row → Elements)
+👉 [10:24] – Next Module Preview: Element Categories (Headlines, Media, Nav Bars)

@@ -1,0 +1,32 @@
+Custom Columns - Performance,
+Sub Category,Metric
+"Objective, Budget & Scheduling",Advertising Objective
+Date,Date Created
+"Objective, Budget & Scheduling",Ad Scheduling (Ad Group Level)
+Name & ID,Ad Group ID
+"Objective, Budget & Scheduling",Bid (Ad Group Level)
+"Objective, Budget & Scheduling",Budget (Campaign Level) Or (Ad Group Level)
+Basic Data,Total Cost
+Basic Data,Conversions
+Page Event,Complete Payment ROAS Total
+Basic Data,CPA
+Page Event,(Standard Event) Total Value
+Page Event,(Standard Event) Value Per Event
+Basic Data,Impressions
+Basic Data,CPM
+Basic Data,Clicks
+Basic Data,CTR
+Basic Data,CPC
+Basic Data,CVR
+Basic Data,Result
+Basic Data,Cost Per Result
+Basic Data,Result Rate
+Video Play,Video Views
+Video Play,Average Watch Time Per Video View
+Video Play,2 - Second Video Views
+Video Play,6 - Second Video Views
+Video Play,Video Views at 25%
+Video Play,Video Views at 50%
+Video Play,Video Views at 75%
+Video Play,Video Views at 100%
+Basic Data,Frequency

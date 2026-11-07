@@ -1,0 +1,25 @@
+📌
+Video Chapters
+👉 [00:09] – Why Membership Pages Matter (Scaling Through Systems)
+👉 [00:19] – What a Member Access Page Is
+👉 [00:28] – Use Cases: Free Preview vs Paid Subscription
+👉 [00:40] – Tool Stack Note: Kajabi vs ClickFunnels
+👉 [01:10] – Keep the Access Page Simple (Speed + Clarity)
+👉 [01:25] – Separate Membership URLs Per Funnel
+👉 [01:31] – Login Behavior: If They’re Already Logged In
+👉 [02:29] – Membership Layout: Sections Left, Lessons Right
+👉 [04:23] – Editing Navigation + Additional Links
+👉 [04:55] – Lesson Sections = Categories
+👉 [05:22] – ClickFunnels Handles Access Validation
+👉 [05:46] – Product-Based Access Control
+👉 [05:57] – Lessons Live Under Sections
+👉 [06:45] – Drip Content: Timed Lesson Release
+👉 [07:26] – Classic Editor Warning
+👉 [07:36] – Upload Files at the Lesson Level (Not Section Level)
+👉 [08:03] – You Must Create Both: Access Page + Members Area
+👉 [08:13] – Monitoring Member Activity
+👉 [08:32] – Warning: Built Differently Than Standard Pages
+👉 [08:35] – Editing Layers: Page → Section → Lesson
+👉 [08:58] – Use Membership URLs in Follow-Up Emails
+👉 [09:02] – Multiple Membership URLs to Know
+👉 [09:10] – Transition: Next Topic → Affiliate Pages

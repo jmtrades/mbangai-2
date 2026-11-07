@@ -1,0 +1,317 @@
+You know, there's you can say this. Tell me if I'm wrong. Okay? Tell me if it's just me or tell me if it's collectively true again.
+
+You you participate in communities where they advertise online. How commonly do you see people getting pissed at Facebook? Has that helped solve the problem? Even though there's rural communities like twenty, thirty, hundred thousand people now they're all like Facebook you know.
+
+Has that helped us or hurt us or just not done anything? It's my point, you know. Do they know that? If you knew that, what would you do?
+
+Why? Because you have eight eleven billion dollars do like you're talking what ten million year less? What percentage of that was ten million by eight hundred and eleven billion, you know? I know if my calculator will let me do that.
+
+That's how small a percentage would be. Don't care. So I concluded. I think you have too, you know, from your own assessment you've probably done.
+
+This year is not going to get better, right? So business managers are more likely to go down, ad accounts will continue getting banned, personal advertising access will continue getting revoked, and it's no longer it. It's more of a probability of when it's now a probability game, you know it's not really. Yeah, could it happen to me?
+
+We have to hedge against that risk as much as possible. So once again, just to reiterate this, like the reason why I'm tolerating this shit is because you can sell belts on there and make thirty thousand dollars a day. You know, I can I can sell lead gen ads that sell twenty five thousand dollars products all day long? You know, businesses still thrive under these criminal war zone conditions as advertisers.
+
+Okay. So that's probably about to operate this bullshit. Okay. It's twenty twenty. I'm already got several things to protect ourselves.
+
+This is what I'm doing personally, so I encourage all you do as well. So I'll go grab it if you think I'm bullshitting. I have a laptop that I only use for accessing my backup business managers that only access the Internet through non rotating VPNs, meaning I have a backup fake IP address on my backup computer for my backup business manager. You know why?
+
+Because we make a lot of money on Facebook. Okay? That's why. Sounds crazy to people who I'm sure are newly exposed to this, but, you know, if you, like, take take your home security seriously, like, why only have one gun?
+
+You know? That's you see? So okay. Back up personal accounts. So not only on that backup business manager to that backup hardware to that backup IP address.
+
+How do we access that business manager? It's through a backup profile that is created and not used for business for months. Okay, it's an account that you will regularly access. Now a super pro tip to this, I would encourage you to pick one demographic that you would like to see ads that are targeted to that demographic from.
+
+It's a cool research tool at the same time. Mine personally is a middle aged woman. I love seeing what head of household middle aged woman because it considers my income. I'm pretty sure right?
+
+I don't know I think I position myself as a financially affluent middle aged woman on this backup business manager. Thank you. And I to be clear, the important part here, I did not immediately run ads from that backup business manager. It is the backup.
+
+It is the friends and family insurance policy with a backup that I've created. Does that make sense? Okay, super pro tip to the super pro tip use the Chrome extension called the Facebook Turbo Ad Finder so you don't have to look through all the posts from the people that you have a friend you could just see the ads that are targeted to that specific demographic. It's not a fake account Jeremy to me it's very real.
+
+Very important pepper not to do that on the IP you access regular Facebook phone Don't don't go to that website on your phone. Don't go to that website on your computers or your tablets or whatever you access regular Facebook through. Only do that if you are accessing that site through a VPN. That'll fuck up your personal ad account that you're currently using now.
+
+Absolutely. Yeah. And you can do it Jeremy, that's what I've done for Amazon a lot of times different machines because Amazon is a bit more ridiculous than Facebook where Amazon is actually listening to the sound of the machine than every machine that's gonna sound. Number three backup Facebook pages.
+
+Okay so my middle aged affluent woman she has a Facebook page as well which is coincidentally named one of the businesses I'm backing up. That make sense? You know, you back up your real businesses with the name of the actual page. To be clear, Facebook doesn't allow page change on the name of the page to change after you've named it one thing, but it'll transparently show that history.
+
+So we just start by naming it, you you know, whatever we actually wanna back up. Does that make sense? Yeah. Well, if your page gets restricted, that's the point.
+
+Like, your ad account can go down, your business manager can go down, your personal advertising access can go down, and the page itself can have restrictions. So we're trying to create a backup page as well in case our page gets restrictions of some kind. Does that make sense? Yeah, so just get a new laptop is is the simple way to describe it and ideally it's new, not new.
+
+Okay, because used hardware most of y'all know this. This was. I don't know if Facebook ever come out and confirm this or not. Make them look real bad, but, like, rumored to be true.
+
+I've experienced it. Got it from trying it myself. Okay? So do a factory data reset on your phone, and then don't download the Facebook app and tell me if you still see ads that would get targeted to your Facebook profile just access the Internet through, like, their audience network that you'd see ads.
+
+They dropped the cookie in the hardware of the device. They don't drop it don't drop it just in the browser level. There was a YouTube video you can look up. It's a security firm that, like, just decoded all of Apple's I don't know what the fuck you call it, like, the script and the source code, like, how the device functions.
+
+You know? Yeah. I don't know if it would be from yet. The that's where they found it.
+
+So this shit goes deep. Like, that's the whole point of why I'm telling you to do it on a different laptop. If you use it on a used laptop, at least not to do that, there's a higher probability that somebody else might have already been doing this and it might be the why they're getting rid of their laptop. You really don't know.
+
+Just make sense. Yeah, you like really getting it. Sure. On the backup laptop and the backup is a standard.
+
+Anything like that, I'm guessing it is not connected to any of the real bag tells business managers. No issue or form. Yeah, this is if this is if like this is like having a nuke bunker in your backyard. Yeah, you hope not to use it.
+
+It's just if. You know, worse comes to worse and everything just goes down. You've got to have an option to keep that business going somehow. Yeah, to be clear that you know if you were doing this properly and you're like everything just went down and I need to get everything back up, you'd be using new domains, new payment methods, and then that would essentially allow you to be officially brand new when you go to launch everything again.
+
+Obviously you have to have a new if everything went down. I mean the pixel would go down with it. That makes sense, yes, everything new. This isn't in any way, shape or form connected to anything.
+
+Are you trying to back up? Pixel, I think you can Yep. I Pixel goes down, there's no way to salvage the debt. You know, the way to solve this is having the same pixel on on two pixels.
+
+The backup business manager pixel and then the main pixel. What I've done rather than placing the pixel code on the domains that I'm trying to create a backup pixel for in the first place. I set up through Zapier conversion API Zap that transfers all that data to the other pixel in the backup business manager, so it's not directly connected from the pixel itself. That makes sense.
+
+For some reason I mentally convinced myself that the pixel not being on-site might not trigger it being associated with the old domain since it's coming from a zap. That makes sense because the conversion API doesn't fire from the domain. It fires from the zap itself, which doesn't pass over the domain's data. It just passes over what data you select to have passed over via the zap options.
+
+That make sense? Unnecessarily I haven't gone that far no I wouldn't use connect. Io with you that's direct that's a Facebook app I'd be connected to the previous Facebook Zapier even though you might have two accounts in Zapier I don't think Facebook knows the other things that you have connected to Zap. It could.
+
+I mean, just be correct. Facebook goes far, you know, it very well could. I'm not trying to say it doesn't. I just I don't think it does.
+
+That's what VPN is. It transfers you to a different IP address even on the same note. That makes sense? Your IP address is like your physical address but digital.
+
+Okay. Yeah. So a different IP address is like putting a fake address over wherever you want to be operating from the Internet. And then, you said that for this you have Facebook page Yeah.
+
+That is representing one of parties. Yeah. It's like if I'm trying to back up Nick Inc. Yeah.
+
+That's the name of that backup. That's just the name of the page I've had issues with. It's not it's not directly connected to anything on the back end. And back end, remember, if you're Facebook, right, how would they know to program that into this algorithm of if a page shares the same name, is it probable to be the same business?
+
+It's not always true. It's all kinds of businesses that are like the same kind of words. You know? I've had it for like a year and a half now.
+
+I've had it easy. Yeah. Your your personal profile, like, if you're accessing it for the same step. Oh, okay.
+
+Yeah. Well, that's that's why I love this other stuff. There's no affiliation. Yeah. You know what I'm saying?
+
+You have to you have to make sure there's absolutely no connection, but for what's in your control and, like, things behind the scenes that would link it up that you might otherwise be unaware of. The digital footprint. You know? Alright.
+
+Cool. So, yeah, I mean, sure we could get good at AdWords, TikTok ads, LinkedIn, all that other shit. We just all know Facebook's got something special. Yeah.
+
+We still get the results. Final question on this before we continue. So you know how much you mentioned that there's like software that like flags as if there's software that does the opposite and like use the ads. Yeah, all kinds of shit.
+
+No, I wouldn't I'm not black hat advertising only share that bullshit. There's all kinds of tools out there that can do that, but it's not gonna get you any, like, good result. Facebook can identify mass automation pretty easily. But the thing is is all that data gets taken into the point I'm trying to make here with negative references.
+
+It all gets taken into a big pool of flagged ads that then reinforces what ads are gonna go down in the future based on what's been flagged and taken down in the past. Yeah. The the the software is out there that would do, like, mass likes or mass comments or mass shares. That data would get you a short term boost, but in long term, get your ad account shut down, get that page restricted, you know, because Facebook wants to identify.
+
+It's kind people who use the they're seeing big people randomly watch your story who you know for a fact are definitely not watching your story. It's a bullshit automation software. And exactly where I would be true is true. You know, people like Ed Milewicz were using it.
+
+Like, it's been a month. Ed's advertising and his marketers were like, yeah, dude. Ed's page got restricted for like thirty days because we're using that automation. Know?
+
+It's the same thing. Like you can't use automation to grow the account at a scaled rate. It's got a fucking long time. Won't give you that kind of advice.
+
+So we took a break we're just going keep rolling. I'm going close out on some lessons here. Everybody watched that mastermind. You guys watch it yet?
+
+Yeah. The. You know what I'm talking about? It was like an hour long. Well, I was I was telling talking about how to go from rich to wealthy.
+
+Oh yeah cool alright I think I think some other people missing too but I want to make sure that I know you guys watch. Yeah. You bet yeah yeah cool cool Yeah. He's like all these this is what he said.
+
+K. The guy who hosts this mastermind is like, do you want me talk about? I'm like, do you think they care about personal branding or advertising or whatever? He's like, you know, a lot of these kids are rich, but like it's kinda all got comfortable, you know.
+
+I was like, what's rich? He's like, we're doing like a hundred to like a million dollar, like a hundred grand, like a million dollars. I was like, sweet. Know, you got some baby money to help grow up.
+
+And what was interesting about this is like all these people didn't understand just like, you know, if you guys watch that, like I signed you would do, you'd be aware of like what I spoke about there. I pulled I pulled some of it. Just talk about the inflation math because this is this is such an important lesson. And one of the things I close out with is if you invested this amount for this amount of time and you got this kind of rate, how much would you make back?
+
+But after inflation, okay, which once again is extremely important for you to understand so you get real on this shit. So the point of me making you aware of this is you understand you. Okay, this is so important to get before I talk about this bullshit. You have to know.
+
+That this should be a motivating factor to get way richer in way less time. Because your dollar deflates by the day. Okay. It's good for all fucking currencies.
+
+I've got some people around the world here. Everybody. Okay. This is not how your your peak states are usually when you're in a corner and you're under pressure.
+
+That's one percent of the potential you hit when you actually let inflation math actually sink in for you. Okay, this makes sense. Let's talk about it. How old you being your forty years older?
+
+If you want, I mean, I have to I guess. I'd be I'd be sixty six. That's it. Is that old?
+
+Are you old at that age you just said? How much how much how much longer are you probable to live? What age do you think you're gonna die at? At the current pace of technology and medicine what age do think you're gonna die?
+
+I think in like 120s 130s maybe. Okay so I know a bunch of regular people thank I know a bunch of regular people that think a million dollars a lot of fucking money but in just forty years once again when you're not even old your dollar would have deflated seventy percent okay a million dollars then is three zero six grand in forty years, meaning the million will still be the million in terms of a number, but your buying power the actual ability for you to buy some shit would only be in today three hundred and six thousand dollars worth of buying power. It make sense? A lot of people I'm not trying to insult people so I'm going to stay clear of that real quick.
+
+Alright calm. A lot of people think that just because it's still a million in terms of a number that it's a lot of money even if it's four years later and only has three hundred and six thousand dollars worth of buying power. I'm telling you regular people cannot understand this one basic fucking mathematical principle. It's on gravity guys.
+
+If you walk off the fucking roof, which way are you gonna go? Okay. The dollar is on pace currently to deflate seventy percent. That is twenty two percent of all US dollars were cleared this year.
+
+Okay, that is current pace. It is probably gonna get way worse with absolute fucking numerals running a system that can't be stopped. There's no way to like there's no way to help it. If this state stays the same, it's probably gonna get worse.
+
+Okay. To be it's frustrating, you know, because if you make the same amount as you do today, you're gonna be seventy percent poor when you're older, okay? A lot of fucking regular people, like I know people I grew up in Ohio, they'd be fucking hands, they'd be so thankful, they'd traded their fucking boss if they had a seventy percent raise over thirty years. Okay, they celebrate at ten thirteen dollars an hour rent if you got a seventy percent raise over the next forty years.
+
+You can only be able to do what you can do right now. Okay? If this doesn't sink in, you're really gonna fuck yourself when you're old. And technically when you're sixty something or seventy something, you're not even that old.
+
+Go around this neighborhood before you leave here. Most of these people are in their 50s 70s. Look at them and tell me if you think they're old or about to die. They're not.
+
+They're not even close. They look young nowadays. What do think you're gonna look like in forty years? You're gonna be in a better condition?
+
+Do people usually live longer as time goes on or do they die sooner? No, we're not talking in 1920s when people died in their 30s and 40s. Know, as time goes on people live longer. You're probably going to live for a long time if you don't do shit today like literally today to fucking hedge this seventy percent loss just in forty years we're not talking eighty years Most people with their fucking brains can't even handle considering eighty years.
+
+I'm gonna put you on some serious fucking game theory. Probably the best game I can put you on to get you motivated. People ask me bullshit. You asked me something yesterday.
+
+Why did you get out of bed every day? Cody gets because my wallet's gonna deflate I wanna I wanna hope. K? My girlfriend needs a new heart.
+
+I'm gonna be liquid, like, five hundred k to toss it out. My fucking puppies are gonna die or something. I wanna fucking cost out the cash. And I think about it.
+
+If I didn't make hundreds of percent by the month by the year I'm doing my future self a disservice because in ten years come what's what's seventy percent by ten years in twenty years it'd be thirty five percent seventy's about ten years you'd have about fifteen to twenty percent less buying power than you do right now. So if you only make if you only make a fucking baby bit amount of money more just in ten years it's not even a long time you got fifteen to twenty percent less Get the fuck out of bed and make some money. It's like, if you don't get this shit, you're not on the right wave length mentally.
+
+This isn't an upsetting topic. This isn't a topic that should do anything for you other than make you wanna get way fucking richer than you are right now sitting in front of me. So to be clear, I just don't wanna live like shit when I'm old. I want whatever the fuck I want.
+
+Okay? I do anything. I'm not even talking about a peak story. I'm not talking about a billionaire to you.
+
+I'm not talking about some number that you might feel is out of reach for you in your lifetime. I'm talking about get yourself a net worth of about three to five hundred million. You know, allow that to pay you one to ten percent in passive income. You've been a great storm in seventy eighty years.
+
+Okay have an active income while you're young and invest in a passive income to hedge against inflation. Okay, not just to pay you a passive income to hedge against inflation. So when you need a lump sum for something that actually matters like a health related issue like a big investment opportunity. I mean God forbid a market crashes here in the next year and you don't have any fucking cash to get into real estate because you didn't understand real estate's not just for the passive cash.
+
+It's to have an investment and asset that hedges against inflation. So come time when you need a big fucking lump sum, you both have money coming in already at least covering the cost of what it takes to own that asset and an asset to flip it. So you make hundreds of percent without having to actively do it. And so we're hedging against a seventy percent deflating dollar over forty years.
+
+Everything costs money. Don't worry that shit. Calm down again. Look. You make an active income right now.
+
+Everyone of you, Not one of you making more passive income than you are active. Tell me otherwise. You have to work for your money. Okay?
+
+Do you want to work the same level you do today when you're sixty six or when you're sixty nine or fucking seventy four without a fucking ID? Do you want to work the same amount you do you want to sit on a computer for twelve hours a day when you're seventy? Okay cool what do you want to be doing? Yeah dope you know what chilling doesn't do?
+
+It doesn't make an active income. You know what you know what you can do making an income in cheer? Passive income from your investments that you got from active income throughout your lifetime specifically while you were younger and not being a dumbass blowing money on material bullshit. K?
+
+The most money you should spend today is on investing every fucking day of your life. The most what about a three thousand dollar fucking puppy right there, You know how much I invested the same day in investing? More than I spent on the fucking puppy. Okay?
+
+You understand this? Even if we got borrowing money on bullshit, don't ever grow money on bullshit unless you invest the same amount or more the same day you bought it on an investment. K? It's a third golden rule.
+
+So a lot of people asking investment rules. One hundred million won't be worth thirty million in today's buying power in forty years. Okay, that's if you had one hundred mil. Can you actually wait forty years to start accumulating real estate?
+
+Can you actually wait forty years to start investing in stocks? Is it smart to be a fucking day trader when instead you should be investing long term because your dollar is gonna deflate seventy fucking percent in forty years? You even think about this shit? You know, it's my ethical responsibility as I have the awareness on this to tell all of you to look up to me for what to do.
+
+Quit spending money on things that don't hedge against the risk of inflation. It's an unsexy topic. I've never heard anybody talk about inflation and say, man, I'm really glad I heard about that. That was an interesting fucking lesson.
+
+But guess what? If you don't let it sink in and actually take actions to hedge against it, we're gonna fuck your older self. Now you can't say you don't have the awareness of it. You can no longer give that bullshit excuse.
+
+I don't know enough. Anything is worth. Take action on this. Invest. Don't just make active income is the point I'm trying to make.
+
+You cannot rely on an active income exclusively because it relies on a deep rating dollar. Okay, I said this need assets that pay us. Basic things, guys. Like, if you don't know shit about investing, go read, like, three Warren Buffett articles about him.
+
+He said the same thing every fucking article. He's made bets against hedge funds who invest in day trading and gross bullshit but the S and P five hundred were outperforming. It's just a giant index fund. He won the ten year bet.
+
+You know, the index fund absolutely crushed every hedge fund, and there was, like, nine hedge funds that competed against him in this bet. K? Index funds are the shit when it comes to stocks. They don't have to know anything.
+
+You can you can invest in businesses. Remember yesterday, put you guys on some serious game. Turn your agency into an agency hedge fund. You know?
+
+Acquire these little fucking businesses that are already built on flippa dot com, on Empire Flippers. Like buy a fucking small baby business, grow it, and flip it for a couple hundred grand, then invest a couple hundred grand in long term investments that are gonna hedge against inflation. Like, don't don't flip this business from ten k to four hundred k and spend the four hundred k on retarded shit. Does it make sense?
+
+Gotta breathe a little bit. Do you understand why it's important to make as much income today as humanly possible? You understand how you can't wait? You really get it?
+
+Why? Why does it matter? It's because in only ten years, that same dollar you could have invested today would only be worth eighty five cents. Okay?
+
+It's because in twenty years if you just waited in twenty years that same dollar will only be worth sixty five cents in just twenty years. That's not how are you doing twenty years? It's not a lot of time at all. Most people just they fucking sit on this.
+
+They don't realize like this is a today thing you have to do. It's not a tomorrow thing. So you should just have a solid goal like grow the fuck out of your active income and invest it. So I want to look at some investment scenarios like I mentioned rec room.
+
+Okay. So let's say that tomorrow you know you go home and you're like damn and Jimmy really woke my ass up. I'm gonna put ten ks in the market. Okay, and you only invest five ks a month for twenty five years.
+
+And you only got a ten percent return over twenty five years. Okay, so just to look at the numbers again. For twenty five years, Okay, you're gonna put five ks in a month. That's it.
+
+Remember five ks a month in twenty twenty five years would technically work just shy of forty forty percent less, so it's not really like investing five ks a month at the twenty fifth year. You know it'd be like investing about two thousand eight hundred almost. You're only gonna make a ten percent return in this scenario. Okay, you're gonna put ten ks in as of tomorrow every month after it's just five ks.
+
+So before inflation. Okay, if you did that before inflation, Okay, you would have invested one point five million over that twenty five years. You would have got five million in return in only twenty five years. Okay, after inflation, which remember in twenty five years would do about forty five forty percent less that five million would only be two hundred.
+
+I'm sorry two million about two point four. Okay, but two million four hundred thousand. Okay, so although you actually got in your bank account in twenty five years, five million in today's money, it only be worth about two point three. Does that make sense?
+
+So you would have spent one point five million to only make one point three on top of that. After inflation is considered. Does that make sense? Yeah, so yeah, I spent one point five.
+
+And it's only worth after inflation two point three. Not even a lot. Does that make sense? Different scenario.
+
+So let's say the same things but what has changed the ten percent to fifteen percent. Okay, so you're like I'm gonna invest putting ten in tomorrow. You're put five a month in for twenty five years straight and you make fifteen percent in this scenario. Okay, so once again the only difference here is the fifteen.
+
+Before inflation is the same one point five that you would have invested. You would have come out with nine point seven in twenty five years. If you would have only got five percent more, you would have got a fifteen percent return. After inflation, that nine is only four point six.
+
+So you invested one point five million in this scenario after twenty five years, only twenty five years. The actual amount in your bank account be nine million, but then nine million will only have four point six in buying power. I wanna make sure this is not going over anybody's head. Are you understanding it so far?
+
+Are you really are you really letting me shake in that if you only got a fifteen percent return five percent more would at least give you more money but it's worth half essentially half. Okay same scenario but a twenty percent return. That's about that's about what the S and P five hundred that Warren Buffett talks about returns. Okay.
+
+So once again, twenty five years. We're just gonna we're just gonna put ten ks in tomorrow and then five ks a month for twenty five years. We're gonna look at it assume that we got a twenty percent yearly return. Okay.
+
+We would have put in one point five in twenty five years. We look down at our account that nineteen six in there. Okay, pretty sick. But after you consider inflation, it's only nine point three in today's buying power.
+
+Okay, so you look this is what he was sucking. This is why your parents told you one hundred thousand dollars a lot of money because when they were telling you that when you were zero years old through ten years old, you know another ten, twenty years has passed by since then. And they didn't consider in the math of what they're trying to frame you as a lot of money and what kind of salary position you should be seeking. They didn't consider the inflation.
+
+They didn't consider that one hundred thousand is the new sixty thousand. You know they didn't consider that the new two hundred and fifty thousand is really today's hundred thousand. Does that make sense? Really getting this?
+
+So I asked you, you know, how old would be in forty years? We're about twenty five. You know, what could you do in twenty five years? Like let's say you you just you're like I don't want to run my agency in twenty five years.
+
+I'm gonna exit. Would you have been disciplined enough to invest such a baby fucking amount? There's only five grand a month over that twenty five years because if you did you wouldn't even have to exit. Could just leave your agency and if you would have invested and got a twenty percent return, you know you would have walked out with nine million after of twenty years twenty five years of making active income like that's not too bad if you truly wanted to retire you know in twenty five years if you just invested five ks a month for that twenty five years while you're probably making active income You know how would you be twenty five years later?
+
+Would that be okay to still be running your agency or is that still too long? Let's say whatever other businesses you're just like alright I'm done the next half of my life I just want to chill and do whatever I want. Would you have been disciplined enough with whatever businesses you operate with along the way to have invested five ks a month? Because look, you could have walked out with nine point three million.
+
+You know what you do with that nine point three million? You buy fucking other, you know, passive income. You buy residential real estate. You buy commercial real estate.
+
+You buy multifamily real estate. You buy any other investments then that might be worth a shit to invest into. Know, you buy dividend paying stocks. That nine point three in net worth might end up paying you like a two hundred thousand a year salary, maybe a little more.
+
+The higher the net worth, the higher the passive income you're going to get off of. Does that make sense? So it's like this could kick start your net worth is what I'm trying to tell you. So once you turn fifty or once you turn like sixty, know you can stop having to make active income altogether and you can officially be like, Okay, dope.
+
+I'm going to go take this big lump sum that I've earned and then I've allowed grow for me over the years and I'm gonna fucking go put it into something that's gonna passively pay me down. Does it make sense? And that was only five ks a month guys. Like you know, I can't tell you what to invest.
+
+Like I'm not fucking financial advice. I'm just trying to tell you like that's just five ks a month. Okay, I like I do more. Know you know what I'm saying so.
+
+You know twenty five years not a lot of time and like I just mentioned like these are small investment numbers you can make far more holding for longer as well. So like as an example, know, let's say you push your passive income. You know off until you're you know thirty years goes by or forty years go by that you hold all that money in the stocks. The compound interest will be far more in your favor.
+
+The longer that you hold it. So like you would have gotten paid much more off of a twenty percent return yearly after fifty years instead of just twenty five. Does that make sense? Like it depends on which act when you actually want to start using all that money that's compound makes sense.
+
+Alright. Cool. So anyway, that wraps up day two. Hope it was good. Didn't mean to add on an aggressive note.
+
+Gotta be closing up with some serious topics, but I lost my voice. Look, I'm sure you guys, I know it's right now, especially at all times, it's been a pain in the ass to travel. I can probably all habitualize staying home like I have. You know, I appreciate all of you for actually coming out in person.
+
+People on Zoom, I appreciate your time with us today as well. I know you guys can make it. Yeah. Absolutely hope soon.
+
+I mean, guys, know, I I think it's sweet that we all do this. The next one so keep in mind like we were a month behind from this move that I did. Normally we'd have the Q4 mastermind at the top of Q4 in September and late September. In this case a month behind.
+
+So the next mastermind we're doing which is Q1 twenty twenty one. It's gonna be in January. We'll finalize the dates like we'll find a weekend in there that works for everybody. Just a heads up.
+
+That's when we'll do the Q1 twenty twenty one inner circle mastermind. Like I said, we got the house here for the next five years, so we'll technically have twenty masterminds here altogether. I just love to know before you guys go and like before we break and I do a little networking. What were what are the biggest lessons that you got pulled from all this?
+
+It's good. It's good feedback for me. You know what you guys might like being next time. The inflation.
+
+My deep. Like you guys are all in my deep thought right now contemplating the future. Very much. Good lessons.
+
+Yeah. Just, like, being more having sense of urgency. We had had a talk on one of our calls about, like, what my dollar average per hour was. And, like, I've I've, like, done it, but I haven't really taken an ad seriously even hearing the the talk you've done on this before.
+
+I just put two and two together where you're going through this stuff. Fuck, dude. Like, I can't, like, trade four thousand five hundred bucks for, investing in sets of stop losses too. I like I like to stop loss like you said.
+
+It can't lose. Yeah. Just the upside without the downside. You only lost the inflation. Yeah.
+
+Yeah. We got Yeah. There's a lot a lot of lessons. I don't mean to talk about this a lot, you know, in terms of like being in the inner circle for probably forever.
+
+And I think the main reasons are you can go on Jeremy on a hacker drug. Yeah. The biggest things really are, like, number one, the tactical stuff, right, that you can provide us your literal strategy, the harvester force, all that kind of stuff. But honestly, like the waste of things, you know, sell to the Jeep owners, invest your cash, do the math, you know, like all those types of things.
+
+Just super super important. The capital fund, like that's something that we had said we're talking about so much, like how can we take the war chest and maybe avoid taxes a little bit and make more money. It's amazing. I appreciate that intangible side of things because obviously you have all the tactical but then just touching all those other pieces is so important, so appreciate it.
+
+Yeah. One one thing you guys should take away specifically too, it's very important. It's like you're you're inbound right now, and you have zero outbound. Right?
+
+For our consulting team? Yeah. For the for the Amazon shoot you got going on. Yeah.
+
+We have very little don't you go pitch the fucking can you buy the angry Jeep thing on Amazon? Yeah. I believe so. Look it up.
+
+Tell me if tell me if it's there. That's what I'm saying. Like, how many of those things are not there that you could easily pitch people on and say, look how many results we've gotten other people can pay us a ton of money, you know. Like, you are excluded.
+
+Yeah. One of the big things is like, I definitely wanna close with a fifteen hundred k deal a month now. Tell them. What is it?
+
+I wanna know too. Just call it the angry jeep thing. Yeah. That's what I'm saying.
+
+Find the high ticket ones that are selling, like, the high end versions of it. Like, Ron's really look like any of the ones that I've seen on any of the other Jeeps. You know? Like, I don't know how much you spend on that specific one, you know I'm saying?
+
+Like, there's nice ones, and then it's just a regular fucking piece of shit. Does that make sense? Yeah. Of course.
+
+Yes. Yes. So like for me, the most valuable thing that I get from masterminds like this is just the environment and the mindset shift. I remember like the first time I was at one of these, I was still working a nine to five in college.
+
+So it's crazy to see the changes, but also it's like, especially with COVID, the environments that a lot of people get put in was like a lot of scarcity, fear, and environments that pull you down. And the world is filled with people that are losers and they would rather see you fail than win so they can justify their own failures. So being in a mindset, like seeing you and having you show us how to think and show us how to act, lets us get back to things like sharpening on the ball so that we can just hit the ground running. That's like the most valuable thing.
+
+What are some master runs that you're part of? Good question. I'm honestly like physically going to mastermind's probably been about two years. I just participate with like mentors on a one to one level.
+
+A lot of the people that we work with are also people that I mentor under because that's how we like you guys leave everything I'm bullshit. Every person that we work with, I tell them I'm like my selfish intention of doing this deal. So I get to ask you shit that I just otherwise wouldn't get to ask you, you know? So that's a big part of me is, like working with the people who mentor all these other people, we get the direct access.
+
+I'll meet the occasional person like judge. So a few of those in my life, people, I would just text like I was judged. I don't know. Sometime last year I called him out of blue.
+
+Was like, what do I do with all this money? And like, he was like, you were talking to him at the time he's like, well I'm doing this Amazon things like I'm doing a majority of it goes towards investments. He's like you could start buying businesses out you know, like just have a proximity of people that are super wealthy that you can ask questions to. The only people I listen to and I'm not bullshitting at all I tell people to stop talking to me if they give me advice and I know that it's not worth it because I don't even want that data going into my senses even if I know it's untrue.
+
+I only talk to people who really put me on game. My neighbor as an example here, he's the guy who manages Blink one hundred eighty two and like all these other eighties rock bands. And he was talking to me about some stuff with like getting to that level of client that he was managing and like how he got them on rev share deals and stuff like that back in the day. And that was really good advice.
+
+And then he was telling me something about up keeping property. I was like, don't talk to me about that. Like your house fucking boiled up dude. Like what are you saying?
+
+So like even people who you listen to like, yeah make sure that you're actually hearing a map for what. They have yeah exactly like you know that's all it really is. In this case for like you know where most of you guys are at in terms of a level, being a part of this, I don't know many other groups that are like this, that like, do quarterly masterminds and actually fucking have you show up and, like, learn and do weekly calls and, like, one on one access. I haven't found anybody that for me has been, worth the shit learning from that does that.
+
+You know? So I don't know. Yeah. Alright. Alright. Cool. Questions? Sick. We'll hang out here.
+
+It's about five thirty since we're finishing up a little late. So, you know, just hang out. Same thing as last night. I'll just get a little fire going.
+
+Once again, five thirty, let's shut it down, you know, network for a little bit. And like I said, look forward to seeing you in January of q one. Thanks for coming. You guys.
+
+This year everybody joined in on zoom as well. Sorry about the audio here and there. It was delivered up.

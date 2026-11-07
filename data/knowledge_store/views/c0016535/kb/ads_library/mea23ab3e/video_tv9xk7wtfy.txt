@@ -1,0 +1,619 @@
+Alright. Without further ado, ladies and gentlemen, please give a big round of applause to mister Josh Troy Ryerson Shame. Thank you, sir. Alright.
+
+What's going on, guys? Yeah. Jeremy, this is actually, I think, the fourth or fifth time now. Who's been in this group since twenty twenty one?
+
+So that was probably the first year that I spoke at one of these. Yeah, anyways, for those of you who have seen my presentations, I go very deep. That's kind of part of my positioning and what I care about. I I really like sophisticated stuff.
+
+Like Ryan said earlier, Ryan Clog, he just wants to be like the best version of himself. This is all he ever wants to do. This is all he wants to talk about. I relate to that heavily.
+
+Like, I like to play this at the highest level. And so, you know, I I could go an inch wide and a mile deep on any subject. In the past, I'll do these really long presentations. They're they're really long winded.
+
+They're very technical. And then I'm just like bombarded with questions and we have never have time to get to them. So this time, I just wanted to do a full q and a. If you guys just wanna start literally anything sales ops, and we'll see where this takes us.
+
+I have a question actually for like, there's Fathom, there's a Boomer, there's Meet, there's Gong, there's so many different softwares that you can for call intelligence. Which one do you think is, like, personally based on what you've seen, the most accurate? And then on top of that, how much do you use that in decision making on a week to week basis to, like, train your salespeople on? Like Yeah.
+
+So for those of you who don't know, he's asking about call intelligence softwares, which is basically like AI call analysis. There's a bunch of different products in the market. He was just naming a bunch of them. The fact of the matter is it doesn't really matter.
+
+Here here's here's the thing. They all have most of the basic capability. What matters and why most of them are useless is because it's kind of like a CRM. The tool itself isn't the important thing.
+
+It's the configuration. And the configuration needs to be custom to your actual workflow and your sales motion. So you need to find one and then have a standardized configuration. So we use Avoma.
+
+Why do I use Avoma? I'll be very honest, it's not because there's anything special with software. It's because the CEO wanted my business so badly, he said, I'll put my entire engineer team on this, and you can do whatever you want. And I said, alright, I'll work with you.
+
+And so he built a bunch of custom features for us. And that's kinda cool. We have that leverage sometimes because we have a bunch of different brands and we standardize every tech stack, so we'll roll it roll it out across everybody. So since I had that leverage, I I chose them and and they did literally that.
+
+I mean, have features that nobody else has. I I I had them change a bunch of stuff. And then we have so what we did, and and you guys might have heard me talk about this last time, we trained AI in the in the learning model on our entire sales curriculum that that is taking us years and years to build and revamp and whatever. We have a custom process for that.
+
+We train the AI on that. We built scorecards based on that. And then we calibrated it. We went through a three month calibration period where what happened was every time my sales management team score we scored the calls manually based on the configuration and did call reviews within the software.
+
+And so the software now knows exactly how we do call reviews, exactly how we grade calls, and how we develop our team members. So now, a hundred percent of every single call taken in the whole organization is automatically graded, scored, and given feedback to every single rep. And on a weekly basis, it creates a custom rep development plan for them. So if you have sales managers, you guys know that you're only ever managing with sample sizes.
+
+The economics will never make sense to be able to listen to a hundred percent of every call. And so the idea is, the hope, the goal is that you can have enough coverage where it's indicative of what's really happening. But I want to know what's happening on a hundred percent of calls. And so we have four main scorecards.
+
+We have, sales IQ scorecards, which is qualitative. It's like how well are they doing based on these criteria. We have process compliance, meaning how specifically and directly are they following our process on in TalkTrack. The third one is FTC compliance because that stuff is really important to us.
+
+And then the fourth is product knowledge, is custom based on the offer they're selling. Right? So the short answer in that is pick anyone. It doesn't matter, but then make sure you have a custom configuration because if you use an out of the box scorecard, it's useless.
+
+It doesn't do anything for you. Thank you. Yep. Vicky? I got a couple, but I think will be relevant to everyone.
+
+Encouraging or designing a culture where closers work on nights or weekends or having specific reps for that time. Is that something you guys do or how do you think about that? How do we create a culture around that? Is that something in your offers that you focus on creating is having like the maximum availability of either overseas times or evening time?
+
+It depends, and it depends on the avatar on the audience. There are some offers that for whatever reason, a lot of the times with b to b, like, business owner offers where they wanna take their calls, nights, weekends, whatever. And so it's more important to some of those offers. We also have offers that they have webinars twice a week.
+
+Actually Jeremy and I have a where'd Jeremy go? Doesn't matter. Jeremy and I have an offer we work on together that does four webinars a week. Live.
+
+They're four hours long. So in that case, we have reps that have coverage seven days a week. And it's, here's where people go wrong. I'll put it like this.
+
+Here's where people go wrong, Is they try to use the same team for that availability. And that's just impossible. You're gonna burn them out. And so it's two different teams and their off days are staggered.
+
+And so that has to start with the hiring process. So some people work Friday till, what is it, Monday and have Tuesday, Wednesday off, and then the rest is like a normal week. So it's just staggered and layered. And then the last thing I'll say is comp plan is the ultimate tool.
+
+Reps do everything for two things. It's compensation and ment. So you have to create a culture around acknowledgement and have spiffs and wars and competitions. I love what they said earlier about gamification.
+
+We gamify everything. And then you have to pay people. So if you're having a a challenge incentivizing them to take those activities, just create compensation incentives that align with that. So that's the two ways we do it, but don't have them takes calls seven days a week.
+
+That won't work. Got it. Alright. I'll do one more. How do you create the you talk a lot about incorporating sales team feedback into the marketing.
+
+Do you have, like, weekly sync with both of them on the call? Or how do you structure those? Yeah. So every single week, one of the most expensive parts of high ticket sales operations, when you're direct response, it's lead generation, it's an offline conversion and an extended sales cycle.
+
+You have to have the shortest amount of time, the time to knowledge and the feedback loop between marketing and sales. It's so it's so expensive when there's a gap between those things. And so we meet weekly, but we're in Slack daily, sometimes we have things that we we we pick up we pick up on even faster. But once a week, it's marketing the brand and it's us.
+
+We go over marketing metrics, we go over sales metrics, and then we talk about feedback. And it's everything that we're hearing on the phones. It's the main objections we're getting. What I have now in the last few months we've implemented this, we are investing heavily into AI.
+
+And whatever the word heavily means to you right now increased it a little bit, and that's how much we're investing in that right now. It's it's been significant. And so we actually have I forget what we call it. It's a it's a it's a call insights and trends deck that we now create.
+
+Who who's actually seen that? I think Jeremy Moser, you've seen it. Right? The stuff with, the actual reports that we're giving from AI.
+
+He's nodding his head if you can't see them. So aside from the scorecards in the configuration, we have all of these qualification matrix. We have SFAQ trackers. We have objection trackers.
+
+And we configured it this way. And so we can turn all qualitative in qualitative insights into quantitative. So the hardest part the hardest part about lead quality by the way, for those of you who've heard me speak, I say my sales management team is not allowed to use the word lead quality. I despise that word because it's useless to anybody and it's not actionable.
+
+And and and lead compared to what? And what made it, you know, lower quality and how do we fix it? So, the hardest part about the feedback loop with what's happening on the call and translating that to marketing is you don't actually know quantitatively if there's an impact. Oh, lead quality's down.
+
+It's like, alright, well, what happened? Oh, these are what we're hearing on phones this week. Okay. Well, like, did we lose sales from that?
+
+Did we take corrective action? It's confusing. So I can literally tell you now, any objection, whatever they say, I could say, hey, out of the last thirty calls, seventeen of them said this. And it's all categorized.
+
+And so now we can actually manage what was never managed before without AI. We could actually manage based on real statistics and data of what we're hearing on phones. And that's the shit that we give to marketing. I'm not sure.
+
+What can you explain that maybe differently? What do you mean when you say what do I think is crucial? Is other difference when when it comes to leading only female sales team with a Got it. Team or only male?
+
+So Let's see for example, if I give you an example that they if they have more than three or four pods per day, the closest, they are gonna be that's Yeah. For me, I need I need a brace. So I wanna be extremely clear here. We have a lot of males and a lot of females.
+
+We hire who's ever best, by the way. So, yeah. Gender has nothing to do with it. I'll tell you this though.
+
+We have a much lower percentage of females because of just application and hiring metrics. There's a lot less females that are applying to these roles, just statistically. We always have to women. I understand.
+
+I I actually we have an all women brand, it's an all women sales team on that specific brand. So I know what you're referring to. Company wide, though, that's obviously not our deal. Here's what I'll tell you.
+
+They they do have a they they require a much softer management style. They require more nurturing. They require more acknowledgement and a little bit more empathy. We have seen, and and even with high performing high performing competitive like men's sales people, I don't know why, but like, they they have like a thing for pain.
+
+Like, they wanna be like, you're a piece of shit. Like now we don't do that, but but I I say that half joking because like they they react well to that. It's like, like, who even are you, bro? You can't close a freaking open face sandwich today.
+
+Like, they react to that. A lot of the times, a female will cry and maybe quit if that happened. So so you have to be aware of just that dynamic of what motivates people and what they care about. But other than some of those technical, like management leadership traits, the team itself is the same.
+
+And then to your point, the the biggest difference is who they're selling to. Because their selling style is usually different based on the avatar. But management isn't that different other than that. What's your process around follow ups?
+
+So the deal doesn't close on the first call. What do you like, what's your guys', like, SOP around that? Yeah. So in every playbook for every position, we have KPIs, but then we have expectations.
+
+And I think that those need to be talked about a little bit more because KPIs is like everyone uses that, even if they don't even have them because it's a buzzword. But there's also expectations. So you can't put follow-up into a KPI technically. I mean, the the the fall the metric would technically be booked call close rate because how efficient are they with all the leads that they were assigned?
+
+That would be the KPI. But the expectation is a minimum amount of contacts, attempts, etcetera. And so I don't have those off the top of my head, but we have that in the playbook. What's most important is this.
+
+Is that and and I talked about this last quarter. So you guys have to think about this. It's high ticket, but it's not just high ticket. It's high velocity sales based on this on on this game that we play.
+
+On an average of eight calls a day, there's an average of twenty two working days in a month. That's a hundred and seventy six new calls per month per rep. How are you gonna manage them at every single stage of their journey? Right?
+
+How do you know, like, who to follow-up with and when and what person you owe a text to and who was about to close and didn't? Mentally, you'll never know. By the way, your managers won't know either. You can't do it.
+
+It's impossible. So the answer to that question, in in a long time, I could get really frustrated with this because so much neglect. And I'd be like, dude, do you guys not give a shit about us? I'd take it personally, do you not care about the business as a whole?
+
+And I changed my belief around that a long time ago because I had way too many people, and no matter who I hired and how good they were and how much I felt like they cared, it was always the same problem. And I realized people and reps genuinely want to do a good job, but they can't because of the concept I just explained. So the answer to your question is all systems. And so we have priority buckets.
+
+Raise your hand if you've seen me talk about those. A few people, I mean most of the room is new, it makes sense that most of you won't have your hand But the priority buckets is is for exactly that. And and what we do, the way we design our priority buckets, that's what we call them, but in a technical term, they're smart views in CRMs. Some CRMs call them filters.
+
+It's a custom list based on certain, attributes. Right? And so what we did is we think of everywhere that revenue leakage occurs and we reverse engineer that to come up with, like, well, what what do we put in place at that point? So for example, we have one that this one's not really a revenue leakage bucket, but the first bucket is gonna be tomorrow's calls.
+
+Because we want them to get prepared, make sure they were all confirmed, all of these things so that so they know who's tomorrow. Right? The second one is gonna be hot list, which just means that there's a high probability of closing within the next seven days. Because, again, that's the closest to convert to cash.
+
+It's priority number one. Number two, be technically behind that, unless you count the first one, then it'd be three, is expected close date past due. First point of revenue leakage. That's your highest, most probable to convert to cash, and they didn't.
+
+And it said they were supposed to already close. Sometimes those are arguably hotter than the ones that aren't due yet. Right? Yeah.
+
+So it's like, well, what happened? Did you schedule a follow-up? Did they ghost you? Like, do you need to reengage them?
+
+And so and just to give you an idea of a few more. So that'd be expected close date past due. The other one would be qualified qualified not closed Or, you know, so it'd be like the remainder of those. Then we have neglected deals, which is determined by a certain amount of days that had that they haven't been engaged.
+
+So once you work through all of these active conversations on where they're at, then it shows you the ones that are being neglected. And then at the very bottom of everything, in a management report, so you have your priority buckets for the reps. Long answer, and I'll I'll conclude it here to Jeremy's point. So you guys see what he's saying.
+
+I can I can go deep on this stuff? So there's all these priority buckets on the rep perspective, but then you have to have the parallel ones on the management perspective so we know that they're doing what they're supposed to be doing. And my favorite bucket at the bottom of the list is lost deals, low attempts. Right?
+
+So there's actually two. Qualified lost deals and then or sorry. Lost deals previously forecasted and then lost deals, low attempts. And here's why.
+
+Because if there was a deal that they were saying there's ninety percent chance of them closing and they didn't, I wanna know why. That is one of the most important buckets. That's your biggest spiff bucket. Reopen.
+
+You wanna see a competitive rep assign a deal and tell them, hey, this was a qualified lead that this person that's ahead of you right now on the leaderboard was supposed to close and didn't. Let's see what you can do with it. You'll really see the competition come out in that case. But the other one is lost deals, low attempts.
+
+That's the gotcha bucket. That's the bucket because they have to zero out these buckets on a daily basis, the closers. They have to make sure everything's up to date. Well, you can cheat the system by just closing leads out.
+
+But in the lost deal, low attempts, that's where we compare it to the expectations. It all goes back to the beginning. If we said, hey, you're supposed to have nine contact attempts, and then there's qualifiers too. So it's like no more than two per day, x amount of calls, x amount of text.
+
+We have all these things. If they're in that bucket and it's under those thresholds, then we compare it and we can see who's not actually efficient with the pipeline. Right? Thank you.
+
+You're welcome. Do you I know some people use, like, cleaners to help closers come in their pipeline. Do you once a lead goes to the closer, do they own it the entire time it's so close, or do you guys use cleaners at all? Describe cleaners.
+
+So cleaners I've seen in the past is some of that comes in and, like, reengages the lead. That's boredom. Yeah. No.
+
+We don't. And I'll tell you why we don't. Because there is an acceptable level of reasonability of like, hey, you have good intentions, but let me give you all the systems to do your job well. Like I was saying previously.
+
+But then there's just enabling bad behavior and creating really lazy reps. I'm not gonna hire somebody to take care of the shit that you can't do. Right? I'm not gonna do that.
+
+But what we do have is, CRM admins, and all they do is audit. But that's an accountability thing. They're not cleaning and doing things. They're directly reporting on, like, this person has this much leakage.
+
+They're going through that, and they're leveling all those insights up to the sales management team. Right? Now and by the way, in that system, they're tagging the reps. And then there's there's and again, going back to expectations, there's a certain expectation of when they have to respond to that tag from the CRM admin to get back on track, and then we penalize based on those things.
+
+Right? But we don't have somebody that takes care of their pipeline. That's an important skill set a closer has to own. The second they have that call, they own the life of the lead.
+
+For sure. Are you recording your sales calls and are the closers taking notes? And then afterwards, what's the process to make sure that's in the CRM? All AI now.
+
+And so we had in our training exactly the type of notes that we wanted people to take. We pulled our hair out on a weekly basis because imagine the amount of reps we have in trying to get every single person to take notes the same way. And so I standardized that. It's in the it's in the configuration in the software that we use.
+
+And it just automatically connects to it. So all the notes are like picture perfect. It's like, here's the discovery questions that were asked. Here's the core desires.
+
+Here's the number one pain points. Here's the lead quality summary. Here's the next steps. Like, here's the material we recommend.
+
+It has everything that we want the notes to be summarized in, and so we don't have that issue anymore. And what's the software you use? One more time? What's the, like, the software that you use, like, with AI to get So that was the one I was saying earlier.
+
+We use a VOMA. I think there's a lot of really good ones out there, and it doesn't really matter as long as you configure it's the same thing with CRMs. People used to always ask me that. What's the best CRM?
+
+It's not that one is better than the other. It's that one is better than two. Meaning, like, you what we do at scale, everything has to be standardized. So, like, closes may be good, go high levels may be good, Pipedrive, HubSpot, none of that stuff matters.
+
+We just have to pick one so we can standardize it. We have a ninety eight page CRM configuration SOP that we deploy and set up for clients in seventy two hours. I could never do that if I was in every CRM. So it's just like pick one that has the features that you want and then focus on a custom configuration that you could document and standardize.
+
+Okay. And does that software also give you, like, live feedback on the call? For example, like this prospect just had this projection. Okay.
+
+Like, this is exactly how to handle it. Like, this is the script. Is that like, give it live? Or is it more after the call itself?
+
+So so I it changed what I thought you were asking at the very end. We do not do it live. Right. It has those features.
+
+I personally don't believe that to be effective. I found it to be more distracting. Okay. I don't think that reps in real time and I and and also AI is really tricky because even as dialed in as you could get it, to give you like the perfect response that makes sense when you're like, here's what AI can do.
+
+AI can tell you exactly what to say based on what you trained it to say off that one thing. But I know as a great salesperson myself that when a closer's in the moment, they're connecting the dots from the the past ten things that were said, and they're trying to work to a certain situation. I don't wanna throw them off with something that's only relevant to that ten seconds. So we don't do that.
+
+But we do develop them after, and that's the that's the development I was talking about earlier. You talked about gamification and incentives and sales management. How do you gamify? I'll give you a perfect example.
+
+So we have arguably the best, like most thorough sales training that I've ever seen. It's just very sales training center. Like, all of our sales curriculum, all of the SOPs and training, the playbooks, the product knowledge for the offer, everything we have. And what really frustrated to me what what what really frustrated me was that we would have reps that basically, everybody treated it as a one time event.
+
+So, like, they would onboard. They have to go through a hundred percent completion to be placed on calls. So, would. They would be like, this is the best training I've ever had.
+
+Blah blah blah. I'd be like, really? Oh, yeah. Well, why don't you fucking ever watch it again?
+
+Know? They'll watch it one time. And and and that bugged me. And so, what I realized is because and so, by the way, there's some really good sales trainers out there, by the way.
+
+But, I I can't tell you the amount of times we hire a sales rep and they say, dude, this is the best training we have ever gone through in our entire life and we've paid thirty grand for sales training. We get that all the time. And, but here's the interesting thing. Like, if it's so valuable, why aren't they watching it way more often?
+
+And so, what we realized is they devalue it because it's free. It's and it's given to them. And so, now our system is, we give them the bare minimum that they need to be at the level we want to be at. Plus, you give them training overload when they learn too much.
+
+Give them the bare minimum to go on calls, and they have to qualify to unlock the other training. And, it's it's something the entire management train team has been trained on. It's like, dude, trust me when I tell you, you're not ready for that. Focus on the basics.
+
+Right? So they're stoked once they get to the level where they're like, oh, I can go through this now. Because we've determined that they've shown that they can handle that level of skill set. So this is an idea of gamification where they unlock it, and they can't wait to watch the training now.
+
+That's just one example. Right? So, now, surprise, surprise, they watch it way more often. Thoughts on one call, two call with possibly a triage person or just directing to a closer on the one call?
+
+Alright. So here's the criteria to decide between a call model. There's three main things. The first thing is your show rate.
+
+Why does show rate matter? Because typically if you're going to have a one call close, the call's going to be longer. So, it's gonna be like an hour. If you need because you need enough time to take them through the whole process discovery and pitch, objection handle, and you don't wanna hang up in the middle of taking money.
+
+So, usually it's like an hour. Price point dependent of course. And so, if it's an hour long and you have a really low show rate, imagine the downtime for the reps. Right?
+
+Now there are other things you could do by the way. We were talking about it early. Right? Earlier.
+
+Right? There are other things you could do to kind of offset that. But show rate matters based on the model itself, you know, because of that. Because of the throughput.
+
+The second thing is in the most simple way, even though there's a lot of criteria for this. I call it CPR, clear path to results, clear path to revenue, clear path to ROI. How clear is that to understand in terms of the offer? How complex is the offer in terms of a decision process?
+
+And so, you know, something you know, some things that we sell, it's like, we'll explain it in a paragraph, and they're like, I don't even know what else to ask. It's really straightforward. If that's a response, one call close every time. But we have some things that even though we do our best to not create objections and not talk people out of the deal and we give them the bare minimum that we can, there's way more questions once they hear about the offer.
+
+And they're like, man, but now it depends on this, this, and this. And so the amount of people that can make the decision in that moment is statistically so much lower. Right? Because of that, why are we going to pitch them before they're ready to receive it?
+
+Because now we have a trouble now we have trouble chasing them, and we wanna hold the posture. So a lot of the times, that's a two call close. And the third thing is is level of awareness. It's all about level of awareness because if they show up to the call and the first question is what do you do?
+
+Dude, you have a big gap to bridge on that call. If they show up to the call and they're like, I've been following this person. This is the amount of con oh, dude, you're eighty percent of the way there. And so that's a strategy that you could work on.
+
+Right? So that's what the call model depends on. We have criteria that I basically just explain on like how we evaluate that. But even still, a lot of the time we're testing and pivoting based on the things that I just said.
+
+For like a a speed to lead thing, like a triage person in that same model, are you guys calling immediately if likely comes in versus booking like a day out, two days out or anything like that? Does that make sense? One more time. So if somebody comes in from like a lead, from like an opt in or something like that, are you having somebody that would call and then pass that to the closer versus waiting the somebody that's scheduled like two days in advance?
+
+Does that make sense? Oh, of course. As opposed to what? No. I was just wondering if that Yeah.
+
+That's the model. You know? Person or same person? Setters, closers. Yeah. Completely different roles. If you try to mix them, you'll lose a lot of freaking money.
+
+Okay. Yeah. Completely different roles. You have people that are setting appointments and qualifying, building, amplifying interests, whatever, and you have people that are closing.
+
+Completely different role, right? So yeah, it's two different people. Speedily, super important. Focus on penetration, get them on content, qualify, and then set into the closer.
+
+The only thing is how are you differentiating on the first call sometimes with people as far as talking to a different person and not over talking on that first call? Does that make sense for the first triage call as far as qualifying before they actually get to the closer? I actually don't understand. What do you So they a lead comes in and Yep.
+
+They're having a call with that triage person to qualify before they talk to the closer. How are you kind of keeping the triage call initially pretty short, so they're not kind of getting repetitive questions as the closer would go on again? Okay. So, again, we talked about this a little bit earlier.
+
+You actually do want overlap. Okay. But it needs to be strategic overlap. Okay. And so what happens is on the triage and the discovery call, actually what we see is there's a much higher show rate and a much higher throughput and close rate if they can go deeper.
+
+Most of the time, the people the the things that people struggle with with setters, and you'll see it in all metrics, You'll see much lower show up rates from the set calls. When set calls, by the way, should be the highest show up rates out of anything you do. They already had a full conversation with the setter. Right?
+
+So the so the the second thing is they're not closing on that call. When it's like, well, that's the call that they're supposed to close on. Already had an entire call and were sent stuff and were qualified. So if your show rate and your close rate from set calls is down, then it usually is only a result of how the sales calls the setter call is going.
+
+And it's usually two things. They're not going deep enough and they're not going long enough. And so, you can literally measure like what was the length of the call and what was the stuff they talked about. That usually perfectly equates.
+
+So, we do have a pretty deep discovery with the setters. And we're not afraid to do that. The closer though, and here's the biggest issue. Here's one of the biggest issues.
+
+I I literally just talked about this a minute ago with somebody else in this group. One of the biggest issues who who is a sales manager or like manages their own sales team? Okay. Wow.
+
+A lot of you guys. Alright. So here's the thing. Raise your hand again if you do call reviews.
+
+And you're watching calls. Good. If you raise your hand the first time and not the second time, leave. No, I'm kidding.
+
+So here's the thing. Even though this is intuitive, I'm sure you've maybe done it occasionally. What's so important with a setter model is you watch it you're watching the setter call and the closer call back to back. Like, when like at the same time, like in the setter call plus play pray on the closer call.
+
+And and watch the congruency of them. Does it like, if it was one actual call, would it even make sense? The more seamless that is, the higher the close rate will be. And so, because what happens is two things.
+
+Either it's way too repetitive, which was what the question was. Or, it's completely disconnected and they're almost ignoring all the information that was on the first call. And that's like the worst thing that you could do. So you do an information So first of all, read all the notes from the setter.
+
+And what you really wanna do is understand out of the discovery, you wanna understand what were the main things So basically, the closer does another discovery, but only focuses on the things they know are most important now. Because what is an actual discovery? It's an exploratory process to find out what the lead cares about. You're focusing on core desires, right?
+
+Main pain points, expand the gap, amplify desire. And you have to ask a shitload of questions to find it. But once you already know it, now the closer is just gonna focus on those things, but still into discovery to take them back to that state, Take them a little bit deeper and then transition into the pitch. So if you're doing a discovery on the first call, and then the second call you go right into the close, it's not super effective.
+
+You wanna confirm and recap everything that happened on the first call. Take them deeper in the appropriate areas without being too repetitive because you know what they already talked about. So a lot of the times you're anchoring back, by the way. Do you know how big of a difference it is to say this?
+
+Let's say that they already told you that their biggest pain point was they're not making enough money. And you start asking them questions like, so how do you feel about your income? That's where you lose them. They're like, dude, I had a whole freaking call about this already.
+
+But imagine how simple it is to say this. So listen, I know you were already talking about John about some things about your income. I just wanted to recap that for a second. When you said to him that, like, you weren't really feeling like you were making enough income, like, compared to what?
+
+Like, where is that really stemming from? Right? Like, I'm still asking the same thing, but just simply referencing it and letting them know I know you already covered this. I wanna go deeper.
+
+It's night and day. Fair enough? Do you have a framework that deals with like more sophisticated markets where they've been sold to a hell of a lot and very resistant to the one called bros? Yes.
+
+Just kidding. Yes or no questions? What's the question? No, it's just like, you did you I have a hypothesis where it's not validated by the amount of data that you have.
+
+You have a lot of data, and I wondered whether you find there are certain very sophisticated markets which are characterized by them having been aggressively sold by everyone, which makes them very resistant to closing to and they therefore show a lot of tactics and whether that's actually true or not and how you deal with it. But how you deal with what specifically? Sales resistance as a whole because they're sophisticated? Or are you saying like skip steps in the process because they don't wanna go through it?
+
+Can you just make it a little more clear? They'll maybe, like, show higher rates of ghosting, higher rates of just agreeing with everything just to get the information they need to then get off the call. So there's two answers to this, I guess. One is actually no.
+
+It depends on how good the sales process is. Yeah. Other one is actually yes, that there are more sophisticated markets which do show There are more sophisticated markets, but I'll tell you that we don't skip steps and process. It all comes down to skill level.
+
+A good rep will still know how to, you know, take care of that and and and wind and, you know, reel them in. Processes. You don't say, oh, no. Don't do one call closes for that for that market.
+
+The the biggest so so here's the balance I'll say with more sophisticated audiences. In the discovery process, there's a concept you may you got some of you guys may have heard me talk about called the selfish discovery. This is the biggest difference with sophisticated buyers that will frustrate them really fast, myself included. If I'm on a call with a shitty sales rep, I'm like, don't give a fuck, dude.
+
+What is the thing? I get pissed. I'm like, give tell me what I'm here for. Right?
+
+Because it's selfish. They're asking these basic questions. Less sophisticated audiences, they they don't really react to it that fast. Right?
+
+So, what you do in more sophisticated audiences, I still need to go through that process, But what I do is I demonstrate a lot a lot more expertise in how I ask them. And so we're peppering in value throughout the discovery. And and basically, the amount of value that you give, it's like they reciprocate on the amount of time they give you to ask more stuff. So so for example, instead of just saying stuff like, so, you know, and so what's your goal?
+
+Because a sophisticated buyer, they start to get annoyed with that. I would say something like, yeah, and you know, obviously our solutions are pretty custom. What's your service? Mine's health care.
+
+More specific, what's your offer? Dentists, like health care. Marketing for dentists? Yeah. Okay. So you'd say, yeah.
+
+Now here's the thing. Like, I talk to a lot of people every day. Obviously, I know that by way of you booking this call, you wanna book more leads. Like, you want more customers.
+
+That's obvious. But if if I just may, I wanna ask a little bit more specifically around, like, what is actual outcome that you're seeking? And the reason that I ask that is because people come on these calls and it's actually kind of all over the place. Sometimes they actually have the lead volume, but they're not happy with the average order value of the actual, you know, patient itself.
+
+And so they they focus on different things. So, like, for you specifically, what is that metric? Right? So my point is, like, with more sophisticated audiences, it's more about framing, it's more about delivery, and then giving them value in that.
+
+And so, if you can do that, now they're listening and they're engaged. But if you are like, what's your goal? And then you're like, awesome, and why does that care to you? Why though?
+
+Like, you know, these these are the things that the, you know, sales trainers teach in this space. You have to go through it in a more sophisticated way, the more sophisticated they are. I'm really just asking about my my niche, also, like, stuff like capital raising, where there's a taboo around trying to collect, like, raise capital quickly. Like, why I mean that money?
+
+You know? Like, have you ever done sales for capital? I've built entire investor relations sales force. So so so so here's the deal.
+
+Listen. Here's the deal. You know the hardest part about my business? I'm paid to deploy money and get a return for our investors.
+
+You know the worst thing I could do? Take on too much capital. Now it's sitting on the sidelines. I have a bunch of dry powder I can't return.
+
+And so the hardest thing in our business is that we're constantly balancing deal flow with the amount of capital that we bring on. And by the way, the worst thing that we could do is bring on the wrong investors. Why do you think that is? Yeah.
+
+Exactly. Because it's a massive pain in the ass. And so what I'm always trying to do at any given point, it all comes down to the precision of how well I can balance the amount of new investors I bring on and the amount of deals that I have available to invest into. And so I never want you to make a decision before you're ready, but I do need to have an idea if this is something that you want to do or if this is something that's far down the line.
+
+So here's what we'll do. I'm gonna give you all the information you need. In the next seven days, is that realistic for you to be really honest with me if you're in or out? Because I need to know how much more capital I have to raise.
+
+Very good. Right? My point is, all I'm asking is the same thing I would ask of say, when are you wanna move forward? But you have to do it in a more sophisticated way based on the based on the audience that applies context to what you're selling.
+
+Shit is good. Yes, sir. Thank you. Thank you, bro. Hey, Josh, real quick. Do you wanna do that thing you did last time?
+
+Where, like, you have people come up and get closer, and then I let the other half of the people That's when Jeremy's over it. No. Yeah, dude. I mean, so so here's what he's referring to, and I I don't mind either way.
+
+Like, this is your guys' mastermind. I'm just living in it. If you got like, if you guys are ready for a break, then, like, feel free to start breaking and networking. I'll sit right here, you guys can move closer and we'll keep answering questions.
+
+That's what you're saying, right? Yeah. Moral the story, anybody who wants Filgraft dinner, we'll have dinner over here, and you guys are welcome to start networking. The moral of the story is obviously you want to stay here and just continue.
+
+Yeah. I'm I'm gonna keep answering a bunch of questions, but feel free to get up. Do do your thing. Perfect.
+
+So Josh, my question is how do you how do you teach the sales team when to push for the close versus follow-up? The quality of the delay. I wanna actually repeat this so people hear. This is a really important one.
+
+He said, how do you know when to push for a follow-up? That's this is why you guys might wanna get closer. How do you guys know if you should push for a follow-up or push for a close? It all comes down to the quality of the delay.
+
+And because what we find is if you have a stall delay, you have a stall objection, it's not a substantiated reason that logically makes sense of why they need another call. It's an excuse. It's a surface level reaction, and so you need to spend more time trying to identify what exactly is holding them back. But if they have a legitimate reason, that, you know, they they need some time or they're very honest about it and you can feel that they're genuine and they have some things they wanna look through, then you don't wanna blow them out.
+
+So we look at the quality of the of the delay. Let's say that you've had two, three calls with them again, and they're like, okay. Cool. Why don't you think about it and get back with you?
+
+That's when you hit them. Hey. Listen, Devin. I'm not an aggressive sales man. You know that, by the way.
+
+I've spent three hours with you. Right? Like, I'm all about getting making sure that everybody has all the information they need before they make an informed choice. But at this point, dude, I don't have anything else to tell you.
+
+Do like, do you wanna do this? And the way I just said that is what gets the deals. Because people are like, they fumble around and they're like, yeah. You know, let me look at my calendar.
+
+And then they're like, it's at a certain point of time, they want it or they don't, and you have to hold them accountable. And that's when you go into things like an identity frames and the things that some of these other sales trainers talk about. Right? You say, listen, dude.
+
+Let me be really honest with you. I like you a lot. I would never do anything to insult you. You know that doesn't benefit me.
+
+But the type of decisions you're making, do you think that that's gonna get you the goals that you want, that you previously explained? And you have to hold them accountable to that. Say, at the end of the day, we're a coaching program. Can I tell you the numb so whatever you sell, can I tell you the number one thing that nobody wants to hear but they need to hear it that prevents people from succeeding and not succeeding in this program?
+
+It's mindset and accountability. Like, dude, here's the thing. Some people come into our programs, they go on and make a ton of money. A lot of people don't.
+
+The content's the same. The delivery is the same. What's the difference? It's usually the people that actually do it, that take the actions, that take the steps.
+
+I've had three calls with you. You can't even do something as simple as say yes. So at a certain point, you have to take them there because you're gonna lose them anyways. Yes.
+
+But if they have a really, really good answer and they're like, listen, dude. Like, here's you wanna know a good example of a good answer? I'm in escrow right now. And I was told by my loan officer that I can't move any money in and out.
+
+Yeah. You're like, well, dude, I'm not gonna freaking blow the the home deal for you. Like, let's connect next week. Like and then you lean into it.
+
+And any time, by the way, you push for the delay, you act like it's your idea. That's really important. Like, oh, yeah. Dude, we recommend that to everybody, by the way.
+
+Like, I wouldn't you know, if that's what you have to do and you wanna go through those steps, let's schedule a call in a couple days. I feel better about that anyways because I just wanna make absolute sure this is the best decision for you. And so now you can use it as like, wow. This guy's a good guy, and they were gonna do it anyways.
+
+So you so you say so you say is it logical to to have that delay? Well, on that first call, let's say that example you used, where it's now the third time you're speaking with a guy. In my this is this is my my own belief. It's like on that first call, if they're like, oh, yeah.
+
+Just give me, twenty four hours. Let me think about it. That's not logical to me. Alright.
+
+Listen, though. Yeah. There's two things, and it all starts with skill level. We have objection matrix waterfalls.
+
+They're all flowcharts. If they say this, we we there's, like, the branches. You take them down this way. If they say this, you branch so it's like, if it's a spousal objection, you say, awesome.
+
+Is your, you know, is your wife typically supportive of you making these decisions on your own? If they say yes, now you go down that path because they don't need the wife they just told you. If they say no, then you take them down the path of Yes. Got it.
+
+Well, I guess I'm just curious to know this. And and by the way, like, we're trying to bring solutions into your household. We're not trying to get you to sleep on the couch. But I am curious if if your wife you said sometimes doesn't support your decisions, and you already told me that you know for a fact this is the most important thing you can do to your business, what would you do if she said no?
+
+Right? And now you're in that bucket. It's like, well, I mean, I'd probably do it anyways. So do do you think you really need to have the conversation with her then?
+
+Right? And so it's all objection handling in skill level first. Now you cannot you can handle objections perfectly, and they just get to that place where they're like, I'm gonna do it anyways. Well, dude, at that point, leave another bite at the apple.
+
+And so that's that's what we say is, like, follow the framework, take them there, apply a good amount of pressure. But as soon as you start seeing them shutting down, getting pissed, and you know their credit card's not coming, reverse engineer and be like, dude, by the way, like, I appreciate you letting me ask you that. I actually think you should talk to your wife. I was just generally curious.
+
+Again, remember, you like you go the opposite way with it and then schedule the follow-up. That's the answer. But I'll tell you this dude. Ninety nine percent of the time that somebody says, let's connect in twenty four hours like you said, you or the rep or whoever it is, is not properly taking them through the the right objection handling framework yet.
+
+Because most of the time, you'll get them right there. The small percentage you don't, let them come back if they need to. What would you what is your, like, biggest recommendation for, an info diet on recruiting and sales management? What are your preferred intents?
+
+Recruiting and sales management. What do mean, though? Like, how would I recruit and and manage for that? No.
+
+Like, so, like, for example, like, where you get your your first principles from? Are you getting, like, is it sales books? Is it a certain mass mentors? For recruiting and sales management.
+
+Correct. I wanted to find the source of the Fuck. Like, the most impactful. And it doesn't have to be every single thing, but I'm just trying to I'm trying to find, the ones that I can take the most out of because every time I find, like, someone I mean, I I say this, like, having a hard time laughing, but I'm serious.
+
+Like me, like, I I'm the fucking guy for that. I don't I don't have I have a low ticket funnel. It's the point of it is to find clients, but, like, I don't give away watered down stuff and then hope they ascend. I try to overwhelm them with value, and then they implement themselves or they hire us.
+
+So I can send you that. It's, like, twenty seven bucks, like a low ticket funnel. That's it breaks down our talent acquisition engine. As far as a book, I I I have not found one.
+
+Sales management's really tough too. I found, sales operations books I like a lot. The one by Mark Roberge, the the HubSpot CSO that took him to a hundred million, I like that book a lot. But sales management, I was actually just talking about Ryan wherever he went.
+
+I was talking to Ryan about this yesterday. I don't know any good sales management books. I would tell you if I did, by the way. I just don't.
+
+No. I appreciate it. I appreciate it. He said, get your load basically, just get your load ticket and then check out the The low ticket on the recruiting stuff is pretty good.
+
+What's that? You said Mark Roberge is the other one for sales ops? Mark Roberge is the first sales operations book that comes to mind. Yeah.
+
+Okay. Yeah. And he he has some really good stuff in there. Anything else in recruiting?
+
+Send them a multi gig photo. What's the best way? Yeah. Let me I'm I'm wondering too what the best way is.
+
+Oh, how about this? If you guys want that, send me a a message on Instagram. That's the best way. Troy dot Joshua.
+
+Because then I could just copy and paste the link and send it to you guys directly. Troy dot Joshua. Yeah. And you said you have a standardized process in tech sec or anything?
+
+Yeah. So is your standardized process Zoom first? And then do you ever switch in a call, or is it always Zoom? Setters are calls.
+
+Closers are Zoom. Doesn't matter if any of, like, the market business offer you wanna see today? It's always Zoom. Our closers do have, whoops, a dialer for, like, follow ups, getting people reengaged back on the calendar.
+
+But all sales calls are on Zoom for the closer. Follow-up? Yes. Yeah. I mean, again, though, they have a dialer.
+
+Like, if they're like, hey. Can you call me in fifteen minutes when I'm in the car? It's like, well, they'll use the dialer if they need to. But all, like, formal scheduled calls are always on Zoom still.
+
+Yeah. Struggling right now on the follow-up. Like, our sales cycle is pretty quick. So on our follow-up sequence, we're hitting them with content.
+
+We're hitting them with testimonials. Pretty much tailored to whatever that, like, lead objection was that we couldn't close them on the on the first call post webinar. But what we're seeing a lot is during that time period, it's just, like, complete ghost. And Okay.
+
+I'm struggling to Wait. When did they ghost? With the follow So, like, you see, we had, like, a before After the first call? After the first call.
+
+So we do webinars to calls, group sales call once a week, and then somewhere in that, if Boston translation was ghosting. If they're ghosting after the first call, it's it's usually the sales call itself you have to look at. They're too aggressive or they didn't leave any value to reconnect on. You like, one of the things that you always wanna do is have a valuable reason for them to reconnect.
+
+We always look for that. So meaning, like, if I know I'm not gonna sell somebody, I'll be like, well, why don't we do this, dude? Let's set up another call. I actually have a couple things I wanna take you through that I think will do a better job of this.
+
+I'll share my screen and I'll take you through our blah blah blah. So, like, have a follow-up strategy. So now they're like, oh, yeah. I'd like to go to that.
+
+Because here's what happens when people ghost. They still have a little bit of sales resistance. They're still a little bit nervous, and they know there is quite literally nothing else to talk about other than give money. So they cancel and they ghost because they're not ready for that.
+
+So you need to make it a safe place for them to wanna reconnect and get some value, and and then they show up and then you can close. But if you leave them in too aggressive a place and there's no more value to get, that's why people ghost. Gotcha. Okay.
+
+Does that make sense? Yeah. It does make a lot of sense. I have one more question about just scripting.
+
+Right now, at least when I try scripting, will be a little too rigid. So Yeah. It is. Hello.
+
+Sorry. We moved over to frameworks. More so, which I'm gonna follow. So do you have a preference on that?
+
+That's exactly it. Frameworks. Okay. We call it a talk track, not a script. Okay. It should guide the conversation.
+
+You should have the main points that you hit every time, but word for word does not work. Gotcha. So it's like, these are the ten things that you should hit, but do it organically in a way that flows. And so even questions.
+
+Now the questions are written word for word, but they're not gonna use everyone every time. Because it's like bob and weave with where the conversation goes. Okay. So that's what we do.
+
+Looking at more of check boxes than a word for word thing. Got it. I have one more question. Know you have one.
+
+So I know. Thank you. I can probably put this down now. There's there's a small enough amount of us.
+
+My last oh, sorry. Okay. My last question was just about individual rep training. Right now, we do mainly group calls Yeah.
+
+Two two times a week, but now what I want to integrate was one on one calls with all the reps. Yeah. Is that something you see as valuable or is it Okay. So you should have one on ones in terms of, like, management to rep facing things.
+
+For accountability, performance reviews, go over KPIs, they should have that occasionally. It doesn't need to be weekly Okay. On an as needed basis or, you know, once every couple weeks per every rep. Okay.
+
+Most all rep development training is one to many, so it's leverage. You don't wanna lose the leverage in your sales management team. The biggest thing though the biggest thing that people make a mistake of, what needs to be individualized is the rep development plan. You do not need to be giving individualized training, but the call reviews that you do, it's individual to that rep, but more people can learn from it.
+
+And then what we do is we have a imagine it's it's a plan that just says their development plan. Okay. And they're supposed to focus on one or two things max per week. Right.
+
+The biggest mistake people make is that they'll say, here's the fifteen things you need to do different in sales. And they can't implement that. And they get lost in the sauce, sometimes it will go it will actually get worse. So you say, hey.
+
+Listen. I'm watching your calls. There's quite a few things that we could work on. Here's what my goal for you this week.
+
+All I want you to do is focus on better delivery of the pitch and holding out on dropping the price. Right? If those are the two things, the biggest levers. Say, now here's what's your name again?
+
+Mark Mar. Mark? Mar, m a r. Mar. Okay. So you say, now here's the thing, Mar.
+
+Dude, we're gonna work together here. I'm gonna make you a stone and give him confidence. I'm gonna make you a stone cold closer, dude. If you can work with me, you're gonna freaking your numbers are gonna shoot to the roof.
+
+I know there's other things we can work on, but I shouldn't see a single call this week where you missed one of those two things. Can you commit to to at least that for me? So that week, dude, you'll see it's like, woah. They that made a big difference because they did those two things perfectly because it's so in focus for them.
+
+But they're not handling objections well. So now you meet with them again and say, dude, fucking great job, dude. I'm so proud of you, man. I watched your calls.
+
+You're nailing that. Super coachable. The biggest thing that's gonna put you at the top of that freaking leaderboard is how fast you can continue to implement. You did a great job with that.
+
+Here's what I noticed though. Now you're a little bit weaker on, on post pitch and post pice drop objection handling. Yeah. For this week, that's your only focus.
+
+Can you commit to that? Yeah. And so now, dude, like, they they incrementally keep improving. You can't just throw the kitchen sink at them.
+
+It won't work. Gotcha. So that's what you're communicating in these development one on ones, but you're not, like, necessarily one on one training. Right.
+
+And then anything that more than one people can benefit from, do it in a group setting, record it, and put it in the training center. Right. Okay. Thank you.
+
+Yeah. I need help on solving a problem so I can start hiring a closer because I own a marketing agency for roofing companies. And one of the biggest bottlenecks is that there's so many marketing agencies. And and the thing is, like, we need to make ourselves different.
+
+And the only way to do that is to build a logical pathway for the roofers. But to do that, you need to have so much marketing knowledge. So it's a bottleneck to hire closer because they almost have to know so much marketing. Right now, I do all the closing in the company.
+
+I have a setter who works with me. But the problem is if if someone knew all the marketing that I know, they might just start their own marketing company. Alright. So check this out, dude.
+
+I do know what you mean, and I've dealt with this a lot of times, and I have a lot of offers that we sell that felt the same way. But here's the thing. Ask yourself this. Think about the the main three things that you think these people need to be really good at and know.
+
+The closers. Right? Yeah. Do you know what they are? Think of three things. Well, they need to know how to do a discovery.
+
+No. No. No. So The product knowledge wise that you're saying about marketing. What are three things that would make them sound really knowledgeable on calls?
+
+Understanding the product itself. Specifically, what about the product? Like in mart like, do they need to know, like, a media buying strategy? Do they need to know, like, how to design creative?
+
+What are the things they need to know? Okay. So, like, the creatives that we actually put in front of the homeowners. Right?
+
+Okay. So they can speak to that to sound good? Right. So understanding, like, the back end, like, the optimization process, and then essentially, like, how we can deliver that for you.
+
+How you can deliver that? Yeah. Alright. Now be honest with me. Yeah. Do you have those three trainings created in a really well done and thorough way?
+
+No. It's that simple, dude. And that's the whole thing, like, with product I hear that all the time. How am I gonna treat an enclosure?
+
+Because, like, for me, I can do it because I'm experienced. Well, what do you know that they don't? This, this, this, and that. Have you fucking taught them?
+
+No. Well, start there. Right. Right? But that could but that can make a big difference, dude.
+
+And then what happens is now you so the biggest thing when you're building yourself out of the sales process, it's all about transferable value and documentation. Record all your calls, create an FAQ document of every complex question that you're getting that anytime you think to yourself, a rep wouldn't have closed this and I would have, document that. So now you have a whole process of recorded calls that they could watch and learn from. You have the main trainings that you know are the main things they need to be able to speak through speak to.
+
+And then you have an FAQ doc that shows them the exact language of how to handle certain questions that are asked. If you have those things and focus on training them, I promise you, you you'll be able to find success with the closer. Okay. And I have another question.
+
+So at what point should I transition myself out of closing and then bring a closer in? So right now, we're doing about, like, a hundred and fifty k a month. And, like, the plan is to scale to two fifty in the next, like, month or so. Once you identify that there is a more leverage thing that you can do and a lot of the times when you have large deal values on the front end, that takes a while.
+
+It takes a while. But it so, like, right now, if that that might still be the number one thing that you can do that nobody else can do as good as you, it's like, well, dude, if that's gonna be the fastest thing to grow your business, my opinion on that is keep doing it for now. Yeah. But if you're like, dude, I'm the guy that has to build fulfillment and I'm the media buyer and I'm doing all these other things and so I could barely take on more clients because all my time is killed in sales and that's the main bottleneck now, you have to hire a salesperson.
+
+A big part of business and and what I always like to say in scalability is choosing what you wanna what problem you wanna solve. There's only two things to rapid scale. Map predictable growth. So what's that growth catalyst so you can predictably grow revenue?
+
+And then constantly remove the constraints to scale? Those are the two biggest things. So you're gonna start growing revenue, and then you're gonna have constraints and bottlenecks to scaling. Right?
+
+At a certain point with those constraints, you're gonna have a bunch of them. You can choose what problem do you wanna solve. Do you wanna solve the problem of hiring a sales rep that you know is already gonna be hard to train to get the conversions that you want? Right.
+
+Or do you wanna solve the problem of creating more scalability in the fulfillment department and finding better media buyers? That's for the pull the right button. Which which one of those is easier for you to solve based on your skill set and what frees your time up to give you the most amount of leverage? Do that.
+
+Yeah. Right? So that that's what I would do if I were you. But, dude, if you could get to two hundred and fifty and three hundred grand a month, do not fucking let somebody else tell you that you need to build your document the whole time.
+
+The best time to document process and create transferable value is when you're doing it. Because then it also doesn't usually take any additional time, very little. Right? And so that's like everything that that I do and that we do and any position that I know is gonna delegate eventually, we're building the whole training center and SOPs as we own that job.
+
+Right? Like someone in my operations team, we were starting to hire a lead flow manager. The specifics are irrelevant. But since we knew that and we knew all the process that person would own for the first the the next sixty days before we hired that position, this person had to own documentation on that so they can easily hand it off.
+
+And then the whole training center, all the SOPs, everything was done when we hired that position. So it's such an easy training process. Yeah. I appreciate you.
+
+Yes sir. Just a quick question. So I noticed that in our sales process, what I said, like prospects coming in throwing in a bunch of shit objections. The prospects that end up sticking out longer, so like the guys that are making like forty million a year, the roofers that are doing like pretty well, compared to the the like the third roofers, the ones that are just like starting out their companies like a little bit on the lower end.
+
+Those ones that are on the higher end, they end up sticking out longer, and they're easier closes. Okay. Because they usually come in, like, as more sophisticated buyers. They come in with more information.
+
+Already do their research. So swapping data, that might help with scalability too. Like, going into that app store and then just essentially more accessible. Do you need me to answer?
+
+No. Don't. Of course, bro. You said it in the question. Okay. Better clients, higher price points, easier closes, better LTVs, chase that.
+
+You know, chase that. But at the same time, like, you can talk about the best client. I want only million dollar a month clients. I can't always get them.
+
+So, like, you might not be able to cut them out completely, but of course, focus your attention on those for sure. Yeah. Yes, sir. You got it.
+
+Yeah. So a specific question I could have read that's gonna be six months. What's your name, by the way? Jamie.
+
+Jamie Josh. Nice to meet you. He's been gradually getting better and better the most You said you've had your closer for six months, you said? Okay.
+
+This last month, we got up to, like, an eighteen percent close rate, which is the highest we've had on the offer. Great. It's low. Cold cold emails and traffic source.
+
+Oh, cool. Interesting. What's the offer? We sell podcast guests. Love that, dude. Yeah. Okay. Great.
+
+This month, he's dropped back down again to, like seven percent. What is the That's big that's a big difference. For me to manage that? Do I bring him on less calls?
+
+Do I Obviously, I'm Number one, bro. Clarity on causality. Okay. You actually know what led to that delta?
+
+Because most people that ever ask me this question don't know that. No. I haven't reviewed the course since last week or something. See.
+
+And I'm not I'm not blaming you or shaming for you that. I'm just saying like, you have to start there because that's what's gonna depend. Like, it it could be so many different things. Like, I mean, how do you know that there's not a shift in marketing?
+
+Right. You know? There's just so many things, so it's hard to say. But, again, you follow the I would say the same thing I said a few minutes ago.
+
+It's the incremental development framework. You figure out what exactly the reason is, have a heart to heart with this person, align that you're on the same team, you're gonna do it with them together, and then you lay out a very regimented plan. Yep. And and hyper focused.
+
+Hey, dude. And and so one of the biggest things that we do let's say it was a rep that just fell off. I I I love saying this because it's been true my whole career. Reps don't suddenly overnight forget how to sell.
+
+Doesn't happen. So Yeah. For him, it's a personal issue. Spoke to him last week. That's what I was gonna say.
+
+It's almost always a personal issue. Right. So I know that because of my experience. You beat me to it because that's what happened.
+
+That's how I knew that that's the answer. And so when that's the case, dude, it's more about, like, coachability, servant leadership, how can I help you, like, you know, mindset? Have more calls with him at the beginning of the day to get his energy and his mindset up. Like, you have to work on the controllables.
+
+Right. Now, if at the end of the day, dude, if you can't pull it off, you're gonna have to eventually part ways and find another closer, but that wasn't the question you asked. So as a founder, I've got another closer that's doing much better, but because he's got a wider available calendar, he's getting the majority of the course booked. Now other reps are part time rep, but he's doing better.
+
+Is there anything you ever do when it comes to, like, filtering more to the higher performer if, like Of course. Any, like, tips on software. We're using Calendly right now, and it's difficult for me to, like, limit the number of calls. I don't like I don't like calendar Calendly especially for the thing that you're asking.
+
+We use OneSub, and the priority levels, you have so much more control over. Yeah. That's always been a sticking point for me. It's like Yeah.
+
+We use OneSub. It's great for that. Yeah. Calendly's priority levels are very limited. And then And then let's assume I decide to do that.
+
+Yeah. Do you communicate it to him and how? No. I don't. And it's not it's not because I don't wanna be transparent, but there's no good conversation that comes from But I don't lie, dude.
+
+I don't lie. If somebody ever brought it up to us like a rep, I'll be like, hey, dude. I'm so glad that you trust us enough to bring this to our attention. Yeah.
+
+We we did make some changes. And and, dude, like, let's just have an honest conversation about it. Like, you're really dropping the ball right now. Now let me tell you this.
+
+We haven't gave up on you. We're not afraid to fire. Like, if we thought that this wasn't a fit anymore, we would have terminated you. We don't think it's there.
+
+I just needed to see, dude, that you could make the the differences and the changes that we've talked about, and then I'll plug you right back in. But, dude, let me ask you this. This is a relationship of reciprocity. Like, do you want us to lose tens of thousands of dollars a month?
+
+Like, honestly, do you? They'd be like, no. Well, what would you do in my position if somebody's making way more money with the leads that we give them? Seriously, not hypothetically, what would you do?
+
+I'd probably give it to other reps. Yeah, dude. It's not a personal thing, but I'm running a business. Right?
+
+So I just explain it to them like that. Yeah. We we actually disqualify like ninety of our calls a month, and I'm thinking of maybe not doing that and actually Nine zero? Yeah.
+
+Yeah. We have Holy fuck. Two twenty apps that book and we disqualify based on revenue. So they're less than three k a month, or they say no, I can't invest.
+
+We'll disqualify those calls. And I'm wondering whether maybe I start to put some of those calls on. Never fucking put them on unless you have an actual way to convert them. Okay.
+
+Because it's calendar blow and a few things happen. Rep mindset and morale will plummet. That's why we did it. Then I dude, I have a whole financial model around this.
+
+The actual throughput, you wanna get to the same amount of money faster. By putting calls in the calendar that you have a high probability or confidence level that they won't convert, you are extending the amount of time to get the same amount of buyers. Here's the line I'll give you. The ultimate key you asked me about segmentation.
+
+The ultimate key to lead scoring, you are not preventing buyers from buying. You are preventing tire kickers and non non buyers from taking up precious calendar space. Yeah. Well balance.
+
+So if you told me, well, we have a down sell and we have funding and we have this. Well, then at at that point, if you have funding and down sells, then, like, yeah. Figure out a way to get them in. Yeah.
+
+They can still book if they go through it. There's no friction. It's like, hey. If you think that we like Well, so the way so the technical way we do that is based on the application scoring.
+
+There's just different pages they land on with different schedulers. That's the way we do it. Whether it's a different team, whether it's a setter or a closer. Usually, we do, we have qualified, semi qualified, non qualified.
+
+Non qualified people, they can't book it all. Semi qualified, they go to setters. Qualified goes direct to closers. But don't even give them don't even give non qualified people to setters.
+
+Because even if you give the non qualified people to setters, they're still not gonna buy. Give the semi qualified. Dude, you got it.

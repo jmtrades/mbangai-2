@@ -1,0 +1,75 @@
+This could be the whole sequence in a funnel. It could be, opt in to a product launch video, product launch video, product launch video, product launch video order form right after somebody enters in that information. Or like on Russell's, case on Expert Secrets here. Right?
+
+I also decided, by the way, I'm not gonna buy something on Russell's side because then I have to enter in my credit card information. Although, yeah, I I could show you on this side. I could also show you my pages. So long story short, we're gonna go ahead and we're gonna show you my pages, my upsells, my downsells, all that fun stuff.
+
+You can go in, buy expert secrets. I highly recommend it. I actually put a link below if you wanna secret shop this funnel. You need to go through each step, see the upsells, see the downsells.
+
+Let me define what all this stuff means, though. So after somebody purchases something, okay, what you are going to do after they've purchased something rather than just some basic thank you page, you're gonna upsell them. Okay? You're gonna increase the transaction value by giving them an opportunity to buy something that complements what they just purchased.
+
+Okay? So in in this case, for this specific funnel, I'm gonna show you the flow of the pages because you just learned about order forms. So that page that I just opened up there, it's loading. It's an order form.
+
+This page that I'm gonna open up, this is an upsell. Okay? Now here's the thing. You don't have to limit yourself on only having one upsell or one downsell.
+
+There's plenty of products I know out there, especially if you if you bought scope leads, is the tool I recommend for sending out up to two thousand cold emails a day with a seasoned g Suite email address, credible tool for generating leads and then being able to email those leads autonomously. I have found that with that tool, it has, I think, I don't know, four different upsells behind it. So long story short, you guys, you don't have to limit yourself on the amount of upsells and downsells you have. Now an upsell by definition is after somebody's purchased, right away, you're technically upselling them if you're trying to increase the transaction value.
+
+So technically, first step is an upsell. That comes after your order form. You want to so here's here they are on the order form. They're like, yeah, I wanna buy this.
+
+Boom. Yes. Start. Right here is where they go right after that. Okay? So it says an acknowledged action at the top of the page.
+
+Very critical step here, guys. Whatever they've just bought, you have to acknowledge the fact that they bought it. You have to tell them a little bit about what's happening with that whole situation that they just purchased. Right?
+
+So congrats. You've enrolled. Check your email in two minutes for login information. Watch for instructions below.
+
+Now this video here is a story, and then it rolls into a pitch on going into what's called weekly mastermind. I love this product myself. It's a one hour weekly mastermind with me virtually with a group, very very condensed group of people. I think it's at like twenty six people right now that on a weekly basis, they watch and interact with me, on questions that they have that I'm answering questions to and these questions range from anything, from being a vegan to cryptocurrencies to advanced marketing tactics to life principles.
+
+A ton of stuff has come up inside of the weekly mastermind, but they have six minutes to get it. And since on the checkout page, technically capture their credit card information, when they get forwarded over to this page, I already have their credit card information in the browser. So I don't need to add the credit card information on top of, I don't need to add another form is the moral of the story. So on an OTO, on a one time offer, they're getting here because they were sent here from an order form that they just successfully filled out.
+
+So the credit card information is populated. Because if you try to press the button when the credit card information isn't populated, it's not going to work. Now, yes, they can enter in the card information. But here's the thing.
+
+I need you to know that it's meant once again to have somebody go there and be able to purchase without having the hassle of entering in the credit card information twice. That's why it works so well. Because if sequentially followed between an order form to then send them over to something where they can just by one click add in x amount of dollars into their cart. It's very effective, and it increases your transaction value with your customers maybe for five percent of them or ten percent of them, an additional however many dollars your upsell is placed.
+
+Now let's say the person's like, no. I don't want to do that. So at the bottom here, right below that giant button that says, you know, this is gonna charge your card this much. There's a link here that says, no.
+
+I don't want that. So if they click on, no. I don't want that, that will then forward them over to what's called a down sell, which is what they see that you're pitching them that might be a lower price, could be a higher price, doesn't matter, that is is acknowledging the fact that they said no. So you're like, hey, listen.
+
+I understand this is a video here. Like, hey, I understand. You know, you don't want that. You know, sometimes people who are in this kind of position or have these types of pain points and necessarily need that.
+
+However, these types of people, I I do know that you need this. And this can supplement you here, here, and here. And so what you're doing in that case in a down sell is you're trying to still increase the lifetime customer value and the transaction value of that person who had who had purchased on your original checkout form, who had just gone to one of your upsells who may have said no and is now forwarded over to a downsell. And if they said yes and they purchased, obviously, you can still forward them over to the downsell, but you gotta you gotta make sure that the video itself, that's why I call it downsell, is built for acknowledging whatever action they just took.
+
+So if they did buy the product, obviously, don't send them over to the downsell. It's like, oh, sorry. You didn't get that. You you wanted to send them over to another funnel step, just easily duplicated.
+
+It just acknowledges the successful action as another example. So easily put, guys. Pro tip, you know, you have these giant green buttons even though they say everything they say. You will get some chargebacks on these things because people are confused sometimes about these types of products.
+
+So label it extremely clearly. Like I put pricing elements right here so people understand that this is a charge that's going to occur on their card. You label it very clearly. You can also put like some type of arrows pointing to the no button, but that brings more attention to that.
+
+However, once again, if they click this and they're on the down sell page, that then forwards them over to what's called the order confirmation page. So in an order confirmation page, simply put, this is just the end of the funnel where I then walk them over, like in a thank you page, to different funnels that I have. In this case, it's just social media as I wanna gather them into, you know, all the different ways I can follow them up and keep them engaged on a friend end of my content as well. So long story short, ladies and gentlemen, from an order form over to an upsell or downsell and you're not limited on on just having one upsell and then a downsell, you know, you could go upsell and then a downsell and then an upsell to that and a downsell in whatever order you want for as many as you'd like to go into.
+
+As long as each one is supplementing whatever they just purchased with more value and that's very clear and it doesn't come off as you're just trying to gather more money because that's you know, a byproduct of what you're doing. But all of life is about providing value at extreme levels. So if you are not providing immense value at whatever you're giving that person at that specific point where they could transact with you or not, you know, you're they're not gonna convert. So if you have low conversion rates on your upsells and your downsells, just know that the people who just bought whatever product it was literally don't give a shit about whatever it is that you're trying to upsell or downsell.
+
+It probably looks like you're just trying to make additional profit on them. So really make sure that you drive home the perspective of how can I just give these people more value? How can how can this thing that they just bought, you know, they just bought g wagon, it's time to throw some rims on it. Right?
+
+Well, now you need to upsell on the rims. When you protect the rims, a little spray stuff too. So maybe that's a good that's a good upsell. You know, if they don't want any of that stuff.
+
+I'm gonna sell some microfiber towels as a down sell, but I'll sell them a year's supply and I'll send them to a monthly though. That way they can cycle through them and have that supply show up to their doorstep with an affiliate offer as a down sell. Right? So you can you can creatively plug whatever you'd like.
+
+Just make sure that it supplements real value into whatever it is that you initially sold them and Your upsells and down sells will go through the roof. These are called OTOs, one time offers. That's how you may hear of them and they increase what's what's known as these three three, letters, LCV, lifetime customer value. That's what you're looking to increase.
+
+Life, Customer transaction value, that's another one. And without further ado, ladies and gentlemen, simply put, you go right into ClickFunnels here under your order form setting. And when you guys are in your test funnel here going through this stuff, it's just two options labeled clear as day. They're gonna be built just like what you saw.
+
+It's gonna typically be a video of some kind. If you have funnel scripts, pro tip here, go into funnel scripts and use something to be able to generate you an opt in script underneath the sales copy. Because if you have the sales copy and then you create the video slides and you just do a screen share and like literally record yourself and do the record the screen while you're going through the screen share that they give you, it's pretty effective and it's great for the VSLs, on these offers. So check this out.
+
+One click upsell or the one click downsell are typically built like what you just saw. If I preview them once again, very simply put, it's literally just a video, an acknowledgment of the action above said video, and then a typical, button of some kind with some disclaimer below it saying, you know, if you press this button, you're gonna get charged. And then an option below that to say, no. I do not want this.
+
+You can see here how they section it out to make it very clear. You can also see how it's how it's labeled that they're gonna get charged. So great template to build off of here, guys. Click funnels once again comes through with an incredible just grand slam out the park with additional value to the users with giving us the ability to create and turn around pages extremely fast.
+
+You can also see that I save a majority of my, templates that I've created or I my pages that have turned into templates. That way, I can simply recreate them at later time. So check out this simple one from, how to level up. This comes after somebody purchases.
+
+A great acknowledgment of the action. Video, you can see is my thumbnail here. I I have hand gesture, to the subconscious is gonna tell them to pause and wait, then red arrows, which are also gonna imply that there's something for them to look at. And you can see here just two options they can press on, one versus the other of whichever one they want to take.
+
+You get the idea, guys. So one click upsell, one click downsell. Use them wisely, and I will see you guys on the next page. We're going to go over webinars now.
+
+I'm gonna show you a webinar that I run called fifty k agency training. It's fifty k with five clients in thirty days, what I originally named it. And then Facebook kinda started to tarnish the transformation trainings and the timetable trainings. So kinda stay away from that stuff.
+
+But I named it the fifty k agency training. You can see it at fifty k agency dot com. We're about to go through it with the webinar pages and the funnel breakdown. I'm a show you guys all the different steps within the funnel and the different pages that build up that funnel.
+
+There's four different page types. Over. Press the button.

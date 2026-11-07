@@ -1,0 +1,49 @@
+All right, so here's how to determine what's working best and which ads you should cut. So first of all, you want to calculate your ideal CPA cost per action. Give yourself a range of great average and poor CPA. You're going to scale and turn off.
+
+So as an example, we are considering a cost per action. OK. You don't just want to consider the actual CPA. You want to consider how much is it actually costing you to acquire a customer?
+
+OK. So customer acquisition cost otherwise known as C.A.C.. So when you're in the position of understanding. OK, I have to spend this much in order to acquire a customer for this much.
+
+And you're able to scale that up a bit. You'll have a lot more clarity on what a great CPA is, what what a good or an average CPA is, and what's poor and intolerable. But to be clear, if you're going to make decisions around scaling and cutting, you really want to want to once again consider above and beyond the CPA what your cost of acquiring customers was then CPA. And you could be spending two hundred dollars on a lead.
+
+But if you're selling at three thousand of our product, you know, to at our CPA doesn't end up hurting that bad because you might be a quiet customers for 400 to 500 hours a pop, depending on the closure ratio and things like that. But my point is, you know, some people would look at it to an ADR CPA for a lead and be like, oh, my God, it's so expensive. Like, we need to cut that off right now. But once again, you need to look at the cost of acquiring customer before you make a decision of what to cut on off.
+
+And also, we're going to consider scaling. So once you have this range of a two hundred, all our lead is is good. A hundred dollar lead is great and athing above like three hours. We don't really want to be spending that much cost per lead anyway because then it increases our costs of acquiring customers.
+
+And that might cut in the margins, things like that. So have those in the know what they are. Because that's going to play in some automated rules that we're gonna end up talking about. But we're doing it manually.
+
+You still obviously won't cut the turd's slightly scale the winners and buy by slightly scale the winners. Any CPA that's in a good range that you want to end up scaling. You'd scale it's a 10 percent a day until it starts to get wild with the cost per cost per action or the cost per acquiring customer when it comes to those great CPA is like the ones you're highly enthused about, where you're like, oh, my eyes are fantastic. Cost Brackman.
+
+Those are the ones you want to scale more aggressively. That's where you'd be scaling anywhere from 20 to 30 percent a day. Same thing until it goes a little haywire and you potential need to do a campaign reset. So long story short, I understand that these three ranges are very important for automating rules.
+
+Also, just for your own manual process of cutting off ads and stealing ads for what you're going to end up doing with it. Then there's three different columns of reporting now inside of the Facebook ads manager that are going to be shown for Instagram ads in these matter a lot. You should just be a quality score is all it is all it ended up being. There was something called a relevant score.
+
+Yeah, it's just kind of updated in terms through through the years. But now it is three different things. It's no longer just one category of positivity and feedback. Once again, the relevant score, it's now these three categories, quality ranking.
+
+So how your ads are perceived quality compared with ads competing for the same audience engagement rate ranking. So how how your ads expected engager rate compared with ads competing for the same audience and conversion rate ranking. So how your ads expected conversion rate compared with ads that had the same optimization goal and competed for the same audience. So most of this is done through an algorithmic decision.
+
+You want to remember that the feedback when people say that they don't want to see an ad or that they report it's not relevant or if they just say they don't want to see it again. All that will lower your quality ranking, your Demet rate ranking, your conversion rate ranking. But what Facebook is really trying to do here with these three indicators is giving us as advertisers the feedback that we need to make smart decisions. And, you know, sometimes, like input costs for action is high.
+
+Your costs were inquiring. Customer high. If he reaches low, usually these three categories of of column reporting will also be low. And it'll indicate that you need to update creative's or consider new audiences or that you're just flat out being demolished by the competitors.
+
+And then in that case, you'd want to consider who are those competitors? Go to the Facebook ad library and look up their Instagram ads that they're running. That way you can start to outcompete them by repeating successful actions and doing them better. So long story short, these three columns also make a big difference and an impact on how you're going to be making decisions to scale or d scale or when you're potentially going to be making decisions to launch new creatives or an audience level when you're going to launch new audiences.
+
+But these three matter a lot. They are the new relevant score. They're the new good feedback and negative feedback. Another step.
+
+So you want to measure the click through rate. Anything above two percent is good. Anything above five percent is great. Eating below two percent.
+
+You really want to consider your is not resonating with the audience. You're targeting your creatives, not resonating with the audience you're targeting. So this is usually a really good indicator. If you're not getting good results with an ad, consider what the click rate is for the ad itself and then.
+
+Say to yourself, you know what? I'm just not getting good response with the specific creative that I'm putting in front of people and focus your efforts there. So when you're considering in determining what you're actually going to scale, we're going to descale where we're going to cut altogether. If something's just flat out not performing, a good indicator once again is to look at the clickthrough rate, because if you're not getting clicks at all, you're getting a really low click through rate.
+
+It's really easy to just focus your attention as an advertiser on that area because that's the area that's not performing. Whereas if you're getting clicks, you get two to five percent. You're still not getting conversions, but the clicking rates good. That would be an indicator that the place that you're driving them, too, isn't performing well.
+
+And then you could go look at your funnel and you can consider what what you need to change on that level in order to open the bottleneck and get people to go to those next steps. You could start having your ads perform. So keep your rate. Still to this day is a very good indicator.
+
+Preview the ad and also check the social performance of the ad. Gauge the reactions, comments and shares. So if anybody's commenting on your ads, even if it's on Instagram, you can go back and you can reply to their comments. Negative ones we just usually delete altogether is a great tool called a Gora Pulse that you can connect your Facebook, Instagram or YouTube linked into, and you can have automated rules that just say you have somebody comments.
+
+This word just automatically delete the comment. So it's a great spam filter to keep out like bad words, to keep out negative terms, you know, just really eating. You want to use just as soon as they comment, Larry instantaneously gets deleted. So long story short.
+
+This is very important. Understand? Click Your rate is a fantastic indicator. Now, some of these things we talked about, like the good, great even poor CPA range or the C.A.C. range cost of acquiring customer that's now going to play in his next section that we go over when it comes to leveraging automated rules.
+
+So as one of my favorite ways to scale, because it frees up our time as advertisers, enables us to handle more accounts at one time, and it typically enables us to get results a lot faster because decisions are being made autonomously, depending on how often rescheduling them to be made. So I'm excited to show you The Sun's next set of videos. I'll see their.

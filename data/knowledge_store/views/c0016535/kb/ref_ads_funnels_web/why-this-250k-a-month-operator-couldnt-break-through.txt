@@ -1,0 +1,79 @@
+How to Find the Real Leverage Points in a $250K-a-Month Business
+A recent conversation with an operator building in the accounting space surfaced a pattern worth breaking down. He’s running at $250K per month and actively working toward the million-dollar mark.
+The problem wasn’t weak demand or bad offers. It was a set of specific leverage points sitting inside his existing funnel and offer stack, all fixable without dramatically increasing ad spend.
+In my 7-week live comprehensive training , we cover similar operational frameworks for coaches and consultants looking to systematize their growth. This conversation reinforced many of those principles.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.
+7 weeks. Real frameworks. Covering copywriting, funnels, paid ads, and conversion systems.
+The Dual Business Model: Agency Work and Advisory Practice
+This operator runs two separate offers serving accountants.
+First, there’s a done-for-you marketing agency. Base retainers sit at $3–5K monthly, with revenue-share agreements layered in on top. Revenue-share structures work in specialized B2B service delivery because they align incentives and allow operators to participate in the upside they’re helping create.
+Currently, he manages eight agency clients. That might sound low, but it’s intentional. He’s been trimming lower-value clients without revenue share and trading up to better deals. Peak client count was around 18, but quality over quantity became the focus.
+The second offer is an advisory practice, a done-with-you model. It’s a $5K package for six months delivered in a group format. This is where the real traction is happening.
+He’s sold 95 units of the advisory offer so far. The first cohort is just hitting the six-month mark.
+The breakdown matters: of the $250K monthly revenue, roughly $200K comes from the advisory practice. After partner split and expenses, he’s netting $60–70K personally. Business margins sit at 55–60%.
+The agency provides fuel and credibility. It keeps him on the cutting edge of what works for large firms, which gives him ammunition for the advisory offer.
+But the agency isn’t the primary revenue driver. The advisory practice is the cash cow.
+The Missing Backend Offer Costing This Business Six Figures
+When someone pays you $5K one time, the next offer should cost more, not less.
+Right now, after the six-month advisory program, the only continuity offer is $3K per year. That’s not an upsell. That’s barely a continuity offer.
+The first cohort is hitting renewal calls, and there’s no structured backend in place yet. This is a major gap.
+When you charge on the frontend and deliver outcomes, you should have something for clients to step into next. It could be an advanced mastermind. It could be an annual event. It could be additional coaching with other trained coaches on your team.
+The key is this: you need to incentivize yourself to create fresh, advanced content. Don’t fall into the trap of thinking the value decreases over time.
+I update my training every year with the latest strategies. My Inner Circle has weekly group calls, quarterly in-person events, and one-on-one access. There’s always something new. If you’re not doing this, you’re playing into your own limiting belief that you can’t provide ongoing value. Charge enough to make it worth creating that value.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.
+Where the Real Leverage Lives in These Funnel Numbers
+Almost all traffic comes from Meta ads. There’s an organic presence on Instagram and a library of YouTube content from last year that still generates leads occasionally, but paid ads are the engine.
+Two funnels are running right now.
+The first is a video sales letter (VSL) that leads directly to an application and call booking. Over the last 30 days, this funnel showed strong performance, but that’s inflated by a challenge event that closed a lot of warm leads. The actual bottleneck stats:
+Link click-through rate: 1.4%
+Conversion rate (clicks to scheduled calls): 2.3%
+Average order value: $5K
+The second funnel is a lead magnet to a call booking on the thank-you page. Only been running for a week, so data is limited:
+Link click-through rate: 1.13%
+Opt-in rate: 9.75% (qualified leads only)
+Close rate: 25% (only four calls, one closed)
+Average order value: $5K
+On the VSL funnel, the conversion rate is 2.3%. In my experience, it should be between 3 and 5 percent. That’s the biggest leverage point.
+The application-to-scheduler rate is already solid at 80%, which means the issue isn’t the application or scheduling process. It’s the page itself. The messaging isn’t resonating enough to get people to apply in the first place.
+The video play rate was 6.8% with a 43% engagement rate. Almost no one is watching the video, but the people who do are staying engaged. The page has a ton of content below the video, and visitors in scanner mode scroll to figure out what the page is about instead of engaging with what’s right in front of them . That’s the disconnect.
+The split test is straightforward: strip the page down to just a headline, video, and application. Force attention to the video. If the play rate stays low, build out sections with the key points from the video so people can consume by scrolling.
+On the lead magnet funnel, there’s leverage everywhere. A link click-through rate of 1.13% should be closer to 2 percent. An opt-in rate of 9.75% for a free offer means either the traffic is incongruent or the offer isn’t compelling enough. The booking rate at 6.5% needs serious attention. Here’s the show rate repair system for when booking and show rates are leaving deals on the table. If any one of those stats moved, the funnel performs differently without touching ad spend .
+The Message Match Problem Between Ads and Landing Pages
+The broader issue runs deeper.
+This operator has been running an agency for years. The advisory practice is what’s taking off. That’s not an accident.
+Accountants in this space have been burned by agencies. They’ve tried working with marketing firms. They’ve tried bringing things in-house. They’ve realized they don’t know what they’re doing.
+They need someone to teach them how to think about marketing, how to execute, and how to hold people accountable, whether that’s an agency, an in-house team, or themselves.
+That’s why the advisory offer is working. It’s solving the real problem.
+But the messaging on the VSL funnel and the lead magnet funnel is similar. It’s broad. It’s not leaning into the narrative that the audience is already living.
+One of the winning ad angles for the lead magnet does touch on this. It explains why the agency model hasn’t worked and positions the offer as learning to become your own rainmaker. That’s the right message.
+But the lead magnet itself, a “scaling blueprint” covering marketing, sales, and fulfillment, is too broad. It’s not specific enough to the pain point the ad is calling out.
+There’s an incongruence between what they see in the ad and what they get on the page. When the ad and landing page are speaking the same language, visitors are far more likely to stay, trust the offer, and convert. When they aren’t, visitors bounce before they even read the offer.
+Tighten the messaging. Make it specific. Make it congruent.
+Why Warm and Cold Traffic Need to Be Separated
+Right now, both funnels are running to mixed audiences. Warm traffic naturally inflates stats like conversion rate, show rate, and close rate.
+When you scale and the warm audience gets exhausted, those stats will reveal themselves to be different than they appear.
+Run separate campaigns. One for warm, one for cold. Use different URLs. Use different application and scheduler embeds. This gives you clean data on what cold traffic actually does. It also protects you from pixel contamination if you go viral or have a big organic lift that floods your retargeting audience with junk traffic.
+A pro tip: set up a second pixel exclusively on your cold traffic funnel. Let it condition in the background. If your main pixel gets muddied up by warm traffic, you can pivot to the clean one immediately.
+Also, deindex the cold funnel from search engines so it never gets found organically. The experience after the click matters as much as the ad itself , and that experience needs to be built specifically for the cold audience seeing it, not the warm one who already knows who you are.
+The Upsell Stack and Customer Success Infrastructure
+The six-month advisory program is great. But after that, there’s nothing.
+The role that’s missing here is a customer success manager (CSM). This isn’t just someone who checks in on clients. This is someone who identifies when a client is seeing outcomes and knows what to sell them next.
+The upsell doesn’t have to wait six months. If someone is getting traction in month two or three, that’s when you start planting seeds for the next offer.
+Right now, this business is in churn-and-burn mode. If ads shut off, revenue stops. That’s not sustainable.
+The fix is building an upsell stack. Advanced training. Mastermind access. Annual events. One-on-one consulting. There are multiple paths here.
+The key is making the next offer more expensive and more valuable than the first. That’s what keeps clients ascending instead of exiting, and what converts a transactional program into a relationship that compounds. Here’s how to hire and vet the right person to close those upsells at the right moment.
+Already making money? See what it takes to make a lot more.
+The Identity Shift From Agency Owner to Education Operator
+This operator is still thinking of himself as an agency owner. But the numbers are telling a different story.
+The advisory practice is producing the majority of revenue. The agency is credibility infrastructure and a way to stay sharp on what’s working in the market. That’s a useful dynamic, but operating with an agency owner’s identity while running an education business creates friction at every decision point.
+When you see yourself as running an education business, you think about content differently. You think about upsells differently. You think about customer success differently. The agency background is valuable for case studies and proof. The problem is letting that identity cap what you build next.
+The leverage points for this business are specific:
+Tighten messaging across both funnels to match the narrative his audience is actually living.
+Split test a stripped-down page format on the VSL funnel to drive video plays.
+Improve opt-in and booking rates on the lead magnet funnel before scaling spend.
+Separate warm and cold traffic into clean, isolated campaigns.
+Build a real upsell stack beyond the initial $5K offer.
+Hire or train a CSM to close upsells at the right moment in the client journey.
+None of this requires a massive overhaul. It’s intentional optimization at the bottleneck points. The businesses that grow aren’t the ones doing the most. They’re the ones finding the operational leverage points and executing on them consistently.
+If you’re looking for frameworks on how to structure offers, funnels, and backend systems, my 7-week live comprehensive training covers the operational side of building these systems. For operators already running established businesses who want ongoing support and advanced strategies, my Inner Circle provides weekly group calls, quarterly in-person events, and direct access.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.

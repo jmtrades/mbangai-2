@@ -1,0 +1,3 @@
+Here's the one thing you need to get the best output from chat GPT. Right now, you're probably using chat GPT like it's Google. Give me a marketing plan, write me an email, and you're getting garbage back. It sounds like a robot wrote it for another robot.
+Here's the fix. Before you ask chat GPT anything, give it a role. Say, "You are a direct response marketer with 20 years of experience selling high-ticket offers." Now, ask for your email. Watch how the output goes from trash to something you'd actually pay money for.
+Give it a role, and it acts like a specialist.

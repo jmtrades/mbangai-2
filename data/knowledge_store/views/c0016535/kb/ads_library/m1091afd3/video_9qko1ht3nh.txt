@@ -1,0 +1,521 @@
+Welcome in. This is gonna be awesome. Just to be clear, looks like Chris says starting off in the chat connected to Jeremy AI MCP yesterday. ****** about to go crazy.
+
+It would be sick if we could do these sessions on best practices with it. Yeah, Chris, we'll do an entire call dedicated to Jeremy AIMCP best practices because there's a lot of cool stuff you could do with it nowadays. Alright, let's get started. So first things first, with all the training that we have on webinars, I looked in the library and I realized we have the Mastering Webinars SOP, which covers all the best practices, all things webinars, whether you have an affluent demographic, whether you have general public examples, comes with links to the actual webinars, it comes with the framework, but I realized I didn't have any actual video training on it in a weekly group call library, so I figured, hey, let's do a weekly group call just on the webinar presentation best practices.
+
+Just keep in mind, we have entire trainings. Hold on, let me meet these people joining in here. Mute all. No, great.
+
+Alright, yeah, so moral of the story. Keep in mind with webinars, two things. You have the actual presentation itself, which is the front end of the webinar, and then you have the webinar close. These are two separate things.
+
+What we're gonna cover here today is is this half of the presentation. The actual front part of the presentation. We have entire trainings, two trainings particularly, and then on top of that the Mastering Webinars SOP just on closes. So make sure you use that if you're looking for that type of training specifically.
+
+Again, this we're gonna be talking about webinar presentations in particular. So first things first, this is one of the most important things to consider is the flow. When you are optimizing, we have two things to consider, which is who we're talking to, cold or warm. I want you one hundred percent of the time to optimize around cold traffic, not around warm traffic.
+
+If you optimize around cold, you have a dramatically higher probability of actually converting everybody, whether they're cold or warm. I always compare things recently to some video games. I suppose I'm a little nostalgic. Listen to this.
+
+You're playing a game, and you get the opportunity to choose easy, medium, hard, or extremely difficult. If you start with easy, which would be the equivalent of starting with warm, the game gets harder as you increase the difficulties. If you start playing the game on extreme difficulty or hard, depending on your niche, and then you go back down to easy, the game is way easier when you go from extremely hard or hard down to warm. So always optimize around cold, do not optimize around warm.
+
+When it comes to the flow, I'm gonna show you guys an actual webinar presentation here with an example, but I wanna just make sure that we're all on the same page. Whether you are targeting affluent demographics or whether you are targeting the general public, This consistent flow is generally as simple as this. I don't want you to over complicate it further. Yes, there's gonna be potentially one hundred slides or two hundred slides that you can put in your presentation altogether, but literally what you actually cover in the presentation itself, just look at one through four here.
+
+Webinar starts, we go into immediate authority and a quick introduction, it's quick. We transfer over to what the big opportunity is to try to get people on the same page with framing. If you last too long in the framing and it's not perceptually valuable, you'll start getting comments from people saying things like, Hey, where's the value at? When are we gonna get to what we actually are here to cover?
+
+So if you ever receive that to be clear, know you're doing that wrong. We then transfer over to personal authority and social proof. We transition to the core education and what we're actually gonna introduce is the mechanism, our unique mechanism. And then from there we transition into the close.
+
+It's not that tough. It's really not. Again, I'm going to show you examples of this. I'm going to go in-depth on what this actually looks like.
+
+But just remember, it's literally these four things. Okay, so back to my point. When we first start inside of our webinar, the first thing that we have to actually consider is how to present. So when it comes to presentation best practices, there's usually two types of presenters.
+
+There's people who have what's called a trigger word. Sometimes this is an image of some kind. It's like a trigger image versus the other types of people. They have entire slides that have what they actually wanna say written on it.
+
+And let me be extremely clear, if you are good with being able to riff, do trigger words or do trigger images in your presentations. There's occasionally people who plug into this format on YouTube is where I see this most commonly. They'll most of the time nowadays have a Google Doc written by AI. They'll sit there and half the screen is the Google Doc and the other half is them.
+
+And they'll sit there and literally read through a doc. Okay, that's the equivalent of doing this. If you just have literally everything that you're actually going to say written out, then don't say anything else other than what's written out until what you read is finished. There's a great video on YouTube that you can check out.
+
+I don't know where the guy's from. He's he's taught. He's a professor somewhere. The speech is literally called how to talk.
+
+Yes, this guy right here. It's from MIT. That top video there. And it's in the play.
+
+And when you watch this specific video, this guy goes through this very well. And he goes through a lot of other tactics that honestly, I'll just leave for him to teach you and talk about because it's a great video, it's a great lesson. But one of the core things that you can walk away from when it comes to watching that video and then learning how to make your webinar better is exactly what I just said here. Your slides themselves should either be designed in a way where you work through that four step flow with a bunch of trigger words and images or literally everything that you're going to say written out.
+
+Human brain has one learning modality at a time. We don't have the capacity we do not have the capacity to learn while somebody's speaking, while we're reading something on a slide at the same time. It's just not how it works. So just keep that in mind when it comes to the actual slides themselves.
+
+Okay, so let's go through this specific set of best practices when it comes to these big four. So immediate authority and introduction being the first of how our slides are going to be introduced. In terms of the slides themselves, Everybody prefers to build their slides differently. Some people use Google Slides.
+
+Some people I've seen nowadays are using Canva. Some people use whatever AI model they specifically want to. Like I've seen the people build slides and different AI tools that like send me links to those now. You can obviously use Keynote if you're on Apple or you can use PowerPoint if you're on a PC or whatever the you got going on.
+
+Everything's built on slides. Of course, we're doing a presentation. I just say this by the way because some people for some reason sometimes ask me if they can like present with a PDF or something. Preferably you present with actual slides.
+
+So again, number one, we have our introduction. And authority section. I'm not joking when I say this. This should be less than two minutes max.
+
+Okay? Don't ever go over that. Especially again, if you optimize around cold audiences. Nobody gives a **** about you.
+
+Not one bit at all. Okay? What they're there for is the message. Okay? They're there for the message.
+
+They're not there for you, they're there for what you're talking about. You just simply represent what you're talking about. Okay? And so, in practice, when we actually look this up, let me switch real quick so I can show you guys this.
+
+I got my actual slides pulled up from a recent presentation. This is how little they give a **** about you. Watch how execute this. So, this is a training that I did, I had a forty four percent show rate.
+
+I had a little over a thirty two percent conversion rate on this for the call booking rate, and I held ninety plus percent of people through the presentation. Literally, just start off, hey, welcome to the live training. And then I introduce what I'm gonna be talking to them about. Tonight, I'm gonna help you improve your show rates, I'm gonna help you improve your close rate, because when you implement these strategies I'm talking about here today, it helps with that too.
+
+You're also going to see shorter sales cycles. By the way, notice how I'm literally presenting. I'm reading what's on the slide at the same pace they'd read it in their head, and then I say other stuff. You also see shorter sales cycles with everything that we're going be talking about here tonight.
+
+Leads get a lot more excited when they come through properly framed. And remember, a key lesson from here tonight is leads are just people. People have easy to guess behavior. And then I want to be extremely direct.
+
+Okay, look at what we're already doing. We're already if you if you can't notice into section two, that's how fast. That's how quick my specific introduction is. It's no more than that because it doesn't need to be.
+
+Okay. Most of you guys say the game **** at the beginning of your webinars because you think people give a **** about you when they don't literally at all. They give a **** about you after you actually demonstrate you can help them. So when we do the introduction and authority, you think, let me be really clear, you think that your authority comes from you and random attributes about you.
+
+It doesn't. It doesn't. It's like the guy who did the How to Talk presentation, that guy could be homeless for all I care. I don't give a ****.
+
+The information that he specifically talked about was awesome. The fact that it comes from MIT is an authority layer. Right? But what actually matters is what specifically he's talking about.
+
+If he has got twenty two million views, okay? Ideally, super short. Okay. Now, I also want to cover something real quick when it comes to a bridge in between sections.
+
+Okay, when you bridge from one section to the next. The person they shouldn't be able to tell. They shouldn't know. That you just switched.
+
+Everything should feel seamless. Shouldn't be able to tell that you just crossed. Okay, because again, when you go into section two, you are revealing. The big opportunity.
+
+Somebody put in the chat, what is a big opportunity? There's two words. Take a guess. What do you think a big opportunity means?
+
+It's two words. Somebody try to guess. I'll give you a hint. No, not get richer.
+
+Yeah, Elliot, really close. New mechanism is unique mechanism. Okay, so pretty much all of you, because of how many people exist on the planet, are competing with somebody, whether you realize it or not. There's other people that are selling things that appear similar to yours.
+
+As a result of that, most opportunities are in stage three market sophistication, or at least potentially even stage four market sophistication. That means we can no longer just simply make claims. If we could just simply make claims, we wouldn't need to do a webinar. We could just run call funnels all day.
+
+Everybody would show up ready to buy, because they'd be in market audiences where they appeal to a claim and bam, they show up with money. Unique mechanisms are how you do the thing you do. And when you specifically talk about how you do the thing you do, this is where it starts to build up the appeal. So in this specific section, this is where the buildup occurs.
+
+This is where it starts. This is the origination point of them potentially buying from you at a later stage. They have to be in agreement And stay in agreement. Okay, this is huge.
+
+If you guys notice. Any friction you've ever had in your life with another person comes from disagreement. Disagreement differences in views literally cause wars where we live. Okay, disagreement is what creates friction.
+
+So this is very important to understand this because I want to be clear. There's little things to a webinar presentation that really maximize what we do when we present to somebody and how effective we truly come off. So let me show you again in the slides themselves. Okay, so again, look at the bridge here.
+
+Okay, you're let me start from the top because it's so short. Alright, welcome to the live training. So now I'm going help you guys improve your show rates. Your close rates are also going to improve when we implement these strategies.
+
+You're also gonna see shorter sales cycles as a result of what we cover here tonight. I'm so excited for you. In addition to that, leads get a lot more excited when they come through properly framed. And I want you to remember a very key lesson from here tonight.
+
+Leads are simply people. People are people. Just because they have a different word that labels them when we sell to them doesn't make them different than that. Leads are just people.
+
+People generally have easy to guess behavior. Let's do a quick exercise. So, want you to imagine you're scrolling on your phone. Close your eyes with me, you know, try this out.
+
+Kind of mindset you find yourself in when you're doing that. Most people don't think about how they think when they're scrolling on their phone. Every single moment you're just making judgments about whether you spend more time with something or not that just came across your newsfeed. It's a very subconscious thing.
+
+Most people never consciously process this. They just every one point eight seconds on average with the next post that comes in front of them, just judge it, judge it, judge it and make a decision to simply spend more time on it or not. Gen Z specifically, they average about six point five seconds of focused attention per post. That's the largest.
+
+That shrinks a lot with older demographics. TikTok videos under fifteen seconds, they achieve on average a completion rate of seventy six point four percent versus only forty one point eight percent for thirty one to sixty second videos. Short Instagram Reels of seven to fifteen seconds, they typically retain sixty to eighty percent of viewers, while fifteen to thirty second clips they drop to forty to sixty percent. Anybody here who's run a VSL, have you ever seen an engagement rate that looks like this?
+
+And then I walk up to my physical board and I point at that giant cliff at the beginning. Does everybody see that giant cliff? Look at it closer. It's like a ladder steep.
+
+Right, that's that's video retention for you in a nutshell. That's how quick people make judgments. That graph represents how quick humans make decisions about content. It perfectly aligns to how fast people judge things online nowadays.
+
+And so before a lead actually opts into something, they judge it. Just like how your mindset judges everything that comes across your newsfeed, obviously that same behavior applies to whatever somebody is going to potentially opt in for or do. We call this scanner mode. Okay, a lead is scanning quickly.
+
+They make judgments quickly and then they take an action. Once the opt in occurs, or they book a call, or they send a DM, that's when everything changes. Okay, the lead transitions from scanner mode into what we call justification mode. Okay, when we have a call coming up in our calendars, we have to justify whether it's worth their time or not to show up.
+
+And then usually guys, by the way, an engagement best practice, keep them engaged. Okay? So when you're actually in the middle of your presentation, what you want to make sure that you're doing is you want to make sure that you're calling out to keep them alert and keep them focused. It's not just the message that matters.
+
+Okay? Do callouts. So if you can see live viewers, even if you eventually stage this to be automated, call some people out. Be like, Dylan, I see you here right now.
+
+Drop a one in the chat if this is making sense to you. Mark, you got a webinar coming up here soon. Is everything I'm saying so far making sense? You understand?
+
+Yeah. Good. I see you shaking your head. Good. Everybody else, drop a one in the chat for me if you guys are still with me.
+
+Let me see some ones. For everybody who's got their cameras on, just give me a one. And for everybody who's got their cameras off, I need ones in the chat before we continue from here. It's like call outs, you see?
+
+It's like what it does, it gets them right back engaged, gets our attention back on the computer. And then if somebody doesn't do we call them out. So if I don't see somebody specifically drop something, I'm calling them. I'm gonna be Alex, Alexander, why aren't you dropping a wheel now?
+
+You think that you are special? Are you a snowflake? You're you're you're the how Alex, before we continue, I want you to get your camera on. Right?
+
+Why isn't your camera on? Alright. It's like you can do callouts. And and if you randomly call out names, what the random name callouts do is it makes everybody else stay on their toes.
+
+Okay, and it like forces this subconscious level of engagement because now you're afraid of being called out. It's kind of like the classroom effect. Okay, it's just making sense to everybody. So anyway, I'm gonna go back to the presentation because we're still in the middle of revealing the big opportunity.
+
+Okay, the big opportunity is so important. The big opportunity is the introduction of the grand idea. So okay, when we have a call coming up on our calendars, we have to justify whether it's worth our time to actually show up or not. Okay, check this out.
+
+There's a restaurant here in Miami, it's called Komodo. Komodo has all kinds of foods. It's kinda like an Asian restaurant, I guess you could call it, but they got a bunch of stuff. Like a steakhouse Asian restaurant.
+
+They got duck too, pretty good. Now Komodo's got eight thousand three hundred and forty eight reviews. You guys tell me in the chat, does that look like a strong play? That's strong, that's tough to argue with.
+
+You see something like that in a millisecond, you're gonna be like, yeah, that's safe. That's a safe bet. Right? And it's like, people to comment some **** in the chat.
+
+Like, look, here's another example though. Right? When when you see all those ratings, right? Those four and a half ratings, that looks good.
+
+That looks real. That looks believable. But when we actually go look at, right? What do we actually go do?
+
+What do people really judge you with? Like they click on lowest ratings. If they go to Trustpilot, you're not reading the five star reviews. You think they're all fake.
+
+You're reading the Runstar reviews. Right? The Runstar reviews tell the real picture, right? It's like some people.
+
+My wife is an example. She refuses to go to a restaurant or order food from a place. If there's not pictures. She got to see it.
+
+Before she eats from there or some people, they they're like videos better than images. Right? They they not only want to see the food, they might want to see the atmosphere. Like sometimes there's a referral.
+
+This guy says, I was honestly going back to poppy steak, but there's no reservations. Low people keep telling me Komodo is really good. Do you think that place is the bomb? See, some people only operate off referrals.
+
+These are all just justification mode examples. After somebody books the reservation or right before somebody books, scanner mode quickly changes to justification mode. In justification mode. Instead of watching one video, we'll watch like ten.
+
+We'll go look at the menu. Right, and a call from a webinar looks more like this. Somebody goes on Google is your company name, a scam and they'll look up words like Reddit. Why is Reddit?
+
+They're the number one thing that people would look up. Tell me in the chat. Why is Reddit? The number one thing somebody would add to this search?
+
+Because they're trying to see what real people would say. They go on chat. Is your company name a scam? Like they look at your emails too.
+
+And if your emails just say, hey, make sure you show up. You're get bumped. You every call for you is going be an education call. You sales people got to say everybody showing up cold.
+
+Your stats are going to show it across the board. You're going to see the lack of enthusiasm in every stat you've got. You know, how else they judge you? Based on how your setters look, Right?
+
+A lot of you guys got Gen Z setters inside of dinky little one bedroom apartments with whatever the **** clothes they got on with bed head. Right? You trying to set you trying to sell b to b or or you're trying to sell a fluid demographic. Right?
+
+So you never considered that they judge your people. All my people. They wear polos with our company logo on it. The backgrounds, they don't have to fake a background image.
+
+Although I prefer to do that instead of a ****** background apartment. Right? My people got good looking backgrounds. They also judge your social profiles, and they judge what they see following up, taking the action in social media no matter the app.
+
+There's there's really five main areas that get judged. Okay? Number one, right after they opt in. So many of you make yourself look foolish by having confirmation pages that make you look silly.
+
+You say things like, hey. Make sure you show up. It's like, no ****. They know what they just opted in for.
+
+You treat them like a child. They know you need to show up. How about instead you justify why they should show up? Why don't you tell them some solid reasons that they actually care about?
+
+Right? And why don't why don't you salespeople? Ahead of the call play the educator role, right? If your sales people complain about having to teach people things on sales calls, or they say things like they're not familiar or they're not educated yet.
+
+Well, why not make them familiar and educated before the call? It makes a huge difference. Content they see about you, you know, you can find them. Right where you already found them again.
+
+Yeah. Did you catch that? Yeah, if I got somebody to convert off Facebook, Instagram, a YouTube video, dude, I can I can reach them there again before the call? Meaning I can strategically put content in front of those people before they'd ever show up to my call.
+
+Obviously, they're going to get my emails and texts. Again, I sure as hell hope you're not one of those people creating that terrible impression where you just say, hey, make sure you show up. Make sure you show up. You don't send them any information.
+
+Do you think people don't do research? They're gonna look you up either way. They're gonna look up about the topic either way, or they're just gonna lose interest and not show up. And then on top of that, man, AI models and what they say about you and your company, it matters so much nowadays.
+
+So many people are outsourcing critical thinking. Put a one in the chat if you also agree with that. But are you in agreement with me that people outsource their critical thinking nowadays to AI models? Right?
+
+It's like what I just did there, by the way. You wanna keep them in agreement, like I said. Like, okay, guys. Hey.
+
+By the way, if any of you guys disagree or any of you have any counter perspectives to this so far, right, it's like, don't ask them that. That makes them question what they're hearing. Just be like, hey, you guys agree with what I'm saying. Give me a layup here.
+
+Tell me something that's highly agreeable that I know for sure that other person's probable to agree with, but make it a smart thing. Like dude, isn't it crazy that people are outsourcing their decision making to AI models nowadays? Their critical thinking is in the hands of AI models. Drop a one in the chat if you agree.
+
+They're like, Yeah, he's right. **** yeah. Of course I'm right. And I need to be right to eventually take your money at the end of this.
+
+And then I say okay, back to the presentation. So I have a solution for each one of these high impact areas. First of all, have confirmation page best practices. That way you get x, y, z.
+
+I've got value dense email sequences. This is this is seventy plus page SOP here on how to write emails with information in it that people actually wanna know that they will open enthusiastically, that they may even forward to other decision makers in the sales process that you don't even know about. We got this strategy called the handwritten, which is where we will reach them, where we found them. We will hit them with short form content.
+
+We will hit them with long form content right in the news feeds where they are going back to scroll, right after they opt in and book that call or opt into that thing. We're gonna strategically put content in front of people at different phases. I'm gonna teach you guys all about this here in a minute. Bear with me, I got two more.
+
+We got a set of pre call best practices. So, what we actually talk about before the call or before the webinar matters just as much as the call or the webinar does. And then we got that fifth and final one, AI manipulation mastery. How many of you would love to be able to get the AI to say anything that you want it to say about you instead of whatever it says net?
+
+You're gonna walk away from this training tonight with awareness about how that works and why it matters. And more importantly, how you can do something about it. Each one of these, by the way, has several SOPs paired with them. And then what we do here at this point, okay, and this is very important.
+
+Just back to the framework and the format here in this whole thing. So we're all on the same page together. We've officially introduced the big opportunity inside of this specific training. Okay, now the big opportunity now that it's officially revealed, we have to change.
+
+We can't just discuss the big opportunity. What we have to do at this point is we have to transition to the actual education part of our process, but there's one itty bitty step right before that that we need to do. Okay? We have to add a little bit of social proof.
+
+We've gotta let them know that this **** works. Okay, so to be clear, prior to just immediately transitioning and like teaching them about stuff, like I said, we gotta keep people in agreement, Okay, and to keep people in agreement. This is when we need to provide the legitimacy of whatever the **** we're talking to him about. Have to we have to demonstrate.
+
+Or show them. It works. Okay, so in my case like this, this could be a few things. So picture a handful of slides here with how this could look.
+
+Okay, this is as simple as an image. This could be like a very short video pro tip by the way. If you're ever going to use a video of another person. Just remember, they're going to interrupt that hypnotic state you've got that person in listening to your voice exclusively.
+
+Everything changes when there's a new character and a new voice and a new tempo and a new tone. You better make sure that you cherry pick the best ******* video you can that matches the vibe in which you will be vibing. Do not pick a video of a person that has a completely different tempo, a completely different pace, or just doesn't match the vibe or the energy that you're curating inside of this presentation you've got. Because then you gotta get people back into the flow after the video.
+
+I'm not a big fan of short videos. I personally prefer images. That way I can control what's consumed and when. It's a big part of the process I'd encourage.
+
+Now images, short videos, I wanna be very direct when I say this. These should be captured in legit ways. Okay? In the Master Internet Marketing class, I've got this section of the presentation where we're talking about funnels and social proof and I showcase some examples of funnels in that presentation where somebody took something that somebody said and what they do is they copy the words, they paste it into something that looks pretty, like some social proof formatted image that's like, again, branded a particular way or looks pretty, and then they put the person's name like dash Audrey A.
+
+They won't Audrey Adams where somebody could actually look that person up and go see who it is, because that's what people actually want to do. They want to believe they want to believe that it's a real person. So as an example, what we always do is we specifically just showcase. Testimonials all the time.
+
+It's what we just we just capture where we got them. Like this guy DMS is on Instagram. Great. That's going in a slide.
+
+That's a lot of words. Right? Remember what I said about the presentation best practices from the MIT professor who teaches us how to talk. If I put this, I gotta read all this word for word or I need to just draw somebody's attention to a particular area.
+
+So I can add like a highlighter over this. By the way, just so you understand what I'm saying, try to pay attention to what your brain's doing right now. Is it listening to my words or is it reading? And then understand you're not really understanding one or the other.
+
+So if you're listening to my words, you didn't really comprehend the image yet. And if you read the image, you're not really comprehending my word. Try to be self aware about that real quick. Drop a run-in the chat if that just happened to you.
+
+Right? You see what I mean? That's an example of what I'm saying. Right? So when when you open up an image, you gotta literally just say what's on the image, like word for word, and then you could say whatever the **** else you wanna say.
+
+Okay? Because that's an example of happens. So if I put something like this, I either gotta highlight it in don't blur. Okay?
+
+Blurring it is sketchy. We're trying to create trust and keep people in agreement. You understand? Same thing with something like this one's easier.
+
+The new Claude Co. Jeremy AI MCP is one of the greatest things I've seen in all my time marketing. Now watch this. I wanna show you what your brain might think.
+
+Who the ****** that guy? Does he have a legitimate opinion on marketing, or is he just some loser? Right? So if I was like, by the way, the guy who said this, he spends two hundred thousand dollars a day on ads.
+
+Well, he doesn't, by the way. I have no ******* clue. I'm just saying. It's like I would wanna legitimize the character that says such a profound claim.
+
+And so, social is pretty crazy for what it can do. Since I have a deep memory system in Claude, I have it synthesized, Jeremy AI, the entire context of my offer at a granular level and ask specific questions on almost every aspect of my marketing, every step in the funnel, the copy. MCP has actually been insane because not only can it provide multiple pages of context, but also I get an answer instant to multiple questions in my marketing process. Also, since my claud is a memory system of everything I've done, the KPIs on every ad I've ran, the creative in the ad, I can get hyper personalized direction, campaign directory, campaign direction strategy.
+
+It's truly a game changer. And he's talking about Jeremy AI. Now to be clear, this type of testimonial, this assumes that everybody knows what an MCP is. Okay.
+
+Don't be embarrassed. Drop a one in the chat. If you do know what an MCP is, drop a two in the chat. If you have no ******* clue what an MCP is.
+
+See, so in this example, you see what I mean? This testimonial half the people here have no idea what the **** that means. See, so you got to pick up the **** when you're introducing your social crew. You get what I'm saying?
+
+So when you go, by the way, just on a side note, so you guys all become educated. An MCP, let describe it in a way that everybody will easily understand. When you build a software, it's isolated. You have to log into that place to use that software.
+
+A software has an API. An API is what makes a software able to talk to other softwares. So with all these new AI models, if you logged into Claude historically or Chad, you had to log into it, and that was the only way you could use With an MCP, it just gives the AI model the ability to talk to other AI models and other softwares. That's all an MCP is.
+
+It's just like an API for software but for AI models. So Jeremy AI has an MCP now which means that it can communicate to all your other AI models and softwares. So, that guy took Jeremy AI and he integrated it right into Claude. So, he'll never have to log into Jeremy AI's web portal again if he doesn't want to.
+
+He can just log into Claude and use Jeremy AI because he hasn't connected via the Jeremy AI MCP. Okay, so anyway, here's my point. I don't want to introduce social proof where I got to teach people more **** about just how to understand the testimony. It's like to the people that that matters to it matters, but the people who have no idea what an MCP is, they don't give a **** about that, you just lose them.
+
+And then they disengage, okay, they disengage. So remember the words I'm trying to use very clearly with you. When you introduce social proof, you cannot disengage. You cannot get the person to like, have you guys ever been just thinking and you completely lose focus of real life?
+
+It's almost like you start to think visually over real life and you you just you're not really like paying attention to whatever's around you. Or if you're not really like hyper focused or engaged in real life, you just kind of like unfocus and you're not really paying attention to any particular thing. That can happen when you're in the middle of presenting your webinar and you don't want it to. That's where the callouts come in.
+
+That's why keeping people in agreement matters so much. And that's why keeping people engaged matters so much. Because we don't want people to diffuse, otherwise they miss a key part of our framing and our process. So remember, when we do social proof, ideally it's captured at the place that we captured it.
+
+That way it looks real, highly believable, there's no questions about it. There's no if, ands or buts, it's legit. Ideally, it's an image. Ideally, it's not overwhelming.
+
+If it is a video, better be short and sweet. It better matter a lot and it better validate exactly what you're talking about. Even better than that, your social proof can handle future objections before they even come up. Okay, so as an example, do you have a high price?
+
+Pull a specific testimonial that says Jeremy AI is worth everything and then some. I don't bat an eye when my Inner Circle payment hits my account. I actually feel like I'm ******* Jeremy every time that I pay him. Right?
+
+It's like grab something that pre frames a potential future objection that comes up for you all the time. So as an example, if you have something very particular that comes up in your sales process or that prevents people from buying, that should be what the proof of the testimonial is about for strategic purposes as we progress. The proof also of course needs to legitimize what we just introduced as a big opportunity. We need somebody in the social proof to say something aspirational about, did Jeremy introduce me to this topic?
+
+I changed everything about how I operated from that point forward. I never structured a funnel laxodesically again. I didn't just focus on the front end. I officially always put attention on the back end as well with Jeremy's back end selling systems.
+
+And they've helped me with all the things he says. Helped with my show rate, helped with my close rate, shortened my sales cycles. It worked tremendously well. Right?
+
+It's like grab something contextual. Then, and only then, do we transition. Again, we cross the bridge again. Where at this point, what we're specifically going to talk about is the core education.
+
+Okay, now the education itself, I just want to be extremely direct. Okay, you want to teach. What. And why's.
+
+Okay, never the how. Okay? Never. Give you an example of this. There's a company. It's called Boom.
+
+Okay? Boom sells supersonic jets. Okay, and not only do they sell supersonic jets, they're trying to resurrect the Concorde. The Concorde was a plane that traveled and I think Mach two, which is fast as ****.
+
+As an example of its outcome could get from New York to London in like under two and two something hours. It's crazy. It's a nine hour flight if you and I fly it today. Of course, there's a lot more money than a regular plane, but hey, it got you to a clip.
+
+It was awesome. Push you back in your seat on takeoff, climb thousands of feet per minute. It was crazy. Now here's the thing, that got ruled illegal through regulations because it was super loud.
+
+It created sonic booms over cities, scaring the hell out of people. So they stopped it. And then this company Boom comes along about 25ish years later and is like, hey man, we're fed up with not having the supersonic jets. We want supersonic air travel.
+
+We wanna get places faster again. And so before regulations play in their favor, before anything happens with anybody on earth saying they could do this, they just start building these planes. They start building these planes. And they're doing a lot of logging in the background and they're trying to get to the point where they can officially fly again and they're pretty close.
+
+There's actually a few places that are starting to unroll their previous regulations. So, it's really cool, an exciting time. We're gonna be able to go places a lot faster. You people in Australia and Dubai and Europe, you'll be able to get here a lot quicker here soon enough for all these masterminds we got.
+
+Now check this out, I don't have to teach you anything about how it works, but you understand everything about this plane now that actually matters to get you to wanna buy a ticket to wherever the **** it's gonna fly from and to. You understand? You're educated on the what and the whys without having to know **** about how it does it. You don't need to know anything about how it does it because watch this, okay?
+
+I want you to literally watch what happens to your brain if I start trying to talk about hows. Now, I'm just gonna make a bunch of stuff up, because honestly, I'm not an aviation engineer, I have no idea how the **** this **** works. So, this thing's crazy by the way. For it to go, supersonic, the first thing that's really remarkable about the engineering of the whole thing, the nose of the plane.
+
+If you've ever actually seen a a Concorde nose while it's taken off, it's really long and pointy. And in the process of taking off, it bends down like that. And how it does that, by the way, is actually a feat of engineering in itself. It uses a hydraulic system that has fifty thousand pounds of force that way while it's flying through the air.
+
+The plane can be in such a position. This helps it climb faster. It has to be like this to climb at the speed in which it climbs and the altitude per minute that it climbs to be able to accomplish getting to fifty thousand feet in an efficient way without burning too much fuel. This is the Concorde.
+
+Howell even gets into this position initially to start the descent and its rapid lift is through that nose. And one other remarkable engineering feat about that nose is it flattens right back up. And it holds this position, which if you think about it, imagine turbulence while you're going Mach two at fifty thousand feet. How would that actually remain stable?
+
+You see what happens to your brain? Literally try to comment real quick about what happens to your brain as I start talking about the how of this. Yeah. Just first of all, nobody gives a **** about how it actually works.
+
+Right? It's like maybe there's some nodes here who fly planes and, like, really give a **** about the engineering behind the Concorde and the boom supersonic plane, but everybody else doesn't give a **** at all. They are. They gotta be sold on the what and why.
+
+That's all that matters in the education process, is literally just what and why. So as an example, like when I'm teaching the back end selling systems, I'll just teach them one by one in the webinar. I'll be like, so let's get started. Let me teach you guys about what this is and why it works so well.
+
+Okay, so the confirmation page, and then again, I just started going through the process of educating what and why is related to it. Never am I actually saying so. Alright, guys. So the first thing you're gonna wanna do is go on to get all your sales calls.
+
+Okay? Export every single sales call, and I want you to run it through an AI model of your choice. And by the way, how you're gonna do that? You're gonna you're gonna take every single one of those transcriptions.
+
+You're gonna you're gonna need to create a compressed PDF file first because most AI models are gonna have a file limit. You're probably gonna have to do it through an API. It's like, what what how does how takes you out of buying mode. Man, I I must be dyslexic.
+
+That's great. Takes you out of buying mode. Okay? What and why keeps you in the buying mode?
+
+How is a completely different mindset. When we ask how based questions, think about this dude, the people who understand the will behind the boom supersonic plane, what you're primed to do next is say well when is it flying and where is it flying from? Like when am I gonna get an opportunity to do it? At listen to this listen to this.
+
+It's so important you understand this flow. What and why create when and how to buy? Okay? How leads to more how questions.
+
+It leads to technicals. Gets them out of buying mode. Okay, so in your education process, this is usually the bulk. Okay, in terms of in terms of length on this whole presentation for how the timeline ends up playing out.
+
+Usually the introduction Is like I said, like two minutes max, dude, max. Usually the big opportunity is like a third of this. Usually a proof will be like two to maybe five minutes and then the core education. This is what people actually came for, keep in mind.
+
+So it ends up usually being about like slightly less than two thirds of your total presentation, but a little more than half. Okay? And the core education, it doesn't have to be a lot in terms of slides. You can literally just have a handful of trigger slides and sit there and be an explanatory with words.
+
+Just keep in mind, when you watch that MIT professor's presentation on how to talk, the simplest thing to tell you is you are the focal point. So it doesn't have to be your slides. It can be you. It can be your slides if you need the support and if you need something to keep you on track.
+
+Depends on how good you are as a presenter. So the slides are more of a guiding point for you to both know where you're at in your process, how long it's been, and in addition to that, what we're gonna talk about in the sequence you want to talk about. You wanna ideally get this timed out to where about the sixty minute mark, that's where the bridge exists, the main bridge to get into the close. Again, we're not gonna talk about the close.
+
+Everything related to the close is already documented extremely well inside of our weekly intershook group calls here in different ways, both in demonstration and in strategy overview. So again, in these four sections, two minute intro, big opportunity, little bit of proof, core education. Core education being the bulk of it. Core education should either be trigger word slides and or images.
+
+If you're gonna use a lot of words, read the ******* words to the T, but remember people zone out when there's a lot of work. Keep people in agreement the entire time. You use callouts throughout the entire presentation to get people engaged. Call out random people who are actively there.
+
+Even if you automate a webinar, you can still have moderators there that are there in the chat in real time. Moderators can be doing callouts as well. See what I mean? All these things, simple, easy to follow.
+
+Now core education, just to just to go through this one with the what and whys and and how you specifically cover these things because this matters a lot. Okay? You have keep in mind, the main thing that you're technically selling is the unique mechanism. So what do you specifically do that's different?
+
+Okay? What matters? When people are introduced to a new topic, like I just introduced some of you guys to the MCP for the first time, all I told you about is what matters. There's a bunch of other technical ****, highly technical **** we could talk about related to MCPs.
+
+None of that **** matters, dog. None of it matters. What matters is is what I tell you matters. You understand?
+
+You are guiding what this person who's sitting here watching this presentation believes actually matters about things. I'm gonna give you a very specific example. There is a sales trainer that despises a competitive sales trainer. Whenever sales trainer A gets people to show up to a sales call, the reason he hates sales trainer B so much is because if a lead had talked to sales trainer B first, they were introduced to sales trainer B's unique mechanism, which is just total fluff ********.
+
+And so when the person who may have already talked to sales trainer B shows up to sales trainer A's sales call, the lead will ask sales trainer A questions about systems and processes and the mechanism that was introduced to that person from sales trainer B. And sales trainer A will have to go through a process of helping them on what to unlearn. Remember, we can't simply add beliefs. Right now in the world, I see this a lot in America.
+
+I honestly don't know because we have a ton of international people. If you guys get exposed to the same propaganda that I get exposed to. Because all our propaganda at this point is hyper individualized and targeted to us. Who knows?
+
+But anyway, here in America, people have what apparently is polar opposite political beliefs. You're either on the right side or you're on the left side, right? You're either a Republican or you're a Democrat. There's some people who find themselves in between and willing to shift, of course.
+
+But it seemingly a very polarized condition that we're in right now. And there's a lot of people who have what's called woke beliefs. Okay, and I'm sure everybody here is familiar with woke beliefs, but just for just for the sake of being on the same page, a one in the chat. If you know what woke beliefs are.
+
+Drop a two in the chat if you have no idea what I'm talking about. Okay, so I'm getting flooded flooded with once. Everybody seems to be on the same page with it. And by the way, total side note, I'm literally doing like a mock presentation right now.
+
+If you wanna check if you need to explain something a little further before you just make an assumption about something, ask your chat. Okay? Ask your chat before you go on. Like I said, I talked about an MCP testimonial and I proved to you that half of you didn't know what a ******* MCP even is.
+
+Right? Ask for before you show that. By the way, do guys know what an MCP is? Let me see a one in the chat.
+
+Oh, half of you saying two? Here's what that is. By the way, check out his testimony. You see what I mean?
+
+Okay, so to be clear, if I took a woke person and I tried to give them a conservative belief about what matters, It doesn't fit inside of their brain because it doesn't stack on the existing woke beliefs, right? The biggest issue that both sides have is that they're constantly trying to get the other people to inherit their new beliefs when in reality what the other side has to do is they have to go through the process of helping the other side unlearn first. Only through unlearning can we add new things if the previous things we think block the new things from being added to us. But there's a comparison, by the way, which is if I'm selling to a demographic that already believes something foundational that I can build on top of I'll give you a perfect example.
+
+People resonate with my messaging about getting richer all the time. My people, when they hear from me, say something along the lines of money matters and you know that it shapes every decision that you make and you're looking to get a hell of a lot richer than you are right now, pay attention to the system that I've got for you, right? I would call out the existing belief, I'd call it forth and then I'd build on top of that thing through my education presenting. You understand?
+
+So if I'm talking to a demographic, simplify what I'm saying, if I'm talking to a demographic that I know has to unlearn something first, I have to go through the what's unlearn first before I then try to add new things to them. If I'm talking to a demographic that's already got the foundation, I don't need them to unlearn anything, I can just immediately start adding to their frame and teach them more about what matters. You understand that? Yeah, good.
+
+Okay, so again, all we're doing is selling a unique mechanism. What's different about the unique mechanism? What matters about the unique mechanism? What does a person have to unlearn to make sense of the unique mechanism?
+
+Okay? And then you can also call out what data they need to defend their new beliefs. Okay, I feel like this is a universal experience we're about to find out. You're you're a young teenager.
+
+Okay? Maybe maybe a slightly older teenager, somewhere in your teens. You find out about a conspiracy. Okay?
+
+And this conspiracy, you've been loaded up with data to be able to go out there and introduce this conspiracy to the world. And not only tell your friends about it, but defend the conspiracy that you've just been introduced to because you weren't just told the conspiracy in a statement. You were introduced to the conspiracy with what matters about it, why it's actually happening, to be clear, and then they gave you a fuckload of data to be able to pair it to the world, to be able to constantly reinforce why you're right. Okay, so think about this.
+
+You start getting into the whys at this point. Why? Why you are right? Why does it matter?
+
+Why is it happening? Somebody gets murdered. What's the first thing people ask? Why? What happened?
+
+Who did it? Right? Everybody needs a why. If we don't have a why, people melt down and they seek whys and they go wild to find whys.
+
+Right? It's like, dude, think about all the stuff going on with the Epstein files right now. Nobody's really given any true whys. So everybody starts to seek whys rapidly.
+
+And there's a lot of different whys. There's no real concrete, completely universally agreed upon why. Right? There's a general consensus and everybody's got their individual things they lean into for why.
+
+But why it happens? Matters a lot. So again, when you sell the unique mechanism, why are you right that that's the mechanism? Why does that mechanism actually matter?
+
+Why is it happening, right? Why? Does it make sense? Excuse me. Why does it make sense to do now?
+
+Okay. Now listen to this. Listen to this. Okay? You guys gotta love this ****. Once you cover this, this is when you do the close bridge.
+
+We then say the how to take action. Okay, so remember when I said what and why creates a when and how to buy. Okay? So if you cover all the information, the easiest bridge after you've asked them for the close like we teach and talk about is to teach them how to take action.
+
+This question here, the reason that we like to cover ideally the why it makes sense to do it now, that's the when. Okay, it incites that the when is now instead of later. You infer that the when is now in order to justify urgency and actually get people to come through with some serious intent to actually buy and do things with it now. Remember, I want to make this extremely clear, The bridge to the close when we officially get to that point, I've reiterated this inside of our trainings about how to transition into the close in the first place and I'll reiterate it here as well.
+
+We ask for the close. So inside inside of my presentation, let me go back to this and show you guys so we can we can get on the same page visually with this. We got somewhere in here. Let's go past the education.
+
+Okay, so right around here is like when I start the transition. Okay, so imagine I just covered everything when it comes to the the what and the whys and I justified the when and now I'm trying to transition. So again, I'm starting the presentation at this point. Alright, so you learn the power of back end selling systems here tonight.
+
+You guys officially are loaded up with a bunch of stuff you can actually go home and do, and truly being your best requires you to know and master front end selling systems too. You can't just know the back end. You have to know the front end as well. Front end selling is knowing what funnel to use and when.
+
+It's organic marketing strategies. It's paid advertising strategy, messaging best practices to attract the right leads, right, pixel conditioning lessons. And obviously, there's a lot more to front end selling as well. But don't worry.
+
+I've got you guys covered. Okay? I just wanna see real quick. Drop a one in the chat if I can make an offer to you here tonight about how I can actually help you more.
+
+I don't wanna be the guy to just pitch you. Okay? I don't wanna be the guy to just start selling something that you you may not want. If you want me to help you much more than what I just have here tonight, you've already been for about an hour up to this point.
+
+You've gotten a lot of value. Let me see some runs in the chat. If I can take it up a notch and make you an offer about how we can get you results faster and cover not just the back end selling systems in more depth, but all things front end marketing as well. Give me ones in the chat if that's cool.
+
+And so you can get everybody to just flood you with ones. And then I literally tell them, hey, all right, awesome. Thank you guys so much for the opportunity to pitch you. Let's jump straight into it.
+
+And then I just start the opportunity, which is explaining to them the offer stack and going through the process with problem outcome matching to what's in the offer stack, etcetera. Again, we're not gonna talk extensively about any closing best practices here as we already have extensive training on that. So anyway, moral of the story, that's it. That's the core four that you wanna make sure that you go through with some best practices peppered in on top of it for the actual webinar presentation itself.
+
+I can't stress enough, we do have an entire SOP. It's so lengthy guys, it's so lengthy, with so many examples of what to say, how to say it. You could take this exact SOP, and as an example, like what we've talked about here today, and you could throw all this inside of whatever you specifically wanna use to help you build out your slides if you want to. There's so many best practices.
+
+We have general public best practices with again, general public webinar examples. Also, one thing I really wanna point out about this SOP is there's a lot to it beyond just a fluent and general public webinar frameworks, which is post webinar follow-up, objection handling frameworks and sections, risk reversal frameworks and sections. Because again, obviously once you get into the close, there's entire sets of best practices just for that. And then it covers all things promotion, opt in page examples, email flows, text flows, etc.
+
+So yeah, pretty sick. Alright. Cool. So you may have questions on what we've discussed here today that you guys wanna ask, feel free to unmute yourself at this point and and ask away before dropping in the chat.
+
+Hey. What's up, Jeremy? So there was a previous training you did on webinars, and in that, it has a little bit different framework where you kinda have, like, three sections. At the end of each section, you kinda have a q and a and then a pitch, different capacity.
+
+And I was just curious, like, do you still see success in that framework as well? And this one is a little bit different, so I'm just curious, what did you see to more to move in this direction of the structure? The Q and As, we always do the Q and As towards the end of the actual webinar when we're in the pitch and the close. And we try to answer questions specifically that are exclusive to whatever questions somebody would have about the actual pitch.
+
+We try to avoid any actual Q and A during the presentation itself because it switches people from what and whys to hows. So there's an opportunity for somebody to slip a how question into it. So as a result of that, we just remove it from the core presentation and we save it for when we get deep and are already in the close itself. Because we assume that any questions that come at that point are more likely to relate to the close.
+
+If you wanna do like a final Q and A on how content, then save that for like literally all the way until the very end. If you get any how questions throughout, it'd be like guys, I'll answer that at the very end of the presentation. I wanna stick in this specific format that we're in now. Keep everybody framed.
+
+You know, just ignore how questions simply put if you're gonna do that. Makes sense, thank you. No problem. I saw some questions?
+
+Oh, sorry. Yeah. I saw someone say that they changed their webinar to spend more time on their own story, which I know you said not to do, and their ROAS was significantly higher. Is there a certain audience or certain offer where you think it is beneficial to spend more time on your story?
+
+Well, let me be let me be exceptionally clear with this. At the very beginning, that's when people don't give a **** about it at all. Okay? People every time they opt in for a webinar are looking for the meat and potatoes of whatever you actually promised them you were gonna discuss and talk about.
+
+So let me be clear, I say this. If you screw tell about whatever you've actually promised them you're gonna talk about and they're getting value in a story format, you can cover whatever section in stories as an advanced tactic. And it works really well to be fair, but it doesn't just have to be stories about you, it can be stories in general. If you notice any time that I talk, I always say, oh, let me give you an example and I'll tell you some story about that exact thing happening in a specific contextual example.
+
+So that contextual example is your personal story, that's great. Especially when you're selling something aspirational, like if you're doing as some kind of biz opt B2C demographic, general public audience, it's like, dude, your aspirational story makes a huge difference, but you're teaching throughout that aspirational story. Does that make sense? Yeah, total sense.
+
+Thank you. Yeah, no problem. Okay, other questions? Good question, by the way, Audrey. Thank you.
+
+Feel free to unmute yourself and just ask away in the chat if you got anything. Omar, you got some? Yeah. I was thinking about well, so I'm wondering in what cases should you not be doing a webinar?
+
+So we had talked about this before where a lot of your content was not being consumed, let's say, by your end client in terms of agency owners. And so for me, I'm selling directly to medical advice and med tech CEOs who have raised money and stuff. And so these are busy people. And so I'm wondering, is it worth me going through the process of pulling together a webinar if the likelihood that I can get that person on to watch is low?
+
+The other side is I just don't know. So I'm just wondering your take on all that. A webinar is effective when you want to sequence information in front of somebody that leads them to a decision where all of a sudden makes sense to buy after they've been exposed to that sequence of information. So if it takes a sequence of information to get somebody to purchase a majority of the time for your offer, a webinar makes a ton of sense to have as an asset in your arsenal to send to people.
+
+There's a specific flow of information that gets somebody to the point where they're ready to take action. That can be done in, of course, many different ways and different funnel types, but a webinar is arguably one of the more effective and more drawn out examples of that. That takes somebody Again, let's use the example that you are constantly selling to people organically and therefore you're tolerating a multi month sales process on average due to the stretch of how much time passes between content, moments and the willingness to buy. A webinar just condenses that sequence down to an epiphany stack that just one after the other after the other lead somebody at different points to that four step process to say that makes so much sense.
+
+Again you've loaded them up with defensible data where they can turn around and talk about it themselves and stand on the beliefs that you've helped them inherit. Gives them the opportunity to buy after they inherit those beliefs is true and you keep them in agreement through that process. People who complain frequently about their sales team complaining, either one, about having to do education calls, again, webinar handles the education process. So most of the time it's decided honestly by salespeople.
+
+Can your salespeople handle closing people from VSL call funnel leads and does your niche willfully book those types of calls through that funnel? If yes, then preferably run that as as far more scalable and daily lead flow is favorable. However, webinars are awesome. Nowadays, thankfully, like literally while we're sitting here talking about this right now, automated webinars are starting to come back too.
+
+You still got to be clear, don't be a retard and do an automated webinar right away. You need to make sure that you dial in a live webinar first and actually get good at it and to automate something good. But to be clear, yeah, automated webinars are coming back. That means that as an example, got people like Elaine in this chat right now that she runs twice a day at noon and eight pm with an automated prerecorded webinar that does well for her.
+
+It's an effective funnel that can be turned into a daily lead flow funnel once it's actually dialed in. But at first, it's kind of exhausting to be fair. You gotta do a bunch of presentation tweaks. It's like any new funnel that you launch.
+
+It takes a lot out of you in testing to get it dialed in. Once it's dialed You need go live, how often do you recommend doing live? We still recommend once a week to core audiences. If you wanna do it at a higher frequency and burn a little more money faster, you can do it twice a week.
+
+Just make sure you actually spend enough per webinar to justify the webinar. Sometimes, I've talked to people that spend like I had a guy recently who spent like fifteen hundred dollars on a webinar. And I was like, dude, that's dumb, makes no sense. He was like, why?
+
+And I just went into a financial model and I plugged in fifteen hundred dollars with his other stats and there wasn't even a probability for somebody to close because he spent too little and the numbers didn't add So you gotta spend enough to be able to make it work. The good news is, and I say this very frequently because I generally set very conservative expectations, but this is very true for this type of funnel. Even when you're losing, you're usually breaking even or barely making a little bit of money. It's actually very rare for these types of funnels where I see that people lose money, which is good.
+
+So a majority of the time when people are still losing, they're technically still making back and just wasting the time in that example to then go back the next week and improve it and start cycle over again. Yeah, great funnel time. Truly, they're awesome. Got it.
+
+Last thing, platform. Do you have a preferred platform that you you like using? Yeah. We like Zoom webinars.
+
+Tom Cruise, the section eight guy, he just recently came out with a webinar software. I'm letting I'm letting a few more people use it first before I, like, officially recommend it, but it is pretty sick. He's got a pretty cool one where you can see in real time who's the most engaged and who's the least engaged and we do call outs and it's good. I like Zoom webinars mainly because of the email deliverability, the calendar invites actually landing in people's inboxes and calendars.
+
+Functionally, very rarely does it ever go down, if ever. All these other janky little webinar platforms have always had much higher reported set of issues with reliability, glitchiness, etcetera. So you can still automate webinars on Zoom webinars as well. But yes, that's the most common platform right now.
+
+Cool. Other questions? Yeah. Quick question. I'm sorry. Go ahead. Yeah. So, you mentioned, in confirmation pages, and I'm assuming this would be even the same in, text and emails as well.
+
+Like, instead of just telling them to show up to your webinar or show up to your thing, give them a reason to. And so, like, I'm wondering, how deep within, like, emails and text sequences are you giving them? Like, how how much of a reason are you giving them? Like, how deep is that?
+
+Okay. How much detail do you go into, I guess, on your product or what you're trying to convince them of? Yeah. So there's, a specific email sequence that we used for that exact webinar.
+
+We shared this multiple times. Here's an example of what we actually did for that very webinar. So that webinar promise was helping people improve show rates, close rates, and shorten sales cycles. Okay?
+
+So this is the literal first email that somebody would receive. So here's the first lesson, confirmation pages. And then first of all, look how long it is. Okay?
+
+And then in this specific email, I'm saying, hey. So you'll notice on the confirmation page that you just saw after opting into this training that there were several videos on the page. Those are called breakout videos. We find these help a ton with getting leads that opt into webinars like this or call funnels or even low ticket to high ticket Ascension funnels to be warmed up for what you're going to be helping them with.
+
+Gone are the days where you just say the stupid, make sure you show up messaging if it doesn't work. On my confirmation page for this training, the primary video was created to help you do your research on me and my company Rather than leaving you to go do your research and form your own opinions on your own or whatever you'll find out about me, I show you everything you could find out about me and information you also couldn't see. I share my dispute rate directly from my Stripe payment processor against lifetime transactions and I'll do that again here too. I show them a point three seven percent dispute rate.
+
+I then say, you also see a bigger spike back there in twenty seventeen time frame. That's from when we sold to that's when we sold low ticket. It's also before we geo fenced a lower GDP country that starts with the letter I from being able to buy anything from us where every one of those disputes originated from. There's an entire video on that that goes more into depth on this topic here.
+
+And then we try to push them over to YouTube. And then I say dive in, send me questions, and then I'll see you on the upcoming training that we got here. So that's where we do the reminder at this point, to be clear. Whereas a lot of people literally just say, hey, show up.
+
+Same thing. We just teach them in pre call sequence here as much as we can and then we push them over to other information that they can consume. And then again, all the reminders are at the end. Open rates for these were in the sixty to eighty percent.
+
+And we also saw that people had a high high reply rate to these as well. And then we had a forty four percent show rate for that particular webinar. Was cold broad traffic. I didn't do it to warm at all.
+
+Awesome. Goes Yeah. Awesome. And then for text, it No. We don't do much via text.
+
+There's no way that we would send something like that via text. What we do via text is have a human being, a setter reach out to them and try to actually look like a human being in text and say something like, John, training's coming up at three PM tomorrow. Anything you want me to make sure Jeremy covers? You know, engagement, bait, responses via text.
+
+And then naturally, the day of I think there's, five or six different text reminders that go out that tell people to show up that are automated. And would you say these same sequences would work if you run a VSL funnel and someone already booked a call and you're sending out these texts and emails before the actual booked call? John, how long have you been in the group? A week and a half.
+
+Okay. There's a specific module that you need to go through inside of the training library called back end selling systems. Go consume those thirteen videos. Follow-up with me and ask them questions afterwards.
+
+Yes, sounds good. Back in selling systems can work across the board. Thank you. Okay, very good other questions.
+
+Do you still consider it a best practice to do a less detailed pitch to the affluent audiences earlier in the pre zoom to give them the opportunity to do the CTA? Yeah, you can. There's nothing wrong with doing a little pre pitch or an opportunity to give people the the the option to buy sooner or book a call sooner. It's super, super light though if you wanna work in it.
+
+But yes, you could do that for affluent people, Condor. Is there anything you would change about your Webby process if you had a super aware audience? I would still optimize one hundred percent around what I just described for the flow because when I crank that down to having a warm audience through that specific frame, it's just shooting fish in a barrel. Whereas if I optimize around the opposite, I'm gonna have a super ****** presentation that I try to take to cold that converts like ****.
+
+If I take something that's optimized for cold to warm audiences, it converts way better. If I take something that's optimized for warm audiences and I try to take it to cold, it performs like absolute ****. So always optimize around cold. Other questions?
+
+To clarify, you're saying it's okay to optimize around a webinar selling to a challenge, but a soft plug to book a call to a high ticket product. Gable, you're talking about is called the onion pitch. Go watch the closing best practices in the weekly group call library on onion pitch best practices. There's a specific video on the weekly group group call library where I'm going through TJR, the the trader kid, his clothes on his direct to checkout webinar, and we teach onion pitch in that example with how the clothes should Perfect.
+
+Thank you. Okay, very good. Alright, anybody else got questions? Cool dude, next weekend's the mastermind.
+
+Pumped to see everybody. We got eight different million dollar a month trophy winners. I also got frosted lemonade for us between six and nine pm on Saturday during networking. It'll be quite refreshing for the summertime.
+
+Really excited for that. And of course, excited to see you guys. If you guys got questions, hit me up. All the details from the mastermind pinned in the top of the group chat.
+
+Talk soon.

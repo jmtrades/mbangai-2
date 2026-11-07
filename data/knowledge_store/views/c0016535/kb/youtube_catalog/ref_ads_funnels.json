@@ -1,0 +1,1406 @@
+{
+ "channel": "https://www.youtube.com/@JeremyHaynesTraining",
+ "fetched": "2026-10-21T17:05:49+0100",
+ "tabs": {
+  "videos": {
+   "status": "ok",
+   "count": 268
+  },
+  "shorts": {
+   "status": "ok",
+   "count": 47
+  },
+  "streams": {
+   "status": "ok",
+   "count": 47
+  }
+ },
+ "status": "ok",
+ "header_count": "268",
+ "channel_id": "UCuzbImxdBNTUeolGXpLVL0A",
+ "rss_latest": [
+  "aHdTyxWQeKA",
+  "gRvcbQbFwUs",
+  "HXbnyRuwax0",
+  "sD55I_RH5ho",
+  "rZCe1U3ME4E",
+  "RhMjeAz_Cc8",
+  "6oK1PXhoHDw",
+  "P1v-AN3So3A",
+  "OZI8R6tdzMM",
+  "7Bp8xf5ebvk",
+  "kZmPPS4512I",
+  "O6x5nSVwbUY",
+  "2eRuGp5FAM8",
+  "AlhSe1VR1DM",
+  "a-hXhc_Jw0o"
+ ],
+ "videos": [
+  {
+   "id": "qfA3RYsumm0",
+   "title": "Helping This $1.5M/Mo Business Scale In 92 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "aHdTyxWQeKA",
+   "title": "Inside Our Q4 Mastermind Of 200+ High-Ticket Businesses",
+   "tab": "videos"
+  },
+  {
+   "id": "gRvcbQbFwUs",
+   "title": "The Most Valuable Organic Content Training You'll Ever Watch",
+   "tab": "videos"
+  },
+  {
+   "id": "HXbnyRuwax0",
+   "title": "This $400K/Mo Business Asked Me How To Scale To $1M/Mo",
+   "tab": "videos"
+  },
+  {
+   "id": "sD55I_RH5ho",
+   "title": "The Last Video You\u2019ll Ever Need On Confirmation Pages",
+   "tab": "videos"
+  },
+  {
+   "id": "rZCe1U3ME4E",
+   "title": "The Most Valuable Call Funnel Training You'll Ever Watch",
+   "tab": "videos"
+  },
+  {
+   "id": "RhMjeAz_Cc8",
+   "title": "This $386K/Mo Trading Education Business Asked Me How To Scale To $1M/Mo",
+   "tab": "videos"
+  },
+  {
+   "id": "6oK1PXhoHDw",
+   "title": "This Is What Your Job Actually Is As A CEO",
+   "tab": "videos"
+  },
+  {
+   "id": "P1v-AN3So3A",
+   "title": "The Most Valuable Webinar Training You'll Ever Watch",
+   "tab": "videos"
+  },
+  {
+   "id": "OZI8R6tdzMM",
+   "title": "Watch Me LIVE Scale This $180K/Mo Podcast Agency In 59 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "7Bp8xf5ebvk",
+   "title": "If You Want To Keep Getting Richer, You Need To Understand This",
+   "tab": "videos"
+  },
+  {
+   "id": "kZmPPS4512I",
+   "title": "The New Era of Meta Ads Has Officially Begun",
+   "tab": "videos"
+  },
+  {
+   "id": "O6x5nSVwbUY",
+   "title": "What This $1.4M/Mo Business Should Do Next To Scale (Live Breakdown)",
+   "tab": "videos"
+  },
+  {
+   "id": "2eRuGp5FAM8",
+   "title": "The Top Ad Strategies Working Right Now For Hitting $1M/Mo",
+   "tab": "videos"
+  },
+  {
+   "id": "AlhSe1VR1DM",
+   "title": "If I Wanted to Hit $1M/Month in 2026, This Is What I\u2019d Do",
+   "tab": "videos"
+  },
+  {
+   "id": "a-hXhc_Jw0o",
+   "title": "He Went From $114K/Mo To $278K/Mo In 3 Months (Business Update)",
+   "tab": "videos"
+  },
+  {
+   "id": "AAzziyOKCx8",
+   "title": "58 Minutes Of The BEST Marketing Strategies Working Right Now",
+   "tab": "videos"
+  },
+  {
+   "id": "jK2dn9Dft5E",
+   "title": "If You Don't Understand Math, You Don't Understand Marketing",
+   "tab": "videos"
+  },
+  {
+   "id": "p-jsKB0JDWQ",
+   "title": "What This $1M/Mo Business Should Do Next To Scale (Live Breakdown)",
+   "tab": "videos"
+  },
+  {
+   "id": "CkqhKcagJa4",
+   "title": "$300K/Mo Vs $1M/Mo Offers: What Actually Changes",
+   "tab": "videos"
+  },
+  {
+   "id": "6h-QEKD8vuU",
+   "title": "The Most Valuable Meta Ads Training You'll Ever Watch",
+   "tab": "videos"
+  },
+  {
+   "id": "kBFQsqd101Y",
+   "title": "Here's How I'd Take This $300K/Mo Sales Coach To $1M/Mo (Live)",
+   "tab": "videos"
+  },
+  {
+   "id": "QwoOlxfhB4Y",
+   "title": "A Brutally Honest Talk On Why You Need To Get A F**kload Richer",
+   "tab": "videos"
+  },
+  {
+   "id": "8OfUjLAzsFc",
+   "title": "Asking Business Owners How They Scaled to $1M/Month",
+   "tab": "videos"
+  },
+  {
+   "id": "4b9Ivc74w70",
+   "title": "He's Working On The Wrong Things At $200K/Mo, So I Fixed It",
+   "tab": "videos"
+  },
+  {
+   "id": "U0xz2ht-8nQ",
+   "title": "Every $1M/Month Funnel Explained In 42 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "m4wYl6hrFIg",
+   "title": "10 Years of Brutally Honest Facebook Ads Advice in 14 mins",
+   "tab": "videos"
+  },
+  {
+   "id": "ktIbEa7bRIg",
+   "title": "Watch Me LIVE Scale This $246K/Month Advertising Agency In 64 Minutes",
+   "tab": "videos"
+  },
+  {
+   "id": "9Xz7b0Gx-HA",
+   "title": "My Entire Organic Content Strategy (Full Breakdown)",
+   "tab": "videos"
+  },
+  {
+   "id": "4C-2ab6rD9M",
+   "title": "I Ranked Every Ad Creative Format From Worst to Best",
+   "tab": "videos"
+  },
+  {
+   "id": "bPkM0TCGFQQ",
+   "title": "This $400K/Mo Business Asked Me How To Hit $1M/Mo (Live Consult)",
+   "tab": "videos"
+  },
+  {
+   "id": "tMLOgQVIMrU",
+   "title": "How I Hit $1M/Month In Recurring Revenue",
+   "tab": "videos"
+  },
+  {
+   "id": "wvNsbJrfD-U",
+   "title": "He's Tolerated Being Stuck At $600K/Mo. I Called Him Out.",
+   "tab": "videos"
+  },
+  {
+   "id": "afFPgB3BToo",
+   "title": "Helping This $1M/Month Lead Gen Business Scale In 78 Minutes",
+   "tab": "videos"
+  },
+  {
+   "id": "0fmguwV_dMg",
+   "title": "I Built A $100M+/Year Business Owner's Personal Brand From Scratch",
+   "tab": "videos"
+  },
+  {
+   "id": "bZe1YnKTBCE",
+   "title": "This $1.8M/Month Business Has A VSL Problem Nobody Noticed",
+   "tab": "videos"
+  },
+  {
+   "id": "Te7VBs_yddw",
+   "title": "This $150K/Month Business Had An Opt-In Problem Nobody Noticed",
+   "tab": "videos"
+  },
+  {
+   "id": "_SXkqwoYwoQ",
+   "title": "POV: 150+ Business Owners Scaling To $1M/Month Meet Up In Miami",
+   "tab": "videos"
+  },
+  {
+   "id": "H3FFHAe4-1s",
+   "title": "I Found The Bottleneck Keeping This B2B Business Stuck At $200K/Month",
+   "tab": "videos"
+  },
+  {
+   "id": "sq57hhEw49I",
+   "title": "The \"Homie Vibes\" Habit Keeping This $600K/Mo Business From $1M/Mo",
+   "tab": "videos"
+  },
+  {
+   "id": "hKmsVwfoSyo",
+   "title": "8 New Businesses Hit $1M/Mo Last Quarter (Here's What They Did)",
+   "tab": "videos"
+  },
+  {
+   "id": "2cGR94LnlYs",
+   "title": "I Rebuilt This $450K/Month Business's Ad Strategy In 76 Minutes",
+   "tab": "videos"
+  },
+  {
+   "id": "XjssFHR86a4",
+   "title": "This $140K/Mo Manufacturer Has Room To Spend 10X More On Ads And Isn't",
+   "tab": "videos"
+  },
+  {
+   "id": "kiWQ3M6fiH4",
+   "title": "How To Build An Offer That Converts Cold Traffic Like Crazy",
+   "tab": "videos"
+  },
+  {
+   "id": "ZmBxRJ1uzb8",
+   "title": "This $400K/Mo Coach Has A VSL That's Booking Cold Calls (Live Fix)",
+   "tab": "videos"
+  },
+  {
+   "id": "1jMm0wGVu4w",
+   "title": "This $300K/Mo Ad Agency Spends $100K A Month On Ads That Keep Rising",
+   "tab": "videos"
+  },
+  {
+   "id": "DZ5oeOyKUys",
+   "title": "How To Actually Scale A Webinar Funnel Profitably (No BS Guide)",
+   "tab": "videos"
+  },
+  {
+   "id": "oj-PaHNfNtY",
+   "title": "Her Opt-In Rate Is Quietly Choking Her $114K/Month Business (Live Fix)",
+   "tab": "videos"
+  },
+  {
+   "id": "WClKHM9aKPE",
+   "title": "2.62% Opt-In Rate. $460K/Mo Marketing Agency. Live Fix.",
+   "tab": "videos"
+  },
+  {
+   "id": "Zr8m8euJ3zw",
+   "title": "How To Scale A Call Funnel To $1M/Month (Step-By-Step)",
+   "tab": "videos"
+  },
+  {
+   "id": "ipMCyWJMpNk",
+   "title": "This $2M/Mo Business Owner Should Be At $3M/Mo. Here's Why He's Not.",
+   "tab": "videos"
+  },
+  {
+   "id": "OOc6FcMD_cA",
+   "title": "Helping This $1.3M/Mo Marketing Agency Go From 3 Closers To 10",
+   "tab": "videos"
+  },
+  {
+   "id": "QTOHLhShL9c",
+   "title": "LIVE Fixing This $250K/Mo Agency's 2.3% Call Funnel Conversion Rate",
+   "tab": "videos"
+  },
+  {
+   "id": "OD_FuPrEn5w",
+   "title": "Watch Me LIVE Fix This $460K/Mo Coaching Business In 91 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "a9qeY_A89X8",
+   "title": "Watch Me LIVE Scale This $508K/Month Info Business In 77 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "sQ2diSyCd1w",
+   "title": "Watch Me LIVE Fix This $114K/Mo Content Agency In 75 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "0XtjQc5Madg",
+   "title": "Watch Me LIVE Scale This $550K/Mo Trading Offer In 68 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "z9x1OJUD8-Q",
+   "title": "Watch Me LIVE Fix This $500K/Mo AI Automation Business In 69 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "C7sClO-kLVw",
+   "title": "Watch Me LIVE Scale This $200K/Month Agency Owner In 81 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "dP8M1RcAe-c",
+   "title": "I Fixed This $200K+/Mo Coaching Business's Paid Ads Funnel (Live)",
+   "tab": "videos"
+  },
+  {
+   "id": "kH8G5ObdkbM",
+   "title": "Watch Me LIVE Fix A $115K/Month Marketing Agency In 66 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "-6pi9IHI9mk",
+   "title": "How To Run A $1M/Month Marketing Team (Full Breakdown)",
+   "tab": "videos"
+  },
+  {
+   "id": "xfE1iHk0x4E",
+   "title": "If You Want To ACTUALLY Make Money & Save Time With AI, Watch This",
+   "tab": "videos"
+  },
+  {
+   "id": "rD0v4j28Gv0",
+   "title": "FBI Examiner Hooked Me To A Lie Detector & Asked Me Brutal Questions",
+   "tab": "videos"
+  },
+  {
+   "id": "fBi_jHpaQAM",
+   "title": "How To Retain Clients SO Well They Never Leave (Full Playbook)",
+   "tab": "videos"
+  },
+  {
+   "id": "uXZbuxfjxsQ",
+   "title": "Watch Me Give A Room Of 50+ Entrepreneurs My Top $1M/Month Lessons",
+   "tab": "videos"
+  },
+  {
+   "id": "YcqKiz898VI",
+   "title": "The 3 Best Performing Emails I've Sent This Year For My $1M+/Mo Clients",
+   "tab": "videos"
+  },
+  {
+   "id": "sYofhOZxx4Q",
+   "title": "How To 3X Your Show Rate With ONE Video (Buyer Psychology)",
+   "tab": "videos"
+  },
+  {
+   "id": "Vy5FriA2vSU",
+   "title": "How To Double Your Revenue Without A Single New Customer",
+   "tab": "videos"
+  },
+  {
+   "id": "HxNLc8sKu2Q",
+   "title": "The Best Cold Paid Advertising Strategies Working Right Now",
+   "tab": "videos"
+  },
+  {
+   "id": "XpKQ-n9F3uk",
+   "title": "This Is What A Mastermind Dedicated To Hitting $1M/Month Looks Like",
+   "tab": "videos"
+  },
+  {
+   "id": "sP6lnt__lXM",
+   "title": "Breaking Down The 5 Businesses That Scaled To $1M/Mo This Quarter",
+   "tab": "videos"
+  },
+  {
+   "id": "b6BkfzzyPjk",
+   "title": "How He Built A $10M/Year Business With Zero Employees Using AI",
+   "tab": "videos"
+  },
+  {
+   "id": "JLJQUzC5rSo",
+   "title": "My Biggest Lessons From Launching Jeremy AI As A Standalone Offer",
+   "tab": "videos"
+  },
+  {
+   "id": "UL6SDPnojUg",
+   "title": "37 Minutes Of Inner Circle Member Results And Case Studies",
+   "tab": "videos"
+  },
+  {
+   "id": "XBBtjhJzNqw",
+   "title": "I Was Right About My Business Model\u2026",
+   "tab": "videos"
+  },
+  {
+   "id": "LUTXzYY09BY",
+   "title": "How To FORCE Meta To Bring You Only Ideal Buyers (Pixel Conditioning)",
+   "tab": "videos"
+  },
+  {
+   "id": "KbBFbcHnc0c",
+   "title": "Exposing How He Went From $200K to $650K/Month In 6 Months",
+   "tab": "videos"
+  },
+  {
+   "id": "w4tuTuU6Yug",
+   "title": "I've Run A Marketing Agency For 10+ Years - These Are My Non-Negotiables In A Client",
+   "tab": "videos"
+  },
+  {
+   "id": "_STRWGTLIeM",
+   "title": "How $1M/Month Businesses Are Using AI To Deliver More And Decrease Cost",
+   "tab": "videos"
+  },
+  {
+   "id": "KsVvVpoWQpc",
+   "title": "He Scaled From $200k/Month To $1M/Month, Here\u2019s How",
+   "tab": "videos"
+  },
+  {
+   "id": "Bi5CZlHXQWA",
+   "title": "The Exact System To Recruit Top 1% Closers FAST",
+   "tab": "videos"
+  },
+  {
+   "id": "a487OJkeiTc",
+   "title": "The Content Ad Strategy That Makes Cold Traffic Buy At Scale",
+   "tab": "videos"
+  },
+  {
+   "id": "2s2UmuNjzag",
+   "title": "1 Business Coach vs 10 Business Owners",
+   "tab": "videos"
+  },
+  {
+   "id": "L1wO6XjhTuc",
+   "title": "1 Course Seller vs 10 Skeptics",
+   "tab": "videos"
+  },
+  {
+   "id": "xlNWQfpMQao",
+   "title": "How To Build A Confirmation Page That Makes People Show Up Ready To Buy",
+   "tab": "videos"
+  },
+  {
+   "id": "1uTwftQR59g",
+   "title": "This Should Be Required Viewing If Your Revenue Has Stalled",
+   "tab": "videos"
+  },
+  {
+   "id": "BNaqeeZEPho",
+   "title": "THIS Is Why Your CPMs Are So High Right Now (And How To Fix It)",
+   "tab": "videos"
+  },
+  {
+   "id": "5xEkdFCpK8o",
+   "title": "You Don\u2019t Have A Marketing Problem. You Have A Decision Problem.",
+   "tab": "videos"
+  },
+  {
+   "id": "TaS5cvEuHxM",
+   "title": "Watch Me Breakdown How He Scaled From $300k/Mo To $1M/Mo",
+   "tab": "videos"
+  },
+  {
+   "id": "el6iZz-GIxA",
+   "title": "51 Minutes Of No BS Lessons On Getting A F*ckload Richer",
+   "tab": "videos"
+  },
+  {
+   "id": "CVY9pBfJsck",
+   "title": "If I Took Over Your Business For 30 Days, I'd Do This First",
+   "tab": "videos"
+  },
+  {
+   "id": "9ScZt7xcVpM",
+   "title": "Inside A Private $1,000,000/Month Business Mastermind",
+   "tab": "videos"
+  },
+  {
+   "id": "XpdOOK3YbD8",
+   "title": "Ben Bader\u2019s 2024 Inner Circle Mastermind Talk (Tribute)",
+   "tab": "videos"
+  },
+  {
+   "id": "lFvxOQCU0Dk",
+   "title": "Non-Obvious Ways To Dramatically Increase Your Sales Team\u2019s Performance",
+   "tab": "videos"
+  },
+  {
+   "id": "WNmKQO-3YCU",
+   "title": "I Helped These 8 Businesses Hit $1M/Month, Here\u2019s What Actually Works",
+   "tab": "videos"
+  },
+  {
+   "id": "ukG449XaIpQ",
+   "title": "The One Trait That Separates $1M/Month Businesses From Everyone Else",
+   "tab": "videos"
+  },
+  {
+   "id": "IyhO7kcyVWU",
+   "title": "The Best Way To Run Instagram DM Ads In 2026 (Nobody Teaches This)",
+   "tab": "videos"
+  },
+  {
+   "id": "sISIM77msf4",
+   "title": "How To ACTUALLY Attract Rich Buyers With Your Messaging",
+   "tab": "videos"
+  },
+  {
+   "id": "Rp1Ej2NIZQY",
+   "title": "How To Fix Your Funnel After It Stopped Working (Step-By-Step)",
+   "tab": "videos"
+  },
+  {
+   "id": "rL1FIHwg8PE",
+   "title": "How To Create A Killer Video Sales Letter In 2026 (VSL)",
+   "tab": "videos"
+  },
+  {
+   "id": "5sVIMTVkDQ8",
+   "title": "How To Repel Skeptical Buyers At Scale (Before They F*ck Your Business)",
+   "tab": "videos"
+  },
+  {
+   "id": "NKOHsR9nVEM",
+   "title": "The BEST Ad Creative Testing Strategy For 2026 (Post-Andromeda)",
+   "tab": "videos"
+  },
+  {
+   "id": "GKGFpHcuvLQ",
+   "title": "you won\u2019t like this, but this is what it actually takes to scale to $1m months",
+   "tab": "videos"
+  },
+  {
+   "id": "WTrl_dZsLBM",
+   "title": "How To Plan For $1M Months In 2026 (Full Year Roadmap)",
+   "tab": "videos"
+  },
+  {
+   "id": "7h3jmz6ED9M",
+   "title": "Why You NEED Strong Internal Reasons When Scaling To $1M/Month",
+   "tab": "videos"
+  },
+  {
+   "id": "gBO8-F8hdPA",
+   "title": "Answering Your BIGGEST Questions About Meta Andromeda",
+   "tab": "videos"
+  },
+  {
+   "id": "VHM6WLc-quY",
+   "title": "Give Me 24 Mins\u2026 And I\u2019ll Show You How To Think Like A $1M/Month Earner",
+   "tab": "videos"
+  },
+  {
+   "id": "tZot4E4BnSg",
+   "title": "How To Create High-Converting Marketing Messaging (Live Demonstration)",
+   "tab": "videos"
+  },
+  {
+   "id": "LoJ-_DD-ND4",
+   "title": "Why You NEED to Buy Back Your Time If You Want To Scale",
+   "tab": "videos"
+  },
+  {
+   "id": "eZ2u4giDkvY",
+   "title": "How To Create & Sell High-Ticket Recurring Offers (Full Breakdown)",
+   "tab": "videos"
+  },
+  {
+   "id": "biOjWH8eJXU",
+   "title": "How To Build A Profitable Low-To-High Ticket Funnel (Step-By-Step)",
+   "tab": "videos"
+  },
+  {
+   "id": "SjWRcRug7u4",
+   "title": "This Video Is Your Sign To Take Getting Richer Seriously",
+   "tab": "videos"
+  },
+  {
+   "id": "R_YwdxNxcWI",
+   "title": "How To Make Your Fulfillment Better Than 99% Of Businesses (At Scale)",
+   "tab": "videos"
+  },
+  {
+   "id": "K7ESFkNPrrs",
+   "title": "The Honest Truth About Money, Freedom & What Being Rich Really Means",
+   "tab": "videos"
+  },
+  {
+   "id": "Z5LG8QtpBTs",
+   "title": "The ONLY System You Need To Get 80%+ Of People To Show Up",
+   "tab": "videos"
+  },
+  {
+   "id": "mYgAZqmtd8g",
+   "title": "How To Take Aggressive Action Like The Top 0.1% Of Entrepreneurs",
+   "tab": "videos"
+  },
+  {
+   "id": "uaBCF8HvEew",
+   "title": "59 Minutes Of The BEST Strategies Working Right Now To Scale",
+   "tab": "videos"
+  },
+  {
+   "id": "Rim2s-WFwYg",
+   "title": "The NEW Way To Scale Ads with Meta's Andromeda Update",
+   "tab": "videos"
+  },
+  {
+   "id": "0KKL9NZvSeo",
+   "title": "The SMART Way To Scale To $1M/Month (Without Burning Cash)",
+   "tab": "videos"
+  },
+  {
+   "id": "2fyCiOkp9cA",
+   "title": "POV: You Join A Mastermind Of 100+ Entrepreneurs Trying To Get A F*ckload Richer",
+   "tab": "videos"
+  },
+  {
+   "id": "uk_ZihJyskY",
+   "title": "The BIGGEST Illusion That F*cks You From Scaling Paid Ads",
+   "tab": "videos"
+  },
+  {
+   "id": "tGZOsllxIIs",
+   "title": "These 5 Businesses Scaled To $1M\u2013$5M/Month, Here's How They Did it",
+   "tab": "videos"
+  },
+  {
+   "id": "g5UjuEVcp3E",
+   "title": "I Showed A Room Of 8+ Figure Businesses How To Print With Paid Ads",
+   "tab": "videos"
+  },
+  {
+   "id": "6eus1rfs0gs",
+   "title": "How To Maximize Show-Up Rates For Challenge Funnels",
+   "tab": "videos"
+  },
+  {
+   "id": "-mNKwO3sYZQ",
+   "title": "How To Pitch The Offer Inside A 3-Day Virtual Event",
+   "tab": "videos"
+  },
+  {
+   "id": "CueNYVQcJDc",
+   "title": "The Perfect Sales Page Layout For Challenge Funnels",
+   "tab": "videos"
+  },
+  {
+   "id": "5dMSP2xWhyg",
+   "title": "The KPIs You Must Track To Succeed With Challenge Funnels",
+   "tab": "videos"
+  },
+  {
+   "id": "gC5aKqhR0Cg",
+   "title": "How To Structure Content For High-Converting 3-Day Events",
+   "tab": "videos"
+  },
+  {
+   "id": "-G7AFPzL5I8",
+   "title": "How To Run A 60-Day Promo Cycle For Challenge Funnels",
+   "tab": "videos"
+  },
+  {
+   "id": "MxlHEgmslxY",
+   "title": "Cold Strangers Pay in Full FAST When You Have THESE Systems",
+   "tab": "videos"
+  },
+  {
+   "id": "IiUSTYpidJA",
+   "title": "How To Build Webinar Funnels That Consistently Convert High-Ticket Clients",
+   "tab": "videos"
+  },
+  {
+   "id": "5xz4Qwd22o4",
+   "title": "Why You NEED to Go All In on Paid Ads For Your Business",
+   "tab": "videos"
+  },
+  {
+   "id": "RrvTBaVjQBk",
+   "title": "This Video Should Be Required Viewing If You Want To Scale Your Business",
+   "tab": "videos"
+  },
+  {
+   "id": "MQx4d8Cev_E",
+   "title": "11 Years Of Brutally Honest Marketing Lessons In 23 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "RQYB5zGMwyM",
+   "title": "Exactly How I'd Scale A Business To $1M/Month (Step-By-Step)",
+   "tab": "videos"
+  },
+  {
+   "id": "ejir4Pas5aQ",
+   "title": "I\u2019ve Helped 40+ Businesses Scale to $1M/Month, Here\u2019s What Works",
+   "tab": "videos"
+  },
+  {
+   "id": "dZR0bpdhWoc",
+   "title": "Pov: 100+ Entrepreneurs Scaling To $1M/Month Meet Up In Miami",
+   "tab": "videos"
+  },
+  {
+   "id": "PwfuuokLx0o",
+   "title": "Steal This Checklist To Instantly Increase Your Show Rates",
+   "tab": "videos"
+  },
+  {
+   "id": "_ifb8eApQpk",
+   "title": "How To Keep Your Ad Costs Predictable While Scaling Fast",
+   "tab": "videos"
+  },
+  {
+   "id": "uccaYCTZ6Xk",
+   "title": "How To UnF**k Your Beliefs So You Can Actually Scale",
+   "tab": "videos"
+  },
+  {
+   "id": "m7lkQGLiZZo",
+   "title": "Meta\u2019s NEW Andromeda Update Is Skyrocketing Ad Costs (Do THIS Now)",
+   "tab": "videos"
+  },
+  {
+   "id": "QwZ3X7GGSVw",
+   "title": "If You Want To Blow Up Your Organic With Paid Ads, Watch This",
+   "tab": "videos"
+  },
+  {
+   "id": "hBgKiEC_Afc",
+   "title": "The EXACT System To Convert \"Dead Leads\" Into High-Ticket Sales",
+   "tab": "videos"
+  },
+  {
+   "id": "tS4H9OjwrEU",
+   "title": "How To Pack Your Calendar With Qualified Sales Calls (After Generating 10,000+)",
+   "tab": "videos"
+  },
+  {
+   "id": "jZRHX_SLlLc",
+   "title": "48 Mins Of The BEST Marketing Strategies You Needed To Know Yesterday",
+   "tab": "videos"
+  },
+  {
+   "id": "KSycJJtFthE",
+   "title": "Everything I\u2019ve Learned From 10+ Years Of Scaling Companies In 103 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "Ghu4yx1VgAs",
+   "title": "The Highest Impact Levers That Actually Move The Needle In Your Business",
+   "tab": "videos"
+  },
+  {
+   "id": "NRgDr0aBCUo",
+   "title": "Aggressive Ad Strategies To Scale The F*ck Out Of Your Offer (Deploy These)",
+   "tab": "videos"
+  },
+  {
+   "id": "1VxWGjtRikQ",
+   "title": "Give Me 25 Minutes, And I'll Blow Up Your Call Funnel With Qualified Buyers",
+   "tab": "videos"
+  },
+  {
+   "id": "krYyat4w3sU",
+   "title": "The 4 Buyers Types Explained (And How To Sell To Each One)",
+   "tab": "videos"
+  },
+  {
+   "id": "fMiSOqBTBEA",
+   "title": "How \u201cFunnel Friction\u201d Massively Impacts Buyer Intent (Full Breakdown)",
+   "tab": "videos"
+  },
+  {
+   "id": "9sxPwWzUOYQ",
+   "title": "50 Minutes Of The Best Marketing Strategies Every Business Should Know",
+   "tab": "videos"
+  },
+  {
+   "id": "z6PzaHceKYQ",
+   "title": "A Room Of 8+ Figure Business Owners Asked Me How To Get Richer",
+   "tab": "videos"
+  },
+  {
+   "id": "yn001mxa1YI",
+   "title": "Rewire Yourself To Think Like Top 0.1% Entrepreneur In 26 Mins",
+   "tab": "videos"
+  },
+  {
+   "id": "42MH8T01or8",
+   "title": "How To Master Cold Paid Advertising To Scale Consistently (Nobody Teaches This)",
+   "tab": "videos"
+  },
+  {
+   "id": "Mz4F9Mn0MHE",
+   "title": "Why Making Your Offer More \"Exclusive\" Will Blow Up Your Sales",
+   "tab": "videos"
+  },
+  {
+   "id": "aX_UcZAdr7E",
+   "title": "THIS System Makes Cold Leads Show Up Ready To Buy (Steal It)",
+   "tab": "videos"
+  },
+  {
+   "id": "ZFDl1SRIK8s",
+   "title": "The Best Way To Test Ad Creatives At Every Budget ($500\u2013$10K+/Day)",
+   "tab": "videos"
+  },
+  {
+   "id": "lww7Sw70fXc",
+   "title": "From Inside The Campaigns: 5 Lessons I Learned Working With Tai Lopez",
+   "tab": "videos"
+  },
+  {
+   "id": "JfdmFP8x1qY",
+   "title": "New Facebook Ads Algorithm Update Is Killing Sales (Do This ASAP)",
+   "tab": "videos"
+  },
+  {
+   "id": "GOaaqiZ-k0M",
+   "title": "Ranking The Best & Worst Marketing Funnels To Scale Your Business",
+   "tab": "videos"
+  },
+  {
+   "id": "K_TruYzTz_s",
+   "title": "I Hit $10M With My Offer - Here's What I Learned",
+   "tab": "videos"
+  },
+  {
+   "id": "YldqVp0ZUzM",
+   "title": "How To Master Messaging To Attract ONLY Qualified Buyers (Live Breakdowns)",
+   "tab": "videos"
+  },
+  {
+   "id": "s0ujxvs2kTE",
+   "title": "The Facebook Ads Cheat Code You Need To Know Yesterday",
+   "tab": "videos"
+  },
+  {
+   "id": "iRl8IU_JsMM",
+   "title": "How To Drastically Reduce Your Cost Per Call (While Scaling Ad Spend)",
+   "tab": "videos"
+  },
+  {
+   "id": "KQk_G3VJeGo",
+   "title": "How To Spot A Real vs Sh*t Marketer... Before They Torch Your Budget",
+   "tab": "videos"
+  },
+  {
+   "id": "Ewepup8kh14",
+   "title": "Why Your Sales Team Can't Close (And How To Fix It)",
+   "tab": "videos"
+  },
+  {
+   "id": "AzrwXS8EQbU",
+   "title": "Give Me 43 Mins, I\u2019ll Show You How To Launch A Call Funnel From Scratch",
+   "tab": "videos"
+  },
+  {
+   "id": "PcJwT-y4L58",
+   "title": "How To Launch & Scale A Webinar Funnel From Scratch (No BS Guide)",
+   "tab": "videos"
+  },
+  {
+   "id": "rCtADiM5nOQ",
+   "title": "Scaling To $1M/Month Is A Gamble, Here\u2019s How You Win",
+   "tab": "videos"
+  },
+  {
+   "id": "nre8KbmDbx4",
+   "title": "Focus On THESE \"Lump-Sum\" Actions To Hit $1M/Month Faster",
+   "tab": "videos"
+  },
+  {
+   "id": "DOUviFVQtaQ",
+   "title": "The Email Sequence That Converts Like Crazy (Steal It)",
+   "tab": "videos"
+  },
+  {
+   "id": "VQ6lnCDgp6U",
+   "title": "Meta Just Dropped A NEW Facebook Ads Restriction (Must Watch)",
+   "tab": "videos"
+  },
+  {
+   "id": "h5hglsEeDM0",
+   "title": "Selling To The Rich Vs The Public - Everything You MUST Know",
+   "tab": "videos"
+  },
+  {
+   "id": "DjbI4IDkIhs",
+   "title": "Let\u2019s Break Down What It Takes to Hit $1M/Month Together",
+   "tab": "videos"
+  },
+  {
+   "id": "bxcZqKbDjko",
+   "title": "How To Build A High-Converting Book Funnel (Step-By-Step)",
+   "tab": "videos"
+  },
+  {
+   "id": "Sg6wEe0IzVc",
+   "title": "How To Build Call Funnels That Make Rich People Buy (The Right Way)",
+   "tab": "videos"
+  },
+  {
+   "id": "lNtDXBG1pUc",
+   "title": "We\u2019ve Tested Every High-Ticket Funnel, Here\u2019s What Actually Works",
+   "tab": "videos"
+  },
+  {
+   "id": "WEwwAvTY1B4",
+   "title": "The ONLY Guide You Need To Build Wildly Profitable VSL Call Funnels",
+   "tab": "videos"
+  },
+  {
+   "id": "CaXlbbK7lFA",
+   "title": "Breaking Down The 40th Business I Helped Scale To $1M+/Month",
+   "tab": "videos"
+  },
+  {
+   "id": "AEaOTk7XvbY",
+   "title": "How We Took a Business From $300K to $2.5M/Month (In Just 8 Months)",
+   "tab": "videos"
+  },
+  {
+   "id": "RNVyC7ctSnw",
+   "title": "The BEST Cold Paid Advertising Strategies (Full Masterclass)",
+   "tab": "videos"
+  },
+  {
+   "id": "GO_GnVv-DrA",
+   "title": "The Top Reasons You'll Never Hit $1M/Month (Nobody Teaches This)",
+   "tab": "videos"
+  },
+  {
+   "id": "Q2uIoBrcrqU",
+   "title": "We Spent $1.8M On Ads... And Made $22M Back, Here's How",
+   "tab": "videos"
+  },
+  {
+   "id": "yO1J9HW97M0",
+   "title": "How To Get Consistent Results From Paid Ads Every Single Month",
+   "tab": "videos"
+  },
+  {
+   "id": "nRQy5Qb-qZg",
+   "title": "Strangers Buy Extremely Fast When You Do These 5 Things",
+   "tab": "videos"
+  },
+  {
+   "id": "XoV_-4zueX0",
+   "title": "Low to High Ticket Funnels Are CRUSHING, Here\u2019s the Blueprint",
+   "tab": "videos"
+  },
+  {
+   "id": "pIHnTTJjwkw",
+   "title": "Meta Is FORCING Broad Targeting?!! Here\u2019s What To Do ASAP",
+   "tab": "videos"
+  },
+  {
+   "id": "5Tb7x4NRbFI",
+   "title": "How We Did $3.4M With a 3-Day Challenge Funnel (Full Breakdown)",
+   "tab": "videos"
+  },
+  {
+   "id": "pFB1_xJU-Og",
+   "title": "The 4 Levels Of Scaling A High-Ticket Business (And How To Win Each One)",
+   "tab": "videos"
+  },
+  {
+   "id": "WdX_HOScnO8",
+   "title": "The Exact Process Of Scaling To $1M/Month (Step-By-Step)",
+   "tab": "videos"
+  },
+  {
+   "id": "LVv3RSFMZqA",
+   "title": "Copy These Marketing Strategies, It'll Blow Up Your Business",
+   "tab": "videos"
+  },
+  {
+   "id": "5O1oHV8Oi1E",
+   "title": "Why Some Businesses Scale Fast (And Others Stay Stuck)",
+   "tab": "videos"
+  },
+  {
+   "id": "05G9SZpdnLI",
+   "title": "How To Spot A Sh*t Marketer...Before They Ruin Your Business",
+   "tab": "videos"
+  },
+  {
+   "id": "xhcN4ZOKGUU",
+   "title": "I\u2019ve Tested Every Funnel, This Is Working The Best Right Now",
+   "tab": "videos"
+  },
+  {
+   "id": "X52KGPh0ugA",
+   "title": "How To Think Like A $1M/Month Business Owner",
+   "tab": "videos"
+  },
+  {
+   "id": "VCIsPNj6JyA",
+   "title": "Webinars Are Now on \u2018Easy Mode\u2019 (Do This Before Everyone Catches On)",
+   "tab": "videos"
+  },
+  {
+   "id": "4wggIwcwl2s",
+   "title": "Give Me 19 Minutes, I'll Help You Make People Show Up Wanting To Buy",
+   "tab": "videos"
+  },
+  {
+   "id": "JmC6SDhP9ec",
+   "title": "The Follow-Up System Behind The Top 0.1% Businesses. Steal It.",
+   "tab": "videos"
+  },
+  {
+   "id": "8xyu5AdE7HA",
+   "title": "All Profitable Call Funnels Use THIS Strategy (That Your Ignoring)",
+   "tab": "videos"
+  },
+  {
+   "id": "gj3pBOMIOtY",
+   "title": "4 Key Levers To Make Your Paid Advertising Instantly More Profitable",
+   "tab": "videos"
+  },
+  {
+   "id": "kI8GSL-ABTU",
+   "title": "Scaling Simplified: A Behind-the-Scenes Look at Brendan\u2019s Success",
+   "tab": "videos"
+  },
+  {
+   "id": "g0wa-wXPy94",
+   "title": "How Sanjay Transformed His Business with Jeremy\u2019s Inner Circle Blueprint",
+   "tab": "videos"
+  },
+  {
+   "id": "yfZaLJAcn6U",
+   "title": "Explosive Growth in Record Time: Shayne\u2019s Winning Formula",
+   "tab": "videos"
+  },
+  {
+   "id": "kCSTjSqTWZ8",
+   "title": "Behind the Testimonial: Axel\u2019s Unfiltered Take on the Inner Circle",
+   "tab": "videos"
+  },
+  {
+   "id": "6qD2kg74U2A",
+   "title": "Alim\u2019s Formula for Fast Scaling: Lessons from the Inner Circle",
+   "tab": "videos"
+  },
+  {
+   "id": "KTuYaEra95w",
+   "title": "How To Turn Strangers Into Customers SO Fast It Feels ILLEGAL",
+   "tab": "videos"
+  },
+  {
+   "id": "SdF6SN3oUZI",
+   "title": "I Helped 3 Businesses Hit $1M/Month, To Prove It\u2019s Not Luck",
+   "tab": "videos"
+  },
+  {
+   "id": "3NNDhI1ubCw",
+   "title": "Scaling Secrets Revealed: James\u2019s Journey to 7 Figure Months",
+   "tab": "videos"
+  },
+  {
+   "id": "uRNOp3MOv28",
+   "title": "I Explain The Paid Ads Strategies That Scaled 40 High-Ticket Businesses",
+   "tab": "videos"
+  },
+  {
+   "id": "72-x3nWyS1c",
+   "title": "If I Wanted To Scale My Paid Ads Fast, Here\u2019s Exactly What I\u2019d Do",
+   "tab": "videos"
+  },
+  {
+   "id": "cscM_KmpBgY",
+   "title": "Someone STOLE My \u201cDSL\u201d Strategy, So Here\u2019s The Original Guide",
+   "tab": "videos"
+  },
+  {
+   "id": "K8wTVILM4zA",
+   "title": "The Only Paid Advertising Strategy You Need To Scale Your Business",
+   "tab": "videos"
+  },
+  {
+   "id": "GPcZrCDAFNw",
+   "title": "Don't Let FACEBOOK Ban Your Ad Account Follow These Rules",
+   "tab": "videos"
+  },
+  {
+   "id": "V7TUmeWHyao",
+   "title": "Turn Skeptical Leads Into Buyers Using Content Trust Assets",
+   "tab": "videos"
+  },
+  {
+   "id": "Q6p_ifODFZE",
+   "title": "The Offer Ecosystem Behind The Top 0.1% Of Businesses",
+   "tab": "videos"
+  },
+  {
+   "id": "4ZIU2wBoiLs",
+   "title": "Stop Relying On Just Organic Marketing, Do This Instead",
+   "tab": "videos"
+  },
+  {
+   "id": "yRdCQiS27xY",
+   "title": "I Advertised 1000+ High-Ticket Offers, Here\u2019s My Top Lessons",
+   "tab": "videos"
+  },
+  {
+   "id": "KNIJal9GqGY",
+   "title": "How To Consistently Get Qualified Leads (Pixel Conditioning)",
+   "tab": "videos"
+  },
+  {
+   "id": "jSSsvRq5duk",
+   "title": "If You Want To Scale Your Business In 2026\u2026 Watch This",
+   "tab": "videos"
+  },
+  {
+   "id": "smYur3pjlJ8",
+   "title": "Meta\u2019s 2025 Ad Restrictions Is Alarming, Here\u2019s What To Do",
+   "tab": "videos"
+  },
+  {
+   "id": "AFfwrWGUOrw",
+   "title": "The Ultimate Low Ticket To High Ticket Funnel Strategy (Copy This)",
+   "tab": "videos"
+  },
+  {
+   "id": "j8RV1aQqewk",
+   "title": "How To Create A $1M/Month Video Sales Letter (VSL)",
+   "tab": "videos"
+  },
+  {
+   "id": "TebRrpcFens",
+   "title": "How To Generate 40-50 Qualified Sales Call Daily ($1M/Mo Call Funnels)",
+   "tab": "videos"
+  },
+  {
+   "id": "XpgHBp9SUEw",
+   "title": "My Original Content Marketing Ad Strategy Revealed: The Venus Fly Trap",
+   "tab": "videos"
+  },
+  {
+   "id": "3__dTKJOYbE",
+   "title": "The Right Way To Use Multiple Funnels To Scale (Full Breakdown)",
+   "tab": "videos"
+  },
+  {
+   "id": "yZSvixganuA",
+   "title": "82 Minutes Of The Top Paid Advertising Strategies That Work Right Now",
+   "tab": "videos"
+  },
+  {
+   "id": "AHAUsbNT98E",
+   "title": "The Crucial Strategies To Implement When Scaling Ads To $15k/Day",
+   "tab": "videos"
+  },
+  {
+   "id": "cnwyp7LstKY",
+   "title": "Why Your Call Funnel SUCKS (And How To Make It Wildly Profitable)",
+   "tab": "videos"
+  },
+  {
+   "id": "AgeyENnMsNk",
+   "title": "The Blueprint To Scaling a VSL Call Funnel (Top Best Practices)",
+   "tab": "videos"
+  },
+  {
+   "id": "cNTnjm410Bc",
+   "title": "The Only Video On Scaling A Call Funnel You\u2019ll Ever Need",
+   "tab": "videos"
+  },
+  {
+   "id": "jPCdfQczBgc",
+   "title": "How To Create Offers Rich People ACTUALLY Buy (ULTIMATE GUIDE)",
+   "tab": "videos"
+  },
+  {
+   "id": "I32AXk81QeQ",
+   "title": "How To ACTUALLY Scale Your Business Using Paid Advertising",
+   "tab": "videos"
+  },
+  {
+   "id": "fdfGU0hGAkU",
+   "title": "If You're Running Ads This Q4, Make Sure You Do This...",
+   "tab": "videos"
+  },
+  {
+   "id": "a2EzfXyEV-0",
+   "title": "Brainwashing Viewers into Buyers with Content Marketing (Examples)",
+   "tab": "videos"
+  },
+  {
+   "id": "16cKJ0j7WM8",
+   "title": "The \"Propaganda\" Marketing Content I Created On Fresh & Fit",
+   "tab": "videos"
+  },
+  {
+   "id": "051it6Mhp88",
+   "title": "Using Propaganda Content Marketing To Get QUALIFIED Leads",
+   "tab": "videos"
+  },
+  {
+   "id": "eS95gpXeTR0",
+   "title": "How Elite Entrepreneurs Think About Marketing, Offers, And Scaling",
+   "tab": "videos"
+  },
+  {
+   "id": "kbHDauEfpjk",
+   "title": "If I Wanted To Master Sales, I'd Watch This Video (FULL 4 HOUR COURSE)",
+   "tab": "videos"
+  },
+  {
+   "id": "mm5HL0Ptu44",
+   "title": "The CORRECT Way To Use Marketing Data To Make Smart Decisions",
+   "tab": "videos"
+  },
+  {
+   "id": "BKY6hpMGlLY",
+   "title": "\"My Advertising Cost Is Too High... What Should I Do?\"",
+   "tab": "videos"
+  },
+  {
+   "id": "AXhaUIoBNOg",
+   "title": "Create These \u201cPropaganda\u201d Ads To Instantly Explode Your ROAS",
+   "tab": "videos"
+  },
+  {
+   "id": "Iyk4hsiBFmg",
+   "title": "This ONE Difference Makes Cold Paid Ads Profitable For You At Scale",
+   "tab": "videos"
+  },
+  {
+   "id": "2z6wRWcGUpY",
+   "title": "The BEST Team Structure For Scaling To $1M A Month",
+   "tab": "videos"
+  },
+  {
+   "id": "UmcrsZDP8ZU",
+   "title": "I've Seen This Mistake Bankrupt Too Many Businesses (AVOID IT)",
+   "tab": "videos"
+  },
+  {
+   "id": "7GWgBCN_hlA",
+   "title": "I Ranked The Best & Worst Marketing Funnels For High-Ticket Businesses",
+   "tab": "videos"
+  },
+  {
+   "id": "EdGkOy4spyo",
+   "title": "Tweaker Mode: What It ACTUALLY Takes To Win In Business",
+   "tab": "videos"
+  },
+  {
+   "id": "4fae9a7mbp8",
+   "title": "This Retargeting Strategy Will EXPLODE Your Sales [STEAL IT]",
+   "tab": "videos"
+  },
+  {
+   "id": "cVDKZuey7LM",
+   "title": "STOP Wasting Time on Low-Value Tasks, Do This Instead To Actually Grow",
+   "tab": "videos"
+  },
+  {
+   "id": "Wpac_YXZXtI",
+   "title": "The CORRECT Way To Do Revenue Share Deals (FULL GUIDE)",
+   "tab": "videos"
+  },
+  {
+   "id": "A7aqpkk57Ts",
+   "title": "The ULTIMATE Funnel For Selling High Ticket Services",
+   "tab": "videos"
+  },
+  {
+   "id": "ps8wmpw8JXk",
+   "title": "How To Build A High-Converting Webinar Funnel (Step-By-Step)",
+   "tab": "videos"
+  },
+  {
+   "id": "45ikQttKOF0",
+   "title": "How To ACTUALLY Break Through Your Business Plateaus",
+   "tab": "videos"
+  },
+  {
+   "id": "h-XgFro-z78",
+   "title": "The BEST Way To Advertise to Rich People (2025+)",
+   "tab": "videos"
+  },
+  {
+   "id": "0fiMk8He6g4",
+   "title": "How To Brainwash Your Market To Buy (Using Propaganda Content Marketing)",
+   "tab": "videos"
+  },
+  {
+   "id": "fSmb3vHw0xw",
+   "title": "The BEST Strategy To Keep Ads Profitable [FOREVER]",
+   "tab": "videos"
+  },
+  {
+   "id": "yjXH65RtOII",
+   "title": "How To ACTUALLY Sell To Rich People (Step-By-Step)",
+   "tab": "videos"
+  },
+  {
+   "id": "gi92CQGZURw",
+   "title": "The Deadliest Bottlenecks That Prevent You From Scaling (Avoid These)",
+   "tab": "videos"
+  },
+  {
+   "id": "vAdHUwwxcDg",
+   "title": "3 Steps To Scale Your Business FAST (In 33 Mins)",
+   "tab": "videos"
+  },
+  {
+   "id": "Ovr1lpbukJM",
+   "title": "Marketer Reveals: Top Lessons To Build A Successful Business",
+   "tab": "videos"
+  },
+  {
+   "id": "ZeGGFYgYoMs",
+   "title": "How I'm Scaling My Agency To $1M/Month With 10 Clients",
+   "tab": "videos"
+  },
+  {
+   "id": "2Vhh8Er5kMo",
+   "title": "Your Not Behind: Your Money Mindset NEEDS Fixing",
+   "tab": "videos"
+  },
+  {
+   "id": "VkpyW0eJJ6E",
+   "title": "26 Minutes Of The BEST Marketing Advice On The Internet",
+   "tab": "videos"
+  },
+  {
+   "id": "C8jsByHyB-I",
+   "title": "Your Beliefs Are Killing Your Bank Account",
+   "tab": "videos"
+  },
+  {
+   "id": "JCvRJAwK-vg",
+   "title": "It\u2019s Not Fun\u2026 But Will Get You LOTS Of Customers.",
+   "tab": "videos"
+  },
+  {
+   "id": "UCJUXlKW6Wc",
+   "title": "\"Get Richer\" - WATCH THIS IF YOU LOST YOUR EDGE",
+   "tab": "videos"
+  },
+  {
+   "id": "HJuzkmGm8xU",
+   "title": "Client Makes Bunch Of Money And Loves It",
+   "tab": "videos"
+  },
+  {
+   "id": "TNIHp3Rv630",
+   "title": "To My Kids: The Day We Became Parents Changed Everything",
+   "tab": "shorts"
+  },
+  {
+   "id": "Bw-eP6rkTfE",
+   "title": "To My Kids: You Have More Options Than You Think",
+   "tab": "shorts"
+  },
+  {
+   "id": "DQaZBMslTAE",
+   "title": "To My Kids: This Explains Every Problem You'll Ever Have",
+   "tab": "shorts"
+  },
+  {
+   "id": "rLrU0z97KHo",
+   "title": "To My Kids: This Decision Framework Changed How I Think",
+   "tab": "shorts"
+  },
+  {
+   "id": "6fBz-2EoPOE",
+   "title": "To My Kids: Emotions Don't Solve Problems, Action Does",
+   "tab": "shorts"
+  }
+ ],
+ "total": 273
+}

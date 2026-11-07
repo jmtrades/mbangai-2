@@ -1,0 +1,31 @@
+Icons, progress bras, FAQ sections and more...
+📌
+Video Chapters
+👉 [00:02] – Content Blocks Section: Where to Find Them
+👉 [00:12] – Icon Element: Quick Symbol Placement
+👉 [01:18] – Icons Work Best When Paired With Text
+👉 [01:24] – Image Feature Block: Image + Headline + Paragraph
+👉 [01:29] – Stacking Features Into a Strong Section Layout
+👉 [01:53] – Add Social Proof Under Features (Facebook Comments)
+👉 [03:06] – Navigation Content Block: Quick Link Bar
+👉 [03:31] – Link Strategy: Open New Windows to Keep Users “Entangled”
+👉 [05:02] – The “DIY FAQ” Method Is Tedious
+👉 [05:40] – FAQ Block = Big Efficiency Upgrade
+👉 [06:27] – “Build One, Then Duplicate” Workflow
+👉 [07:11] – Divider Bar: Visual Separation Control
+👉 [08:11] – Progress Bar: Motivates Completion
+👉 [08:45] – Progress Bar Conversion Hack for Long Forms
+👉 [09:44] – Multi-Image Bullet Hack: One Bullet Per Element + Duplicate
+👉 [10:07] – Image List: Bullet Points With Custom Image Icons
+👉 [10:44] – Pricing Table: Best Inside a 3-Column Layout
+👉 [11:06] – Custom CSS for Pricing Tables (Easy to Outsource)
+👉 [11:38] – Social Share Element: Basic but Editable
+👉 [12:23] – Platform Limitation + Workaround: Add Custom Icons Elsewhere
+👉 [13:00] – TextBlock: Best for Disclaimers & Small Print
+👉 [13:25] – Custom JS/HTML Element: Only for Real Embed Needs
+👉 [14:12] – Common Beginner Mistake: Don’t Install Pixels Here
+👉 [14:24] – When Custom JS/HTML Is the Right Move
+👉 [14:46] – Why Elements Mastery Matters Before Pages
+👉 [15:33] – Homework: Practice, Sandbox, Then Delete or Keep as Test Page
+👉 [15:56] – Don’t Overbuild During Practice
+👉 [16:31] – Pages vs Funnels: The Core Definition

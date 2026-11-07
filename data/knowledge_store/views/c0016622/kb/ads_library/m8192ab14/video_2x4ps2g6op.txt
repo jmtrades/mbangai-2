@@ -1,0 +1,59 @@
+We're about to get into how to build a search campaign. This is arguably my favorite campaign type. This is where it goes way back. Google Ads is built off with PPC, you know, cost per click.
+
+It all starts with this. So when it comes to search campaigns, the process of how you build a campaign is fairly straightforward, but there's certain settings you really wanna look out for that can make or break campaign. I'm gonna show you exactly what those are. So when you go into Google Ads, we're gonna click on the big blue button.
+
+From here, click new campaign. The only variance in this process is gonna be your objective, online business or a local lead gen type business. So if you're online, of course, click sales of your local lead gen leads, and then the actual conversion action you're gonna choose is gonna be unique to what you want. Leads will be phone call or form submission, and sales, of course, is gonna be online purchases.
+
+So for sales, we'll click, we're gonna click purchases. It's already preselected. Once we have purchases, we're gonna click continue. From here, click search as the campaign type, and then we can click on continue again.
+
+When it comes to the campaign name, how we tend to name these is gonna be a progression of what we're doing. So very simple. This one we're gonna call search, and then we might call it, high intent, cold. And the example here we're gonna use is hearing aids because we're using the store as the example account.
+
+And then from here, one of the things that allow you to do is actually filter through what you wanna show in your, look of campaigns you're looking at, which we'll show you later. But the keywords you put in the actual campaign name will, one, let you organize it so you can see visually which one you're looking at. And two, let you filter through to show certain campaigns based off the data combinations you want. So from there, we'll click on continue.
+
+When it comes to bidding, we have a separate video talking about what type of bidding you'd wanna use. The main difference here is if you're doing online sales, conversion value, of course, if you're doing lead gen conversions, this scenario will use conversion value. We'll talk about this later. One of the important settings we wanna make sure that is checked off is gonna be the search and display network partners.
+
+So what this is is this is all the websites across the Internet that Google's partner with the show ad placements. The reason we don't want the ads to show there, even if they're searching certain terms that we're targeting, it's usually second tier traffic. You're gonna get a lot of trash traffic. It's not actually gonna convert.
+
+You might have good click through rates. You might have good front end KPIs. But a lot of the times, the partnership network traffic just does not convert. So we wanna make sure anytime our ad is shown, it's on actual, you know, Google dot com, YouTube dot com.
+
+And checking this off is going to make sure that happens. So next is gonna be location. Location, of course, is extremely important. If you're doing, you know, ecom, a lot of times you might go full countries or multiple countries.
+
+If you're doing, you know, local lead gen, you're gonna wanna go after the specific cities, ZIP codes, locations that are relevant to the proximity of who can be targeted. A very, very important setting within here, which is also a little bit tricky, is gonna be the location options. There's presence or interest or there's just presence. What this means is if somebody is just interested in a location that you're that you're, selling a product for or a a service for, they might see the ads.
+
+That means if you're showing ads, you mean to show ads in, let's say, California for a certain local service, but someone in Florida is looking into traveling to California or they might just like California. They might be looking at homes there. And then they, in Florida, search the terms that might trigger the ad, it'll actually show the ad to completely irrelevant location wise targeting. So very important to click presence because this means the only people that'll see the ads are the people that are inside the locations you're targeting.
+
+Same thing with ecom. If you're targeting US wide, you might have people that are interested in the US or looking in the US constantly at stuff that might be in, like, Brazil or India, wherever it is. And they can see an ad just because they're constantly looking in US and Google sees that as interested in the location. They might see an ad and waste your money.
+
+So very important. That's one of the, trickiest settings on the search side that could really screw your campaign. And then the last one's gonna be use keyword match types. Google has a knack for making things sound better than they are, when it comes to giving Google more control.
+
+So a lot of the times, you'll see these tricky settings that make it sound like it's the right move. But in a nutshell, the more control you give Google in a lot of scenarios, the faster you're gonna spend your money, and it's not gonna really matter to them whether you make money or not. They'll spend your money. They'll be happy.
+
+So in the beginning of these campaigns, we really want to, be precise on taking over as much control as possible. And then we can test different broader levels of settings or, targeting whatever it is. But always start more specific and then build from there. So once we're there, there are more settings.
+
+You can, of course, change the ad schedule, pretty self explanatory. Rotation is gonna be how they determine what budget goes to the ads you're running. So we generally keep it on optimize. This is gonna allow the ads that do the best to spend the most.
+
+If you have do not optimize, it'll always make sure all ads in the ad groups are getting equal amount of budget. So that's how that works, but we usually keep on optimize. And then, you can leave these other, you know, blank, but the most important here are gonna be ad schedule and then, of course, the, settings within location. So next is going to allow us to actually set up the first ad group.
+
+You can kinda skip through this if you want to, but we'll show this as an example. When it comes to the ad groups, you're gonna wanna name them based off the keyword categories you're putting in the ad group. So in this case, we'll just call it, you know, general hearing aid terms. And then the actual keywords relevant to this is gonna be things along the lines of, you know, best online hearing aid store, what hearing aid store has the best prices, things of that nature.
+
+So we'll put best hearing aid store online. The way you enter these will dictate the type of match type you're using. We've talked about broad, phrase, and exact. Broad is gonna be no quotation marks, and then exact is gonna be these brackets.
+
+But like we've talked about in most cases, we're gonna wanna use the quotations because that's gonna be phrase match, which is the king when it comes to, keyword targeting. So and you might put in ten keywords here. Right? This is just for the example.
+
+But always make sure, like we talked about in other videos, the, keywords you're putting in an ad group are highly relevant to each other because once again, ad group houses the keywords you're targeting, the ad that is showing those keywords, and then also the location that the traffic's landing. And to have all those precisely relevant, they need to have keywords that are close to each other. You can't have, you know, keywords on one product and keywords on another in the same ad group because then the one ad can't be relevant to them both. So that's, very, very important here when it comes to structure.
+
+The last thing is gonna be the actual ad. So we'll have a separate video on how to write the ad. From here, the the URL is gonna be, of course, where the traffic goes to. We're gonna have the space for the headlines, space for the descriptions.
+
+And then once you do, all of the different extensions, you'll have the ability to either populate and per, campaign and ad group or account wide. Most cases, they're account wide, but you can get a little bit more precise there. So we're just gonna click done for the sake of this video. And then, of course, budget.
+
+So in most cases, we advise hundred dollars per day per campaign on budget. If you don't have a huge budget, you can, of course, go less. But the the less budget you have, the longer it'll take to get data, of course. I'd recommend if you're gonna run a campaign at minimum fifty bucks a day.
+
+You know? You can, like I said, go less, but, you know, fifty bucks a day will at least give you a minimum level of speed when it comes to getting data. So we'll put fifty bucks here as an example. And then once we get to this page, you will see an overview of the campaign you've built.
+
+You know, for example, here, you'll see little issues here and there. You can go in and clean up if they come in. We might have forgotten to click a location to the explanation, so we'll click that. And then you wanna go back to the end.
+
+Once you're here, if there are no issues, you'll see this little publish campaign button populated at the top. You can click on that. In this scenario, we don't have the ad already published yet, so it's totally fine. You can click publish and go back and write the ad later.
+
+But once you click publish there, you officially have your search campaign built out, and then then you can start building on it or build more next to it and get ready to run. But at this point, you have a function campaign. You have a great ad for it. You have the right keyword targeting.
+
+You have the right landing page that the target's gonna send the traffic to, and then you're ready to start spending.

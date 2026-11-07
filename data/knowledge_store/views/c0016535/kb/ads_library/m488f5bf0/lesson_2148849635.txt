@@ -1,0 +1,19 @@
+📌
+Video Chapters
+👉 [00:00] – Overview & Purpose of Business Manager Audit
+👉 [00:25] – Accessing Business Manager & Navigating to Settings
+👉 [01:14] – Users Tab: People vs. Partners
+👉 [02:52] – Accounts Tab: Pages & Ad Accounts Management
+👉 [05:25] – Why Use a Business-Manager-Level Pixel
+👉 [06:29] – Business Asset Groups: When to Use Them
+👉 [08:03] – Apps & Instagram Account Assignment
+👉 [09:28] – Line of Business: Monthly Invoicing Setup
+👉 [10:42] – Data Sources: Pixels, Catalogs, and Offline Events
+👉 [14:52] – Standard Events vs. Custom Conversions
+👉 [16:21] – Organizational Tools: Event Source Groups & Shared Audiences
+👉 [16:52] – Brand Safety & Block Lists
+👉 [19:41] – Integrations & Payment Setup
+👉 [20:23] – Security Center & Admin Redundancy
+👉 [20:32] – Verifying Your Business
+👉 [21:43] – Requests, Notifications, and Business Info Tabs
+👉 [23:08] – Final Wrap-Up & Best Practices Reminder

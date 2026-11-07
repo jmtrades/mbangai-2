@@ -1,0 +1,17 @@
+{
+ "ok": true,
+ "ran": "2026-11-03T23:25:16+00:00",
+ "seconds": 43.2,
+ "mirror": "/cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge/datacenter",
+ "entries": 16376,
+ "blobs_restored": 11558,
+ "compare": {
+  "commit": "c0016376",
+  "root_match": true,
+  "records": 13247,
+  "view_files": 10907,
+  "view_match": true
+ },
+ "problems": [],
+ "restored_to": "(temp dir, removed)"
+}

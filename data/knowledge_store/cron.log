@@ -1,0 +1,85 @@
+2026-11-03T21:23:09+00:00 commit c0013188 +1038 versions; 13166 live records {'mbang': 1279, 'library-sop-authored-by-haynes': 35, 'haynes': 7185, 'third-party': 4657, 'library-sop': 10} (ingest haynes /workspace/haynes)
+2026-11-03T21:23:09+00:00 ingest haynes /workspace/haynes: 1038 new versions
+{"new_versions": 1038}
+2026-11-03T21:23:14+00:00 replica /var/lib/mbang-knowledge/replica: +1291 entries, +1020 blobs
+1291
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/operator-ai/operator_ai/knowledge_store.py", line 813, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/workspace/operator-ai/operator_ai/knowledge_store.py", line 789, in main
+    elif a.cmd == "mirror": print(mirror(st))
+                                  ~~~~~~^^^^
+  File "/workspace/operator-ai/operator_ai/knowledge_store.py", line 594, in mirror
+    shutil.copyfile(local, dest / "packs" / name)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/shutil.py", line 262, in copyfile
+    with open(dst, 'wb') as fdst:
+         ~~~~^^^^^^^^^^^
+OSError: [Errno 22] Invalid argument
+2026-11-03T22:23:07+00:00 commit c0016263 +83 versions; 13239 live records {'mbang': 1279, 'library-sop-authored-by-haynes': 35, 'haynes': 7258, 'third-party': 4657, 'library-sop': 10} (ingest haynes /workspace/haynes)
+2026-11-03T22:23:07+00:00 ingest haynes /workspace/haynes: 83 new versions
+{"new_versions": 83}
+2026-11-03T22:23:08+00:00 replica /var/lib/mbang-knowledge/replica: +95 entries, +63 blobs
+95
+2026-11-03T22:23:13+00:00 mirror /cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge/datacenter: +1 packs (head seq 16263)
+1
+2026-11-03T23:23:23+00:00 commit c0016376 +10 versions; 13247 live records {'mbang': 1279, 'library-sop-authored-by-haynes': 35, 'haynes': 7266, 'third-party': 4657, 'library-sop': 10} (ingest haynes /workspace/haynes)
+2026-11-03T23:23:23+00:00 ingest haynes /workspace/haynes: 10 new versions
+{"new_versions": 10}
+2026-11-03T23:23:25+00:00 replica /var/lib/mbang-knowledge/replica: +84 entries, +12 blobs
+84
+2026-11-03T23:23:33+00:00 mirror /cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge/datacenter: +1 packs (head seq 16376)
+1
+2026-11-04T00:23:09+00:00 commit c0016387 +10 versions; 13247 live records {'mbang': 1279, 'library-sop-authored-by-haynes': 35, 'haynes': 7266, 'third-party': 4657, 'library-sop': 10} (ingest haynes /workspace/haynes)
+2026-11-04T00:23:09+00:00 ingest haynes /workspace/haynes: 10 new versions
+{"new_versions": 10}
+2026-11-04T00:23:10+00:00 replica /var/lib/mbang-knowledge/replica: +11 entries, +0 blobs
+11
+2026-11-04T00:23:15+00:00 mirror /cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge/datacenter: +1 packs (head seq 16387)
+1
+2026-11-04T01:23:06+00:00 commit c0016403 +15 versions; 13252 live records {'mbang': 1279, 'library-sop-authored-by-haynes': 35, 'haynes': 7271, 'third-party': 4657, 'library-sop': 10} (ingest haynes /workspace/haynes)
+2026-11-04T01:23:06+00:00 ingest haynes /workspace/haynes: 15 new versions
+{"new_versions": 15}
+2026-11-04T01:23:07+00:00 replica /var/lib/mbang-knowledge/replica: +16 entries, +6 blobs
+16
+2026-11-04T01:23:14+00:00 mirror /cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge/datacenter: +1 packs (head seq 16403)
+1
+2026-11-06T14:23:10+00:00 commit c0016535 +131 versions; 13373 live records {'mbang': 1279, 'library-sop-authored-by-haynes': 35, 'haynes': 7392, 'third-party': 4657, 'library-sop': 10} (ingest haynes /workspace/haynes)
+2026-11-06T14:23:10+00:00 ingest haynes /workspace/haynes: 131 new versions
+{"new_versions": 131}
+2026-11-06T14:23:11+00:00 replica /var/lib/mbang-knowledge/replica: +132 entries, +122 blobs
+132
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/operator-ai/operator_ai/knowledge_store.py", line 936, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/workspace/operator-ai/operator_ai/knowledge_store.py", line 912, in main
+    elif a.cmd == "mirror": print(mirror(st))
+                                  ~~~~~~^^^^
+  File "/workspace/operator-ai/operator_ai/knowledge_store.py", line 662, in mirror
+    _alert(st, probs, "mirror"); raise RuntimeError("mirror append-only check failed: " + "; ".join(probs)[:400])
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: mirror append-only check failed: 1 mirror pack(s) not in the primary's pack log (e.g. p000028-000016404-000016434.tar)
+2026-11-06T15:23:10+00:00 commit c0016609 +73 versions; 13435 live records {'mbang': 1279, 'library-sop-authored-by-haynes': 35, 'haynes': 7454, 'third-party': 4657, 'library-sop': 10} (ingest haynes /workspace/haynes)
+2026-11-06T15:23:10+00:00 ingest haynes /workspace/haynes: 73 new versions
+{"new_versions": 73}
+2026-11-06T15:23:11+00:00 replica /var/lib/mbang-knowledge/replica: +74 entries, +63 blobs
+74
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/workspace/operator-ai/operator_ai/knowledge_store.py", line 936, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/workspace/operator-ai/operator_ai/knowledge_store.py", line 912, in main
+    elif a.cmd == "mirror": print(mirror(st))
+                                  ~~~~~~^^^^
+  File "/workspace/operator-ai/operator_ai/knowledge_store.py", line 662, in mirror
+    _alert(st, probs, "mirror"); raise RuntimeError("mirror append-only check failed: " + "; ".join(probs)[:400])
+                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: mirror append-only check failed: 1 mirror pack(s) not in the primary's pack log (e.g. p000028-000016404-000016434.tar)

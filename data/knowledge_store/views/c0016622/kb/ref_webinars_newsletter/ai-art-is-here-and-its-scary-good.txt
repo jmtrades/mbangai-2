@@ -1,0 +1,13 @@
+Look what I made it do
+All the art and photos I’m about to show you were made with a program called DALL-E 2 . I just had to type a sentence of what I wanted, and in less than a minute, it would give me four images.
+Example: I typed in “German shepherd writing a novel” and got this:
+Created with DALL·E , an AI system by OpenAI Incredible. Check out this completely AI-generated good boy:
+Created with DALL·E , an AI system by OpenAI Next I typed in “a rich man diving into a pool full of money” and this is what I got:
+Created with DALL·E , an AI system by OpenAI If I wished, I could click on one of these images and select “variations” and it’d generate even more options for me.
+Here’s what I got when I typed in “a yin yang symbol made out of snakes”:
+Created with DALL·E , an AI system by OpenAI You can see it’s not perfect. But AI like this gets better the more its used. And you can use it with your existing photos, too like I did for this pic of my two dogs:
+When I uploaded this photo, here is what the AI did with it out of the box:
+Created with DALL·E , an AI system by OpenAI I then edited the image, erasing my big dog and then ran it again and it gave me this:
+Created with DALL·E , an AI system by OpenAI I don’t know what I’m doing yet. I just started using this less than 10 minutes ago. I’ve waited for about 3 months to get access to it. I’m excited. The implication of what this can do for webinar presentations alone gives me goosebumps.
+I am just learning the prompts you can give the AI, too. You can ask for your images in pastels, as 3D objects, cartoons, etc. I put in “a van gogh style painting of the solar system” and this is what I got:
+Created with DALL·E , an AI system by OpenAI Incredible. The pricing is great, too. After you use up your 15 free credit per month (each time you generate a set of images it costs a credit), then you can buy credits that work out to $0.13 per generation. To learn more, go here: https://openai.com/dall-e-2/

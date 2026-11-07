@@ -1,0 +1,11 @@
+AI Jeremy is my AI clone that I built to handle conversations, answer questions, and help scale my ability to support people without me needing to be in every interaction personally. It’s trained on my content, my voice, my frameworks, and the way I explain business concepts so it can communicate like I would. The goal isn’t to replace human connection but to give people access to my knowledge and perspective at scale, especially when they’re in different time zones or need answers outside of my working hours.
+Why I Built It
+I was hitting a wall where there were only so many hours in the day and only so many conversations I could have personally. People were reaching out with questions, looking for guidance, or wanting to work with me, and I couldn’t keep up. AI Jeremy lets me extend my reach without sacrificing quality or burning myself out. It’s handling initial conversations, qualifying leads, answering common questions, and giving people real value before they ever talk to me or my team directly.
+The Bigger Picture Here
+AI clones are going to become standard for personal brands and consultants because the technology finally works well enough to actually be useful. The people who figure this out early are going to have a massive advantage over everyone still trading time for money in every single interaction. AI Jeremy isn’t perfect and it’s not trying to fool anyone into thinking they’re talking to the real me. It’s a tool that lets me serve more people, provide value at scale, and focus my actual time on the highest leverage activities where being human actually matters.
+How I Launched an AI Clone: What Worked and What I Changed
+Most people overcomplicate AI clone launches. Here's exactly what worked, what flopped, and what's changing after launching a standalone AI clone product.
+The AI System That That Saves You Hundreds of Hours
+Jeremy Haynes built an AI clone trained on his expertise that handled 129K messages in 30 days. Here's how the system works and why it changes information products.
+How Utari Went From Agentic AI Tool to the Platform Behind Jeremy AI
+Utari shut down public signups and now powers AI clones. The first is Jeremy AI, trained on 11,400+ hours of my calls. Here's what changed and what it costs.

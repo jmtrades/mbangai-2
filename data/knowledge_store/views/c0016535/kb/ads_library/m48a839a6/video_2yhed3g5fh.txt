@@ -1,0 +1,7 @@
+Next up, let's dive into a little bit about the anatomy of an actual ad talk. First up, we're going to look at the headline slash hook. This is actually what you would be vigorously testing if you were trying to adjust the a in the ADA framework. Next up, we're going to look at your profile slash custom identity.
+
+Now, if you're utilizing spark ads, which we'll cover in later videos, this will actually be linked to the TikTok organic profile. If you set up a custom identity with a custom at username and profile picture, it'll actually allow you to hyperlink this to a website. And keeping in mind that this also will dictate what is being said here. Next up, we have text slash description.
+
+So this is typically a snippet around a hundred characters or less, and that's typically where you find hashtags as well. Next up, we have a little sponsored tag here to just indicate overall to users on the platform that this is indeed an ad. And next up in the promoted music, this is actually a song that'll come from the commercial sound library unless you have the rights to other songs on TikTok. You can't really use the popular music if it's not in the commercial sound library.
+
+And finally, last but not least, of course, we have the call to action. And, course, you can change to learn more to other things and really hone in that button to really drive the conversion event that you're looking for. And of course, I actually left out a lot of the UI that actually comes underneath because I wanted to keep it just the anatomy of the actual ad talk.

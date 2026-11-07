@@ -1,0 +1,17 @@
+📌
+Video Chapters
+👉 [00:02] – Introduction — Why Offline Conversions Matter
+👉 [00:34] – Definition — Offline Event Set ID
+👉 [00:41] – Example — Real Client ROI Attribution
+👉 [01:53] – Why Offline Tracking Is Essential
+👉 [02:10] – Step 1 — Accessing Offline Events in Ads Manager
+👉 [02:24] – Step 2 — Creating a New Offline Event Set
+👉 [03:35] – Step 3 — Assign User Access Permissions
+👉 [04:42] – Step 4 — Automate Data from CRM to Facebook
+👉 [04:58] – Example — ActiveCampaign + Zapier Automation
+👉 [06:07] – Step 5 — Manual Upload for Historical Conversions
+👉 [06:28] – CSV Upload — Key Fields to Include
+👉 [07:14] – Step 6 — Reviewing Data in Ads Manager
+👉 [07:51] – When Offline Events Are Most Valuable
+👉 [08:01] – Bonus — Even Use for Online Businesses
+👉 [08:04] – Conclusion — Why Offline Conversions Are a Must

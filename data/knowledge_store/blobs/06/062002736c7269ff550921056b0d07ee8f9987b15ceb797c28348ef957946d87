@@ -1,0 +1,135 @@
+I wanna share with you one of my favorite ways to do customer research and then take that customer research to actually create ads that are going to not only perform really well, but give you a better starting place when it comes to conversions. So what I wanna do is walk you through the process where these ChatJPT and Cloud combined together to do this Cloud for writing ChatJPT for the research. Alright? So let's go.
+
+So the first thing is you're gonna wanna use this particular prompt. So the prompt is you are a world class marketing audience research expert with a doctorate in behavioral psychology and master's in human emotion. Today, I'm going to ask you to apply these skills to analyze the psyche of the following client avatar. So then you would just replace this with the client avatar.
+
+Right? In this case, I'm just throwing an example here. It says, add agencies that need more setters and are tired of hiring and training new reps for a service that builds more sales calls using AI avatars that act as a personal personalized outbound setters trained to match the agency owner style and tone where the average client pays three to seven k per month. And then use the following questions you will answer, and you will answer them to the first of truck based work with a developing buyer's persona.
+
+So these are the different questions. And then be as descriptive as possible. I'm actually gonna change this auto to the reasoning model, which will give a bit more thought to these questions than the Chargebee t four o. And then I'm gonna click on enter.
+
+And it's gonna think and give it time to answer all these questions based on the client avatar. So let it think, and then we'll be right back. Alright. So now we have our answers.
+
+We may build successful campaigns for clients. They run paid advertising campaigns, blah blah blah blah. Right? So on and so forth.
+
+So what we're gonna do now is enter in another prompt that says, now create a buyer's persona, including name, age, occupation, activities, emotional state, marketing preferences, product benefit preferences, and triggers to poach purchase. Be as descriptive as possible. And we'll let it think, and we'll be right back. Alright.
+
+So we're back. And it wrote out some buyer personas for us. So we got Aden Cole, thirty five runs of growing ad agency. He spends both days juggling pitches, client updates, and team reviews.
+
+He frequently checks metrics, tests new creatives, and scopes out ways to outperform competitors, and then it goes on and on. Now that we have a buyer persona, let's take this one step further, and we'll actually start to create some ad variation copy. I'm actually do one inside of Chat GPT and another inside of Qualys just to compare the differences. So I'm just gonna do here, and then I'm just gonna take this buyer persona and then hop into Claude and do the same thing.
+
+So I'm gonna say, please take this buyer's persona, and then then I'll say this here. Alright. And then we'll see, like, what the difference is out the gate. Obviously, this doesn't really have constraints on, like, removing the words and writing more human, but we'll we can see, like, right out the gate, like, what is better.
+
+So we'll just call this already writing. So we'll say, why are you an agency owner age thirty five, forty five watching your growth potentially sip away with every failed sales hire? The average agency loses twenty seven thousand dollars in three months of momentum per failed sales rep. It's not your hiring process that's broken.
+
+Traditional sales development simply can't keep up with modern agency scaling. The real problem, the outdated model of building and training human only sales, sales teams create a constant cycle of hiring, training, and replacing. You're stuck in an endless loop of onboarding new reps, managing inconsistent performance, and watching qualified leads slip away. Even when you find good people, they eventually burn out or move on taking their knowledge with them.
+
+And then there's a better way. AI powered sales developer that never sleeps, never quits, and maintains your brand voice twenty four seven. Leading agencies are cutting sales cost by sixty percent of booking three times more qualified calls using AI sales automation, and then just goes on. So this is not that bad, actually.
+
+So let's see what Chattaho GPT wrote and see what it came up with. So are your thirty five year old agency leaders stuck in the cycle of replacing and retreating your outbound sellers? Every new hire drains budget and slows parties, leaving you exhausted. Your service is not comble not complicated.
+
+Is that the complicated fix you suspect? The real issue is overdependence on human hires, her really matched her serotonin leading to lukewarm outreach. Not bad. Chativity, not bad.
+
+The gap creates a pipeline that never fills with consistent calls, fueling daily stress and sleepless nights. You tried more job posting and extra training, yet each attempt sink more time and money without stable returns deep down. You worry you'll never find a scalable solution, leaving your agency growth hanging by a thread. That's really nice.
+
+A plug and play avatar an AI avatar that mirrors their personal style is turning this problem around for agencies that once felt trapped. They install a tailored version or a virtual setter to keep their voice intact and see a flood of fresh calls in days, not months. How? This area driven approach is the missing link.
+
+Tap below to discover yeah. This is actually not bad attribute. So now that we have these two variations, what we could do is we can add another prompt here that says rewrite copy number. So you would just take the variation, whatever variation you want, and add in more examples of how they tried and failed.
+
+So you can add this, and it will rewrite it. So we can do the same thing in log as well, and it's gonna rewrite it. And here we go. So you tried it all hiring.
+
+So here, it's adding this line here, which is pretty nice. You tried it all. Even when you find good people, they eventually burn out or move on taking their knowledge with them. There's a better way.
+
+They are powered sales development. Alright. So let's check Chat Your PT. You spend countless nights rerecording training videos, hoping each new rep would finally work out, but yet they churn yet the churn persisted.
+
+Deep down, you wonder if you'll if you'll ever find a consistent way to book calls without a burning time in cash. So it didn't really add in, like, how they tried and failed. It did kind of. Okay.
+
+So it added this one sentence. Right? Whereas odd added, like, these five or six different ways that you tried it all, right, which can add a little bit more detail, which is nice. So, I mean, you could pick and choose.
+
+Honestly, you can kinda mix and match. I think they're they're pretty good. So the next step after this is to rewrite it in the voice of the buyer persona. So you can stop here, actually.
+
+You don't need to do this step, but it is nice to have another three variations just based off of, like, in the tone and the voice of that buyer persona. So what we're going to do is just enter here, and then we'll copy this, and we'll do the same thing inside of Claude. And this will let's see. Claude will probably be faster, so let's see.
+
+Voice version. So that's pretty nice. I was that thirty five year old agency owner watching six figures in between to revenue. It's adding some other stuff.
+
+Okay. So I was that thirty five, agency owner watching six figure potential revenue super way because because I couldn't build a reliable sales team. My agency was losing around twenty five thousand dollars every time a sales rep didn't work out. And trust me, that happened more than I'd like to admit.
+
+That's pretty nice. Pretty natural. I kept thinking it was about finding the right people. Turns out, the whole model of building a traditional sales team was the problem.
+
+Here's what nobody tells you. As your agency scales, you can't clone yourself and training reps to sell your services the way you do is practically impossible. I literally tried everything. I yeah.
+
+This is this reads really well. The worst part, every time somebody, they finally got it, they leave for another opportunity, and I be back to square one. Then I found something different. I already saw this platform that actually learned your agency voice and approach.
+
+My agency cut calls by sixty five percent in ninety days by booking twice the qualified calls. I used to struggle to get now I actually spend time on strategy and growth. The game changer was finding a sales platform built specifically for agencies, so this is actually pretty good. You can do the same process that I'm doing right now for, like, the email copy.
+
+Right? Like, YouTube ad scripts or Facebook ad scripts as as we're doing here or even, like, SOPs or sorry. Sorry. VSLs.
+
+Right? You can do all types of stuff. This is I love this. I love this.
+
+I love this. Okay. So okay. So here it is in, like, a table. Chat gbt, row it in a table.
+
+I didn't. Oh, it did it did say do a column. So that's why Claude also did a column there. Okay.
+
+So the ad variation so the question, did you know sixty five percent of new sales hires quit within a year leaving ad agency owners like me scrambling for replacements? Are you aware of fifty per seven percent? Would it surprise you that nearly sixty percent? Okay.
+
+So it's like the question plus the avatar data. Right? And then the why. I'm running a business agency, and I cycle through at least five Avon setters in the last twelve months.
+
+I've tried offering higher commissions, flexible hours, and even special perks. Yeah. I'm stuck in a constant hiring loop. This isn't solved by this isn't solved by more complicated trading.
+
+The real snag is that these hires never capture my voice, so leads barely engage. It's pretty nice. Yeah. This is pretty nice.
+
+I would say this is actually pretty nice. So now that we have, like, we have a lot of different variations and a lot of different ways, tone, structure. So now what we can do is we can actually take this step further and start to get some direction for the ad itself. So maybe we want to get some image inspiration.
+
+So what we can do is says, give me five photo ideas for this ad that reflects on the wide portion for this copy. And we can do the same thing for Claude as well. Although Claude doesn't have an image generator within it, we can still get some ideas from Claude just to see if it differs in any capacity. And we can also do one other thing as well after we do this.
+
+So this says a messy stack of resumes, an office desk cover with half half finished training manuals, a frustrated agency owner staring at a near empty calendar. That could be an interesting one. You could literally take this. You could take this and go to MidJourney.
+
+So I know Jeremy created a MidJourney video, but you can literally put this, a frustrated agency owner. You might wanna say person, but you could say agency owner and just see what it comes up with. So we'll put that there, and then we'll also say a frustrated businessman. That might be better.
+
+So businessman. Let me just show you, like, how quickly you can create these images to, like, support your copy. Let's see what Claude said, though. Claude said the revolving door concept, that's a pretty good one.
+
+The empty training room scene. So you could, like, literally just take all of these and and run them through chat g p t. So instead of, I would say a empty training room scene And then a group of that's a good one. We could do this.
+
+So, like, as you could see, I've just, like, literally just taken this and just boom. Just popping this inside of Midjourney, and we'll do the same thing for Claude. So this gives like, Claude's actually giving me a lot of additional details. So we might sometimes when you add these too too many details inside of Midjourney if you're not familiar with Midjourney, go watch Jeremy's video.
+
+But Midjourney is just an image generator, so we can actually generate all these images. So, like, this one is pretty good, like an empty calendar. Right? Like, frustration.
+
+That's pretty good. I don't know if I would run with that one. I love MidJourney as well as, like, you have to retry different things just to see. And MidJourney is just one of the AI image generators.
+
+But I just wanted to show you how quickly you can take some of these ideas and just pop them inside of a tool like MidJourney to kinda conceptualize the ad in full. But before after we while that's rendering, I'm gonna do one last thing. And that is to give me some targeting ideas based off of all of the stuff we just compiled. So now the final prompt is now give me twenty Facebook ads targeting ideas for this campaign on table where you would categorize them by interests and behaviors and put them in a table.
+
+Right? We'll just do this in chat g b t. We don't have to do it in cloud. And while that is loading, let's just go inside of here.
+
+So it did do the gray. Right? But it didn't do like, I want one of these to be in color and then, like, the rest of them in gray or vice versa. So we could probably modify that a bit.
+
+But the point is you get what I'm trying to say here. You can literally just take these. So what we could do is, like, take this and chat g p t this. So I'll say let's see what the Chat GPT image generator does.
+
+Oh, it's using o one. It might not do it with o one, but we'll see. Alright. So let's go back to Chat GPT where we were doing the targeting, and let's see what it came up with.
+
+So interest, target ideas, advertising, agency job titles, and then the reasoning. So it just gives you some different some different inspiration on targeting and, like, behavior potentially. Just another way to, like, like, utilize all this data that we came up with and then compile it together, which I think is really powerful. Alright.
+
+So I created a prompt that we might be able to utilize. So okay. So let's just take this and then change the model. So we'll say create an image using this prompt.
+
+And we'll also we'll also do this in ninety two just to see if this image comes up nice. There's another AI generator called Ideogram as well that we could potentially test out. I just wanna see a good a good image for this for this particular ad. This isn't that bad, but let's let's try it again.
+
+Let's try to run this one again just to see if we can get something else going here. I can copy it. Alright. Perfect.
+
+Alright. So let's do this one more time. And in audiogram, see what it came up with. Yeah.
+
+See, ideogram is better. The text is not the best there, but, yeah, like, Ideogram actually did a decent job. I will retry this and generate it again just to see. Yeah.
+
+This is not bad, actually. What I would do is I would probably make this white. Like, I would I would m paint this, essentially, and just say, make this white without text and see what it does. And then ideogram, let's see.
+
+It's not bad. Not bad. Not bad. Not bad. But still, the text is kinda weird.
+
+Let's see what ChatouchBT does, If it actually follows my commands. Nice. It actually did. Exactly.
+
+This is exactly what I wanted. And we could probably, like, do the same thing for these, but this would be a good ad, right, because it follows everything that we were saying. So what I would do is, like, I would go into docs dot new. Here's I'll paste my image, and then we can just start pasting in the other components of this.
+
+So, actually, like, clouds. I have so many clouds open. One moment. Okay. So I actually like clouds and copy that it made.
+
+So let's just go back up here, and let's just copy this and then paste that in our doc. And boom. Now we have the ad, and we also can also also obviously, you can test all of these. Right?
+
+You can test all these different versions, but you can also compile the targeting as well. So we can just copy all this and paste that there. The table didn't come through. That's okay.
+
+Doesn't matter. But you get the idea. Now we have, like, an ad, an image that supports the ad, and you went through that whole process of, you know, analyzing, figuring out a customer persona, and then using that customer's persona information to generate an ad for the offer that you are creating. Obviously, this was all, you know, fictitious, but you can apply these same concepts and ideas to your offer, your product, your service, and create really compelling ads for whoever you're trying to target.
+
+So that is it for this video. Follow me into the next one.

@@ -1,0 +1,335 @@
+Quick. Yeah. So moral of the story, add a review call. To be clear, if you have an account that you want us to review, feel free to, you know, just voice up, and they will have you share your screen and walk through everything.
+
+Hey, buddy. I have to think I'm I'm gonna have to think about this before asking. I don't have anything off the top of my head. Sure.
+
+George, Jimmy, Omar, you got anything? Cool. George? No. No. We're good for our addictions. Alright.
+
+Cool. Funnels? I mean, maybe. I I use the same fucking funnel as I I use a three step funnel.
+
+Headline, sales video, application, call booking on the next page, if they're qualified, confirmation page, disqualification page of some sort if they're disqualified. Alright. Cool. Same shit.
+
+Same shit. Same funnel. They all look different, obviously, but they're always what? I had a funnel that we just launched.
+
+Same exact thing. You know? And, it was let me let me see if I can pull it up. It was for, Judd, and he's a new client.
+
+He just paid me on an annual basis to, to run some ads for him. And, yeah, we're still running that same that same exact style headline, video, application. And then the, this is probably gonna load me out. Oh, cool.
+
+Yep. And then I I actually don't even use this page anymore. This this page is specifically for after somebody fills out the hydra, and then we'll push them to go schedule a call. So on this page in particular, I integrate the Calendly into the type form now to reduce the cost per call.
+
+Mhmm. So that that second step right here is really not even necessary. How's that working for you? Oh, it works really well.
+
+I mean, I I I obviously do that, because it just it gets like, here, this gives me cleaner data. So, like, here in type form, it's really cool. We just got another while we're on the call. So I launched these are at a hundred dollars a day to be clear, okay, since the twenty third.
+
+And these are all real people. So there's been ten people. Let me check real quick what we spent in total. And when I say it's, like, three hundred buck yeah.
+
+So cost per call right now. Yeah. Let me show you the other screen real quick. And it's actually tracking accurately.
+
+You know? Yeah. So we got we got ten calls altogether. Thirty four dollars cost per call, spent three hundred and forty one dollars.
+
+Now to be fair, this offer is for a hundred and twenty five thousand dollar offer. So it's not like a cheap offer. And over here Right. This this column so far, the first six people that came in, there was actually, this is a this is an interesting story.
+
+You know? So this client in particular, he he really pressed me at first that he did not want to, like, prematurely launch anything. You know? He was like, Jeremy, we're gonna do it right.
+
+You know? He, he he wired me over an annual payment for my services. Okay? Slightly discounted down.
+
+Moral of the story, after he makes this payment, I tell him, I'm like, alright. Let's go do some asset build outs. You know? Let's get the funnel created.
+
+I need you to shoot a mini webinar. I need you to shoot some ads. And I ask him very particularly because you know how I'm wired. I know clients wanna get results as fast as possible.
+
+So I ask him. I say, do you wanna get results right away? Like, do you want me to launch something right now, or do you want me to wait until you get this done? And he's like, oh, I'm gonna get this done next week.
+
+Like, don't worry about it. You know, like, everything will be fine. I'll, you know, I'll talk to you in a couple days after I get it done. And I'm like, alright.
+
+Cool. You know? I actually thought that was pretty awesome. It, kinda made me feel like it was it was breaking the mold on what I was used to.
+
+You know? Because normally clients would press me pretty fast and hard. So, anyway, then I get this email from him, which was on Monday. I'd so I had that I had that conversation with him on Thursday.
+
+Okay? So it took him until Monday, this Monday, to hit me up and say, you know, we wanna do something that moves the needle ASAP. So I'm like, alright. Cool.
+
+I have an expectations conversation with them, and, you know, then that literal same day, we launched that specific funnel. So moral of the story, I had a funnel that had a old webinar replay that was not optimized for the offer we're actually trying to sell. The offer we're actually trying to sell is a hundred and twenty five thousand dollar offer. So after a few of these questions, you get this.
+
+So most of most of everybody we've had so far is between these two. The on up to five thousand, which is more of like equipment purchases, five thousand to twenty thousand. And then, obviously, I wouldn't think that a lot of people would say that they have these budgets because you have to be sold to have a budget like that. You know what I mean?
+
+You're not just gonna throw out there that that's how much money you got and that you're willing to spend on something. So that's what this column over here represents. But moral of the story, the last four that have come in have come after we've had the webinar the mini webinar that we had them shoot. And, it'll be interesting after some more time passes to kinda compare this data.
+
+And then we're only spending a hundred dollars a day because we didn't have, like, optimized assets. You know, I just I took, like, testimonial videos they had, and I used them for the, for the ad videos. I had What's the what's the offer? It's, equipment and coaching offer for asphalt contractors.
+
+So Judd runs a asphalt business, and long story short Uh-huh. This is like a coaching offer, kinda like the Lee Hate, he wants to be the Lee Hate of asphalt. And I was like, yeah. Cool.
+
+Like, we can help you out with that. So, anyway, drives him over to that funnel that you saw. And then, moral of the story, I'm still running that same funnel too, the headline, like, in BSL. Application Straight offer.
+
+Only improvement I made, long story short, is the, the Calendly end of the type form. Now question about that. Sorry. This is turning into a q and a call.
+
+Not on purpose. That's okay. I sometimes use the lead event to optimize for leads as, like, the application step, not just after the the call step for diff a few different reasons. In that scenario, are you removing your ability to optimize for app submitted applications or leads since you don't have a page that they're going to?
+
+Or I guess you could do it in, like, the in the CRM with conversion API, but, I guess, answered my own question. Yeah. That's right. Yeah.
+
+Moral moral of the story, I typically optimize a funnel like that for schedule. Sometimes I'll split test it with complete registration. And there's there's a very rare instance and unless I'm running a cyclic campaign as a strategy where I'm gonna optimize for, like, the step above that, which should be submit application. And then even more rare than that would be I optimize for, like, lead as the standard event unless, obviously, I'm running the Hydra.
+
+Point being, schedules schedules my most common one. I typically find we get higher show rates, believe it or not, when we optimize around schedule and compare Really? Optimize. Yeah.
+
+That was that was a very interesting split test I saw with, like, very scaled data, like, tens of thousands of records. I, I made the determination, and it was about a twelve percent jump when I optimized for schedule in comparison to, like, complete registration or submit application. I don't know. People that are more likely to to schedule a call.
+
+Yeah. I mean, at the end of the day, it's it's something that I've learned through the years. It might be the Dunning Kruger effect. You know what the Dunning Kruger effect is?
+
+So I'll I'll show you a graph of it. It's very simple to understand. But, like, when you very first start, you really you really feel like you know your shit as well as you could possibly know it. And then, eventually, you kinda hit this, like, slump in your in your perception of yourself.
+
+So, like, when you first start, you're like, man, I'm the fucking man. You know? I know everything. I'm the fucking man.
+
+Yeah. Yeah. And then it then it goes down into here, which is like, I don't really know as much as I thought I previously did. Like, there's a lot more stuff than I previously anticipated that, like, I I think I need to know.
+
+You you really this is like a good humble period where, although you might know a lot to be fair, you really don't think you do. And then through time, you actually then recognize, like, oh my god. You know? Now I actually do know my shit, and I can also, from a self awareness perspective, know that I know way more than I did way back here.
+
+My competence is exceptionally higher. You know? I feel like I know my stuff. And you you you're a true expert then.
+
+So I've invested, no joke, my ten thousand hours into advertising and marketing. And through time, there's a really simple rule I understood, which is at the beginning of my career, I thought Facebook was, something you had to, like, you know, crack. Like, there there was, like, some, like, secrets in a sense, you know, and and and that was more complex than what a regular person could probably anticipate or understand. Now it's like I mean, it's really it's really simple, actually.
+
+You know? Schedule, out of all the other standard events, when you're looking for scheduled calls, as obvious as it sounds, does in fact have the highest probability to get you, like, the best cost per call, the people who are most probable to to show up. Because because what does the standard event have to do with? It has to do with the people who have historically taken that action already.
+
+Out of the tens of millions of people that we're targeting nowadays, it goes after the people most probable to do that, which which typically means that those people have already done it, you know, however many times Facebook's tracked them on, and that they're gonna actively be interested in whatever the fuck you're advertising for to see the ad on top of that. You know? So I just have trusted, like like, exceptionally more than what it's always the beginners that come to me, Nick, or the people that are in between, and they almost have, like, skepticism on the ads manager and their ability to trust it.
+
+And, you know, they have the same frame that, like, I I would previously have held. And, once you strip that away and you just kinda really simplify it all down and you trust them, like, undoubtedly. You know? Yeah.
+
+I mean, I'm I'm of the I'm of that belief right now. I'm of that belief right now. Like, I I just keep shit stupid simple and just make the ads as as clear and as clear as I fucking can. Like, if I'm like, just clear the messaging is for for the ideal prospect, the easier it is to even with broad fucking targeting.
+
+I have a guy that's teaching people how to acquire cash flowing businesses. And, like, I, like, literally, like, pretty much completely broad targeting. We're getting really solid prospects. It's like it's just it's about the ads.
+
+It's not about the targeting. Oh, yep. No. It is. Especially nowadays. And it's, it's funny how it changes too.
+
+It definitely didn't used to be that way. It definitely had a lot to do with the targeting back in the day, but it's really cool to see. I I I personally really believe that we'll start hearing the general public of advertisers start to say things like iOS fourteen point five was the best thing that happened because it forced Facebook to really reanalyze something that was already making them literally hundreds of billions of dollars, and, it forced them to improve it again. You know?
+
+Mhmm. And given the exceptional amount of data and usage time and, like, real time graphs on on just human behavior and people, they they definitely went back and rewrote something. I'm not I'm not competent or aware enough to know what they rewrote, of course, as I don't think anybody is besides people who work there and are in the NDAs. But, man, they I I'm really loving the I can not even rely on targeting, and I can just make my almost like SEO, but worked into, like, natural sounding copy that's not like an Amazon headline for for keywords and verbiage and, like, imagery and videos.
+
+I have a client come over tonight, one of those Amazon store clients, and we're driving up the road. Ryan's coming here this afternoon. He he runs, like, one of the biggest ones of those types of businesses, but I have, like, one of my very small clients coming over later tonight. We're gonna do the same thing that Ryan did way back in the day.
+
+Just go get in front of the Amazon vans. You know? And why does that matter? Because it substantially increases the probability that you get in front of the right type of person given them the entry inside of videos.
+
+You know? Or just being in a warehouse or, like, literally just even holding up Amazon boxes would substantially increase the probability that, like, you get in front of that demographic. You know? And it's, if you look up the company Plunge, the cold plunge company, they're one of my favorite examples nowadays to reference for getting in front of the right type of person.
+
+Most, if not all, of their imagery, when you go look at it, the the image ad specifically and or their video ads, they have, like, the I call it, like, the California chic, like, Hollywood Hills style vibes. You know? Like, it literally looks like my backyard, but but nicer and, like, even richer. You know?
+
+And they constantly do that. And I genuinely believe that all these apps monitor our our lives through our cameras all day. Okay? We've seen that with Facebook monitoring our emotional responses when there's when we're scrolling through the feed.
+
+Amazon's been proven to, like, literally be looking. And if you have an Alexa in your home, like, listening to everything that you do, like mapping your home physically with different products. Point being, it's like, I believe that a part of those fifty two thousand data points that Facebook has per user that that because they're doing image analysis whenever we open our cameras up or, like, make an Insta story as an example, like, it analyzes literally everything. And then if you match that environment to what what Plum shows in their ad, I deeply believe that that controls the targeting variable more than, like, the actual targeting itself nowadays, unless they're doing some super restrictive targeting and not not allowing it to go outside of the parameters that they set.
+
+But yeah. Anyway, dude, Ty used to do that back in twenty seventeen, and, he would do it. He was always targeting the eighteen to twenty five year old demographic. What are eighteen to twenty five year old young men want the most?
+
+Wanna get their money right. You know? And it's it's and shit. Yeah. It's not like wealth things either.
+
+Like, I mean, as you age, you start to care more about, like, okay. When am I gonna be able to not work anymore one day? You know? What am I doing for retirement?
+
+Insurances. You know? Like, all kinds all kinds of bullshit. Yeah. You get some nice stuff along the way, but, like, the things change.
+
+Kids, you know, fucking trust funds. Versus when you're eighteen to twenty five, it's just like Lambos, Ferraris, like a nice apartment with a view, you know, maybe a dope house if you're lucky, you know, and, and girls. Okay? And that's all Ty would do.
+
+That's all Ty would do in his imagery every single time. And I don't believe he was doing it from a perspective of, like, matching the the AI's algorithm to, like, what those kids are likely interested in, until he until he broke it down one day. And, you know, he really he he's one of the smartest people that we've had grace the fucking Internet. It's unreal how much how how smart he is that's, like, applied into what he does.
+
+But he was the first one who taught me that back in the day, and that was, like, twenty seventeen. And I think that they've my gamble is is that they've rewrote since targeting's not as big anymore, I think they've rewrote that specific variable to be, like, the variable that gets you in front of the right people nowadays outside of the standard event that you optimize for. And that that plays out for me every time. You know?
+
+It just like, in this guy's ads, the asphalt ads as an example, how the fuck tell me how you target asphalt contract? By saying some shit that asphalt contractors give a fuck about. Right. But in the videos and the images, bro, it's like a bunch of b roll from real life them doing it with these, like, different equipment.
+
+You and I wouldn't even know what it's called. Like, you'd you'd see it, and I'd be like, Nick, what's that do? And you'd be like, I got no fucking clue. It's like because we're not because we're not asphalt people.
+
+Yeah. Exactly. It's like a line stripper. You know? Like or like, did you know that they don't even call themselves asphalt contractors?
+
+They call themselves pavement asset companies or pavement asset managers. Pavement asset managers. PAM is the short term. So it's like those little keywords being said or or just the tools.
+
+There's this one tool. It's like stick with a fucking flat thing on the bottom. It's used, like, compress the ground. You know?
+
+And yeah. Like, just a fuckload of b roll of shit like that. You know? The guy the personal brand, he's flying to Canada.
+
+I think he's already there. And he's shooting some more stuff with equipment. I'm having him just like I said, the Amazon lady's gonna go to the Amazon warehouse. You know?
+
+The asphalt contractor is gonna be with a fuckload of asphalt equipment. Like, I literally want him to start the video, like, holding asphalt in his hand, you know, and saying, you know you know what this is if you're if you're a fucking pavement asset management company? This is black gold. You know?
+
+And I wanna, like, throw it and then then starts to start the pitch. You know what I mean? It's like as many images and videos and, like, fucking shit I can put in there that I can. Same thing on the pages.
+
+Oh, I love it. It's the best. It's it's the best change that they've ever made. I I personally Do you think I was fourteen.
+
+Do you think that and I've just been curious about this because I wasn't heavy into this stuff before, like, twenty eighteen, twenty nineteen, like, at all. I I that's when I was first starting out was, like, twenty eighteen when I did ecommerce stuff. Like, it was wild back then. But do you like, here's my here's my I'm curious about this, though.
+
+No one had this theory back then at all. Well, it was new to everybody for, like, what it was turning into back then. I mean, keep in mind at that time, it's like in two thousand and sixteen, as an example, just a year prior to the time frame we're referencing, like, people didn't know what a pixel was. Right?
+
+And, like, the function of it for retargeting. Like, that would have been like Well, that's what I'm that's what I'm saying. I'm saying, like, do we actually know if using broad targeting wasn't effective? Oh, I mean, we tested it back.
+
+No. I mean, we there there are a lot of us testing it back then for sure. And and you could get away with it at scale. Okay?
+
+If you were operating at a level of significance and spend, like, you could targeting for sure. I mean, I would I I can, twenty eighteen as an example. Dan Lok, when I was putting up nine hundred k a month, I would target just men and, like, just women. And those were some of my best campaigns.
+
+But that was after I had spent, like, you know, a hundred to seven hundred grand a month for, like, a year up to that point. Does that make sense? Yeah. Now it's like you could fucking go into a brand new account.
+
+You know? And you could rip bronze account. On, like, a new pixel. You know? And I I I personally wouldn't advise doing that per se, but, like, you can is the point.
+
+That's how strong the fucking ad creative in the page or, like, the form is in its, like, rank above targeting now. You know what I mean? Like, it's it's such a significant difference. Whereas back in the day, it's like I'll give you a perfect example.
+
+When I was when I was targeting rich people, I had to target rich people with their active income, their credit scores, their liquid assets, their net worths, like, in combination with, like, narrowed audience feet like that feature, to get, like, the perfect person. Like, there's no chance, you know, that my creatives with broad targeting could have accomplished that. Like, it would have wasted significant amounts of spend. You know?
+
+And Just because it it it wouldn't show it to the right people just because of Whereas whereas nowadays, like, dude, we got people in the inner circle group, the Evoque Advisors company that manages twenty three billion dollars in AUM. Dude, fifty six percent of their lead no. I can't remember. It's forty it's either forty six percent or fifty six percent of their leads.
+
+That amount of people out of their total leads have more than five million dollars that they're willing to, like, talk to this company about investing. You know? The other half of their leads, they don't even see the unqualified people. The other half of their leads come through with a million minimum.
+
+You know? And they have a handful of people in there that are, like, hundred million plus. The point being, it's like, dude, that'd be damn near not impossible, but, like, expensive, like, very, very, very expensive. They were able to do that with literally tens of thousands of dollars in spend.
+
+It's like, this was twenty seventeen, and they needed to do that. No exaggeration. That might have been, like, five hundred to a million dollars in spend. You know?
+
+Like, significant amounts. Yeah. But, yeah, it's gotten a lot cooler. It's gotten a lot cooler for sure.
+
+Are you seeing the same the same thing across, like, TikTok and other platforms more so than it used to be? Or No. I mean, TikTok's cool and makes sense. Hold on one sec.
+
+I got a fucking pleb outside of my house dropping off Chipotle, and they're standing by my Ferraris. They're good. Hello? Hey.
+
+Can you check the front the lady who dropped off Chipotle? She's she's hanging around too long. Okay. Alright.
+
+Thanks. Alright. Yeah. So moral of the story wait. What was your question? I'm sorry. I just I got I got zoned out there.
+
+I was just asking about your experience with targeting on, like, YouTube, TikTok compared to got it. No. I have a similar experience. Like, on YouTube as an example, my best campaigns still are on channels that already have significant followings that you retarget, like their engagement, their viewers, their playlist watches, their subscriber bases, those kind of things.
+
+People visit the channel. Cold targeting on there still takes, like, pretty significant amounts of tests. I mean, to be fair, sometimes an ad hits, but a lot of the times, it takes, like, much, much more volumes of, video testing on YouTube as an example. I will say Google AdWords, specifically the search function, that, has always hit for me.
+
+I mean, I've never really had a lot of issues with that because it's just based on search. If you if you pull that same thing off on YouTube, the variable is just wildly different. You know, the video ad in comparison to just standard text is where just search you're talking about just search, Google AdWords? Even if even if you do the search function only on YouTube and you don't do, like, the cold targeting options and you just target, like, literally what you want your video ad to present in front of based on search, it's still I mean, that's that's still, like, a pretty good amount of video testing that's gotta be done.
+
+Nothing nothing simply put, like, when comparing anything to Facebook and Instagram, nothing hits nearly as fast. I will say TikTok TikTok literally copy and pasted what Facebook did. That's why their ads managers are pretty much the exact same with different colors. The point being, I I believe that TikTok is just as powerful and that it has some cool function as well with being able to do, like, the hashtag targeting and, like, you know, very specific niche things that you can't do on other platforms like Facebook as an example.
+
+Facebook's been more broad. TikTok's been, like, a little more precise in a sense. I do appreciate that they do that. Reminds me of that twenty seventeen, twenty sixteen, like, phase of Facebook.
+
+In terms of targeting that you need to do? Little niche, like, nitty gritty targeting. I like that for YouTube as well, of course, AdWords. I still hate LinkedIn.
+
+You know, LinkedIn, I'm just not I'm just not a fan of at all. So expensive in comparison to amazing who you can target technically, to be fair, but various. And and like I said test it with, like, creative I might test that with, like, lead forms with some proven creatives from Facebook because of the fact that you can like, for b to b shit, I think it might it might make sense if you have a high ticket thing that you're selling. Yeah.
+
+I just I just tried that recently with somebody. And, I mean, do we have, like, a cost per lead of about sixty to seventy dollars on Facebook and Instagram with the lead form, whereas we had a cost per lead of a little over, like, a thousand on on LinkedIn and with the same exact ad assets. That's a big difference. Big difference.
+
+Yeah. Alright. Cool. Does anybody else have questions? Or, or once again, ad account review call.
+
+So if you guys have any any ad accounts or funnels you wanna review or, I guess, if you just have questions in general, let me know. Yeah. I got a I got a question. What?
+
+Let me sorry, guys. I'm this is a I have to I have to run away. Alexa, turn on the lights. Real quick, Jeremy.
+
+I I just as an example, I'm testing some TikTok ads for that client, that, like, fucking bullshit going on their with their Facebook account. Yeah. And I used some I I clicked on smart campaigns on TikTok or whatever Yeah. To test this these creatives.
+
+And then I you know? Because my my dumbass was like, okay. Well, this is basically just Facebook, so I just left it, like, completely broad. And now I'm testing, not smart campaigns and, like, a specific interest based, and we're getting results now, which is Yeah.
+
+You know, whatever. But interesting. Like, yeah, good work. Alright. What do you got on Yeah.
+
+So, Jeremy, I was wondering if you can just give me feedback on what I currently have. So, you know, like, I I kinda made a shift with my course. I'm not as focused on it because I was focusing more on the enterprise offer that, which is bringing more money, but I wanna start running ads. I'm right now plugging the course in my podcast.
+
+I haven't converted to sell you there yet. But, let me if you wanna share, you can share your screen, and I'll tell you the website to go to. Yep. What do you got?
+
+Khatib and co dot com. What is that? How do you spell that shit? K h a t e e b and oh, yeah.
+
+It's k h a, by the way. Maybe just type in Omar Khateeb. Fuck Jeremy. You know, you don't know how to spell my long ethnic last name?
+
+K a a t or is it what? Kangaroo, hippo, alligator, tiger. Let me let me zoom in. So oh, yeah.
+
+K h a t e b, yeah, and co dot com. This is your website? Yeah. This is my website.
+
+This is my website. Okay. Click on webinars. This is the easiest way to get to the k.
+
+Scroll down. Click click that one. Yeah. And then, go and just enter whatever you want into that to to to see it.
+
+So, yeah, I maybe you can just start start give me some feedback just on on this right now. Because because I I moved away from ClickFunnels, so I don't have, like, a regular landing page or anything. But Yeah. I mean, it's not bad.
+
+Like, there could be something right here in this white space. Like, you could put, like, a VSL here or, like, a preview of it, or you could, like, you could center this text and make it bigger. You could put, like, another image here that could that could emphasize this. Okay.
+
+Any reason you don't collect cell numbers? Yeah. I guess the main reason why is just, like, I figured it's, like, one other point of friction that a lot that some people may not, like, enter their information. But I could I could add it just to test it.
+
+Yep. I'll make the text a little bigger. I don't know how it looks for you, but it's small. Makes me feel You know?
+
+Yeah. If you have, like, any I mean, this could be, like, a testimonial section, you know, where you put, like, something that somebody says, like, positively about the webinar. You know? Oh, that's a good idea.
+
+That's a great idea, actually. Headline's good. I like the headline. Okay. So now yeah. So this is this is the the webinar.
+
+Do the video thumbnail do the video thumbnail here, not like the static thumbnail. Or if you're gonna do it like this, have an image created in Canva that's that's, like, meant to be the thumbnail for this so it looks better. What do you mean the the thumbnail? This this image of you that we're looking at right here, this thumbnail.
+
+Okay? Right. But what are you saying what are you saying it should be? Well, I'm saying if you're if you're gonna leave it with, like, you, you could do you could do this.
+
+Hold on one sec. You do this right here. You see how you see how he's moving? Oh, yeah.
+
+Yeah. Yeah. Yeah. Yeah. Yeah. Yeah. Yeah. That's called that's called a video thumbnail. And, Vimeo Alright.
+
+I missed I missed that. Okay. Yes. You could do that, or I'm saying you could go to Canva canva dot com, and you could create, like, an image thumbnail for this that could have, like, words written right like, this this image right here could be like a headline with, like, a play button smack in the middle of it.
+
+You know? I I see. You know what I mean? Yeah. Yeah. Yeah. And so just just for context, I I follow the, you know, that basic Russell Brunson formula of, like, the internal, external belief vehicle.
+
+And then at the end, I spend, like, five or ten minutes, I think, like, five ish minutes just talking about the program, what you get in and everything. So the whole point here is to move away from doing a call funnel where they can just click that link and get, you know, get get the course, you know, and it shows that it gets discounted or if they want to book a free call with me. Any feedback just on on this aside from the thumbnail? Yeah.
+
+I mean, you could throw a headline above the video, like that one that you put on the last page. Looks like you got images throughout it, which is good. Yeah. I mean, usually, these kind of videos perform well.
+
+How's it been how the statistics been? Like, is it book a free LinkedIn profile consult? I mean, these buttons are pretty big. Mhmm.
+
+Special offer for medical sales network effects program. I I don't know. These sound very, like, specific to things that your demographic would know. So, like, I don't necessarily know if I if if, if, like, these aren't performing.
+
+I mean, guys I guess it just come down to the stats of the funnel. That really tell you, like, what you need. And then same thing, like, you could fucking load this page up with a fuckload of testimonials below. That's actually a good point is yeah.
+
+I never I I don't know why you think that I could I could start putting the video? That'd be smart too if you burn some captions in and you upload a captions profile. Got it. It looks like you have the file uploaded.
+
+Yeah. I have to do that to be able to see them, whereas a lot of people won't know how to do that or they'll fat finger it on their phone and get, like, frustrated then leave. But just if you just straight burn them into the video, like, that can help. For for do you recommend text based, like, image based testimonials, or should I put video based testimonials?
+
+Both? You know, I'm a big fan of the I'm a big fan of just loading up testimonials that look super real. And for me, that usually means, like, screenshots, of wherever they actually came from, not necessarily caring as much about the style of it. So like it's text message or or a post or something.
+
+Like, this is a this is an opt in page for a free class. Out of my seven weeks, it gives you week one. And this is what the login screen looks like. It looks a little different when it's when you don't have a login yet.
+
+But I have just I wanna say probably more than couple hundred just individual testimonials from people and, like, what they say about the class. Got it. Got it. These are these are, like, inarguable.
+
+You know what I mean? Mhmm. Whereas, like, if I if I, like, made these look like, if I grab the person's image, grab the person's name, and just, like, put what they say into a quote. You know?
+
+Yeah. Yeah. Yeah. I see. It it it just it's it feels a lot more real.
+
+Yeah. Yeah. It's a great point. That's a great point. Yeah. Sure. Perfect. Quick quick question about the Vimeo.
+
+Does it can you put the do that on Vimeo, or is that just Wistia For the video She could do it on Vimeo. I'm pretty sure you could do it on Vimeo too. The video thumbnail? Yeah.
+
+Pretty sure. I I know YouTube you can't, but I'm I'm, like, ninety five percent sure on Vimeo you can. I don't think you could do it on Vimeo. How to do video thumbnail on Vimeo.
+
+Yeah. There you go. I'll do it. Put that link in the chat. Jeremy, one other one other thing I was gonna ask just on the ad side.
+
+So, and this is actually, like, one of the reasons why I'm moving kind of away from HubSpot. Like, I already know where my audience is coming from. They're usually they're all coming from LinkedIn. The other option is that, like, my Instagram account, not my personal, my medical sales one has eight thousand almost eight thousand followers.
+
+They're all reps. They're all they they all fit my demographic. I mean, maybe not all of them, but, like, eighty, ninety percent. I I haven't gone in and advertised on Instagram in a in a minute.
+
+Would you recommend also just targeting just retargeting anybody who's following that account? Yeah. Totally. Anybody who follows it, anybody who's visited it, anybody who's engaged with content in the past, any video viewers, like, that's a common any website visitors has a common interest that will just stack on top of each other.
+
+What what, what ad strategy of yours because I know you have, aside from the hider, you have the I forgot the name of it. But is there an ad strategy or or funnel approach that I should look up in the, in your course in your courses that I should, follow, like a like a like a blueprint? Well, here's the thing. I nowadays, I like to really go for whatever's the most direct and most efficient for the team approach.
+
+So it's important to note, like, I have content ad strategies that are a little more complex, but they're really good when education is required to making the direct response claim. But even in those situations, I still like to test if it's necessary first with some direct response. Or if I both at the same time, I'll still test both at the same time. Because, like, in this Asphalt guy's case, like, I can I can make the assumption, like, oh, there's probably not a lot of people who, you know, understand the things that this Asphalt guy understands?
+
+So, like, I need to educate them before I pitch them on coaching. But in reality, it's like, you know, this guy's getting thirty one dollars cost per call for a qualified call that they could sell five thousand minimum, hundred and twenty five k maximum products and services to. So most likely, if I would have made that more, like, complex approach with the content, it would have been bad. It just it just would have essentially inflated my cost per call because I didn't just take the direct approach first.
+
+So, anyway, direct approach strategies that I like to launch, Hydra, the DSL, the deck sales letter, a mini webinar funnel like what we showed you there as an example with the headline, the video, and the application right below it. We'll run all three of those most commonly if it's like a lead gen thing. And like I said, we'll see if we need to launch a more complex strategy like a content ad strategy after. We'll let that initial data make the decision.
+
+Got it. And then one last question for you is that for the audience that I have. You know, like I mentioned, a lot of them, they are, sales reps between the ages of right around, like, twenty four years old all the way up to, like, thirty five and thirty six. A lot of them look up to me because I was, like, a sales rep, but I moved up in in the in the in our industry.
+
+And now I'm I'm a really established brand. And so they all they all know me. They know the results. They, like, you know, respect me a lot.
+
+They follow my podcast, all these different things. I was thinking two different ads that I can run. One is just, like, a simple, either of image or video just to say, hey. You know, go watch this webinar.
+
+It's really good. And they go to the webinar, and then from there, they try and convert. The other side of it I was thinking is that maybe I have a two or three minute video or something where it's just a direct response that's just getting them to try and go and buy the course without watching the webinar or anything. You know?
+
+Because I've had people in the past where they came through my call funnel. I think, like, ten or fifteen percent of people came through my call funnel. They didn't even watch the webinar. Then somehow they got a hold of my calendar link, and they're like, oh, I don't even know the webinar, and then they bought the course.
+
+So I was wondering what your recommendation would be in terms of a direct response ad to get people just go and buy the course. Skip the webinar and just go buy the course. Like, what what would that look like? I I would never do that.
+
+That's just that's just not like, look. I've scaled I've scaled the two dozen plus info product bands to seven figures a month. And, like, unless it's, you know, under a hundred dollar course, and even those can be high friction. It's like it requires some type of video asset to get the people to convert.
+
+So at scale, from my experience, like, I wouldn't do I wouldn't do a direct response, like, go just by the program. However, it's like in your actual webinar presentation that you do or whatever the VSL component of your funnel is, you could just make a call to action. Like, look. There's some people who watch this who are just already ready to go and, like, you just know you wanna buy it.
+
+Like, there's a button below just to take you straight over to an order page. And then for the people who you have questions, you wanna make sure that it's right for you. You wanna, like, have us go through everything with you, then there's a quick call button below. And I would just give people That's the last one.
+
+For me. Like, with, with with this one personal brand we ran for, seven percent of people would convert just right on the webinar to, like, purchase a twenty five hundred dollar offer. And twenty eight percent of people, though, would convert over a phone call after actually getting on the phone. So, like, we just ran both because, I mean, you know, both made money.
+
+And, technically, there was, you know, people that wanted to do either or, which which is a great approach. But yeah. I mean, look. For a multi thousand dollar thing, there's a good rule of thumb, which is, typically, every thousand dollars somebody's gonna spend with you on an info product, they have about an hour worth of, like, consumption per thousand dollars on something that you've, like, presented.
+
+Some kind of value, like, some kind of exposure to you, you know, whether it's content content, talking with people about you, watching watching YouTube videos, webinars, free courses, like PDFs, whatever. That kind of stuff makes a big difference for, like, how probable people will be. So if you if you were telling me, Omar, like, dude, I got a fuckload of people who have done all those things, then for sure, just you could probably blast them straight over to a core sales page, and it could work. You said for every thousand dollars someone's gonna spend with you, they need at least an hour of education.
+
+Of consumption of your content of some kind. Got it. That's a good rule of thumb. Got it.
+
+For sure. Perfect. Hey. Thanks, No problem. Anybody else got questions? Last question. The guy that you shared the the the the call funnel, Are you filtering those guys out at all, or are you allowing everyone to book a call?
+
+Everyone can book right now. We don't know. It's a new offer for them. We don't know if, as an example, the people who say they have up to five thousand will actually convert on the higher products, because they have things everywhere in between to be rather direct.
+
+They have, products and offers that are, like I said, like, single pieces of equipment for five grand, and then they have, like, you know, ten k coaching offer, twenty, thirty, forty, fifty different, like, variations of what gets taught. And then they have an equipment and coaching offer, which is the hundred and twenty five k, which is which is what we're pushing for, to be clear. But, yeah, either way, I mean, I gotta fucking rip. He'll he'll he'll make some he'll make some good cash off of any one of those people because, once again, it's like even the even the broker, like, unqualified people are still saying they have five k for a piece of equipment.
+
+You know? Got it. Yep. Alright. Cool. Other questions? Alright. Sweet. I appreciate you guys jumping on.
+
+It's been a great call. Fun talking to you guys per usual. And if you guys got any other questions, you let me know. Thank you, Jeremy.
+
+And good coffee. Be safe out there on the bike, Jimmy.

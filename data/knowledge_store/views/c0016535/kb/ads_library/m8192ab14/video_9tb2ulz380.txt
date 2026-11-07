@@ -1,0 +1,23 @@
+You might have heard the acronym KPI before. What it means is key performance indicator. These are very, very important because it's the data points you're gonna be paying attention to to judge the success of your campaign or your ads. There's a lot of different KPIs in place, especially on the Google Ads platform.
+
+You don't need to pay attention to all of them. There's gonna be a few primary ones that we really are looking at a daily basis to show the success in the front end of a campaign. And then there might be secondaries we'll talk about as well that you wanted to look at you can use to enhance a campaign. When it comes to key KPIs, there's two main areas you're gonna be looking at.
+
+There's gonna be the clicks that come in and then the conversions that come in. And there's gonna be calculations based off that called click through rate, conversion rate, cost per conversion, and such. But these are gonna be the most important data points to look at. So when it comes to click through rate, for example, a good click through rate on the Google search network is generally gonna be about three to four percent.
+
+If you're below that, you might not be hitting the nail on the head with the relevancy. If you're above that, you have really good relevancy, and it looks like you're probably gonna have a really strong relationship between the ads you're showing and the keywords they're showing for. The same thing on, for example, YouTube. YouTube click through rate changes a bit because you're having more traffic that comes in.
+
+Unlike Google, it's more specific. YouTube, you're showing the ad to a ton of different people, and you're trying to catch interest. A really good click through rate on YouTube is generally gonna be about one percent. Same concept if it's lower, might not be super relevant.
+
+If it's higher, you're right on the dot. So when it comes to click through rate, if you're at a three to four percent, you're in a good place. You can work on that later, but it's likely not gonna be a big bottleneck in your marketing at that moment. If you're below three percent, let's say you're one to two percent, that's where you really wanna look at, are the keywords I'm targeting relevant to the actual ads that I'm showing?
+
+Is the actual traffic relevancy there? You know, for example, if you go to the search term report, which we'll show you later in the course, that's gonna be the actual traffic people search on Google that's triggered based off your keywords. You'll see whether or not there's actual quality through that list. The next thing is gonna be conversions.
+
+Conversion, it depends on the type of business you have. Right? If you have a five to fifteen percent conversion rate, you might be somewhere in the lead gen route where you're trying to get traffic in and you're gonna get a phone call or form submission. Right?
+
+If you're in the ecom space, you might be looking at a one percent conversion rate. So the conversion rate's changed a little bit there. I would really stick to your industry when it comes to the type of conversion rate you're looking for, whether, like I said, it's one percent or fifteen percent. You don't wanna be unreasonable.
+
+But at the same point, if you have too low of a conversion rate, you do need to troubleshoot that because that would mean that even if you have the qualified traffic, it's not going to the right assets that are converting. So the nice thing about that is these all allow you to identify the bottleneck and the current point of motion and target that so you can figure out what's the actual problem. For example, if you have a great click through rate, it's five percent, you have awesome traffic quality, but the conversion rate is super low, you know you've isolated the actual traffic quality. You
+
+don't have to worry about that at that point. At that point, you just have to focus on the actual assets the traffic is going to, and then you can figure out how do I convert at a higher rate that might be giving it different types of information. It could be doing different visual assets to help the branding. There's a lot of things you can do on the asset side we'll talk about later as well.
+
+But the best thing about this is depending on the actual KPI that's struggling, you can isolate the bottleneck and work off of it.

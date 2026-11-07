@@ -1,0 +1,19 @@
+[00:00:00]
+We've talked a lot of data.
+So far, we've talked a lot of data
+but we've talked a lot of data.
+So far,
+But when it comes to tracking simple conversions,
+like people becoming leads, people will qualify calls,
+taking purchases, whatever it is,
+that's not too complicated.
+There's one platform that's gonna be the center of this
+in most situations that's gonna be called
+Google Tag Manager.
+What Google Tag Manager is, is it's a tool that allows you
+to put codes into different web assets.
+Back in the day, you'd have to install the codes,
+go into the back of the website.
+Because anytime you put
+it's gonna be in the S.O.P, attach to this video,
+so make sure to download that, and follow

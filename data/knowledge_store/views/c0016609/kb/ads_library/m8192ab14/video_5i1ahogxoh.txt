@@ -1,0 +1,27 @@
+There's a lot of data points you can interpret on Google. We talked about primary KPIs and secondary KPIs. I wanna show you where you go to set these up. We're gonna have a KPI cheat sheet that you'll be able to download and see the ones that we'll set up for YouTube or for, you know, primary search, whatever it is, and you'll see definitions for each.
+
+But this is where you actually go to do it. So when you're in the account, we're gonna go and click on columns. You will see a preset of columns here. It's gonna have pretty much, the most important data already, but I wanna show you where you can go in a general explanation of the different sections.
+
+So we'll click on columns. And then in here, we'll see recommended columns. This is going to be pretty much the primary KPIs that we're gonna be looking at among others that we'll add. We can, however, turn off things like optimization score, which, are usually scores based off of what Google wants you to do if the campaigns to spend more.
+
+Not super important for making more money, which is our our biggest priority. So there are certain ones you can click off if you don't wanna see them all the time. You may have different KPIs you pay attention if you're doing ecom or lead gen. Right?
+
+So if you're doing ecom, com, you're gonna have a lot of, you know, conversion value, cost for conversion value, ROI, that things of that nature. But lead gen, you're really gonna be focused on conversions, cost per conversions, and so on. So when it comes to performance, make sure you have, the columns that are relevant to your industry. From here, we can scroll down.
+
+There's a couple other other sections. This is actually a new new section. These are the, setup KPIs of campaigns. So I don't think you necessarily need these.
+
+These are gonna be more so notifications on if there's any issues with the campaigns or ads or whatever it is. If you're on top of your account, you're gonna know what's working, what's on, what's not on, and so on. So you don't necessarily need this to be in your face every, second you check out the account. We can skip results.
+
+This is gonna be you know, it's gonna be it's kind of like a repeat of other, KPIs you look at that are less granular. So we don't necessarily need results even though it sounds like that's gonna be a great one to look at. Viewability, this is gonna be, measurable KPIs based on the viewability of your ads that are running. If there are a certain amount of impressions coming through, rates of impressions, CPMs, things of that nature.
+
+A lot of the times, we don't necessarily need to pay attention to this because we're gonna be more fixated on competitive metrics, which is gonna be similar view viewability, but it's gonna give us data on how we're doing in the industry. So conversions, this is where you'll go to select on or off whether you're doing conversion value per cost or cost conversion, so on. You can click off the ones you don't need. So if you're lead gen, for example, you might wanna take off anything that's conversion value related.
+
+If you're if you're ecom, a lot of times you will wanna still at least see both conversion value and then cost conversions. We kinda like to double up on that data layer, but make sure that you are, only looking at what's relevant to your industry. There are a lot more calculations here. If you want to, calculations here.
+
+If you want to, you know, see deeper calculations, you can definitely play around with this and, look at what the data looks like. But in most cases, we're making decisions based off of this this top level data. Scrolling down, I'm not gonna go through every single column here. There's a lot to explore.
+
+Feel free to poke around, click on different things, see what it looks like data wise. But the other area we're gonna be paying attention to is gonna be competitive metrics. This is gonna be how much of the market we're taking advantage of. So there's a couple different areas here that we're looking at.
+
+Search impression share is great. Search top IS. You can go through these and highlight. It's gonna show you explanations of each, but this will allow you to see how much you're competing with the competition and how much the market is left for you to capitalize on.
+
+And then a couple other, data points based off of unique, campaigns you might run, whether it's YouTube or, you know, Gmail, which you're not gonna be doing much of, you know, and so on. So let's get in here. Just wanted to show you, the most important ones we're gonna pay attention to. And like I said, we'll have the cheat sheet, which will show you per industry or per campaign type, which KPI specifically to look at.

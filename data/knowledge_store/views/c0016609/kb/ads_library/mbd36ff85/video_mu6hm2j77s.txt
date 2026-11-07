@@ -1,0 +1,55 @@
+You understand the problem and the solution. In this video, we're going to pull back the curtain and show you the real workflow for building your own CEO dashboard. This is not the highlight reel. This is what it actually takes to build a system that works.
+
+The goal here is familiarity, not mastery. Once you've seen the process, you'll understand exactly why a dashboard that actually can run your business takes more than a few hours to make. Showing you a sample Every dashboard needs a centralized data hub. For the sake of simplicity, I'm showing you a simplified version of a call log.
+
+This is going to show us all of the call dates, the name and email of the client who applied for the call, your setter, your closer, your setter call status, your sales call status, and then the amount that were collected for the deals that were closed. The more data points you want to track, the more columns you'll add. If you want to track things like platform, funnel, ad set, those are all columns that can be added and exported into your call log. To get this data onto your dashboard hub without having to manually enter it every single time is gonna require a strong understanding of Zapier, and that's why I say if you can export it, you can visualize it.
+
+For example, to get this particular information into a call log, you would set up a Zap from your CRM where every time a call was booked, it was placed onto this sheet. Ideally, you segment your setter and closer calendars in a way where we can pull the names of the setter and the closer respectively, and then you would create a second Zap for when a call status is updated in your CRM. Each time a call status is updated, it's going to search through the call log to find the call associated with the call status that was updated and update the status on the sheet. Now this is one of the reasons why centralized data hub makes things so powerful.
+
+You're pulling information directly from the source and then manipulating it the way that you need to in order to visualize that data and understand the business. You're not letting another software do it for you. I always start with setting up my Zaps before starting to build my dashboard because this way I can start collecting data pretty immediately and visualize it on the dashboard as I go. We do have some sample data on here.
+
+Let's get started with a dashboard. When you go to create a dashboard, it's going to prompt you to add a data source. There are several different types of data sources that you can add. In this instance, the data source we're going to be adding is a Google Sheet.
+
+Now you can see your data source has been added successfully on the right hand side, but this is only the first step. So let's say I don't want to add a chart here, so I'm going go ahead and click on this and hit delete, and let's say I'd prefer to add a scorecard. Now from here, I can set the scorecard up with any metric I'd like. Down here, you're going to select the date range dimension.
+
+In this instance, the call date is going to be our selected date range dimension. If you were collecting two different types of dates on a sheet, always make sure that you're selecting for the correct one because that is where the data is gonna pull based off of. Let's say for our first tile, we wanna do a total count of triage calls. We could do this one of two ways.
+
+The first of which is a filter. If I click on this little filter selection, I can then create a filter, and for this process, we'd likely wanna do something like include closer is null. So essentially include any time the closer field is blank. Gonna hit save, and you're gonna see that auto filter, and it's gonna show me that I have six triage calls.
+
+If I go to the Marvel CEO dashboard, and I look at any time a setter was selected, we have one, two, three, four, five, and six. So we can verify that the data on the dashboard matches what's on the sheet. We can then label this as triage calls. If you would prefer to do this with calculations instead of filters, it'd be easiest to add another column.
+
+So if we go back to our SEO dashboard, we're going go ahead and insert a column, and we're going to call this call type. We can then do triage call types. When we go back to our dashboard, we're going to need to reconnect the data source because we've made changes. To do that, we're gonna go to manage data, and we're gonna go to edit connection.
+
+We're then gonna hit reconnect. From here, it's gonna prompt us to include these new field types that we've added. We're then gonna hit apply. Now this new call type column included, we can create a triage call formula.
+
+Looker Studio formulas function very similarly to Excel. Now I've already created the triage call equation, so I'll show you what that looks like. It is very similar to Excel, but it is not exactly the same. So I do recommend getting familiarized with the way that the formulas work in Looker Studio so you can correctly create the equations and KPIs that you want.
+
+So in this case, we're doing a sum when the call type is triage, add one, otherwise add This is essentially a count if equivalent to Google Spreadsheets. Now remember, this isn't the equation, this is actually a record count. So let's say that I want to drag and drop this over and now have my equation reflect here. You'll see now that the equation is what's reflected, not the filter with the record count.
+
+If I have an internal name for an equation, but I want to do an external label for it, I could change that here and maybe say setter calls. Now you can see there's a total count of six setter calls. If I wanted to filter the date up here and only look at December first and December second, I can apply that and you'll see that we have a dynamic update of our dashboard. Now let's go back to a month to date view and manipulate the data a little bit more.
+
+Let's do a different type of equation. Let's calculate our setter no show. Now here's what a no show calculation could look like for a triage call. We use the same sum equation to calculate how many times a setter call status says no show, count is one, otherwise zero.
+
+And what we've done here is we've actually leveraged the previous calculation that we've made, triage calls, as our divisible option. This is really handy because you don't have to continuously copy and paste formulas. You can reuse them once they're created. So we're gonna go ahead and hit save and then hit done.
+
+Now we have our no show rate. We can drag and drop this over, and we don't need that closer filter, so let's go ahead and delete that. We can actually remove that from here as well too. You'll notice this shows up as zero point one seven.
+
+We always need to go in and adjust percentages and dollar amounts, so we're going to hit this little pencil here. Under number, you're going to go to numeric and percent. Now that we've practiced adding tiles, let's do a chart, and let's select pie chart and set it up to show us all of the distribution of our triage call statuses. To do that, we're going to drag and drop our setter call status as the dimension, and we want our triage calls to be the metric.
+
+From here, I can now easily see that my pass through rate is sixty six point seven percent, I have a disqualification rate of sixteen point seven percent, and a no show of sixteen point seven percent. When I hover over each pie slice, it will show me the total numerical count of people that match that call type. So for example, we have four people that were passed through, and then one and one respectively for DQ and no show. Now let's take a better look at how our team is performing.
+
+Let's go ahead and add a table. Now by dragging and dropping the setter field, it's going to show me a breakdown of my team performance. We already have the triage call count here, but let's take a look at no show rates. All we're going to do is add no show rate to the table and change it to percentage, and now we're able to see that even though Sam and Josh both took three triage calls, Sam has a thirty three point three percent no show rate, whereas Josh's is zero.
+
+Obviously on this small of a dataset, it's not significant, but on larger datasets with bigger businesses, this is going to allow you to quickly identify who's lagging and who's leading. Now let's say we want to take it a step further and see how much cash they have collected. We can then add amount collected and select the currency for USD. Now this makes the story even more clear.
+
+We can see that Sam and Josh both have the same number of triage calls. Sam has a much higher no show rate and has brought in half the cash of Josh. Assuming this was a more significant dataset, which setter are we gonna be prioritizing moving forward? Sam or Josh?
+
+The answer is simple. We would wanna give Josh as many calls as possible. He makes us more money and he has a way lower no show Now let's say we want to make this chart bigger, we can simply drag it across, small things like adjust the amount of decimals that we're tracking for our percentages by going to the style section, scrolling down to the different metrics, and setting the data points. So on decimal precision for metric two, which is gonna be our no show rate, maybe instead of auto, I wanna set it to a whole number.
+
+Now this is gonna ensure that it's rounded up or down based off of those decimals, it will not display those decimals for me. This helps if you wanna make data more compact or more detailed. In this example for amount collected, maybe I wanna see the dollars and cents. So instead of auto, I'm gonna select two.
+
+Now you'll see that the amount collected reflects five thousand dollars and zero cents. Hopefully you have more clarity on how to use Looker Studio after watching this part of the video. It really isn't that scary, it's just tedious. But once it's set up, it doesn't have to change unless your business does.
+
+Now obviously Looker Studio has some complexities and nuances that weren't shown in that walkthrough, and you only master those by breaking your dashboard, troubleshooting, and restarting. It is a learning curve that requires deep focus. It's about hours spent in the trenches, hours that most CEOs cannot afford to dedicate. Now real CEO dashboards connect multiple data sources, not just a call log.
+
+We want to connect things like your full CRM, ad platforms, every single payment processor, and all of those connections must be perfect. One mismatch field or broken join key compromises the entire system, but overcoming these obstacles and building out a true CEO dashboard is the difference between a simple Google Sheet and a true operating system. Now let's move on to the target state, the aspiration, what you should be aiming for as your final product.

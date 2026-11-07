@@ -1,0 +1,52 @@
+The Email Matrix SOP
+https://docs.google.com/document/d/1EIU63We6OGCw1rQRQHcAys--USg5mfa4gLydPMrQb94/edit?usp=sharing
+Master Messaging SOP
+https://docs.google.com/document/d/1njtxdoQlJ2_67et06lyDVyn8k6d1N7fa6fJljyxwaTM/edit?usp=sharing
+Ad Diversification SOP
+https://docs.google.com/document/d/1OLE609fDuksmAj75OPRjauHEbIrZJjDa6S8SGDk1mIQ/edit?usp=sharing
+Direct Response Ad Creation Framework
+https://docs.google.com/document/d/1KaH6JdgdAk3m6bGb3s1NRSXNANkSe67dqboFkG3DdAM/edit?usp=sharing
+Jeremy Webinar Value Dense Email Sequence Example
+https://docs.google.com/document/d/1VuNNSY6yhsPrSbdqEd2u35VTLMZQox7wDJg07Coaw14/edit?usp=sharing
+Prompt used to create the master prompts for the claude project:
+"we're going to create an email sequence for jeremy AI users who just signed up
+The sequence should be one email every 48 hours for the first 2 weeks, and then 1 email every 4 days after
+the email for each one should have a very practical and revenue driven use case of leveraging Jeremy AI
+Jeremy AI is hosted on Delphi which the user doesn't need to know, but you need to know that to ensure you don't hallucinate use cases for it - all Jeremy AI can do is talk via voice or text via the platform they get added to that we sent them a login to and onboarding instructions already upon purchasing
+you need to come up with prompts for the emails that are going to help them leverage my marketing and scaling strategies
+You can reference anything from JeremyHaynes.com blog section, anything from my youtube videos on my Jeremy Haynes Training channel as topics and scripts, and any of my tweets from TheJeremyHaynes for prompting inspiration and usage ideas
+Your job here is simple, make a prompt for me to hand off to Claude Cowork leveraging the project file here that accomplishes this task
+ideally the recommended Jeremy AI uses are not only 1 and done prompts but also recurring prompts that make sense to use it for that way these users continue to pay the $300/mo rate ongoing
+you may ask me questions before you begin creating the master prompt for me to hand off to the claude cowork instance that is going to accomplish this"
+______________________________________________________
+📌
+Video Chapters
+👉 [00:02] – Introducing Claude Projects & Why It Matters
+👉 [00:12] – How Claude Projects Disrupted Utari
+👉 [00:31] – What Utari Was Built to Do
+👉 [01:42] – Why Big Model Providers Have the Advantage
+👉 [02:29] – Claude Projects as a Stronger Native Replacement
+👉 [02:55] – What You’ll Learn in This Demo
+👉 [03:08] – Email Marketing Project Example
+👉 [04:09] – Step One: Use the Desktop App
+👉 [04:53] – Creating a Project & Defining Its Goal
+👉 [06:48] – The Three-Prompt Structure
+👉 [06:53] – Uploading Specialized Knowledge Files
+👉 [08:42] – Why Messaging & SOP Files Matter
+👉 [09:24] – From Project Setup to Execution
+👉 [11:17] – How the Master Prompt Is Used
+👉 [12:13] – Watching Claude Execute the Task
+👉 [15:59] – Projects as Specialized Knowledge Workers
+👉 [16:37] – Training AI Like an Employee
+👉 [17:07] – Creativity as the Main Limiting Factor
+👉 [18:30] – Safety Concerns: Prompt Injection Risks
+👉 [20:00] – Model Limits & Usage Constraints
+👉 [23:47] – Additional Use Cases Beyond Email
+👉 [26:51] – Ad Ideation & Strategic Knowledge Stacks
+👉 [32:40] – Choosing the Right Tool for the Job
+👉 [33:05] – Staying Current Means Switching Fast
+👉 [44:28] – When to Hire People vs Use AI
+👉 [50:46] – Better Output Comes From Better SOPs
+👉 [54:14] – How He Structures SOPs
+👉 [56:53] – AI Advice Changes Fast—Treat It as Temporary
+👉 [57:22] – Final Encouragement: Start Using It Now

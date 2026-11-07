@@ -1,0 +1,11 @@
+📌 Video Chapters
+👉 [00:06] – Why Use Membership Pages?
+👉 [00:17] – Member Access Page: The Login Gateway
+👉 [03:08] – Member Area: The Content Hub
+👉 [04:22] – Best Practices and Use Cases
+👉 [04:28] – Classic Editor: A Different UI for Members
+👉 [05:00] – Lesson Sections (aka Categories)
+👉 [05:39] – Product Access Integration
+👉 [05:53] – Individual Lessons: Videos, Files, and Text
+👉 [06:48] – Content Dripping and Progress Control
+👉 [07:58] – Important URLs: Access, Login, Secret Signup

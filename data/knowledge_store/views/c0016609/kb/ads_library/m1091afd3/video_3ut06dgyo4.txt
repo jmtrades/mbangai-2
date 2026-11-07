@@ -1,0 +1,399 @@
+Hi. Welcome in, everybody. This week's group call is prompted by a few of you guys in our group chat asking about cost caps. We had a few of you guys asking about this.
+
+So long story short, Dicky in the chat was saying, can you give us a mid a midwit rundown of how you think about cost caps and when to implement for cold webinars? We're seeing our cost per reg creep out of range. Ryan also said that he implemented a cost cap. It worked fine all week, and then today, all of a sudden, his results were three hundred percent over the cost cap.
+
+What could be the cause? Nothing changed. So y'all need to get put on some game here for how cost caps work and how we're using them. First things first, you have to understand why cost caps matter and what they are.
+
+So cost cap is just a fancy word for a cost per result goal. So when you go into either the campaign and you're gonna use CBO campaigns on Meta specifically and CBO budgets. There's a little tiny section that's typically defaulted to the words highest volume. You would change that if you're gonna use CBO to literally cost per result goal, and then you set the cost per result goal on the ad set level.
+
+If you're gonna use ABO, you don't have to change anything on the campaign level. Just when you go to the ad set level right where you're selecting your pixel and you're selecting what standard event you wanna select, there's a little box. It usually looks like this. And this right above it says cost per result goal.
+
+This little box is a cost cap. So moral of the story, a cost cap is simply a way to define what auction range you participate in. So the way that Facebook usually visualizes this is if this set of parameter here acts as like your auction your auction cost range. You gotta keep in mind every time that you advertise, you're up against who knows how many advertisers at a given time, and you're all competing to reach people.
+
+So you're participating in an auction. To be clear, let's say that this range is, like, a hundred dollars and this range is zero dollars to reach people. That might be the floor and the ceiling to the auction. When you start advertising, you'll have people that are literally just all over this range.
+
+So you'll occasionally have days where you're getting the cheapest cost, and you'll have days where you get the highest cost. Obviously, there's competing interests here in terms of incentives. So the platforms themselves, they wanna make the most money that they can, but they also want you to be able to get results as well so you continue to advertise and give them money. And ideally, even more so than that, scale your spend with them so you give them even more money.
+
+So they do technically bias towards themselves at the same time that they're also biasing towards your benefit. Here's where most people really **** this up. They don't understand that incentive. So if I do automated bidding, right, and let's say I start at a lower level of spend.
+
+Right? So this blue line here is gonna equal spend. If I start at a lower level of spend, like, technically, I'm getting a cheaper auction range, but that's because when I first launch any campaign, I'm most probable to get the most favorable results at the beginning. So whenever I launch something, that's when I'm most probable to get my best results.
+
+That's when I'm most probable to get the best people. If I exit learning phase, that's arguably another incredible time where I'm probable to get great costs and great people. As soon as I start to spend more money, that doesn't necessarily mean that my auction costs are just gonna dramatically spike. No.
+
+I mean, to be clear, like, they'll they'll keep me in this auction range for as long as they can. But usually, after a sustained period of time, you just kinda run out of auctions in that range to participate in. So when all of a sudden there's no more auctions down here in this range and the only auctions are all of a sudden up here, it's like you can keep spending, but you're not gonna get any results down there. So all of a sudden, your cost per result starts to spike a little bit.
+
+Okay? So long story short, the other thing that can happen, which is really important to understand as well, is as you start to spend more money, there's a demand for more results. Right? And so when you start to spend more, naturally, if you run out of people within a certain auction range, your cost per result's gonna go up because you're gonna increase the auction costs that you're participating in.
+
+So when you increase your auction costs, your cost per result goes up. So long story short, when you do automated bidding, another really important consideration is that as your cost per result increases and you continue to advertise or you continue to spend more money, you're signaling to the platform that you're okay with spending more money while your cost goes up. So you gotta understand how this **** works. Remember the competing incentives.
+
+Right? The competing incentives are really simple. Your incentive is I wanna get the cheapest cost per result and the most results possible. Their incentive is, we wanna help these advertisers get the most results they can, but we also wanna **** them and make as much money as we can.
+
+So if you continue to signal that you're okay with a heightened cost per result and you continue to spend more money through it, why in the ******* world would they ever lower your cost per result again? They wouldn't. They're gonna keep they're gonna keep ******* your costs higher because you signaled to them that you're okay with it. Okay?
+
+So automated bidding in, like, today's day and age for what I'm seeing right now is pretty ******* stupid because they as an example, like, this is something that's really also easy to understand. You guys remember when Meta was getting into VR? Okay? When they were getting into VR, they spent so much money.
+
+How much did Meta spend on VR? They spent eighty billion dollars. Who do you think pays for that? Right?
+
+So when they just magically out of thin air are like, oh, we're gonna spend eighty billion dollars on essentially, like, a totally failed project. Right? Who do you think pays for that? You and me.
+
+Right? You and me. We ******* pay for it. They just jack up CPM costs, and they start ******* everybody that they can.
+
+And everybody who keeps spending or everybody who keeps on giving them more money as their cost per result increases and scaling, they're gonna keep their costs higher. Pretty ******* logical to me. So long story short, what a cost cap does a little different. Okay?
+
+So cost cap has the exact same parameters. Again, let's use this example of the highest cost per result auction range is a hundred dollars and the lowest cost per result range is zero dollars. And there's auctions that you can participate in across this entire spectrum at any given time. When you do when you do a cost cap, what you're doing is you're limiting the auctions that you're willing to participate in to a certain range.
+
+Right? And so let's use the example like Dicky brought up where he has a webinar that he's attempting to get some results in a specific range in. Ideally, what Dicky would do is he'd put a cost per result goal around whatever he wants. So let's use the example that his ideal cost per result is, like, fifteen dollars or less.
+
+Right? If he put his cost per result at fifteen dollars, it's essentially what he's saying is is his spend is gonna stay within this range of auctions. Okay? There occasionally might be an auction he participates in up here in this range, but it's gonna be more uncommon.
+
+Okay? What the cost per result goal does is it tries to average out in a specific range. Okay? So it does pretty good at that until there's no longer auctions to participate in in that range.
+
+Okay? So this is where most of y'all really **** up with understanding how cost cap works. Okay? So again, let's visualize this in a few different ways so we're all on the same page and, like, truly thoroughly understand.
+
+Okay? When we I'm gonna copy this by the way before I continue to draw this because I don't wanna draw it ******* thousand times. I may have a few of these iterations. So let me duplicate this real quick before I continue.
+
+Again, the little red dots represent the auctions. Bang. Okay. Sweet. So in this example, let's show you when there's not as many auctions to participate in within a certain range.
+
+Okay? So let's say that this represents the fifty dollar range. Okay? So everything above this is fifty dollars to a hundred dollars.
+
+K? And let's use the example, the same one that Dicky wants, a fifteen dollar cost per result. So Dicky puts a fifteen dollars cost per result goal, right? And this range is where it should be spending.
+
+But as you can see, there's no little red dots in this range. Which means that Dickie ain't going to spend any money. Okay? Because there's no options to participate in within that range.
+
+You understand? So what ends up happening in this example is Dickie puts, let's say, his budget. Let's say that Dickie's total daily budget in this example is a thousand dollars a day. Okay?
+
+Well, when there's no auctions to participate in, he might literally spend zero dollars a day actually spent. Right? He might spend a weird number, like two hundred and thirty two dollars in spend. Right?
+
+Because there just wasn't enough auctions to participate in to actually get that daily spend on. You see? So what we have to do in this example is we have to bump the cost cap or we have to understand what we can do to increase the odds that our spend gets off. So this is a more technical explanation at this point into how cost caps truly work.
+
+Financial modeling. So you gotta ask yourself, how the **** do cost caps actually determine if I'm gonna be able to even get that cost? Right? Because if it doesn't spend, it's not like those options don't actually exist.
+
+Like, they do exist. Right? We know they exist. It's not like they literally don't. Right?
+
+What they determine is a few things. Number one, CPMs. Right? Number two, the link click through rate.
+
+Number three, your page conversion rate. And then in addition to that, historical data, and this is both two things, from your data and then from similar advertiser data. So people like you. Okay?
+
+So just as an example. Right? Let me just help you understand this thoroughly. So if I, in this example here, right, am trying to get a fifteen dollar cost per result and Facebook financially modeled that with my CPMs, my link click through rate, my page conversion rate, and the historical data of me and similar advertisers, that that's just not gonna be possible.
+
+I'm not gonna get the full daily spend off. I'm only gonna get a little bit or next to nothing. I'm not what so if in this example, I have a thousand dollar a day budget, and I only see a very small amount of that get off. That means that they have determined through financial modeling that there's not enough auctions for me to participate in that are probable to get me that cost per result.
+
+Drop a one in the chat if you understand what I just said. Drop a two in the chat if you have a question that you need clarified because you got to understand what I just said. Just to reiterate. If there are no auctions to participate in, I will not get my full daily spend off.
+
+And therefore, there's a few solutions. Okay? Solution number one, increase my cost cap. That's arguably the fastest.
+
+If I increase my cost cap. I'm going to increase the amount of auctions available to me to participate in, I have a higher probability to get my spend off in that example because I just simply bumped my my auction costs. That's all I needed to do. That's way number one.
+
+But obviously, in that example, I'd be pretty ****** because I'd have a higher cost. I wouldn't get what I want. Sometimes that's not tolerable. So what do you do?
+
+Well, you look at what they financially modeled with to determine that you can't participate in that range of cost. Right? Now CPMs. CPMs are something we can influence.
+
+We have an inner circle member that gets three to four hundred dollars CPMs anytime he uses a video of himself, anytime he uses a talking head video of himself. Facebook tells him to go **** himself and they hit him with three hundred to four hundred dollars CPMs. Every time he does a text based ad, he only gets seventy to ninety dollars CPMs. Right?
+
+Anytime that he uses what we call static reels, which is like a random b roll video with some text on top of it, seventy to ninety dollars CPMs. So in his example, he can influence his financial model for what auctions he can participate in exclusively based on using the creative they clearly want him to use. So CPMs are something we can influence. So in this example, right, back to my point, if I set a fifteen dollar cost per result goal and I'm not seeing spend, I'm gonna consider which one of these variables I wanna influence more in my favor so the financial modeling adjusts and opens up auctions for me to participate in.
+
+Right? As soon as I influence some of those stats, all of a sudden, a whole bunch of auctions open up, and all of a sudden, instead of no spend getting out, I'm getting my full spend. Right? So I have to either lower my CPMs, increase my link click through rate, or increase my page conversion rate for me to get my spend off without having to increase my cost cap Because it's all just based on financial modeling.
+
+Okay, by the platform. So moral of the story, obviously, if I have a low link click through rate, I am not going to have favorable financial modeling by the platform. That would mean I need to do creative testing. So let me give you some very specific examples here of what to do.
+
+So again, in this example, I have attempted to launch a campaign with a cost per result goal. In this example, my cost per result goal is fifteen dollars My total daily budget is a thousand dollars. My daily budget is not spending. I don't want to increase my cost cap in this example because I want a fifteen dollars cost per result or less.
+
+What I can immediately do as actions duplicate the campaign, change the creatives. I can duplicate the campaign and add variable creatives which means, as an example, maybe you launch with talking head content and maybe they absolutely hate your ******* guts in talking head content. Maybe it makes more sense to launch with image ads instead or to launch with static reels or to launch with different formats. Right?
+
+Like different sizes, different placements. Right? Different edits in your ads, different b roll. Right? That's way number one.
+
+I can just duplicate the campaign, change my creatives, see if I get the spend off in that example. Right? The other thing to consider is page conversion rate. So, again, they absolutely know your page conversion rate.
+
+They quantify the link clicks that go to your page, and they obviously see how many people come back to the results column that you're optimizing for. So the lower the page conversion rate, the worse their financial modeling is for you. And if they don't determine that they can get you that cost per result, you set your cost per result goal at, all of a sudden, all the auctions vanish. Right?
+
+All of a sudden, there's no auctions to participate in within that range you wanna be spending. Right? And so if I all of a sudden relaunch the campaign and I made some page changes that might increase my my opt in rate or my page conversion rate, the financial model will adjust, and then all of a sudden, there might be more auctions that become available to me. You understand?
+
+So these are the three main variables that are within our control. K? We influence these variables. We can change these variables.
+
+This set of data here, the historical data of your account and of other advertisers similar to you, we obviously do not control anything about that. Right. That's just like being judged if you're a criminal. You're going to be treated like a criminal because you're a criminal, even over a sustained duration of time of good behavior.
+
+You still have a history that's going to be considered as the same thing here in this context. So to be clear, I want to be very direct when I say this within the same ad account. You will be judged. Within a backup ad account, you may not be judged With a backup pixel, you may not be judged.
+
+With a backup page, you may not be judged. Right? And so sometimes it's as simple as you can test the exact same ads, the exact same page, and just try to launch it in a different ad account with a different pixel. Right.
+
+Sometimes you can just change the standard event. So as an example, let's go back to this. Dickie wanted a fifteen dollar cost per result. Right?
+
+And again, it's hypothetical. Assuming that Dicky set his cost per result goal at fifteen bucks and it just wasn't spending for him, maybe he was optimizing for the lead standard event. Right? He could just duplicate his campaign out and change that standard event from lead to something similar to it, like complete registration.
+
+And all of a sudden, bam, there's a fuckload of auctions available to him in that auction range. And all of a sudden, he's good, and he's spending the full daily budget he has set, and he's achieving his outcome with his target cost. Right? So the point I'm trying to make to you, there's really two paths.
+
+Okay. And the two paths are simple to understand in terms of which direction you can go when you have no spend going out. With cost cap in place. Right?
+
+And so what you do is number one, you raise the cost cap. This is the fastest. That's it. So you gotta do that'll get more spend off.
+
+Way number two is you change something. You change or you improve a variable. That includes CPMs. That includes link click through rate.
+
+That includes page conversion rate. That also includes things like the standard event that you're optimizing for. That can also be the ad account that you're operating from. Sometimes that can do it.
+
+Sometimes you can just relaunch with a fresh pixel. Right? And bam. All of a sudden, your historical data is negated.
+
+So all of a sudden, you're able to get more spend off because more auctions become available to you. Let me be clear. Both of these specific outcomes that we're talking about, they result in the exact same thing. So both of these lead to the exact same outcome.
+
+That outcome is More. Auctions. Become. Available. So this this ultimately is the main way to understand and think when I'm not getting enough spend off on a cost cap campaign or when my costs all of a sudden dramatically go up.
+
+So if my costs when I have a cost cap increase, that means I ran out of auctions in the lower range of the auctions. That's it. So again, if I put in this example a fifteen dollar cost per result though. Right?
+
+And I'm spending. I'm spending. I'm spending. I'm spending. And then all of a sudden, right around here, there's just no more auctions left for me to participate in.
+
+What's gonna happen is is my spend's gonna bias up here, and it's gonna try to stay close to the cost per result goal, but it's gonna inflate the cost per result. The way a cost per result goal works is it's not a hard ceiling. Okay. It's trying its best.
+
+The reason that I draw the line like this is because wherever your goal is set, it tries its best to average out to that range. Okay? So it participates in some auctions that are a little bit above that range, and it participates in some auctions that are a little bit below that range. And then ideally over the course of seven days, it equals your cost per result goal that you set.
+
+Right? But again, if there's not enough auctions to participate in within this range, it will inflate instead of not spending. That's another outcome that can occur. Because again, what's their bias?
+
+Well, they want your money. They'll they'll happily take your money. And if you continue to allow them to spend while your cost per result go inflates and not taking any action to improve it, why would they do anything different besides take your money? You're signaling it's okay.
+
+Right? And so this is the common fallacy of the entry level advertising. They believe that it's like a set it and forget it kind of thing. And there's situations where that is true.
+
+I want to be very fair in saying there are absolutely situations where there are so many auctions to participate in that never run dry from how big and massive and replenished a market is that you participate in with whatever offer you've got. But for a lot of you, right, you have very niche messaging or you have a very niche offer. Right. And so as a result of that, there will be less auctions for you to participate in in a given day.
+
+So you will naturally run out of auctions to participate in sooner. And so when you go to increase your daily budgets and you just spin the tires, your cost per result inflates. You don't understand what's happening. But what's happening is you've run out of people to convert in that lower auction range.
+
+That's it. And so what do you do in that scenario? Right. That's where our lessons of foundational campaigns come in.
+
+We have an entire training in this weekly group called library right here where we go through a concept called foundational campaigns. Right. And so if there's only a certain amount of auctions for me to participate in per day, I have to understand what that technically means. There's really three things that determine that.
+
+So when I look. At what those three things are, number one is the standard event that I have selected. Number two is the messaging that I have deployed towards that demographic. And number three is my funnel type, which we otherwise call the conversion mechanism.
+
+So let me give you an example. Again, this is my auction range. Let's say that there's a bunch of high cost auctions in this example, right, way up here in a range I do not wanna participate in. And let's say that I'd prefer to be more so down here in this range where there's a lower density, and I have a cost per result goal right in that range, at a low enough daily spend, I can continue to sweep these all I want.
+
+But if I attempted to increase my daily budget, all of a sudden I'm participating in a higher auction rate, but I'm not necessarily getting more results for the spend that I'm putting out. I'm just getting ****** and I'm spending more money to convert about the same amount of people or just a tad more. That math does not math. What has to happen in that example is I need to keep my spend in that specific campaign the same, and I need to determine which one of these three variables I would like to change to open myself up to more low cost auctions.
+
+So in this example, let's just call this campaign one. I'm now gonna have campaign two, and I am going to do something as simple as change one of those three variables. So, again, in this example, there's all kinds of auctions up here in this range that are costly as ****. Auctions I do not wanna be a part of.
+
+And there's a scarce amount of auctions available down here for me to participate in. I put my cost per result goal in this second campaign right down here. I launch it with another budget. But in this example, I changed one of three things.
+
+I either changed my standard event that I'm optimizing for. I changed the messaging that I'm using to reach these people, or I changed the funnel type, which would also naturally change the standard event in most instances, by the way. So in this example, I now have another campaign that I get more spend off on that allows me to maintain a lower cost per result. So let me just give you some very practical examples of this in action.
+
+For Dicky, where he has an ideal cost per result of fifteen dollars or less for his webinar. Right? Let's say that he's optimizing that campaign for lead, right, without having to do ******* anything else. He could duplicate that campaign, change the standard event in this campaign to complete registration.
+
+He could keep the same exact opt in page, the same exact ads. All he has to do is just change the ******* standard event. Now he opens himself up to a different demographic of auctions. Bam.
+
+Now he's got more people. He's able to convert for a cheaper cost because he opened himself up to cheaper auctions. Right? Let me give you another example.
+
+So same one. Dickies running a webinar campaign. He's trying to get fifteen dollar cost per lead. He's optimizing for lead.
+
+He duplicates the campaign. In this one, he launches different ads with different hooks. Right? Different reasons to convert.
+
+Right? Now with the same standard event of lead and the same funnel that he's running traffic to, the same opt in page, because he has different ads, the messaging is probable to reach different people, which means he opened himself up to different auctions. Now he's widened his total auctions he can participate in per day. Right?
+
+Most of you get really frustrated when you fail to open additional auctions within the same campaign, and you voice it in very different ways. You'll be like, hey. I'm trying to scale this campaign, and I can't scale it past a certain threshold without my cost per result inflating. What you're actually saying is, hey.
+
+I'm trying to spend more money, but there's not more cost effective auctions for me to participate in. So my auction costs, my cost per result keeps climbing, and I'm not getting more results. Right? Bam.
+
+Technical solution right here. I just went over that would help you change one of these three variables. Right? And so these three variables are very easy ways that I can open myself up to more auctions.
+
+The other thing that I can do is I talked about here. Okay. No spends going out. Therefore, with a cost per result goal in place, I got two choices.
+
+Either raise my cost cap or two, I gotta change slash improve one of my variables, like lowering my CPMs, increasing my link click through rate, increasing my page conversion rate. Those three variables help the financial modeling that Facebook is doing or any ad channel for that matter to model more auctions being available to me. Right? From there, I could do something as simple as like what we talked about.
+
+Change the standard event. Change the ad account. Change the pixel. In both scenarios, no matter which path I take, it leads to the same outcome.
+
+More auctions become available to me. So what I've attempted to do here is I've attempted to help you understand how cost caps work. Okay? I've attempted to help you understand the thesis behind almost every scenario you could come across.
+
+Okay? I'm gonna close it with this before I answer a bunch of questions. Number one, we used cost caps for a, I mean, a long period of time. For a while there, we could use automated bidding with no real problems.
+
+Let me tell you when I prefer to use cost caps. I prefer to use cost caps when there's significant platform changes. So in July twenty twenty five when they, like, officially started rolling out Andromeda at a larger scale in comparison to just test accounts, that's a huge platform change. That's generally a time to trust the platform less.
+
+Right? And so if we look at this whole thing on a perspective of trust, it's like if this is a high trust period of time and down here is a low trust period of time, right, it's like there's lots of times where I am a okay continuing to do certain behaviors. Like during high trust times, it's like auto bidding, dynamic ads, listen to ******* reps who call you and tell you to do random ****. It's like these things are honestly okay to do during high trust times.
+
+Right? During low trust times where there's major platform changes, control becomes the number one word. So it's like I'm doing ABO instead of CBO because I wanna distribute the budget between whichever ad sets I think are gonna be best. I'm doing individual ads instead of dynamic so I can individually control which ads go on and which ads go off.
+
+And just in the age of Andromeda, also makes more sense to do individual ads. I'm doing cost caps instead of automated bidding because I do not trust the platform with all the stupid ******* things they do when they make massive changes. Okay? So other massive changes besides Andromeda are all those incredibly annoying toggles on the ad level that they have.
+
+All the incredibly annoying toggles in this case are the creative advantage toggles, like adding gay music to your ******* ads, you know, all the little enhancements as they call them. Those are all terrible things that I'd no way shape or form wanna just blindly trust fake to ******* blow my money on site links. Like, there was a recent one that just defaulted to being on on every ad where they just changed the URL that you're driving traffic to, and they called it like website optimization or some **** like that where they just pick another random domain on your website to send traffic to instead of the one you actually wanna be sending them traffic to.
+
+Insane. Right? That takes you to a place of low trust. So during periods of times where there's massive platform changes, so I can tell you how to think about this so you're self sufficient, When there's high trust and, like, the platform's stable and there's not a lot of substantial changes happening, I can defer to trusting the platform blindly, like auto bidding, dynamic ads, listening to the ******* reps' recommendations, automated placements, you know, like, let the little ******* toggles beyond whatever.
+
+During low trust periods of time, we defer to control ABO instead of CBO, individual ads instead of dynamic ads, cost caps instead of automated bidding. So we've been using cost caps for a little more than probably, at this point, about a year. Sometime early in twenty twenty five was around the period of time that we switched back to cost caps. I will not launch a campaign without cost caps.
+
+Okay? So let me just put this in practice for you so you can understand. Like, if I run a webinar, we have a webinar right now running for miss Cody Sanchez. We had a hundred and fifty k budget.
+
+Right? That budget in this case is a lifetime budget. That lifetime budget has an end date to it of the day of the webinar three hours before. It has a cost cap of twenty dollars.
+
+It currently has a cost per result right now going into Super Bowl weekend of sixteen dollars. Generally, it averages about eight to ten regularly during noninflationary periods, and this is exactly an example of where I'd use a cost cap and why. Like, right now while we sit here and talk, this is Super Bowl weekend. It's then President's Day.
+
+Okay? It's then Valentine's Day. These are inflationary periods of time. If I just had automated bidding turned on, I would be participating in every high auction because the auctions get more expensive during inflationary windows, like q four as an example, right, like these little holiday periods of times.
+
+Right? Whenever this is a simple thing to understand. This is the easiest way to determine when you should use a cost cap and when you shouldn't. Okay?
+
+If the e com boys are gonna crawl out from under a rock for some random themed holiday that they can build their store around to try to run large sales and therefore spend a ******* infinite amount of money during those periods of time, that's a period of time where I'm gonna use a cost cap. Okay? I'm not gonna participate in automated bidding auctions during inflationary windows ever. I'm going to defer to cost caps.
+
+Because even if my costs inflate a little bit while using a cost cap, it's way less inflated than what it would have been with automated bidding, right? Even if I can't get off my full daily budget with a cost cap in place because the auctions are inflated, I'd rather have that than blow my daily budget on a wildly inefficient cost per result by comparison. So it protects me against that. And then when it protects me against that, I get the signal to go improve one of the variables we've talked about.
+
+Do you understand? It's it's that easy. Right? It's like, let's say I'm running a call funnel.
+
+So in a call funnel example, I'm gonna have a daily budget. Alright? So let's say I have a thousand dollar a day budget in this example. Right?
+
+There's no end date. It's just daily. Okay? Let's say I put my cost my cost cap again, just a reference to cost per result goal with shorter words.
+
+So let's say I put my cost per result goal at a hundred dollars. Okay. And let's say I'm getting a cost per result. Eighty dollars.
+
+Right. And some days. I spend all of my budget and some days, I don't. Here's how most of you would think in this exam.
+
+Right? I've got a sales team that I need to fill the calendars of. I need to get this full daily budget off. That would be what determines your decision.
+
+Right? And remember the path. If there are the some days that I cannot get my full daily budget off but I want to because I need to fill up my sales team's calendars, I can either bump this cost cap up, which is the easiest thing and the fastest thing to do, or I can go and improve one of these variables or change one of these variables in order to get my spend off. And I, as the marketer, can attack that aggressively.
+
+The good news is what the marketing actions are typically also very fast. They just might have a day or two of delay before we see whether they actually get the full spend off or not. There's also gonna be some days that I just don't get my full daily spend off due to weekends like this where it's the ******* Super Bowl, and there's just gonna be infinite ad spend going out at one time, so I'm not gonna have as high of a probability to get my spend off. You understand?
+
+So that's that's how this all really works out here in this example is I'm setting a cost per result goal that sometimes might not even be realistic. Right? Let me change this a little bit so I can give you a scenario that might happen to you when you first start. So let's say you have that thousand dollar daily budget.
+
+Right. And with that thousand dollar daily budget that you have set, you put a cost per result goal, a cost cap of a hundred dollars. Now, let's say that you're only spending about two hundred dollars a day. So, you've got an extra eight hundred a day in dry powder just sitting there that you're begging for the platform to spend but it's just not spending it Right?
+
+In that example, again, it's as simple as you go back to a path and you pick a ******* path. Do you wanna raise the cost cap to a more reasonable number? Or do you wanna change the variables that are within your control to influence how they financially model what auctions are available to you? Because that's the most important thing that I want you to understand on a highly technical level is there's always auctions for somebody who has better stats than you that they've modeled.
+
+They're giving those auctions to somebody. Why not you? Because your stats have been modeled to be worse. Right?
+
+And so they're determining that your CPMs are gonna be higher. And in combination with your link click through rate and in combination with your page conversion rate and in combination with historical data, they've determined that your costs are gonna be higher than whatever you put your cost per result goal at. So some of y'all are gonna put a highly unreasonable cost per result. Right?
+
+And in that example, you have to either raise the cost per result or you have to try to get the modeling to be more in your favor, which, again, just comes down to improving any one of those variables. So this is how all this **** works. I'm also gonna give you a quick pro tip. Any kind of conversion event, like especially with purchase conversion events, typically have more competitive auctions.
+
+Any kind of cost per result that's optimized around lead based outcomes are typically a little less competitive and there's a little more nimbleness you can have in those auctions, meaning it's not as strict or stringent. Purchases, any kind of sales based conversion campaign, those are usually the most competitive auctions. Those are usually the ones that have the most inflation. Those are usually the ones where, simply put, you gotta be like hyper aggressive on controlling those variables like CPMs, link click through rate, and page conversion rate.
+
+And any kind of traffic based sales excuse me, any kind of traffic based campaign objective, like literally just a traffic campaign optimized for link clicks, those are cheap as **** to them. Any kind of cost per view campaign, those are the weakest auctions. You can absolutely run train on those auctions. You can always win and you'll very rarely be challenged.
+
+Keep in mind in terms of competitiveness, sales and purchase campaigns are some of the most competitive that you can exist in. Those are the ones we're gonna have to try the hardest, simply put, to maintain a certain cost range. Those are the ones we're gonna have to put in work to maintain CPMs, maintain link click through rate, maintain whatever it is that's happening, page conversion rate. And if you don't, the auctions are all of a sudden gonna dry up because your stats are getting worse and therefore, there's no more financial modeling in your favor, and they're gonna limit the auctions you can you can participate in.
+
+It's as simple as that. Okay. There's a few questions in the chat I wanna answer real quick. Allow me to get to them.
+
+So Nick says, can you go over the fundamental differences between a cost cap and bid caps? This is my exact experience with bid caps. Yeah, Nick. Sure.
+
+So a bid cap's a little different. So when we look at the differences between the two, again, in this example, the little red dots represent the auctions that are available to participate in. We'll define an auction range here shortly after I draw a bunch of these little dots. Let's do the same one that we've been doing where the top range is a hundred dollars for an auction and the bottom range is zero.
+
+With a cost cap, you are averaging to a certain result. With a big cap, you are putting a hard ceiling on what you are willing to participate in. So, again, if this one's a cost cap, it'll participate in some auctions that are a little bit more than the cost cap, some auctions that are a little bit below the cost cap, and it tries to average out to whatever you put your cost per result goal at. With a bid cap, right, a bid cap is a hard ceiling, which says, I do not wanna participate in anything above this range.
+
+Anything in here is off limits when you put a bid cap. Okay? So a bid cap exclusively operates below the range. Right?
+
+At or below the range is what a bid cap does. So a bid cap says **** no to more costly auctions. A cost cap is giving it permission to go slightly above your cost per result when necessary to get results for the day. A cost per result goal over the course of a broader duration of time, which to them typically means about a week, ideally averages out to whatever you put the cost per result goal A bid cap literally says with a hard ceiling, do not participate in a single ******* auction above that range.
+
+That's the only difference. Bid caps therefore by definition limit at a much further level the amount of auctions that are available to participate in. So it just puts a ceiling on it. So you're much more probable to get less spend off in a bid cap unless there's just a fuckload of auctions below that bid cap ceiling you put to participate in.
+
+A cost per result goal again, this is very important to understand. Let me let me also draw a cost per result goal a little differently for you so you can also see it like this. Again, same example. This is this is a hundred dollars.
+
+This is zero dollars in terms of the auction cost. Okay? And, again, just in this third example here, this is another cost per result goal. Let's say that you put your cost per result goal like, I think Ryan said this in the chat.
+
+He had said, hey. I put my cost per result goal here, but I'm getting cost per results that are three hundred percent more expensive than where I put my cost per result. That can also happen in a cost per result campaign because it's not a hard ceiling. It's just essentially a guiding number is a way to look at it.
+
+It's like, well, this this is what I want. This is the auction range that I want to participate in but if whatever ad channel you're using says, sorry, buddy. There's just no auctions down there in that range. Like, I got I got nothing down here for you.
+
+You know, I appreciate the number, but, you know, we'll try our best, but there ain't much. You know, it's gonna try, but it's gonna participate at a higher range. And a lot of the times, by the way, just in terms of what that could technically look like, it might occasionally come down here, but it's gonna participate in here for the most part. That's what that looks like on a technical level when you have a higher average cost per result than what you've set, but it's still spending, sometimes that can be the outcome of a cost per result goal as well.
+
+So those those are the main differences, Nick. Alright. Max says, at what point would you recommend using cost caps with CBO as compared to ABO without a cost cap? Yeah.
+
+So if you have a really simple campaign structure, Max, like, just as an example, like a single ad set, you could use CBO in that example. If you have two ad sets that you're like, I don't really care if spend goes to one or the other. I just kinda wanna let Facebook determine that, then you can use CBO in that example. If you want to ensure that spend goes to specific ad sets, then that's when you choose to use ABO instead.
+
+It's not really determined by the cost capital. It's more so just determined by, do you wanna let Facebook determine which ad sets should and should not receive budget, or do you want to ensure that an ad set receives budget? That's the difference between when you choose one or the other. Chris says, do you typically attempt Just a quick follow-up if I may.
+
+Yeah. Go ahead. Sure. I just asked because initially you said you combine the capping with CBO campaign structure.
+
+Later on, you described you focus on cost cost caps and bid caps when there's low certainty in the ad environment. Correct. Yeah. If I don't trust Facebook at a given time or any ad channel for that matter, then I'm not going to give them the opportunity to determine which ad sets get budgets and which ones don't.
+
+I'm just gonna take it into my control, and I'm gonna ensure that I determine which ones get budgets and which ones don't by using ABO instead. So it makes more sense to use the the capping methods, to put it that way, when you're expanding an already existing campaign and trying to hit new pockets of audiences. Did I understand that right? I am But would you also use literally using cost caps new product.
+
+No. I'm literally using cost caps in all scenarios. There's not a single scenario that you're sitting here discussing that would not have a cost cap. Every single thing that you just said, I'd have a cost cap.
+
+If it's CBO, I have a cost cap. If it's ABO, have a cost cap. If it's a new funnel, I have a cost cap. If it's an existing funnel that I'm scaling, I have a cost cap.
+
+Literally, every single scenario right now, I have a cost cap. Name a scenario and just say, yes. I'd have a cost cap. That's the answer.
+
+Okay. So add it to every meta campaign? Yes. That's exactly right. That's what I that's what I experienced right now.
+
+Because again, I can have if I launch a campaign and I don't know what a cost per result is gonna be, that might be a time where you could be like, hey, I guess let's do automated bidding to see what my costs are gonna be so then I can determine what my cost per result range is. But even then, I would determine what my cost per result should be through financial modeling before I launch. And then I'm gonna attempt to get that cost per result through a cost cap when I launch. I'm not gonna leave it up to them.
+
+I'm a tell them what range I wanna participate in. That makes sense? Makes sense. And last question, and maybe you said that already, but if I financial modeled my my funnel out and I know I can go up to forty euros cost per webinar, for example Yep.
+
+Dollars, How far below or about that should my cost can be? Yeah. Great. That's a great question right there, Max.
+
+So you can set it to the forty dollars if you wanted to. I've set a cost per result, let's say, literally in that example to that forty dollars, and I can still get auctions for way cheaper than that. Like, if there's auctions that are way cheaper than that, they will give you those auctions. So as an example, I might set a forty dollar cost cap and and get ten dollar cost per result.
+
+Right? I could also set a forty dollars cost cap and average about forty dollars. So I typically like to start a little lower and see if I can get my full daily spend off while being lower. And then it gives me room to be able to creep it up.
+
+Like, that's a great example where if you go back to this path analogy, like, you know that you can go up to forty dollars in your example, but you start at twenty dollars and, like, no spend is going off or not enough spend is going off, then maybe before you bump it to forty, like, you know, take this path and bump it to thirty. Right? And, again, let's let's just go back here again. Let's say that now you bumped it to thirty and you're getting, like, half of your total daily spend off.
+
+Right? You still got room to be able to bump it up a little further. So it is it is very wise to know how high you can go just by raising the cost cap prior to having to take all these marketing actions for like CRO improvement. Does that make sense to you?
+
+Makes sense. Got it. Thank you. Alright. Very good. Great question. Thank you for thank you for the opportunity to answer.
+
+Okay. Chris says, do you typically attempt to improve the range of auctions you suggest? Chris, can you unmute yourself? Is that supposed to say actions or is supposed to be auctions?
+
+Yeah. Say actions, you know, when you're talking about all the the list on the right side of the path. Okay. So do you hang on.
+
+Let me go back to the path. Alright. Do you typically attempt to improve the range of actions you suggested before going straight to raising the cost cap, or is that decision made on a case by case basis? Yeah.
+
+It's a case by case basis thing. Because, like, in the example that Max just gave us the opportunity to answer, I'd probably just raise the cost cap, to be honest with you. But it also depends. Like, I do a bottleneck analysis.
+
+This is very important to know. This is essentially just a bottleneck analysis. Right? And if something is ******, then in terms of, like, the case by case basis logic, I'd happily improve whatever's ******.
+
+Happily. Like, if my opt in rate on a webinar, as an example, is, like, five percent, and that's why with my twenty dollar cost per result that I'm optimizing for, I'm not getting a lot of spend off, before I'd raise the cost cap to forty bucks, I would happily just take the action of trying to improve my opt in rate, you know, because it's ******. Right? But let's say I have, like, really good CPMs and I have a really good link click through rate and I also have a really good page conversion rate.
+
+In that example, I'm probably just gonna bump the cost cap and see if I can get the spend off with whatever I can tolerate. And if it starts to spend, that's great. It's very important to note the ceilings you can run into while you do this kinda also determine which answer is most appropriate. Because let's use that same example we just talked about.
+
+Max has the capacity to go up to forty dollars in a cost per result for his webinar. Right? Let's say that he starts with the twenty dollar cost per result. And let's say that he's doing great with that at a thousand dollars a day in spend.
+
+Right? He's able to get the full spend off with the twenty dollar cost cap with a thousand dollars a day in ad spend. Right? And then he's like, hey, my webinar is printing money.
+
+I'd love to make more money with this. Let me go to five thousand dollars a day in budget. And when he tries to go to five thousand dollars a day in budget with that same twenty dollars cost cap, all of a sudden it's only spending like two thousand dollars or maybe on a great day like three thousand dollars Right? So there's anywhere from two to three thousand dollars a day in budget leftover that's not being spent.
+
+Right? In that example, he could raise the cost cap if he wanted to, but he could also just do a bottleneck analysis and determine if something is constricted and take an action based on which one makes more sense. Again, if the stats are great in that example, like all his CPMs are great, all his link click through rates are great, all his page conversion rates are great. Let's say he had like twenty dollars CPMs, a four percent link click through rate and it's not bot traffic, and a fifty percent opt in rate.
+
+It's like, dude, I'm gonna ******* raise the cost cap in that example because those stats just really aren't gonna go anywhere. You know what I mean? But let's say he had a seventy dollars CPM, a point eight percent link click through rate, and a twelve percent opt in rate. Before I bump the cost cap, I'm gonna take some CRO actions to improve that because I think in that example, I could probably get off that extra two to three ks a day in budget just by improving the stats that the platform is modeling with.
+
+You understand? Yep. It still seems like you kinda run through the bottleneck analysis, kinda give it a once over before you kinda jump to that cost cap raise. Yes.
+
+In terms of ways to think, the bottleneck analysis is such a core action that I perpetually take, like, all the time to determine what what not to do. Like, pretty much in any scenario in marketing, I'm running a bottleneck analysis before I determine what to do or what not to do, like, in in in so many different scenarios. Does that make sense to you? Heard that.
+
+It's in German. It's German. Okay. Very good. Let's see. We have Ryan in the chat.
+
+How do you turn that off? My CVR cut in half last year. Ryan, you wanna mute yourself and be a little more articulate? I think you said there was some website optimization thing they rolled out.
+
+Oh, yeah. It's ******* retarded. So on the on the ad level, there's a little option when you look around the area where you plug in your domain that you wanna drive the traffic to, and it's either a little checkbox or sometimes it's hidden in text that you have to press edit on. And it says something about website destination optimization or website, it for sure says website destination and then there's different words that it uses, give or take the account.
+
+And what it essentially means if that's turned on is that it's just gonna pick a different domain to send your traffic to and it deems it appropriate to do. It is the wildest action I've ever seen them take as a company dude. It blows my ******* mind that they took that action. But all you do is just go to the ad level and you turn that **** off.
+
+Also, pro tip, there's a little section called advertiser settings, which is usually represented by, like, a little megaphone looking thing. Kinda look kinda looks like this. This is this is the advertiser settings. And if you navigate to the advertiser settings area, it kinda looks like a grid.
+
+Like, there's, like, all these little boxes like this that show up, and there's a box right here, this little bottom left grid that says, like, creative toggles or, like, something about the creative enhancement optimization tests. You can turn them all off on the ad advertiser settings in that little bottom left box as well. But on the ad level of every campaign, you should be doing full blown sweeps to make sure that none of the little ******* creative enhancement toggles are turned on. Those things can **** *** like site links, site branding, promotions.
+
+After you actually upload the creative and add your copy, it'll usually try to create some AI generated images or videos or just give you the opportunity to crop the video. From there, that's usually where all the toggles are. So that very next step, it just has all these little windows that show up that have little toggles turned on. And you wanna just scroll that and make sure all those toggles are turned off.
+
+And, again, from there, you'd think you're good, but you're not. Go look on the ad level after it's all set up and you're ready to publish and just review. Kinda look kinda look at it a little more intentionally than what you otherwise may. You'll see, like, little stupid terms, like I said, like that website destination optimization toggle that might be turned on.
+
+You just wanna kinda turn that **** off. It's insane. Okay. Thank you. No problem. Nick says makes sense.
+
+That's why they changed the name to the result code. Yeah. Exactly, Nick. Yeah. Ryan asked, when do you do bid caps instead of cost caps?
+
+We answered that. Nick said, are there specific reasons you'd choose a cost cap over a bid cap based on the differences? Yeah. So, Nick, first of all, in traffic campaigns, there is no cost cap.
+
+So, like, if somebody runs a cost per follow campaign as an example where they're running content and having the destination be their Instagram profile as an example, there is no cost cap. So in that example, we would only have bid cap available to us. I've given this advice to two different people in this group that run follow campaigns. I've said whatever your average cost per click is, duplicate the campaign, change it to a bid cap, and bid for half of whatever the average cost per click is that you've historically gotten, and it's cut their cost per followers in half as a result.
+
+So just as an example of that in practice, like, that'd be an example where we're literally forced to use it instead of cost caps because cost caps aren't available to us. In all other scenarios, I'm very comfortable running a cost cap. Cost caps, I'm okay with the fact that it averages to a certain range. I wanna allow a little bit of nimbleness in the auctions because as you can see with all these examples I've tried to provide to you, there's auctions that are well above our cost per result, and there's auctions that are typically below our average cost per result.
+
+Through using a cost per result goal, I can see where the auction range is. If I'm averaging consistently like a cost per result that looks more like this example here, I know that there's just not a lot of auctions down here. I know that there's just nothing I'm really going to get in this range, Right? And so as a result of that, I know in my my financial modeling that I need to go back and I need to adjust.
+
+Like, can I tolerate a higher cost per result? Do I need to be like super aggressive with my CRO actions and try to improve everything? It gives me a lot of clarity into, like, what I need to do next relative to how many auctions are available in a certain range. It's a really good action to take for sure.
+
+I like cost caps. Adam says, when using a delayed event firing event where the cost per result and the results column is inaccurate due to the actual cost per the CVR cause any issues with cost gaps? Yeah. I mean, it can.
+
+It can. This is important to note, Adam. Like, delayed firing events are something that the platform allows, so it can typically still let me be even let me actually be even simpler in my explanation. So when you put a cost per result goal, okay, so you put your cost per result goal here, remember, the reason that it would allow you to spend in this range in the first place actually has nothing to do with the results column itself and the data that shows up in it.
+
+It exclusively allows you to spend in that range because of their financial modeling that they did that determined that cost per result is realistic in that range you've set for you. You see, it's a very it's a very easy easy thing to understand. If they allow you to spend in that range, it's because they've determined for you that there's auctions that are available to you that you can likely convert in that range. Whether those results show up in the result column or not, believe it or not, doesn't actually dictate you being able to continue to participate in that range.
+
+The range is determined by their financial model. Great. Great question. Thank you. Okay. So anybody else got questions?
+
+Feel free to unmute yourself if you got something. You can also just drop other questions in the chat if you guys got anything. It's a rather technical call today. I'm sorry to drop some technical **** on you guys, but I wanna make sure you guys, like, actually thoroughly understand this so you know how to think about it and know what to do in different situations.
+
+I believe this to be highly beneficial to all of you. And if a little bit went over your head, I'd encourage rewatching the video again. Or if you showed up late, make sure you watch the video again because this is I'm using this in every campaign. Like, literally every single campaign right now besides, like, video view campaigns for content distribution, like, I'm using this **** right here.
+
+Okay? I need you to thoroughly understand this so when you go out there and you operate on any ad channel, you understand how this works, first of all. And you can protect and safeguard your money to ideally enable you to stay within a certain cost per result for longer durations of time. There's any specific scenarios that come up that I did not cover, please let me know and I'll make sure to cover them.
+
+Are there any technical questions you guys have or anything you guys wanna add? Feel free to unmute yourself and fire away now. Otherwise, just hit me up later with anything you may come up with. Alright.
+
+Very good. Appreciate y'all being here. Hope this call was very valuable to you. And, of course, go out there and make a fuckload more money with it per usual.
+
+Talk soon. Bye.

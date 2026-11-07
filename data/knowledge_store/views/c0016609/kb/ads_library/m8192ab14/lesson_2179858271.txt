@@ -1,0 +1,11 @@
+📌
+Video Chapters
+👉 [00:00] – Why Remarketing Is Essential for Local Lead Gen
+👉 [00:30] – Install the Google Tag via Tag Manager
+👉 [02:19] – Install the Google Ads Remarketing Tag
+👉 [02:54] – Submit & Publish Your GTM Tags
+👉 [03:09] – Connect Additional Audience Sources (Optional)
+👉 [03:38] – Create Remarketing Audiences in Segments
+👉 [04:13] – Use Pre-Fill to Speed Up Activation
+👉 [04:56] – Segment by Page or Behavior (Optional)
+👉 [05:28] – Start Broad, Then Narrow as Volume Increases

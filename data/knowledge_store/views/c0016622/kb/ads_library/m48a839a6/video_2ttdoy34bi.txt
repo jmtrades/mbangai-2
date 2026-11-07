@@ -1,0 +1,7 @@
+Next up, we have assets. This is where we find the advertiser accounts, ad accounts, the audiences, or TikTok accounts that you've linked to use Spark Ads with. So we're going to name this alpha group, and we're going to select time zone. Keep in mind, this is very important for when launching ads, it'll default to this time zone in the ad account.
+
+We're going to say, k sunk dot l c, website industry, we're going to say services and then select yeah. Let's do consulting services. Sure. So this is already taken.
+
+Yep. We're good to go. Gotta just agree. Read the privacy policy. Are you there? And you would essentially upload any business documents that you might need if you're in a special industry that needs those type of considerations.
+
+Typically, you get approved very fast here on TikTok for an ad account, but this is essentially what it would look like afterwards. Next up, we have audiences, and this is where you could share audiences with different business centers as well as TikTok accounts that have linked to your business center that lets you utilize posts that have an alteration code to use for spark ads on TikTok, which will definitely cover in future videos as well.

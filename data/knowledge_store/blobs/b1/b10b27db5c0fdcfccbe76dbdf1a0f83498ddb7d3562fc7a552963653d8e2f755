@@ -1,0 +1,94 @@
+﻿Date Last Updated: 08/04/25
+Last Updated By: Tim Schucker
+
+
+How to Create High-Converting Video Ads Using VEO3 for Social Media Campaigns: 
+
+
+Purpose:
+* This SOP shows marketing team members how to use VEO3 to create high-quality, consistent video ads that drive a strong ROI on Facebook. It provides a step-by-step process to streamline ad creation, ensuring every campaign has engaging, conversion-optimized creatives. Team members should follow this SOP whenever they need to produce VEO3 ads for Facebook campaigns to maintain quality and maximize performance.
+
+
+
+
+Process:
+
+
+* Loom Video
+
+
+
+
+1. Prepare Your Ad Script
+
+   * Before opening VEO3, finalize the script you want to use.
+
+   * Pro Tip: Use a proven, high-performing ad script as your base for better engagement.
+
+   * Alternatively, plan a short 8-second "hook" scene to layer in front of a longer existing ad.
+
+
+      2. Use the GPT Ad Prompt Generator
+
+         * Open the VEO GPT you’ve created for VEO3 prompt generation.
+
+         * Input a detailed scene description (e.g., “Blonde woman in her late twenties walking up to a gold mine, with miners in the background, saying: Are you taking part in the retirement gold rush?”).
+
+         * The GPT will output a JSON-formatted prompt for consistency in character rendering.
+
+
+
+            3. Access VEO3 Platform
+
+               * Go to labs.google.com and search for VEO3.
+
+               * Ensure you are using the VEO3 Fast Version (10x cheaper, similar quality).
+
+
+                  4. Paste and Submit Your Prompt
+
+                     * Paste the JSON prompt into VEO3’s input field.
+
+                     * Generate the video clip at least 4 times to increase the odds of getting a quality output.
+
+                     * Warning: Expect many outputs to have robotic voices or awkward body movements; this is normal.
+
+
+                        5. Review and Download Best Clips
+
+                           * Watch each generated clip and assess:
+
+                              * Is the voice natural?
+
+                              * Are the character’s movements realistic?
+
+                              * Are there any glitches (e.g., arms/head moving unnaturally)?
+
+                                 * Download the clips that meet quality standards.
+
+
+
+                                 6. Edit Clips in a Video Editing Software
+
+                                    * Use iMovie, CapCut, or Veed.io to assemble your clips into a full ad.
+
+                                    * Trim awkward movements and ensure smooth scene transitions.
+
+                                    * Pro Tip: Combine multiple VEO3 clips with existing real footage to enhance realism and authenticity.
+
+
+
+                                       7. Quality Check the Final Video
+
+                                          * Watch the final edit from start to finish.
+
+                                          * Ensure the ad feels natural and engaging—viewers should not immediately identify it as AI-generated.
+
+                                          * If necessary, regenerate weak clips or re-edit for better flow.
+
+
+                                             8. Export and Deliver
+
+                                                * Export the final video in high resolution.
+
+                                                * Share with your editing team for any final overlays, captions, or ad-specific tweaks.

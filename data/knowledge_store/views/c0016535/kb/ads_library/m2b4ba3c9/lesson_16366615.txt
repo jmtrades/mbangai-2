@@ -1,0 +1,12 @@
+📌
+Video Chapters
+👉 [00:05] – Introduction to Pixels, Custom Conversions, and Follow-Up Strategy
+👉 [00:39] – What is the Facebook Pixel and Why It Matters
+👉 [01:13] – Advanced Pixel Tracking Using Time and Behavior Data
+👉 [02:34] – Installing the Facebook Pixel on Your Site
+👉 [04:06] – Using Facebook Blueprint for Pixel Implementation Help
+👉 [04:25] – Using Pixel Events to Track Key Conversions
+👉 [04:59] – You Need the Pixel to Build Custom Audiences
+👉 [05:17] – Facebook Pixel: Persistent Across Devices and Browsers
+👉 [06:00] – Custom Conversions: Defining Goals Based on URLs
+👉 [06:31] – How Custom Conversions Integrate with Campaign Objectives

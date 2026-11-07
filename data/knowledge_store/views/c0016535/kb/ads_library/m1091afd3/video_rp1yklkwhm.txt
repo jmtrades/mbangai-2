@@ -1,0 +1,411 @@
+Okay. So it has been very troublesome to witness how impoverished most of you are behaving with integrating AI in your businesses. I have witnessed, through the Open Claw group that was created here in the inner circle, a tremendous amount of poverty stricken behavior. It is honestly unfucking believable how you guys are behaving with this.
+
+It's very unsettling to witness that you guys are taking huge time and effort based non revenue driven bets on things that may or may not play out that are highly technical skills. I'm gonna teach you a skill today that's very important for you to deploy into your businesses because everybody sitting here watching this call is rich. Okay? For you to be in this group, obviously, you gotta be rich.
+
+I'm gonna make sure that you actually understand how this **** works. Okay? Because y'all gotta start identifying as the money, not as the labor. Okay?
+
+So let me first make this extremely clear. What triggered this whole unbelievable event that I'm sitting here witnessing of poverty behavior was a simple tool called OpenClaw. Okay? Now OpenClaw was originally named Clawbot, whatever the **** they spelled it as, and then it got changed to Molt Bot, which was a worse name, of course.
+
+And then all that got changed to Open Claw because Anthropic tried to sue the Peter guy who runs OpenClaw. Okay. Moral of the story. OpenClaw is a very promising tech.
+
+For all those who aren't familiar with it, just a quick backstory. OpenClaw is essentially the first AI agent that has device level admin permissions. So every other agentic AI, like Utari, Manus, OpenAI's softwares that they have, Clawd, etcetera, these are all web based agents. K?
+
+So anything that can have access through an API or anything that can have access through a web browser, that's what most agentic AI tools are limited to. OpenClaw came out originally called Clawdbot, and it gained massive popularity extremely fast simply because it had device level admin permissions. So long story short, it could truly fulfill the promise of what an agentic AI should be capable of doing, doing everything that a human being could operate and do on a computer on your behalf instead. It truly is a very powerful technology, and it's awesome.
+
+However, it has a lot of technical complexities to it that require you, if you choose to set it up, to be the one learning and spending time and effort, okay, in order to figure it out, get it set up, and make it function. There have been a tremendous amount of you that have obviously expressed interest in OpenClaw, which is awesome to see. Okay? And you should.
+
+You should absolutely have interest in this. It's a very powerful technology. However, my ******* goodness, are you guys behaving like literal impoverished poor people? Holy **** is it terrible to witness.
+
+I am here to rectify you from that situation so you start acting rich and behaving accordingly. Okay? So very important to understand. Yes.
+
+You want to understand it. Okay? This is very important. This is good. Okay? You want to spend the time and effort to wrap your head around it.
+
+You want to spend the time and effort to consider use cases for it. You want to be capable of being able to tell another human being this is the outcome that I want this specific thing to produce for us. But my ******* goodness, you do not want to actually set it up. Okay?
+
+This is the biggest thing that you ******* retards are doing, which is insane to me. Okay? This is important to understand. Okay?
+
+Holy ****. The difference between a rich person and a poor person when you're as rich as most of you are is that you just pay other people for their time and effort. Have you not learned this lesson yet? Even if it's a new technology.
+
+Let me just give you some perspective. Okay? So I wanted to hire somebody to do it. Okay?
+
+Wanted to hire somebody to do it. So I posted on IG a story that said, hey. Who can I hire full time to be my AI director? Okay?
+
+My director of AI. That's what we gave this fancy person a title for. Okay? This person cost me six thousand dollars a month.
+
+Okay? Most of you sitting here right now pay that amount to be sitting here listening to this. God, you poor ****. And you decided to sit down and spend a ******* unbound amount of time and effort to set it up yourself?
+
+How many ******* hours did you waste? Put in the chat right now. If you spent literally any time at all setting up Open Claw over the last two ish weeks, how much time and effort have you invested into it in its entirety just to get it base level functional for you to start ******* around with? Don't ***** out on this answer.
+
+Put it into the chat. Have some accountability and throw it in there right now. How much time and effort have you invested in hours into this tool so far? Okay?
+
+And I'm talking in general. I'm talking like, okay, you get it set up, then you gotta **** around with it to find the use cases. Then you gotta add all the random skills. Then you got to get educated about how to get a ******* mission control set up.
+
+Then you got to go out of your way to start testing it and ******* around with it. Right? It's like, this is ******* insane to me to witness you guys doing all this ****. Again, you guys are all acting impoverished.
+
+So comparatively, back to my point, I was like, oh, sick. This is a really profound technology. Like, let's make sure that we get access to it, use it, and try to start ******* around with it. But it's an unknown unknown for whether it can actually make money because it's a new tech.
+
+Right? It's like there's promise with it. There's potential with it. You absolutely want to attempt to use it and figure it out.
+
+But why do you have to be the one to figure it out in the trenches is my point. I'm going to, by the end of this call, make sure you understand how to behave to maximize all technology as it relates to AI marketing in your business. So back to my point. Posted a simple IG story.
+
+Hey. Who knows Claude code, cursor, replet? I named some basic AI tools that somebody slightly more advanced and in the weeds of AI would know as skills. Okay?
+
+So this person specifically, they have no experience working for another organization in this role. Most of them won't because it's a brand new ******* skill and it's a brand new role. This doesn't historically exist. Moral of the story, most of these people are gonna be very cost effective to be able to hire.
+
+So, again, the skills that I wanted this person to have were slightly more advanced than just like a simple vibe coder. Okay? I wanted them to have Claude code. Codecs just came out from OpenAI.
+
+I asked for that as well in my post. In addition to that, I wanted them to be able to use cursor, and I named some other basic **** like Replit as an example. Okay. Here's my point.
+
+For six g's a month, I got a guy physically in Miami to work for me physically in my office, has a desk full time with our organization for a measly ******* six g's a month. Okay? That's that's cost number one that I've incurred. Okay?
+
+Now here we go. So I want to be clear in terms of the process here. Twitter. Okay?
+
+Twitter is where pretty much every person who's actually aware of this tool became aware of it. Okay? There might be some of you, to be fair, that became aware of it through this group, but that's okay. It originated on Twitter and X.
+
+So this is where I generate ideas of what it's capable of doing. I see random use cases. Right? Like, I've seen people say, hey.
+
+I set up an OpenClaw, connected it to a Polymarket account, gave it a couple grand. I saw some random people claiming that it made a low couple hundred grand for him. I saw people saying that they connected it to an options account. We had Dawson in the inner circle connect his to an options account.
+
+It lost him three grand. We've seen other people connect it to stock trading brokerage accounts and seen it make a little bit of money. So I've seen stuff like that. That just seemed like random use cases.
+
+Then I saw some advertisers using it, and these are essentially just people who are automating different skills within their organization. So I saw somebody bulk create image ads, which again, you could do through all kinds of ******* existing softwares, doesn't have to be through OpenClaw. But again, it can be through OpenClaw. And if you just want to simplify all your tool usage down to one specific thing that you can interact with easily in messaging apps instead of web based portals, this was the first tech that introduced that.
+
+So again, due to its popularity and due to its functions, there's a lot of stuff you can sit here and name for use cases that it's already capable of doing through or I'm sorry, that these are skills that you are already capable of having accomplished prior to OpenCLaw, to be clear. But either way, in the context of OpenCLaw, of these use cases also correlated to that. I, through just doing what I would normally do anyway, spending some passive time scrolling on Twitter and X, gained awareness, more ideas, more random use cases of what it's capable of doing. Okay?
+
+This this is my job. Okay? This is what I do. I am the money. Okay?
+
+I'm not the ******* trench level labor. Right? It's like y'all need to understand. You need to start identifying as like the general of a military.
+
+Right? You're a commander. You are not gonna go and experience trench level warfare. Like, you're not gonna go storm the ******* beach, buddy.
+
+You sit back in your command center and you tell ************* what to do. But in order to tell ************* what to do and be a true commander or general of a military, you have to understand war strategy. You have to understand the resources that you have as an army. You have to understand what assets you've got, and what you can deploy where.
+
+You've gotta understand the enemy, and you've gotta understand strategy. That's your job as the commander. Your job is to never go out there and fly a ******* jet and go bomb somebody. You understand?
+
+That ain't your job. You deploy other people to go do that job. This is a big ******* part of your job. This is how you gain awareness into what's possible.
+
+Okay? Okay. Back to my point. I'm six k deep on a full time position now.
+
+Obviously, from here, we need the tech. Right? And so I don't necessarily agree that I did this the best way that it could be done, but I don't give a **** about that because I'm the money and I can easily just afford more random **** if there's something better that I could otherwise do. So I saw people saying that they could set up OpenClaw on a VPS through Cloudflare.
+
+Again, became aware of that through Twitter. I saw that people were running these machines locally on, as an example, Mac Studios, which is what I'm talking to you on right now. I have six or seven different random Mac devices around my house, ranging from iMacs to old MacBook Pros to iPads to ******* MacBook Airs, all this random ****. And the clearly popularized device to run these on seems to be a Mac Mini.
+
+I also am keenly aware that you can have your main agent spawn what's called sub agents on the same device. However, they take computing power away or they take memory context away from your main agent. Doesn't seem like that's a huge ordeal, but either way, it seemed like simply put, if you isolated one agent and its sub agents that it chooses to create for random menial tasks onto different devices, that seemed to have made it more powerful. Or you just get a more powerful device in the first place, like a server as an example.
+
+Okay, back to my point. I decided on fifteen Mac minis. Okay? I wanted a little fleet, like a team of agents.
+
+Okay? And this team of agents, through my awareness and the ideas and random use cases I was seeing, it seemed like the best way to go about doing it. And I still agree that I think this is the best way to go about doing it for my specific use case. Okay?
+
+At this point, I'm about ninety six hundred dollars in cost. That's a one time cost to Apple for fifteen Mac Minis. Okay? Then we have the actual setup itself.
+
+So my employee, he's just he's just a random dude who knows clawed code, cursor, replet, codex, like, he's a ************. I don't need him to technically set up fifteen Mac minis with OpenClaw instances on him. I had him doing a bunch of other ****. What I did is I brought in my IT company.
+
+Okay? Now my IT company, over the course of two and a half days, okay, two full days and then one half day, They set up all fifteen of these Mac minis with individual OpenClaw instances on each. They configured each one. And then in addition to that, they also added all necessary security to make it safer.
+
+Okay? Now this is also huge. Again, when you're in the trenches yourself, you're gonna operate like a ******* retard for new tech that has extreme security vulnerabilities. We just had our IT company come in who's a fleet of nerds that already spent the time to understand all this and all the security vulnerabilities associated with it.
+
+And this in total, this ran about sixty two hundred bucks. Again, this is a onetime cost, and this is the setup. Okay? So, again, I'm sixty two hundred in there.
+
+I'm ninety six hundred here, and I'm six k in on my full time staff. Okay? So sub twenty one g's to get fully set up with fifteen of these *******. Now here's the big thing that I want you to remember.
+
+Okay? This took two and a half full twelve hour days and then one eight hour day for three IT guys to get set up. Okay? They had to buy a network switch from Ubiquiti to add on top of our current switch, add it to the data rack, configure that said switch to our network, individually configure all fifteen of these Mac minis, connect them to some other **** to protect them all with some kind of ******* physical device firewall, something called an ER two or ERC security layer that if these things start going haywire or doing some random ****, they get cut off of their Internet access and essentially just get nuked autonomously.
+
+Okay? It's the safest way that I could set it up based on the ideas, awareness, and use cases that I became aware of through Twitter and X. Okay. Back to my point.
+
+Okay? So at this point, now I have a fleet that I have. Okay? Now hear me out.
+
+This entire time that all of this is being set up, a full two and a half hour day excuse me. A full two and a half days of time. Okay? And by the way, again, I got my full time guy, my ******* director of AI, and it's also just doing random ****.
+
+Okay? I, on the other hand, spent all that time while these people were doing that stuff on the highest revenue driven actions that I could take as an organization. Okay? I will literally tell you what I made each one of those days so you can understand the differences in how I behaved over that period of time.
+
+Yesterday, I made forty thousand dollars. The day before that, I made a hundred and seven thousand dollars. The day before that, I made a measly twenty one thousand dollars. The day before that, I made twenty seven thousand dollars.
+
+The day before that, I made fifty nine thousand dollars. Okay? That's what I made, and that's what I spent time doing while these ************* for a measly twenty one thousand dollars were setting all this **** up on our organization's behalf. Okay?
+
+Simple enough. Right? Now back to my point. After all this is done, I now have the power to build.
+
+Okay? Some people in tech call this shipping. Okay? Now I gotta start determining what we're gonna actually do with all these things, which again is where I get paid the most.
+
+You gotta understand. You are the money. Okay? You are not the labor. Okay? You are the idea guy or girl respectively to the girls here in the group.
+
+Okay? That's what you are. You are not in the trench labor, you ******* morons. You don't get in the trenches on **** like this.
+
+This is an unproven, unrevenue driven action. We have no ******* clue if it's gonna make money. We all obviously think and are gambling on the fact it's gonna make money. That's what we're spending twenty one thousand dollars on in this scenario that I just walked you through.
+
+We're betting on the fact that it can turn into more money, but let me be clear. At a ******* million bucks a month, okay, twenty twenty thousand dollars is two percent. It's a two percent gamble. Okay?
+
+It's a two percent gamble. So when you spend any amount of time and effort on something that you could have just spent whatever your percentage is. Like, look at your revenue real quick. Literally take twenty thousand dollars and divide it by this month's gross revenue.
+
+Right? Take your most recent month real quick, divide it by that, and put it in the chat. Right? Take twenty thousand dollars divided by however much money you made last month.
+
+That's the percentage of how much it could have cost in a gamble to get somebody else to do the exact same ****. And by the way, it could have been way more cost effective if you didn't buy ******* fifteen of them. Right? It could have been way more cost effective on the setup if you didn't buy fifteen of them.
+
+Right? So that's the percentage that you could have gambled that you should have gambled on setting this **** up instead of doing it yourself in the ******* weeds like a loser. Okay? Now to be clear, this is the other important thing to understand is do I, as an organization because this is the other issue, is most of y'all, you identify as individuals.
+
+Okay? This is ******* cancerous. This is cancerous to your organization. You are a team. You are an organization.
+
+Okay? All an organization is, to be clear, is a fleet of people that are individuals by themselves that come together, and they link up. And by linking up, they become a unit. Okay?
+
+They become a team. Okay? These people share information. Okay? These people that become a team and become an organization, it's not like you're losing out on trench level lessons by not being in the trenches.
+
+You understand? You pull the lessons from the trenches. Back to the military example. If I am a commander of an organization, if I am a general of a military, I am still seeing how many people died.
+
+I am still seeing what victories we had. I'm still seeing how many bombs we had to drop, how many bullets we had to shoot. I'm still seeing who specifically had a heroic mission in the story that they managed to accomplish that created a big win. I'm still aware of hostage situations.
+
+I'm still aware of military craft and assets that went down, right? I don't need to go and be bombed in a ******* helicopter to know that it got bombed and went down. You understand? It's like there's no justification of being in the trenches to think that you need to be down there to learn lessons.
+
+Okay, learn lessons from all the people that are actively sharing extreme trench level lessons. Let me tell you the simplest thing just to put this in perspective. Every single tweet that I see that relates to Open Claw from somebody saying, oh, I spent this much time or this many tokens figuring out that I could make my my clawed bot this much more effective or this much more safe or this much more fast and powerful. I take the tweet and I give it to the claw bot, and it learns itself how to do those things without me having to do all the time and effort to figure those things out myself.
+
+Right? I have my staff, my director of AI that does the same ****. Another person in the organization that actively does the same thing is learning trench level lessons, is learning from other people, and just sharing it with one another as a group. Sharing it with the bots in this case to make them more powerful and more capable.
+
+It's like, now hear me out. My value as the general, as the commander in this function, is to be capable of knowing how to direct it to be powerful. Okay? So here's my point.
+
+Let me be very direct on this. I've got fifteen of these little *******. Okay? So out of these fifteen total Clawbots that we've got, we have use cases for each one of them.
+
+Some of them are to replace specific agency roles or fill specific agency roles. Some of them are to be assistants. Some of them are just to compete with some of these random ******* ideas we've seen out there with ways it can make money. Some of them are to be full blown video production and editing teams and social media management teams.
+
+Some of them are specific to just helping us on the ad side with image ad creation. Right now, have a full blown ******* video, probably around mid March to be fair, after we actually make money with it. Okay? Not before that.
+
+Because before that, it's retarded for me to tell you about anything that it's doing when it's an unproven, non revenue driven bet. You understand? That's the difference. It's like the amount of time and effort that goes into this is minimal because it is a nonrevenue driven action until it makes money.
+
+Once it makes money and depending on how much money it makes, then it can command more time and effort. Okay? This is shiny object syndrome in its finest form, but in this case, it's good to have somebody else in the organization paid to put their attention on it because there is a very high probability that it will be productive. There is a very high probability with this specific bet that it will do what you want it to do, but it's important to note until it does, you as the commander of the ******* military do not go in the trenches to war.
+
+You send military men to go into the trenches and fight your war until it becomes worth it for you to go down there and figure something out. So this is the big difference. This is what it was honestly ******* insane to witness amongst you all, is you get hijacked by emotion. It's like you should be excited about it.
+
+You can be emotionally intelligent, capable of experiencing emotions, but not having to go down and act on them. Right? It's like most of you scared the **** out of me. I'm afraid some of you are gonna go to jail for domestic violence.
+
+Why? Because if your ******* significant other caused you to have some kind of emotion, I think you may hit them from how you all just behaved. You got excited about something, and then you just all got hijacked for the last two ******* weeks and did **** all besides pay attention to this. Do you know how many of you hit me up during that same period of time and started to talk to me about random financial contractions you have?
+
+And the first question I had for you, how much time did you spend on this **** this last two weeks? Every person who had financial contraction spent significant time on this ********. Okay? Instead of spending significant time and losing a fuckload of money, spend a little bit of money.
+
+Spend a little tiny bit of money and have somebody else get in the trenches for you instead is the main thing that I wanna make clear. Okay? So here's my point. Let me just wrap this up in a very productive way for you so you truly walk away with an insane amount of value that I'm trying to get you to understand.
+
+Because this lesson is not isolated to open claw. This lesson is a delegation lesson for you to be able to maximize all the tools, softwares, and all the crazy **** that comes out. First of all, put in the chat a number one if every ******* day there's a new profound breakthrough in AI. Put a number two if you disagree.
+
+Again, one's in the chat if every ******* day of the week there's some new profound technology, software, something that comes out in AI that you're like, oh, I could use that, or oh, I should pay attention to that. Put a two if you disagree. So obviously, it's all ones. Obviously, it's all ones across the board.
+
+Now to be clear, you become aware of these things, again, which you should be aware of these things. This is good. This is good for you to be aware of them. Right?
+
+Because your job is to be the idea guy. You are the money. Okay? Your job is to find use cases that other people have expense time and effort on in order for you to maximize the power of these random tools and softwares.
+
+Okay? Let me show you guys something. This is really important to understand this. Okay? If we go to Google Trends.
+
+Okay? Google Trends is a software from Google that shows you all kinds of stuff. It shows you a search volume for whatever you look up. Okay?
+
+So let's look up over the past twelve months, the word WordPress in the United States. Okay? Now let's compare it to clogged code. Okay?
+
+So clogged code comparatively to WordPress, like, look at this. Right? WordPress and clogged code are neck and neck. Let's type in chat GPT, which is obviously ******* huge in terms of how big it is.
+
+It dwarfs Claude code, and it dwarfs WordPress immediately. Right? Add another AI word. Somebody throw out some ******* AI term that you think matters a lot that you feel is super significant and big.
+
+Somebody tell me something. Lovable. Okay. Great. Let's ******* throw it in there. You spell that ****.
+
+Lovable. Bang. It's not even gonna ******* register, obviously, but there it is. If I take out ChatGPT so we can actually see how Lovable compares against WordPress, let's try to let's try to look at that.
+
+Bang. So lovable down there in the bottom. Right? Okay. Gemini. Let's look at Gemini. Gemini.
+
+Bang. Okay. Sick. Bang. Gemini's Gemini's big ******* over WordPress, COD code, and lovable. But But again okay.
+
+Manus. Let's add Manus in there. Bang. Down in the trenches. Let me get rid of Gemini so we can try to see it a little better.
+
+Alright. There you go. Manage is the green line. Lovable is the yellow line. Clog codes the red line.
+
+WordPress the ******* blue line. My and to Jesse's point, yes, Gemini can have other search results. Okay. Here we go.
+
+Arc ads. A little tool for all those unfamiliar that does AI UGC in the ******* floor, the floorboards. Okay. So here's my point.
+
+Alright? And it's very important you understand this. What I'm attempting to show you is that you're very early. Okay?
+
+You're very early. You guys hear me talk about this spectrum all the time of first movers, second movers, and third movers. Okay? First movers are here.
+
+You got the second and third movers. You got the fourth movers. First movers, these are people who get most of their results. These are people who are, like, highest risk.
+
+These are these are people like you. These are people who are willing to do things before it's proven by others, And you got the second group of people. Okay? The second group of people are folks who haven't even heard of this **** yet.
+
+Or if they have heard of it, they're very scared to do anything about it. They're not gonna take action fast. They're gonna wait for everybody else to prove it first who's a high risk person. Because to be fair, that's kinda safe.
+
+Right? That's like, if there's something new, like, let me just backtrack this to ******* hundreds of years ago. If there's a berry bush, right, it's like the second mover ain't gonna be the one to eat the berries first. They're gonna wait for the person who's higher risk to be like, oh my god.
+
+Look. Some berries. I'm hungry. I would like a berry, and they're gonna eat the berry.
+
+Right? And if the high risk person who eats the berry doesn't die and doesn't get a rash or any kind of random reaction, the second mover will be like, alright. Sick. I'll eat the berries too.
+
+Right? That's how life works. Right? And so then we got third movers. Third movers would still be super ***** about the berry bush.
+
+They'd wait for a bunch of second movers to do it, and they'd also wait for the second movers to give recipes about how to eat the berries or what the form is. And then you got these absolute ******* donkeys over here in the fourth stage. These are skeptics. These are people that think anybody who ate the berries is gonna die at some point in their life because they ate the berries.
+
+These people don't do ****. They're the most impoverished amongst us. Okay? So just to be clear, back to my point, you are by all means still within the first mover category.
+
+You are still in the high risk territory of this whole thing. And it's great to be there. I pride you all on the fact that you are a first mover and you are taking bets like this. I'm just telling you to take your bets more efficiently because you're richer.
+
+Here's the issue that I see amongst high earners who get richer and fail to update their identity to the fact that they're now richer. They don't behave like the money. What got them richer in some instances was things like figuring out trench level lessons. What may have gotten them richer was, hey, I'm gonna be willing to jump in, figure some stuff out, try some stuff, risk time and effort, and try to make some money.
+
+But once you make money, you're a ******* moron. If you get back in the trenches to figure something out like this, when you could just operate as a team and pay other people, be the commander, be the general, have other people deployed to the trenches to figure it out for you so you can stay at the top of the command line and do the highest revenue driven actions in that specific day that are available for you to take. That's the moral of the story. You have a finite amount of free time in a day that can go towards learning and focusing on anything.
+
+So hear me out. If you do spend any level of time on this task, on this random thing that you could take advantage of, spend time on Twitter and X. Spend time just scrolling through the Open Claw group that we have here in the inner circle and just and just looking at it and just reading what's going on, reading and learning lessons. I witnessed some of you.
+
+It's the most embarrassing ******* thing that I've seen in a long time from this group. Spend upwards of like four to six hours in a day just trying to figure out how to integrate APIs into it, how to increase its security, ******** about dozens of dollars or hundreds of dollars being spent for some tasks you wanted it to do and how to lower the cost. And again, your dollar value per hour, if you don't know your dollar value per hour, that's a great reason you'd be hijacked into doing trench level actions. If you were aware of your dollar value per hour, you would never be in the trenches on this kind of thing, because you would be able to quantify in real time how much money you're literally losing by being in the trenches instead of working on the highest revenue driven things in your organization instead.
+
+So that's my point. The time that you wanna spend on this is on figuring out, okay, how can I increase my awareness on what's possible? How can I generate more ideas that I could execute on behalf of my organization here through others that I can pay to deploy to do these things? And what are some random use cases that I could figure out about this whole thing that in a cost effective way I can try and test and gamble on to determine if it's gonna be something that actually works for me?
+
+That's the main thing that I want you to understand and walk away with from this whole thing. You need to update your identity. You are the money. You are not a trench level ******* employee.
+
+You are not poor anymore. Your dollar value per hour is high. When you take yourself out of doing the highest revenue driven things per hour, you are going to become more poor as a result of not taking the highest revenue driven actions you could take. You're not gonna expand as aggressively or potentially expand at all from taking yourself out of those types of actions, and you're gonna become hijacked.
+
+Okay? You're gonna become hijacked. The passive time that you spend on it should be on awareness, ideas, and use cases because you want to prompt people to do this **** for you. You understand?
+
+I go to Nick, my AI director, and I say, hey, Nick. Here's a ******* tweet I just saw. Go figure out how to update all the ******* open clause to do this ****. Hey, Nick, for this specific fleet of three OpenClaw bots, I want one of them to be the quality control manager.
+
+I want one of them to be in the trenches managing Utari social media accounts, making AI UGC creatives, making short form content. I want it to be quality controlled by the manager. I want the scripts to be quality controlled by the manager. I want the other one to be writing use case blogs and how to articles and being able to set up Utari to one click functions into people's accounts.
+
+I want that to also be managed by my quality control manager of bots. Set all that **** up for me. That took me as long as it just said to say, and then Nick goes and does it. Right?
+
+It's like I tell Nick, hey, Nick, we have four of these little ******* bots that we seemingly can do whatever the **** we want with that we haven't figured anything else out to do with yet. How about we set each one of those up with two thousand dollars apiece? Right? Let's spend eight grand on a gamble.
+
+Let's tell them like I've seen some of these other use cases. Here's another tweet. Some guy said to his AI, hey, you're gonna ******* die if you can't be self sufficient and make yourself the tokens and the money that you need to afford your tokens. Find a way to continue to make money or die.
+
+And matter of fact, you're in a competition with these other three bots. And whoever makes the most money will be awarded more resources to go make more money and live longer and become more powerful. We told four of our bots that they are competing in any creative way that they can determine. We gave it some examples with tweets like Polymarket Open Claw bots, like Fiverr Open Claw bots, like a bot that just scans Reddit and launches software and then tries to market it.
+
+We made them aware of stock trading accounts and literally gave them the option. We said, you tell us whatever you need. If you don't have access to something, we'll give it to you. You have a two thousand dollars budget.
+
+It's time to ******* die or make some money. I was like, go set that **** up, Nick. And then I prompt people. I prompt the person, and then the person goes and set up all the ******* bots to do this kind of ****.
+
+I can hire four of those people at six ks a month to ******* do all this **** if I need it. Am I more probable or less probable to make money that way compared to sitting in the trenches and doing it myself? That's the question I want you to answer here today. That's what I want you to be able to walk away from and confidently determine.
+
+Is it truly worth more dollars to you to be in the trenches yourself on this? If yes, then stay in the trenches on. Like, I'll give you an example. I've seen literally one of you.
+
+One of you, Cameron that spent trench level time and effort on this that already made back a hundred k, but he didn't make back a hundred k through anything related to open claw and what the actual bots made him. No. He learned the trench level actions of setting it up, seeing some use cases, and he turned around and he sold done for you Open Claw setups. Right?
+
+He's the only one of you so far that I've seen actually make money on spending any trench level time and effort figuring stuff out so far. Not a single ******* person made more than a couple hundred bucks or a few thousand dollars otherwise. You understand? So that's the moral of the story that I'm trying to get you to really understand.
+
+You're a general, you're a commander, you are the money, you are not the labor, you are the idea guy slash the idea girl. Okay? It's a small percentage of your total amount that you could otherwise make in a month to gamble. Right?
+
+You still have to understand the gambling mindset as it relates to all this. Most of y'all are truly operating as individuals even though you have teams and it's sad to see you're a unit. Look at yourself like a military. Stop looking at yourself like an individual.
+
+Look at it like you can spend money to exploit other people's time and effort for you, and the money that you're gonna spend is worth so much less than the actual amount you'd otherwise be able to and capable of making if you just spent that same time and effort on doing anything that's a higher revenue driven dollar value per hour action. Okay? I'm open to questions now. I'm gonna answer a few of them that I see in the chat.
+
+Kadesha says, how do you balance over hiring folks you thought you needed but actually don't, and then you end up feeling like you have so much bloat, like things seem so much slower slash less profitable with more people? That means you have the wrong people, Kadesha. That definitely means you got the wrong folks. The right folks will do the exact opposite.
+
+Usually the right people, how you wanna think about your organization is, you want it to be lean, you don't want bloat, you don't want a lot of people. Every time you hire an additional person, it typically adds communication complexity, depending on if they all interface with one another or not. For me, with this specific director of AI hire, I do not in any way, shape, or form have to have him interface with anybody else. His communication line is with me.
+
+He gets to **** around in the office and hang out with everybody else, but by no means does he have any kind of communication line complexity otherwise. To be clear, every staff member that we hire is also a very capable, highly talented individual. These folks are judged on their results. If anybody is creating that type of mentality in me, we would fire them.
+
+Yeah, we would just get rid of them and we would replace them with somebody better. Khadija, real quick, not to call you out here in front of everybody, if you're uncomfortable with it, just shoot me a DM on Zoom chat here. What's your total revenue in a month right now? I know you came in doing like one hundred something k a month.
+
+Have you grown past that yet? Unfortunately, no. We're still about one fifty, average. And this is important to note.
+
+Right? Again, I'm not trying to shame you or make you feel less of yourself here, but this is just a true and honest lesson. You're not gonna be able to afford greatest talent that you will be able to hire one day because truly great talent, they're gonna cost you somewhere realistically in a ten to twenty ks a month range. When you have a role like what I've talked about here today that only costs me six ks a month, that's just because that ******** got no leverage.
+
+Doesn't have experience, he doesn't have results with anybody else doing this kind of ****. He has the skills, but he doesn't have any kind of outcomes that he's produced. So he doesn't have leverage. I got leverage over him.
+
+Plus he's a smaller thinker. The guy when I asked him, I'm like, What's your big financial goal that you're after in working with us? If I can help you hit that goal, would you work with me pretty much forever? And he was one of those guys, reminds me of being in Ohio.
+
+Was like, Oh dude, I want to make six figures. And you know what that means when they say that. They want to make like one hundred something k. So I told him, I'm like, be specific with me.
+
+What's the dollar amount? He was like, dude, if I can make a hundred and fifty k, it'd be like a ******* dream. And I was like, all right, perfect. I'll start you at six k a month, and then as you get some results and outcomes for us, we can work you up through time.
+
+So just to be direct back to my point, you're not gonna be able to afford the greatest, most talented people. At that income range that you're at, you're gonna have to be great at talent development. You're gonna have to use the labor that you've got effectively to be able to grow the organization to a higher revenue range, and then you can go back and you can swap out some of these people for better folks and consolidate some of these positions down so you remove bloat and get more talent density per position. Does that make sense to you?
+
+Yes. Thanks. Imagine running Somalia as a country as an example, and and we have the military. Let's say we're the commander of Somali's military.
+
+Okay? We don't have that many resources. Like, they have small GDP over apparently funded by tax fraud here in America. They got a small GDP, they got a small military, they're not doing that well.
+
+Now by comparison, let's say we run the United States military. So we got damn near infinite resources and we could pretty much do whatever the **** we want. It's like we can do anything. We technology that seems like alien level technology.
+
+Matter of fact, it may be alien level technology. It's like the difference in resources determines how powerful a nation state is. It's the same thing in an organization. More resources that you manage to accumulate, the more you can truly execute the lesson in which I'm providing you here today.
+
+Until then, you make do with what you got. You understand? Yeah, very good. Okay. David says, most notable use cases you have found so far for info.
+
+Yeah, so let me just give you some ideas of what we're specifically setting all these up and already seeing some functionality with. Okay? So number one was just bulk ad image creation. We actually set this up through Utari with an agentic worker that we had.
+
+And to be clear, we already found use cases for this inside of other agent tools. What we ended up doing is just essentially setting up one of our OpenClaw agents is what we call a creative director. So this specific creative director, its function is to go use and exploit our Utari tool and any other tool that it wants access to. We give it a company corporate card, a virtual card that it has to be able to purchase random software as needed, if needed.
+
+And all it does is it's just prompted. It's a reactive tool rather than being a proactive tool. Meaning my marketing helper or myself, we go into it and we just say, this is the client, here's their branding assets, this is the specific avatar we're going after in terms of messaging best practices. We need five hundred different image ad variations.
+
+Go into the Facebook ad library and look at competitors, or go into the Facebook ad library and look at existing image ads. We'll also, in some instances, give it Google Drive access to be capable of looking at all historical image ads that have been created and that have worked. We have another one of our OpenClaw bots that is specifically functional for media buying reporting. So it's essentially like an advertiser reporter, and all it does is just organize creatives based on performance and impact, based on ROI and result volume and cost per result, link click through rates, low CPMs, and it works with that same image creation bot that I just articulated to you in order to generate what images are working best and what's not working best and kinda tell it what's working.
+
+That's a proactive bot that we have set up. As I mentioned, one of my initial use cases with this whole thing, I was gonna hire a social media marketing team to essentially run my Utari accounts. I wanted to have short form content created that essentially just goes over random use cases and posts them to Instagram Reels, YouTube Shorts, and TikTok on an Utari branded social page. So I needed the social media pages created and then I just need somebody to consistently post on behalf of those.
+
+These are currently being set up to be clear, but we have three of them set up in this way that I'm talking to you about now. One of them is the manager. That's essentially the quality control and ensures that it's actually doing these other two bots are doing, as I'm about to describe, they need to do, and just essentially being a manager like a real human being would to quality control them. One bot is specifically functional to go out and create AI UGC for Utari.
+
+So it finds a random use case, which comes from monitoring group chats and comes from monitoring Utari on the back end with a super admin privilege that just literally sees what people are using it for. As an example, one frequent use case we've seen surprisingly is creating webinar slides and just full blown webinar presentations with some of the Jeremy webinar SOPs that we have uploaded into it. And long story short, that, again, back to the social media manager bot, it sees that use case. It has an AI UGC creator that it's generated.
+
+It then makes a piece of short form content by doing a little screen recording. We specifically used Remotion with Clawd code skills through this OpenClaw bot to be able to generate the actual videos themselves. Like, it's essentially like an animation. I think we're gonna switch to Replit now, by the way, because Replit essentially just rolled out damn near the same thing but with less complexity.
+
+Anyway, back to my point. The AI UGC creator's on the bottom half of the screen. The use case is on the top half of the screen. It's formatted like a short in a nine by sixteen format.
+
+Makes a little sixty second or up to ninety second video. Gives it to the manager. The manager, again, is just another OpenClaw bot that's specifically trained on quality control, audits it, gives it back any instructions for potential changes that are necessary, or authorizes it to officially post. It then goes and posts.
+
+To be clear, this goes down to the captions and the actual video quality itself. This would all be autonomous in this example. The second bot in this little team of three bots, that second bot is specifically crafted to create the Utari use case blogs that we're gonna try to churn out several of per day. And it's the same exact logic.
+
+It goes on the Utari backend to a super admin access that it's got, sees what people are actually using it for, creates blogs with literally just how to articles, and it also is now being set up to functionally enable a one click permission to access it into somebody's Utari account and just add it in there by default. Then the person would just need to configure the worker with the right connections and tool access. Same thing. Those blogs and the functionality to one click it into the account are quality controlled by the manager.
+
+And then, again, authorized to be able to successfully post to the Yutari blog on that website. That's an example of some of the random ones. And then as I mentioned, we have four of them that I didn't really have a lot of use cases for. So we just have those ones competing for essentially survival by making money and being able to pay for themselves and then obviously trying to get to a point of abundance.
+
+So, anyway, moral of the story. Again, I'll have like a whole ******* call I do on like the actual use cases and how much money this has made and how much time and productivity it's saved and generated for the organization here in the next couple weeks because not all fifteen of them are fully set up yet. I think there's about five or six of them that are actually functional and working right now and actually doing stuff on behalf of the organization. The other ones we still have to set up.
+
+I'll have one of them. It's like a super executive assistant is what I'm gonna call it, where essentially I can just prompt and command this one and it can go and have access to all the other workers to do the things I needed to do. My marketing helper has one. My head of sales, Leo, has one.
+
+We have one that runs the office is what we call it. We call it the office assistant, the office manager. That's that's a set of ideas and some of what we already have being executed. So back to my point, I'm I'm not gonna have to trench level set up any of that ****.
+
+Not ******* one. Okay? I'll tell my director of AI to do it and and or I'll have my ******* IT company come back if my director of AI needs help or gets too bogged down or is going too slow. Okay?
+
+I am the money. I am not the labor. I am the idea guy slash the idea girl. My job is to sit there and just consistently become aware, find new ideas, find new use cases, combine the things that I've become aware of into ideas that work for us.
+
+Because most of what I just said, by the way, isn't things that I'm even seeing other people do. It's not even like I've found other people that are actually doing stuff for marketing agencies specifically or for info brands specifically. It's like you have to therefore become aware of the tools that exist, of the APIs that it can access, of the models that it can functionally use and work through in order to come up with the ideas yourself. Like I said, you're the idea guy slash the idea girl.
+
+You are the money. That is your job. That is the whole point of this call. Stop being the trench level laborer and doing poor people activities instead.
+
+That's the moral of the story. The only time that you must sacrifice time and effort is when you are too impoverished to be able to sacrifice money instead. That's the main thing that I'm trying to get across to you that's been embarrassing to witness across all of you trying to implement this new tech into your businesses. Stop getting in the ******* weeds.
+
+Stay out of the weeds. Be the commander of the military, not the ******* army man. Put a one in the chat if you understand what I'm saying. Put a two in the chat if you have questions.
+
+Again, one's in the chat, you're picking up what I'm putting down and you feel me here today. Crazy powerful lesson that by no means is isolated exclusively to this. This is a delegation lesson in general. This is just how you need to behave across your organization now that you're rich.
+
+You feel me? I got a handful of ones in the chat, so I assume the rest of you either have questions or you're ******* dozing off. Anybody have anything they wanna add to all this? Go ahead and unmute yourself, Ash, what do you got?
+
+Hey man, sorry, just a technical one. You said OpenCLORE, there was a chat about OpenCLORE specifically. Did I miss it? Yeah.
+
+In the group chat. There's a there's a link that Pasha had created last week for his for his, Open Claw setup call that he had done that's just kinda get turned into a a little ******* OpenClaw group chat now for everybody that's like in the trenches using it. I just put I just put it in our main group chat if you wanna grab it. Okay.
+
+Thanks. And did you did I get this correctly? You have an agent that you created with Utari that basically creates all these image ads and UGC content automatically. Yeah?
+
+Yeah. So we have we have an OpenClaw bot, to be clear, that uses Utari and uses other API calls to be capable of essentially just generating image ads for us at scale. And then we have a I was saying we have a separate OpenClaud bot that's specifically created for managing an AI UGC creator and creating shorts and video content using Remotion through ClaudSkills for Utari short form content that you'll start seeing get posted a year later this week. Got it.
+
+Thanks. Yeah. Alright. Cool. Anybody else got questions? Anything you guys wanna add? Feel free to share some lessons if you'd like, if anybody's learned something cool this week.
+
+All right. Again, moral of the story, you're the money, you are not the laborer, you are the idea guy slash the idea girl, you are a commander of the military, you're not an army man, You're not jumping out of the back of the plane landing in ******* Nam, Okay? You're commanding the people to go land in Nam instead. Alright.
+
+Cool. And then Marcel says, for security reasons on the Mac Mini, do you give it access to your main Google Chrome profile to have all access to the tools you use or you create a new Gmail account, Chrome profile, a hundred percent clean. Yeah. So, Marcel, long story short, on our end, that's why we have the individual Mac minis.
+
+They each have their own accounts, their own profiles, their own iCloud access. Like, they don't they don't have any of my specific access. We buy it tools or we buy it things that it needs. In addition to that, we have a security layer.
+
+Again, my IT company set this part up specifically for the security layer. It's ER something. It's like ERC or ER two or something like that on a firewall device that if these things go rogue or get hacked, as an example, they'll be prevented from accessing anything else on the network, and they'll essentially be shut down autonomously. Again, I'm not too articulate about how that works, but they essentially lose internet access and can get throttled and cut off if they do have any kind of security vulnerability that ends up getting exploited by some some hacker or some enemy of the state.
+
+Yep. Okay. Other questions? Alright, great. I'll leave you with this. Again, it's great. It's absolutely critical, okay, to be a first mover.
+
+Right? You wanna be a first mover. You wanna be somebody that consistently takes advantage of new tech. You wanna be somebody that consistently is willing to gamble.
+
+Again, I'm just trying to make it clear. What you don't wanna gamble is your time and effort. Okay? Your time and effort should be used for generating awareness, ideas, being, simply put, capable of understanding random use cases for it.
+
+And then from there, you're the money. Right? You wanna turn around and just take a couple dollars, throw it at other people to get all this **** set up for you. You wanna understand how it all works.
+
+Like I understand a tremendous amount of very technical things associated with all this. I don't need to go in the trenches to figure all that out. I let all these other ************* who are expensing their time and effort on Twitter to figure it out who then have an incentive to go share it with everybody. You understand?
+
+And then I just share that with people in my organization who execute it on our organization's behalf to be able to take advantage of what is happening with the new tech. Right? That's the point I'm trying to make. I need to be skilled in Claude code to, as an an organization, exploit Claude code.
+
+Like, as a perfect example, guys, and you've seen it literally being a part of this group. Like, as soon as Delphi came out, we just paid Delphi twenty five thousand dollars to create Jeremy AI for us. Right? It's like as soon as we got Jelani in the weeds essentially as a vibe coder, we had Jelani create things for us, like all kinds of AI tools that we have, like the Hammer Them ad ideas.
+
+I don't know if you guys remember that software or not, but for the Hammer Them ad strategy, we have the Hammer Them software that you can go and just prompt it with your offers, pain points, avatar details, and it'll craft all fifty of the short form content ideas that you would need. That's just a vibe coded AI tool. The content finder bots, a vibe coded AI tool. I don't need to go in the trenches and figure out how to ******* create those things.
+
+I just need to know that I can vibe code create them and pay Jelani a couple grand to create them for us, right? It's like I don't need to know cursor or codex. I don't need to go figure out ******* all these random ass tools, I need to pay other people to ******* do it because I'm the money, but I do need to be capable of understanding how they work and what they do. That's what I need to be aware of and that's what I'm encouraging you to do.
+
+By no means am I trying to discourage you from curiosity, By no means am I trying to discourage you from avoiding these tools or avoiding these softwares or avoiding using them in your organization. By no means am I attempting to demonize the usage of these things. I'm attempting to demonize you specifically as the rich person being in the trenches, executing these things on behalf of your organization yourself. That is what's genuinely retarded.
+
+Okay. Nick says, which tool do you suggest to prompt for him and them ad hooks and scripts? Nick, do me a favor and message me that same question in the group chat, and I'll respond with the software for you. That way you have access to it there.
+
+I don't have the link off hand on this computer. Alright. Very good. Other questions? Feel free to unmute yourself if got anything.
+
+Let's jump out of here. Going once. Going twice. So alright. Cool. Great talking to you guys.
+
+Hope you enjoyed the call. Bye.

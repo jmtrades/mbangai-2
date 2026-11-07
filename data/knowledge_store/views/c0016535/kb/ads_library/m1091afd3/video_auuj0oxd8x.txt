@@ -1,0 +1,389 @@
+Sweet. So today's q and a call. To be clear, we'll go for as long as you guys got questions. And per usual, you can unmute yourself, ask away.
+
+You can also drop questions in the chat. Whoever wants to go first, let it rip. I have the first one. So, I have a really tedious and, like, pretty shitty way of tracking, like, cash collected return on and, return on ad spend from, like, specific clients that don't use, like, Hyros, for example.
+
+And so, like, for example, that one client or a few of my clients that are, like, still in the point of, like and I guess a couple of them act actually, I could justify using Hyros. I've been using a spreadsheet where, like, I'll I'll track, you know, what campaign they come from using UTM parameters, passing through the type form, like, pretty basic shit. And then, like, I have a spreadsheet where I'll just go back and, like, I'll for a unique to each client, I'll have some way of looking at, like, transaction transactions for that previous month. I'll go back into the, like, go high level or whatever CRM, close, whatever, and just literally one by one, see where each of those transactions came from Yep.
+
+And then just, like, add them up. And so, like, it doesn't take too much time as long as I have a as long as I have, like, a repeatable way to do it. But as you know, like, each client has, like, a different scenario in some in some cases. Yep.
+
+I have I have access to a few of my clients, Stripe. Some of my clients, I'm trying I'm, like, in the process right now of trying to get, like, a monthly, like, CSV of, like, all transactions or something like that. And so I'm I'm curious what your process for that is. Yeah.
+
+Because, like, I'm trying to work on that. Yep. So just to be clear, because of the amount of money that we make off rev shares, every Sunday night, that's what I do with my clients. You know?
+
+I literally go through week over week, and we track whatever revenue is cash collected between Saturday and Friday of the previous week. And we just put it into a sheet, and we track it back to wherever it came from. Saturday and Friday? Correct.
+
+Yep. So as an example, like, today being Saturday, through the end of day on Friday when wires get cut off, that's when that's when we're tracking through. And then any revenue that comes after that just attributes from the next Saturday to the following Friday. That way we can tally it up on Sunday.
+
+Long story short, that system works great, and we do a pretty similar process. Like, we with and this is very important to note. This is with higher ticket deals that we do this with that might have, like, a couple hundred grand in revenue per week, like, anywhere from, let's call it, like, two hundred to eight hundred thousand in revenue. And that's made up of, you know, deals that are tens of thousands of dollars, even hundreds of thousands of dollars each in some instances.
+
+Right. Maybe, like, ten to twenty deals per week. Like, that that'd be that'd like, I'd be fucking pumped if we had ten to twenty deals a week. You know?
+
+But that'd be, like, maybe as an example, anywhere as low as two to as high as, like, twenty. And, generally, I'd say it averages out, like, less than ten in most instances per week for those types of clients. And once again, really simple to track. When it comes to any client that has, like, a lower ticket, higher volume offer, obviously, we're not gonna fucking do that shit.
+
+We're gonna have a more sophisticated tracking system set up. Typically, as an example, like, if it's an ecom client, we're using Triple Whale. If it's literally any other kind of client that has, once again, a lower ticket thing, especially some being closed on the phone, we're doing, or online for that matter. We're doing high rose.
+
+And we're still gonna do a manual process, but I'm gonna have a VA go through it instead of me and essentially just verify from a CRM perspective if the CRM agrees with whatever HI RO says. And then we're gonna feel good about submitting that said report. And we still do that on week over week basis, and my and my VA still do that on Sunday nights. So your VA does it for lower ticket products that you that you're currently working with?
+
+Yeah. Because I'm not gonna fucking spend the time to go through, like, hundreds of. Yeah. Do you and and is that, like Yeah.
+
+So pretty simple. So I I hire a VA essentially to go through first of all, it's important to note real quick just that just how everything's set up. So we have funnels that are unique to the traffic channels that pass unique tags into the CRM. Okay?
+
+Those those funnels, once again, that pass those unique tags, like, per traffic channel are never used for any other reasons. And if they are, all those sales count towards that specific traffic channel. So if a client takes my Facebook ad funnel or a Google ad funnel as an example and runs it organically, sorry. You're paying me a fucking rev share on all those sales because you're a dumbass, and I told you not to use that funnel.
+
+Now long story short, that from that perspective, once again, just think about how the CRM has been set up. Super easy to go into the CRM and run a tag report with a specific date range of when those contacts were updated with that tag, and we're gonna simply have that VA then take that specific list of whatever amount of revenue it claims it essentially has been made. We're just gonna verify it against what HIRO says. The most important part about what I'm saying, believe it or not, is outside of, like, you having a system is does the client agree to the reporting system?
+
+So I'm on the same page with all my clients. Like, look, HI ROSE I usually buy in HI ROSE. I'm like, look, HI ROSE will sometimes be inaccurate. If it is, first of all, it's our fault.
+
+Like, something happened, you know, and we need to fix it. But second of all, like, we both agree that the CRM is obviously gonna be accurate because of how it's structured and set up. That's the most important thing to help your client understand. High risk is harder to articulate to your client, whereas a CRM tag is generally easily understood by anybody I've dealt with.
+
+And these are, like, not sophisticated people who understand marketing at the level we all do, of course. Okay. B. VA then goes through once again and just exports that list, verifies it against whatever Hirose says, and then we base off we base the reporting number off whatever the CRM says for total cash collected that week for that specific traffic channel.
+
+You can then also have VA go through and just take the numbers from that specific traffic channel for that specific date range for the ad spend and just calculate things like ROAS, cost per sale, and, like, pivot together a simple like, here's the email report, and then I then in turn copy and paste that to the client. And from a so, like, are you using the CRM in that in that in that, let's say, call funnel tag in your in your scenario? Like, are you do you see cash collected transactions in the CRM in that in that scenario, or are you, like is that is that sometimes the case? And some some clients have CRMs where that's not the case.
+
+Because it would be a little bit more sophisticated to have cash collected transactions populated in the CRM versus just, like, the lead being tagged. Yeah. Correct. So to be clear, anytime somebody closes for a closer to get paid, they have to update the CRM.
+
+And to be clear, that's usually as simple as them just dragging them into the closed column. And then whatever CRM is set up, whether it's go high level, closed, HubSpot are the most common ones we're using nowadays. Once they drag somebody in that specific pipeline stage, then autonomously, yes. The tags will get added.
+
+There's also a prompt that we can get to show up for the closers to, like, make sure they enter in the the, the information in the transaction, like, how much money was collected. But to be clear, in most instances, if it's a phone sale especially, we have to get the person to, we have to get the client to be clear to verify that that amount is actually cash collected. So sometimes, as an example, if somebody says, like, oh, I closed this guy for forty five grand or, like, sixty five grand. It's like, the market is closed, but maybe the money didn't come in yet.
+
+You know? So then we gotta take note of, like, little caveats like that. Right. Yeah.
+
+As long as it's just it's just a tagging system is my point. So I'm sorry. What about, like, a payment plan of some sort? Let's say that that you you collect ten k next month and the following month, they're gonna you're set to collect ten k.
+
+The, like, the the the CRM like, the opportunity, quote, unquote, being moved to closed and closed or whatever would be for the initial cash collected and the total value of the total deal. Like, how would you go about, calculating, like, just cash collected for that month? Because that's not always new deals that come in. Right?
+
+That's like, I calculate cash collected this month, like, total. Yep. And I mean so just to put it in perspective, some of my deals, I'll defer to just saying we only get paid on the cash that's upfront collected rather than saying we're gonna calculate all the payment plan revenue. On a client that I know is gonna operate at a bigger scale, then we will factor that in, but it's a much more sophisticated setup.
+
+It has nothing to do with me. It has to do with a bookkeeper that we're gonna hire, Sivi, who I've referred in the group many times. Four hundred and fifty bucks a month will happily pay her to staff staff on that account, and that's gonna be calculated on a month over month over month basis. It's a similar reporting structure of, like, hey.
+
+These are this is the list of people that we know have originally paid that, like, we need to follow-up on to see if they paid again. But that's that's something that's over my pay grade. That's gonna be a CV job as a bookkeeper to go through and and tally all excuse me, tally all that up. Got it.
+
+Okay. So I wanna get paid on those cash on those on those payment plan payments for obvious reasons. So it sounds like I just need to get more a a more efficient way to calculate those cash collected transactions. Sounds like Stripe.
+
+I just need access to fucking Stripe as a viewer. Yeah. That would definitely help. But the thing is, once again, it's like, sometimes people will buy with a different email.
+
+Sometimes people will put, like, a different name that's on their card in comparison to the name that they put into the CRM. Sometimes wire. Sometimes people are using, like, alternative payment methods that aren't Stripe. So you just have to keep that in mind.
+
+And and like I said, that's generally where a client when we say, hey. We're gonna staff a bookkeeper onto your account just to, first of all, help with your books, but second of all, to give us the clarity we need in a report that shows, like, how much money you owe us. And because it's not us doing it, it's like there's a natural layer of trust to, like, a literal bookkeeper, you know, in comparison to, like, just me or, like, a VA, you know, or one one of those staff members. So just keep my cost on that as four hundred fifty bucks a month.
+
+I guess, like, no money in comparison to the amount of money you're probable to make just by having an accurate rev share estimate. Mhmm. Well worth it, you know, once again, depending on the amount of money you're gonna put into it. But yeah.
+
+I mean, look. If your deal is as simple as literally all the money comes through Stripe, then totally. You know? Why the fuck wouldn't you have access to Stripe?
+
+Yeah. Yeah. Yeah. There are some nuances, but okay. Yeah. It sounds like I just need a VA.
+
+I mean, look. At the end of the day, like, it's very important. I've had these conversations with clients many times for much simpler things. Like, hey.
+
+Send me your login to ClickFunnels. And client's like, sorry. Somebody in the past has, like, stolen funnels from us, so we don't do that anymore. Like, just tell us what you need to do.
+
+And I'm like, I'm gonna fire you right now if you don't give me your your ClickFunnels access. You know? And this was with a guy. His name was Brian.
+
+He's a Airbnb guy. Airbnb info product guy. And I'm like, I like to do yell at him at my beach house at the time, in that at that Ponce house. I was like, dude.
+
+I was like, you don't understand. Like, what you're telling me is that you don't trust you're telling me, like, literally, you were in this relationship where I'm gonna make you a fuckload of money. You're gonna pay me a fuckload of money, and you can't do something as simple as send me a ClickFunnels login? Like, that the foundation to our relationship is that we trust one another.
+
+I need you to do this just out of the fact you're gonna show me that you trust me. You know? Like, I need it for these reasons. I'm not gonna fuck you.
+
+You know? I'll sign a piece of paper. I'll send you a piece of paper that says, like, social media login, admin rights. You know?
+
+And it's, like, pretty much a a in writing document that just puts the fact that we're not gonna steal their shit or something like that. And, we'll do whatever to get the client to trust us. But little things like that, Nick, very important to point out, I will directly address. Like, you're not gonna give me Stripe access?
+
+Like, why not? You're obviously trying to fuck me if you're not. You know? Like, let's get on the same page here.
+
+I always reference this book called Speed to Trust by Stephen Covey, and it's very simple. The higher the trust, the faster the action and results. The lower the trust, the slower the results, the slower the action. You know?
+
+Because simply put, trust is the lubricant to to speed, essentially, is what the book talks about. So Yeah. We we need to be in a trusted relationship with a client. There's no situation in which we will comfortably work when we have situations like that where a client doesn't fucking trust us too.
+
+That's all that means. You know what I mean? Right. Yeah. And I can see that happening in a little time.
+
+Ways. And it's like a lot of clients will then like I said, that's where you gotta flush out those objections, you know, of, like, what's what's holding you back from adding in? Like, you think I'm gonna fucking charge you more after I see how much money you make? It's like it's it's not I'm trying to I'm trying to charge you an accurate amount, you know, based on what we helped you make.
+
+We're trying to do it for reporting purposes. You know? Like, there's no other reason we're trying to get in there. And, yeah, long story short, it helps a lot.
+
+And then, typically, once again, after that type of conversation, everything speeds up, you know, and everything gets better. And because you because once again, you you took a a a leap in a positive direction with the client from a perspective of trust. For sure. Would you ever have, like, a monthly meeting after the month is over with the client if it's, like, a relatively small client?
+
+Meaning, like, that's not a CEO that's, like, has a hundred people on their team to, like, calculate and go through, like, how much was made, like, showing them, like, that all this rent, all this rent, all this rent, cash. Do FaceTimes with every one of those clients that is like, we're gonna do it manually with the CRM thing I told you about. We'll happily spend, like, fifteen, thirty minutes even just talking to the client on Sunday night. That's a lot of what my Sunday evenings are.
+
+Just nine PM, I'll fucking call all my clients, and just one by one, we'll FaceTime them. And, we'll, first of all, just talk about how everything's going typically. And more importantly, we're just doing a estimate of what they owe. That way it's accurate week over week, and we just tallied it all up at the end of the month.
+
+It's pretty cool. You know? I I like doing it. Got it. And, also, I like doing them on Sunday night, to be clear, because nobody wants to stay on the phone for a long time on Sunday night.
+
+Very efficient. That's a good point. Yep. And everybody's got free time on Sunday night. You know?
+
+I've literally never met anybody who's busy on a fucking Sunday night. Alright. Cool. Alright. Sorry.
+
+Can I can I add one thing for Nick? Yeah. Go ahead. Yeah. One of the things, Nick, that I do is I give depending if it's, like, a lower ticket, I'll duplicate out a Stripe product and then, like, have if it's, like, a self checkout, I'll have, like, my own Stripe product that just gets processed so it's easier to calculate for myself.
+
+If it's a closer, I give closers, like, unique checkout links specific for my traffic channel and pretty much just, like to be honest, I lied to them and say, like, look. If you use another traffic channel like, if you use another link, like, we're not promising like, that shit might error out on the call. So, like, use this link because if not, you're gonna you're gonna start having problems, and I'm not gonna feel bad for you. So that also, like, helps keep them in line quite a bit.
+
+Yeah. And we we make sure that they also know, like, the name the calendar name associated with my traffic channel is, like, linked to their checkout page. Like, we just have it in a spreadsheet. It's like, if a booking comes in and it's named like this, use this link.
+
+Yeah. Cool. Thank you. Nice. Alright, Joe. Who's got the next question? Feel free to unmute yourself and ask away.
+
+I I got one. What do you got? Hey, Jeremy. Yeah. So you know the, the situation with, like, our customer base, and we got about thirty five, forty customers right now.
+
+And so turning that customer base over to a rev share model at the business of my side is probably gonna take them off. Right? Yeah. In in advance.
+
+So we're working on that, but in advance of that, I'd like to see if there's a way to have the teams that serve customers be on a variable or performance based plan in absence of a rev share. And I was wondering if you had any recommendations on how to think about that. Totally. First of all, let me just tell you a backstory real quick before I introduce this to you so you understand why why the number is probably smaller than what you'd anticipate.
+
+So I was nineteen years old. I got recruited to work for Grant Cardone. And for the first three months, I didn't have any kind of bonus structure. I was just paid five k a month.
+
+And one of the cool things about working there is as soon as you go from, like, temp to, like, actually working there, you get put on this bonus. And it was really interesting for the the, creative room is what we were called, which is really like the digital marketing room. You know? Copywriters, videographers, graphic designers, web developers, and then, myself as the digital marketer.
+
+And we had ten percent of the total amount of money that was made digitally that was split between it was it was, seven of us at the time or I seven to eight, give or take the time. And long story short, that ended up being, like, you know, one point one or, like, one point two percent, essentially, that was split between each one of us. And give or take who had more performance over the others or who had, like, more impact on making the revenue, that person would get that extra, like, point one or, like, sometimes, like, point two percent. And it was it was definitely you know, it felt small.
+
+But at the same time, when I worked there, it's like, dude, that was everything. You know? It was it was such a minimal amount of money, but at the same time, it wasn't. You know?
+
+We, we all worked super hard. And a lot of these guys, I noticed, when I first started there, they were making, like, forty k a month digitally at the time. And this might sound a little selfish, but regardless, for me, it was it was my experience and the truth of the situation. A lot of these guys didn't really give a fuck about the rev share that they had, you know, because they were making forty thousand dollars a month digitally.
+
+In comes this young nineteen year old Jeremy who only gives a fuck about money. And I was like, you know, I gotta wake these guys up. Like, they're gonna influence my probability of success of getting paid here. And I fucking pushed these guys, dude.
+
+Like, I came in as a young motivator, you know, and was just like guys, like, we gotta fucking get paid. You know? Like, let's fucking do some shit. And at first, it was kinda like a joke.
+
+You know? Like, some of the other guys, they wouldn't necessarily make fun of me, but they would kinda, like, pick at me a little bit. You know? But, anyway, after a couple months and we started doing a couple million dollars a month, you know, it wasn't a joke anymore because everybody essentially doubled their paychecks.
+
+And we all like, it morphed the entire team with such a small percentage and one person who really gave a fuck about money. You know? I was intolerable of letting anybody just do anything else other than make as much fucking money as possible. We had an extreme amount of projects at all at all times.
+
+And long story short, we had to prioritize what projects we do and what we wouldn't do. You know? And we'd always get new projects thrown at us. Things that should take a normal company weeks, we'd have to do in, like, a day or two.
+
+And we would knock it out with pleasure because we knew we had a high probability to make money. And on top of that, we always had so much free time somehow to, like, all idea with one another. We'd have these collective meetings with one another, and we'd attempt to, like, find more ways we could make more money for the business so we could all make more money. And we always held one another accountable to literally drop things that weren't revenue driven.
+
+You know? And and if there if there was something you had to do that wasn't revenue driven, it's like everybody was on your ass to get it done so fast so you could get back to, like, helping everybody else make more money. And we'd even, as a group, like, collectively push back on different things that we didn't think would make more money because we had an incentive to. And then, anyway, moral of the story, I always remember that whenever I start thinking about incentives for, you know, staff members and for teams, it is typically a much smaller number than what you'd anticipate.
+
+You need to pay people in order to really motivate them. Because keep in mind, like, right now, everybody in your business is just a flat salary. Correct? Yeah.
+
+No. It's important. That's correct. Yeah. In Grant's business, you know, when I worked there, it's like the rev share that we had aligned to, like, the company also making more money.
+
+So the outcomes that we were incentivized to produce all created a a, once again, a more profitable and more revenue scenario for the business as a whole. In your case, like, it's important to point out that when you create an incentive and you specifically focus it on, like, pushing client performance more, the only thing I could really encourage that you incentivize around right now is retention. You know? Because, like, growth for you with a client, I'm sure helps you keep a deal.
+
+But at the end of the day, there's a totally different game that you play when you're essentially just getting paid a retainer and trying to retain the clients versus when you're attempting to, like, maximize the amount of revenue you can make for the client because then you're gonna maximize your revenue in that process. So your incentives are a little different in comparison to what I normally encourage you to make. And once again, I mean that from a perspective of your intention is to help them retain the business you've already got. So just to ask you a few questions.
+
+What would what would be the things that they need to do that help retain business? Not necessarily grow the fuck out of the person's business, but just keep the clients around for long term deals if you have you broke down some of your longest term relationships. Basically, drive more pipeline for long sales cycle deals. Got it.
+
+And to be clear, that's for your clients. Correct? Like, that's on behalf of your clients? Yeah.
+
+In the client Salesforce, more pipeline. Yeah. Got it. And to be clear, like, now you can think of all the specific, like, nuanced actions that you can incentivize around that occurring.
+
+So when you think of that as the grand outcome, obviously, the grand outcome is just made up of smaller actions that are taken or, like, a general strategy that's just obviously made up of actions. So when it comes down to the actions that do that, is there anything that's, like, a quantifiable number with a specific department that you have that you can hold them accountable to hitting? And if they do, they get, like, a small variable bonus as an example? I mean, if you work backwards, like, sales meetings from website landing pages would be something.
+
+Yep. Great. So as an example of that, when we work in, client's businesses that have sales teams and they do, like, a setting process and then somebody who's gonna be the closer, like an SDR relationship role, we're gonna incentivize the SDR for each showed up call. So not a call that they schedule, but somebody that actually shows up to that call that they scheduled.
+
+And we'll give them, like, a a flat dollar amount because we can reverse engineer, like, alright, off of each each closed, I'm sorry, off each appointment that actually shows up. You know, this is the close rate against those appointments, and this much money is made. And, anyway, it could be, like, a flat dollar value of, like, fifty bucks or, like, a hundred bucks. You know?
+
+It depends on what the value of that call is gonna be typically. And same thing. That's an incentive, though, that's based on the fact that the person's probable to close. You know?
+
+And that would typically be paid by the business, not necessarily paid by you in that example. But regardless, it's like that'd be an example. Once again, that would, that'd be a good incentive to help increase the odds. Same thing.
+
+It's like with closers, closers should gotta be a little careful because these incentives are very powerful. So I'll give you an example. We had a closer that we inherited when we came into a client's business and we're rebuilding their sales team. And we chose to keep this particular guy.
+
+He was their top performer at the time. There's no reason not to. But there was one issue. We only pay the sales guys ten percent.
+
+And this particular closer, every hundred k he produced, he'd get a five k bonus, which pretty much means instead of getting ten percent, he'd get fifteen percent for every hundred k he produced. Now there was no time line on it. It. So as an example, if he closed ninety eight grand and, you know, was paid that ten percent, ninety eight hundred bucks, it's like if he closed just a bitch ass two grand, you know, then all of a sudden that guy has to pay out another five k on top of the two hundred bucks.
+
+You know? So it's like that puts him at a net negative on that next two k sale that gets closed. So what we did is we were willing to keep the guy on his bonus just to appease the guy since he was the top closer at the time and he had some leverage. And we told him that if you close people cash collected between Saturday and Friday and you break the hundred k, then we'll still give you your five your low five k bonus that you're after.
+
+Now this initially seemed like a good idea, but it actually backfired because what would then happen is let's say the closer could have brought in, like, seventy k in deals in that week. He wouldn't. He would tell them to like, let's say next week, he knew he had a thirty five k deal, and this week, he knew he had seventy. He would just tell the seventy k people to close next week, And he would literally tell them, like, hey.
+
+Close next week instead of closing this week. That way he could exceed his hundred k bonus. So it actually limited the amount of cash flow he would bring in, and it would we ran a a fifty percent off sale for that client. The client had their bank accounts get reviewed and shut down.
+
+And in that process, it's like all the resources for the company were tied up. So he had some he had some backup banks, of course. To get immediate cash flow on the door, we had a fifty percent off sale. That particular closer had about a hundred and eighty k worth of deals that they were set to close.
+
+That that closer never reached out to any one of those people for a fifty percent off sale because that would have taken the closer to ninety k in closed deals instead of a hundred and eighty, and it would hurt the bonus. So point I'm attempting to make in this illustration is not all incentives are good. You have to really think through how incentives could actually fuck you, not just help you. Okay?
+
+The SDR bonus, that one makes a lot of sense. That's clean. That's efficient. It's simple to track.
+
+It's measurable. There's no, like, backfire scenario to that. Giving a closer an additional bonus based on how much revenue they close, once again, that's gonna that's gonna stifle that. There are backfires to that, simply put.
+
+So, anyway, moral of the story, you have, potentially a marketing team or, like, people that are staffed in the Messenger bot as an example on that site that might be setting calls. Those people could be incentivized for each, like, scheduled call they get. They get, like, a small amount, like, maybe ten bucks or something like that. Moral of the story, I'm simply saying, anytime that you wanna see additional performance or result in any area, especially an area in your case that helps retain business, something small, like, a couple bucks here and there goes a long way or, like, a time frame.
+
+Like, hey. If you get this many done in this amount of time, once again, like, we'll we'll bump you up to, like, this bonus, you know, as an example. But remember, you have to think through two things once again. What does it incentivize the person to do, but how could it also backfire by taking advantage of one of my first business mentors, his name was Graham, and Graham taught me a very simple lesson.
+
+He goes, when a loophole exists, it will be exploited. He goes close the loops. And it's a great example of that, simply put, when you're creating the incentive structure. Does that all make sense?
+
+Yeah. So I was thinking, like, potentially considering something like revenue under management, which is more, like, late. Like, average team will have, like, one point five, two million dollars a year in revenue under management. But it's, like, such a lagging metric that I'm not that maybe, like, the small micro actions is a better approach.
+
+Yep. Correct. The the Okay. The important thing to note is you can do both, to be clear.
+
+So, like, long term incentives are great as well. But, yes, the short term incentives are typically preferred and more focused on. But remember, it's like your job as a leader in this case is to help lead the people to the long term result that you're also gonna help incentivize them to to get. And once again, that's through those small actions.
+
+The small actions are more appreciated to get incentivized on because they'll have an immediate effect on their paycheck for that upcoming pay period. You get what I mean? And from from like, back when I worked with Grant, it was a once a month bump in our paychecks that would happen. And I all we all appreciated that little extra money that would come in because we were all living pretty much slightly above paycheck to paycheck to a degree.
+
+You know? Yeah. This is just like those are. I could see it with Grant and, like, selling an info or, like, digital product like that to be incentivized on revenue, but I think it can backfire a lot with services.
+
+You know what I mean? You sell a bad customer for thirty k. You get commission. They churn after three months and suck.
+
+And so is that something they don't that I told you about with that five percent bonus that I was telling you, every hundred k, that particular guy also has the highest refund rate. Why? Because he's the one who fucking lies the most to people. We'd fired him since five o'clock wages to be clear.
+
+We didn't tolerate this deal. Yeah. I mean, we've had deals that have come along where, you know, they're promised, like, a certain amount of return and, you know, that return falls short of that. Still a great return, but it's like it's not the return that was promised by this closer that deal over the fence to get their little hundred k.
+
+So I agree with you. I mean, remember, once again, you're in a position where you're not getting paid based on increasing a substantial amount of money for the client. You're you're essentially helping them grow for sure. Like, obviously, there's a measurable result that the client's after when they pay you what they're paying you.
+
+But you're in the game of retention in that case. Yeah. So I would you're familiar with the concept of thinking time? Have I ever talked to you about that?
+
+Not yet. It's a good book by Keith Cunningham called The Road Less Stupid, and it's a very simple concept. Pen, paper, you sit down, you write down a question, you answer the question, and you you actually spend some time with some intentional thought with yourself trying to work through some different things that are on your mind that most of us just kinda push off or, like, let randomly strike us with random answers. If instead, when we approach life as an entrepreneur and we put intentional thought into some of these types of questions, we obviously get much more thorough answers and much better outcomes in most instances.
+
+This would be one of those times where I'd for sure encourage you just based on your knowledge of your own business and your relationships with your clients and what outcomes they're after to sit down and ask yourself some good quality questions. Like, what are the outcomes that my clients are after would be a question I'd ask. I then follow that up after I have a clear answer with how can I retain my clients as long as possible and ensure that they're happy with us? And I would list, like, what those outcomes might be or those specific things you're gonna do.
+
+I would then ask questions like, what can I do to incentivize my staff to help with these specific outcomes? And I would I would literally ask that, like, per outcome. Like Yeah. Can I get my staff to help me with this outcome?
+
+And allow yourself to kinda think a little bit through what those what those outcomes are, what those specific, roles that your staff could play in helping with those outcomes more so than they are now. And then, obviously, ask yourself the question, what's a total amount of revenue per month out of what I make that I'm willing to essentially sacrifice towards paying my staff an additional incentive to increase the odds that we retain people for longer and can maximize our existing relationships? Cool. Super helpful.
+
+Thank you. No problem. Alright. Cool. Who's got the next question? I got the next question.
+
+We got hear me? Yeah. You're good. So I'll, so so I have an opportunity, for really good for a rev share.
+
+And I wanted to kind of get your perspective. Like, if you're in my if you're in my seat, how you would, like, what would you ask for? So the situation is this is that there's a SaaS company, not the one that I have a partnership with. It's a completely different one.
+
+Reached out to me directly couple times like, hey. We really we've been following your podcast, your content. Like, we really wanna talk to you. So get on on the phone with them.
+
+The the software they have, if you took, for example, like, I don't know, ZoomInfo and some other, database software databases. Right? Think of that but for doctors. So they created a database where I can look up a doctor.
+
+I can see their social media platform. I can see how many procedures they do every year. Just a lot of info to help you target the right doctor. Right?
+
+Pretty cool. They have two they have two, yeah, they have two competitors, both of which I know. I've spoken to them as well. One has raised forty million dollars.
+
+The other one's raised about six million dollars. This company has raised about, like, a million. Right? So they're they're kinda like precede.
+
+They don't have any venture backed venture money, so they don't have, like, a board or anything like that. And their focus is like, hey. Unlike these other competitors who focus on selling huge enterprise deals, right, we wanna focus on the start up community so that we can provide, like, you know, a more affordable, you know, access. Right?
+
+So these other competitors, they charge, like, thirty, forty, fifty, sixty k a year just to start. Right? For this company, their, I think base package is, like, four or five grand. Right?
+
+And then you can add additional seats. And, And, again, their thing is we wanna focus on startups to to to be able to target early adopters for their product. All that to say, this is all in my wheelhouse. Like, I have the audience for that.
+
+I know that, you know, really well. Like, I personally can just influence the shit out of this product, like, easily. And so the CEO, and I talked the other day. We're gonna have another call Monday.
+
+He's like, look. And he said it first. He's like, you know, we really wanna talk about, like, revenue share opportunities with you. Right?
+
+So I told him and I put it in his head ahead of time. I was like, look. I'd love to talk revenue share. I was like, you know, I do want you know, we're gonna have to talk about some pricing on some of the things I'll do for you guys, but rev share is definitely one of those things.
+
+And if we get to know each other and we like the way we work together, I want equity. Right? So all that being said, can you give me some ideas about what you would negotiate if you're in my spot knowing that, like, I have the audience that they can sell to. I can influence the hell out of it.
+
+I'll improve the product. I mean, they're just I'm like the perfect person for them, for this product. Right? So I'm wondering if I should go and ask.
+
+You know, it really depends on your certainty levels. You sound quite certain, but what's outside of your certainty, like, what's the measurable result you think the person's gonna get? From me? Yeah.
+
+Like, based on them, when you were paying you whatever they pay you, like, what do you think their outcome is? Regardless of whatever they pay, like, what do you think they're actually gonna get as a for sure They'll they'll they'll get they'll get people adopting the product. They'll get, contracts. You know, the biggest thing is that what I just described, all these other companies, what they have isn't proprietary.
+
+Like, a lot a lot of this is just they're pulling data from public databases and just finding better ways to present it. These other two competitors who I've advised, both didn't take my advice, which is like, hey. You guys should market the software. You should show people how to use it.
+
+You should be very public about it. They don't do any of that shit. So right now, it's literally a rush to whoever can be better at marketing the product and get people used to using it. Right?
+
+That's it. There's no proprietary to anything, to be honest with you. How how much are they getting paid upfront? Bare minimum, thirty exactly thirty six hundred dollars.
+
+And then every additional seed after that, I think, is, like, five hundred bucks. So, like, a a very small deal for them would be, like, five grand. But if I sell this to, like, even a small or medium sized med tech company, that could be recurring revenue every year for, like, anywhere from ten to fifteen to twenty grand. And if we get to even larger ones, I mean, it'll be bigger than that.
+
+Got it. So in in the influencer marketing world, there's a lot of, like, skepticism that typically happens because you wonder everybody sounds as certain as you do to be clear, but the question is always like, is the is the audience even real? You know? Is the engagement rate all fake with fake fucking numbers?
+
+There's a lot of skepticism from brands working with influencers. So what that industry has kinda developed into is kind of like a risk adverse initial transaction. And then as soon as they actually get a measurable result off of it for that initial cost that's typically, like, pretty discounted, then they'll go into the normal real working rate of, like, what the person is truly worth, and then they'll charge them that on a on a recurring basis. So I'll give you an example.
+
+I had this girl, saw her on TikTok. She had a tequila brand that she was making content for, and it was really interesting. You know? Like, it was really good content, and she was essentially responsible for growing the tequila brand's TikTok page.
+
+And that was really smart of that tequila brand to do because they can't advertise, but they can organically post shit on TikTok, and people follow them like it is what it is. So she was making a video about how that company had made a decision to essentially, like, go somewhere else and, like, they didn't wanna pay the girl anymore. So she was she was promoting the fact that she was willing to be hired by another brand. So I reached out to her on behalf of my candle business that I have.
+
+And, you know, she was talk I was like, first of all, what's the price? And she was like, I was charging another brand three to five k a month. And, like, right away, I was like, I'm more than willing to pay that. That's a great rate.
+
+But I was also like, how long is it gonna take to get a measurable result? Like, you know, am I even gonna make any sales off of this? Like, yeah. They're fucking five hundred dollar candles, but, you know, how many am I really gonna sell doing this shit with this girl?
+
+You know? How in the whole will I be before I actually see somebody? You know, all those questions kinda came about. And she actually, you know, brought up that situation that I was just articulating to you.
+
+Like, hey. How about we do something super simple first? How about I just like, I have a following myself on my pages, Jeremy. How about I just post your candles as if, like, you know, it's a piece of content that I'd make for the brand normally, but I post it on my page.
+
+And I I, I put the link in my bio for, like, a day, and, you know, we see if it gets any sales. And then you'll know, like, if my type of content and the type of people that typically follow my type of content will end up being buyers from you or not, and then I'll give you more confidence on making the decision to pay me a recurring amount every month. And I was like, that sounds pretty good. And she charged me five hundred bucks to do that.
+
+You know? Because she was like, well, if you sell one candle, then you'll make your money back at least. You know? If you sell two candles, then you'll be profitable.
+
+We had sold, like, nineteen candles when she made that post. It was actually so much more than what I paid the girl. I went back and I gave her an extra thousand dollars just because I kinda felt bad. And, obviously, then I started paying the girl five k a month to run the fucking brand page on TikTok.
+
+She does a great job. That's actually one of the most consistent ways I think I've I've actually, like, grown the brand and, like, sold something at the same time. And I'm happy to pay her what she wants every month. Honestly, if she came to me and she was like, hey.
+
+I want, like, a five percent rev share. I'll I'll give it to her. I'd be like, fuck yeah. You know?
+
+I'll give you whatever you want. Like, you've done a great job for us. I use all her content as ads. You know?
+
+I do all kinds of shit with that content, much more than just the shit being posted on TikTok. I don't even know if she knows I do all that stuff. But if she did, like, rightfully so, she could come to me and ask me for more money. And once again, I'm happily paying it.
+
+It's totally worth the cost. So, anyway, moral of the story, there's other influencers, though. Like, let me give you an example. If I could get you a paid shout out from somebody that's, like, the top fucking dog, like, I can get you a shout out from, like, doctor Oz, you know, who's like, Omar's the shit.
+
+He's the best person in the medical space I've ever seen in my life. You know? Everybody should follow this guy. It's like, you're not gonna do a test with doctor Oz.
+
+You know? He knows what he's worth. There's a high probability that if he fucking does a shout out for you, you're gonna get a fuckload of people that follow you and then a fuckload of buyers for whatever you're selling and then a fuckload of, like, investors who probably wanna buy. Like, all kinds of crazy shit's gonna happen from that.
+
+It's like getting a shout out from one of the Kardashians or Kylie. You know? It's just you're you're getting charged out the ask for that because it's it's proven. You know?
+
+There's no test. So I used to watch, and this is, like, twenty seventeen before Kylie's Kylie now charges, like, a million dollars for a post. Back in the day, she was charging, like, two hundred and fifty grand for a post, and brands would make hundreds of thousands of dollars in profit every time she'd post, sometimes millions. That was, like, the fifty SugarBearHair, you know, those kind of people.
+
+So, anyway, moral of the story, at the level you're at, Omar, I think it makes a lot of sense to, like, reduce the friction in starting the relationship with somebody like that. As an example, like, hey. You make thirty six hundred dollars a sale? Dude, let's do the first month at thirty six hundred bucks.
+
+Run it as a test. If it ends up working for you and we start a relationship off with a bang and you make more money, great. You know? Then in the next month, if it's like a proven concept, from that point forward, like, I want this to be our deal terms.
+
+And you can also then throw on, like, an incentive as an example of and if this many people buy, then I get, like, this much of equity eventually. You know? And make that make that, like, a fair number, but also make it, like, a stretch goal in a sense. Does that does that make sense to you?
+
+Yeah. That makes sense. And and, again, like, I I like to do things that sound sound fair and makes it easy for them. So your thing is just, like, say, hey.
+
+Instead of doing equity, rev share anything, pay me thirty six hundred bucks. Right? And for this first month to start. Yeah.
+
+And for this first month, I'll talk about you on the podcast. I'll actually you know, the other thing I'll do is, like, I'll actively go and find a couple of companies I think will be a good fit, convince them to have meetings with you and everything. And after that first month, let's have a meeting and talk about, like, what the rev share and equity looks like. Is that that's that's what you were recommending?
+
+Yeah. So as an example, like, you could be like, alright. Look. The first month's thirty six hundred dollars, and I'm only doing that.
+
+So it's really easy for you to make back your money. You know? I want you to have a good experience with me in the first thirty days to prove that our relationship is gonna be lucrative for you and something that we can continue on an ongoing basis. After that is proven, you know, our second thirty days, as long as we wanna continue with one another and it's worth doing, then our new fee, maybe you charge, like, seventy two hundred or, like, you know, thirty six hundred times three, whatever that number is, and you charge them once again, like, for three sales worth on a monthly fee.
+
+You can charge them a rev share, and then you could deduct the fee from the rev share. That way you're paid a minimum of the fee, but you have an incentive to get paid a rev share once the rev share exceeds what you've been paid in a fee. And then you could have an equity stretch goal of, like, hey. By the way, if we help you, like, do this as a number, then, you know, we'd love to come in in the business and get a percentage equity because, know, I think we can also help you with, as an example, like raising your next round or exiting or, like, something like that.
+
+Or we wanna be along for the ride, and we think it'll help incentivize us even more to push it even more because I get deals like this all the time that want me to promote them on the podcast and stuff like that. So any does that make sense to you? Oh, it makes a lot of sense. I like that just because it's, it it kicks off the relationship the right way.
+
+Because the last thing I wanna do, even though I know how much I'm gonna be able to help these guys, I want them to, you know, feel comfortable, you know, getting started, you know, and not not having to, like, give away a lot of rep share or a bunch of things that make it difficult. I think that's that's, like, really fair and makes it simple. You know? One one caveat.
+
+Okay? Which is if you know with certainty once again, not like made up certainty, but, like, literally proven, I know for a fact I'm gonna get this person this measurable result within the first thirty days, then you just charge them whatever the fuck you want because you know that you can actually, once again, charge them whatever you want and make them whatever whatever you think you can actually make them. So as an example, like, if if I go into a new niche, I'm willing to compromise on some of my deal standards. Like, I'm willing to tell the person, like, look.
+
+You know, I'll only charge you our fee for the first two months. You know? And I'll I'll charge a rev share after that if we wanna continue from that point forward. Or, like, one of my buddies last month, he wanted me to help him with recruiting for something called a dev shop.
+
+They're a publicly traded company, and simply put, they are like a mercenary team of developers. And in a big company that exists of, let's call it, like, five hundred to a thousand plus employees, there's a lot of projects that need to get done that could also make money that just kinda don't get done because they have all their developers focused on, like, primary outcomes or, like, maintenance and things like that on the business. So new things don't get a lot of prioritization even though they could be lucrative and worth doing. So moral of the story, a company like that will hire a dev shop to come in and, long story short, like, help with the help with those outcomes and and staffing additional developers, as kinda temps in a sense.
+
+Now more of the story, I felt I felt like, I've had all kinds of deals that we've done where I've acquired leads that a company doesn't think they could get off social ads through social ads. You know? We do it all the time. So I I felt confident that I could get the type of of lead that they needed, which was, like, high level CTOs, CIOs, heads of product, heads of heads of engineering, things like this.
+
+And I was like, there's no reason they wouldn't be on places like Facebook, Instagram, LinkedIn, especially like, yo. Let's let's give it a shot. Shot. So and but I I wanna be clear what I say is I've never been in that niche before.
+
+I really don't actually know with certainty that I can do that. I feel confident about being capable of doing it. I've done it many times in other niches, but I'm also not blinded by that. You know?
+
+I it's so here's what I told the client. I was like, listen. I don't wanna charge an arm and a leg. I also don't wanna refund you if it doesn't work.
+
+What's a number that's fair that you're gonna pay me that you're not gonna be mad about if you lose it and still gets the deal done. And they were, like, ten grand. And I was like, great. I'll charge you ten k for the first thirty days.
+
+If it works, we'll renegotiate literally after that month. If it doesn't work, then we both walk. And I had, like, thirty nine leads that came from Facebook. Some were good, but they weren't at, like, the level that they wanted.
+
+And LinkedIn, we had, like, two leads. And although qualified, expensive. Moral of the story, they did twelve other things at the same time because they have a goal that they have to hit by, like, I think, December. And I was, like, number ten on the list of twelve things in terms of how good it worked in comparison to the other things that were above me.
+
+The thing that worked most for them was having spending ten k on, like, a Michelin chef to come to a private area to do a dinner for these different people that they had as as leads that they would invite, and then they'd get calls from that that would typically act as follow-up where they'd get they'd get business. Point being, client but we had a call, I think it was yesterday or the day before, where we were like, yeah. We're just gonna walk. Doesn't make sense to continue in the relationship.
+
+Give it especially that we're number ten on the list. You know? So in that example, it's like, that's that's exactly what I'm talking to you about. I didn't feel a hundred percent certain that I could do it, so I didn't I didn't demand what I would normally get paid.
+
+Okay? But to be clear, like, let's use the example that's in one of the niches I know that I'm the shit at. You know, where I already have a shitload of of testimonials and social proof. There's not a literal chance in fucking hell I'm gonna compromise on my deal terms.
+
+You know? It's like, look. You're gonna fucking pay us what we demand to get paid because we already know. We're, like, literally a hundred percent certainty.
+
+There's no situation in which we don't get this fucking result. Okay? We're gonna get the result. We know it.
+
+It's gonna happen. There's literally no chance it doesn't happen. And, therefore, once again, we're not gonna compromise on what we're gonna charge. So simply put, you know, weigh where you're at in that regard against that type of that type of mindset, and then once again, dictate your price based on that logic.
+
+Does that does that make sense? Makes a lot of sense. Absolutely. Thanks, man. In a fucking tea company comes to you and is like, hey.
+
+I want you to promote my tea. There's literally no situation in which she's gonna be like, oh, you know what? Maybe I'll charge you, like, a hundred grand for the first it's like, no. She's gonna be like, you're gonna charge a million dollars.
+
+Okay? Because I'm Kylie Jenner, and I know what the fuck I'm I'm worth, and I know what I'm gonna do for your brand when I post this. You know? I know the amount of press alone you're gonna get is gonna be worth, like, four hundred grand.
+
+You know? So moral of the story, weigh it in that regard, and you should be fine, and you should come to a fair resolution. But that that would also give you the certainty you need in your negotiating position to, you know, not be facetious and and be, like, genuinely confident depending on where you're at. Yeah.
+
+No. That definitely makes sense. And I think that, you know, I like the idea of, like, charging you exactly how much they would get for one deal and then doing a good job for the first month. This is kind of similar what I do with Clarion, that SaaS company, which is, you know, I made it I I used your door kicker strategy.
+
+Made it very easy for them to say yes. Did a really fucking good job, and they were like, yeah. Absolutely. We wanna do all these things with you.
+
+And so I think if I do that with this company the first month, show them really good results and everything, like, I'll have a lot more leverage to kinda negotiate a stronger rev share at that point versus right now, you know, maybe maybe maybe not so much. You know? Yeah. Totally.
+
+Yeah. And in that example with the dev shops, it's like, you know, the ten k for me would have been a door kicker too. If I would've had success on that deal, I would've totally door kicked the fuck out of that industry, but yeah, it's much harder than anticipated, so not gonna be doing that. But still, you know, at least you got paid ten k.
+
+Absolutely, man. Absolutely. Awesome. Excited. Thanks, man. Cool. Anybody else have a question? Going once? Going twice?
+
+Alright. Cool. Thanks for joining in, boys. Good seeing you guys as always. I'll upload the recording as soon as it's done.
+
+You guys got other questions, let me know. Thanks, guys. See you later.

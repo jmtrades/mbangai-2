@@ -1,0 +1,71 @@
+So in the last few videos, you learned about video number one. You saw how to use the content cycle bin one and how to tactically get it set up. Now from here, after people have been indoctrinated for at least seven to fourteen days, that's when you open them up to being targeted with your ads and you also rotate them from the indoctrination content cycle bin into content cycle bin two, which is where you're showing them content that's just meant for people who are a little further down your sales cycles. So my point is, in your direct response advertising, this is just the classic stuff you're used to, the call to actions.
+
+Hey, go sign up for my webinar. Hey, go sign up for my trust funnel. Go sign up for my PDF. Whatever it is that you're giving away right here, that's completely up to you.
+
+You can deploy any one of the number of funnels that we've covered inside this program or whatever you're currently deploying. But my point being, you're you're tactically here. Okay? As far as talking nerd to you real quick about how you actually gonna do this, it's quite simple.
+
+Your direct response audiences, as far as who your audiences are gonna be targeting, you exclude the people who have been in the video one audience for only seven days or fourteen days. That way you know your direct response ads are not targeting the people who are currently being indoctrinated. You do target the last thirty days or sixty days worth of social media interaction that I call a warm audience. So this includes the audiences, like like the Facebook video views, the Facebook and Instagram page interactions, post interactions, people who message you, people who saved your content, etcetera.
+
+That's that's what you start targeting with your direct response ads. Okay. So you're excluding the people that are in that seven day or fourteen day audience. That way, right after they get indoctrinated, boom, they start getting targeted with content.
+
+And it's the same thing for your content cycle bin too. So once you move into, I'm now gonna show them content that will help them with their perception based on where they're now at my sales cycle. They're officially being targeted with ads. Potentially, they're being retargeted based on whatever they last did in your process.
+
+And you can see here, this this is an entire retargeting cycle and the content will not actually change until they get to the point where they actually bought a product. So it's important to understand that as soon as they get indoctrinated, you're transitioning them. This should be upwards of thirty to fifty different videos, same kind of campaign setup. Content cycle bin two is the campaign name.
+
+You have fifty different ad sets in it all targeting your warm audience over the last forty five days. All the different retargeting audiences you add to the audience list and your same thing. You're excluding the people who are in the video one bucket for the last seven days or fourteen days that we're not targeting people with these videos who are being indoctrinated currently. So long story short, your direct response ads are quite simple.
+
+You know? Hey. Go sign up for whatever. I highly encourage you to do this though.
+
+Think of think of all the different hooks and angles that are gonna be deployed here rather than just approaching it with one or two hooks or angles. You're gonna hear me talk about this again when I talk about the retargeting sequence. A good a good metaphor for you. You know, if somebody's buying protein powder, I I typically ask when I do a consulting deal, I say, why do you buy protein powder?
+
+All all the men and women in the room, they say two answers. They say, do it to get bigger or I do it to recover. Okay? People actually buy protein powder.
+
+Those are really the only two reasons I think I've ever heard. I wanna get bigger. I wanna recover. If protein powder wanted to make their entire if every protein powder company on the planet wanted to simplify what their tagline was, it should say, you know, protein powder, the name of their company, and then the tagline get bigger and recover.
+
+They would literally cover a hundred percent of their market. That would be the perfect hook for them, because it's it's what near a hundred percent of the market agrees upon is why they buy protein. Right? If I ask somebody, hey.
+
+Why are you gonna buy a Lamborghini? I get so many different answers. It's crazy. I get, well, because it's fast.
+
+I get things like, I wanna prove that I could do it. I wanna prove to others that I could do it. You know, I wanna prove them wrong. Man, I just I love how it looks.
+
+You know? Yeah. I love how it feels. Right? There's so many different reasons. There might be twenty to fifty different reasons that somebody's gonna buy a Lamborghini.
+
+My point of that is, Lamborghini doesn't have it as easy. They can't make their tagline go fast. You know, they can't make their tagline, it feels great. You know, because they have so many different reasons that people are gonna buy.
+
+So if they only went with one hook, they would only cater to one small piece of their buying pie. Right? And they'd have to they'd have to in order to get a hundred percent of their pie, they'd have to rotate through the twenty five to fifty hooks. Right?
+
+In order to do that. That's what the automotive dealership salespeople do. They rotate through whatever the specific hook is that's gonna sell the person on getting the car. They don't just say some random hook or only one hook exclusively because that would exclude ninety five percent of the market of buyers because they're not talking to the person based on why they're actually gonna buy.
+
+So you gotta do the same thing for why people are gonna join your webinar, or why people are gonna join your trust funnel, or, you know, why people are gonna eventually buy your course. You the same thing with the retargeting throughout all this. My point is, at at this specific step when you do your direct response marketing just to kind of focus on on what this area is here. Keep in mind, this this what you're looking at is for the webinar model specifically.
+
+So what you're seeing here is a a lot to do with making call to actions to go to a webinar. If they don't convert, let's retarget them to get them to come back. Before the webinar starts, let's give them a few videos that help help persuade them. We'll send those to them via email and via messenger.
+
+Over here it's just, you know, simple email campaign that drives them over to the live webinar room. Now the live webinar room, if they missed the webinar, we'll give them a replay link. If they if they don't show up, we'll remarket them to show up. If they missed the webinar, we'll remarket to them to go watch the replay.
+
+You know, same thing. We'll do that via email and we'll do that via Facebook, Instagram, Messenger. Now, for this part of the harvester specifically, we're gonna we're gonna once people actually get to the sales page, they've technically expressed the most intent, the most interest in actually buying the program that we're pitching them on. We're gonna have the most email and Messenger retargeting built out to drive them back to that page.
+
+We're gonna have, for example, for for Dan Locke's business when I initially came up with the harvester, I I was able to identify that and this these these are confirmed statistics that at the time when I first got started with them over a thirty day period of time, we would have a one to one return. Over a sixty day period of time, there'd be a two to one return. Over a ninety day period of time, there'd be a three to one return. And over a hundred and twenty day period of time, there'd be a four to one return.
+
+So this is quite interesting data that we saw a a long historical trend on. And in order to change that, we had we had, you know, do a bunch of different ad strategies. But point is, I built a retargeting sequence to have at least a hundred and twenty days worth of retargeting. So I had an audience of website viewers for a hundred and twenty days that I would use to retarget.
+
+But I would rotate the creative every five days. So for this, I created an actual sequence. I would go into the Facebook audiences. I would click on website audience and I would say sales page audience for that URL five day, and then I would go back.
+
+Sales page audience for that URL day ten. Sales day audience for that URL, day fifteen. And I would do that all the way for a hundred and twenty days with five days in between each audience. That way, I had, in this case, twenty four different hooks.
+
+Right? Twenty four different reasons that we were able to identify people were buying. And those were the twenty four different different types of retargeting ads that they would see for up to a full hundred and twenty days from the time that they hit the sales page. So they would get dynamically retargeted based on all these different ads that we set up in a giant sequence.
+
+So the the audience is for how this looked, it was a simple inclusion exclusion. If I wanted to retarget people who are on the first five days, just be a simple audience. Retarget people who are in audience five day. If I wanted to retarget the people between days five and ten, I would include the people on the ten day audience and I would exclude the people on the five day audience.
+
+If I wanted to target people on day fifteen or between days ten and fifteen, I would add the ten day the the I would sorry. I would add the fifteen day audience and then I would exclude my ten day audience and etcetera all the way to day hundred and twenty. Include day hundred and twenty, exclude day hundred and fifteen. That way, everybody between day zero and a hundred fifteen are excluded.
+
+Everybody between days a hundred fifteen, a hundred and twenty are the ones being exposed to whatever that specific ad was. So same kind of concept. One campaign, you know, retargeting sequence, you know, up to, in this case, twenty four different ad sets that have all those different audience variations with five day gaps in between it. The five days was was just a simple statistic that we chose to do because we identified that there were twenty four different hooks that we could deploy and just did the simple math of over a hundred and twenty days.
+
+So long story short, the retargeting you know, this is done on Facebook, Instagram, Messenger. Same thing. You can bring YouTube into this. You can bring display retargeting.
+
+You can bring Snapchat. You can bring LinkedIn. It just depends on how omnipresent, how multi channel you want to be. This is just a simple, the icons that represented what we were doing to retarget people back to the sales page.
+
+From there, you know, people go to your checkout page and they buy. Okay? Now we're gonna talk about what happens once they buy in the next video. If you have any questions on this, just make sure you understand.
+
+You can always comment below and you can ask anything, you know, and and we'll be sure to answer it. But long story short, make sure you also download this doc and read through everything that comes with it here so you guys can see, in-depth some of the things, that you might have questions on. There's examples that you guys can click on links inside of this. But right now, once again, after your retargeting sequence, while they're seeing content throughout that entire buying cycle, we are now gonna move in, to what we call the treat them like a customer campaign.
+
+So I'll see you in the next video.

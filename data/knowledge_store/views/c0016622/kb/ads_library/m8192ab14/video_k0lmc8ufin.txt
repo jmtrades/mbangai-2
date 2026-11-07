@@ -1,0 +1,25 @@
+When it comes to demographics, it's not as intuitive of what you might use as it might be on something like Facebook ads, for example, where you can really safely layer in demographics and know the campaign's gonna fine tune based off the algorithm. Demographics is a very situational use in the Google Ads side, especially because when you're going after intent type traffic, you're going after people who have the intention to buy or look into the service or product that you're trying to sell. So they might not always be in the demographic that you'd imagine would convert, but because they're searching those types of terms, they're intent driven anyways.
+
+So you don't always want to limit demographics on search because you already have the intention behind what someone's coming to do. The area that you're gonna wanna use them the most is gonna be really on the YouTube marketing side because you want to segment out certain people that are highly likely to not convert. And you might have that data based off of people who come into the business, purchase on your store, whatever it is. If you have the data, you can generally make those assumptions on the YouTube side.
+
+But because Google's intent based, we usually try to stay away from it. That being said, if you have a product that's specifically, you know, for man or woman, a certain age group, a lot of times it does make sense to take them out in that context. But that's only if only those people buy. Right?
+
+You know, if you have a service that maybe a different age group might be more inclined to buy, you might wanna leave that on in search because you have the intent side of things. But I'll show you really quick where to go to go for these audiences demographics. So you're gonna click on the campaign you're looking for. You're gonna click on audiences.
+
+Once you're on audiences, it's gonna take you to this page. This is gonna show you the two types of audiences. So there's audience segments, which is gonna be the audience, we've talked about in the past, remarketing, in market, whatever it is, the main audience source. And then there's gonna be the actual demographics.
+
+For this video, we're talking about everything below audience segments. So with Google, there are is not a ton on the demographic side you can choose from. Age is obviously really important. From the age, you have a couple different age groups.
+
+There's gonna be eighteen twenty four, twenty five to thirty four, and so on, and then it caps out at sixty five plus. This will be something you can optimize down on on search if you see a trend of, you know, cost per conversion coming at a lower rate, more profitable acquisitions, whatever it is. We'll generally base it off of, the data that comes in. You know, like I said in the beginning of the video, we tend to stay away from layering it on the front end because it's intent driven.
+
+But once you have the data to see who's, converting the best, that's when you can start pausing or putting bid modifiers on these age groups. There is unknown as well, which is gonna be people they don't know the age of. This sometimes does convert well, sometimes it doesn't. Based off the data, I wouldn't take it out right away unless you know only eighteen to twenty four people buy, you know, our service or our product.
+
+If you don't have strict data or have a product that's only dedicated to a certain age or your progenitor, whatever it is, always leave this on in the base decisions off the data that comes in. Next is gonna be gender, very self explanatory. Male, female, unknown. Household income, this is handy.
+
+You know, this was taken away on the Facebook side of the platform, so it is nice that we can still use this on Google. And it is relatively accurate. You know, if you have a higher ticket type, product or a service that costs a lot of money, sometimes you will want to, cater towards the higher level of income demographics. And you can see it doesn't give you necessarily, like, money, brackets, but it does give you the percent of people that are in those brackets so you can base things off of that.
+
+And then the last thing is gonna be parental status. This is really situational if you have maybe a product to people who have a kid, don't have a kid. We rarely will use this unless there's some kind of unique situation like that. But outside of this, you can also do exclusions.
+
+You know, when you have exclusions, you're gonna want to make sure it's, you know, two specific ad groups that you have. And then in here, you can also do, you know, exclusions of people who most likely or for sure are not gonna buy. Put these in. This is also where you can add in, you know, people who have converted in the past and things of that nature.
+
+But when it comes to demographic targeting, like I said, unless you have a product service that only sells a certain type of people, make sure to leave this until you have good data to base it off the data. And then once you have that data, you can make those decisions.

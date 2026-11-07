@@ -1,0 +1,14 @@
+📌 Video Chapters
+👉 [00:11] – Understanding Elements in ClickFunnels
+👉 [00:31] – Exploring Timer Options
+👉 [01:25] – Rows: The Blueprint for Layout
+👉 [02:02] – Sections: The Outer Container
+👉 [02:55] – Deleting and Resetting the Canvas
+👉 [03:37] – Interface Orientation: Navigation and Views
+👉 [03:54] – Adding and Using Apps in the Editor
+👉 [04:13] – Integrations and SEO Settings
+👉 [06:17] – Customizing Background and Fonts
+👉 [08:09] – Affiliate Settings and Digital Asset Management
+👉 [08:59] – Form Submission Redirects
+👉 [09:13] – How Elements Fit Inside Rows and Sections
+👉 [09:48] – Preview, Save, and Rebuild Structure

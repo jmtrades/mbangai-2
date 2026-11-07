@@ -1,0 +1,107 @@
+Welcome back, part number to Jewboy GMT. So now we turn somebody into a customer and we've contextually remarketing to them baseball, they stopped at the sales process right away. Right away. You need to have an audience that is set up based on Web site traffic.
+
+If you have the ability to pixel to say, I know some you guys are working with franchises out here in these streets, you have the ability to corporate meet up pixel the corporate pages. I understand, however, you need to have some kind of way, for example, in Infusionsoft, which is a marketing automation software. There is a way to send what's called an H TTP post. I'm a talk nerd, too.
+
+Hero fast is what I had to do back in the day. Just for context here on updating my audiences and Facebook at the time to where I could make sure that every time somebody came customer, I had a list in Facebook that was autonomously updated right away. So what would happen if there was this tool at the time it was called plus this and it's still available today. It was actually created by some rogue ex Infusionsoft executives that had gone out and literally created a tool that had everything Infusionsoft didn't to integrate with Infusionsoft.
+
+So pretty cool. So the point that I'm trying to make is that as soon as somebody in our marketing automation was tagged, that they became a customer, which would be instantaneous to them buying any product at Grant's office. When I had first done this in in this nerd talk to them. I'm talking about HDD Pippos.
+
+I think it is out. This is back in the day. Three and a half years ago. As soon as somebody biproduct product, they would attack and they said they were tag the marketing automation would put them into a sequence that would have emails confirming their purchase that would immediately send an HTP post through what's called a middleware.
+
+So, for example, if you have a developer and you want a custom code, something like this, you send the data through a U. RL, which is the H. TGP post into a middleware, which is what? Plus this is which is already created for you.
+
+So you don't have custom code. And then plus this would have rules in it that would then send that data of the customer that just purchased from plus this to the Facebook audience section in a customer list that I had set up that was named something that reflected the fact that the person purchased whatever they had to. The point I'm trying to make is that that audience that we had would then be excluded from all of the targeting here because they would then have targeting here that I would need them to go through and be exposed to right away. So, for example, this person buys a product.
+
+Right. Let's say they bought it by clicking the link in the Instagram bottle, which leaves them in Instagram. OK. It will open up a browser inside of Facebook as well, inside of Instagram.
+
+Even if they click through an ad inside the audience network, it opens up a browser. It's Facebook rants. You get to the point I'm trying to make is that once they are in the in the buying decision mode, can they purchased from you? If they click the X, they are right back into the app.
+
+Facebook, Instagram, they're back and reading the article where they left off literally just right back there. So one might think he was back in the days that well, technically, if they scrolled my next ad could be specific to the fact that I know they just bought. And that would significantly increase my ability to upselling the future. So what I used to do is I used to try upselling right away.
+
+So after we would make them a customer, we would, you know, on the upswell page or on the thank you page, we would have an update other form. Now, what I've learned through the years is that I put them through that customer bridge, get where I want them to be treated like a customer first. I'm going to go back to the hotel example here in a bit because Vegas does it extremely well. However, nowadays it's much easier, much easier, because inside of Facebook, you can go in.
+
+You can create an audience based on website traffic for a pixel that you have on the site, and you can just exclude the Web site traffic. So you don't have to do all of what I did in that crazy way. However, if you do have some opportunity to where you have to go through kind of the more trench level actions, you will have to create some kind of system, maybe you can do this for you. I'm not I'm not too sure if it will update audiences for you, however.
+
+As I said, I'd use Infusionsoft as the main database I.D. Plus, this is a way to send in each GTP posting to a Facebook audience that I had set up. So I know there's all types of different solutions out there. I'll tell you, it's a Google search away for whatever tactical action for your specific combination that you're going to have to work with, but also dropping in the comments below. You do have any specific combinations that don't fit that ideal criteria or you need to figure out a way to update this audience of customers, because that's the most critical part.
+
+The same the same logic can apply for leads here. So, for example, of all this for you is is turning somebody into a lead. And then all of this down here is making somebody download more lead magnets, because maybe your business you're working with doesn't have any transactional points on the Internet. All of this still fits for you, by the way.
+
+So the point I'm trying to make is that now you have your audience is excluded from for customers that have that have turned into customers, they've become excluded from this part of your target. Now, let's go back to because. So you're online, you book a trip in Vegas. Let's say you're a planner.
+
+OK. If you plan ahead, you'll see this much more commonly than I have in my my history, as I do not plan ahead for trips to Vegas. Usually they're usually going to an event last minute or used to be going and see my outsource staff that I had in that specific location. Should be some random Vegas trips anyway.
+
+But as soon as you transact, let's say you go to Caesars Palace or let's say you go to the Plaza, OK? And you've now booked your trip. Well, guess what? They do this really well.
+
+Now that you've become a customer, they start in marketing to you saying things like, thank you. Would you like to check in on our prestige level? They start saying things like, here's activities that you can explore in Vegas. They typically use articles for things like that that usually contain ourselves in our affiliate.
+
+But they also start advertising to you with local restaurants. They start showing you concerts. They start advertising the specific gambling events that are going down that we can beat this horse racing or something go. And then they'll let you know right away to Facebook and Instagram advertising because they're now marketing to you like your customer.
+
+Now, here's the thing. OK? Right here in your customer bridge, you'll notice that some of what I just mentioned is upsets, but they are not a hard up sales, meaning the copy that is in the post does not directly say, hey, thanks for coming out. Becoming a customer.
+
+Go buy a ticket to go see the Blues Brothers or whatever their names are goes go buy a ticket to Jaylo or come this five star restaurant and go cold. Mr. Chow's new book, Reservations. No, no, no, no, no.
+
+These ads are things that are showing me ways to explore Vegas in this example. So as soon as I become customer, these ads are things that are saying. Come and explore the Vegas Strip and then its entire article packed with different activities that I'm sure obviously the person who wrote the article has direct endorsement from or has directly been paid to sponsor within the article to make the monetary gains from it. Or just has directed play in these two different activities were Furley consider.
+
+So these these specific ads, these specific articles, these specific pieces of content, these may be things one is going to do sell you, but the copies written differently. However, the language that you're using to the language programing, the language type goes from code being you're trying to attract them as as just interested in your brand, talking about the categories shown and content that might get them interested. Down here, they become customers. So you can speak to a customer a little different.
+
+You can say to them things like, we're excited for you to come to Vegas. There's so much to do this weekend. Come see the top five activities in this video below. And then you could run a video, for example, that you create on shaker dot com and you create with Lumin five dot com up with an article off that very same article.
+
+You can create a video from a illumined five. The point I'm trying to make is that you're giving them engaging ways to upswell themselves. OK. So that's the point here, is that in your customer bridge, when they're in the transition, you might want to also show them, for example, if you saw a course or if you sell some kind of online product or if you sell them a product that has some usage or some type of like steps that might be complicated.
+
+Let me give you a good example. I bought this camera. It's called the Hubbard Gun. OK.
+
+Now, the Hubbard bill was this like foldable drone camera. And when you wouldn't unfold it and you let it go, it just it just floats and it follows you around. So it has an artificial intelligence built to do it, attract your face and it just flies around and as follows you and records from the air. The point I'm trying to make is that when I went and downloaded the app, I noticed that in Apple used there seem to be some really confused people that is more very tech savvy, to be quite frank.
+
+However, their reviews were horrendous. They were like, I hate this. It was horrible. It didn't work.
+
+The firmware thing, it just kept updating. And they had to be quite frank as read, like they were basic tech issues that, you know, like I said, somebody who just wasn't as tech savvy would experience and wouldn't know how to overcome naturally if they ran into those set issues. So the point I'm trying to make is that let's say that right after you were being advertised to to buy the Hubber go camera, that after I became a customer, they did a welcome webinar that was targeted right towards Facebook ads that would go right into my feet. Let's say it was a 10 minute webinar that literally showed step by step somebody or even better.
+
+They sent it to a YouTube hour or two, a prodder to review video blogger. Right. Who takes out the product and shows you step by step how to use it out of the box. So point I'm trying to make is that if they either had a professional within their own staff that was showing you.
+
+Hey. Thank you so much for getting the hover go camera work. We're so happy that you're gonna get this thing. Listen why you're waiting for it.
+
+It is even there right now. Congratulations. Either way, I'm getting this. It's so cool. I'm going to show you step by step how to use it.
+
+Why don't you do some a favor in the top corner here? Compress on the three little dots. You can save the video down. You can go right back to it.
+
+If you still haven't got your hundred, go camera. Either way, I'm so happy that you got this thing. Let me show you how to use it now, OK? So we get it out of the box.
+
+Here's something you want to know right away. And then you want to just walk him through exactly how to use it. No upsurges attached to straight. Thanks for being a customer.
+
+Here's how to use the product. Now, if they would have done that, I guarantee they would've mitigated all the horrible reviews that they have it in their app. And that would have, for example, I imagine some people return the product right after they go into the app. The people who are more tech savvy, people who just have more confidence in themselves, they're going to look at that.
+
+They're going to continue foraging through to downloading the app, using the product, etc.. However, there are some people out there. Let's be frank. Guys, maybe you're one of them that you're setting yourself up now or you're able to say, I know other people would say this.
+
+Somebody is going to return the product right there. OK, somebody who's not as in control of their decisions and is confident they're going to rely on other people. And in that exact moment before they even use the product, maybe they're like, you know, I don't want to bring that stress in my life. I want that.
+
+When we return the product. And so because CoverGirl didn't give a welcome webinar, they lowered their customer attrition. So the point of the customer bridges that is that you're significantly increasing the the retention of customers and you are increasing the probability of these people up selling based upon your ability to really welcome them as a customer and show them around. OK.
+
+So, for example, if you have a virtual product, I have a product called the DMM more than sure it now digital Marki mainstream. It's not a pitch. Understand this. I understand what I'm literally sitting right there.
+
+There are 200 plus videos in there. There's 20 different resources, including sales scripts and. Visual systems, and there's so much stuff, there's fifteen legal agreement, there's a community, there's monthly coaching, calls it all a library of other stuff. I it I have bonuses.
+
+There's so much stuff. After people by I do a welcome webinar where I've learned to initially sign the product and people mean like, hey, how do I go on, like in some this stuff not to walk people through it? I'm like, hey, this is this is what I would do if you're in this position of your agency. This is what I would do if you hear this around here.
+
+And the point that I'm trying to make is that it coordinates people just to understand all the stuff that they just got so they feel more confident in using the product, not even necessarily the intention to upset him, just the intention to make them more confident in increased product usage as well. So this could go for any product. Let's say that you generate leads in this first part of the sequence. Well, right after somebody comes clean, how incredible would it be if the head of sales and marketing or the owner of the business literally had a video that showed up in the feed that says, hey, what's going on?
+
+I'm so glad you fill out the form. I appreciate you. And I want to let you know we're excited to talk. We got your scheduled appointment book in the calendar.
+
+If that time does work, can you do us a favor and get a message out? Page above or just comment below? We'll have somebody from our staff jump on. It will record any.
+
+But I'll tell you what, if you need anything between now and that call time. Please let me know. I'm the CEO. My name's Jeremy and I'm super excited to work together.
+
+And like I said, should you need anything between now and then? I actually had one of our staff drop a link in the comments here. It takes you right over to our top resources section, where if you want to become educated on what you filled out the form to talk to us about, you can get that literally right now below. And you can get in the trenches before we get on the call that when you have some some foreknowledge, if you will, on what we're going to be talking about, helping out, which they see you on the call.
+
+Talk soon. Thanks again. Now, imagine a video like that right after somebody comes to leave. You're going to increase the amount of people that are showing up.
+
+You're going to increase the show rate. You're going to increase the probability of that person closing on the call, too, because they're like, wow, this person's a professional. They're they're holding my hand through the sales process and they're respecting means a customer. As I said, guys, if you spend a little bit of money, you think about this.
+
+There are not a lot of people that will be in this specific part of your marketing. Right. Because as you can see, the court audience, that biggest amount of people is that as the vast, wide ocean. Right.
+
+And after your casting your nets, after your after your door down in cages and your fish and life, you can less people they are marketing to as you go through this thing. So the concept here is that as you go, there's less people to market to see your budgets are technically less as you continue to go down the process. So right here. Caerphilly become customer once again.
+
+This should not be allowed in your budgets. However, the thought that goes into this, this is a pretty important part and it's very specific to wherever and whatever you're selling or whatever you're doing specifically. So if there's any more examples that you need or maybe you have one that you just thought of, that you that you want to get out there right now and you want to make sure you master right away, comment below, because, you know, as soon as you kind of have an idea that Spartz, if you have the ability to talk to somebody else about it or like you said, you should write it You can come in below.
+
+You can you can retain it better. Okay. You go from having a 10, 30 percent cognitive retention rate to sometimes up to 70 to 90 percent cognitive function rating talk and teach other people these ideas, too. Or like I said, and write it down documents, make sure taking notes throughout this.
+
+Now, after your treating people like a customer. There are some different ways to upset people. We're gonna go through them in the next video again. Soon party.

@@ -1,0 +1,31 @@
+# Sales Team Structures To Consider
+
+- Product: MGO Sales Training
+- Category: Sales Training
+- Lesson #: 3
+- Title: Sales Team Structures To Consider
+- URL: https://david-mbang-elemva.mykajabi.com/products/mgo-sales-training/categories/2160434872/posts/2198947132
+- Wistia ID: tmdpupt9jv
+- Duration: 0:06:45 (405s)
+- Word count: 1026 (152 wpm)
+- Keyframes: 5 in frames/ (filename = timestamp)
+- Long gaps (>60s, no text): 0
+- Method: Wistia HLS 360p; faster-whisper small.en int8 CPU, VAD on, 10-min chunks in parallel, gap-fill (beam 5, VAD off) on gaps >12s, re-run on >60s gaps with audio; densify pass re-transcribes sparse 30s windows (beam 5, VAD off) and keeps the fuller text. Machine transcript, no speaker labels; names/jargon may be mis-heard. Generated 21 Oct 2026.
+
+---
+
+**[0:00:00]** So, welcome to today's training. Now, in today's training, I'm going to answer a question that I get along from clients, is do we go with a setter plus a closer model or the closer only? Now, in this specific case, it heavily depends on the daily activity that the closer has. And I drew a couple examples here. The A stands for activities, just so you know, and then here you have time. In this specific case, when we initially start, okay, We come in, we have a test budget of either like two to three hundred bucks a day, and when we see that the daily activity of the closer is already high, and we add an additional quantifying, quantity of leads into the business, then we see that the closer is pretty much as a ceiling.
+
+**[0:00:51]** And we can't add other activities, and add more leads and more scheduled calls on their calendar, where they have a specific threshold when it comes to their activity. And let's say another example is where, let's say the business is really at its downward spiral and they don't really have as much activity and they start from zero. And we see that, okay, we get it up, we get it up here, we got some scheduled calls, the closer doesn't really need to do some additional work. All they need to do is take on the scheduled calls that we've planted in their calendars and sell them.
+
+**[0:01:42]** But let's say that this is just week one. This is just week one. In week one nothing much happened. It doesn't need to follow up with people. doesn't need to reach out to old leads in the past, none of that. But now, in the second week, what happens is that now they have scheduled calls. They have the leads that are coming in every single day. And then they also have to follow up with the past leads as well from week one. See, so now the daily activity goes up. Now every single time this happens, right, let me draw this here.
+
+**[0:02:31]** Now this happens every single week, right, because this is week one, and then week two, and then it just compounds, right, they have to follow up with these leads of week one, then they have to follow up with the leads of week two, and then it just goes on and on and on and on and on. So in this specific case, you will see very fast that they would need a setter, right? Because the daily activity, like they can't handle following up with the leads of week one when they are in week six, for example, right? So in this specific case, when the daily activity goes up like that, because now there are three things to do. They have to talk to the people that scheduled, right? And also follow up with them.
+
+**[0:03:21]** Then they have to reach out to the daily leads as well. Then they have to follow up with the past leads in the previous weeks, every single time. See? So, this becomes very like an operational drag for them. And then it's ideal to get a setter in. But the mistake that most businesses make is that they don't train their set as well enough. To give you some perspective and an analogy, for example, I order the spoiler for my Lamborghini, right, and I call the dealership, I tell them, okay, yeah, can I come by, I want to get myself a speed tail and the speed tail can cost over like 20, $23,000, right? I want to have a speed tail and yeah, I want to have it fast, please, right?
+
+**[0:04:16]** So the dealership can say, and if the dealership setter is not trained well enough, and they tell me, and I have a question, for example, where I tell them, hey, do you guys have inventory there, or for this specific color, yes or no? And he can't answer my question. He might have lost a sale. Mr. Anbang don't want to come through anymore, or come to the dealership anymore, because Mr. Ambank values his time, right? So in this specific case, when the setter doesn't know the answer, man, might have lost his cell right then and there, right? And in this specific case, I want you to realize that if the setter is trained well enough, and even if they didn't know the answer to that question, I always train my setters to extract more data from them.
+
+**[0:05:11]** And they can tell me something like, oh yeah, for sure, is this any specific color that you're looking for, any specific size, then I can extract more data from you, get this information and give it to the people, the actual salesperson that you're going to talk to on that day when you show up and give him the additional information and he will reach out immediately after this call to make sure to give you the answer that you're looking for. And even for me, like giving some additional data, I feel helped, right? So we always train the setters to be able to extract more data and position themselves as these experts that are helping these people.
+
+**[0:06:01]** They're almost framing them in a way where, okay, I'm getting helped more here, right? So that's how you need to train your setters. And it's a little trick, it's a little technique right there. You should do that as well for your setters. But in this specific case, you need to train your setters well. Otherwise, like if they can't answer a question at the first point of contact, right, when they take over one of these tasks, usually it's follow up or reach out to new daily leads, man, you can lose a sale right then and there. So make sure when you transition into a setter closer model that the setter is trained and can answer these questions extremely quick. Now that was the training of today. Watch the next one on what to do next. Let's go.

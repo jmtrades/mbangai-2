@@ -1,0 +1,15 @@
+📌
+Video Chapters
+👉 [00:10] – Introduction — Manual Bidding & A/B Testing Overview
+👉 [00:19] – Understand and Experiment
+👉 [00:41] – Start Point — Always Begin with Lowest Cost
+👉 [01:13] – Where to Find Bid Strategy Options
+👉 [01:46] – Manual Bidding Type #1 — Cost Cap
+👉 [03:38] – Cost Cap in Scaling — Managing CPA During Growth
+👉 [04:05] – Cost Cap Caution — Don’t Choke Reach
+👉 [05:09] – Advanced Option — Value Optimization (If Eligible)
+👉 [05:57] – Manual Bidding Type #2 — Bid Cap (Revisited)
+👉 [06:30] – A/B Testing — Comparing Bid Strategies
+👉 [06:38] – Manual Bidding Type #3 — Target Cost
+👉 [07:06] – Practical Testing Advice
+👉 [07:25] – Instructor’s Preference — Lowest Cost + A/B Testing

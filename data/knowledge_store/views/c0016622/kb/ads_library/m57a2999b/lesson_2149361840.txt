@@ -1,0 +1,13 @@
+📌
+Video Chapters
+👉 [00:00] – Introduction to the Video Sales Letter Funnel
+👉 [00:54] – Overview: The VSL Funnel Structure
+👉 [01:53] – Funnel Hacking Russell Brunson’s FunnelU Example
+👉 [09:52] – Building Out the Funnel Pages Step-by-Step
+👉 [12:16] – One-Time Offers (OTO) and Downsell Strategy
+👉 [15:20] – Structuring a High-Converting VSL Page
+👉 [16:06] – Script Template for Crafting the VSL Video
+👉 [19:17] – Design Tips and Layout Replication
+👉 [26:22] – Order Form Setup and Stripe Integration
+👉 [29:13] – Final Assembly and Funnel Testing
+👉 [31:12] – Client Sales Strategy Using VSL Funnels

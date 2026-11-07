@@ -1,0 +1,329 @@
+Alright. Cool. Welcome into this week's weekly group call. Then we got a topic today that has come up three separate times this week, and, therefore, I wanted to cover it on a, weekly group call together so, you know, we can ensure that collectively everybody can benefit from this.
+
+So first of all, call funnels. Okay? When you run a call funnel, there's a few key things that matter the most. And it's important to note, these topics this week were central around CPA.
+
+So to be clear, CPA, I'm I'm sure every single one of us know this, of course, but it's our it's our cost to acquire a customer. So when you look at, you know, once again, how much it actually costs to get a customer in the door, the people who brought this up to me this week were ranging anywhere from, like, three thousand to upwards of four thousand dollars to acquire a customer. Now to be clear, the two different people that had most recently brought this up to me and the person who brought this up earlier in the week, two out of three had products that were fifteen k to twenty five k. So
+
+to be clear, you know, from a perspective of, well, is this good or is this bad, it's obviously determined by what your actual AOV is, which average order value. So long story short, if I can acquire a customer for three or four thousand dollars and, you know, I get fifteen thousand dollars and that's my gross margin, that's not that bad. Obviously, we have to factor in all the costs of the deliverables. You know, to be clear, it starts off with, obviously, the salesperson's commission.
+
+We didn't have ad spend to to deduct against that, which would be that three to four k. In addition to that, we have our costs of the service or the product once again, like, whatever it is that we that we gotta factor in. And there's usually an unknown statistic for most businesses. Like, when we ask this question to most of the clients that we work with, we generally don't get an answer on this right away.
+
+We have to actually help them do the math to figure out what the answer is to this specific question, which is, what is the minimum ROAS? Like, what can the minimum ROAS be to acquire a customer profitably on the front end? And sometimes, as an example, it's the lowest it can be is, like, three to one. You know?
+
+Sometimes the ecommerce guys is an example in the group. They fully relate to what I just said, where they're getting customers for, you know, three to one ROAS and the client is still bitching about it. You know what I mean? But when you're, like, when you're a service provider and you have a substantially higher net margin per deal, to be clear, all it comes down to is you typically have a higher margin, so therefore, you can have a higher cost to acquire customers.
+
+Therefore, you can have a lower ROAS for, like, the minimum. But you gotta be aware, first of all, what the minimum ROAS is. Okay? By the way, what's up, Ash?
+
+How you doing, man? Hey, man. How are you? Good to see you. Feeling good. Doing good.
+
+Okay. To be clear, the point I'm attempting to make is your cost of whatever your actual AOV is, once again, average order value, determines what this can be, okay, in terms of whatever that CPA is. So long story short, obviously, regardless of whatever your CPA currently is, the lower it is, the better. So when it comes to call funnels and driving down CPAs, I'm gonna go through that today on this call, step by step for what we do.
+
+So the first thing that I wanna make clear is we have to be aware of each conversion point in our process so we can identify a potential bottleneck. For anybody who's gone through my master Internet marketing class or really just anybody who's been in this group for a long time, I'm sure I've brought this up a tremendous amount of times. All I do when I'm advertising is I look for the point in the process where there's a contraction. So as an example, I always give this perspective of when I was a kid.
+
+I had this, this place. It was called Adventure Time. It was badass. It had this, like really not how to describe it.
+
+It was like a fish tank, and it had a source of water that would come in through this pipe right here. And then it also had an exit point on the other side. And in between, it had these walls. And, like, what you could do as a kid is you could you could, like, lift the wall or lower the wall.
+
+And, obviously, if you lower the wall, what would happen is is, like, this whole first compartment would fill up with water, And, eventually, it would, like, fill up over the top, and that's the only reason that water would get into the next part of the, the little chamber here. And so there were there were total of, like, three or four walls. You know? So you could lift them.
+
+You could lower them. You know? You you don't even have to have them in the container at all. Like, you could have it way above here.
+
+And, obviously, the container itself, like, if water is just flowing in, in this case, like, water would immediately reach this point, and then it would start to back up into this all because this wall right here is blocked off. So the point I'm trying to make is when we have a blockage, it prevents everything until it's so full that it literally overflows into the next cavern. That's bad. We don't want that.
+
+When we look at our advertising efforts and we determine, like, okay. What is a bottleneck? A bottleneck, when I say that, is an example. It's one of those walls.
+
+It's something that is contracted in comparison to everything else, where if there's a shitload of people that can come into our process let's say our cost per call is low, our show rate's high. But then as an example, let's say our close rate is low, you know, or or our cancellation rate is exceptionally high or our rescheduling rate is exceptionally high. All the steps that follow that point, in this case, typically, the sale and then the lifetime value getting increased, upsell percentages, etcetera, All that is contracted exponentially all because of this little bottleneck right here. So
+
+now that you guys are all on the same page with that, let me just make sure I go through a few things with you so we can understand in the call funnel what typical bottlenecks are gonna be. So first of all, it all starts off with our ad spend. We then have a few line items here that we need to go through together. So first of all, whenever I run a call funnel, I'm running it like this, where I have a headline.
+
+I have my VSL. This VSL, by the way, is usually a mini webinar. And give or take what type of client we have, it's either the one point o or the two point o. However, in some instances, it's also just a standard BSL where the person is just, like, standing there doing well.
+
+If the person's not as great at talking, then we'll typically have them do a mini webinar, a mini webinar two point o so they have, like, a structured presentation. Now it's important to note, in this part of the process right here where I have my application, I will generally use Typeform. And in addition to Typeform, I use Calendly. And the reason I do that is because I can combine Typeform and Calendly together.
+
+Like, literally, in Typeform, it is the only software, like, that's an application based software. Like, Jotform doesn't do this, fucking whatever CRM function, like, GoHighLevel and HubSpot are some of the most common ones that get brought up alongside of this. This combo is like fucking magic because what typically happens is a business will run the application on page one. And then after the application's filled out, they'll send people to the scheduler.
+
+And what that does is it creates a tremendous bottleneck where you'll get, like this is this is the usual, by the way. This is not an exaggerated statistic. You'll usually get fifty percent of the qualified people. That'll just drop off completely.
+
+Okay? I fucking hate that. So, typically, when that happens, it's like let's use the example of using GoHighLevel for their application and for their scheduler, or they're using, like, Jotform and then, you know, go high level for the scheduler, or they're using whatever, fucking HubSpot, any literally any form software. It could also be Typeform.
+
+And they're just using a a different scheduler besides Typeform and Calendly. If that happens once again, you will likely see that fifty percent drop. It is an exceptionally high probability that that's gonna occur for you if that's the case. I I hate that once again.
+
+I don't want that to be the case. So I run my funnels like this where I have Typeform and Calendly as my application. That way, when somebody hits my first step, I don't have to separate my line items here. Okay?
+
+So in my math, based on how I do it, I can immediately just look at my cost per scheduled call. Okay? However, some of you, you'll immediately have a bottleneck based on an inability to do that. You'll have to have a cost per app that then leads you to whatever your scheduled call is.
+
+Does Does that make sense? I'm missing out one thing here, which is I don't understand how you're combining them because they're still two separate steps. I'm still filling out a questionnaire on Typeform, and then it's taking me to book a call on Calendly. So that's the same thing as an app and a schedule.
+
+Thank you for bringing that up, Ash. So to be clear, when you integrate Typeform and Calendly, they are within the same application. Meaning, perceptually to the user okay. Let's say let's just use the example you have five questions in an application.
+
+Okay? Got it. And then you got the scheduler at the end. It's important to note the person just filled out five questions, and they are essentially forced perceptually to schedule a call.
+
+Otherwise, it looks like they just spent all that time, and they're abandoning it, and the app didn't get submitted. So without exaggeration, this once again, I wanna be very clear when I say this. Quite literally, no exaggeration in this statistic. We will have damn near a hundred percent of our qualified apps schedule when we use Typeform and Calendly in combination with one another versus somebody fills out the application.
+
+Okay? They press submit, then they get forwarded to a different page. Okay? That psychologically is I completed the application, and now it's like an option to schedule a call or not.
+
+That's where you get that fifty percent drop on average. Does that make sense? Yes. It does.
+
+It does. And it clear this drives me up a fucking wall because, like, as an example right now, I have a huge client where their sales team is adamant about the fact that Calendly sucks for them at scale. And they're a sales agency. And long story short, they do a great job, so I don't wanna sit here and say their name because I don't wanna make it sound like I'm trashing them or anything.
+
+However, they hate Calendly with a passion because they operate at a scale where they have a fuckload of reps. And, essentially, anything that goes outside of their templated process they built adds a tremendous amount of complexity to their, like, reporting and operation side of the business. So they essentially and and they have the fifty percent drop in their type form going to schedule once. Okay?
+
+So fifty percent of qualified people literally will not schedule a call in their example. And what that does, to be clear, is immediately, it doubles my fucking cost per call. Okay? So listen to this.
+
+Right now for that specific client as an example, I actually have a forty eight to fifty two dollar cost per scheduled call on average. Okay? Now that's really good. I just wanna be clear.
+
+That's a qualified scheduled call. That's tremendous. However, without exaggeration, it could be half if I had Calendly in type form versus versus Typeform schedule ones. Does that make sense?
+
+Yep. Okay. That's why I like it. Did did that answer your question? Yeah. And we can basically go I can go find a YouTube video just to see exactly how to I've used Typeform and Calendly a lot anyway, but I'm sure I never knew about this funnily enough.
+
+So I'll It's it's pretty simple. Like, you know how in Typeform when you go to build the actual, like, questionnaire and it gives you that long, list of all the different, like, prebuilt questions, like, you know, multiple choice, math, fucking short form, long form? One of those options is Calendly. Yeah.
+
+Got it. Got it. Perfect. Okay. Now to be clear, I just wanna reiterate what I was saying since we got a little off track there, which is and that was a great question, by the way, Ash.
+
+Thank you. To be clear, if you have your application and your scheduler separated, your math has to look like this. Okay? This is how you have to break down your bottlenecks.
+
+Versus me, I don't have to do that. What I do, once again, just based on how I have it set up, is mine just goes straight to what my cost per scheduled call is. Okay? In addition to that, some of you, to be clear, you add even greater complexity than that.
+
+You'll have a fucking opt in first, then you'll have your application, and you do what I just talked about. You have you have Typeform or whatever fucking, you know, little little, application software you're using, and then you have a different scheduler. So you'll add three steps. You'll have your cost per opt in.
+
+You'll have your cost per application, and you'll have your cost per schedule. So right there, I mean, to be clear, we've all, as marketers, seen the cliche funnel example. Okay? In my example, it literally goes ad spend, scheduled call, k, and that's my cost per scheduled call, show rate, and close rate.
+
+Okay? Now what's the cliche lesson about the funnel? Right? What's that It's just such a simple core lesson of marketing.
+
+The more steps we add, the more friction we create. So to be clear, most of you guys, when you run a call funnel, you got the ad spend at the top. And in that example I just provided, you'll have a fucking opt in. You'll have your cost per app where somebody's gotta fill out your application, then you'll have your scheduled call.
+
+Just without even going further, what is the difference gonna be in your cost per scheduled call versus mine? It's gonna be, like, three x higher because you added two additional steps prior to it. Okay? And to be clear, I'm not skipping an application.
+
+They're still filling out an application. I have just reduced the bottleneck to literally zero. Then then we have our show rate, and then below that, we have our close rate. Okay?
+
+So in this example, we have a total of five steps. In my example, I have a total of three. Okay? So I wanna be clear when I say this.
+
+This alone, if you have the opt in, the application, and then the schedule, you've added two additional steps that are unnecessary. I'm in huge disagreement with that, to be clear. The argument and and let me let me play both sides to be clear. Okay?
+
+Because I'm rational. I don't wanna be right. I just wanna make money. Okay? So to be clear, when I look at why people will have an application, it's important to note.
+
+In some instances, it makes sense. If I'm selling to a lower financially qualified demographic, okay, capturing their email and their phone number, that makes sense. You know why? Because lesser financially qualified demographics require longer durations of time when it comes to decision making around the buying cycle.
+
+So, therefore, I need their information so I can nurture them longer. Tell me I'm wrong here. K? Somebody who's on this call, tell me I'm wrong.
+
+Do people who are not financially well off make decisions quickly or slowly? Slowly. Do people who are not financially well off, do they typically take big risks on a whim? What they do if they can think a lot they can make a lot of money on on fair, like gambling and stuff.
+
+But they don't make huge risks, I guess. They wouldn't gamble their house. They would just gamble small amounts of money to try and become rich. So no.
+
+So, typically, if somebody is lesser financially qualified, capturing their information, because I'm gonna need to nurture them, it's gonna take a longer duration of time on average, and it's it's not gonna be a fast buying cycle, and it's gonna require me to list bill. However, there still will be a percentage of that demographic that's willing to buy. So it makes sense, obviously, to still get those people on a call right away in an attempt to capture that revenue. However, we're gonna make a fuckload more money by capturing that demographic with an opt in because we're gonna get the opportunity to follow-up via email marketing and text marketing in addition to, obviously, just standard retargeting list.
+
+Does that make sense? So argumentatively, once again, if I'm selling to a lesser financially qualified demographic, sure. From an argumentative perspective, you know, you could justify an opt in. However, I still don't see any justification for why you would separate those two whether they're financially qualified or lesser financially qualified.
+
+You see what I'm saying? So you you can add an extra step, but there's no sensible argument. And trust me, I've attempted to make it. Why would you justify double the cost per call just to separate out your softwares because you don't like Calendly?
+
+Okay? And, hopefully, as time progresses, like, this is just where we're at right now in fucking late twenty twenty four. You know what I mean? Hopefully, some other softwares collaborate with each other and build integrations.
+
+Or even more ideally, hopefully, Typeform just enables us to integrate with other scheduling softwares, like ScheduleOnce or GoHighLevel. Like, that would be tremendous if we can do that all within the application of whatever software enables us to do that. So my point being, if you have that and you're aware of it and I'm not, tremendous. You know?
+
+Just make sure you understand the principle of the lesson, which is you wanna ideally combine the the application and the scheduler into one step, which means you integrate those softwares together. Okay. So I digress. The point I'm attempting to make is we have to be aware.
+
+That's where it all starts. We have to be aware of what our steps are within our process. So for me, it goes ad spend. What's my cost per scheduled call?
+
+What's my show rate? And what's my close rate? Now let's talk about this step specifically as well because some people, they'll run a model that's similar to this. However, the issue becomes they add complexity with a setter.
+
+So you have a show rate to a setter first. Okay? Then you have how many set calls to the closers. You have the show rate to the closer call, and then you have the actual close rate.
+
+So same thing. You have your ad spend. You have, ideally, once again, not a cost per application and a separated cost per scheduled call. And even worse than that, ideally, you don't have ad spend opt in cost per app, cost per scheduled call, the show rate to the setter, the quantity of people that go from the setter to the closer, the show rate to the closer, and then your fucking final close rate.
+
+You see? So simply put, the point I'm attempting to make is, number one, you gotta be aware of what your conversion points are. Okay? That's the point I'm trying to make.
+
+Regardless of how you currently have it set up and what changes you might potentially make now, I gotta be aware of my conversion points in my in my funnel process. Okay? The second thing I want you to be aware of and ideally taking action on is reduce the steps. Okay?
+
+Reduce the complexity of this whole thing down to near zero, where ideally, in this case, it can be upwards of one, two, three, four. Okay? So reduce the steps, reduce complexity. And like I said, if you have some kind of argumentative reason for why you're able to add all these additional steps and still be highly profitable, then, you know, by all means, dude, fucking ride it out.
+
+You know? Do what you need to do. But what we then wanna do with this data, once we're aware of it, to be clear, is we wanna create a financial model. Okay?
+
+We need to financially model everything out. That way we can just plug in data, and we could see clearly. Okay. What is my cost per application?
+
+What is, you know, my, my cost per scheduled call? What can my show rate be at the absolute lowest before everything starts to break? And I've gone through this with you guys before in terms of our financial model that we like to use, but just for visual reference, you know, let me let me pull it up here for you guys so you guys can see. So to be clear, like, here's one just just recently that we have for our inner circle member, Andrew, here.
+
+Okay? So as I mentioned, this model is built to where you can see if you have an application and a scheduled call step separated, this number would not be a hundred percent. You know, this would be whatever the quantity of people that apply and then schedule is. However, in this case, we're assuming once again that our application and sched scheduled call step is combined as I talked about.
+
+So that's why this number would represent a hundred percent. Here we have our ad spend. We have three scenarios altogether, so we can see a conservative outperforming and ambitious model. We can see and plug in what our cost per call is.
+
+We can plug in what our show rate is, and we can we can vary that a little bit. We can add our closing percentage. Okay? We can add in what our AOV is here.
+
+We can add in what our closer commissions are. You can even see here, I left an open line item for fixed expenses is what you'd ideally add there. You can either take a specific dollar value of just fixed expenses that you have in the business and add it there, and or you can add a percentage, meaning, okay, per sale, it costs, you know, this much of a percentage of that sale in order to deliver on it. And that'll also give you a line item that then gives you at the bottom here what your true net is going to be off of spending that amount.
+
+So here we can see what we spend. Here we can see what we gross. And to be clear, this is where we factor in what our net is, which takes our total that we made minus our ad spend, minus our sales commissions. And that's technically, I still wanna be clear, like a gross net profit because you still will always have the expenses of the business that you can ideally factor into that as well.
+
+But this is what I'm talking about when I say financially model everything out. To be clear, it's very important to note. Financial modeling gives you the ability to see, like, okay. If my show rate and my close rate stay the same, what's the highest cost per call I can tolerate?
+
+Okay? If you consistently get a cost per call that doesn't fluctuate much, but you see that your show rate fluctuates or your close rate fluctuates, That's why we have three different scenarios. So I can I can gauge with a variance in my statistics for my conversion points in the process what specifically has to stay the same no matter what or what my parameters of that statistic can be to remain in my ideal profit zone? Does that make sense?
+
+Everybody with me on that? Yeah? Yes. Yep. Cool. Good. Okay. So to be clear, back to my point.
+
+When we look at everything that goes on inside of one of our funnels, okay, And we financially model it out, and we get the clarity. That's what this does. Just to be clear, everything that we do when we financially model everything out is all intended just to give us some perspective of of, once again, what those fluctuations can be within our statistics. And remember, when you add a bunch of additional steps, you need to financially model that out so you can see the differences.
+
+That's why I've, through time, concluded to this model on the left. It's because, yeah, reducing the steps obviously makes more profit. But in addition to that, adding the additional steps, you will be amazed of how one of the specific statistics at the beginning can fuck everything else later down the line. So as an example, at the beginning, I showed you a bottleneck that looked like this, where the bottleneck was towards the tail end of the the the steps.
+
+Okay? Now imagine it's the opposite, where the bottleneck is at the very, very beginning. And let's use the example that your cost per call is exceptionally high. You know?
+
+What that does is it affects everything that follows it. So if I have a tight bottleneck here, it doesn't really even widen that much after that. Versus once again, if I have a bottleneck towards the tail end of my process, I can have a significantly greater quantity of people flowing through it until that barrier is reached. Whereas an example, once again, it might be our close rate.
+
+It might be our show rate. You know? The point I'm trying to make, no matter what it is that's at that tail end of the process, it will never affect ROAS as much as what happens here. This will significantly limit the quantity of people that flow through to the other side if it all starts with a high cost for that initial step or that initial step is contracted.
+
+Okay? So if I'm running that opt in model and I have an exceptionally low opt in, every single statistic that follows will just be way higher than it could be. Okay? And when I specifically highlight the first step as ad spend, let me be fair in saying that could start with CPMs.
+
+That could start with our unique click through rates. You know, these statistics factor into what this first step means to be clear. So when I break that down, it's like, you know, we just had I believe it was Elliot in the inner circle. He was asking Yeah.
+
+Hey. I'm mad what's up on my he was advertising ecom, and he was like, yo. I'm fucking doing skin care over here, and I'm getting, like, two hundred dollars CPMs. Like, you know, he's not used to that, and that'll obviously lead to a tremendously higher cost per sale because it's the first statistic in the entire process.
+
+If that first statistic is bottlenecked, you gotta put attention into it. So, anyway, the reason I say all this is wherever the bottleneck is, whether it's all the way down here at the end or whether it's at the very beginning, I need as a marketer to be highly aware of when there's a bottleneck and where it is in my process. And I consider it like a fucking code red. Okay?
+
+I do not fuck around in the instance that I have something that happens at the very beginning of my process because it will ruin ruin the potential of the rest of that funnel. If it's a little further down, yeah, absolutely. I still care about it. I definitely do.
+
+I don't wanna make it sound like I do not. However, a lot of those statistics that are further down, I don't necessarily, as a marketer, have direct control over. Okay? I've done a lot over the years, to be fair, to influence those statistics that are down the road when it comes to a call funnel.
+
+I've had an I built an entire sales training library full of I don't look. Listen. I know I'm a marketer, to be clear, and that's how most of you guys think of me. But, like, dude, I'm a great fucking salesperson too.
+
+I've run sales teams for a tremendous amount of time. And to be clear, I take all of the lessons I've seen from my highest level clients. I put them into a sales training library, and I give every single closer that works on my client accounts access to that. I've had, I think, three or four different sales SOPs that we've created.
+
+The most recent one that's circulating that I've shared with you guys is the close rate I'm sorry, the, show rate and connection rate mastery SOP. And that's an example of something I share. I'll jump on fucking sales training calls with these closers if I have to, you know, just to check them and give them some perspective. A great example of this, I'm not using the farmhouse mansion right now.
+
+It doesn't really feel like home anymore. You know? We'll have our mastermind there for October. But to be clear, the penthouse starts on September first.
+
+So we're gonna get everything moved in in that first week in September to the penthouse minus our mastermind equipment that we need to have that event there. Simply put, that house is essentially empty minus the furniture that came with the house and the mastermind equipment. Brandon Carter, one of my clients and my friend, his sales team has been fluctuating in performance most recently, and he was like, they're all remote. So I told Brandon, I'm like, hey, man.
+
+Like, maybe you get everybody to the house and you do, like, an in person you know, everybody stays there at the house. It's got fucking eight bedrooms and, like, two queen beds per room. You know? Like, have them stay there and do an in person fucking sales training mastermind with them for an entire week.
+
+You know? I'll do things like that where I literally give up my house to a client for a full week, you know, to have his sales team stay there with him so they could do in person sales training. I will show up to my own house and help train his fucking sales team on how to be better because they affect my ROAS. So my point is whenever and wherever there's a bottleneck, it's different if it's marketing knobs.
+
+Okay? Like, all the stuff that's typically at the beginning of the process, like CPMs, click through rates. Like, we it's I don't wanna make it sound super easy to be clear because we all know that it's not, like, as simple as just, you know, like, okay. We can just do a relaunch.
+
+Like, sometimes we need to go go out and create fresh ad creatives. You know? We have to wait for a few days to get the clients to film some stuff and contribute ad ideas. Sometimes it's varying our audiences or our body copy or our funnels.
+
+You know? But my point is is, like, dude, all that shit is tremendously easier in most instances than having to deal with human beings on the sales side of things. So simply put, all the statistics that are at the beginning are typically easier and faster to influence, and they're always within the marketer's control. Anything that is towards the tail end of the process, this is typically in the wheelhouse of the sales team's responsibility.
+
+However, once again, because it affects ROAS, I'm gonna step in and assume responsibility as well because that allows me to contribute some kind of solutions to it. Okay? It's a mental state. Does that make sense to everybody?
+
+So to be clear, let me just emphasize what I'm saying in simpler words. When I saw the bottleneck at the beginning of my process, I can in a compounded way because once again, if I have let's use the example of that five step process. Okay? I have my ad spend statistics.
+
+I have my cost per call. Okay? I have my show rate. I have, like, maybe a close rate.
+
+Okay? And then let's say over here, I have, like, my upsell rate later on. If I have a problem here, once again, it compounds into every other statistic that follows, okay, versus same logic I just described. What's going on?
+
+Let me press that little okay. There we go. So the same logic I just described, if I have this going on where I have a problem, let's say, the show rate. Okay?
+
+Very common issue. Well, that only affects my close rate and my upsell rate. You see? So when I have a compounded problem, like in this example here up above, I need to attack it because every other statistic suffers.
+
+So simply put, what that means is I'm gonna have a tremendously higher cost of acquiring a customer versus here, even though my show rate's fucked, I'll still have a lower cost of acquiring a customer. So long story short, if you want to impact your cost of acquisition the most, focus on the front end statistics where you typically have the easiest, within your control, fastest available solutions. Okay? To be clear, don't neglect problems like this.
+
+There's unique solutions for each one of these steps. If I have a show rate problem as an example, I can run a specific content sequence towards that clientele. I can work on my email sequences. You know, I can do a lot of stuff that's gonna successfully influence my show rate being higher.
+
+But remember, if everything's relatively normal, okay, and this is an interesting situation too, where things don't look that bottlenecked. It's like you might have, like, little dips in your process where it's not it's not a tremendous contraction. Okay? But it's still two areas where you might have contractions nonetheless.
+
+My point being, yeah, you could put attention into one or the other. What I like to play as a game when I'm looking for bottlenecks is a very simple game. What is the easiest statistic to double? Okay?
+
+So let's use the example I have, like, a point five percent unique click through rate. Okay? Let's say that I have a cost per call of two hundred dollars. Okay?
+
+Let's use the example. My show rate's pretty good. Let's say that it's sixty percent, which historically, by the way, would be terrible. But nowadays, in twenty twenty four, it's not that bad.
+
+And let's use the example. My closers are closing at, like, twenty percent. Okay? When you look at these statistics, which one looks like the easiest one to essentially could I double my click through rate?
+
+Could I cut my cost per call in half? Could I increase my show rate? Could I double my close rate? Which one of these just looks like the easiest to double out of all these statistics?
+
+To me, it's simple. And, also, remember what I said, factoring in everything I talked about above, this bias has to be considered. Do I wanna focus at the high end or the low end? For me, I'm taking all my attention here in this case because every other thing that follows, once again, is going to be influenced based on that statistic going from point five to one percent.
+
+Just to be clear, let me put that in perspective. If I did get that to one percent, okay, that means my cost per call would immediately go to a hundred dollars. That would immediately mean I get twice as many people showing up, and I get twice as many people closing, which means I get twice as much revenue on the other side, all from doubling that one statistic at the very beginning. Does that make sense?
+
+So to be clear, I can take attention, and I can put it on my cost per call in that example by, you know, changing a VSL or changing the layout of my page or, you know, once again, potentially just tweaking the audiences that I'm targeting and still maintain a point five percent click through rate, but they respond better. So, therefore, I get a hundred dollar cost per call. The same logic would technically occur. However, it wouldn't make my ad spend more efficient.
+
+In the first example I articulated, it would allow me to spend the same amount and send twice as many people. In the example where I focus specifically on the cost per call in this case initially, well, I still have to spend the same amount of money, and I would not get twice the amount of traffic. I would just get twice the amount of people through. You see?
+
+So my point being, I wanna focus on, ideally, a step by step comparison here of what's the easiest to double. Once I double one, I didn't wanna take my attention, and I wanna focus on that next one. Okay? That's the goal.
+
+Does that make sense to everybody? Yeah. Anybody have questions on this? Yeah. I have a question about the call funnel, opt ins.
+
+So, basically, I was actually talking to someone about my call funnel and why my SEO call funnel wasn't actually working. And we always have an opt in, which is to claim the guarantee. And then the guy said to me, and he's not a marketer, he's a techie. But he said to me, if I was someone who wanted and I wanna see if you agree.
+
+If I was someone who wanted these SEO services, I see the opt in as a distraction. And to be clear, I don't wanna make this amount of my business, but he said he said, the opt in seems scammy to me. Opt in to claim the SEO guarantee. He said, if I were you, I would just take it straight to book a call.
+
+And you said something similar to me. Now the reason that I don't do that is because maybe I have a limiting mindset, which is like, if they're not gonna book a call, at least I'll get them to put down their email. But I feel that your type form might solve this because if I'm clear on what you're saying, the type form going into the Calendly will mean that they don't fill out their name and email once on the type form and then fill it out again on the Calendly. You can just go to to the last bit of Calendly.
+
+And even if they don't book the call, you'll still get their info in the type form if they half complete it. Am I right? You can add a step within the type form. I forget the specific term that it's called, but it's, essentially a point in the process where regardless of whether they continue from that point forward, you still technically capture the info if they abandon the application.
+
+But, yeah, to be clear, yes, to your point. So then my question would be, what is the opt in? What is the CTA when you're doing the type form into the Calendly? Is the CTA book a call, or is it, like, learn like, do you know what I mean?
+
+What is the CTA to get them to start that process? Fill out the application below, and you're gonna talk with our team. If you're qualified, there'll be an opportunity for you to schedule in a call time. Just make sure you do that so it's convenient for you and goes on your schedule on your preferred time.
+
+And you'll talk with us and, you know, get started with your SEO business. But here's here's an example of I just show you, dentiil dot com forward slash SEO guarantee. This is exactly my funnel now. This is it.
+
+We'll guarantee you. That's the offer. We'll guarantee you to rank on the first page of Google. If we go to guaranteed rankings, my my new VSL, which was recorded this week, is gonna go there.
+
+This is the guarantee. Right now, it's claim the SEO guarantee. So they have to this is exactly what you were saying. It's an application that then leads into a Calendly.
+
+Should I change that to from claim the SEO guarantee to book a strategy call directly, and then they go Typeform then Calendly? I would I would personally not even have the button there. I would just have the application embedded right there that has got the sheet. I'd embed the Typeform right there with the Calendly integrated into it.
+
+And Got it. It depends on what you wanna do because, you know, to be clear and just to give you some perspective, like, if you want a lot of people to flow through it, then you would do what I just articulated because you're reducing friction. Remember, anytime you reduce friction, you're increasing the quantity of people that are probable to go to the other side of it versus Right. Let me give you an example where it's where it's the opposite.
+
+And this is very uncommon to be clear, but still, it's an example that we can use nonetheless. So with the inner circle, okay, I have a limited quantity of people that we can let into this group. First of all, my one on one time is associated with it. But second of all, it's like, we only want high level motherfuckers in this group.
+
+We don't want a lot of Yeah. So to be clear, I add an opt in prior to the application because I want less people, not more. So I add friction. Does that make sense?
+
+Yes. So to be clear, remember, it's like, if I want less people, which is very uncommon, add friction. If I want more people, reduce friction. And then it's also important to note, like, why make somebody opt in to watch a pitch?
+
+You got you gotta take in both sides. Like, when you, as a marketer, only think of your side of things, it it typically comes off exceptionally selfish. Okay? And I always like to use my Instagram DMs as an example of this because this is fucking selfish central over here with how people communicate.
+
+Okay? So let's give a few examples. Okay. So this guy right here. Okay? So tell me if he has considered me or if he's only considered himself in this type of example.
+
+Okay? Tell me if this person's considered me or only themself. See? It's like every single thing is typically when you look at these people's pitches, they're just a bunch of selfish shit.
+
+Let me find a really good one where it's, like, somebody following up with me for fucking infinite periods of time just saying some stupid shit. Yeah. Like, this Yeah. That one.
+
+I see you are simply not interested in checking my video, LOL. Understand that not everybody wants to make more cash. Like, dude, I have a fucking get richer neon sign. I guarantee I'm infinitely richer than this retard right here.
+
+And my point being to assume that and then to also say, yeah. I won't follow. Like, dude, this just indicates this guy just expects a response. You know?
+
+That's not how it works. There's nothing valuable about what he's chosen to follow-up with me with. So my point being, it's like, when you want to, as a marketer, just be reminded, like, it's gotta be two ways. Meaning, yeah, like, I want a response when we pitch people.
+
+I want to get on calls with people. I want sales calls, but I can't be selfish like those people. I have to contribute to their to their benefit too, which is where value driven follow-up comes in in that example. It's like we always attempt to actually be valuable in every communication that we have with somebody else because we're considering their perspective.
+
+So in your example, it's like, you want people to opt in so you could follow-up with them, but what are they opting in for? I think that's the point I'm trying to make is that I wasn't familiar. You know, it's like I wasn't really what the exchange the opt in was. Significant value there.
+
+It's like, if you want somebody to opt in like that, there has to be an exchange where it's like, oh, that makes sense. You know, I'd love to watch it. But it's like all they're really doing in that example, Ash, is they're giving you their information so you can harass them forever, and so they can then watch a pitch. Well, actually, the pitch is already there.
+
+So the video is free to watch just so you're aware. So just so my point being my point being is I wanna be clear. As long as they're opting in for something that has, like, actual perceptual value on the other side of it, that's a fine thing to opt in for. It's most of the time when we're talking about a call funnel, it's literally just a VSL pitch, and there is no opt in.
+
+There is no, like, value on the other side of it. It's literally just I'm gonna have you opt in to watch my fucking pitch. That's where opt in makes no sense. Does that make sense to you?
+
+Yeah. So in my case, it it does make theoretical sense or not because I get them to watch the video for free. But it's just I'm getting them to opt in to claim the guarantee. I think the it doesn't make sense in my case because I'm giving them a free video with value, but then I'm getting them to opt in for a guarantee, and that's, like, not a tangible thing.
+
+Would you agree? It's like, oh, boy. Depends on what you want. Like, in your case, your actual intention is to sell them SEO services.
+
+So to be clear, to get more people on the phone to sell SEO services to, it still argumentatively makes more sense to reduce the friction down to Yeah. Here's the video. Here's the application, and then see if you see a difference in quantity of calls out the other side. Yeah.
+
+And then I think this is the other thing where for some reason because I've I'm self taught on the call funnel by looking at lots of other people's call funnels, which is why this Zoom call is so useful. I think that what I was doing was assuming that there's sales resistance to them directly booking a call. So there has to be some step where at least I get their email, which I agree with you is that now looking back at it, it's actually quite selfish. So I guess the Typeform application could either say, hey.
+
+If you're interested, fill out this application to see if you're a fit to to to book a call, or it could be like me, hey. Fill out this application to book a sales call. Like, do you think the second type of language is just better because it's straight to the point? Fill out this application to book a test it and find out, but yeah.
+
+I mean, I I would think the second one will be better. Yeah. Okay. But I I mean, do you have any precedents with your clients that would indicate which one's better?
+
+I never use any kind of opt in because we're typically selling to a very financially well off demographic, and the video is always a pitch. There's never any actual, like it's not like they're opting in for a for a valuable video on the other side of it. They're they'd be opting in to watch a pitch. So as a So the type forms you just say, hey.
+
+If you like the video, book a call with our sales team. Here's the next steps. And it's a type form It's it's it's exceptionally direct. If you go look at the mini webinars for the templates, you'll see, like, how direct they are.
+
+There's, like, literally nothing about it. They are literally just pitch video. Sorry. Which templates, buddy?
+
+Just just The mini webinar and the mini webinar two point o. Okay. Is that in the say is that in the course that you have? Yeah?
+
+Mini webinar two point o. It is. Let me see if I can just grab you the, files real quick for you and put it in Sorry. Sorry.
+
+Yeah. See it. No. All good. Good. If is it in the DMM, I'll check there.
+
+Here. I'll out. You can see that. That I just put into the chat that's got links to both of them.
+
+This is called the DSL. It's a deck sales letter SOP, but inside of there, you'll see there's hyperlinks to the mini webinar one point o and the mini webinar two point o, so you have that. To be clear, they're your courses. Right?
+
+Mini webinar one point o and two point o? Yeah. Correct. We Yeah. Got it. Got it.
+
+Those. We've, used Alright. Nice one. Presentations for VSLs. Nice one. Yep. Alright. Cool. Anybody else got questions or anything guys need clarity on out of everything we've talked about here today?
+
+Alright. Sweet. Alright, guys. Well, appreciate you jumping on. And, per usual, if you guys got questions, just follow-up with me and, shoot them my way.
+
+Thanks, Jeremy. Cheers. Take

@@ -1,0 +1,51 @@
+Hey, welcome to the next video. In this video, I'm going to quickly explain the differences between Chat GPT and Claude. Now I use Chat GPT, don't get me wrong, but I use Claude pretty much for everything when it comes to content. And the reason why is the way that it writes, it just writes more human out the gate versus Chat GPT, and you have to do a bit more prompting to get the results that you want.
+
+I use Chat GPT though for data analysis. Chat GPT is really, really good at breaking things down from a data and analytical standpoint. So I'm gonna talk about both of these things in, future videos. However, for now, let's just talk about Claude and how I use Claude to create content.
+
+So if you follow me on my screen here, Claude, like I said, is really good at creating content. But I don't necessarily use Claude just by asking questions. I use what they call projects. Projects is kinda like a custom GPT if you're really familiar with chat GPT.
+
+If not, don't worry about it. But essentially, it's a way for you to add information into Claude. That way you don't have to, like, repeat yourself every single time. So let's say that you had a Facebook ad writer from the previous video where we talked about, you know, creating those mega prompts for for Facebook ad writer.
+
+Right? Maybe you had a Facebook ad writer, but maybe you had a YouTube script ad writer. Maybe you had a short form script writer. Right?
+
+And all these different types of prompts have different types of information. They have different type of frameworks or ideas that you wanted to follow. So you can have different projects for different things that you're trying to do. So to create a project, it's really, really simple.
+
+All you have to do is go into cloud and go to the left hand side here and click on project. And then you can click on create a project, give it a name. So I'll just say m I m test here, and then create a project. Now with the project, you'll see that there is a chat window just similarly to how you would communicate with Claude normally.
+
+But on the right hand side here, there's an area that says project knowledge. So you can click on add content to add additional resources to this particular project. Okay? So this is really, really cool because we can add all different types of text or things from our Google Drive.
+
+You can also set the project instructions. So provide Claude with specific or relevant instructions and information for this project. So I can click on this and add in text or prompts based off of what I'm trying to accomplish. So we talked about the Facebook ad script writer.
+
+So typically, what I would do is if I have a prompt that I'm working on and I got it, you know, to the point where I think it's ready to go into a project, so what I can do is just copy and paste the prompt. So I'm gonna go back into here and it's gonna copy this text. This is ready to go. And I'm just gonna copy this and go back into Claude and then just paste that in here.
+
+And now I have this entire prompt. And and I'm gonna click on save instructions. Now one thing to note here is you can't just add infinite amount of information into a project. Okay?
+
+So this is what we call a context window. So when you use these off the shelf models like ChargeGPT or Claude, there's a limit to how much information that you can provide it. So you'll see here if I add some information here. So let's just say I add some text content.
+
+Let's just say I'm just gonna add that same prompt that we did before. I'll just say prompt here. And I click on add content. You'll see here it says two percent of knowledge capacity used.
+
+So as you continue to add information, PDFs, documents, or anything else, it's going to use up this knowledge base. Okay? And you like I said, you can't run it you can't just add an infinite amount of things. And I would recommend that you stick to very limited amount of things that you add into the project.
+
+That way, it's easier for the AI to kinda grab and pull what it needs to complete the task. So in this case, I only wanna use this one singular prompt. I don't really need any additional information. But let's say that I had a content brief or if I had some research that I've done on a client, I can add that information into the project.
+
+In a moment, we'll talk more about ChargeGPT and how you can create similar things inside of custom GPTs and use that as well. But this is really, really powerful because it allows you to reuse prompts without you having to reload information into the contacts or into the conversation. So how do projects actually work? What you do is just have conversations with it like you normally would.
+
+But in this case, it's an ad generator, so you want to give it contacts on the ad that you wanted to create. So you can either do one of two things. You can actually tell it to create a new ad just based off the ideas that you have or you can just paste in an ad that you found or just like a rough draft of an ad and then have it modify the ad. So for example, I found this ad on the Facebook ad library, and I can tell my project now that I have all the prompting and the the context that it needs to take this ad and improve it based on your knowledge.
+
+Alright? And I can also tell it, like, please create five different versions, right, as well. Perfect. Now it's going to create basically five different using the rule one framework and drawing from all the different examples that I provided.
+
+So you can see here that it's starting to write. And just like, you know, a normal cloud conversation, it's going to write out everything for me based off the context that I provided within the prompt. So you'll see here we have different versions. So we got past physical dominance.
+
+We got social status slash respect angle. We have family leadership. In angle, we have independence control angle and then a competitive spirit angle. Right?
+
+So for the competitive spirit angle, it's like, while your peers slow you down, you're about to speed up. Remember, outworking everyone in the room that raw drive to excel while others made excuses? Age tried stealing that edge, but now you found the cheat code. The exercise coach's twenty minute training system puts you back on top.
+
+Our smart technology builds power and mobility. While others waste at commercial gyms, no crowds, no guesswork, pure domination. Book your private power session, limit the spots for true competitors. Right?
+
+Very short, but you get the idea. You can, you know, tell it to thin it if you want it, but that's a pretty good ad based off the example that it provided it and just giving the context that we provided it from our original prompt. And again, it's referencing those examples. So if you give it different types of examples, it's going to give you other types of ads.
+
+One thing I will know as a quick little tip is when you get an output like this where it says all the different versions, click on retry. Because nine times out of ten, the first versions that you get may not be as good as the second versions or the third version. So just by clicking retry, it's kinda like a slot machine. Right?
+
+You're just clicking and, like, pressing buttons to see what you're gonna get from the best from the best response from the AI. But the point is you can then reference the other versions and just take a look at what the other versions look like compared to the original, and then you get a lot of different ideas. So you can see here these are five different ones, and we can just, you know, go back here to look at the other versions. So this is just a quick rundown of how I'm using cloud projects.
+
+I'm gonna in the next video, I'm gonna show you a really cool way that you can then take, like, YouTube videos, for example, and include it in the cloud project. And this is how I'm actually building different scripts and and whatnot. So follow me into that next video.

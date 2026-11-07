@@ -1,0 +1,9 @@
+So let's talk a little bit about click through rates, the benchmark that I'm typically using to gauge whether the ad talk is working or not is one percent. Now, just keep in mind, one big disclaimer, as you can see, is if your ad talk is performing profitably and it's below one percent, don't turn it off. I've seen this happen before where there are advertisers out there that because they're not getting their desired CTR, even though the ad is profitable, they'll turn it off. I don't know why, but I've definitely seen it happen before.
+
+We've had clients that had point seven point three percent. That ad talk is specifically profitable and we're not turning it off, even though it's not hitting benchmarks. What we're doing instead we're looking at that and we're using it as a baseline to improve upon the next series of ad talks that are going to make its way into the ad group. So just keep that in mind.
+
+The last resort rotational cycle that we have here is if for whatever reason you're not profitable and your CTR is below one percent, I would be rotating in new ad talks every seventy two hours, especially when you go back to the video where we talk through implementing the limitless ad talk production, change out new headlines, new hooks, new CTAs, new edits of ad talks. Essentially, any changes are good because you're below one percent CTR and you're still in the learning phase and you're not profitable. So any changes here are great. Now, one thing to keep in mind also for CTR overall, don't let this metric drive you crazy.
+
+Once again, go back to basics. Is it profitable or is it not profitable? And make decisions based off of that. And of course, if it is profitable and it has a low CTR, this is a great way to just improve.
+
+So put on your thinking cap when measuring CTR and see what comes back from the platform and where you can increase from the baselines that you're currently running with.

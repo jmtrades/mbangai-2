@@ -1,0 +1,113 @@
+Alright. So in this video, we're gonna take a look at the make automation so that you can use make to automate your AI avatars. So it follows very similar to the Zapier video if you watch that one. There's a few other extra steps that are included in this one.
+
+So let's go over them. So the first thing is we use Airtable. We house everything. So you'll see in this table here, we have Hagen automation video AI topics.
+
+So for me, I talk about AI topics on my social media. So this is what the type of content that I want. But for you, you can modify this to say whatever you want. Right?
+
+Like it can be an ad, and then you're giving ad examples. Right? The process typically is I will have an overview of the tool, and then we will go into Cloud project or custom GPT to write the script. And then we would paste the script inside of the script area here.
+
+But you can also for the make automation, we actually made it so that I can write the script for you depending on what you wanna do. You don't have to do it this way. I like it. I like actually using my custom GPT to do it.
+
+So I write the scripts because it just allows me more functionality. And I'll show you both of those steps. But for now, let's just talk about how this works and the things that you need to change. So inside of AI topics, like I said, you're gonna have the script and all that.
+
+But let's go into the automation area here. So under where it says make webhooks, what you're going to do you're gonna see so right here where it says under make webhooks, you're gonna see two automations. It says make trigger hegen video and then write script. So let's focus on the make trigger hegen video first.
+
+So essentially what happens is when you set select that you want to trigger the automation. So if we go into the data tab here and we go into the video area here, there is a column that says make trigger. Right? And this when this is set to yes, that is what triggers this automation here.
+
+So when this is set to yes and the complete is no, so when that that is set to yes and the complete is no, so when that is set to yes and the complete is no, so when that is set to yes and the complete is no, so when that is set to yes and the complete is no, then it's going to run this automation. So that's the first step. The second step is it generates of AI. So I connected my Airtable account to, sorry, to chat g p t.
+
+So you're gonna need to do that. Very simple. But essentially, all you do is hit this plus and then hit generate with AI. And then you it's gonna ask you to connect your your ChatGPT account.
+
+The reason why I use this is because I need the script to be cleaned up a bit before we send it into the We don't want any quotations or line breaks, essentially. So I basically just said remove all the quotations and make sure that it's ready to be added into JSON response. There's nothing that you need to do here, but I'm just walking you through it. There's nothing that you need to change here besides adding your chat gbt account.
+
+The next step is update record. So I update the record with the script from the response. Okay. So it basically just updates the record, this record here, with the new script without quotes.
+
+Right? So it makes it really easy so you don't have to do it, like, add do it manually yourself. And then after that, it runs a script. So this is this step you will need to change something.
+
+So in here, it says run a script. The only thing that you'll need to change is this part right here where it says webhook URL. You're gonna want to go into the make automation that I'm going to give you. So if you click the link down below, you just upload it into your account and then follow along.
+
+But it's this first step here. So you're gonna select this first step, and then you're gonna click copy address to clipboard. Okay? And you're gonna paste that here.
+
+Whatever that that URL is for you, you're gonna paste it here. Don't paste my URL because it's not going to work. Just paste your URL that you get. And then, really, that's all you need to change.
+
+Once you have this set up, you'll be good to go. So the next step is actually, you know, once you have that script ready, you wanna trigger it. So again, it's not going to trigger unless this says no and this says yes. Right?
+
+So let's just find one really quickly that we can do. So for example, this says no, and there's nothing here. So we can say set this to yes. When I set this to yes, what's gonna happen is it's going to basically trigger this webhook to trigger this area here because we have a filter that says generate video.
+
+You don't need here because we have a filter that says generate video. You don't need to do anything here. I'm just, again, walking you through it. But you will need to change what's in this first blue circle here.
+
+You're going to need to change where it says x API key. You're gonna have to go into your Hagen account. So if you go to Hagen dot com, you're going to need to go into your space settings and then go to API. And then you'll see a API token, and you're gonna copy that.
+
+Okay? Once you have that copied, you're gonna paste it in here. Don't try to copy mine because it's not going to work. Just paste in your API key.
+
+Once you paste in your API key, that's really all you have to do. If you do change anything though, like if you change it from let's say you change it to script to copy, for example. Like you you change this name, you will have to change some things, but you can ask me what to do and I can help you. But for right now, that's all you need to do.
+
+What's gonna happen is it's going to use your information from your API key and the script to create a AI avatar. I lied. There is one other thing two other things you need to do. So where it says avatar ID, you're gonna need to change that.
+
+So if you go into hey, Jin, you're going to want to go to avatars and then find the avatar you wanna use. And then you see the three dots? Get avatar ID. The same thing for photo avatar.
+
+Get avatar ID. Okay? So you would get the avatar ID and then you would replace where it says avatar ID in between the quotes. Just replace it with your avatar ID.
+
+And then you also need to do the voice ID. After that, you don't have to do anything else. So then you go to AI voice, and you find the voice you wanna use, and then hit the three dots, get voice ID. And then replace inside of the quotes where it says voice ID, voice ID.
+
+That's all you have to do. Okay? So then once you do that, it's going to basically send all this information into Hagen, and it's automatically gonna create your video. So if I go into here, you can see it says eighteen percent ready.
+
+Right? That's the video that we're we're creating from this trigger right here that I set. Okay? This right here where it says tools, it's basically waiting for five minutes because it takes about five minutes, five to ten minutes for the video to be created.
+
+After five minutes, it's going to basically go and find the video based off the video ID. You don't have to do anything here. The only thing you have to do here is, again, replace this with your Hey Jin API key. So again, you're gonna Hey Jin, and then you're gonna get your API key, and then you're going to, and then paste it here.
+
+And that's all you have to do. And then after that, it's gonna basically go into Airtable. So you would need to connect your Airtable account to make. Select the base.
+
+So in your case, it's gonna be a copy or whatever name you name it. And the table, and you're gonna get the record ID from here, some from step one. And it's basically going to just update the video URL. So you don't actually have to do anything besides making sure that you have your Airtable connected.
+
+And that's it. That's as simple as that. Now the bottom row here where it says generate script right here, this is where I was talking about where you can actually have AI write the script for you. It's just an option.
+
+It's here for you to use. So I can walk you through that. Like I said, said, what I typically do though is I will go and find the overview, and then I will copy this. And then I would go into, Claude or my custom GPT if I'm using chat GPT.
+
+And then, you know, insert my overview here so that it can write my scripts. And then it's gonna start writing. And then this is the the normal process. And the the why the reason why I do this is because I get to I get more options for as far as, like, different types of scripts.
+
+Right? Like, so I get all these different options and then I can pick and choose which one I wanna use. But like I said, if you want speed and you want it the AI to automatically write it, I built it in for you. So you don't have to do that if you don't want to.
+
+So I'll just walk you through this process. But typically, I don't really do this just because I don't get as many options. It's only gonna give you back one script and obviously, you might want more than that. So how does AI write your script from this if you don't wanna do the cloud project or, you know, custom g p t route?
+
+So right here where it says make webhooks and this is write script, essentially, this is going to run inside of the AI topics table. So in this table here where it says AI topics, it's going to basically win that script column is empty and when the right script is checked, it's going to run. Right? And then the second step is the webhook URL.
+
+So you would do the same thing as you did before is that you would go into make and you would copy this. Right? So copy address to clipboard and then paste it in here. Right?
+
+And then that's all you would need to do for it to run and start writing the script. So as long as you have the tool overview, this might change depending on what you want to do. So in my case, it says this column says tool overview. It might say, you know, script idea or whatever it is you want.
+
+It will, you know, write it based off that. So once you have that, it will then run this because the action is set to generate script inside of here. It says generate script. So that's the action.
+
+So I'm filtering it based off that. Inside of here, you are going to have to change some things. So you will have to change the this where it says s k. You have to change that.
+
+So it's gonna say, like, s k project blah blah blah blah. You will have to change that, and this basically comes from your ChatGPT account because I'm using ChatGPT to make this work. So all you would have to do at this point is you would go into the platform, open AI, and then you would have to create an API key. So you would sign up, create an API key.
+
+I can log in just to show you real quick. So just give me a second. Alright. So we're here.
+
+And then we could go to dashboard. And then we go to API keys, and then you can create a new API key. Okay? So create new secret key, and that's basically all you need to do.
+
+This will cost you money, but, I mean, it just depends on what you're trying to do. So you would add your API key there, and then the only other thing that you would need to do at this point is change out the prompt. So where it says content and then in between these quotes, this is basically my prompt. Right?
+
+My mega prompt that we we've used in the in the in the custom project or custom GPT. Right? So this entire part right here where it says content in between the quotes is my prompt. Alright?
+
+And then here, down here, it's basically saying what I actually want this to do. Right? What I want the AI to do. So this is your first task.
+
+Please write the script based off the overview, then only provide the script. Do not provide the hook, explainer, CTA, blah blah blah. So the only thing you really need to change is the API key up here, and then if you want to modify the mega prompt here. One thing to know about this is you will need to make sure that it doesn't have any spaces, which is why you see this, like, slash n slash n, which is essentially saying line break in code language.
+
+But you can have AI do that for you if you wanna change this out. And that's really it. And then it does an Airtable, so make sure your Airtable is connected, and then it just adds the script into the script draft area. So to show you how this works is I would go back to my data, and then I would just check this to say, you know, write the script.
+
+Let's just say write script. And then it's gonna run the automation it's gonna run the automation and write the script. And then once the script is done, it's going to I have it hidden right now, but it's going to add into the script draft area. So it will add the script into here.
+
+Okay? And I'm just gonna show all so you can see the rest of this. But essentially, just gonna update this script draft and then turn this to the status to done, and then uncheck this so that if I wanted to rewrite it, I could. And that's essentially the the entire process.
+
+So if we go back to Hagen, though, we can see if this video is done. So this video is done. It's done being created. So in a moment, it should update it should have found the should have found the video and then update the Airtable with the right information.
+
+So if we go into I believe it was this one. It was yeah. It was this one. So it should update this in a second.
+
+It might still be waiting for the video to be done. But I'll pause, and then I'll be right back. Alright. So we're back.
+
+So it looks like it created the script here. So it added the script into the script draft. And here's our script. So like I said, it only gives you one script, which is why I like to use my custom GPDs and my cloud projects because I just get more scripts and I can kind of mix and match versus just having one idea and then having to edit within here.
+
+But it is here for you to use. And then a script, once the script is done, you can see this one, user call, which is the one we triggered for the make trigger. It added the video here with the agent video ID, and it also completed the video here as well. So that's the make automation.
+
+Just a few things you need to change out so that it can work. And, of course, obviously, we're here for you to support you for Zapier and Make if you have some questions. But it's fairly simple, and you can get it done really easily less than, you know, twenty minutes if so. And then you're on your way to automating your AI avatar.

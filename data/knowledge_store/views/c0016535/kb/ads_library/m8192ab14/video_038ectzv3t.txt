@@ -1,0 +1,27 @@
+Most people don't know this, but you can actually remark it with a search campaign. So how it works is you're really gonna take a search campaign that's based off of, you know, general traffic for your store or your business, and then you're gonna layer in a remarketing audience with it. And that's gonna be what's called a RLSA campaign, remarketing list search ad. So one of the things you can do to make your life a bit easier, unless you wanna build a new one, is you can duplicate a campaign that's more, general traffic to your store.
+
+It could be your branded campaign. If you do have general targeting, you can use that one. To do that, you'll click on, the campaign, edit, copy, and then, you'll have a little paste icon that pops up in a second. Here we go.
+
+So click paste. Once we're in here, it's gonna make you choose the account you want it active in. Always recommend pausing just in case so it doesn't run a duplicate campaign in the mean time. If you, you know, forget to set up the rest of it or you have to pause, whatever it is, best to be safe than sorry.
+
+You can click run-in the background. Sometimes the copy and paste function is a little glitchy with Google. You know, if you do see it timing out or it kinda freezing in place, what you can do is just refresh the page, and you should see the actual campaign, populated. So let's go ahead and refresh.
+
+Okay. Now that it loaded through, you can see that it's gonna copy it with the same name, but with the number two or number three or however many copies you did. What we recommend doing right away is just renaming this to what the campaign's gonna be. So this isn't gonna be cold anymore.
+
+It's gonna be r l s a, which is warm, And then we can name this remarketing. Once we save that name, what we're gonna do is click on the campaign, and we're gonna go down to audiences on the left. Once you click on audiences, we're gonna click on add audience segments. This is gonna let us layer in that remarketing audience to the actual campaign.
+
+If you do it per ad group and there's other ad groups in the campaign, it's only gonna be on the ad group you add it to. If you do it to the campaign side, it's gonna add it to the entire campaign, which will be all ad groups. So most of the time, we're gonna do campaign. Once this pops up, we're gonna click targeting.
+
+So we wanna make sure it sticks to the actual audience that we're segmenting for. Observation is gonna allow the campaign to reach out somewhat similar to optimize targeting on the other campaign types, but with, this, we always only control the variable of the audience. So you can go ahead and click on browse. It's gonna be once again how they've interacted with your business.
+
+We can do website visitors, and then we can do all visitors. Go ahead and click save on that. Once that's saved, that's gonna layer in the audience, and we're all set there. But the next thing you wanna do is go to the keywords.
+
+So one of the cool things about this is you can go a lot broader on the actual, keywords you're putting in here. Because we know that we've already spent the money to get them to the website, whether they're from other high intent keywords on Google side, Facebook, whatever it is, we no longer have to be very specific on the type of keyword we're going after. We do want it to be relatively in the world of what we're looking for, but we don't need to use, you know, super heavy phrase match type targeting where it's gonna constrict things because we already know that we're fixated on a remarking audience.
+
+So a lot of times we'll go in here, and then we'll add and change keywords to broader forms of the keywords. So for example, we might just take out the rest of this and have hearing aids. So anytime, we'll keep it on broad match. Anytime they search a term relative to hearing aids, it's gonna wanna show the campaign, but it'll only show if they've been to the website already and they're in your remarketing audience.
+
+So it's a very safe way to get people back to the site you've already spent a lot of money on. And using broad match targeting is gonna allow you to get cheaper traffic. So you don't need to pay the premium on a phrase or exact. So go ahead and click save there.
+
+Once you click save there, it'll put it into the campaign. If you wanna add other, terms relative to, this term that would help pull more traffic, and you definitely can do that. This is an area that you can do it a lot safer and not really worry about wasting money. So feel free to add whatever broad match terms are relative to your market.
+
+And then once you have that, you're good to go. It'll start running to your remarketing audience. It'll capture traffic at a cheaper rate next to display campaigns you might be running for remarketing, and you'll start getting full circle when it comes to traffic to your website, getting them back to your website, and then converting them.

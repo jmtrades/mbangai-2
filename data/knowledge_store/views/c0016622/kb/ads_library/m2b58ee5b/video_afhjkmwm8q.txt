@@ -1,0 +1,49 @@
+Now, I want to talk about how I like to organize my ag groups. My keywords. Now, there's two kind of prevailing philosophies. I guess a lot of people when they go in and they have this big group of keywords that create an ad group and they'll just shove them all in there.
+
+So, you know, twenty to twenty, thirty one hundred keywords and one agoraphobe. I don't know if it goes up to anyway. So that's kind of like a beginner thing to do is just like put all of your keywords in one anchor. The key with.
+
+Organization of your account and organizing keywords, because keywords are like basically the lifeblood of your account. Everything revolves around the keywords, how much you pay, how much money you make. Everything revolves around the relevance of the keywords and the placements we have. If we're talking about display network, web in search, you you want to be very granular.
+
+I my methodology is, is more granularity. I want more control over the terms that are going to make me money. So the way I do this is something called Skags, a single keyword ad groups. And some people don't like this way of doing it.
+
+I do. For I do I do like it for higher volume, higher traffic keywords, because if I have a keyword like dog training, you know, this just gets a insane amount search volume. I want to optimize to that specific keyword. I want my ads.
+
+I want my landing page to that specific keyword. Whereas if I'm dealing with longer tail things, you know, like dog trick. Sure thing. For example, like dog training kits in California or something, you know, I might see that there's a theme around the word either California or or kits or dog training toys.
+
+I don't know. I'll look for a theme that's related to like these longer, longer tail queries or keywords and build. And then then it's I. I like to build out a little bit larger exurbs, you know, but essentially the main point being themes and what especially in your head terms campaign, these are your terms that like users, your money makers.
+
+And so especially if I'm looking at it from a quality score perspective, I do want to optimize toward a quality score because the better my quality score, like ten out of ten, you know, it's a one through 10 rating and the better my quality scores are. At a keyword level, the less, exponentially less money I'm going to pay in the ad auction against other advertisers. So. I want to make my ads relevant to my keywords, relevant to my landing pages.
+
+And that is how you get 10 out of 10 quality scores. So I do like the SCAG methodology and basically how you do this. Head over my notepad here is like, you know, we're having the term dog training. I'm going to take this keyword.
+
+And I'm going to make its own anger about it. So AG Group and I'll even name it that, you know, dog training. So I know. That's what's in it.
+
+So this keyword just gets an insane amount of search volume, right? So I don't know what I'll do actually. And this is one of the ways that I'll scale is I'll start with it within the ad group. I'll start with.
+
+And we'll talk about match types a little bit. But I'll start with exact match dog training. So exact match, dog training. And this is directly relevant.
+
+And I'll start there and then once I get this profitable or I just want to expand, you know, to see kind of what other queries come in, what other what other search terms come in. Because exact match, you know, Google changed it to where it now includes misspellings and some other minor minor changes. Most of the time is an exact match. But there's there is a little bit of variation there in the term.
+
+So then I'll expand to phrase match. So dog training. So I swear on dog training, and this will give me a whole bunch of a whole bunch of different queries. And from there I can start I can certain grooming my search query report.
+
+I can look at the search terms that showed up for these keywords and I can start building my negative list, which sculpts the correct kind of traffic. Like, I don't want, you know, free dog training course. You know, I'll probably negative the word free. So because I don't want keywords showing up with the word free.
+
+And then once I have that working modified broad match and basically you put a plus mark in front of each of the words. Any any of the words that you put a plus mark in front of, it can create additional variations, essentially. So and we can talk deeper about that later. But basically then within this ag group, I'll go after this match type dog training.
+
+Yeah. So that's how I build it. So this is it's not necessarily a single keyword group and all. And if if these if these keywords are have enough traffic to them, I will break out.
+
+I'll break out an ad group for the exact match dog training for the phrase mad dog shit for the phrase match of the keyword. And I'll I'll have an ad group for the modified broad match version of dog training as well, because each one of those keywords, a different Maritime's, will bring in different queries. So this is how I make like laser focused campaigns, and this mainly applies to higher traffic. Keywords.
+
+And if you're if you're getting into longer tail keywords. I think it is smarter to to create tightly themed groups based on themes like if you're if you downloaded the keyword list from your top three competitors and you're seeing a theme, then you can lump those into its own aggro and. Keep that target. You know, I do like tourists starting with exact match within the Agora.
+
+So but for higher traffic keywords and more focus like the keywords and the terms that are most relevant to your product or service, I like to that they theoretically should work. You know, the keywords that, you know, are like no brainers. The first thing you think of when if somebody is looking for your service. Those I like to section those out, because I do want to make those work first, if I can.
+
+And then branch out from there. So I want I want to make my core terms work and then and then branch out from there. Sometimes it's not cost. It's not practical cost wise, because some had terms like corer terms that you want to bid on are too expensive.
+
+But and so I'll start looking at longer tail keywords that I can theme up and get lower cost per clicks that not as many advertisers are bidding on. And then. Yeah. So hopefully that makes sense.
+
+Single keyword outgroups. If you're just starting your account is a really good way to start your account grow. Because it keeps it laser focused and you can maintain control and not lose a bunch of money while you're scaling. But, you know, as you grow, you can start putting lower traffic keywords within the same theme and other ad groups.
+
+So I kind of do like a hybrid method. I really like single hybrid items. And then I also like the traditional way of theme based groups as well. So hopefully I make sense and.
+
+Yeah. On the next one, we'll talk about match types next.

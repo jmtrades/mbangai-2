@@ -1,0 +1,467 @@
+Yeah. Cool. So in today's in today's weekly group call, there was a really interesting trend recently that I've noticed. Some of you guys know how to do this and some of you don't.
+
+So I figured we'd just go through it together to make sure that everybody's on the same page and actually executes on this because it's pretty ******* awesome. Let me start by saying in our recent group chat here, I don't necessarily know where this was. It was from it was from Daniel specifically, mister Daniel Fazio. He had shared an insight in his data that I thought was pretty sick.
+
+He had essentially talked at length about how he had exported a bunch of his yeah. Here you go. So he exported four thousand Typeform applications. He connected his HubSpot to Claude Opus four point six to run an analysis on show rates and close rates.
+
+Based on all that data, he found out five key insights. Insight one, somebody selects and this is based on his application data. If somebody selects they make more than ten k a month, they no show higher. They actually have a higher no show rate than they would if they had a lower income reported and close rate goes down.
+
+To be clear, he has a basic math question. This is Daniel's classic qualifier that he uses. He sells to agency owners specifically or wanna be agency owners in this case. And long story short, that math question for him is super simple.
+
+It's essentially him asking somebody, you have this client that pays this much. You know? You have this much cost. Like, how much do you profit?
+
+Anybody who's ever gotten that math question wrong has never closed, not even once, which is pretty cool. Three, somebody writes more than ninety characters. They have a three point five x higher likelihood of closing. In addition to that, we have people who select they need a payment plan.
+
+They close twelve point three percent of the time. People who say they have the full amount only close nine percent. People say they have nothing, only close at two point nine. And then in addition to that, he says most interesting, if somebody selects they've never tried an online business before, their no show rate's fifty percent, their close rate's three point six versus if they say they'll do whatever it takes when they have the money or not, their no show rate's only fifteen and the close rate's fourteen point eight.
+
+So this is an example of using data through Claude specifically to give insights on no show rate correlations, show rate correlations, close rate correlations with application data factored in. So this is really cool. In addition to this, there's some additional data that he put in, including what that question is, math question. Can't stress enough though, this is just one way to be able to successfully use data through Claude, specifically in this instance, to gather insights like this.
+
+And it's not that tough. All you gotta do is just connect your data to, in this case, Claude. So Claude has a bunch of integration partners. And, unfortunately, from what we've seen, Meta is not safe to use with anything other than Manus right now.
+
+So as an example, if you want Meta insights specifically into your ad account data and or your social media account data that are owned by Meta, which would include your Facebook account or your Instagram account, obviously, you're gonna likely need to use Manus comparatively to any other tool. So that's also one thing that I wanna point out and make extremely clear that if you wanna do the same thing with, again, ad account data and ad account analysis, Meta's doing a classic anti competitive move and making everybody use Manus instead. How do I know this? Because I own Utari, and Meta's absolutely face ******* us on getting approved for the ability to integrate with them.
+
+They have this manual review process that takes several days, and they do the gayest ****. They say things like, hey, you need to submit a video, like walking through how it's gonna be used. We'll submit the video and then they'll be like, oh, we didn't get your video. And they'll wait days just to say that.
+
+And they just keep delaying us on stupid stuff. So Meta clearly has no intention of approving other integration partners right now, which again, you've also seen several people get banned. The ban waves have been unbelievable for personal advertising access getting restricted on Meta right now if somebody connects any random third party AI tool through custom apps. So, again, do not do that.
+
+Just connect it directly to Manus if you want insights into your ad account. And we have seen same kind of logic. Several of you use Manus effectively to get incredible insights into your ad account. As an example, one insight that I'll point out from Maxfield.
+
+Maxfield runs a company called That One Detailer. He essentially has a nationwide ceramic coating business that he does lead gen for through Facebook ads. And his CPMs were kind of all over the place, and he had literally talked to Manus directly to validate something that we had talked about together on a one on one call. Manus had given him some insights into, as an example, like full funnel reporting.
+
+Manus had also helped him correct a pixel issue that he had that was actually causing some CPM fluctuations for him through him talking to Manus about some issues that he was experiencing in his ad account, just like literally talking to the data. Like, hey. Why is this fluctuating? Why is this happening?
+
+Why is that happening? Manasseh recommended solutions for him that he then implemented that then helped him get some stability in his accounts. So the moral of the story is there's a tremendous amount of really cool insights that you're gonna get when you talk to your data. Again, half of you are doing this, half of aren't doing this, so I figured we'd just do a call and go through it.
+
+One last use case just to be clear on how you guys can use all this. So just recently, I was talking to one of our newest Inner Circle members. His name's Scott. Scott is, again, I'm not even sure of the exact ******* niche that Scott's actively working in right now.
+
+I know that he helps people in the past with his helping people start their fitness businesses as, like, personal trainers and things like that. He transitioned recently to just helping people start personal brands to my understanding. And when you go and you look at his profile, he had a strong organic revenue engine for a long period of time. It was sustainable.
+
+It was consistent. And then in the most recent period of time, his organic traffic had, simply put, just not been buying at as high of a rate as what they previously had. And so, you know, his biggest concern is essentially trying to determine how do I get more people to buy from organic again. Same kind of logic.
+
+In that example, I would encourage the use of Manus because, again, Instagram's owned by Meta. So Meta owns Manus. Why not just use Manus in that example to be as safe as we can with integrating our Instagram account to something in this example so we don't experience any bans or restrictions? He could do that same thing.
+
+He could connect his Instagram account to Manus. Okay? And then he could talk to the data. So he can say and, again, the key here is is to not just leverage one data source.
+
+The key is when you lay several data sources on top of each other. So if he took his Instagram account and connected it to Manus, okay, and then in addition to that, he connected things like his CRM to Manus. Okay? And that CRM had updated contact records that showed and reflected his sales pipeline accurately, just like Daniel Fazio had good data in his HubSpot account that showed when people showed up, when they didn't show up, when they closed, when they didn't close.
+
+He had a proper sales pipeline that was managed in HubSpot. If you lay on top of that, and Scott just joined by the way. So long story short, if Scott connected his Instagram account to Manus, and then in addition to that, Scott connected his CRM data and or his application data and or any other data from maybe a payment processor as an example, and he put all that together, he can then talk to the data and get an insight into what specifically he did in the past from a content perspective that correlated to the most revenue coming in as a result of that. So the key here is don't just isolate one channel, try to layer in several channels.
+
+So as an example, I connected our OpenClaw agent to our YouTube analytics through YouTube Studio. We it was actually really cool. We just told OpenClaw, like, hey. We wanna have you look at all our YouTube Studio analytic data, and it created its own little ******* random app.
+
+We connected our YouTube channel to that app that it spun up, and then that gave it the insights that it needed to have all the back end YouTube studio access. And there's a fuckload there's a ton of data back there that, like, near is impossible. I don't believe human beings can actually comprehend that data. There's so much like view time, watch time, average duration per video, amount of subscribers, amount of likes, amount of comments, amount of shares, all that kind of ****.
+
+Per video, there's hundreds of videos. It's like, you're not gonna tell me a human being's gonna sit there and ******* pattern recognition match all of that, let alone layering in sales data on top of it and application data on top of it and telling me when I had my highest application counts relative to what videos what videos drove my most subscribers, what videos drove my most shares, like, things like that in a simple prompt. Right? The speed in which it can do that is is incredible even if there is a human being that can do it.
+
+So, anyway, moral of the story is it does it all for ******* twenty bucks, two hundred bucks a month, realistically two hundred bucks a month because that's what we're all gonna be paying for. So back to my point. It's really simple to understand. You use these tools to be able to talk to your data.
+
+So in today's call, ideally with Gallo here, we're gonna use him as an example since he essentially volunteered himself. And we're gonna talk to some data today, and we're just gonna see if we could do it in real time together to get an idea of how it looks and how it works. Hope that's cool. Zach, you you raised your hand.
+
+You got a question? Yeah. I apologize. I have to leave early, so, wanted to ask this before we, we get into it.
+
+I started using Amanus, and I'm not gonna lie. I, like, I I went a little nerdy on it and probably asked them to do too much stuff. The controlling of credits on it is really hard to do once you start trying to implement, like, it trying to go and, like, every couple hours, look at things and things like that. How do you how are y'all putting, like, stoppages on that?
+
+Because Madison's customer sort support is is nonexistent. So it's kinda hard to get some answers there. So I was wondering how you've been. Someone's gotta pay for their four to five billion dollar acquisition that they just did about Meta.
+
+So, you know, that's gonna be paid that's gonna be paid by you through credits. Yeah. Sure. Second second of all, you don't wanna have it do, like, a recurring task like that.
+
+Okay. The task that we're talking about in this instance would be more of like a one and done analysis, which would naturally mitigate a lot of additional credit usage. I would encourage, especially for here here's the thing from an owner of an AgenTik AI platform that milks the living **** out of credits is API calls and essentially tool calls by the agent. So when the agent is working with, like, a singular model, that's technically when it's it's most, like, token efficient.
+
+When you have it all of a sudden call all these other platforms That's what I was doing. The more platforms that it calls, the more token usage that you will see in So that's how you wanna be mindful of it. You can do several things to be clear in order to also mitigate that, which is instead of having it call to these other tools through the API, you can instead just export the data if applicable. So as an example, like, I don't need to connect Stripe or a payment processor like WAP or FanBasis or whatever is being used.
+
+I can just literally export all that data into a sheet and just upload the CSV directly into Manus in that example, and that would technically make it more token efficient because then it doesn't have to go into the tool and leverage their API. In addition to that, I can export data as an example from Typeform through a sheet because, again, that'd be an easy example. I don't have the opportunity to export, like, all the YouTube studio analytics or all the Instagram back end analytics or all of, like, again, a platform that has analytics that are hosted that literally don't have the opportunity to get exported in a clean way into a sheet.
+
+So keep that in mind. Like, you can mitigate a little bit of token usage from that perspective. And just don't set it up to be a recurring task. Just set it I definitely did.
+
+I definitely woke up and was like, my god. It's eight hundred thousand credits. Yeah. It did eight hundred thousand credits?
+
+Hundred. A hundred thousand. Oh, wow. I mean, that's still insane. Know. I know. I'm with you, man.
+
+I I had I had to connect with Slack, and I was having to task my dialers and stuff, and it got out of hand quick. Well, keep in mind yeah. That's insane. But keep in mind also in the inner circle, you have access to Utari.
+
+So pinned the top of the Inner Circle group chat there. You can go in and you can look at the specific settings to link your account. So, again, you just click on that little pin message thing at the top, and it shows you all of our pin message. Okay.
+
+This one here, as it relates to Utari, we give you guys as an Inner Circle member ten thousand credits a month, which, again, like, that's a ******* ton. You shouldn't really ever run into that ceiling unless you're doing something extremely inefficient, but you do get the opportunity to use that just by being another circle member. And, again, it's just an agentic AI platform. There's also a ton of individual documentation that we create.
+
+And in addition to that, there's also a private Uttari support chat that you can utilize that will give you real time support whenever you need something. You can just go in here and tag Jelani who's the CTO, and he'll get you whatever you need. So keep that in mind too if you ever wanna transition over to that. Okay.
+
+I appreciate it. Thank you for your appreciate that. I gotta run, and I look forward to seeing the rest of it. Okay.
+
+Talk to you man. Bye. Alright. Gallo, so do me a favor. Share your screen. Let's jump in.
+
+First of all, what use case do you wanna go through? Anything that I just talked about, or do you have something specific that you're thinking? No. No.
+
+I I I haven't. I I know I wanted to use either cloud or manage to just get information out of of of my ads. I haven't defined anything specifically like tell me where where's my money coming from since I usually what I usually do is just to look at the Hiros and and see what what's making me money or not. That that Okay.
+
+So share your screen. Let's jump into Manus here. So, again, if you wanna actually use anything as it relates to your ad account, specifically in Meta, you have to use Manus right now. Otherwise, there's a huge liability while we currently sit here and film this video that your Yeah.
+
+Personal ad access will get restricted or revoked by using some random third party app that could otherwise connect to it. So first of all, do you have your ad account integrated into Manus yet? I think I have not, and I'm not sure. Okay.
+
+So a few things. First of all, in the ad account itself, if you click on the little three horizontal lines over there next to the little octopus looking icon, far far left hand side of the screen. Top left. Where?
+
+Yep. There you go. Alright. I click all tools. Okay. So Manus is actually an icon now.
+
+It says Manus AI. It's towards the top left ish part of the thing between media library and invoices. Yep. There you go.
+
+Yes. You can actually click on this as a tool now, and it'll open up right to essentially a portal for you to go and talk to it. If you log in already you're you're already logged in. Right?
+
+I should be on. Yes. Because I have I'm I'm I'm signed out with with Minus. Okay.
+
+Very good. So go yeah. Okay. Stay here then. Click that little that little plus sign to integrate.
+
+Get get out of this. This one? There you go. Okay. Boom. And then what you're gonna try to do here, you are going to add a integration.
+
+So there's a whole bunch of specific things that you could do here to add it, but all you're trying to do is just add a add the meta integration to it. Hold on. Let me try to discover support. How to add meta integration.
+
+Boom. Okay. So it's under manage connectors. Here's the URL if you wanna go to the support article step by step.
+
+And then long story short. Yeah. Normally, it's just a little button that pops up for you. Yeah.
+
+It should be. Yeah. I I think it it used to pop up. I mean, closed it.
+
+Right? Yeah. Yeah. And and then I closed it and it's because I I wasn't sure yet to if I could connect it or not.
+
+Let's Search here and type meta meta ads manager. It's right there in the left. Yeah. You see it?
+
+Yep. Yeah. Yeah. Cloud is doing it for me. Nice. Good work. I think it's right here.
+
+So I wonder how far off we are from never having to work on our computers again. Yeah. It's like you're just gonna tell them, like, just make money. You're gonna make money for me.
+
+And and then you check your back end bank at the end of the day to make sure. Yes. Okay. Very good.
+
+And then, yeah, you can just click you can just click try it out. Let's see. So that's, like, the default prompt. There's a link that I put inside of this chat that gives you, like, a few random prompts.
+
+You can also ask Manus or ask Claude as an example, like, whatever. It could prompt you with ideas that then create prompts for you to enter into it. In an ideal scenario, you have, like, some specific problem or some specific insight or, you know, some kind of report that you wanna generate. You can also generate full blown reporting dashboards now and analytics and insights with this instead of needing to use platforms like Hiros as an example.
+
+There's ways to essentially, like, vibe code apps so you can mitigate a lot of this stuff. Looks like it has some kind of question for you. I know. I'll just use the the main one.
+
+Press start analyzing there. Yeah. I think. Alright. Nice. Yeah. And so this is more of a generic prompt.
+
+As an example, why why we sit here and have this do an analysis and by the way, this can sometimes take upwards of a few minutes, give or take, like what you actually have it do. You can talk to it about problems that you're experiencing in your ad account as well. So if there's something specific that's cooking you, like maybe you have an issue with what what are you doing? No.
+
+I'm I'm I'm actually just making more questions. I was gonna ask asking more more questions at the same time. Oh, okay. Yeah.
+
+So long story short, if there's something specific that you have, like as an example, Maxfield was having fluctuations with his CPMs, and he went in there and he was like, hey. Like, I had a sustained period of performance where I was in a good pocket audience, and then all of a sudden, I was in the wrong pocket audience, and my CPM shot through the roof. I'm wondering why my CPM shot through the roof. And then Manus actually went back and forth with him and asked him a few questions on it first after it had done an account analysis.
+
+And it had actually it took a it took a good bit of time. It took several minutes. It had come back and said, hey. Do you mind posting your URL that you're driving the traffic to currently?
+
+He posted that URL, and then Manus had come back and and said, hey. So there's no Pixel on this website currently. And Maxfield ended up not having the Pixel because he was using the conversion API. So he thought that he didn't need the Pixel on the site at all because he was using the conversion API for reporting and sending back data, when in reality, Meta uses the session data from any kind of landing page interaction that occurs in order to determine CPM costs.
+
+And so he added the pixel onto the page, and that didn't really solve it that much. So, again, he went back to Manus, and he's like, hey. You know, it didn't really do much. And then same kind of logic.
+
+Manus had then said, oh, well, you don't actually have anything marked. Like, you just don't have full funnel event reporting, which we talked about on our most recent weekly group call. He had gone through, and he had then added the view content standard event to his main landing page, like the one that the traffic originates to. No technical conversion occurs there that he'd otherwise want tracked, so that was the only one that was appropriate.
+
+And then that lowered his CPMs. I don't remember the exact number. I wanna say it was, like, thirty or forty percent that a CPM has dropped as a result of doing that. But, again, that insight came from Manus, so that was pretty cool.
+
+Scott, you got a question? Yeah. So, if I'm connecting Manus to tools right now, if I'm just all organic, should I just connect it to Instagram? And then I don't have, like, a central CRM.
+
+I just use I've been using just Typeform. Yeah. That's all good. So, yeah, you would connect it you would connect it to your Instagram account like we had already talked about.
+
+And then And then in addition to that, you would export data, or you can connect it to Typeform if you wanted to. But I think it'd also just be easier just to export your Typeform data in that example, so it also saves you a bit on credit usage like we just talked about. Okay. And then those put it into that same, that same thread for the knowledge to be referenced within that same conversation thread.
+
+Got it. Okay. And then long story short, if you wanted to as well, Scott, you could also what what's your payment processor that you're using? WAP.
+
+Okay. And Stripe. WAP and Stripe. Yeah. Got it. So you could ex and this is a good example, by the way, where you could export both of those as well, and you'd have you'd have quad layer data.
+
+You'd have your Instagram data. You'd your Typeform data. You'd also have your WAP data and your Stripe data, and you layer all that on top of each other. And, again, your prompts from there would really matter a lot.
+
+As an example, one thing that I generally encourage, if you if you go into these tools and you don't necessarily know, like, all of what it's capable of doing, like, first of all, you literally just ask it. You could just say, hey. Like, I'm under the impression that I can, like, quote, unquote, talk to my data through using you in agent mode, and I'm curious as to what I should even ask about. And you can have it come up with specific ideas for you, of course.
+
+That's one thing that you could do. But obviously, Scott, like in your case, you have an intention, which is, k, I've had periods of time in the past where my Instagram is absolutely printing, and then I have periods of time in the most recent window where my Instagram is just contracted and not performing as well. And I wanna know from essentially, like, a content plan perspective, what content I need to recreate, what topics I need to ensure I touch on, what topics and content I need to ensure I avoid as it caused contraction or low revenue correlations. So you're looking for a content plan from yours, but obviously you have so much more analysis you can do above and beyond that too if you wanted to.
+
+You can go through periods of times where your sales cycle was the shortest. You can go through periods of times where specific piece of content drove the highest application count that you've received. You know? There's all kinds of specific questions that you can ask it.
+
+And you can also have these same tools create the prompts for you as most of the prompts that they'll create will be better than whatever you create in comparison. So make sure you also leverage the tools to create the prompts themselves. You understand? Yeah.
+
+That that makes sense. I saw in the person's screen sharing, Gallo Yeah. You have a cloud extension. Like, what when do you use Manus, and when do you use the cloud extension?
+
+And, like, what what tool what AI tools work best for what actions? I I I use pretty much cloud for everything. Almost everything. Like, probably the the reason I been using it on Facebook, it's because they it it it gets clunky.
+
+So so for example, it'll it doesn't do the stuff I need to. So it says ask before acting. So then and that's that's the only reason I'm I haven't used it yet. Yeah.
+
+Cloud the cloud browser extension we was used in this case, Scott? Just Yes. Yes. Just the browser.
+
+Yeah. Yeah. Just the browser extension. Okay. I think it I think it can take control if if you use it with co work or or cloud code.
+
+I I think it can do it that way, but I haven't tested yet. Okay. So so, Jeremy, you you you use Manus for Well, the only reason we're using Manus, just to be clear, is because Manus is owned by Meta. And we've seen a lot of personal ad account restrictions or personal ad access restrictions recently as a result of trying to connect any other AI tool to Meta to do the same thing that we're doing right now with Manus as it relates to the Meta ads.
+
+The thing that's also important to point out, obviously, Meta owns Instagram as well. So there are there are other like, as an example, like, Claude has Instagram as an integration partner. Like, it has it as an app that you can connect to. Utari has Instagram as an example for your ability to connect to it as well.
+
+We're just saying because Manus owns Meta and we've excuse me. Meta owns Manus. We've seen problems where because Meta's currently restricting personal ad access when somebody tries to use something other than Manus, I'm just telling you to be cautious since your Instagram generates you a lot of cash. I always on the side of caution when it comes to something that drives a lot of revenue.
+
+And because because Manus is owned by Meta, it makes more sense to use Manus in this example for your Instagram analysis. Otherwise, yes, Absa ******* lutely. I'd prefer to use Claude too. Claude is Claude is way better in my opinion comparatively for the outputs that it produces.
+
+But just for safety, that's I wouldn't I wouldn't risk it right now. Okay. Thank you. Yep.
+
+Yep. Okay. Cool. Gal, you wanna explain what you're doing right now? I'm just I'm just asking why why the the sales are are doing better in the US compared to the ones in Chile.
+
+So but but I see I think I have to integrate it with more stuff. So for because I see that it says that my ROAS is at at point five eight. I think with Hiras, I think Hiras is telling me it's we're doing about one point two. So I'm thinking maybe I have to integrate it with Hiras or or the payment platforms.
+
+Aren't you see if Hiras is in integration with Manus currently? Aren't you scared of integrating with the Stripe or or payment processors and Are you saying with Hiros specifically you're scared? No. With Hiros, no.
+
+But with payment processors, let's say it it goes straight. I mean, I wouldn't be scared to be clear, but again, I'm not telling you to incur I'm not telling you to create your payment processor because I'm telling you see if it integrates with Hiras under the connect apps. Yeah. Let's see.
+
+Manage add connectors. ****** fun. I I should have asked again in English. Sorry. Did my, my wife, she's Cuban, and she sleep talks in Spanish.
+
+It's pretty fun. Okay. You could you could you can integrate easily under the add connectors tab to be clear. Yeah.
+
+Let's yeah. Let's let's click on the little app icons. Maybe. Yep. And then click on add connectors.
+
+Maybe. And then you could search high res there and see if it comes up. Yeah. So it's it's not something that currently integrates.
+
+You can integrate it through either a custom API or custom MSP. Most likely. Yeah. Yeah.
+
+Thank you. I know that it's time for me to learn Spanish, but I'll do this later because then my my Yeah. I was gonna say you guys Yeah. My API is gonna show up.
+
+Yeah. So so what you're gonna have to do is you're gonna have to you're gonna have to spin up a custom a custom app to integrate it and exactly. There you go. So it'll it'll do it itself.
+
+Feel feel free to stop sharing temporarily if you have an API key that's gonna be removed. Probably it's gonna show up anytime soon. Yep. Yeah.
+
+And so moral of the story, remember, like, you can build custom dashboards with the tools. You can give it additional insights. Additional insights is usually where it's far more powerful in comparison to just integrating it by itself. The only time that we found benefit into integrating, like, a single tool or some single analytic source is if literally we only wanna talk to that data, and we just want scaled pattern recognition without having to go in and essentially, like, integrate a whole bunch of other stuff to get those insights.
+
+When you layer data, that's when you get far more benefit from it comparatively. Scott, for your use case, are you in the middle of doing it right now? My ops team is doing it. It's can can they possibly join this call?
+
+Yeah. If you want to. Send them send them the assembly. Okay. Thank you. Smart play, by the way.
+
+I've been absolutely harping on these people to not do this. You kinda **** yourself. Yeah. I I give them everything, honestly.
+
+Nice. Yeah. It's, yeah, it's it's asking for the API key. So I'll do that and see why why it happens.
+
+Nice. Yeah. And I just wanna be clear. Any kind of high level insights that you guys wanna generate that relates, like, revenue and this kind of reporting, obviously, it's it's totally cool to **** around stuff like this yourself because this doesn't take a lot of time.
+
+This should be rather easy, and most of these AI tools will, like, hold your hand in giving it the access that it needs if it runs into a a wall like what Gallo just had. And generally, it takes under an hour in order to get, like, a lot of really powerful insights from it. So I think it's worth it, but there are certain things that you guys are gonna attempt to build out. Like, would build out a custom dashboard.
+
+I would hand that off to your AI person inside of your team. I would build something that just takes several hours and doesn't really give you a lot of actual revenue driven actions on the other side of it. However, you end up in the position where you get a lot more revenue driven insights if you just layer in specifically things like what we saw Daniel Fazio at the beginning of the call do with his, Typeform data connected to his HubSpot integration as well. So train your staff on this kind of stuff too.
+
+This will make a huge difference to revenue and profitability when you integrate it with the right tools and prompt it properly. And I can't stress enough, you can also use calls like this and transcripts from it in order to ideate further on all of what's possible. Can't stress that enough. Use the tools to help you with prompting to come up with more creative ideas.
+
+Yes. Very good. I don't know if this would be off topic, but I I think I saw you had, like, ten MacMinis for AlpenClaws. We have fifteen.
+
+How do you use them? Or is that We have a whole call on that. No, we have. We actually have a whole call on that that you can go watch where we go through the entirety of that.
+
+There's a let me see if I can find it for you real quick. I was able to set up my my first one, but I have an idea of of how to make it. But then I saw somebody else saying that you can make multiple agents in one, so I I didn't understand why would you need that many. Or Yeah.
+
+They can spawn sub agents. It's this call right here, by the way. Okay. AI operations architecture, how to replace people with agents, and I go through all fifteen of them for what they do.
+
+So each one each one is yeah. It can it can spawn sub agents, but each sub agent kinda deteriorates the overall bandwidth of the device that they're all operating on depending on how many it spawns. So most of ours are doing pretty extensive amounts of work, and that's why we have individual agents for each one comparatively to having one agent that just spawns a bunch of sub agents or in comparison to just using other tools. And we want them to have device level permissions because some of them do things on the device rather than just do web browsers.
+
+That's the benefit of using OpenCLI in comparison to a web based agent. Scott, are your people joining or no? They're yes. Yes.
+
+Yes. Okay. I just have the link. Quick question, Jeremy. For for my process right now, it's pretty simple.
+
+Organic content leads to Typeform application in my bio. Is there like, I don't use any type of CRM. Like, is there a CRM? Do you recommend that I like get a CRM and like start tracking all this all this data a little bit more closely?
+
+Or No. You absolutely should have a CRM in business period. Just pick one of your preference. I mean, a lot of people use tools like Go HighLevel.
+
+That's like one of the simplest ones. In addition to that, you can use tools like by the way, is your person named Ricardo? Yeah. Okay.
+
+I joined in now. Yeah. Go high level. I use ActiveCampaign. Some people use HubSpot. I think HubSpot's a little janky.
+
+I'm not a big fan. Go high level is more like simplistic and cheaper, you know, kinda ****** depending on what you what you can run into more issues with it. Okay. Those are the most common ones that are used.
+
+Cool. Okay. Cool. Ricardo, you wanna unmute yourself? You doing the task right now? Hey, Jeremy.
+
+A pleasure to meet you. You too. How are doing? Yeah. We've been using Manus. I I successfully connected the, Instagram and our Typeform, in order for it to, run through the data and get some insights.
+
+So we're currently just giving it the right prompts to analyze everything since September until today. And we've had some good insight so far, but we're trying to get to specifics in terms of what we can do for the next maybe Scott, are you gonna give him are you gonna give him revenue data on top of that, are you gonna limit him to exclusively having the application and Instagram data? I I can give him revenue data. I think he Ricardo, you should have accessed that.
+
+Right? Yes. Yes. I do. Okay. Ricardo, you also you also wanna layer on top of that all from whatever date range you're looking at specifically, all of the payment processor data exported so it can correlate Oh.
+
+Not just the application data, because, again, that's not necessarily gonna correlate to revenue in in most it should. But, again It's not a hundred percent correlated. Okay. Perfect.
+
+I'll work on the Layer the payment processor data on top of it and then ask the tool for the prompts. Here's some insights just to give you some perspective and direction That he was looking for. And then, Scott, you need to be better at articulating this too. So, Scott, we had a conversation relative to the fact that you had periods of time where your Instagram performed better.
+
+Now you're going through a period of time where your Instagram performed worst. You then said you wanted a personalized content plan that could give you a plan to resurrect your Instagram and make sure that you get more revenue from it as a result. Right? Am I missing anything?
+
+No. Okay. So from that perspective, Ricardo, when you hear that, that'd be what you'd wanna articulate to the tool and say, I'm attempting to gather insights into specific content that drove the most applications and the most revenue. I'm trying to also generate insights and clarity into what specific content I produced that did not do well with applications and revenue, and I wanna build and then, Scott, to be clear, how often do you wanna post per day?
+
+Every day. Okay. And then are you aware or familiar with how many times per day you posted during your highest revenue periods versus your lowest revenue periods, or was it the same the entire time? Probably in the five seven range.
+
+Okay. And because you said probably, that'd be another thing you wanna ask it, Ricardo. You'd wanna say, I wanna know how many times per day I was posting during high revenue periods of time, and I wanna know how many times per day I was posting during low revenue periods of time. And then in addition to that, you then wanna ask it for his actual intention for the outcome he wants, which is I'm looking for a thirty day Scott, how long do you want it to be?
+
+Thirty day is fine. Okay. So you then say, I want it to be a thirty day content calendar plan for what I need to post on what days for thirty days in a row that produce the highest amount of revenue and avoid the content that produce the lowest amounts of revenue. And then, really, the outcome you're looking for is a few of those analysis questions to get answered, and then in addition to that, the content calendar plan in that example.
+
+And then to be clear, also, in most of these prompts, it's good to also ask it to justify why it's telling you to do what. That way you can see the why behind it. Because sometimes these platforms will hallucinate, and we wanna make sure that we can analyze what it actually says so we can determine if we agree with its reasoning for the whys behind it. Do you understand?
+
+Yes, sir. Yeah. And so that'd be it. That's the example of how you articulate to your team what to do or how you articulate to the platform what to do.
+
+And then this kind of task will generally take the platform once you layer in that payment processor data into it, upwards of, like, twenty to thirty minutes to give you, like, a true analysis on it. Sometimes it'll go a little faster depending on the amount of data you have. But that should be a fuckload of of data for it to correlate because that's the first step that it has to do. It has to correlate all the data together and layer it on top, kinda like hamburger style if you wanna visualize it that way, and then it can do its actual analysis after and go through prompt by prompt on what you said.
+
+Do you understand? Yes, sir. One quick question, Jeremy. Do you happen to know if we can like, do I need to export the data from the payment processor or we can connect to the payment processors processor for it to Yeah.
+
+You can do either one. So some people, like, as an example, Gallo, before you joined, was expressing reservations about connecting his payment processors to it because I think he said something about it. He didn't want it to go rogue after he connected it. And, I mean, yeah, to be honest with you, that's a fair that's a fair thing because this is all a bunch of new ****.
+
+Like, we don't know its actual security vulnerabilities or exploits yet. You can also, in that case, just for efficiency on token usage, export the data to avoid it doing API calls, which will naturally be a little more credit conservative. So you could just I I personally would just export the debt. Long story short.
+
+Thank you. Yeah. That's that helps. Yeah. It is cool to have a tool you can trust, though.
+
+I will say that where you can integrate all this stuff because then talking to the data makes a big difference. Most of these payment processors, like as an example, I know Stripe has this currently. If you actually do the Stripe support in the in the top there, that little support icon, you're actually talking to an agent nowadays, which can actually do stuff for you in your Stripe account now as it relates to some of the no code or, like, little dev things that they have as options. So it's pretty it's pretty cool.
+
+You'll see a lot of platforms that'll start to do that on an ongoing basis to support their users. They'll essentially have integrated agents. That won't help you in exporting the data by any means, but it'll give you a way to talk to your data within the platform itself and or get help. Okay.
+
+Gallo, how's yours doing? Did you connect your API to Yeah. I was able to connect it to Hiros. It's it's doing its stuff.
+
+Hold on. Let me share. I'm not sure. Is it showing up? Yep. You're good. Yeah.
+
+It's it's doing I told him to redo everything now with the the high risk information and to make sure he doesn't delete anything. Because that that's that's kind of like my own only worry with with this AI. It going rogue and maybe deleting stuff from from from from whatever it's it is. Yeah.
+
+That that's pretty much it. What'd you prompt it with? You just prompted it to not Yeah. So so yeah.
+
+I just told him connect to Hiras. I put the API key, and then tell told him to not delete anything ever from from Hiras and and then redo the the report, and and let's see what it what it comes up to. Nice. Yeah.
+
+Cool. And it should take a bit. I mean, depending depending on how long it needs. Yeah.
+
+And then keep in mind, like, the initial analysis that Manus does once you connect the ad account is pretty whack. It's just like a general summary analysis, and it only goes off of the data that it has within the ad account itself. And that's why I say layering data makes a big difference. But remember, it's like talk to it about specific problems you have.
+
+We've had a lot of people too. What they'll do is they'll come to me, they'll get some questions answered that they have as it relates to limitations or problems or some kind of performance based issues that they're experiencing. And they'll go to Manus and they'll say like, hey, was talking to Jeremy and this is what he was saying. And Manus will validate it.
+
+And it'll be like, yeah, that's actually a great thing. And then it'll help them implement whatever that is. Because keep in mind, Manus can also take platform based actions for you within the ad account. So for some of you guys that are, like, newer to ads and you're struggling to actually go and execute on some of these things yourself, it can take actions for you within the ad account or help you and handhold for optimizations that you may otherwise need to take or be encouraged to take by me or Manus.
+
+And then in addition to that, as we talked about with Scott's use case, it's gonna give him organic data in comparison to paid advertising data, and that'll be really helpful. And then, Scott, on your end as well, one thing you could also do is set up a recurring analysis and on an ongoing basis, like, not as frequent as I don't think you were on the call when Zach was on the call. But Zach had joined in, and he had said that it had used, like, a hundred thousand credits or something ridiculous. And that problem existed because he set it up to be a recurring task with too high of a frequency.
+
+You don't you don't need more than, like, a thirty day analysis realistically on this type of data unless you're dealing with something where you want, like, week over week data to see, like, more frequent progress updates by comparison. But for your specific, I think it makes more sense to do a a less frequent analysis just based on your cohort Okay. Your your cohort marketing that you do. Once you switch it to Evergreen, week over week would make more sense.
+
+Okay. And then can I can I ask a quick question about that? Do you recommend that I just turn Evergreen as as soon as possible? I think that was the last time that last thing that we mentioned.
+
+Scott, you got amnesia? No. You got some kind of, like, mental deficiency that prevents you from understanding what I've already told you? What did I tell you as it relates to that already?
+
+Turn it on ASAP. Yeah, I do that **** ASAP because what are you doing in the You don't have any ability to make money until your next cohort goes live or until you turn it evergreen. And then to be clear, I don't have amnesia. You then responded and said, hey, I don't have the ability to do that right now, essentially due to ethics.
+
+Like, you didn't wanna immediately start selling it evergreen because you had just sold a cohort. You said it didn't make you feel good. Right? So then I'd send, when is the most appropriate date for you to start doing that?
+
+You'd essentially said early April. Right? Yeah. Right. So did anything change between then and now on that?
+
+No. Not good. I can send you some good supplements if you need them. You're good, bro.
+
+You're good. Okay. Anyway, long story short, yes, sooner than later preferably, but whenever you feel good about this web Anderson. Can can I ask about about deliver delivery?
+
+How do you manage, like alright. If you're trying to, like, scale up, how do you manage the balance between, you know, front ends and just, like getting as many people in versus like the delivery? What is your take on balancing those two things? Well, most of the time, you can do a far better job of delivering the more money that you have.
+
+So you can hire better people, you can build better systems, and long story short, you have the ability to produce a lot more results for people as it relates to you making more money on the front end. So I'm I'm always a big fan of trying to push on the front end as much as possible. But, obviously, when you run into, like, real delivery constraints, sometimes that could be a person. Sometimes that nowadays could be the need to build, like, a fleet of agents or an end agent to do something.
+
+Sometimes it comes down to, like, you needing to build something else out or tweak something that just, again, each problem is obviously individualized for whatever's holding you back from being able to scale further. You gotta learn to think with attacking the limiting variable. You gotta find what specifically is the limitation that's preventing the scale from continuing to occur and just addressing that and, like, a a very singular focus. It's like right now, your singular focus instead of anticipating problems beyond that and being more introspective should simply be, I currently can't sell more right now because I only can sell in cohorts.
+
+I need to sell Evergreen. As soon as I start selling Evergreen, let me deal with whatever the problem comes up next, like a reality based problem, not a theoretical problem in your head, like a reality based problem. You might start selling Evergreen and literally have no issues at all with what you're trying to sit here and yap about. Comparatively, maybe it is a real issue.
+
+Let it be a real issue and then solve for it once it crops up and attack it with speed comparatively to just sitting here and, you know, acting like it's real when it's not real yet. You understand? Yeah. Totally.
+
+Okay. Very good. Gallo, what are having to do right now? Yeah. So I asked him where to improve my my budgets and find out stuff that I don't know or that could be working.
+
+Let's say in like whether it's either location or where my ads are showing up, let's say is maybe people from a specific province in South America, in any country of South America that are using iPhones, maybe that's where my sales are coming from. And maybe show and trying to find, to brainstorm around, find things that I don't know that I could possibly improve on. And then and then the other thing I was going to ask him after after it finishes is so for example I have to I have two ad sets that were making me a lot of money the first two months of the year and then they just die like for the past month they they actually made me lose about six rand on on the ad set.
+
+Yep. I'm not scaling ads because I know I need to fix a lot of stuff in my business, hire setters, closures, fix fix a lot of stuff before I keep scaling on ads. What do you do when you see something like that? When an asset stops working?
+
+Did you start it off? It's it's in most instances due to ad fatigue over a two month duration of time depending on how much money you spent on it. You may just run into a ceiling on that specific audience converting. You may have had an issue where you scaled it beyond the pocket audience that it was originally converting with.
+
+We generally just treat it like it's ad fatigue initially. We have an ad fatigue protocol that we follow. You have access to this inside of your to be clear, don't know if you got access to this or not, Geller, since you just joined in last Yeah. We can make sure you do.
+
+The the master SOP list has all of this, but we have we have this ad fatigue protocol. And this this is generally how ad fatigue looks. So as in this example, the client was spending seventy five hundred dollars a day. They had a hundred and nineteen dollar cost per call.
+
+This is day two. At a hundred and twenty two dollar cost per call. Per ad set or or or for the full This one this one was specific to this is a this is a singular ad set campaign. Okay.
+
+So this one in particular it doesn't matter, though. I just I can't stress If you structure a campaign in a consolidated way where you have campaign maybe up to, like, four ad sets as an example with broad lookalike interest and then a warm audience stack, it's very common for all of them to fatigue at once. You can if you're running ABO, you can follow this same logic. But instead of relaunching the campaign, you can just relaunch an ad set.
+
+If the campaign itself, like everything within it has fatigued, it's better to relaunch the campaign because it resets the machine learning model behind the scenes. So I was doing and and the most I've ever scaled is like to six hundred a day per per ad set. Yeah. That's fine.
+
+Same logic. Pay attention. So by day seven, seventy five hundred a day. Cost per call is now two hundred and two.
+
+Keep in mind, started off at one nineteen on day one. So that's a pretty good amount of spend over seven days. And then long story short, in this story, start explaining, hey. Here's ad fatigue.
+
+Here's how it works. We told the client we need you to film us some new videos, so we have a surplus of creatives. The client ended up taking forever. So long story short, this is day fourteen.
+
+We're now at a three hundred dollar cost per call. So the cost per call had almost tripled. Client still hasn't got me new videos. We're now three weeks into spending seventy five hundred a day.
+
+Cost per call is three fifty seven. This client has a fifty thousand dollar offer, by the way. So, like, this cost per call is still awesome. But either way, it's it's demonstrating fatigue.
+
+By day thirty, again, clients still didn't give me new videos. Three hundred and seventy five dollar cost per call started off at one sixteen. Keep in mind. Okay.
+
+Client finally got us new videos. We then edited those videos. We're on day thirty seven by the time we relaunched this campaign. We're at a five hundred and thirty five dollar cost per call with a pretty aggressive amount of spend.
+
+All we did was we just relaunched the campaign. We kept three of those other ads in reserve. We just pulled out the old creatives and put the new ones in place in that newly duplicated campaign that dropped our call back to ninety six dollars. So fatigue is generally what happens.
+
+And by the way, the next day I did even better. I dropped it all the way down to twenty six So it stabilized around like Same same same same audience. Just relaunch it with new ads. Exactly.
+
+Just duplicated the campaign. After we duplicated the campaign, all we did was just pull out the old creatives, put new creatives in place, press publish, and that performed great. So from what we've seen, we treat most things like what you just talked about, like it's ad fatigue protocol. Yeah.
+
+And the reason I bring this up as an example, like, you can take this same thing and you could take it and put it into a platform like Manus as an example or, like, whatever other platform you're using. In this case, since you're talking to the ads Yeah. This would make sense to throw into the ad level. And you could have it again, like, could try to confirm the thesis.
+
+So instead of it being theory and just using it like, hey. This is what I think could be the case, let me try this, there is a very high probability that's the case, to be clear. But again, you can increase the probability that much further and be that much more certain on it since most people seek certainty before they take actions by having Manus validate it. So that'd be how we'd treat it in that example.
+
+You could also ask it assuming that you were scaling during that period of time. Were you spending more money or did you spend the same amount of money every day? Same amount of money, but then as I saw the sales come in, then I would increase it about ten percent. I always start with one hundred bucks a day, one hundred and twenty five and then as I see sales come in then then I scale it.
+
+When it was doing like its best it was at four hundred a day, but then it went to I I went to six hundred and Yeah. Long story short, scaled. So moral of the story, one thing that happens is you spend more money is you may expand beyond the amount of people that are available in that audience that makes sense to convert in a cost effective way. And then when you spend more, you reach a subset of people that just aren't as probable to convert.
+
+You see worse results, and then all of a sudden you're just in a pocket audience that isn't actually probable to convert. Most of the time, again, same exact answer, ad fatigue would solve that too just in terms of redeploying the campaign because it relaunches the model. It gives it fresh creatives, which generally helps. You can relaunch those fresh creatives with very similar messaging in terms of what you actually say.
+
+A very good very good thing to do. That that that that is better than just adding new ads to the current ad set that's not working anymore. Yeah. Yeah.
+
+Yeah. For sure. Oh, okay. For sure that will be. Yeah. So long story short, again, the point I'm trying to make, though, is in this example when you're talking to Manus with your data, you have the opportunity to take things like from our SOP library and say, hey.
+
+Like, this is what I'm thinking could be the case. Do you agree? Do you disagree? Because what one thing that we noticed in specifically with Manus and and analyzing anything in a Meta owned asset, like an organic Instagram account or like a Meta paid ads account, you have the opportunity to talk to data that you can't even see.
+
+So the reason that it's really cool to use Manus when it's when it's owned by Meta, Meta loaded it up with a bunch of data that you and I can't see on the front end of our ad accounts that it that it can see on the back end of the ad account. And then in addition to that, with all the data that it makes available for us in the ads dashboard, think of how many columns. If you added every single column that was available for you to look at and you just sat there and tried to analyze it and understand it, it'd be really hard for you to understand it and analyze it because it's just a bunch of ******* numbers.
+
+Nothing is visualized. So you also get the opportunity in having this tool connected to your ad account, the ability to visualize data, let alone the ability for it to just analyze every single ******* column that's available for it to analyze. So whether it's back end data that you can't see, front end data that your brain literally just won't have the capacity to analyze, or giving you a visual of the data and helping you understand why something is the case. These are incredible tools to leverage for that exact use case that you're referring to right now.
+
+These are questions that you would wanna ask Manus. And then you you take material from, like, what we talk about, and you say, this is what I'm thinking to do to solve the problem. Do you agree with this theory? What's your certainty level on this theory solving this specific problem?
+
+And you can seek more certainty prior to taking an action to increase the odds you turn money into more money as a result. Do you understand? What what what I I'm I'm sorry. I I got I got caught caught up with with what man is because because I I I read here that That's all good.
+
+You can watch the recording after. Yes. Yes. Yes. I I will. I will. I will.
+
+With I was related. I spent eighteen thousand last month on this age group and the cost for purchases is astronomical but probably I I have to see if there's actually maybe I should ask the return on ad spend on something like this and maybe then take out these people from from the ads. That's that's what I'm thinking. Nice.
+
+Yeah. Very commonly across almost every brand that we ever look at, there's a large wasted amount of spend that goes towards the wrong age and or the wrong gender. Yeah. That's when I need geographic locations.
+
+Find we find those an example like you you have provinces in your location that you're geographically targeting here in the United States. Obviously, we have states. Even analyzing just geo locations and determining where specific customers originate from and excluding spend, it can save a good chunk of ad spend on a month to month basis going towards just wasted areas otherwise. So anyway, look, moral of the story just so everybody's clear on all this so we can wrap this thing up.
+
+Yeah. Use these different tools. If you're gonna connect anything to an ad account, use Manus just again because Manus is absolutely ******* people if they connect it to anything else. If you're gonna use, as an example, like in Scott's case, organic Instagram, still makes sense to connect to Manus just to be safe because you don't wanna risk your Instagram account connecting it to a random third party app.
+
+Claudie is awesome. We do all collectively agree pretty much on a consistent basis that Claud is the preferred AI model to use, specifically Opus four point six to do any kind of analysis that doesn't require you to connect to a platform that's owned by Meta. So as an example, if you wanted to do something that Daniel did that we talked about at the beginning of the call with connecting to a CRM or connecting to Typeform or connecting to payment processor data. Preferably, you can just use Opus for that kind of analysis.
+
+But again, all these tools are pretty much the same, just with varying outputs and frustration levels relative to prompting. Pretty cool stuff. Pretty easy to use. Just go in there, dive in, **** around, and find out.
+
+I try to give you guys a few different revenue driven use cases on this call so you can justify your time actually going towards it. But train your staff on all this kind of stuff as well. What's up, Scott? A question unrelated to AI and totally irrelevant.
+
+I just started my mentorship program in October. So a lot of my a lot of my mentees are, almost just starting out. Would say eighty to ninety percent of them are. But the people that are making the most money and having the best ROI in the program, making fifty to one hundred ks months are going to be the big creators and the big dogs.
+
+If you feel like ninety percent of my mentees are starters, but then ten percent of them are scalers, how do I lean it towards the scalers moving forward? Is that something I ask AI or do you have any take on that? It's just a messaging solution in that example. So there's all kinds of things that you can go and consume from us in terms of messaging best practices.
+
+Just to put it in perspective, inside of the course library alone, there is a ton of **** on messaging that you can consume. Navigate to your your library, go to the weekly group calls module, and you can scroll through here and you can look at messaging best practices specifically. In addition, I mean, there's several calls. Besides using the actual just logging into the platform and scrolling, I would encourage that you use the content finder bot.
+
+So if you go in here and you literally just say, Jeremy content finder bot, send me everything on messaging best practices. It'll send you all the videos that we have on it. And then in addition to that, it'll send you all the SOPs on it because we also have some banging SOPs. To be clear, the one messaging SOP that I'm thinking of is don't look at that, by way.
+
+That's a new SOP. This one here, the master messaging SOP. So if you go through this one, this one will help you a ton with that. What you gotta learn to do is you gotta be able to articulate the problem, circumstances and desired outcomes from the ideal demographic that you're attempting to convert.
+
+And again, you could take this is where AI comes in. So you could take this kind of tool, this SOP as an example, you could download the the PDF of it. And again, you could take it into a preferred LLM of your choice, like as an example, Claude, or you can even already just talk to Jeremy on this if you wanted to because it's already trained on all this material. But if you wanna take it to a different AI model, you would just download SOP.
+
+And then, yeah, moral of the story, you would talk to it and you would say, hey. So here's my data that I've typically seen work best in the past. This demographic is my ideal demographic. Here's everything.
+
+And you'd want to do a really, really big deep dive on this to be clear, Scott. You would want to go through and say, here's everything that I know about these people. That way you can actually load it up with actual problems, circumstances, and desired outcomes. If you're gonna use an AI model rather than just being, like, surface level, try to prompt it initially with interview me on as many questions that you can ask that you find beneficial to be able to help me craft content, ads, VSLs, email automations.
+
+Ask me everything that you need from me as the person who runs this business to give you as much data as you can to help me craft my messaging to attract that type of demographic successfully. And your ratio is very skewed, so having nine to ten is crazy. It can flip but you gotta keep in mind there's obviously far less people that are at that larger smaller level. So you're also gonna have to make adjustments to your pricing if you wanted to maintain even the same revenue you're producing now if you're gonna cut out a majority of the beginners because ninety percent of your revenue is coming from beginners and only ten percent is coming from the big dogs.
+
+Even if you get the ratio to be higher of more big dogs, there'll be less total people that come through with your contractor pricing a lot more. So same kind of thing. You can also use AI for analysis on that to determine literally how much you'd have to charge to offset the revenue loss from cutting out their demographic otherwise. What do you what do you what's your take on if if mine is skewed kind of like that to just double down on, like, just getting starters in and or switching it up and try to switch up my messaging?
+
+You can here's the thing. It's the umbrella logic. So if I cast a small umbrella, then I only get the people that are underneath that umbrella. If I cast a larger umbrella, I have the opportunity to capture more of the big people and all of the small people too because I have a bigger cast in my message that I've articulated.
+
+Right now, if you're talking in a way that is essentially unknowingly, intentionally attracting a smaller demographic, you're only gonna get a small amount of the bigger people, which could be why you're experiencing the problem you have. If I talk to bigger people, like as an example, I consistently talk at million dollar months or a couple million bucks a month. I still get people that are just starting or just making tens of thousands of dollars a month that are aspirationally wanting to make a lot more money. I still get guys that are at like a hundred k or three hundred k.
+
+I get guys that are at a couple million bucks already too in a month. Right? So my point is the larger the net that you cast, the larger that umbrella is Got it. More people can fit underneath it.
+
+So in terms of a messaging best practice, you would wanna articulate just to a broader, more financially qualified demographic anyway because you're naturally gonna appeal to everybody beneath that regardless. You understand? Got it. Yeah.
+
+That that makes total sense. Okay. Okay. Cool. Very good. Yeah. So go through go through the and by the way, the content finder bot, literally asked that question.
+
+So I'd already seen that data in there if you just wanna go and look at the look at the chat. Some great videos in there. And, again, take that. You can pivot that into an AI model like what we're sitting here talking about, and you can have it help you craft the messaging.
+
+But just do a just do a little bit of additional data dumping into it for, like, your specific traits and characteristics of the individuals that you're attempting to sell to to help you craft those things. Yeah. I talked to a couple of editing agencies, like Longform, since I'm stepping into that. And they compare me to the Ali Abdaal type of model where it's really resonant and trying to get high subscribers.
+
+And, yeah, that type of page rather than a very niche YouTube page because that's basically the creator that I've started off with and and built. So that's, like, what the the agencies kind of compare me to when I talk to them about my goals and stuff. Nice. Yeah.
+
+And when you talk to other ones, just make sure you don't lean into that, see what other people give you as, like, a raw analysis so you don't, like, lead them to that answer. Okay. Okay. Alright.
+
+Cool. Does anybody else have questions on anything we've talked about here today? Very good. Okay.
+
+Cool. Go use AI. Get some insights. Get some revenue driven actions. Make more money. Talk soon.
+
+Thank you. Thanks, Jeremy.

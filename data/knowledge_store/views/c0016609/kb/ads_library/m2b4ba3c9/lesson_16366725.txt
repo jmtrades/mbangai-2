@@ -1,0 +1,4 @@
+ASSIGNMENTS
+Create a Manychat account and connect it to your FB page
+Create an Audience using a list of contacts you want to market to.
+Create an Automation using a set of keywords that will trigger responses that make sense in a natural conversation. Make sure to audit a natural conversation you are having with someone on the list to get ideas on how the bot should respond.

@@ -1,0 +1,11 @@
+[00:00:00]
+Being able to find bottlenecks and then solve them is one of the most powerful things
+you can do on the platform, since it's not only how you refine it, but it's also how you
+fix things when they're not working. So let's talk about the first area I should go
+to the actual bottlenecks and where you want to put your attention. for the nice thing about
+Google is it's a,. It's a really easy to isolate problems, which makes it similar to
+the other
+other platforms in. But the unique thing about Google is you can make the traffic quality a fixed
+variable, I mean, you can worry about how often our people
+I want to talk about this, even though we keep talking about the the same
+KPIs, one of the

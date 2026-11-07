@@ -1,0 +1,8 @@
+📌
+Video Chapters
+👉 [00:08] – Intro: Everything Comes Down to Machine Learning
+👉 [00:22] – How Machine Learning Uses Signals and Predictive Modeling
+👉 [01:09] – Pixel Events Power the Algorithm
+👉 [01:35] – Why Simplicity Matters: Don’t Confuse the Algorithm
+👉 [01:43] – Beware of Third-Party Tools That Distort Signals
+👉 [02:47] – Use Ads Manager as the Source of Truth

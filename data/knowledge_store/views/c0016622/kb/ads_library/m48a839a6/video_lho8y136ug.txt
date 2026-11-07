@@ -1,0 +1,5 @@
+Last but certainly, by no means least, we have the conversion campaigns. This is typically what we're going to be talking about most of the time, typically what you would be running most of the time. We always, always, always wanna start with bottom of funnel optimization and seeing if we can get out of the learning phase using those conversion types and then switching to more higher level events of the funnel if we cannot get out of the learning phase. In the conversion phase, of course, this is specific actions that you want people to take with your business.
+
+This is stuff like complete payment for ecommerce. This will be pretty much one of the most utilized objectives that you're doing day to day. And to be clear that this isn't just used for complete payments or complete registrations, but you can track other higher funnel objectives here. It doesn't have to all be bottom of funnel.
+
+So just keep that in mind. The conversion objective is in line with what you wish to designate. You want the conversion event to be with the associated pixel events so that you can optimize for things properly inside your TikTok ads manager.

@@ -1,0 +1,13 @@
+📌
+Video Chapters
+👉 [00:10] – Intro to Micro Bidding with Ad Set Budget Optimization (ABO)
+👉 [00:43] – Campaign Structure and Budget Per Ad Set
+👉 [02:06] – How to Set Up 99 Micro Ad Sets
+👉 [02:29] – Why Micro Bidding Works: Facebook’s Conversion Prioritization
+👉 [03:33] – How to Manage the Campaign: Cut Non-Performers Quickly
+👉 [04:30] – How to Scale Winners Throughout the Day
+👉 [04:39] – End-of-Day Reset and Restart
+👉 [05:25] – How to Scale Horizontally with New Audiences
+👉 [06:29] – Horizontal Scaling Strategy Recap
+👉 [06:58] – Manual Monitoring is Key to Success
+👉 [07:07] – Final Reminder: Reset and Retest Daily

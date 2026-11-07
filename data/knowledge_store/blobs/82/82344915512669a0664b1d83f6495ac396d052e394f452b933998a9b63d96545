@@ -1,0 +1,423 @@
+Alright. So, occasionally, for one of our weekly inner circle group calls, we have one of our members that you know, just keep in mind, like, you guys are all awesome, and you're great at whatever it is that you specifically do and that you have mastery level experience with. And, we are more than happy to, at any point, put any one of you guys in front of each other and, you know, demonstrate to the group something valuable that can help make us all richer. So today, we have one of our longtime members, Jelani.
+
+Jelani has, you know, full fledged dove into all of this AI stuff and gotten extremely good at it. He's not just one of those guys that, like, you know, makes content about it and, like, you know, tries to leech off of a growing trend. He truly has a passion for it, and this is like a full time thing for him. You know, he's dedicated his entire life and business to this, and he's done it for years, a lot longer than the trend itself, you know, kinda taken off.
+
+So Gilani's got, you know, a good edge in that in that sense. He also runs a few pages that you guys can check out on social media, best of AI daily. And long story short, Jelani is phenomenal. He's done two talks now at our masterminds and given us a lot of insight, valuable expertise on AI.
+
+He's talked at length with us before about, you know, all kinds of things. The most recent talk he did was on lovable dot dev and bolt dot new and, like, you know, some of these almost like prompts to build softwares, I guess, is what you could call them. Today, we're gonna be going deep on AI agents. This is ideally an AI agent mastery lesson here.
+
+And keep in mind, Gilani is, you know, both highly technical and able to talk at a high level too. So it kinda alternates between the two. He'll explain just conceptually for those that are unaware, like, what it is, how it works, and, you know, give examples of that. But more importantly, for for those that are already, like, pretty balls deep in the game too, he'll show some examples, that might come off complex to those that are beginners on how he's using this, how it functionally works.
+
+And, again, I just wanna be really clear. Jelani is really good at both being able to articulate simple things and highly complex things at a high level and, like, in a very technical way too. So I've had Jelani build, a few AI softwares. He is one of our and he has he has two supporting people that have helped us with some of the softwares, Ted and Sean.
+
+Sean's name. Right, Jelani? Am I Yeah. Yep. Yep. Ted and Sean also helped on some of our, like, larger AI software build outs that we've done with with Jelani.
+
+But Jelani, for the most part, is, one of our AI developers that, like, we have as a contractor on staff too that we use. So, yeah, anyway, long story short, without further ado, a big thank you and, an exciting conversation ahead with, again, long time inner circle member, Jelani. Jelani, go ahead and take it away. Thank you.
+
+Thank you. Cool. So like Jeremy said, today is gonna be a bit different than how Jeremy normally operates. I'm going to break down how I think about AI agents and how you could use them today.
+
+I'm not gonna go super, super technical just because it would take a long time to really just grasp all the things that you could potentially do, but my goal is to get you at least thinking about it and just start asking questions. So I'm going to do, like, a slide presentation, then I'm gonna do a live build out with you guys, and then we'll do FAQ. So I'm gonna share my screen. And, cool.
+
+Can everyone see this? And, I'm not gonna present it just. I'm just gonna scroll down. So, basically, real quick.
+
+So this is a continuation from the talk that I did that Jeremy mentioned. And on that talk, I talked a lot about how you can turn your knowledge and your internal SOP plus information into tools. So you can go and check that presentation now. If you're new or you weren't at that mastermind, you can watch that.
+
+But just for those who weren't there or you need a reminder, basically, you wanna take all your information that you have internally. You turn that knowledge into prompts, and then you turn those prompts into AI tools that you own. The most, the most relevant use case was taking Jeremy's SOPs to hammer them strategy and then turning that into an AI tool that you guys can all use. And then there's other tools as well that, you know, you can, use as well that we're building out.
+
+So when I say, like, take your internal knowledge, I mean, like, SOPs, resources, frameworks, examples, and then you turn them into tools. And you do that using tools like Replit, Bolt, or Lovable. So if you're not familiar with what these are so I'll just quickly show you. If you go to, for example, Bolt dot new, it's basically like TragiPT where you can just ask it to build any type of tool that you want.
+
+Or if you go to lovable dot dev, it's it's very similar where you could build any tool as well and just, like, kind of you just chat with it and say, hey. Like, I wanna build this tool. I've been playing around with Replit a lot. So the purpose of these tools, in my opinion, is to, just to create internal tools that you use that make your lives just way better.
+
+And you can also another thing in the presentation that I talked about is turning these tools into profit centers. So you build out these tools for yourselves. You test it. You like it.
+
+It works. And you flip it and sell it to your clients or customers or you include it in your offer. So these different tools like Replit, Lovable, Bolt, they all allow you to, like, build these really awesome things just by using natural language. But in my presentation, I did not talk about the agent side.
+
+So I mentioned it, and I kinda said, like, hey. Like, the next frontier of all this AI stuff is going to be AI agents, and it's gonna be something that everyone and every business needs to be paying attention to because it's going to make your lives so much easier. So that's my goal today is just to kinda give you a a rundown of, like, what you can potentially do today and what, using no code. So, like, this is gonna be no code.
+
+There's agent that you can build with code that, you know, can get really nerdy and stuff, but I'm gonna be using no code today. I'm just showing you. So wording here, it's gonna get a little nerdy. I'm not gonna like I said, I'm not gonna be too, too complex or, like, too in the weeds of this, but just enough so that you can get your your gears turning.
+
+So real quick, does anyone know the difference between AI agents and regular automations? I'm curious if anyone wants to unmic and just say it real quick. Yeah. I guess the agentic, aspect to them.
+
+So, basically, they feel kinda, like, think for themselves and use the tools and and use an LLM on how to how to use the tools and and kinda query, like, different memories and stuff. Yeah. That's beautiful. That's right.
+
+So the main difference is, like, I'm sure, like, everyone here knows about make Zapier, and even GoHighLevel has, like, automation that you can do. But the difference is agents, like Jesse said, is it uses more reasoning to like, it picks what tools to use. It's not sequential. So regular automation and tools are, like, more linear.
+
+Like, if then statements. But, like, n a n, for example, which is what we're gonna be talking about today mainly, is more, it uses reasoning. So, like, it can pick and choose what tools it needs to use to get to whatever thing that you're trying to do. So it's not necessarily linear.
+
+It just goes in order based off what it what tools it has access to and what it needs to do to get to the outcome. So, typically, the process of building an agent in a nonlinear way is you have some type of trigger node, and I'll I'll I'll explain what that means. But, basically, you have something that starts it. So it could be a message.
+
+It can be an Airtable change. It could be a new type form or Calendly that comes in. It could be a Telegram message. Typically, how I how I start my agents and I'm gonna show you guys a real example of, like, simple agents and then, like, something that's really complex.
+
+But, typically, I start my agents through webhooks. And if you're not familiar with webhook, it's basically like an action that happens and you send data into it. So, for example, if you were in GoHighLevel and someone filled out a typeform and GoHighLevel, you can actually add a webhook, send that typeform information into that webhook, and then pass that information into another application or software and then use that in that software. So then after that, there's some other action.
+
+So, it'll visually, it looks like this. You have a trigger. You might have an AI agent here that is has access to OpenAI or has access to Claude or any other AI model. It may have access to a database, and then it may have access to multiple tools or just a singular tool.
+
+And the agent is, again, in a non nonlinear way, building out whatever it needs to build out to get to the outcome that you are trying to do. So depending on your outcome, the agent is going to help get you there. Now the way I think about this is, what I call the top framework. So when you're thinking about what what agents can help your business or, like, help you, you wanna be thinking about what task, operations, or people can be can be replaced with AI agent.
+
+This is just a really easy way to remember this. So as you're, like, as you're doing your day to day, always tell people to have, like, some type of running list of actions or processes or things that you do that you potentially could replace with AI or an AI agent or even an automation. Because sometimes you have to, you have to choose if you want an AI agent to do the thing or you just want, like, a regular automation. So when you're building these out, sometimes an agent is not the best choice for whatever you're trying to do.
+
+Maybe you need something more linear. So you kinda have to pick and choose depending on your action, which I'll talk more about. But this is just a good way to think about, like, okay. What tasks, what operations, what people can be replaced by agents?
+
+And by tasks, here's an example of an agent. So this is a very, very simple agent that, I built. So for my business, I run a a website called best of a I dot com. And, essentially, it's just a, a directory of different AI tools and news and stuff like that.
+
+So, basically, people can come to us. They post their tool or product on our website, and it gets published. Right? So for me, I needed an agent to when a tool gets published on our end, I needed to just basically send an email.
+
+So I have some rules in here, and we'll I'll show you what this looks like. But, basically, I have, like, prompts in this agent that is has information about, like, how I wanted to respond and things like things like that. And then it sends an email. So as that webhook, which was I talking about earlier so, like, when they click publish, it sends information into here.
+
+The agent gets that information, and then it formulates the response and then sends the email. So, like, this is just an example of a very, very simple agent that does a task for me. Like, I would have to do this manually. This is just you can do this in Zapier.
+
+Right? Like, this is nothing too special, but this is a very simplistic way of thinking about an AI agent. Now there's also operation on operation side. So this is a very complex agent.
+
+I'm gonna show you, like, what like, how far you can take it. Like, remember, this is, like, a very simple, like, three step agent, but then you could have build outs that look like that have multistep parts to it. So for example, for this agent, it's taking information or content that I find on the Internet or I find from YouTube, and it's basically transcribing it and then sending it into a database. And then from that database, it's doing, it's basically creating content for me.
+
+So, like, all of this is running pretty much automatically, and I just have approval system that I built out. But, like, this is this an example of, like, something that can be more complex. And this is a multipart agent that is, like, doing all this stuff for me. And the matter like, right now, you do have to build it out man manually.
+
+Like, we will get to a point where you don't have to, build it out manually. I think probably the next, like, twelve months, we'll have the ability to have agents build out this stuff out. But my point is, like, you can get as complex or you can get as, like, simple as you want depending on your outcome. And it's really important to think about that.
+
+It's like, okay. What am I actually, trying to solve for? Right? Like, what am I actually doing here?
+
+But this is an example of an operation where I have it. So it's doing all of this stuff automatically for me, and I just have to click a button that says I like this or I don't like this. And it runs every single day for me where it's literally creating content on my behalf and my and my way of writing and all that. And I don't really have to do much, like I said, besides approve or disapprove.
+
+And the thing that I, I tell people as well is, like, the the way to think about this is always building stuff out before you actually build it out. So I use this tool called Excalidraw, and it's basically a diagram, but, like, I basically just map out before I build out an agent or an automation or anything really. I just map out, like, how I think it should work, and these are all assumptions. Like, as you build out your agent or automation, this is not necessarily going to be the end result, but it is going to be a good place of, like, reference and, like, a baseline of, like, what you want to happen.
+
+So, like, that agent process that I just showed you, like, it all started here where I just was thinking about, okay. What do I want? Every single day, I wanna get a a brief a briefing, essentially, that will get a content type that send it to Telegram. I'm able to select it if it's an AI tip or an AI news, and then I can choose between if between that.
+
+And then I can, you know, get some unique ideas that is extracted from the transcription, and then I, will be able to send that to Telegram, decline, or approve it. It formats it based off a particular format that's stored in the database. So I have, like, tons of examples that I can pick and choose from, basically, but the agent's able to, pick and choose based off what it thinks the best format would be for that piece of content. It send it to me.
+
+I approve it, and then it sends to Telegram, and then it sends to LinkedIn and and x. So, like, this is just an example of, like, how complex you can get it. But the point is, like, you wanna make sure that you're building it out and thinking about it, like, how what do you want to happen, essentially? And I think when you do this actually, I don't think I know.
+
+When you do this, it makes it so much easier to build it out when you get into programs like any and then like I said, I'll show you, just like something simple that you can build out. But the point is, if you do that beforehand, you'll you'll have a better chance of building something that works reliably and consistently because you just don't wanna build something to build something, and it doesn't work half the time. So that's operation. And then there's people.
+
+So, obviously, everyone here is familiar with Germy dot ai. Germy dot ai is an AI agent. Like, Germy dot ai has tons and tons of data that's stored in a database, and it's using a RAG system, which is retrieval augmented generation system, essentially, that is like, it has the ability to precisely find information that is tailored to your query. So when someone asks a question, it's using Rag to go find all of like, it's basically going and, surfacing all of the data in the database from all the videos, all the transcriptions, all the Telegram messages, all that stuff, and then formulating a response using AI.
+
+So that in itself is an AI agent. There's all different types of AI agents, that you can potentially build, and Germany AI is one of them. And it's using RAG behind the scenes to do what it does. Obviously, there's other things that are happening in between to get to that final response, but that's, like, the gist of it.
+
+Like, you can replace people like Germy has kind of replaced himself in some instances, where he has Jeremy AI answering questions for you guys, and you could build some similar things. Now to be clear, Jeremy AI has a ton of ton of infrastructural things that I honestly don't even know because, again, to be clear, I did not build Germy dot ai. There was a company called Delphi that built Germy dot ai. I kinda told Germy, hey.
+
+Go check this out. And we kind of did some behind the scenes research on the company itself. And then Germy was like, I'm willing to test this. Let's do it.
+
+So, and they have a ton a ton of funding, to be clear. So they have, like, all the infrastructure to build this out. So it just made more sense for them to do it. But my point is that this is a way to kind of build out a people person or replace a people person role and have AI do what Jeremy does, pretty well.
+
+And yeah. So, anyway, today, what I wanted to just show you is this I saw this, post, and it was kinda interesting. He said AI agents have allowed us to add two point one million dollars in cash collected to our agency in the last six months. If you're not using AI agents to automate eighty percent of tasks in your business, you're not, you're gonna be behind.
+
+You're already way behind. Blah blah blah. Right? But I thought it was interesting how he built out his agent.
+
+He just kinda talked about the process. So he has some type of onboarding call that gets transcribed and sent into a market research agent. The market research agent does research on the target audience, core outcomes, limitations, emotions, consequences of not achieving the desired outcomes, excuses, objections, vision of the future, and so on. And then the market research agent sends the complete doc to our VSL agent that perfectly and, instantly executes ten to fifteen world class VSL.
+
+So and then he goes on to talk about more, things that he does for, like, the onboarding stuff. Right? And I thought this was interesting just because I think it's relevant to everyone here, but, also, it proves a point where, when you're building out agents, you don't want one agent to do everything. Like, you need to have modular components to the overall outcome.
+
+So remember how I said, like, you wanna think kind of, like, reverse engineer, like, what you want your outcome to be. So, like, in this case, he basically wants to be able to, fulfill on his client duties. Right? And it starts with a transcription, and then it goes on.
+
+So, like, every part of this whole entire process has many processes within it. And the first step to building any agent is, again, understanding what you're trying to accomplish, which which means that you need to be thinking about what your outcome is first and then start to map out using a tool like I showed you, Excalidraw, which is basically a diagram to get to the outcome. So for example, with this, post set, it's like, you're gonna have an onboarded call, then it's going to do a market research agent. You're gonna have a VSL agent.
+
+You're gonna have a landing page AI agent, and then you're gonna have an upsell, downsell email advertising AI agent. And then that is going to complete fifty to one hundred ads generated. So, like, that's the entire process, but you can see that it's broken down into, different modular components of the entire process. And even within these different agents, there's even more.
+
+Right? So, like, really, it's not it doesn't just stop at a market research agent. Right? That market research agent has to go do research on the target audience and then has to analyze the core outcomes.
+
+It has to identify limitations. It has to assess the emotions and so on. So, like, each part of, the agentic process or the system has different parts of it to get to that ultimate outcome. And, again, like, this is what he was describing up here.
+
+But you can see it when you break it down, like, this is the entire thing. So it's kinda it's kinda long. So there's there's the point is, like, within an agent take process, there are many steps within each one. And by mapping it out, it makes it way easier for you to really conceptualize the amount of work that will go into it, but also just, like, what am I actually trying to do here?
+
+So I want to show you well, I kinda already showed you this. But, basically, the purpose is to start with a way to like, a purpose statement of, like, understanding what you want to do. And then in this example, it's like, okay. I wanna create social media or news content.
+
+I have a trigger that's gonna do something, and then agent one's gonna analyze all this stuff. Right? There's one thing that I didn't talk about with which is I I kind of mention briefly mentioned it, but I'm gonna go back here real quick just to show you something. And it's really you'll notice that and I'm gonna show you from scratch, so don't get crazy don't get scared here.
+
+But, like, if you see this agent, it says content format format agent. This agent has access to different tools. So, another part of this is understanding, like, what tools does the agent need to get to whatever outcome I'm trying to do. So, you might wanna give it perplexity, which is a, you know, AI tool that does research.
+
+You might wanna do a browser automation tool so they can go and, like, actually automate certain parts of your process using a real web browser. You might want to, you know, convert a PDF to a doc or like, there's so there's such a lot of different things that you can potentially do. And you need to know, like, what tools will you give your AI agent to do whatever you're trying to do. And a lot of the tools will already be inside of n a n, which is what we're using.
+
+And, again, I'm gonna show you from scratch, but you can also use APIs. So that's a bit more tech like, technical, but, essentially, you can, like, basically, use services like there's, I mean, there's millions of APIs, but you can if you wanna, like, quickly find APIs for whatever you're trying to do, you can use a service called rapid API, which basically you can just search. Like, for example, if I was looking for, like, a a YouTube I don't know. Like, transcription or something or media downloader.
+
+Like, they have an API. So, like, these are all, like, APIs that people have built themselves, but you can use a marketplace like rapid API. There's another one called, Apify. Let me just Apify.
+
+And, again, it's, like, another marketplace where you can find different APIs for whatever you're trying to do. This one's more like web scraping, but, again, they have all different type of APIs. But the point is, like, you can connect different services or softwares to your area agent, and then that AI agent can use it. So, anyway, aft enough explaining.
+
+Let me actually show you something for real now. So So, Lonnie, may may I ask you a question as you're building it out? Yeah. Go ahead.
+
+So I build some custom bots on. Yeah. Am I able to connect my custom bot through the agent? So if Po has a API, yes.
+
+I don't know if Po does, to be honest with you. I don't use it that much. But if they have an API, you can I know Poppy, for example, has an API? So, like, if you wanted to use, like, Poppy where you could, you know, put all your info and stuff, and, like, in a board and Poppy, and then you can use the API and connect it to an agent, and then that agent has access to that board.
+
+So I'm like, if if Poe has an API, you can do, something similar. I just don't know. Okay. Thank you.
+
+For our Skin Doors, I can rebuild it on Claude and then just connect it that way. Yeah. You can. Okay.
+
+For sure. One hundred percent. Okay. So I'm gonna just hop in here real quick into this one, and, I'm just gonna delete this.
+
+So, basically, I'm using n a n, and I I personally love n a n. It's a no code, builder, so similar to Zapier or Make, but they just I don't know. It's very familiar, but it's different at the same time. And the amount of functionality that they give you is really powerful for all different types of things.
+
+So I really like it. So NAN, it's fairly cheap. You can also do a self hosted version where you, like, self host it and you get unlimited automations, but, that's a different conversation. But the point is it's it's a really good service.
+
+So, anyway, typically, I start my workflows through webhooks like I mentioned earlier. But for this presentation, I'm just going to do a chat trigger, which is basically, like, I can basically trigger the automation or the AI agent from this chat here. So I'm just going to be able to communicate. Like, you know, I can chat here, and it's gonna send whatever I want into an AI agent.
+
+So, just like Zapier, just like Make, you add different nodes into your entire thing. And this is why I was saying, like, beforehand, you wanna build it out and, like, map it out because then it becomes easier to understand. Okay. What do I actually need to add in this whole entire flow?
+
+But for now, we're just gonna build something very simple so you guys can get your your heads around, like, this entire thing. So I'm gonna start with a chat trigger, but just know that there are all different types of triggers that you can add. So you can do on app events. So, like, if something happens in a particular app, like I said, like Airtable, you can, like, literally choose any of these, from the options.
+
+So there's all different types of, like, HubSpot, like, all different types of CRMs, PayPal, Stripe, so, like, any type of action that happens, you can trigger an agent, basically, is what I'm trying to get at. But for now, I'm just going to, like I said, do a chat trigger. So, the reason why I wanna do chat is because I actually want to build out, I wanna build out the first part of this. So when it says onboarding call gets transcribed and sent to market research agent, I wanna build out the the market research agent and then just kinda see what that looks like.
+
+And then you can kinda get the the understanding of what it looks like to build modular agents, basically. So, anyway, so I'm gonna start with the chat trigger. And then after that, I'm gonna click plus, and then I'm going to go to AI. And then in this AI, there's a lot of different things that you can do, but I'm gonna go to AI agent.
+
+And this is where you would start the process. So you'll see that this says chat model memory tool. So the AI agent, like I said, could have access to multiple tools. It can have access to different memory systems that you build out here, and you can also add different chat models.
+
+So, in this example, I'm just gonna use OpenAI. So I'm just gonna select OpenAI. You need to connect your OpenAI account before you, use this. So you have to get an OpenAI API key.
+
+You can do that by going to platform dot, OpenAI dot com, and then just get an API key. You have to, like, add credits. So you just put, like, twenty bucks, fifty bucks, whatever if you're testing, and then you'll be good to go there. And you just add your API key here once you get one from platform.
+
+So, anyway, their docs are really good. So if you ever have questions or you're stuck with anything, just click on open docs, and it'll walk you through, like, what you need to do. So, anyway, I'm gonna select OpenAI, and then they have all the different models that you can choose from. So I'm just going to choose four o.
+
+And now I have my model. So you can only have one model to an AI agent right now, so you can't have, multiple. If you wanted to have multiple and, like, you wanted to test different ones, there's another tool called OpenRouter that you can, use, which is pretty cool because OpenRouter actually has access to every single AI model. So, like, you can see here that it has all of them.
+
+And the cool thing about this is you can actually do what is it called? I think it's called, like, any, but basically or, like, auto. You basically open router or choose which AI model it it will use for the task, which is pretty, pretty neat. So, like, again, it has all access to all of them.
+
+So you can choose, like, what AI model that you want. Let's say, I'm anthropic for this one. Anyway, so this is the first part of it. Right?
+
+And then inside of the AI agent, you can because I'm using a chat trigger, I want it to stay connected to chat trigger node. But in most instances, you wanna have it defined below. So what that means is you can define the prompt and how you want it to operate. So you can just like ChatGPT, you're prompting you're prompting this AI agent to do whatever you're trying to do.
+
+You can also add a system message as well, which gives it a bit more like, you're basically directing it a bit more inside of the system message. So you can make this super, super long or short depending on whatever action that you're you're trying to do. I'm gonna make this not as, like, my prompting like, for example, in one of these, like, you can I'll give you an example of, like, a real one. So, like, for example, this is a prompt, right, that's just saying your job is to take feedback from the user and rewrite this original post.
+
+Here's the original post. Here's the feedback from the user. And don't worry about this. I'll I'll explain what this is.
+
+But, basically, just you're just prompting it. Right? And then within the system message, you have additional things that says, like, you're a world class direct response copywriter who specializes in LinkedIn, content hooks, and then just has, like, additional rules. This is basically this is, like, the rules you want to follow.
+
+So this is where, like, your prompt engineering skills come into play where you actually have to understand, like, what words or what, what phrases or things of that nature affect how the AI agent works. So a lot of the time when I'm building out these agents, I'm actually experimenting prompts and seeing the results of of what it actually outputs. So there's a lot of testing involved, to be honest with you. So you have to, like, test different prompts, test different tools, test different things to just see, like, what it is going to do for your outcome.
+
+But just think of, like, a prompt as instructions and then, like, system message are the rules, basically, to get to the point where you feel really good. But this is, like, a very simple agent. So what we're gonna do is build that market research agent, and I'm just going to in between this chat, what I'm gonna do is do a set node. And if you're not familiar with basically, it's like a variable.
+
+So I can I can, whatever message I put in here, I can just store it in here? So I don't have to, like, connect it to chat only because I wanna actually give it a prompt. So I'm gonna say define below, but then I'm gonna send my chat message into this variable so I can use it elsewhere. And I'm trying to be as, like, simplistic as possible, so I'm sorry if this is not making ton of sense.
+
+It's just hard to kind of show you everything. I have a list. If you guys want, I have a list of, like, fifty videos that I've watched in the past. I could give you access if you really wanna go super deep on this stuff, that I've watched to get really good at this, and, you know, feel free to watch all of them as well.
+
+I can give you guys that list after this. But, anyway, the point is when I when I send a message into this chat, remember how I said I can open the chat and say, like, hey. For example. Right?
+
+I can store this into here. So what I'm gonna do is I'm gonna say the reason why this is I'm just gonna say, hey. What's up? Because I need to have some type of prompt here.
+
+So when I say, hey here, I'm just gonna rerun this. It's gonna run. Right? So now it's like it's actually running.
+
+So you saw, like, this all this all ran, basically. So what I'm gonna do, though, is I need to run it to get data. Right? So if you're familiar with Zapier, like, make, you always have to, like, run it to get access to the different information within the notes.
+
+So very similar to n a n where I had to run this so that I can get access to this message. So, basically, what I'm saying is I wanna be able to take the message that I said, which was, hey, and then store it in this variable that says, message. Right? So now I can reuse this wherever I want, basically.
+
+And now what I can do is I can actually pull in that message from here. So if I say if I rerun this again, this should be message, hey. And now in the agent, I can say, you know, use this variable in the prompt. So now it becomes an expression, which means it's dynamic.
+
+So this is fixed. So if you ever see, like if you're building out these and you ever see, like, this and it's not green or red, it means that it's not a variable or it's not dynamic and needs to be dynamic, meaning you gotta turn this to an expression to use this message from a previous node. So I say, use this. Right?
+
+So that's the message. So what I'm trying to get at here, though, is I wanna be able to build a market research agent. So I actually had Chat SheetPT build me out, like, a transcription because remember that that started with a transcription, and then it, went into the market research agent. Right?
+
+So what I wanna do is just basically say, I'm gonna add this all into here. So now this message should have this entire transcription that I have from Chargebee T. Right? Now I can use this in this agent.
+
+This agent doesn't have any tools yet, though. So, like, how do we actually get it to do research based off of this client that we have? Right? So, whatever this client is.
+
+I had Chargebee T make up some story, so I don't really know what this is. So figure that out. But the point is you have to, like, know, alright. What tools do I need to do the research to identify all of these different problems?
+
+If you remember from this, message, he said, the market research agent does research on the target audience, core outcomes, limitations, blah blah blah. So we have to have some type of way to figure this out. So if you're ever unsure of, like, an API or a tool or a way you don't know, like, how to actually do that, just ask AI. Just Chat GPT, search it, Grok search it, Perplexity search it.
+
+Nine times out of ten, it will give you resources where you can find out different tools. In my case, I already know what I need to do. So for me, I wanna use perplexity for this. So I'm just gonna search perplexity.
+
+And you could see as I'm adding tools, if I click on that, there's, like, all different type of tools that you can give your agent access to. So, like, there's all different types of tools, that the agent can use. So, again, if you were to pre preplan this, you would have some type of, inclination of, like, what tools should my agent use beforehand. But, I'm going to search for her.
+
+Actually, let me save this real quick, and I forget the name of it. This guy. Alright. Okay.
+
+So why is this not coming up? Weird. Change of plans. We're gonna use a different tool.
+
+We're gonna use Tavly, and I'm gonna just use an API note for this. I'm not sure why that one's not coming up. Anyway, so for this one, I was gonna use perplexity, but we can use Tabley. It's very similar.
+
+It's basically if you go to Tabley, it's a search tool. So perplexity is similar. It's just Tabley is different, and I can just use this to search the web, essentially. So, basically, what I'm saying is I just wanna search the web to get a better understanding of this client, for the market research agent.
+
+So I'm going to add an HTTP request tool. And, basically, this is a way to call an API. So if you're not familiar with this, I'm basically saying I need a way to access a resource, and this is how I'm going to do it. So I'm gonna go to Tableau.
+
+And every, like if if you're ever looking for an API, they usually have really good API docs. And you can basically just use those documentations to do whatever you're trying to do. So, like, for example, you can go to documentation page for Tabley in this in this case, and and then you can literally see all the different things that you can do. This is kinda technical, so I don't wanna get too deep into this.
+
+But the point is you can always do research either using AI to figure out what level of access do you have, and, that should give you a good starting place to do whatever you're trying to do. Cool. So what I'm going to do here is I'm gonna go to API playground, and I'm going to just look at this to figure out, okay, what is the query that I need to make? And the AI tool make will actually make the query, so I don't really need to do that.
+
+But I do need to do is just kinda configure this. So I wanna advance search because I wanted to actually do, like, pretty deep analysis of a market, and that's pretty much it. Like, I don't really need it. I need more of that.
+
+I'm gonna click on this, which is shell, which is basically a whenever you see c URL, this is what you want. You don't want Python, JavaScript. You want where it says c u r c URL. And the reason for that, is because if you go into NAN and you're using an HTTP request module or a node, you can click import c URL, and it's gonna add all this stuff for you so you don't have to, like, manually do all of this.
+
+And it just makes your it's gonna make your life just way easier, so you don't have to even worry about, like, technical. Like, NNA will handle all of this. So now that I have this set up, I'm just going to click on this little, like, star icon because what it's saying is I'm gonna let AI define the query. Like, I don't even have to define the query.
+
+I'm just gonna select it, and then AI the AI agent is going to put in what it needs to research. So then what I can do at this point is I can say I can in in the system message, I'm gonna say something like, please do market research. And, again, I'm doing this really quickly. Like, typically, my prompts are pretty specific and precise, but I'm just gonna make something up.
+
+So please do market research using the and before we do this, I'm gonna name this so that the AI agent knows. So I'm just gonna say Tavly search, and I'm just gonna say, please using the Tavly search tool, to figure out the needs of the customer. Let's just say something like that. And I'm gonna hop back into chat GPT because I wanna copy this again, this fake transcription.
+
+And then I'm gonna say I'm gonna save this real quick, and I'm just gonna pop this in here and send this so I can get access to this. It shouldn't do anything, but let's just see. Okay. Perfect.
+
+So then I say use this, message to, and then what did the guy say? The guy said something about, client target audio outcomes, limitations, and desires. So I'm just gonna copy that from what the message was before. So I'm gonna say use this message, and you can see, like, the message is there.
+
+To I'm gonna open this up just by clicking this so I can see to figure out the okay. That's a pretty simple prompt. And then if I wanted to, I could say, like, something like this, which is really cool. Like, I always do, like, important, especially if it's something I wanted to do always.
+
+I just do this, and nine times out of ten, it will follow it, specifically. So I'm gonna say important. Use the Table. Ly search tool to, do this research.
+
+Even though I set in the system prompt, I I kinda wanna do it again here. And, let's click on let me let's actually rerun this. So I'm gonna scroll up here, and then I'm just gonna rerun this chat so that it runs it again. And let's just see if it uses the Tableau search tool.
+
+And now you can see the agent is using that tool. You can see it's running. It's doing its research. It's going back to Anthropic, going back to the search tool.
+
+You could see it's, like, going back and forth, figuring out, like, what it needs to do to do this actual research. And that you can actually see the logs on here where it says AI agent node. You actually see, like, what it's actually doing. Right?
+
+So it's actually using the challenges facing ecommerce businesses with Facebook ads scaling our ROAS. It's using, Tableau search to figure out the burnout and stress for Facebook ads. It's using Tableau search to, figure out the digital marketing agencies to build trust. So it's like it's literally going back and forth based off what the conversation is, but also based off what I said in the prompt, to figure out these different things.
+
+So now it's done. So if I double click in here, I can actually see that it did research. Right? So based on the research analysis of this conversation between Alex and Jamie, here's a comprehensive breakdown of Jamie's digital marketing agency business, digital marketing, analysis, target audience.
+
+And it, like, you can see, like, it pretty it it did pretty well. And now what I could do, right, is I could, add another agent. Right? Because the next step of what we said or what this guy said was, like, the market research agent sends a completed doc to our VSL agent that perfectly and instantly executes ten to ten to fifteen word class VSLs.
+
+Right? So what you could do then is, like, okay. If that's the case, let's add another AI agent here. And I'm going to then say, okay.
+
+Let's define below and then start adding another prompt and then a system message where you can have, you know, your different, VSL frameworks or whatnot, or you can have it set to pull from a rack system, which is more advanced. But you can have a rack system that has all your different frameworks, examples, SOPs, etcetera. And then the AI agent pulls from that to make the best decision on what that VSL should be should be based off the market research. So the point is you can have different agents for different parts of the process.
+
+And, one thing that I'd really like to do depending on, like, what I'm building is I will do something called structured output. So you see here that this is, like, one mega long message, which is not really good for us because, essentially, what we need to do is break down each of these different things. Right? So the the the pain points, we need to break that out.
+
+We need to break out the mental state so that we can use it and, use it in different parts of this whole entire sequence. Right? So what we can do to do that is inside of the AI agent, we have a a little toggle here that says require specific outcome format. And in this, we can then define, If I click on this, you'll see if I scroll in here, you see it says output parser.
+
+If I click on this, I can do structured output parser, which means I can define, like, okay. This is gonna be the mental state, and then it's gonna output that mental state in its individual component, essentially. So what I normally do for stuff like this is to make it easier is I will be like, I'll put a chat GPT, and let's just say I wanted I wanted to break this out into its own individual parts. So I would go into chat g p t, and then I would say, please take this, response and make a JSON because that's what it's called.
+
+It's basically like a structured format. Make a JSON, that breaks out each of the elements of this response. And now let's see just to see what it does here. Yeah.
+
+So this this is pretty good. So now it's, like, breaking out each of these business analysis target audience. Right? So now it's more specific.
+
+This might be too long. Like, you can simplify this, and we could try it just to see if it if it runs. And let's just say please make it more simple. Just the main ones.
+
+And, let's just see if it's if it's more simple for us. Yeah. This is this is fine. We can run with this.
+
+Cool. So then what I would do is just copy this, go back to n a n into the structured output parser, and literally just paste this. And it's just, like, examples. Right?
+
+So, what you could do as well is you can say, just give me the JSON without the example text here. And, yeah, let's just try this one instead because I don't want it to actually, do that. So let's just try this and click on save, and I'm gonna rerun this. And, let's just see the output, what it what it does, and now it'll make more sense if it runs correctly.
+
+So let's just click on this again. And, okay. Let's let's see why that's not doing that. Let's just copy this.
+
+And, Okay. So what I'm gonna do is just refresh this real quick. And in the chat, hit enter and let it run again. And at the end, it's going to structure this output, basically, is what I'm saying.
+
+So that way, we have access to all of these individual things. So instead of it being, like, one long mega thing like this, it'll be split based off the different, elements of the, like, of the market research, which will make it easier for us to use when, let's say, we're trying to build out that VSL agent. We can actually say, okay. And for VSLs, like, for, like, anything really, like, I would probably break it down.
+
+So, like, for the VSL, you would have a hook. Right? Like, you would have a body. You have a CTA.
+
+So each of those should be their their own individual agent just because it'll be easier for you to define, like, what actually it needs to do to make it something that's really good. But the point is you can now use this. So if I open this, you can see it it broke down all of this. Right?
+
+So, like, target audience type, e com ecommerce brands, revenue, blah blah blah. So, like, now I can actually pull individual components of the market research into other parts of the AI agent, for future AI agents. So, for example, if I wanted to add a another AI agent here, let's just say that this is the VSL agent VSL agent. And let's say I wanted it to do, I should say, like, please find please find five ecommerce brands that are and then let's just say that make this an expression and say are in this range.
+
+Right? So I can pull in that revenue now, and I can pull all of these individual components of the response. So please find five ecommerce brands that are, in between this range. Right?
+
+Let's just say that I'm doing another research agent or something like that. Right? But the point is I can now have another agent that just uses uses individual components of that research that the AI agent did. So now I can say, okay.
+
+I'm just gonna pull this to this one. You can actually I'm just gonna I'm just gonna pull that there. And, now I can pull this tool as well. You can reuse basically what I'm saying.
+
+You can reuse tools or or or, AI models from other agents to new ones. And now if I say run this via cell agent or do the research based off of what I said, which is find five ecommerce brands that are in between this range, which is gonna be a hundred k to two million in revenue, it should go and take that into consideration when it's doing its research for Tableau. So you can see here it's running again, and now it should output five different brands, that are in that in that range. But this is how, like, this is, like, a very simple agent, and you can take this as far as you want.
+
+And you can also, you know, send this elsewhere. So, like, let's say that this is the end of the agent. Right? Like, maybe just wanted a market research agent.
+
+You didn't need the VSL agent. Maybe you wanted just the market research, and you wanted to place that in Airtable, for example. You can then add a just another action. Right?
+
+So you can literally say, okay. Airtable, create a record. Right? And now you can pull in the data from these past nodes, so, like, from the VSL agent, AI agent, or any other of the past nodes and actually add data.
+
+So if it's Airtable, Google, Telegram, whatever, you can basically just send that data wherever you want, just like how you would do in z Zapier or Make. So now the VSL agent, which is really not a VSL agent, it's a market research part two agent. But the point is it did the research. Right?
+
+So here are five ecommerce brands that fall within a hundred k to two million dollar or in revenue range. Right? So, and then it just gave me different brands. Right?
+
+And then now I can use that for whatever, and I can take this to, like I said, any other app. There's other things that you can do as well, like data transformation, like if then statements. There's a lot of other things that you can do, but this is just, like, a simple way to start thinking about agents, and start doing, like, really cool stuff that you can then automate the whole process. You can also, for example, add additional triggers.
+
+So let's say that you wanted, a daily thing or something. You can add a, like, on a schedule. Right? Or, again, like webhooks.
+
+You can also do human in the loop elements, which is essentially having a human approve or decline a particular action for whenever the AI agent is done. Again, that's a bit more complex, and I don't wanna go, like, super, super deep, but I can show you like I said, I'll give you the list of videos that, I've watched in the past, and you guys can watch them as well. So that is pretty much the gist of it. I wanted to just get your minds turning.
+
+That's what I'd like to do is, like, start to just introduce you guys to stuff, and then, you know, you guys can take it, ask questions, and whatnot. So I'm gonna open the floor for some questions, and, I'll be able to answer them. Anybody who's got a question for Jelani, just unmute yourself and ask away or just drop it in the chat. So so Jelani, so when you were reducing down the the JSON, how do you know, like, when to do that and why exactly was that being done?
+
+Great question. So it really comes down to the data that you need. So for me, like, for example, like, this long, long ass response beforehand let me move this out of the way. So, like, for example, like, the message.
+
+Right? Like, this is like you can't really dissect things out of this this to use in other parts of the process. So you want to basically structure the output, so structure what the AI agent's response is into better better usability for other parts of the process. You don't always have to do a structured output.
+
+It just depends on if you need access to data points that are inside of, that response. So sometimes, like, like, a real example of this is let me exit out of here. So, like, a real example here, like, in in a production use case is, a content selection AI agent. So, like, this AI agent, the goal is for it to find different insights for me, like, ten different insights.
+
+And I need those ten different insights to not be in one, like, mega long wall of text. I need them to be split out in in individual insights. So in this structured output, I'm basically saying, like, I need you to break out each index or each insight in this manner. So, like, I wanna index.
+
+I want the insight that it's breaking down to and the date of that insight that it came from. And I want you to continue on for as how many insights that you provide me. So it's not necessarily one long text. It's now broken into, different insights from that long text, if that makes sense.
+
+So it just depends on, like, your use case and, like, what you're trying to achieve for each part of the process. If you go too long, is it not going to work? For sorry. Like, what do you mean?
+
+Like, if you don't break it down, like, you or reduce it down like you did, is it is the bot not going to work? No. It'll work. It just it'll it just it's just one long text instead of something that's broken into parts that you need.
+
+So, yeah, it's it is totally up to, like, what you're trying to do. Sometimes I don't use this just because I don't need it to be broken into parts. I just I just need the text to come back. Right?
+
+And I need to use that long text into the other parts of the process. It just totally depends on what you're trying to do. Does that answer your question? Yeah.
+
+Cool. Thank you. Okay. Awesome. There's a few questions in the chat, Johnny. How do you know oh, yeah.
+
+I just answered that. Can I pay you to build shit for me? Yeah. Yeah. Yeah.
+
+Absolutely. That's what I do, JC. I I I just pay him to do all his random shit because Yeah. What?
+
+I mean, some people in IC wanna do it themselves. Right? And that's totally cool too. But, you know, it can get like, depending on what you're trying to do, you need someone that understands all this process to kinda come in.
+
+What's the best way to collect the initial customer information to feed to this? A Zoom call with Descript and extensive intake form. That's a great question. Yeah.
+
+So, you can, yeah, you can definitely do a Zoom transcription. If Zoom has a, I don't know if Zoom has let's check real quick because that is a great question. If they have a trigger, a Zoom trigger They do have triggers. Oh, no.
+
+They don't. It says they don't. So you would have to you would have to, yeah, figure out if, like, Descript or Fathom or any of those other, AI transcription tools have an API that you can just, you know, kinda man automatically do this, or you can build out like I said, I was showing you, like, you can literally go to Bolt, for example, or let's just try Lovable because Bolt is weird on ARC. So, you could just build a tool that says, like, build me a tool that, you know, is a form that allows me to enter a transcription.
+
+Right? So, like, you could do something like that. And then on that form, have a button and then trigger a webhook inside n a n. Or you can just do a go high level form.
+
+You can do Airtable. Like, you can literally have an Airtable. I'll show you that. One second.
+
+I was messing around with this earlier because I was gonna show you guys this, but, I didn't I didn't get it in time. But, basically, you can have an Airtable that just you paste the transcription, and when you do, it triggers an automation from Airtable. So, like, when a record is created, you can run a script that calls that in a in webhook, and then it does that whole entire process for you. So So there's different ways that you can you can do something like that, for in, like, customer intake, depending on, like, how you want that to go.
+
+Let me see if there's any other questions in chat. Hey, Tommy. Actually, a quick question for you. So I have a in house team of SCRs who handle my clients' lead follow ups in GoHighLevel.
+
+I know GoHighLevel has an AI chatbot as well as an AI caller. If I'm gonna go about building an AI agent to basically start to take over my client's lead follow ups, would you recommend doing it directly within go high level or building it on n a n? Yeah. It depends on if the information that you're providing is like, how how are there a lot of variables to the information that's being provided?
+
+And the reason why I say that is because an agent, if you build an AI agent, you can provide it a lot of context and a lot of dish additional information that it can pull from to formulate the responses. Versus if you had something that's more standardized and it's just the same thing for every single person, then you might just wanna build it and go high level. But it comes down to that, I would say. And go high level, though.
+
+You could go ahead level. So go ahead level, and I can show you guys real quick, like, some of the ways that you can interact with go ahead level with NAN. To be clear, NAN does have a a, I think it's called lead connector or go high level. No.
+
+They definitely do. Hold on. High level. I think I saw it in there where Yeah.
+
+There you go. It's like, dude, high level go higher. Like, three separate names. Yeah. I know.
+
+That's anyway so yeah. So they do have other ways that you can, interact with, go high level, but they don't have triggers. So to trigger an in a in from go high level, you would have to so inside of here so let's just go here real quick and then go to automation. I'm assuming workflow trigger within the workflow and then have a webhook that goes into that event.
+
+Exactly. Yeah. Exactly. So, like, you would just literally do webhook, and then you would do a post request.
+
+And then in the URL, you would so you would add a webhook trigger to your n a n instance. And you would just copy this and then paste that here. And that's how you do it. The one thing to note here, though, is the test URL is only for testing, and, also, you need to make this post.
+
+But the test URL is for testing. So when you're actually live in production, you have to actually use the production URL. So you would copy the production URL and then paste that here when when you turn this on, and then also Okay. Turn on this as well.
+
+Okay. Got it. And is there any sorts of, like, types of information you'd recommend consuming in order to be, like, more proficient in building something like this, or is that covered in that doc you were talking about earlier? Yeah.
+
+There's tons and tons of YouTube videos. I like I said, I'm gonna give you I'll give you guys a list of all the videos I've watched, and you guys can just, like there's no order to them, to be honest, but I find the best personally, like, the best way that I learn is just, like, going head head first into it even if I don't know, like, a damn thing about whatever I'm learning, and I just start getting familiar with things. So, but, anyway, yeah, I'll give you a list of, like, twenty or thirty videos that I've just slammed and watched that you can watch as well. Perfect.
+
+Thank you, man. Appreciate it. Yeah. For sure. Any other questions, guys? Or was this too technical?
+
+If it was too technical, I apologize. Anybody got any final questions for July? Just feel feel free to unmute yourself and ask away. Last quest or one question.
+
+And you may have one of this. I I missed a little bit of the call. Have you, like, tested wiring this up with Poppy AI at all? Like, at any because I'm I'm just not getting in the weeds with n eight n, and I'm thinking of, like, building a sales call analysis spot where, you know, if the deal stage is x, it shoots through transcripts, maybe comes them down or, like, trains them somehow through either Poppy or n a n, and then can kinda automate that process to limit time.
+
+You know what I mean? I I spent on watching sales call reviews. Yeah. So Poppy has an API.
+
+So I think their API is a part of their enterprise plan. Don't quote me on that. I don't have access to their API, but I know for sure, like, for a hundred percent certain, they have an API, which means that you can your your Poppy boards, you can add an API call to those boards. And one thing that you can do so you mentioned, like, switching or, like, if then statements.
+
+So let's just say that you had information come in from wherever. You can basically add different, like, directional flows. So you can say, like, a switch, for example. You can add rules.
+
+So, like, you can determine where that person or where that flow goes based off the rule. So, let's just say, like, this message contains, I don't know. I'm gonna say, like, Germany. Right?
+
+And you could see it had an x here, so it doesn't contain Germany. But let's say that, let's just say that the message does not contain Germany. Right? So now it says yes.
+
+So then you can have different routes. So I can have different agents doing different things depending on, like, whatever you wanted to do. So in that case, you would route it and then have an agent have access to the Poppy API. And within Poppy, you would have you know, you can connect your different boards or whatever for whatever part of the process for whatever way they go.
+
+Right? But you can reach out to their team to figure out what that API situation looks like. I know they just launched it, like, a month ago or so, so I don't really know the full details. Cool.
+
+Anybody else got any questions for Jalani before we go? So once. Going twice. Okay. Amazing.
+
+Big thank you to Jelani. This is absolutely awesome. Just to be clear, like I said, give Jelani a little shameless plug. I've given Jelani an, an unknown lump sum of money over the years now just to build out random stuff like this.
+
+He built the Hammittom software for us. He built out our Telegram summary bot, although we don't use it that frequently. Still awesome, though. And, And, we're building out a few more softwares as we speak.
+
+He also just recently built out all the financial modeling tools that we have, although we're still refining that one too. And then we have, we have a new one in the works that we're building and dropping ideally pretty soon on confirmation page videos. Kinda like the hammer them software to be able to produce confirmation page video ideas for you guys just based on some input. So, anyway, long story short, you wanna work with Jelani, shoot Madia on Telegram.
+
+He's inside of the group chat. If this is a recording and you're watching it in the weekly group call, then there's a email below that you can also see in the, description down there. And then, Jalani, you said something in the middle of this. I think it was in the first third some kind of list or some shit that you were gonna send people.
+
+Do you have that? You wanna tell them, like, how you're gonna send them that or whatever? Yeah. I was gonna just drop a Google Doc link, and and I see.
+
+Okay. Cool. Yeah. So Julani will drop a link for those who are here watching live into the, Telegram chat.
+
+And, again, for everybody who's watching the recording, you'll probably find that link down in the description of this video. Okay. Cool. John, you got anything else?
+
+No. That's it. Thank you so much. Appreciate it. Guys. Big virtual round of applause for Johnnie.
+
+Thank you so much, man. Appreciate it. You too. Peace.

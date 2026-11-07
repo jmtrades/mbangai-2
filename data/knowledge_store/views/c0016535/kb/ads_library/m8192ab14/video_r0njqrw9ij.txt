@@ -1,0 +1,65 @@
+[00:00:00]
+which we'll talk about.
+But we'll start with the really important ones,
+which is where most of the decision-making will happen,
+and then some of the secondary ones, which will be of important too.
+So the most important is going to be cost per conversion.
+I'm just going to put conversion right here.
+And then also cost by conversion value.
+And the two of these are pretty simple.
+They're pretty much synonymous with CPA,
+which if you've gone through marketing knowledge,
+CPA means cost per acquisition.
+It's what you're willing to pay for somebody to actually take an action.
+This could be somebody making a purchase.
+It could be somebody becoming a qualified lead.
+Whatever it is, it's usually the down-to-fonal action.
+And then there's going to be, you know, ROI or ROAS,
+which is return on investment, which is pretty much the same thing.
+And the reason why these are so important
+is because all decisions be made off of these when it comes to backtracking
+what you need to actually lead in due with the platform.
+So the key to this is you can't really start advertising until you know these numbers.
+If you don't have these numbers, maybe you have a new business.
+You can base them up in this standard.
+So you have to set standards for what you will accept for both of these.
+Otherwise, you won't be able to actually decision
+based off of data.
+So when it comes to the cost per conversion,
+, the cost versus the conversion value,
+which is the return on investment.
+And those are what you would consider primary KPIs.
+Now, when
+and when it comes to secondary KPIs, there are a ton of metrics that you can look at.
+A lot of them.
+The biggest thing that you want to look at on the front end is going to be KPIs
+relevant to the ads.
+and usually the ad KPIs are going to be leading indicators as to if you're getting decent enough KPIs it will lead into
+these more important ones we talk about.
+So one of the big ones is going to be CTR,
+which is click-through rate.
+When it comes to the platform, Google or YouTube, click-through rate will be a leading indicator,
+but it's not something that's necessarily a huge deciding factor because you could have a lower CTR with highly qualified traffic
+that's very competitive in a really great conversion rate,
+which will yield a lower cost proposition.
+Or you could have a super high click-through rate and vice versa.
+You could have a lot of junky traffic that's just clicking through your ads.
+So it's important to gaves them together and not just make decisions based off a really high click-
+rate because the traffic quality cannot be there and you need the full picture.
+When it comes to click-through rate, a couple of these standards in the industry,
+depending on the type of that you're using.
+For example, when it comes to PPC, which are search ads,
+you're going to have to go through something between
+between it three to five percent.
+If you're between three to five percent,
+you're kind of an industry standard of a very solid click-through rate.
+Obviously anything higher, better.
+Lower you have to start to worry about that.
+If you start seeing one to two percent click-through rates
+that's where you might have low relevance
+and that's where you want to go-go back and figure out
+what am I showing the people search in these terms,
+or who are in these.
+It's not allowing them to want to click on the ads.
+And then there's going to be CPC.
+Now, CPC, it's a platform-wide term,

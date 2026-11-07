@@ -1,0 +1,11 @@
+📌 Video Chapters
+👉 [00:05] – Main Menu: A Persistent Navigation Drawer Inside Messenger
+👉 [00:39] – Using Menu Clicks as Micro-Traffic Drivers
+👉 [01:12] – Menu Options Can Trigger Messages, Flows, or Sequences
+👉 [01:55] – Pro Tip: Use Menu to Build SEO-Friendly Link Traffic
+👉 [02:52] – Default Reply: Handling Unknown Inputs with Grace
+👉 [03:02] – Facebook Tests Your Bot for Discover Tab Eligibility
+👉 [04:16] – Example Default Message for Open-Ended Engagement
+👉 [05:33] – Welcome Message: Your Bot’s First Impression
+👉 [05:46] – Collecting Responses Using Custom Fields
+👉 [06:14] – Encourage Discovery by Asking Open-Ended Questions

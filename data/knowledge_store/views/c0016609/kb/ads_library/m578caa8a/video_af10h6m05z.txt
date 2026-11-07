@@ -1,0 +1,557 @@
+Hi, Jeremy. Good morning. How are feeling? Yeah. I'm doing great. Are you? Yeah. Feeling good, man.
+
+Feeling good. How's it going? Excited for this one. Billy, how are feeling? I'm good, I'm good.
+
+You? Yeah, good man. Feeling good. Thanks for asking. Dustin what's that in the background by way?
+
+Some buildings. That's it. What's the city? Do you know? In New York. Nice. It's clean.
+
+Man. New York cold as fuck this time of year. Not my kind of place but summertime like right around June. I'll go walk those streets all day.
+
+When I go to New York it's all I do. I just walk around like twelve hours a day. It's a blast. You live out there.
+
+I wake up. I cool. Yeah, welcome in everybody. What's going on so? I mean looks like we got an intimate call today.
+
+Good for you guys. Whatever questions you guys got. This is just standard Q and A. Drop them in the chat.
+
+You can unmute yourselves. I mean there's not too many you guys here today so it shouldn't be too overwhelming if you just wanna feel like openly talk in comparison to just dropping things in the chat. Does anybody wanna start it off and go first? Yeah, I guess that's me then.
+
+Yeah, so remember he was talking about something a while back. It was about someone who was locked out of their Facebook ads manager and they just couldn't get it back. Is there a step by step way to go about doing that using someone else's? Yeah there is.
+
+Do see. It's the best way I can get this to you. I'll put in the Slack chat Billy. It's called a friends and family business policy.
+
+It's how you obtain another business manager in the instance that a business manager goes down or gets disabled or we've even in the instance like when you just described had people who just get flat out locked out of their accounts like somebody hacks it or something like that. A lot of crazy shit. But anyway, friends and family insurance policies step by step on how to do that. I'll make sure I get it sent over to you.
+
+And another quick question on top of that to stack on it. What if they just flat out BS ing you? Right? Like they got locked out for a reason that, you know, they deserve it.
+
+A few things. You can typically go to the Facebook ad library and look up the page that they were running traffic from, and nowadays I've seen it where it also shows inactive ads. Sometimes it just shows nothing. Other times it also shows like the inactive stuff that was previously ran from the page.
+
+I haven't found when and why it's different but long story short like that'd be an option to at least go look it up That can give you an idea ability if they were doing anything non compliant. You can also go to the pages that they want to run traffic to, and that can also give you a pretty fair idea if they're if they're doing something non compliant. What's the business? Hair care.
+
+Yeah I mean they shouldn't be doing anything crazy. There's a lot of reasons that Facebook disables accounts and a lot of them are sometimes I remember I think it was like two or three Thursdays ago. I had two different client accounts just go down out of nowhere and I'm in a niche where sometimes people do get flagged for legitimate things that are non compliant. Anyway long story short hair care was not one of them.
+
+One of my students he sells belts. He makes a million dollars a month selling belts. His ad accounts went down. It's like how can you get disproved for selling belts.
+
+It'd be pretty tough But point I'm trying to make I then went on Facebook you know looking at all these different groups and I'm seeing hundreds of people not even just a handful billion like hundreds of people saying like hey my ad accounts just went down. And then on Twitter the guy who manages Facebook's advertising department like the product itself he tweeted out. He was like hey you know huge glitch our bad like we'll undo it. Now some people they didn't get it undone.
+
+I woke up the next day everything was fine. Same thing with like everybody I was aware of. Everything got reinstated. However there's a lot of people that I've seen who from that day forward got locked out and they didn't get it turned back on.
+
+So sometimes it's a glitch like things like that do happen. It's pretty tough to up hair care products and make it non compliant. I mean there's ways Facebook as an example they don't like before and afters. In hair care scenario of like you're showing somebody with their hair before and then with after Facebook just automated you know it's just gonna identify oh hey I've had product brands where they sell like t shirts and I'll have somebody facing this way and then a photo next to it is like somebody like turned the other way.
+
+You know just showing the product from multiple angles. That gets disapproved under the before and after things. Like the automation doesn't know the difference. And then know too many disapprovals the account can go down.
+
+Long story short though the point I'm trying to make is tons of there's tons of like bullshit that happens on Facebook when it comes to disapprovals. Pretty like common thing that we are familiar with that. If it's something that's compliant and gets disapproved or like the ad account gets knocked, a good chance once again it's just Facebook being Facebook. That algorithm doing this thing.
+
+Right? Yeah. So anyway, the friends and family insurance policies which you know. Let me see if I have any yeah.
+
+Do. Okay. Cool. So when we have client ad accounts going on, Billy, this is this is what I'm talking about to be clear that I'm gonna send over you.
+
+So client business manager goes down or an ad account goes down. We send them over this to follow step by step. So it's literally what they need to do to the T. So to be clear quite literally it's find a friend or family member.
+
+Sometimes the people that we send this to they pick like a staff member. Just kind of depends on person. But long story short it's really easy. You just have that friend or family member go create a business manager.
+
+Somebody who's ideally just never going to advertise on Facebook is the good person to pick and there are a lot of those people that you typically know. They're going to assign you as an admin on the business manager and then you can actually remove them as an admin and now you got to bring the business manager. So we don't like to do that ourselves Billy. Like I'll tell you that from experience in the sense that we don't want to hit up one of our friend or family members for a client simply because we want to use those in our back pocket for the other businesses that we run inside of our own business managers.
+
+So I would never advise you to do it like from your own stuff. That's why we send it to the client. Explaining it to them. That's the step by step I need to send you long story short but that's like the summary version of what it is.
+
+Yeah cool. That's good. Appreciate it. Yeah cool. Alright who's next? What do you guys got?
+
+Open mic today. That means turn on your mics. Hey Jeremy, this is Jay. I got a couple of prospects who are running a coaching business.
+
+Okay. Probably, next month, I'll have a call with them, a meeting with them, but, I'm really not sure, like, how to target particular customers, I mean prospects in Facebook for them because one guy is coaching big data courses. So I went to Facebook Ads Manager and tried to create audience group with people who like big data and related stuff and few people who like their competitors like Udemy, Edureca which teaches other courses, right? Yep.
+
+With a must match option. But do you think it really works for running engagement campaigns before conversion campaign? Yeah. So it sounds like you have two different questions here.
+
+So for starters, when it comes to targeting, there's a lot of stuff that you can do. I'll show you an example here of of a client ad account in terms of, like, testing. So for this particular account, let's look at this month's data for it. This is for a webinar campaign, and so I'm running cold traffic here for this.
+
+If I go to the ad set level, I want you to look at just the total quantity of different interests or demographic traits that are being targeted. So there's thirteen tests being ran here. I was on a call with a client. This is this is in the coaching niche, to be clear, Jay.
+
+So this guy, he teaches people. He he was actually a rapper at one point. He's a well known rapper. This guy named Pretty Ricky.
+
+If you ever heard of Grumpy Cat, the meme, he actually he was gonna he didn't own Grumpy Cat like the physical cat his buddy did, and he turned it into, you know, what we know it as today, which actually ended up making up about sixty two million dollars. Just huge social media following, like works with all these other celebrities and grows their social following. So for two k, he teaches people just how to grow social following and make money off of it. Anyway, long story short, We just we were on a call.
+
+Was like who's worked best in the past that you think would be a good test just in terms of targeting and they listed off all kinds of stuff. We went with magazines of different kinds. He says that women are ninety percent of his demographic and that's true because I can see that under the audience insights option. If I showed you like people connected to his page ninety percent of them are women ten percent are men.
+
+So anyway, long story short, we were targeting all kinds of different he's also a Freemason. You know what that is? And we targeted that as an interest. Like we even put a little symbol in the headline that would indicate to other Freemasons that he was one of them.
+
+And it's gotten great cost per lead. So anyway, long story short, that's an example of just, you know, testing. It's like when you don't have data like that guy in particular, he didn't he didn't have, like, existing webinar registrants for that specific webinar. He didn't have, like, existing buyers for that specific offer.
+
+So I had to just go on cold interest. I couldn't do any look alike audiences, which is what we typically prefer to do. The second part of your question is, yeah, dude. Content first campaigns, they crush it.
+
+Like, they work unbelievably well. So back it like six years ago now, dude. Maybe maybe even a little longer than that. I was working with Grant and a guy named Grant Cardone and he challenged me.
+
+He was just like, dude, I wanna get more leads, more buyers, less costs. How can we go about doing it? At the time, I was really into marketing automation. I was into email sequences, which is like I understood the logic that if I wanted to sell somebody, I could email by email, send them something in a sequence in order and that that would, you know, increase the odds that they would get value from it and then potentially buy.
+
+Like, it was like these value driven sequences sent via email. I went into Facebook. There's this there's this little thing in the audiences section and I was just kinda messing around with it. And I noticed that I could retarget video views and I could retarget, like, social media interaction.
+
+And I thought to myself, I was like, well, you know, if the sequencing logic works well, it probably works great on, like, social media too. And they give us the ability to retarget this stuff for up to one year. So I can retarget video views for these different thresholds that you can see here. So the very first thing I did, Jay, was was this thing called the Venus flytrap.
+
+And, you know, it's one of my favorite strategies to use. It's an example of the sequence, like the the sequence logic. Here, let me find one with a picture for you. So I put a a set of videos in front of people right here that I made them watch first.
+
+So I'd make them watch this first video to at least ten seconds. And then I would retarget the people who watched the first one with a second video. And then I retarget the people who watched the second one with a third one. And then after they watched all three, then I'd show them the ads.
+
+Like, dude, that dropped my costs substantially, increased the buyers substantially. You know, this is a very proven advertising strategy now. It's it's once again, it's one of the longest ones that I've created in terms of time and amount of money spent on it both for my money and other people that I've taught it to. Long story short, this is something you guys have access to is is what's called the SOP, the standard operating procedure for it.
+
+And Jay, if you're gonna go into to the coaching business, dude, it's like this is literally examples in here from personal brands. For everybody else listening to this, that's like not working in the coaching space, which is which is what I'd encourage anyway. It's not a big industry. There's tons of people who have applied this to e commerce, applied this to real estate or accountants or lawyers or tons of different businesses.
+
+And remember, there's multiple content first advertising strategies that I've come up with that have worked really well. One of my others, the most recent, it's called the Forrester. Same kind of logic. You're putting content in front of people first, and then you're showing them ads.
+
+And then in this case, you're showing them even more content. So long story short, like, guys you guys learn all this stuff in some of the marketing sections of the of the course. But, yeah, point I'm trying to make, Jay, to answer your question. Yeah.
+
+Content first campaigns work really well because it's like how real life sales work. You know, think about it. Most of you guys in here, I'll use you as an example. You watch the freedom challenge first.
+
+Think about that, dude. Forty nine dollars. That's fucking sweet value. Like, you guys aren't a ton of shit.
+
+You go out and make money with that without a doubt just by itself. That putting the putting that skin in the game, Jake, that's how real life sales works. It's showing you tons of stuff, like giving you a real idea about how it all works and giving you an opportunity to make money with it before I even try to sell you this. Okay?
+
+Then HTA comes in as a much bigger solution that offers everything that you truly need to know as an agency owner. And you're faced with a path. You know, you're faced with a decision. Hey, these guys just showed me a ton of stuff.
+
+I could go and just figure this out the hard way or I could just learn everything, kind of make it a little easier and get some results faster. Like, it's a fair offer. But think about it. I don't just present you that offer first.
+
+That's almost disrespectful. Just kind of treat you like a number, like, hey, do want to buy HTA? Do you want to buy it? Doesn't make much sense to do that.
+
+It's like you have to treat people like people. People want to know things about whatever they're going to buy first. They want to have an understanding of it. They want to understand what kind of problems to solve for them.
+
+What's the upside of even buying whatever they're going to buy? The point I'm trying to make, most people with direct response ads, it's just kind of like being a digital door salesman. It's like you're just going door to door just pitching people stuff and it works. I mean, I'm not saying it doesn't work.
+
+I mean, it makes it makes money all the time. It's just with the content first strategies, Jay. It makes a lot more money, you know, in terms of result volume for us, and it typically costs a lot less to, like, get the buyers or to get the applications that then turn into buyers, you know, whatever whatever we're using it for. And that's just been our experience.
+
+And to be clear, we always run direct response against those content first advertising strategies so we can prove it every time. You know? I don't wanna be right. I just wanna make money.
+
+If content first ad strategy stop working, I'll be the first to say it. But right now, they crush it. Yeah. That makes sense.
+
+Yeah. Yeah. Cool. Alright. Sweet. What are the questions you guys got? How's it everything been going with sales?
+
+The biggest thing that I hear when people are first getting started, like, it always shocks me. Like, I mean, each one of these calls, I think maybe five percent of the time you guys have talked to me about sales. Like, nobody's asked me to review their video pitches. You know, nobody's asked, like, anything about feedback on calls they've been on.
+
+Remember, like when you're first getting going, the biggest thing that you should be focused on like damn near a hundred percent of your time is sales. So to be clear, like kind of shocks me that you guys don't really come prepared with more questions relative to the sales process or like any feedback related to sales. Because everything you should be doing right now in this specific phase of your agency should be specific to that. Sure, there's things that you could learn and there's upside of understanding content first advertising campaigns.
+
+But you need to sell it to somebody to actually be able to use that information. You get my point? So yeah. Anyway, what questions you guys got?
+
+Feel free to unmute yourself or same thing. Like, anybody who doesn't wanna talk, maybe you're more introverted, you can drop it in the chat as well. Hey, Jeremy. What up?
+
+Hey, Josh. So my first question is related to sales. How do you handle objection that is asking for a guarantee when they are just your first client? Because obviously if you have track record then you'll just show them the results that you've gotten for your previous clients.
+
+Yeah, that's a fair question. So when you're first getting going to be very honest with you, you're going to be most uncomfortable with is the solution in this case which is being direct with somebody. So when I was first getting started, one of the things I was most uncomfortable with in the sales process is how you hear me communicate today. I'm very transparent.
+
+I'm very direct like I just don't try to finesse my way around what needs to be said. I just say it and I've learned that from having to deal with situations like what you just mentioned you're up against John When somebody asked me like, hey do you offer a guarantee? And I was in your shoes back in the day. I just flat out tell him.
+
+I was maybe a little bit nervous the first couple of times I said this but like eventually you just get comfortable with speaking what actually needs to be said instead of trying to like you know finesse it otherwise, but anyway long story short if you ask me, hey, do you offer guarantees? I'd say something like we don't we're actually just getting going. We're not really financially positioned to be able to offer guarantees yet because the time that we're going to put into this deal. It's it's unfortunately just the start of my business.
+
+I just don't have cash reserves to be able to offer that kind of opportunity yet to be clear, though, that's why we keep our fees at the price we do. We have a very competitive price point much lower than other people that you could pay to do this because we want to lower that risk for you. We want to get a successful case study. We know how precious our reputation is at this phase in the business.
+
+We have a lot of skin in the game just from what's on the line for us. We think that we can still do the deal in a fair way based on how it's priced And we're gonna be focused on revenue and working our tails off to make sure that that happens. So anyway, that's how that makes sense? That makes sense.
+
+Great. Yeah. And so that's like that's like how you should be thinking anyway. But a lot of the times, if that's going on in your head, that's why I mentioned people just kind of feel like saying that is weird or they just shouldn't talk about it.
+
+But regular people don't normally talk about things that actually need to be said if you recognize that. Most people that I grew up around and I just dealt with who weren't business owners, they're the most indirect people ever. They rarely say stuff that needs to be said. They just keep everything fucking buried and hidden from one another.
+
+Whereas business owners, all they do is just fucking just as direct as you can possibly be. Remember this, expectations equal success. Okay? So don't try to offer a guarantee when you're not financially positioned to do so.
+
+It's like just be honest about it. Great. Great. And would you think that would you offer them like say for example that the price point is either one to three k and then you just rather half it and then tell them that to take percentage of whatever results that you get?
+
+Say it that makes sense. Like, are you saying you're charging between one and three k and you're you just mentioned you wanna cut your pricing half. Is that what you said? Yeah.
+
+Just to cover that guarantee instead, like, I don't wanna work for free and what I'll do inside is cut the pricing half and then just add a percentage of what results I'm going to give you with that. So here's something else you could do instead of having to refund any kind of money because once again like when you're first getting started you're just not financially positioned like those dollars are going to count like they're going to go towards rent bills and like just basic survival things when you're first getting started. Need that money. You're probably not going to have that money left in your bank account after thirty days.
+
+Know what I'm saying like low odds you're just going to hold it. I rarely see that. So anyway, point I'm trying to make. There's ways that you can still make it more fair if it's truly a problem without having to reduce price or refund money.
+
+As an example, you could say to the person, our guarantee is that if we don't make back at least what you're spending on us and that pad spend, then we will work the following thirty days at no cost in order to give us more time to make up for that revenue. So we won't charge a fee the following month in order to show you that we still believe in the deal and that we think that we can turn it around. It might just take a little more time than thirty days. That works wonders for people as well.
+
+And to be clear, the way you mentally justify that is let's say you get paid three thousand dollars and then you end up at the end of thirty days not having provided ROI and you now need to extend your deal another thirty days without pay. That just means you got paid fifteen hundred dollars a month instead of three thousand is how you want to chalk that up if you are going to offer that kind of guarantee reframe. Does that make sense? Yeah, it makes sense.
+
+Thank you. And to be clear, like don't lower your prices. Like you got to remember dude, like one to three k is already a really good deal for somebody who's going turn money into more money. Like you're really undermining once again.
+
+I know where you're at. I in the same place when I first got started. I don't know if any words would have helped me realize that I was worth more right away but you are. Anyway long story short if you're going to charge anywhere from one to three ks you're already far below what they'd have to pay somebody in a payroll position and you're coming trained.
+
+Dude you don't understand like what level of access you have right now. You're having a one on one conversation. I spent five hundred ks to like a million plus a month on ads, manage I don't know three thousand two hundred plus different agency owners now and like you guys one on one. Dude like you can tell your clients these things like look I'm one thousand.
+
+I'm only three grand a month. Like you'd have to pay somebody a payroll position like four to five k plus you'd have to train them. I don't know if you know everything about digital marketing but like, dude, I have a call every other week with a dude who spends a million plus a month profitably in ads. I get to ask him any question I want while I'm doing this.
+
+I have access to him in a Slack chat where he'll reply to me in a group. It's like I have the ability to come not only trained but with access to high level mentors who are actually going to help me. And on top of that, I'm less than what you're going to have to spend on a payroll position without the benefits. You don't have the cost of insurance or payroll taxes or just managing a team.
+
+I'm self accountable. I'm going to come in there and crush it. I don't need you to tell me what to do. You get my point?
+
+That's a huge advantage. I'll tell you what, man. When I was first getting started, once again I could hear that. I don't know if it really would have sunk in but you'll get it one day if you don't get it right now but I hope that you can take that like really get it for what it is but you know if it takes the experience it takes the experience just let that kind of sit in your head and like just turn it into beliefs dude because like those are the kind of things that you need to say to somebody if they give you an objection about three ks a month like that's not a lot of money at all for a business owner dude Like it's baby money on a payroll position that's gonna once again you're turning money into more money.
+
+It's like only three ks? Are you serious? You have a problem with that? That's you see what I mean?
+
+Like that's kind of belief you gotta have. Sounds good. Alright. I'm not sure if I can go with my next question or should we Yeah yeah no.
+
+Just You guys can ask whatever you Alright cool. So what's the general rule of thumb on what you mean by company hold and the audience size? Say it again, broke up in the last part. Sounded weird.
+
+What's the general rule of thumb on what you mean by honey hold in audience size? Like I was watching the social media accelerator. Yeah, nice. Yeah, so look when I as an example like in the coaching business and like personal brand space for us what we found through the years is like there's so few legitimately qualified clients that can make up like a ton of money in that niche in comparison to like ninety five percent of the market is just total garbage.
+
+They are just awful business owners to work with. Like they're just not even good at what they do. The mediocre part. Okay so as an example the honey hole in that specific niche is the cream of the crop at the very top.
+
+That's the only part of the niche that we want to serve. But for us through time, like in hindsight to be clear Josh, I found that it's a very small, it's very limited. Imagine you go find like a pond, right? And then another guy stumbles upon a fucking beautiful lake that's like massive that you can't even see the other side of.
+
+It's like huge difference in terms of how much more life there'd be in one that's bigger in comparison to the other. In hindsight, once again, the reason I got into this niche in particular was just I had experience with grit. Coincidentally, it just compounded to the point where it's at. So we can still thrive inside of such a small little tiny opportunity essentially if you really think about it in the grand scheme of things.
+
+Bigger opportunities it really just comes down to market cap. So to be clear when you look at an industry that exists now I was just looking at earlier today some university data. It's a trillion dollar industry. So think about that.
+
+As education becomes more decentralized and flows less to universities and it flows more into the hands of people just creating courses or helping people one on one. It pivots into more of a mentor apprentice relationship like it was way before universities existed. That's an example of like right now it's a really small market cap but if that does shift, that would create a much bigger market. Therefore, it would make it a much bigger opportunity.
+
+Therefore, there would be much more of more qualified clients. Right? Real estate. Dude, there's like think about how big the mortgage industry is.
+
+That's in the real estate umbrella. Like think about how big just the insurance part of real estate is or like real estate agents. Like there's so much money underneath that umbrella and there's also like multiple huge sub industries that exist within it. Long story short, the bigger an industry is in market cap, that means the more qualified very well off businesses are going to exist within that market.
+
+So to be clear, when you're first getting started, there's much bigger opportunities that are going to be available to you in just bigger markets that exist when you're pitching the top of the market. Does that make sense? Yeah, I'm actually in the same space as you. I'm in each.
+
+I mean the people that I want to service as well is the coaches because I've had six years experience as a VA working with a coach. So I like really resonate with what they do and I want to spread their message to the right audience. So not because- Just remember when you get into that space, the reason I buy so much against it but I understand where you're coming from because you're going into it from the experience background you mentioned. Have it's just you got to remember any industry that you go into you got a bias towards working with the people at the top and like in that specific industry because once again I'm in it myself there's so few people that are legitimately at the top like worth working with that can actually pay you incredibly well in comparison to all those other huge markets that exist.
+
+So the point I'm trying to make even if you're going into it from a passion perspective you might find that eventually your passion leaves you broke because there's because I'm in the niche and I understand it very well. It's so shocking to me how little there is. There's no middle class in the personal brand coaching world. It's just rather garbage or like you're at this very top of the pyramid and there's very rarely any kind of in between.
+
+So the point I'm trying to make it's like just remember like sometimes your passion can lead you in places that don't make you a lot of money. When I learned that lesson it's just it's important to understand. Does that make sense? Does that answer your question?
+
+Yeah. My real question is, like in terms of the reach when you're doing your ad set, like what's the actual number? What's the honey hole that you kind of consider? Like is it ten ks plus?
+
+Yeah, good question. Are you talking about like quantity of audience size? Yeah, yeah, yeah. That was actually my question but that other topic was relevant as well.
+
+Yeah, so it kind of depends on the targeting that we're doing. Like as an example, let's say I'm targeting chiropractors that are well off. That might be an audience of like sixty thousand people because there's a limited amount. There's like a couple hundred thousand chiropractors on earth.
+
+You might be limited to a specific geographic area. Then on top of that you're financially qualifying. So it makes the audience real small but it's not ideal to have like tens of thousands of people in an audience. The bigger the audience typically the better it performs especially if that pixel has the data.
+
+If you're going into like a brand spanking new ad account like zero data on the pixel, zero data in the attic, that's where you can try to target a little more niche simply because there's no like self directed help that you're going to get from the AI and the ad manager to like guide you towards the customers that you've already converted in the past because it has no idea like who's likely to convert for you specifically. It's just going be based on probabilities. So typically once again bigger audiences are better when you already have a little bit of data that's warmed up your pixel. If
+
+you're just wanting a brand spanking new targeting a little bit tighter can definitely help increase the amount of data you're going to get and then you want to work your way out to a broader audience. Does that make sense? Yes, makes sense. And by warm do you mean like do I ask the client for their email list so that I can make that as a lookalike audience?
+
+So when you have data like that's an example of data of importing data in that case as an example of like a few different sets of data, you have the pixel itself right which is just something that's on a website that's tracking what happens on that website and you define what actions are when people jump from one page to another. So Facebook just sits there and accumulates all that data automatically as long as that pixel is there and as long as what's called standard events are defined. Then you have data like what you mentioned with email lists, lists that they've acquired through time that you've chosen to upload into Facebook.
+
+That beatings a good example of data that you would directly target or create look alikes from in order to target. Now two different sets of data of course but both would give you an advantage to having better odds of getting results in less time. The more data, the better. But like just remember those those two different things you mentioned are kind of like separate.
+
+So even if they just have a pixel, that's fine. Like that's still a huge advantage that they just have something that's already warmed up with some customers that have converted on it. If they just have a list and they have the brand new ad account, no pixel yet, that's also technically fine because, hey, you'll at least have an advantage with your targeting options, targeting existing customers that are probable to become customers even though it's a new pixel. If you have both, same thing.
+
+It's just like double the advantage based on both those sets of reasoning I just provided. Does that make sense? Yes, it makes sense. I'll throw my last question after other people throw theirs because it's not going to be fair for them.
+
+I'm going to hold you for too long. I saw someone else raise their hands. I'm going to throw my next question later. Thank you so much, Jeremy.
+
+Yeah, no problem. Okay. Cool. Who's next? We need some, like, intermittent music, you know, the little jeopardy sounds or something.
+
+And by the way, to Kyle, I think the chat is disabled, so that's why no chats are coming in. But I saw someone or I think it was Renee who raised her hand. So I think you can unmute yourself Renee. Nice, cool.
+
+Sweet, what do got for us Renee? Okay, and yes, chat is disabled. Everyday you're breaking up super bad. I am to get a merchant account.
+
+I can't hear anything you're saying. You're you're sounding robot. You're chopping real bad. Maybe drop a question in the chat.
+
+You're in the Okay. Hold on. Yeah, cool. If you can hear me, you're you're breaking up real bad.
+
+You don't drop a question in the chat or reconnect to WiFi or something. I don't know what's going on. Happens to me sometimes. You know, I'm walking around the house.
+
+I hit a dead zone. Alright. Cool. Alright, well, while Renee's getting it together, anybody else got questions?
+
+Yeah, got Billy. They're gonna keep popping in my head, I guess. Yeah. So let's say you do have a brand new client and they're like zero sales, like maybe a few sales a week and they just want to start advertising right now.
+
+First of all, I'm going to answer the question myself, but I want to ask it in another way as well. The first one is, should I even think about them as a client? Well, you know it kind of depends when you're first getting started like having any kind of success that you can point to is going to be a good thing for yourself and remember like you're getting paid to learn, so I typically find Billy that like the level of client that I worked with through time really came down to like the level that I was at. That's what I found.
+
+So as an example, if you do tolerate it as a client, there's nothing wrong with that. If you're getting paid to learn and if you feel like you can ethically do something to better the business. That's what it really comes down to. So as an example, your future self.
+
+If this ended up being a successful action and then you got a little bit of a result for this client, like it could be a great thing. It didn't work out and you still got paid to learn something and you didn't damage the client's business, hey, that's also a great thing. You kept it moving even if the relationship didn't play out well. If you're just kind of raising your standard a little prematurely before you're actually is getting paid something here better than getting paid nothing?
+
+That's kind of question I ask myself if I was you, long story short. Well, also I got clients and I'm not even managing the account. I outsource that. So I take care of those guys.
+
+And they got experience, right? So I want to, least the people that are out there, they're floating around, wondering if I can target a certain niche, like startup clients, right? I know they don't have exactly what it is here, but I do understand that if they're determined, it'll get there. It'll get up to forty, fifty ks and keep going.
+
+And I'm like, that's a niche I can tap into without nobody even noticing it. Because most of the guys I talk to, they're telling me, hey man, if they're not around ten ks a month, I wouldn't even look at them, blah, blah, blah, because they can't afford to pay you. But what if they can? You know, they have a good, a decent salary type job, and they can afford to start off.
+
+Even if it's like one k a month, and they start like with one k or more on ad spend, I can grow that because I want to charge a percentage on the back after they get around that ten ks. That makes sense? Yeah. Oh yeah.
+
+I have one of my inner circle students actually his name is Zach. He has that same kind of strategy about e commerce stores and he recently picked up a company like he specifically tries to find companies that are doing like below fifty ks a month and he comes in and he's like look I can help scale this way bigger than it is right now. Long story short, he found one recently that was selling belts and he scaled it up to a million a month and he had a big profit share on it. That deal today pays him out like seventy ks plus a month.
+
+So like that panned out well for him in terms of that strategy. So yeah, mean I've seen what you just said work quite recently too. Yeah. Okay, cool, cool.
+
+So then the other part of it is since I don't do this, I'm learning from you by the way, don't get me wrong. But I'm learning because I wanna know what these guys are doing on the other end and I can also sell better to these clients which I'm already selling. So the other part of the question would be how fast, because this is the question that I'm gonna get all the time and I get it now even for the company I work for. It's already a digital agent.
+
+And I get it for them too. The question is how soon can they see results if they're a startup? You see if they don't have any information with that pixel or anything else. Yeah, so we tell people based on the circumstances Billy like where like how long we think it's going to take As an example, when I have a client that's already well established, they have already launched some stuff in the past and they've made money doing this.
+
+They just want to scale it up a lot bigger. We can set proper expectations with that person that within the first thirty days we should have a positive ROI and that there'll be some good momentum to scale up because there's just a lot of indicators there that show that we can say that confidently. Now I had another client just recently. I took them on because I've known him for almost three years now and I've just watched him grow and I'm like, this is a good time for this dude to launch some courses.
+
+I'm going to get in right when it's time. Normally, don't work with people who haven't launched something already and just want to scale it up. This guy in particular, it was a new business manager, new ad account, new pixel and it was a new offer. Now I told this guy Billy, I was like, look, we don't know when you're going to make money.
+
+It might be in the first thirty days, but I feel like that's a lower probability than sixty or ninety days into the relationship because we don't know what's going to work. We don't know if the messaging is going to work. We don't know if the offer is going to be perceived the right way. We might have to change the funnel.
+
+We might have to change the videos in the funnel. We might have change the ads. We might have to change the ad coverage. A lot of stuff we got to test here.
+
+And we're just going to monitor the data. We're going to see where the bottleneck is. We're going to address it and look to improve it. If you're down to just go through a test phase with us and learn, we'll keep our costs lower until the money is there and then we'd love to share the up side of maximizing this relationship together.
+
+But until then, it's like it's just a lot of testing. It might happen in thirty days if all the stars align and things go great, but it's more probable to happen in the sixty or ninety days time frame simply because we got to test a lot of shit. And if things don't work out the best, then we test every seventy two hours. So that means we only have about what ten tests in a month that we're going to be able to run.
+
+And we've got to choose those ten tests wisely. You see my point? So that means long story short, sometime in the second month, the probabilities start to play out for us better if things still haven't hit, but we're still testing. That makes sense.
+
+Yeah, definitely. We set that expectation to be clear because expectations equal success. So like Billy, you'll know when you have. Like do you just imagine back in the day?
+
+Okay, you follow baseball at all Billy. Little bit. You know Barry Bonds? Yep. Remember him peak steroids?
+
+Just cranking cranking home runs like every day. So, like, imagine how he felt like peak steroid usage just walking up to a plate like bases loaded. He he knew. He's like, you know, mediocre pitcher maybe.
+
+And he's like, I'm gonna fucking crank this thing out of the park and hit a grand slam right now. Then there's other times where he might have walked up to the plate pre or post steroid usage, not as been as confident. Maybe the pitcher was a really tough guy throwing really fast pitches and then he tries to hit it. Might not be as confident to hit it out of the park in that instance.
+
+Maybe it just feels like he can get to first base. Point I'm trying to make. Think about the differences in terms of how he felt walking up to the plate each time. It's the same thing that you're going to know when you approach a deal.
+
+There's going to be some Billy that just you're like this the fucking golden goose right here. I'm going to crush this shit. And then there's other ones where you're to be like this is a relatively mediocre deal. We might be able to do something with it, but we might not.
+
+And you got to be able to tell that to the client and just set the expectation for what it is. There's nothing wrong with that. We tell clients all the time. We're like, look, we don't know if you're going to fail or not.
+
+But there's not great odds that it's going to work. Therefore, we might not want to take on this deal at all. And then sometimes they'll convince us. They'll be like, look, here's why you should.
+
+We'll tolerate it. Don't worry, that kind of stuff like we're willing to test like we're willing to go through all that stuff. Just kind of depends on the relationship. Some people have really situations but think that it's much better than it is and they're not really willing to make that many changes.
+
+And if one thing fails and they're going to be like fuck this, give me a refund. It's like, you'll know the difference. Yeah, I've been selling digital media already for going on a full year doing doing pretty good. I know the audience and things like that.
+
+That's what I've learned lately is to manage those expectations of the clients. And some, because I have to turn them away for this guy. He's like, I don't mess with anything under X, Y, Z. And then when I do see something great, even though they're under his expectations, I'm like, you're going through anyway, I'm gonna send you through anyway because he's gonna see it the way I see it.
+
+And typically he does or he'll ask me, hey Bill, what'd you see in this one? Then I'll tell him and he's like, oh, okay, definitely bring him through. Like for instance, we had a client with this, oh God, you heard of this stuff called Sea Moss? It's real big thing, Oh, okay.
+
+Yeah. So it's like, what I'm hearing from people is like, it's like, like crack, right? And they go nuts over this stuff, right? And the young lady was only making a five ks because she had just started, but it was doing this early start of the lockdown, the first one, and she had access to it twenty fourseven nonstop, she could get it.
+
+And we brought her in as a deal and she wasn't making the money, but I partnered with her for twenty five percent on the back. And then she covered the ads and it took off. So he was like, definitely a good start. So I get those kind of things.
+
+And I was just wondering along the way of my question was that their expectations need to be handled in the form of growing. And in this space that I'm in, because it's fickle, and I like to be straight to the point with you so you can give me all the information. It's mostly black women, business startups, and they've got this thing on their mind from their psychological profile, which is different from everybody else's, is that they're mostly thinking like, I'm going to get burnt. It's supposed to work right away.
+
+And then when I get them to say that like okay it's going to take time and manage it. Their expectations are still up higher than it should be. And expectations are a one time thing Billy. Expectations are an ongoing thing.
+
+I had a client I've been working with for over like eighteen months now almost two years and I probably have expectation conversations like every four to maybe eight days max because his clients are like real finicky. He has control over himself for like a couple days at a time and then like he just he just kind of goes off a little bit. But the client's worth a lot of revenue to us and that specific client he pays anywhere between like fifty and sixty ks a month, and that's growing by the month you know because we make that guy a lot of money. Point I'm trying to make, like I said every forty eight days I have to have some kind of conversation about just just little things you know nothing significant but like if too many of the wrong expectations add up you end up having to deal with like a mountain you've got to move rather than just like sweeping something off the sidewalk in comparison to like dealing with it.
+
+Little expectations are like the sweeping off the sidewalk. When too many little expectations don't get handled, it turns into this big fucking problem and it takes a lot to deal with because it's made up of so many little things that you didn't set properly. Very important to handle. Sometimes people will test you Billy and you're unaware of it.
+
+Meaning they'll say things out loud to you that they expect you to tell them are accurate or inaccurate and if you just kind of pass it off as like hey they're just kind of like talking to me right now like I don't really need to interject here and like correct what they're saying inaccurately. They're actually in their head thinking to themselves, Okay, well, not saying anything means that I'm right about what I just said. So sometimes things slip out of a client's mouth and we'll catch it. We'll be like, no, no, no, no.
+
+That's not how this is. Here's actually what's going on and here's how to think about it. That's pretty much what you're doing with setting expectations, Billy. The reason I say expectations equal success is because your clients don't know how to think about things sometimes.
+
+And don't mean that in a manipulative way. I mean that in the sense that they just are undereducated about certain elements of what's happening and if they're aware of the process. I saw this guy the other day who's fixing some drywall in my house and like, dude, when he took off the drywall, I was like, wow, like I know nothing about this and this just looks like he's doing it wrong, you know? Like, should I interject here and like?
+
+Be like, like, are you doing that right? You know, like, is this Okay? Like, is the house fucking broken? You know?
+
+And then long story short, I didn't interject at all because this happens to us in client relationships all the time. I just left a couple of days later. Everything looks great. Didn't even look like I swapped out in the first place.
+
+And I thought to myself, I'm like, man, that's what clients do all the fucking time is they see the process going on and they're thinking to themselves like, dude, is that you ever cook something billion? You're putting the ingredients together and you're like, is this fucking turn out like that photo that I'm trying to I'm trying to get to here? Like, this does not look good. But then it turns out great.
+
+I mean, so like my well, my point is, Billy, it's like the process sometimes is ugly. You know, the process sometimes make people worry. And clients, when they're working with advertisers, they're just working with agencies doing whatever. If they get a glimpse of that process sometimes makes them real finicky because they just don't know how to think about it.
+
+It's not that they're like wrong to ask questions. It's just if you just let little things pass, dude, it can really add up to, hey, I don't wanna be in this relationship anymore with you. Wanna cut the deal simply because they're misunderstanding what's going on in the process moving them towards a result. Does that make sense?
+
+Yeah, definitely. I kinda handled that, but then what I get is this is totally off on on to this to the company I work for. It's digital guy. His name is Terry.
+
+So anyway, when with these with this guy, I get paid a percentage every month from recurring clients, right? So I've noticed lately he's dropped the ball and it's because of managing the client's expectations. You mean in terms of paying you on time? No, no, no, no, no, no, I don't play that.
+
+I will fly out there. Lawyer you're in the back seat though. I'm in the front. But anyway, what happens is like, Okay, say I got a client on and they're spending eight ks in ad spend and then three weeks went by and they haven't made a single sale because they had said had generate leads for them and like they're not closing the deals?
+
+No, I closed the deals. We started but what happened was last month a lot of their ads were denied. Right? So they were like, we made like just barely minimum sales.
+
+And started doing this because I've noticed that the client list was dropping as I was bringing them on board. And then I find out, well, I kind of know it because I can tell that's the typical type of person he is, introvert, but he's a public speaker. And I'm like, at least he could talk to people, right? But he wants to email people all the time.
+
+You can't explain everything in an email that you could accurately with verbal communications, right? So this couple's ads were just getting rejected, rejected, rejected, rejected, right? So three weeks go by and there's no communications. So the lady, she gives me a call.
+
+And typically that's on their end. They post to take care of that. So I had to go inside, look at her account and go over why they were rejecting ads. I'm like, why he couldn't call?
+
+Founds out he had been doing this and that's why some of the clients were leaving. He were blaming it on the clients, but actually it was because he wasn't talking to them. So in turn, I take a dip, right? And I don't like dips, right?
+
+So if I'm bringing you clients that's qualified and they're in there for three four months at a time and then you lose them because you didn't want to answer the phone is what I'm saying. Going back to the other You wrote the book Extreme Ownership Billy? No. I'm getting that.
+
+Extreme Ownership is written by this dude named Jocko. He's a marine and in it he talks about accepting responsibility over almost everything that you're participating in and it helps give you a sense of control over everything in the situation that most people deem out of their control. So as an example, in the situation you're talking about, you're not viewing it as your responsibility to stay on their ass about doing what they need to do. Although their side of the execution, as you just mentioned, directly dictates your ROI in the relationship, correct?
+
+Correct. So that falls under your responsibility, even though you don't look at it as your responsibility because then that allows you to see, Okay, if these people are going to drop the ball and they're not self accountable and they affect my paycheck, I therefore need to step up and I need to involve myself and somehow keep these people accountable. Maybe it's just asking them questions and reminding them to do things, keeping their attention on it, because there's lots of other things they need to keep their attention on. It sounds like you're hinting that you're incentivized on a recurring basis by them keeping the clients that they have to.
+
+That too, yeah. It's a little used that. Not looking at those things as your responsibility makes it to where you're like, oh, I don't have any control over that. What do I do?
+
+When in reality, Bill, what you need to do is you need to ask yourself, Okay, I'm just going to accept extreme ownership over these circumstances right now. And I'm going to find a way to involve myself in keeping all these people accountable because it affects me and my bottom line. Does that make sense? Yeah, yeah.
+
+I've pivoted towards that, but I was gonna build up to a bigger and more rash question. Is that I had a meeting with him and is a. Now this is the company I work for him and he's a CEO and I had a meeting with him and the COO about this problem that. Is basically he's not keeping me into my contract right so a contract with a guy and I'm like, you're not fulfilling your end.
+
+I'm fulfilling my end, right? I've increased the flow of sales, increased his, everyone, his ads managers, all of those guys, the whole teams and stuff like that. And so when I noticed that a few clients were jumping ship, I started reaching out to them. So they were calling me and now I'm taking care of that and I got on the phone with him and I went over that that he's gonna have to put something into play if that's the case.
+
+Okay, so I found out that this guy is more so afraid of losing the client and that's what's happening because he doesn't wanna go explain to them what's wrong and just manage their expectations. So I've been doing it. And then the other question comes to me is this, now that I'm starting my own firm and I got clients over there, I'm trying to pivot off of this guy. I don't remember about it if we were in the Freedom Challenge and I had mentioned to you and Dan that this is the guy I need to get away from, and you guys are like, yeah, definitely leave that, right?
+
+But I wanna replace that income first before I pivot off of him, right? So that's where I'm going, but a lot of these clients wanna jump ship with me. So what's the question? I'm not feeling that's too ethical, but if they leave on their own, then they reach out to me because of my, the way I can communicate with them one on one on the phone.
+
+They like that, right? So I'm kind of stuck there in the conundrum. Yeah, it makes sense. So look, Billy ethics are personal.
+
+So to be clear, if something doesn't make you feel good, you got to rectify it. Long story short, The person I am, Billy, it's like when I'm in a situation where I feel like, you know, I'm about to make a decision or there's a decision that's like in front of me that makes me feel bad. I like immediately go out of my way to correct that situation so I feel good again. Know what I mean?
+
+So as an example of taking on those clients is going to make you feel bad, it's going to make you feel unethical. Then the answer is obvious that you don't take on those deals because it makes you feel bad. And doing things that make you feel bad is just not a good way to operate. You're not going to continue behavior that you don't feel good about.
+
+So long story short, this is what I've also found. When you make decisions that you know are unethical it lowers your internal standard for like what type of person you view yourself as and it ultimately leads you down a path where you actually do become like a highly unethical person because you think to yourself, well, my bar is not as high as it once would because I made all these other decisions that have led me to this other decision that's going to further perpetuate me feeling unethical. So anyway, long story short, you always want to do what you internally view as ethical because once again, ethics are personal.
+
+It's not something that's easily redefined. To be clear, you can talk yourself into anything. So just be careful of that as well. The ultimate guiding that's why ethics are also so important to recognize is just simply because ethics are like a guide to your decision making internally.
+
+Like there's all kinds of decisions that somebody else might make billion feel totally comfortable with it. You might just look at and be like, no, that makes me feel grimy inside. I don't wanna do that. Ultimately, it's just once again, anything that you view is making you feel like that, just don't do.
+
+Yeah, that's the way I was feeling about it. And then there's a little twitch in it because he knows what I'm doing with as far as just not competing. I don't mess with his niche, right? I'm in my own line and hair care, skincare, things like that.
+
+And he's more of the boutique and things like that as such. So it's like he's having problems with the clients. And I think he was taking them on just to be, I don't know for lack of word, greedy because it was easy money that he can do, but he doesn't know how to deal with that niche as far as the ad running and the language he's speaking to that audience. And so what happened was several of them, because they all operate in these same little mastermind groups or whatever they call them, where they learn how to start these businesses up.
+
+And apparently several of them has reached out to me and they were like, we're ending the contract over there with this guy because we wanna go over here with you. And I'm like, why? They were like, because you're in this niche over here. And I was like, how did you know about that?
+
+Well, apparently him and the COO told them, right? So they're like, they're not being handled right. So then they wanna come and jump ship. So I gotta basically get out of the contract so I can compete with him.
+
+So they're like, okay, well Bill, we'll just go over to you and when you get started. So they wanna stay there. But I told him on the meeting that this was happening and he needed to put a stop to it. He was just like, well, there's nothing I can do about it Bill.
+
+You know, like he just because he can't handle the clients is what he don't want his. And most of your ability just to be directed to you, it's like you just got to do what makes you feel good. So if there's something in the solution that you find that makes you feel good about it, giving the guy a referral or like a commission. Know that that way cool.
+
+That's what I'm saying. Just do whatever makes you feel good about the situation. Long story short it's like ultimately if you feel bad then don't do it. If you can find a way to make yourself feel good about it then do it because you're gonna feel good about it.
+
+Like just don't do things that make you feel bad and do things make you feel good. It's that simple. Does that make sense? Cool.
+
+Got it. Yeah. Cool. So I got some questions in the chat. Joshua says in your example earlier for the former rapper are you targeting one interest per ad set?
+
+Is that normally the process? Yeah, Joshua. So when I'm targeting interests, I do break it down by ad set simply because I wanna know which one's gonna work better. Once I get an accumulation of some of them that are, like, clearly the winners in comparison to all the others out of that thirteen that you saw, I'd probably just accumulate them all into one mega ad set so my audience is bigger.
+
+So I avoid what you actually saw inside of that ad set which is a bunch of different interests that said learning limited. If I did accumulate the winners into one giant ad set then it would at least increase my odds of getting out of the learning phase which which ultimately help the campaign's performance. With look alikes, that's also a good example. I prefer to actually take look alikes and just lump them all together.
+
+I call it a lookalike stack rather than breaking them down per ad set. I used to break them down per ad set. I found they just perform much better like right now, grouping them all together inside of one mega ad set. So to be clear, during the test phase, it's great to break them down and see which one performs.
+
+And then once you're ready to scale, it's like it's great to put them all together and just scale up the winners. Does that make sense? Yeah, it makes sense. And when just when you're dividing it into different adsets, you turn off CBO, right?
+
+Correct. For that specific example you saw, that was not a CBO campaign. That was individually broke down by ad set. To be clear, CBO is very effective.
+
+I use CBO all the time but just in that specific example I wanted to give each ad set its own equal distribution because it was a bid test. If I was just trying to do automated bidding I'd probably leave it at CBO allow those thirteen different ad sets to get equal distribution for a few days and then once one clearly becomes the winner just allow the campaign to bias toward the winners and cut the losers. It's essentially like automated testing is how you can kind of look at CBO if you have multiple things broke down like that. Anyway, yeah, that particular one was an ad so much optimized campaign that we saw.
+
+Gotcha. And how long do you divide them into and guess which one is the winner? Looking. Well, first of all, it's not a guess.
+
+Know, it's just based on profit. So that are profitable we leave on. The ones that aren't profitable, we'll cut off and test something else in place of it. Cool.
+
+Shahana's asked us in the chat. What are the things to keep in mindconsider while selecting strategic referral partners? Good question. First is definitely the experience that they have.
+
+So one huge advantage of actually referring out deals is typically that they just have a lot more experience than you and will make you look better in the deal. Just have better odds of delivering a successful result. So having a partner that actually has a track record is very important when it comes to strategic referral deals. Thing number two is that they have something that they offer that you just don't want to offer yourself or that they do better than you and you know you're okay with referring them the deal or having them deliver on the deal and giving them a cut of it.
+
+Those two are really the big ones that I would look after. Third and probably like a smaller point would just be do you actually have a positive relationship with the person like do you just like working with them? Do you enjoy the experience? You probably won't know that until you actually do a few deals with them.
+
+That wouldn't really be something I bet for but still just make sure you're working with people that you actually like. Those would probably be the big three. Alright. Cool.
+
+Let's see. Joshua says no problem, Shannis. Joshua says this is based on your chat. Billy, you mentioned that you worked with someone who has a fresh ad account, no data.
+
+You're unsure yet whether their offer will work in the market. Can you please give me the names of those so I can check your ad library to funnel hack and reverse engineer? No, Joshua. I can't in that example.
+
+So a lot of these people that I talk about, I'll say their names and I'll even like show you the funnels and like I'll do what I did with that one guy and I'll just show you the ad account if I'm not under NBA. If I'm under NBA about something That makes sense. That's where you hear me say things like in a story form without actually using the names you know. Where like I could reference screenshots with limited data but I can't just take as manager in that case.
+
+I can inspect that. Thank you. But to be clear, usually after deals like that in that example, since it's a brand new deal, in the instance that we don't keep that client on board then you know that agreement becomes no one void. You could ask me in two weeks and have that deal and I would just show you the, you know, especially since it's a recorded call I got to respect my NDA.
+
+I'm real good at that too. You'll hear me tell stories all the time especially inside of the course where I'll be as transparent as I possibly can. I remember one time I came back to Miami and I just had this enormous lawsuit from an ex client that tried to sneak past a four and twenty two thousand dollars default judgment on us and after the lawsuit was over, literally went into the course and like I was like showing the lawsuit like I was like explaining like step by step how we beat it and how unintegrated that client was and unethical they were. But I couldn't say all those things nor could I say their names nor could I say their names.
+
+Was limited data that I could show. But nonetheless, I'm extremely transparent. What I can't talk about I do in detail. That's it.
+
+But anyway, you said, have you rejected someone who wanted to hire you as their marketer because of their offer program? Of course, it's just not good. Yeah, all the time. Joshua, one big thing that happens to us, especially now that we've gotten more picky through time, non exaggerated statistic.
+
+We turn down about ninety five percent of the business that comes our way. We have people who refer deals to us all the time and I don't know the last time I think we worked with a referral successfully. Most people that you're referring to us are just non perfect clients and we don't want the deal. Could be a multitude of reasons but yeah typically to be very clear like we know a good course from a bad course.
+
+So we'll typically go through the course ourselves. We'll look at their existing student base and we'll just ask ourselves like, okay, is this person actually seeing success with their students like getting results based on what they're saying. We don't work with the people who can just make money in the course space like we work with the Integris people who actually give a shit about students because one thing that is like a really mission driven focus for us in my agency Joshua is we'd like to look at, okay, sure I can sell my own individual courses. Like I can help people do my own programs.
+
+But ultimately, man, the amount of people I can help through clients is unbelievably greater like exponentially greater in comparison to what I do on my own dime. So long story short, it's a real like mission driven focus for us. We don't want to work with those pieces of shit. We just like try to make money on people and like don't actually care about students or have a good course in the first place.
+
+So it's kind of like that situation with Billy like we just don't do things we don't feel good about and working with people who have bad courses is definitely one of those things that we just don't feel good about more from like an ethics perspective. Less about the fact that just wouldn't sell things as a bad course. That makes sense? Yeah, makes sense.
+
+And my next question maybe is how do you respectfully decline their request that they want to hire you as their marketer that it's not offensive that their course is shitty and shit and stuff like that. I think it was Billy Os giving this answer too as well or maybe it was somebody Look, we're extremely direct. So like I mentioned before, you're probably to the point where you're like just breaking through this phase where you realize like you just have to actually say things the way that they need to be said instead of like trying to mess around it. But this is another example of one of those things.
+
+We would literally tell the client like look we don't feel good about marketing this specific course because it has a low success rate with the people who buy it actually getting the result of your marketing. We just don't like to work with people like that. We don't want the deal. We just say that.
+
+To be clear, there are some people who we know can get great results who are like very credible people. And we'll tell those people if they have a bad course and be like, look, you just took the information that you need to teach and you just formatted it the wrong way. Like it's just something that needs to be reworked a bit because based on the way it's currently structured, it's just not good and there's a lot of improvements that can be made. We want to tell you here's the improvements you should make.
+
+Once you do that, we're happy to take it on as a deal or we're happy to do a consulting deal or whatever the deal might be in that situation. So we also give a lot of upfront you could call it skin in the game. You could call it guidance. We tell deals who aren't positioned the right way the exact reasons why they're not positioned the right way and why we don't want the deal.
+
+And we tell them like step by step what to do to correct it. And then those emails are very long. Like I'll give you an example of one of them. There was a guy recently wanted to work with us.
+
+He didn't have a high ticket course though. He had like a bunch of stuff that was like one hundred and ninety seven dollars And I just flat out told him I was like, look, I just I don't want to market your course. It's just too cheap. It's not going to make enough to be able to actually scale it.
+
+You're not going to be able to support your students as well because you're just not going to have the revenue to hire support staff and coaches and everything that you need to do to really get great results with students. So this is the kind of email we sent to him. This is actually the Damon John if you know who that is. We got off a call with the guy and he had some stuff that he needed to do.
+
+So we always recap it. We recap what we do and in this case what cost we were going to do it for. And then I told him I'm like look here's the starter actions you know I need you to create a high ticket offer. I told him how to structure it.
+
+I told him like what could come in the offer. I told him the differences between you know mathematically how much you'd make versus like what the lower ticket course would cost. I then told him that he needs to make a BSL application funnel. I sent him examples of a few different successful clients.
+
+One that we've had long term and then one that's just recently shorter term that got some great results. Then I told him we need to get closers. Then I gave him some examples of what finished funnels that look like what I want him to create look like. I gave him a template about creating that mini webinar.
+
+I even gave him a share URL so he can one click this and do his account for both both funnels I mentioned, you know. And then I just kind of ended it with why why we want to do the content first campaigns because I was talking to him about that on the call. I told him I'd send him some follow-up stuff on it. So anyway, extremely valuable stuff.
+
+Trainings, step by step, what he needed to do. And you'd probably think to yourself, okay, Jeremy, you got the opportunity to work with Damon John. Why didn't you do it right away? Which he just wasn't ready for us to knock it out of the park.
+
+We just know what is going to make it really worth his time and attention and he just didn't have some of those things. So it's not like we're not going to do a deal. It's just he's got some things that he needs to do first before we know that we can really crush it working with him to make it to where it's going to be great for both parties. Does that make sense?
+
+Yeah, makes sense. Can't wait to get to that point. Thank you. Well, yeah, that's the point.
+
+It's not something that you need to climb your way to. It's really just a set of standards you operate with. There was an old version of me where I probably would have immediately done the deal just because of who it is. But now I know from like an integrity perspective.
+
+Well, if this guy had all these things, dude, the deal would be like, look, we have thirty days. We're judged on revenue. At this point, we're very transparent to clients. We're like, look, dude, we just know at the end of the day you're going to pay us.
+
+You're going spend money on ads. You're just going to want to make a lot. You're to want to make sure it's a smooth thing. If you do these things, it's going to be way better odd that that happens.
+
+If you don't do these things, it's just going be that much harder. And we really don't want to do that because we know how you judge us. So like the reason we're telling you to do these things is just we know they work really well and we can give you a bunch of examples of like how well they work. And then the clients get it like nobody ever says like, oh no, come on.
+
+Take my deal right now. They get it one hundred percent. They respect the fact that we're telling them just do these things and the deal will be even better. And once again, very high odds, like ninety plus percent of the time they actually do it in a relatively short time frame.
+
+That happens to us all the time with really big qualified people once again who just don't have everything that they need in order for it to be a good deal. And then once again, more specific to what you said, Josh, there's other times where the deals just aren't good and then we just don't take those deals. Gotcha. Thank you.
+
+Yeah. Cool. Alright. Sweet. Renee dropped her questions in the chat. She said on the road was in a bad area.
+
+I would like to know how you were able to take your very first payment. Yeah. Good question, Renee. So we use Stripe.
+
+Stripe dot com is a payment processor. It's it's just sweet. I love it a lot. I do not encourage any of you to use PayPal.
+
+PayPal is horrific in terms of how they operate as an organization. The PayPal mafia is just fucking sick in terms of how they treat business owners. They'll hold money to protect themselves. They won't allow you to distribute your money to yourself.
+
+They'll take thirty percent of it and hold it for six months at a time as an example just because you're a new business. Just nasty what they do to people. So anyway, had incredible, incredible you know, just success working with Stripe in terms of a payment process or relationship, I highly encourage you to use them. There's other ones that you can use.
+
+And depending on, like, where you're operating from, like, here in the US as an example, Renee, there's a service called Zelly, which is just like bank account to bank account. You can just send money instantly, you know, business accounts, personal accounts, like, doesn't matter. Just built into most of the major banking apps here in the US now. That's an incredible option as well because there's zero fees on either side.
+
+And I'll tell you from experience, fees add add up real quick. Like, we pray we pay Stripe tens of thousands of dollars a year just to process all these payments that we have. It's it's insane, but, you know, it's also well worth it. Anyway, nonetheless, a tool like Zelle would just be bank account to bank account instant transfer.
+
+It give you the features and benefits of, like, recurring billing or, like, invoicing or things like that, but, you know, a very simple option when you're first getting going. Second part of your question was, did you get an EIN to get a merchant account? Yeah. Fair question.
+
+So when we first got going, no. We didn't have any EIN in the Stripe account. It was probably in the first, like, forty five days that I think we we incorporated, and that's when we got the EIN, and then that's when we verified with the payment processor. So it a nonissue for us.
+
+They didn't, like, require that to to be in there to actually just start processing payments. Second thing you said was if so, what legal form did you operate under when you first started your business and why? So, Renee, at the time, when I first got going, we incorporated as an LLC, so limited liability corporation here in the United States. I incorporated in Florida because it's where I live.
+
+And also, there's there's no state tax, so some favorable benefits here. To be clear, we operated as an LLC at the time because that's where a lot of the tax benefits were for when you were first getting going. Nowadays, like, you fast forward to today, Megalodon Marketing has now been converted from an LLC to an s corporation, which is a version of an incorporation where I'm the sole proprietor in this case. That has currently some of the most favorable tax advantages based on based on the Trump tax plan that he launched here in the United States.
+
+So anyway, long story short, if you're in the US, s corps currently have the most tax benefits. So really, you just wanna do whatever is gonna benefit you the most from like a tax perspective because the way you incorporate your business, you're gonna be treated differently under both. Okay. Cool.
+
+Renee asked some follow-up questions. How did you vet potential accountants and lawyers specifically if using Upwork? So, Renee, my accountant, I don't use through Upwork. I had when I was actually working at Grant Carone's office back in the day, there was an accountant that shared the building next door.
+
+And when I was in Miami in twenty seventeen, which would which would have been going into, like, the third year of business at the time, there I just remember that accountant. You know? And he actually moved into Grant's old office at the top of this bank building that I was working in back in the day. That's the account I still use today.
+
+They're the best. They have just treated me very well. They're very cost effective for what I do with them and they're oriented towards wealth building. So they try to minimize taxes as much as possible, which is which is what we prefer.
+
+Lawyers, I use Upwork a hundred percent of the time. Like, I love I absolutely love Upwork for using lawyers. It's lower the cost exponentially. There's other services as well you can use, like, LegalShield is another one of them.
+
+I think it's legal shield dot com. Very, like, cost effective, some kind of, like, recurring cost to just have a lawyer do basic lawyer things for you. But anyway, long story short, Renee, there's all kinds of things that you could do. It's called talent preferences in Upwork.
+
+So you make sure that they have very high ratings in terms of other people who have already used them in the past. Like, ninety percent above job success is what we typically filter for. You can you can also filter by the threshold for how much they build through Upwork. So we like to work with people who've worked on Upwork for long periods of time.
+
+Then we also like to work with people who are willing to get on the phone with us. So most of the people that I use are licensed by the Florida State Bar, which is just the certification that's required on a state by state level to be certified as a lawyer on under that state's law. So for me, being incorporated in Florida and, like, operating in Florida, we we use Florida lawyers. So we'd also filter by the bar, you know, that they passed it for whatever state that you're choosing to operate out of if you're here in the US.
+
+And then, you know, really not too many ways that a lawyer can mess you up. You know, it's pretty standard everything that they do. If if if their agreements are tight, if you you could go as far as having another lawyer review another lawyer's work if you wanted to, if really wanted to take it that far, but typically pretty unnecessary just based on a review system. You asked what is a good angle to use to address to grow someone's business when they tell you that the revenue has tanked because of the pandemic?
+
+Well, Renee, a few different things. So, you know, sometimes working with businesses that are in bad spots can end up benefiting you because you can typically see more upside from the relationship. But there's also a lot of downsides to working with businesses that are in, like, vulnerable positions like that simply because they're in a downward trajectory in terms of their momentum. And usually, when people get closer to their businesses dying, it's like a very scarce period of time.
+
+So, like, they're not willing to pay you well. They're freaking out about everything. You know, every dollar spent matters a lot because once again, like they're they're not trending in the right direction, you know. So every dollar that they spend, they're not gonna make back at a high probability because their their business is going the opposite direction than it should.
+
+When you choose to work with businesses that are at least more well off and that have better trajectories of growth, like they have a lot of scale potential, completely different types of business relationships that you're gonna have. The people will be a lot more positive. They'll be a lot more tolerant. They'll be willing to test for longer durations of time to figure out what's gonna work and what's not.
+
+They'll be willing to pay you better. They'll be calmer. They'll just be better people who are abundant in comparison to people that are freaking out and operating out of fear. Two completely different scenarios that create direct transfers to your life and, like, how you're gonna operate.
+
+You know? Two completely different worlds in terms of what you're gonna have to tolerate and just people you have to communicate with. I'd really consider that. Cool.
+
+Jay says PayPal clears the amount every day in India as per government policies. Yeah, Jay. Love love India's government regime in that regard. We get fucked here in the US by PayPal.
+
+They just take it out on us, man. Okay. Renee says, I'm in New York. Every lawyer I've ever had contact with has been shit.
+
+Yeah. Renee, I mean, I don't know what to tell you. Look. Using Upwork for lawyers is awesome.
+
+LegalShield dot com would be another alternative. I've very rarely, like, just going on Google and been like, oh, lawyers in my area. Those people always charge the most. Like, unbelievable costs in comparison to what you can find now online.
+
+I cool. Sweet. She says thank you. I was sweet. It's a great call. I enjoyed it.
+
+Got a lot of good questions answered. Hope you guys are having fun. Remember, most of you guys are in that first phase. Can't express it enough.
+
+Focus on sales. Okay, put one hundred percent of your attention unless you got a deal. Once you get a deal, you got to focus on delivery and sales. Never take your foot off the gas pedal in sales.
+
+Once again, when you're first getting going, that's what matters. Don't get discouraged in the fact that when you start pitching had a guy reach out to me the other day. Was in the Freedom Challenge. He said he didn't get HTA.
+
+He just said to me, he's like, hey Jeremy, the video pitch thing isn't working. First question I asked him, how many video pitches you send? He said forty eight. I was like, dude, you can't judge yourself based on forty eight.
+
+That's not even a sizable number to consider yet. When you get to three hundred and it hasn't worked, that's a good sample size to be able to say that something's clearly fucked up. For every hundred that you send, I'm not seeing as many of you post inside of the HTA group as I'd like to see with, hey, can you guys audit my video pitch? Unbelievable to get feedback from other people and to be vulnerable and just say, hey, can I just get some feedback on whether I'm doing something right or wrong here?
+
+I'll personally, once again, I'll watch those video pitches and I give feedback on those things. Same thing with other people. It's great to get secondary takes besides my own. Point I'm trying to make, just remember, the more criticism you get on sales, the better.
+
+I know you guys have those agency role plays as well that you guys get here inside of HTA that also happened on Saturday. I'm glad you guys are there for those. But long story short, just remember, the business exists because of sales. Put a lot of your attention there that speeds up the process to getting results.
+
+So excited to see what you guys do with that. It's been fun. Talk soon. Thanks a lot, Jim.

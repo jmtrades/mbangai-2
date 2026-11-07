@@ -1,0 +1,15 @@
+📌
+Video Chapters
+👉 [00:09] – Intro to Form Elements
+👉 [00:32] – Button Basics and Actions
+👉 [01:02] – Connecting Forms to Databases (CRMs)
+👉 [02:09] – Input Field Configuration and Warnings
+👉 [02:19] – CRM Integrations: Infusionsoft, Mailchimp, and More
+👉 [05:40] – Cloning Inputs and Setting Merge Fields
+👉 [06:42] – Theming and Icon Usage for Inputs
+👉 [06:58] – Browser Autofill and Input Types
+👉 [08:26] – Drop-Down Menus and Custom Value Fields
+👉 [09:06] – Using Text Areas for Longer Responses
+👉 [09:23] – Balancing Simplicity vs. Qualification
+👉 [10:09] – Sequencing Tools and Funnel Integration
+👉 [10:24] – Next: Advanced Form Elements

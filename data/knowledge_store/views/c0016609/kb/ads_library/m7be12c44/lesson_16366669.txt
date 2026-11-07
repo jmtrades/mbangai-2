@@ -1,0 +1,13 @@
+📌
+Video Chapters
+👉 [00:28] – Automated Rules Save Time and Scale Efficiently
+👉 [00:45] – If You Do It Manually More Than Once, Automate It
+👉 [01:34] – Accessing Automated Rules in Meta Ads Manager
+👉 [01:58] – Types of Actions You Can Automate
+👉 [02:34] – Apply Your CPA Benchmarks to Scaling Rules
+👉 [03:43] – Sample Scaling Rule: Increase Budget by 30%
+👉 [04:11] – Add Additional Rule Layers for Accuracy
+👉 [05:22] – Schedule Rules Thoughtfully (e.g., Cleanup After Midnight)
+👉 [05:56] – Avoid Decision Fatigue—Let the System Decide
+👉 [06:31] – Download the Rule Templates & Use Them Immediately
+👉 [07:08] – Don’t Overpay for Automation Tools (Use Meta’s Native Rules)

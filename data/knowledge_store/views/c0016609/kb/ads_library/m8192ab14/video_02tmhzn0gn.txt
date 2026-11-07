@@ -1,0 +1,21 @@
+Like I talked about in the previous video, all of those are gonna be what we call primary KPIs. It's gonna be everything relevant to really calculating a really strong ROI on the platform. But there are secondary KPIs. If you go into the columns on Google, there's a hundred different other data points you can pay attention to.
+
+One of the things you really wanna be careful of is paying too much attention to the small details. They will help enhance your experience per se on the platform and really let you maximize what you're running. But sometimes being too fixated on small data points can kill your progress, can make you focus on the wrong thing. So the primary KPIs are where you're gonna wanna put your most attention.
+
+These secondary KPIs are gonna be very supplemental. So one of the things you can be looking at is what we call competitive metrics. Competitive metrics are really handy because it allows you to see how much of the market you're taking advantage of. So for example, if you have what's called impression share, impression share is gonna be the amount of impressions that are currently in that market, the amount of percent of those impressions you actually get.
+
+So if you have a cold market and you know you're only at a, let's say, a twelve percent impression share, that means that there's a lot more market to go after. Compared to, let's say, branded, you might see your impression shares actually eighty to ninety percent, and you're almost capped out on that market. One thing to pay attention to there is not all impressions are the same. One of the things we'll get into in this course are gonna be the automated bidding strategies.
+
+With data that Google has on people. They know who's most likely to convert. There might be, let's say, a hundred people searching a term, but thirty of those people might actually only be likely to convert or take an action on the site. So you're really gonna wanna focus on who's likely to take the action on top of the intent behind what they're searching.
+
+If you get all impression share, you might just get tire kickers who also will go to your site, they'll click on their ad, they'll cost you money, but they won't actually buy. So it's gonna be important to look at. But like I said, these aren't gonna be things you might fixate your strategy on. You really wanna use them as supplemental just to give you an indication of what you might be able to go after.
+
+Next thing are gonna be cost related KPIs. So for example, CPM. CPM is gonna be the cost per thousand people that see your ad. So with CPMs, you might have heard this on Facebook as well where it's really popular.
+
+It's gonna be the cost per traffic you're seeing. If you're seeing high CPMs, you might be in a really competitive market. You might be not having the best ads to the market. You might have really low relevance here, low quality score.
+
+We'll talk about quality score later as well. Quality score is gonna be what Google considers quality of what you have set up, and it's what determines cost, the amount of competitive you have in the auction, and so on. But when you have those all in the mix, it all gives you kind of a big picture on what's happening with your campaign. It'll allow you to tell whether or not you're paying the right amount that you need to for this type of traffic.
+
+If you're paying too much, do I need to fix something that's going on behind the scenes? If CPM, the cost per traffic is really strong, then it's a matter of making sure that traffic quality is there. So you use all these to kinda give you hints of what to focus on. But once again, if you're making any big decisions, it's gonna have to be on the primary KPIs that we talked about in the last video.
+
+That way you're always taking revenue driven decisions and not just using your ego to really wanna capitalize on a market or or take more impression share. The biggest thing is making your business more money, and that's what the primary KPIs are gonna focus on.

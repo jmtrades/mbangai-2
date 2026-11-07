@@ -1,0 +1,11 @@
+📌
+Video Chapters
+👉 [00:00] – Introduction to Creating AI Image Avatars in MidJourney
+👉 [00:28] – Using a Simple Prompt for Realistic Results
+👉 [01:09] – Improving Image Quality with Magnific Upscaler
+👉 [02:16] – Testing Prompts and Location Tricks
+👉 [03:17] – Uploading into HeyGen for Video Avatars
+👉 [03:58] – Adjusting MidJourney Settings for Realism
+👉 [05:17] – Comparing Stylization Levels
+👉 [06:25] – Exploring Non-Human Character Avatars
+👉 [07:00] – Practical Tip: Use Explore Tab for Inspiration

@@ -1,0 +1,14 @@
+📌 Video Chapters
+👉 [00:04] – Introduction to Sequences: Structured Timed Automation
+👉 [00:23] – Common Use Cases for Sequences
+👉 [01:15] – Sequence Timing: Immediate, Delays, Specific Days/Times
+👉 [02:10] – Building Message Types Within Sequences
+👉 [02:59] – Delays, Typing Effects, and Video Compression Pro Tips
+👉 [03:17] – Why Not Just Stack Delays? Use Sequences Instead
+👉 [04:48] – Flow Builder Within Sequences: Branching Contextual Paths
+👉 [07:20] – Triggering Sequences From Keywords or Growth Tools
+👉 [08:45] – Optimize Based on Click & Progress Analytics
+👉 [09:21] – Keep Sequences Modular for Reuse & Editing
+👉 [10:17] – Respond to Drop-offs or Objections in Sequence
+👉 [12:16] – Pro Use: Customer Support Sequences Based on Page or Tool
+👉 [13:17] – Creative Potential Is the Only Limit

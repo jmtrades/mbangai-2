@@ -1,0 +1,539 @@
+Alright. Welcome in, everybody. We had this request from one of our Inner Circle members, Sam. He had essentially asked the question, hey.
+
+I got a ton of leads, like tens of thousands that are just sitting in my CRM. His main question was around reactivation, and that prompted me to make this training with you guys today. I don't know if we've had a dedicated CRM revenue extracting extraction best practice call in a while. So here it is.
+
+First of all, and the most important part is never let them die. Okay? So that's my first advice to Sam. He's sitting on, let's call it, twenty five thousand something leads, I think is what he said.
+
+And the poor guy just stopped emailing them, stopped talking to them. You know, if anything at best, he sends like a newsletter to these guys, and that's it. There's a really, really tough set of circumstances you're gonna find yourself in if you have to resurrect dead leads comparatively to just keeping people who came into a funnel alive. By the definition of alive and dead, dead in most CRMs.
+
+CRMs provide something that they call an ESP, an email service provider. They are judged by all of the big email service providers like Gmail and every other ******* one that probably is barely used nowadays on their email deliverability, their scores, how many hard bounces they have, how many soft bounces they have. That's why they constantly encourage list cleanups. And simply put, some CRMs, they don't even let you email people who haven't opened emails after a ninety day period of time or a hundred and twenty day period of time.
+
+What that then forces you to do is move over to a new CRM, which is a huge pain in the ass. So anyway, when I say never let them die, it's a very important precursor to literally everything we're about to talk about because that's an underlying rule that you wanna follow here. Okay. So first of all, a CRM typically has, depending on how you're operating, dozens of entry points.
+
+You know? And really, all of them come from all the different funnels that you actively run traffic to. Every single funnel type obviously has a specific automation sequence that you've typically put into it. So you have some type of lead capture source, And in that lead capture source, you typically push people to a specific automation sequence.
+
+And in that specific automation sequence, usually, this is made up of emails and texts. Okay? That's that's generally in almost all instances what you guys have got set up right now. And and let's keep it real.
+
+Right? Unless you've got a staff member that's dedicated but in seat to just constantly building out additional automations and adding to the existing automations, most of your automations currently have a shelf life for how long somebody's actively a part of it. So as an example, just first of all, want you to answer yourself this in a very honest way. Put it in the chat.
+
+What's the average amount of time that your sequences are built out for? So as an example, if I get a call funnel lead that comes in and applies or books a call, I push them into a sequence. How long does that sequence last? If I have a webinar and somebody does something as simple as just opts into my webinar, again, whether they show up, buy, don't buy, you likely built some lazy automation sequence.
+
+How long is that automation actually going to send that person communications before it dies? Again, put those answers in the chat. Let's see some honest timelines here. So we can give you guys some advice centric around how long you're actually communicating with people before they officially die.
+
+At best in most instances, we typically see about a month worth of communication when we actually go in and just audit somebody's automations. Very rarely is it built out beyond that because, again, let's be honest, most of us just don't have somebody who sits butt in seat all day just doing this active role. So what ends up happening is you see you know, one and done automations created, and then you're onward and upward to the next thing you gotta focus on. So as an example, we got some answers in the chat.
+
+Patrick says two weeks. Abram says two emails. Dylan says fourteen days. Chris says seven to fourteen days.
+
+Ewan says two weeks. Kadisha says one month. Abram says he just hired a copyrighted, dialed this in, build out automations for this exact thing. Well, good, Abram.
+
+You're gonna have a bunch of ideas to hand off to this guy after this very call. So after that, what most people do is is one of two things. Either they let the lead die and, you know, that's the end of that. They just don't talk to him anymore, or they dump the person into broadcasts.
+
+And these broadcasts are usually very sporadic. Sometimes people send monthly. Sometimes people just randomly blast. Most people, if they're doing broadcast, typically have something that gets sent off every week.
+
+I'm gonna tell you something real quick from my time back in the day at my last job I had, which was at mister Grant Cardone's office. I was hired originally as a temp to be my technical title was an email marketing specialist, and my job was to literally be this person that sits butt in seat that does this **** all day long. And didn't even have this. They weren't even doing that.
+
+They actually didn't even have this, believe it or not. They would have their salespeople create lists from things that they would scrape from the internet, and then they would dump them into the CRM, and then this was the only thing that they would do. And they send off a weekly email. They called it the strategy of the week.
+
+Now when I came in, they had about one hundred and fifty thousand person database that was built up of things like that. And obviously, if you fast forward to today, they have plenty of lead, without exaggeration, probably hundreds of lead capture sources, and there's huge automation sequence that exists. They do not let people die. I was just watching a video from Grant literally yesterday.
+
+I think it's one of his most recent videos on his page. And he was sitting there saying about emails. He was like, dude, if you're on my email list, you're gonna get upwards of five to six emails a day at least. He's like, if you don't like it, just press delete, man.
+
+He's like, just press delete, I'm not gonna stop emailing you. And contrary to popular opinion, most people don't try to harass the **** out of people in the emails. What they do is they try to be respectful and usually that comes down to just a once a week communication, if that, or sometimes again on a less frequent schedule. One thing that's always important to note is if the list is growing at a faster rate than the amount of people that are unsubscribing, you're good.
+
+And that's just a math equation for you to determine how much you can tolerate with blasting people before it does actually become too much. And the only time it ever becomes too much is if you're really close to the level of people that you're adding versus people that are dropping out, or obviously if you get that death cross where more people are unsubscribing than being added in. Okay, back to my point. Don't have the opinion that you're actually gonna be sending too much.
+
+That's one of the main things that I want you to consider first. With certain niches and certain demographics, undoubtedly, you can be perceived as somebody harassing somebody. But when you first build this out, I'd rather you really build it out and then kind of peel it back than have nothing or be extremely intentional about trying to delay or limit the amount of communication you're gonna send to somebody in a day because you can build some serious sequences. So the first thing that you have to consider is what's called the timeline of a lead capture to the average timeline of death.
+
+Okay? What period of time does it make sense to have a heightened amount of communication versus what period of time do you officially get into a period where most people just won't buy from you from that point onward? Because that is where you have to get creative. Okay?
+
+So there's a big difference between what you're gonna do all the way in this window from the lead being captured to the average time of death versus what you're gonna do beyond this. Okay? And we're gonna talk about both of these. So here we go.
+
+First thing that typically happens, obviously, when somebody comes in is they're gonna get confirmation or access to whatever it is that they just got the lead capture for. So confirmation, communication. Okay? And this is quite simple.
+
+As an example of this, you book a call, send me an email and a text that says my call's booked, and tell me what time it is. Give me like a calendar link, communication like that. If I opt into a webinar, give me the calendar invite via email so I can add it to my my calendar. Give me confirmation details that I registered.
+
+If I opt in for a lead magnet, send me whatever it is that I opted in for, that kind of communication. Okay? From there, what we encourage is that you send value dense emails. Okay?
+
+Now value dense email sequences are very simple, as you guys have all learned. Value dense emails are us trying to actually communicate things that people will find valuable. So they are excited and enthusiastic about opening our emails. As an example, when AI was first growing to the level that it is now, I'm sure you guys are subscribed to a few of these, there were people that would market an email newsletter.
+
+That would be the lead capture. And every email they'd send were just a fuckload of updates for new tools, new softwares, new features on existing big AI models and labs that exist. And rarely if ever would they pitch, most of them would have like a sponsored tool section or something like that for some indie developer that came out with something. Great example of this, by way, if you guys ever wanna just opt into a list that does that style of communication, is Product Hunt.
+
+Product Hunt, for all those unfamiliar, is just a website where every single day there's just a new tool and software that gets published by the dozens at least, if not by the hundreds. And if you're subscribed to Product Hunt's email list, they just send you a list of all those new tools that just came out, what they are, and then they have a little section where there's a sponsored list. Again, most newsletter based communication is typically very good at being value dense. We have several value dense email sequences that we send off that we've recently shared.
+
+The most recent ones that I'm sitting here thinking of relate specifically to the webinar that I just sent my value dense email sequence for in the group chat. Okay? So as an example, this is after somebody opts into a webinar and it's us just simply communicating values straight away. So I'm teaching them, in this case, some confirmation page best practices that relate to breakout videos.
+
+I'm demonstrating what our dispute rate is as an example of what kind of data we'd encourage transparency to disclose, and then we also link over to a video about confirmation. Questions all the time. What makes a great confirmation Thanks. This video specifically just goes through all the best practices that relate to building out confirmation pages.
+
+You'll notice here there is no other confirmation. There is no other pitch. There is nothing else besides, in this case, a reminder here where it says time and date in big capital letters there at there at the bottom. This is technically a reminder communication to show up to a webinar on a specific time and date.
+
+But as you can see, ninety nine percent of the email is actually a great lesson about something they can actually use right away. This is the literal first email that they get. Email number two starts to go through the concept of the hammer them strategy and what they can do with that. So again, when I say that you wanna specifically communicate value dense email sequences, these are examples of what they look like, and you guys all have access to this.
+
+Assuming you guys are watching the recording, we'll make sure that we put this down in the description here just as an example. And for everybody sitting here watching this right now live with me, I'm gonna put this inside of the Inner Circle group chat so you guys can grab it out of there for reference. So anyway, long story short, back to my point, once we get past the communication of whatever they opted in for, just confirming it, immediately, we are communicating with value. That way, they actually associate receiving an email from us with something positive for them.
+
+So as an example, like, Abram's been very active in the chat here. Abram helps women with weight loss. Abram, you wanna unmute yourself and articulate your business to people. Give it a one minute synopsis.
+
+Yeah. It's an easy weight loss program for women. We don't count calories, don't track macros, and completely avoid protein, which is why it works. Yeah.
+
+So think about what he just said. Like, does that **** *** up mentally as soon as he says it? Like, it probably causes some curiosity to spike in your brain. But when you hear don't eat protein, don't track macros, don't track caloric intake, you know, that to me doesn't make any sense.
+
+I have my trainer who tracks every calorie that I consume. That's how I've lost weight. He tells me every day that I have to consume a certain amount of protein so I don't lose lean muscle mass. As you guys can imagine, Abram probably has a tremendous amount that he can immediately start teaching people that help to overcome some of the potential skepticism or just develop the curiosity that he's clearly caused to capture a lead in the first place, and he can demonstrate this.
+
+And there's many different ways he can demonstrate this. So let me be clear on a few of these. When you consider what's called a case study value dense email, this is storytelling with different individuals. As an example, if I literally think of Abram as a way that I could take his story, turn it into a case study and send it as a value dense email sequence, I could talk about how he was in other people's programs.
+
+He joined my program at a certain revenue range that was lower than where he's at now. And his big focus and his big value extraction from me has consistently been advertising lessons. This guy hits me up with a problem and I could list the very specific problems that he's had that he's brought to me. And I could go through the very specific advice that I've given him.
+
+And I have little screenshots of him, highly enthusiastic in all caps, saying how ******* awesome my advice is and how the results are tremendous for him. But more importantly, I can actually teach what I taught Abram inside of that email sequence lightly and potentially link it to another asset that develops on that same information further. Instead of just sending a very selfish case study that says, hey, I'm awesome. Look at Abram praising me.
+
+Buy my ****. You know? So there's a big difference in how you actually wanna communicate when you are in the period of time where you're trying to nurture. As I mentioned, Sam, who's an Inner Circle member here with us, is the one who asked, hey.
+
+What do I do to resurrect all these dead leads inside of my CRM? And all his ideas were very, like, selfish. How can I get people on calls with my setters? And they were very direct.
+
+Like, hey. Can I send emails to these folks to try to solicit a particular response to immediately get my setters in communication with these folks? And I told them I was like, no, dude. The better play is to send value dense email sequences and have your setters monitor who's opening them.
+
+Have your setters monitor who's clicking the links from those things and have them follow-up with the people that are actively engaging with the list. Do what a setter does. It's like, of course, there's gonna be emails we can send that are response and reply based emails that are intended to get them in communication with our sales team, like our sent from my iPhone email, where did I lose you communication. Those things will come.
+
+But again, here's my point. All communication should be centric around the foundational idea that I'm genuinely trying to get people to be enthusiastic about opening my emails, which means I need to not be selfish. I need to be thinking of them and what's actually gonna make them read it and say, this guy's the ****. I look forward to when this guy emails me.
+
+You understand? Put a one in the chat if you're picking up what I'm putting down. And so a lot of you when you think of case studies, you're just gonna send these selfish ******** emails off to people where you only highlight the praise they give you and then try to push them to buy some ****. Remember, try to actually give value as you communicate to people.
+
+It changes everything. Obviously, just have what we consider more education education based communication. So, Abram, unmute yourself and explain to people how the **** can I lose weight without eating protein? Are you are you I assume that means my body's just gonna eat all my muscle.
+
+Is that kind your your strategy or what? No. It just means that you have to do strength training at least twice a week because there's only one way to build muscle and one and only way, and that is mechanical tension. Without mechanical tension, you cannot build or maintain muscle.
+
+So you have to do strength training. Mechanical tension is the term that he just articulated. Right? Now if you really think about what he just said, there's a single sentence there.
+
+He could do a few things. He could articulate the premise in an education based value forward email that just says, how can you not eat protein and still lose weight while retaining muscle? That could be a single email for him that's value dense and education based. In addition to that, he can teach and talk about that unique mechanism.
+
+What do you call it? Mechanical tension? Is that the word you used? Yeah. So he could then have a secondary email.
+
+You see, and it's like it's so easy just in a single sentence to immediately extract two, I'm sure, very long education based emails. Abram, you got links to those two topics as well on YouTube or some kind of short form video where you explain it or as an example of a result or case study where somebody praises those specific two mechanisms? Yeah, absolutely. I got a bunch of short form stuff.
+
+That's those stuff that crushes on my profile too. We've gotten so many clients from He could write an email about it and then he could link back to that very post and it's probable that somebody didn't originate from there. And you see my point is like when we just have kind of like how with content we think in formats, with email marketing and our value dense email sequences, we also have to think in formats. And when we do so, it unlocks all the ideation on the other side of how we can actually nurture our leads and continue to get them responsive to us.
+
+Okay? In addition to that, this is also very important to note. I'm gonna give you a perfect example with a feature highlight. Okay.
+
+So one thing that Jeremy AI does is it does phone calls. K? Whether it's the Delphi version or whether it's the Utari version, both of them do phone calls. Okay?
+
+And that one thing, if you really think about it, is so hyper valuable to what it actually allows you to do. Now I could talk about the feature in a way where I'm saying, hey. We've just announced the ability to do full blown phone conversations with Jeremy AI. Here is a little snippet of somebody's recent conversation.
+
+And again, I can go grab an actual conversation that somebody had with Jeremy AI on the phone where they ask a common question that somebody who's struggling with something asks, and they can see the actual answer that Jeremy AI gave on the phone, and I can remind them. Could be like, by the way, this wasn't a text based conversation even though I wrote it out for you. They actually talked to Jeremy AI. Here's a little audio clip that you can click on with a demonstration of this.
+
+Right? In addition to that, I could highlight all kinds of other stuff. We just recently rolled out because Meta had that deal unravel with Manus from China. They didn't want Meta and mister Zuckerberg and good old United States to get up in their sheets, So they unraveled that deal.
+
+Meta immediately rolled out the Meta MCP, which gave all AI models the ability without scrutiny finally to connect the ads manager directly to whatever AI model you wanted. So, obviously, with Jeremy AI, we add the ability to connect the Meta MCP aka you can just connect your ad account directly to Jeremy AI. Jeremy AI, because it's agentic in the in the Utari version, can actually go into the ad account and do stuff like analysis, launch things, clean things up, etcetera. That's a ******* huge feature.
+
+That's an insane feature. Right? It's like that in itself is also valuable even though it's a little more pitchy to be fair. Okay?
+
+So keep this kind of stuff in mind. Ryan says, to confirm, we're a hundred percent safe to start ripping Meta, MCP, and Claude, etcetera. Yeah. We haven't seen any issues or bans in the most recent period of time related to that.
+
+So, yeah, you should be good. Okay. Anyway, here's my point. You wanna after somebody finally comes in, build out a sequence that ideally is double the length that you are currently doing now.
+
+So most of you put about fourteen days for your average timeline to go from lead capture to death. Okay? That's problematic. That's what we're trying to avoid.
+
+Okay? If, as an example, you're usually optimizing around only fourteen days, try to just extend it out a bit. Try to double up whatever your average timeline is of how long your current sequences are, because it's important to note, you have an average sales cycle to factor in. So when you look at your average sales cycle, depending on what you sell, most of you here are selling something high ticket.
+
+High ticket usually has anywhere from, in a best case scenario, a one call close to a worst case scenario, it can sometimes take months. Just again, to put it in perspective for literally every one of you sitting here right now, put how long in the chat it took you to become aware of me to eventually buy this. What do you think about it? Put it in the chat.
+
+Don't put how many videos you can see. Just think of it in time. How long did it take me to actually get you over the fence? Okay?
+
+And look, almost all you are answering in months so far. Okay? So Patrick put one year. Dylan says three months.
+
+Hunter says nine months. Kadisha says two to three months, Abram says six months, Paul says six months, Nick says fewer than eight weeks, Jay says two to four weeks. Really think about that. If you really understand what's happening, that would mean that most of you originated on videos that were from essentially the early part of my YouTube presence.
+
+Whereas there's some of you as well that originated and converted at later parts of my YouTube strategies at different videos. But again, really think about that. That's a long time. That's a long time.
+
+Most people only build their, remember this, most people only build their sequences around their assumed sales cycles. Okay? So as an example, if you have an assumed sales cycle of let's say you consider it to be like seven to ten days. Okay?
+
+That's your average. And that might be your again, just an assumption to be clear based on whatever data you have. Does that mean that people only buy in that window and therefore that should be how long the sequence is for? No.
+
+It's like we should obviously consider the outliers as well and how many outliers there are when we're building out these campaigns. The cool part about what AI does nowadays, it allows you to do analysis almost better than anything else in my opinion at its current stage. And just to be extremely direct on what that means, I can export all of my lead data, and I can export all of my payment processor data, and I can correlate the two to have AI do an analysis and tell me, okay. On average, tell me the origination timeline to purchase timeline.
+
+How long is that average cycle? And then break it down in a percentile for how many people buy at different stages of time. As an example, maybe you only have five percent of your people that do one call closes, whereas maybe you have sixty five percent of your people buy within days seven to ten. But then you still have upwards of, let's say, I don't know, twenty something percent of your data where people are buying beyond that tenth day, and it might extend all the way out to like sixty to ninety days.
+
+Again, argumentatively, you should therefore still have a value dense email sequence all the way through that later stage duration and time. You should also consider, and this is a huge, huge pro tip, that towards the beginning, okay, at the start, towards the tail end, that there's a big difference in skepticism. Okay? Watch this.
+
+Skepticism and analytics. We have a lot of people that simply put are far more detail oriented than others. We have some people that have far more skepticism than others that still buy. As an example, we just came out with the Utari attorney.
+
+It's that ability for us to clone people and make an AI clone of them so they can have their own version of Jeremy AI. We took on I think three people right away. We closed and onboarded three folks right away who were all doing great. And we had two people in the sales process.
+
+One was named Paul and one was named Gil. Now Paul and Gil both just had a fuckload more questions than the three people who came in and purchased right away. The three people who purchased right away, they just understood it better. Right?
+
+And so really think about this real quick. The people who buy first, they understand it more. They're more sold. K?
+
+They require less detail to buy. K? They have less questions. The people over here on the other hand, they have far more questions.
+
+These people way over here are typically far more detail oriented. These people are very, like, nuanced in how they operate. So as an example, we closed this guy. His name's Matt.
+
+Okay? So Matt comes in to the lead capture step. Matt doesn't even wanna do a call. Okay?
+
+Matt just says, hey. I'm actually already a Delphi customer. I experience all the same **** that Jeremy talks about. I'm just ready to buy.
+
+As a matter of fact, don't even wanna do a sales call. Y'all gonna just send me a Loom on how this **** works, like, I'm ready to wire over twenty five k. Twenty five k is fine with me. I'm ready to rock and roll.
+
+Right? It's like he understands it more. He's already got a clone. Right? He's already more sold.
+
+Again, he's already got a clone. He doesn't really give a **** about all the things we could otherwise talk about. He has far fewer questions. I I sent him, like, a three minute loom.
+
+Okay? That's it. Then he wires over twenty five g's. Comparatively, when I look at somebody like Paul and Gil, Paul was, like, forty questions deep before he said, alright.
+
+I'm just gonna buy Jeremy AI, and I'm gonna test it a little bit, and I wanna see. And then when Paul's in there, that prompted, like, another forty questions that he had right after he bought Jeremy And Gil, on the other hand, had a whole different set of questions. Gil's questions were related to how much he could white label it and functionality related questions and data security questions and are people gonna be safe? Both Paul and Gil had similarities where they asked things like how much customization is available to me and how fast is developer turnaround time on different requests.
+
+Just to be clear, what does that mean in terms of how I should communicate to people towards the beginning of my sequences versus towards the tail end? Okay? The question becomes, well, if I front loaded more of the excessive amount of questions that buyers like Paul and Gil have, would I have closed them sooner? And the answer is no.
+
+No. These types of buyers typically just move on far slower timelines. So listen to this. In terms of how you optimize this.
+
+Okay? Towards the beginning of our email communications and our text communications and our sales conversations, we essentially wanna be less detail oriented. We wanna assume that we're gonna have a higher probability to close people if we communicate towards the type of buyer that's more probable to close on a shorter timeline. Really think about that.
+
+Okay? Really consider how profound that actually is when implemented. What that implies is is that the initial communications that we're gonna be sending off to people will have things like a simple loom, just going through some of the questions a buyer like Matt would have. Right?
+
+Whereas comparatively, let's use the example that now we are beyond the average sales cycle that we assume we have. Okay? My communication after that seven to ten day window is going to be much more geared towards my later stage buyers for the remainder of the sequence. It's going to cater towards skeptics.
+
+It's going to cater towards the hyperanalyzing buyer. It's going to cater towards the person who specifically has fuckloads of questions that are highly detail oriented that somebody else who's going to buy earlier on would never ask and would likely turn them off to know. They just don't care about it. Right?
+
+It's like if I go to buy a car, I have never ever in my entire ******* life I bought really fast cars. I've never asked. Hey. What's the what's the what's the torque?
+
+I don't even know what the **** torque is. I'm I couldn't articulate torque to you. Okay? I have no idea.
+
+I wheel horsepower versus horsepower. No ******* clue what the difference is. People ask me sometimes when they look at the McLaren or the nine eleven, they're like, what's the horsepower and they say, if I know, buddy. I have no clue.
+
+I don't give a about that. I like that the doors go up and that it's fast and looks cool. That's all I cared about, Right? So I just wanted a McLaren.
+
+Right now, the guy who waits right now, I'll give you a perfect example. I'm in the middle of selling the McLaren right now because I got a daughter on the way later this year. I drive that car real fast. It was unsafe.
+
+I I I should definitely get rid of it. But I'll tell you point blank. Okay? There's a guy right now who's in the middle of trying to buy my McLaren, and he's he's he's gone to the dealership four times.
+
+Four times he's gone to the dealership. He asked them questions like that. I would never f I've never even gone to the dealer. I bought three cars from that same dealership.
+
+I've literally never stepped foot in there. I buy the cars remote, and I send my tow guy to go pick them up. Right? It's like, think about the difference in how they should communicate to people like me that come through and are willing to buy on shorter time frames with far less if they started talking to me about **** like that, if I if I ever hit up somebody to buy a car and they were telling me, oh dude, you're gonna love this thing.
+
+The aerodynamics on it are unbelievable. It's gonna float through the air. Dude, you're gonna love this thing. The wheel horsepower, it puts down so much power.
+
+It's this number. None of that ******* matters to me one bit. Literally just open the door and let me sit in it. Does it sound cool and look cool?
+
+Great. I'm in. Does it come with a warranty? It's like that's it. So again, here's my point.
+
+Beyond your average sales cycle timeline, you have to cater to a different buyer type. Most of you never make that switch. Before the average sales cycle timeline, you should communicate towards the hyperspeed buyer that cares far less. Okay?
+
+Now let me be clear on what I mean by that. So as an example, let's use the example that we got a little well here. Okay? And in this little well that we've got in this little well that we've got, it drops down a little bucket on a string.
+
+And it's got a simple goal, pick up water, and the well goes real deep. Alright? And the water all the way up here. K?
+
+The first type of buyer, they just don't care to go that deep. They don't care at all. So what's that mean in practice? It's pretty ******* simple.
+
+It's as an example. I care about if it has a new car warranty. I've never ever asked all the details of a warranty. The skeptical buyer, they're gonna also ask about the warranty, but the questions are completely different.
+
+Is it based on miles or time? I don't know if have a tough time even considering all these random questions that the hyperskeptical person could even ******* come up with. Can anything void the warranty? Like, as an example, if I put rims on the car, is it gonna void the warranty?
+
+Dog, I don't ask. I put rims on every ******* car. I just say, hey. Does it come with a warranty?
+
+Cool. When's it expire? Great. Can I extend it after? Yeah. Awesome. Done. The hyperskeptical person that buys way later after that average timeline, they have far more detail oriented questions and far more questions, period, that they want the answer to.
+
+Okay? So listen to this. That would mean that the email that I write at the beginning, simply put, can be lighter and less detail oriented, but focus on the facts. Both people still care about the same fact, but they care about it at different depths of answer quality.
+
+Do you understand? Really think about that. Dude, it's profound if you actually think about it. Profound.
+
+Okay? As an example, buying a McLaren, I've always heard horrid problems. I've always heard horror stories, all kinds of random issues. I didn't have a single issue with the seven fifty s.
+
+You know why? Because they took all the issues that the seven twenty s was having. They took all the things that people were modifying on the seven twenty s, and they just put them on the seven fifty s. They'd also been around for a longer period of time, and they finally ******* made a great vehicle that doesn't have reliability issues.
+
+Right? Now we'll be fair. We got one guy in the group. He does ten million bucks a month.
+
+Respectfully to him, actually, eleven million dollars as of this most recent month. He's got a McLaren seven fifty s as well. And I just saw him on the side of the road the other day. I was driving past him in the golf cart, and I I sent him a voice mail because he didn't see me.
+
+I was like, hey, Collin. I just saw you, Just wanted to say what's up. And he was like, matter of fact, I was on the side of the road because my McLaren wouldn't start. So apparently, they do still have some issues.
+
+Anyway, my point is the guy at the top who asks about reliability, it's a totally different set of questions, dude. I just asked. I said, hey, man. Are these things finally reliable?
+
+I've heard a lot of bad things about them. And the salesperson was like, no. They fixed all that stuff in the seven fifty. And I was like, alright.
+
+Sick. That's it. That's all I cared about. Right? So, again, if I'm writing an email and I'm selling a McLaren and somebody just filled out my lead form from my dealership, all I'm gonna send them is a basic email that just says McLaren finally solved their reliability issues with this new McLaren seven fifty.
+
+Yes. They took all the things that were problematic in the old version, the seven twenty, and took all the things people were modifying from the seven twenty, and they fixed them in the seven fifty. They did a dramatic amount of mileage testing with multiple models of the car, and they they had a significant reduction in the amount of reliability based problems. Plus, you don't gotta worry about any of that.
+
+Everything's covered under warranty. You're good. That's it. The highly detailed person, that email's gonna be about ten times as long and it's gonna link to some FAQ pages.
+
+Right? And so consider this. Again, when you think about the depth of communication, that's a big point that I just wanna simply put emphasize with examples before we continue forward. Does anybody have questions on what we've talked about so far before we continue on?
+
+We're gonna we're gonna dive into several more details beyond this. Let's see. I see Abram has a question in the chat. Is there a way to segment email lists based on what the prospects said on an application?
+
+Like, is there a way for AI to read and customize response emails? I feel like that would crush yeah, Abram. Actually, there is. So as an example, we have Taryn here in the inner circle.
+
+He does this with Klaviyo and e comm specifically. Klaviyo and Shopify are like this. And inside of that specific tool, he has an AI agent that uses the Shopify store session data to customize specific sequences to follow-up with people who didn't check out, like cart abandonment emails that were created by agents. It's tough to tell you a static answer for how that can be executed across every other CRM and business type.
+
+But, yeah, simply put, if if you have an AI guy and you have that person with some time on their hands currently and you proposed this is something I wanna accomplish, absolutely, it can be accomplished, undoubtedly. But again, just to be very direct with you, you just have to make sure that you articulate what you're looking for. There are tools that I haven't personally found success with yet. We had we had a client that were using an application software.
+
+It was called SalesKick, And we ended up getting rid of it because it had a huge ******* issue. Like, honestly, like one of the most unbelievable issues. And they were trying to deny that it was even a problem. They had added AI analysis to long form and short form questions to then create a lead score dynamically based on how somebody answered.
+
+So you'd essentially create a prompt in this application software per question to determine how the AI was gonna analyze that person's answer quality. And then that was gonna dynamically update the lead score, which in theory, by the way, is a ******* awesome thing. I think that was a really profound update that they came out with for applications. However, the problem was it's just not fast enough yet.
+
+So as an example, if there was a longer application, the analysis step used agents, which requires simply put a whole bunch of different software calls to actually accomplish the analysis step, and it would create a delay of forwarding the person to the calendar by several seconds. It could be as little from what we measured as five seconds all the way up to like ten seconds, depending on how long somebody answered each question and how many questions there were per application. And that created a higher drop off than without the analysis. So I wouldn't encourage putting the analysis in between the actual application and scheduler like they chose to do.
+
+If you're going to do what you asked, I would put the analysis after the user has already had their application and calendar submitted inside of your actual CRM itself ideally. I have not seen any CRM like go high level ActiveCampaign, HubSpot put native, like, functionality for that yet inside of their platforms. It's still essentially done through the external AI models like Claude or Chad or whatever the **** *** choose to use nowadays. But you just have to add a simple step in your automation sequence that would determine that.
+
+It'd be a very custom project, simply put. There's unfortunately not just some simple static tool that does that yet. But I'm sure I'm absolutely sure that there are some either being created or some very like fringe small ones that exist. But hopefully, the big CRMs add that kind of functionality soon.
+
+And and either way, the moral of the story is with you know, a decade plus of email marketing experience, what you're essentially asking is if this, then that logic. Okay? So if this, then that. So I'll I'll give you a perfect example of all the creative ideas that you can use for this because, again, this is a great way to have context.
+
+K? And context, if you guys have ever read the document that we have, it's a it's a tremendous SOP in terms of its quality and what it does for you. It is the email matrix SOP. And this specific SOP, super long, one of the first things I open with look at that right there, is that context equates to more revenue.
+
+Okay? So if I find ways to create context and context is easy. So as an example, what I provide as a as a business to look at in this SOP, in this section where I'm talking about context, taking making more money, is the company called Evoke Advisors. They're an an RIA out in Santa Monica, California.
+
+They manage at the time twenty three billion dollars in AUM. Sam here in the group was their trench level marketer at the time with his full time job. He had obviously since pivoted and gone with a full agency. To be clear, these guys, they manage people's money.
+
+And the minimum that somebody could have managed by them was a million dollars. So right away, if somebody has a million dollars or less, they're not even technically capturing that lead. But if they did, again, there'd be a very specific way they'd communicate with those people. If they were to if and think about this difference here.
+
+Okay? They had people coming through this lead form on Facebook that had a hundred million plus. Okay? Now I just wanna I just wanna highlight a simple thing here.
+
+Should that business talk to the guy who has a million to five million differently than he talks to the guy that has a hundred million plus? Yes or no? Put your answer in the chat. Should that business communicate to those two different leads radically different?
+
+Right? Is there is there even any overlap to those two types of leads? Because here's technically what can determine your efficiency. Okay?
+
+A Venn diagram. If I have leads that all come through very similar to one another and there's a tremendous amount of overlap here, then I don't have to go that far out of my way to create a bunch of individual automation sequences for my leads. What I can instead do is I can leverage whatever this middle ground is here for what I choose to communicate inside of all my sequences if I'm gonna put them through just a single sequence. Here's the difference though.
+
+Like I said, in this situation, we have a business that has a million dollars and they also have somebody at the same time who's got a hundred million dollars. Right? I think the only technical thing that overlaps between these two types of people is that they have a million dollars. Because again, this guy's got a million and this guy's got a hundred million.
+
+There is a totally different way that you communicate to both of those leads. There is very little overlap at all. And so therefore I would not wanna share the same sequence in that example. I would want to create very specific automation sequences for each type of person that comes through my application.
+
+So the first question is, like I said, with the Venn diagram logic, how much overlap is there between all of your leads? Because again, that's gonna determine how you talk to them. As an example, I see Mark sitting here on the call with us, and in Mark's business, he places VAs into somebody's business, virtual assistants. Now he's recently been going after two very different types of leads.
+
+One of them is a mortgage lender, and then the other that he's recently been trying to crack is real estate agents. Right? Like technically, there's a little bit of Venn diagram overlap there in the center, which is that they're both technically within the real estate category, I guess. But at the end of the day, they both are in completely different professions.
+
+There's not a tremendous amount of overlap between the two. And if I choose to create email sequences that are specific to those different types of leads, I have a higher probability of getting them to open more emails. I have a higher probability to get them to click through based on what I'm talking about. I have a higher probability to get them to respond.
+
+So remember, context when you're considering revenue extraction from your CRM is a huge strategy in itself to use in your thinking when you're considering how I can pull more money out in the initial timeline when the lead is still alive. So back to my point here with this first section in this area, I want you to consider, like I said, as soon as they get in the email list in in the first place, it's confirmation emails. From there, we send them value dense email sequences, and we start to continue to try to nurture them while they're actively in the sales process. As I talked about down here, when we have our average sales cycle factored into the equation, we're communicating differently in the first half.
+
+And then in the second half, we're catering towards the demographic that's slower, more long and drawn out, has timeline based objections, potentially needs financing or funding, has far more detail oriented questions that need answered and addressed. Okay? Now back to my point, once we get beyond that, segmenting your list becomes a powerful way for the creative part that comes after the death of your lead usually occurs. Okay?
+
+So if you start with the best practices of essentially contextual segmentation. Right? And so let me be clear on how this looks in on a technical level. So when my lead is generated, okay, and they go and they go and their path from here goes into the CRM, there's usually a simple step that happens along the way, and that's in almost all instances, a zap, okay, or some kind of integration between your lead capture source and the CRM assuming they have a direct connection with one another.
+
+What happens is is you add the contact. Some of you, you generate an opportunity for the pipeline and your salespeople. And most of the time for segmentation, you're gonna add a tag. Okay?
+
+Now this tag usually just means it's like a traffic source tag or, again, a specific funnel tag. To Abram's question, ideally you'd also add application context tags. Okay? This one is huge, dude.
+
+If you actually step it up and get this handled, you will have a lot more revenue potential because you'll unlock more simple ways to blast your list based on what somebody answered with. So I talked about this inside of a weekly group call that we have on application funnel best practices where we specifically looked at what should the questions be within our applications. And I talked about the first question should be something that's very simple but still beneficial for you to receive with data for the person to answer. It should be a really simple question so they start the application more.
+
+The second question could be the financial qualifier. And then from there, I said any other question you ask should be something that your salespeople would actually use. Okay? This frame will likely change the way you think forever if you actually let it sink in.
+
+Okay? So watch this. You usually think with your application questions, you think with your salespeople in mind. Okay.
+
+Watch this. Who is the number one salesperson in your business right now? Really think about this for a second. Who is the number one salesperson in your business?
+
+Does a person come to mind that is in the actual sales team? Yeah. Probably. But in reality, the number one salesperson in your team is typically the marketer that's responsible for generating the opportunities that your actual salespeople receive.
+
+And when I look at my CRM and I think to myself, okay. The person who I have, whether it's you or whether it's a person you've hired that's putting their butt in that seat to be responsible for CRM, I want to think of that person as my number one salesperson. I wanna think of them as they are what can generate or what can restrict a tremendous amount of opportunities within my organization. And as an example of how I want that person to think, when somebody fills out applications, what questions does the person who's responsible for the CRM want to ask for segmentation?
+
+That can be factored into our thinking when we're coming up with our applications. Because at the end of the day, when I go into my CRM and I pull up my contact list, I don't wanna think about it with, okay, this is just everybody who's here. What's the broadest thing I could send? If I was able to just simply put segment based on questions that people asked within the application, right away I have the ability to come up with creative ways to get those people to be active in my sales pipeline and buy again.
+
+And that all comes from application context tags. You have to consider segmenting the list and how the list can actually be segmented. Lists can be segmented with people who actively open and read emails frequently. Lists can be segmented with people who clicked on emails frequently, obviously.
+
+But listen to this as well. If I sent a broad just a giant broadcast to my entire list, and let's say in that broadcast, I have three topics. Okay? So I have three total emails with topic one.
+
+I have topic two, and then I also have topic three. What every CRM typically allows for is the if, and the if part would be link is clicked in this example, then add a context tag to the contact. Right? And so this is a great example of the if this, then that sequence that I can start to send off because as an example, if I'm if I'm blasting people with three completely separate topics let's use my business as an example where here, this first one, this one could be related to back end selling systems.
+
+This one could relate to the ability to officially clone with Utari a with Utari Eternal. Right? And so that's a clone announcement. And then this other one over here, this is a new ad strategy.
+
+Like, let's say we blast off. Hey. We got this new ad strategy called the Thunderdome. Here's a bit about how it works, and here's a video going through some of the details of it.
+
+Right? It's like those are those are three completely different things. The problems that each one of those people are trying to solve for in reality like this is more front end. This is time savings and and some revenue generation ideas, and this is things like show rates, you know, lead quality, like leads showing up cold, you know, close rates, etcetera.
+
+These these these are back end problems. They're completely different. So if someone clicked on the link from one of these emails, I know they're highly interested in that specific topic or at least interested enough to have clicked. Okay?
+
+So when I go to resurrect leads in the future or when I go to try to extract more revenue from the CRM, the biggest thing that I have available to me to start that whole process is the quality of the segmentation that I've created in the CRM. That's what unlocks damn near every idea that immediately becomes available to me is just going into the CRM and looking, hey. Who do I who do I have segmented based on different things they're actively interested in or not? Okay?
+
+These things matter a ton. Now there's a few ways that tags can be added. As the example I just provided, they can be added literally after somebody's already in the CRM. Tags can be added when somebody originates in the CRM, like filling out an application or filling out a specific lead magnet.
+
+Another way that is very underutilized for how a tag can be added to a contact in a CRM is by the salespeople that are talking to them. How many people have experienced people lying in their applications? Put a one in the chat if your leads come through and you know for a fact that some of them lie in their applications. Put a two in the chat if all of them come through extremely trustworthy.
+
+None of them lie. And so I don't see a single ******* two. Everybody put ones. Okay?
+
+And obviously. Right? And so when our salespeople talk to our leads, k, that gives us the ability to have additional context that can be added to that person's profile based on us going into the CRM with our salespeople and training them on just how to add simple tags. It's one of the easiest things to do.
+
+And you know what types of businesses do this more commonly than not? The best service based businesses on earth. Okay? You guys are all rich people here.
+
+Think about some of the experiences you've had with a specific business that knows a tremendous amount about you as soon as you walk in the door. As an example, there's a place here in good old Miami, Florida called La Atelier. It's a two star Michelin restaurant. It's a French restaurant.
+
+If ever heard me talk about the crispy poached egg that costs eighty five dollars, that's the restaurant that has it. It's unbelievable. They have me as a VVIP in their system. I ******* love La Telia.
+
+I've spent a lot of money there. Dude, anytime I walk in, they know to the t, not just based on memory, but based on a CRM that they have, that the waiters in real time while they're serving me go and update. So as an example, I don't drink alcohol. Dude, when I walk up to the little podium thing at their restaurant to check-in, they say, hey, what's going on, Jeremy?
+
+Good to see you. Welcome back. Would you like a glass of nonalcoholic champagne to start your night tonight, or would you like that spritz that we gave you recently? Dude, they handed me one time some experimental drink that one of the bartenders was testing as a mocktail.
+
+I don't know what the ****** in it. It was one of the most refreshing I told them enthusiastically, I was like, dog, I'll drink this all summer. This is the drink of the day right here. **** ****.
+
+It's just a nonalcoholic, pretty much like the equivalent of a sparkling water but with fresher ingredients in it. And it's so good, dude. They know I ******* love that drink. They don't even ask me.
+
+I sit down, it could be any waiter or waitress that I've never even met before. They all talk the exact same to me like they all have a personal relationship with me, but all they're actually doing is just looking at the ******* CRM. They know I love the crispy poached egg. They only make four of them a night.
+
+If they see a reservation at any time throughout the night for me coming there, they're setting aside not one but two crispy poached eggs because they know on average I only come with one other person and they know I always push the egg on the other person. No matter what, they're setting aside two eggs for me. If you go to a Four Seasons, I love the Four Seasons hotel personally, they know that my wife loves they have two types of robes. Most people don't know this.
+
+They have a robe that specifically is just in the room by default. It's not that soft. And then they have this special robe that's very soft on the inside. It's got like a different kind of lining and a different material on the outside as well.
+
+Every time I've ever gone to a Four Seasons, my wife calls down and she's like, hey, I want the the soft robe. Dude, anytime I go to the Four Seasons now, it doesn't matter which one I go to, the soft robe is always in the room because they know that we request that every time. Right? So the best service based businesses on earth, they leverage context to create a better service experience.
+
+When you're talking specifically in the context we're discussing right now with revenue generation, the more I know about a specific individual and what they're actively going through and what they actively care about, the higher the probability is that I can leverage that to get that person to close. As an example, imagine Abram wants to send an email to all the women in his list and he has them segmented based on what salespeople have talked to them about. And those specific leads he's considering blasting have been unclosed. And imagine his salespeople actually went in and added the specific reasons in tags for why somebody was left unclosed.
+
+As an example, objection tags. Just like we talked about earlier with the idea of different formats for value dense emails, we can think in different formats for what specifically our tag segmentation can be as well. So again, think about this. Very simple.
+
+I have the capacity to create objection based tags. I have the desire tags. Okay? I have the ability to create very, very specific emails to those very small tiny lists.
+
+Most people when they go to do anything, they obviously think about it in the most energy conservative way because that's our default way of thinking. So if I go look and I have my entire list of all the people that are actively on it, what I wanna do instead of just thinking in single broadcasts, this is a great way to have efficiency with our list. But again, does this have context? No.
+
+You know what? What's a better idea to typically do especially when you're trying to get as much value as you can out of your list, is to broadcast based on different segments. So if I wanna go create a broadcast, no problem. Maybe instead of one, I create seven.
+
+And each one of these seven still go to the entire list. But in this example, I've added the power of context to my emails because instead of just sending one, I'm just gonna consider, well, what specifically do I have that are like my big seven reasons people buy from us? Maybe those big seven reasons were based on tag breakdowns and segmentation that occurred from the application and origination sources. Maybe they're based on salespeople.
+
+Right? Stop thinking just in single broadcast to the entire list. Start thinking in terms of how can I communicate to everybody based on what they actively give a **** about? And remember, what people click on or what people stop clicking on should be set up with if this, then that logic to update the contact record.
+
+That way I get more people that come out of it. Okay. Is this all making sense so far? I just wanna take a moment and make sure that you guys are all on the same page.
+
+If you've got questions, feel free to unmute yourself and ask away. I've got got one more little section I wanna go over here with you guys, which is reply based emails. Feel free to unmute yourself and ask. Zach says can can concur.
+
+Last time, they welcomed me in with free champagne. And as they poured, they said, can we get you the same bourbon drink you had last time? Yeah. They do that ****.
+
+They love it. And then to be fair, Zach, the waiters are also tremendous there. They do remember so much about us every time we go anyway, but a lot of that is just a little CRM they have in front of them. They're underneath that counter that you sit at.
+
+Okay. Cool. Alright. No questions. We'll continue on. So last one is we have broadcasts and emails with different intentions.
+
+Okay? And so when we look at the intentions, we have emails where we're trying to get somebody to click, and then we have emails where we're trying to get somebody to respond. Okay? And in addition to that, we have emails that we're gonna send off.
+
+As I mentioned, we'll send off three broadcasts that have completely separate topics throughout a week, and those are intended to segment and just give us additional context that we can leverage. So remember, the intentions of sending an email is to either get somebody to click something to do something, to get somebody to respond, or to ideally start to segment our list further. Those are the three big ones. Now I wanna specifically cover respond based emails.
+
+So response based emails, again we have the emergency revenue SOP that has a few of these specific ideas, And in this specific SOP, I typically share this more so around Q4 than any other time of the year when you guys start getting ****** for being unprepared for all the holidays that happened during quarter four, or when revenue starts to contract as a result of costs heightening. These become incredible strategies to use to generate more revenue for your business. This is an all time favorite email that I've ever sent, and this specific originate this originated at my time at Grant's office back in the day.
+
+I tested this, and this story is very simple. Back when I was working there, we had at the time a list of a little over four hundred thousand people in it. I think it was like four hundred four hundred fifty some thousand. And I saw somebody test this out, and I was like, you know, **** it.
+
+I'll try it too. I thought it was great. It was just an email intended to look like it was sent from an iPhone. Okay?
+
+And you could see how simple it was. It was all lowercase subject line following up, single line, and then it didn't have a signature or anything. It just said sent from my iPhone there, the same way it'd be formatted if you actually sent from the mail app on iPhone. After that, I would press enter a bunch of times to try to push down all the stuff that's at the bottom of the email, like the little unsubscribe button in the address that would otherwise reveal it's formatted in just a broadcast.
+
+Dude, we had tens of thousands of responses come from that out of the four hundred and some thousand people that it was blasted to. It became so problematic. The COO, she's so ******* pissed at me because I didn't know first of all that this would create this level of activity. Now obviously I'm aware of that, but we had to stop every single department in the business from the shipping department to the tax department to the real estate department to obviously the marketing team and segment a person sitting there with a set amount of pages.
+
+Everybody logged into the same inbox and we were just opening them and forwarding them to a different salesperson that we were each assigned to try to make sure that this activity didn't go unwasted. This is an example of an email that we send off, which is great by the way, for keeping a positive reputation with the email service providers. We don't just want to blast with the intention of getting people to click, we also want people to sit there and go through and respond. Responding is a very positive signal.
+
+Responding, depending on what they're responding to, can also create a tremendous amount of sales activity. So with this sent from my iPhone email, as an example, if we were discussing it in the context of Grant's business, this would be as simple as, hey Jeremy, are you still interested in sales training? Hey Jeremy, are you still interested in real estate? Hey Jeremy, are you still interested in investing with us?
+
+Let me know sent from my iPhone. And what it does, it just gets a fuckload of immediate responses that would ideally have a setter sit there and work through them, but also you can just batch them off to different salespeople, especially if they've got the time for it. This is a profoundly powerful response based email, and it's a great idea to follow along with if you're looking for that. To be clear, there's another great one in here, which is the where did we lose you feedback email.
+
+So as I talked about in that original timeline that we discussed of, okay, we've got people that are actively in our sales, are actively in our sales cycle, but after a certain amount of time, we're well beyond the sales cycle. From there, what we wanna start doing is implementing creative ideas. Okay, creative ideas would be things like the send for my iPhone email. Creative ideas would also be things like the where did we lose you feedback email.
+
+So this one's also extremely simple. Subject line, quick question, all lowercase, feedback, question mark, wondering what happened, all lowercase. Again, it is a simple one liner email. Be like, hey, name, wondering if you can send us one or two sentences giving us feedback on where we lost you.
+
+Thanks. Signature. Now what this does is people who you might assume are out of the sales cycle officially, one of two things happens here. Number one, they respond with, No, no, you didn't lose me, and they update you on what's happening and where they're at in the sales cycle.
+
+That actually happens surprisingly more often than not. The second thing that commonly occurs with this is you get feedback on where you actually lost somebody. And then from there, you have a lot of improvement oriented feedback that you've received on something you could change, improve upon, add, etcetera, to whatever part of the process you get that feedback related to. You'll definitely see patterns in the feedback that you receive.
+
+I'd encourage trying to see a pattern in it before you just action random things, unless it feels very obvious that whatever was given as feedback is something you should action immediately. This is a resurrection nail. So again, it's intended not necessarily to just actually get you feedback of where you lost people. Its main intention is actually to try to get people to resurrect themselves in the sales process and disclose to us what the ****** going on.
+
+This is an email you send off when somebody's giving you the impression that they're dead, and in their mind, they're like, no, no, no. I'm not dead. Here's what's actually going on. Okay?
+
+That makes sense to you? Very important that you understand these types of emails because again, resurrection based communication, you can come up with several that are specific to your business too. They work so well. Let's see.
+
+Abram says, how many of these response based ones should you put in your sequences versus the direct CTA to book a call? Yeah, so Abram, very important to note with if this then that logic, if I send a response based communication and I have a CRM that tracks responses and replies, I can also just, again, have a sequence that immediately kicks off after I get a communication from something in my creative part of my process. So as an example, when a lead dies, let me say this more simple, when a lead technically is dead and it's beyond our average sales cycle timeline, like well beyond that, and we start doing creative **** like this, my goal is to try to get them back into an active part of a sales process.
+
+So with a communication like this, again if they respond, they're immediately going into a salesperson's pipeline again as active and will be worked like they're fresh. If they simply put respond and they give feedback on something, determine what you do from there. But this would be an example where you can have automation add segmentation tags that put them into different automation sequences. This would also be where you can have salespeople update a tag on the contact record for what may be appropriate to trigger them and put them into.
+
+Simply put, look at it like this, most businesses, dude, I gotta tell you, if not damn near all businesses, have an automation sequence deficiency. They don't have nearly the amount of automations that they should based on what reasons somebody's held up and not buying. We would ideally have a fuckload of different communication sequence channels that we can put somebody into that communicate to people simply put based on where they're actively at in our process and what they actively care about learning from us. You also then ask, so only do the response based one after finishing a sequence.
+
+Yeah, there's two ways to go about this. Like the send for my iPhone email and this where did we lose you one, these are perfect for broadcast emails to the entire list. These are also perfect to add to an automation after, simply put, somebody is beyond a certain timeline where you'd otherwise would have wanted them to close. Both in this answer is yes, excuse me.
+
+Both are technically appropriate to do. You could broadcast this or you could do a different one. This is another one that's in the emergency revenue SOP. Again, another great creative idea.
+
+This is called brick layering day. I've never heard of this **** until I watched a sermon on YouTube from a guy named pastor Rich. He runs a church here in Miami called Voo Church, and these guys are expanding pretty heavy in this South Florida area here in Miami, and they have lots of money they need in order to build their next set of churches. And simply put, they have this specific day a few times of year.
+
+They call it brick layering day, And it's essentially an opportunity for people to contribute more to the church than what they would regularly contribute solely on the premise that there's some mission for people to contribute that additional money to. So they were expanding into South Beach, they were also expanding here in South Miami. And long story short, they multiple times a year have this day where they're like, Look dude, we need you guys to step up as a church. And he'll do the math.
+
+He'll tell people, he'll be like, Look man, we get an average of like twenty something thousand of you that watch. If each person gave two hundred dollars we'd immediately have all the money that we would need to be able to build our next church. And he tries to get you a part of the mission of building God's kingdom and he tries to expose you to the thinking behind look a little bit far, a little bit more than what you'd regularly contribute, or if you've never contributed at all, this would be the time to go out of your way and make that contribution. Now, when you think about that outside of a church and you specifically relate it to a business, especially a mission driven business, this might sound silly, but it actually works incredibly well as a creative idea, sometimes the way that you're attempting to sell somebody just doesn't resonate with them.
+
+And sometimes when you add some kind of empathetical mission on top of it, all of a sudden people are willing to buy that previously weren't. So to give you a great perspective on this, imagine I have a post on my Instagram where I say, hey guys, for the next five people that join the inner circle, we are contributing half of what they spend every month with us to this specific charity. And every single month that person pays, again, half of what they spend with us is gonna go towards this specific charity. If you've been on the fence and you've been looking for a good reason to buy and this mission resonates with you and you wanna support these folks, purchase today and let's get you over the fence so you can help us with our mission of getting these people the help they need.
+
+Believe it or not, again, there's a fragment of a total audience that wouldn't otherwise convert because they typically see how selfish I am with money comparatively to a charitable contribution and being empathetically aligned with a cause that I have. Again, this is a very creative idea to add after that death of the lead timeline typically occurs. Things like this. In addition to that, there's another one that I like to send off, which is again typically after the period of time or right before the lead's about to die on average, which is you send this from a manager.
+
+Most of the time when people are sending email broadcasts or just email automations in general, they don't think about who they're actually sending it from. They only have, like, some specific domain that they most commonly blast from, and that's it. Imagine if you added what appears to be your sales manager into your email sequence and you have an email that fires off of somebody still unclosed that says, hey, I'm the manager of this person you've been talking to. I've been observing your guys' back and forth, I just have a really direct question for you.
+
+What do you need from us in order to get this deal done? What do we gotta do to get this thing over the finish line? Great email because it could still be the inbox of the salesperson they're working with that it actually replies into, but it gets sent from the sales manager's email, And so therefore, purse have you guys ever had that experience where you're buying from somebody and they're just pissing you off? We were buying in December a Dodge Ram for one of my staff, my assistants specifically, and he just had this ******* junker of a car.
+
+I wanted to get him a better car. It's something that he really wanted. And we're going back and forth with this salesperson over at the Dodge dealership, and they were just being a pain in the ass, dude. They were communicating a bunch of ******** to us.
+
+They wanted us to go to the dealership. I'm not gonna go to the dealership. I'm not. Every single dealer I've ever bought way more expensive cars from compared to a ******* Dodge Ram truck, I have never had to step foot the dealership.
+
+They send me the paperwork electronically. We sign it via DocuSign. No reason somebody should be saying they need a wet signature from me. But this Dodge Ram dealership, that's what they were saying.
+
+So this lady was telling us that we weren't gonna be able to get the deal done as a result of not being willing to come in, and we told her like, ****, we don't give a ****, lady. We'll just buy the truck from somewhere else. You're gonna lose the deal. We don't care.
+
+You should be the one that cares. And then we had the manager reach out to us. And the manager just touched up and said, hey, guys. I really wanna get this deal over the finish line.
+
+What are we missing to get it done? And I said, yeah, man. Super easy. Your salesperson's pissing us the **** ***.
+
+Here's the feedback. Literally, all we need is for that person to either come to us or for you to just send us the thing electronically for us to sign, and then we'll send our tow guy over to bring the truck. And he was like, no problem at all, Mr. Haynes.
+
+I'll get her to come over there later tonight. What's a good time? How late are you in the office? And then he sent her over there and we got the deal done and we bought the truck, right?
+
+That only got done because the manager stepped in and asked, what do we need to do to get the deal done? Okay? Your leads may be super pissed off with whoever you've specifically assigned them as their sales rep. Let's be honest, you might not have the most impressive people in the world on the phones with your leads all the time.
+
+We had Mark, unmute yourself real quick and tell people about your current salesperson that you have and what they're doing to your leads. They're basically pissing them all off as they talk to them. Literally every one of them, they get upset. The person that's on the phone, the lead is mad at him by the end.
+
+They come in with just a simple question about hiring a virtual assistant and then he get basically if they don't give him a credit card, he pisses him off. So we got an entitled sales rep on the phone that's literally creating negative experiences for everybody. As an example of how great this specific email would be for Mark, he'd probably save a lot of those deals that are going through that salesperson until he gets that person replaced if he just sent that simple email. Hey.
+
+What do we gotta do to get this deal done? Right? If he sent that from a manager instead of from that salesperson that's pissing everybody off, he'd receive that feedback faster, first of all, and he'd know he has a problem like that sooner than later. But in addition to that, he'd save more of the deals that otherwise wouldn't close.
+
+Dude, it's a it's a great email. I'm telling you, this email is profound for how good it is. The other email that's really good to send after that average timeline of somebody dying is a different offer. Consider the fact that somebody may have gone through your sales process and just said, that offer's not for me.
+
+Right? Do you know how many people I'll give you a perfect example. There's a guy named Kevin. Kevin should for sure be with us inside of this Inner Circle program.
+
+Kevin's got an SVJ. He's got a McLaren seven sixty five LT. He's specifically got an info business that I'm pretty sure does high couple hundred grand a month. I could for sure make Kevin a fuckload more money.
+
+Kevin has never converted on the Jeremy's Inner Circle offer. He views it as too costly for him even though he's a ******* multimillionaire, and it's a revenue driven investment for him. But you know what offer finally got Kevin to convert? Jeremy AI.
+
+I don't have anything lower ticket than five k, but my five k offer is a seven week live class that has three to five hour classes. Well, Kevin's far too rich for that. That's that's too much time. That's too much time for Kevin.
+
+But Jeremy AI, dude, Kevin knows he can make money from my advice, undoubtedly. But it took until I had Jeremy AI to finally get him to convert. Kevin had gone through the Inner Circle application and sales process before. When Kevin officially dies as a lead for that offer, I'm gonna pitch him on other **** that I've got.
+
+You know, we had a guy, remember I was talking to you guys about the cloning company that we've got now, the Utari Eternal Cloning Company here. We had three people. The first guy, his name's Matt Ryder. He's a sales guy out in Australia.
+
+Matt has never bought anything from me. Soon as we came out with Utari Eternal, Matt was the first one to buy it. He didn't need a ******* sales call. He was so ready to go.
+
+I didn't have an offer that apparently fit what he wanted from me before that. My other offers is what he ended up wanting and pulled the trigger on without even talking to us on the phone. So again, the point I'm trying to articulate to you is after the period of time where somebody usually dies and you need to creatively resurrect people, you have to literally think creatively. That can come from segmentation ideas.
+
+That can come from broadcasts to your list in general to try to create the segmentation that you might lack. That can, in addition to that, come from reply based emails to try to resurrect them that way. It can come from, simply put, concluding to you've just been blasting them with the wrong **** that they don't care about, that they concluded they don't need. Try to sell them other stuff.
+
+Try to literally just introduce them to other things. Just pitch them. Just send them pitch emails for other ****. Try to get them in other funnels.
+
+Maybe they didn't want to buy through this specific mechanism that you put in front of them. Maybe you only had a call funnel for a long time and you finally got webinars. Invite them to the webinar. Maybe you've only done webinars the whole time and you finally came out of the call funnel.
+
+Invite them to go apply through the call funnel and watch your VSL. Simply put, get creative after on average they die. Okay, Davi says, is this still the email matrix SOP? Davi, this one specifically that I'm covering is actually inside of the emergency revenue SOP.
+
+So the emergency revenue SOP and the email matrix SOP were the two different SOPs that we had covered in this specific this specific call. I just put those into the chat, and then for anybody that happens to be watching this at a later time in the recording, I'll put them down in the description as well of this video. You can also always find these inside of the master SOP list. Every SOP that we have is organized inside of the master SOP list.
+
+In addition to that, you can always ask the Jeremy's content finder bot for anything specifically that we have covered here today that you would like access to as well. Okay. Cool. Does anybody else have questions on anything that we've sat here and discussed today?
+
+Feel free to unmute yourself if so. Cool. Any other questions in the chat you guys want me to answer? So, again, the whole premise of this call is revenue extraction from our CRM.
+
+There's a lot of revenue that we can pull out of there. Most people are very lackadaisical, and do not actually attempt to deploy all best practices available to them in CRMs. And look, at the end of the day, it's mainly because you probably don't have a person that's button seat in that role. Just make sure you consider putting somebody button seat.
+
+It's one of the easiest payroll positions to cover, just having somebody sit there all day. I will say in the very near future, I deeply believe that an AI agent is gonna be capable of doing literally everything I just discussed in comparison to having an in person hire for this same role. But at the end of the day, right now, it's likely still a person that you need. Abram said this is a full time setter role.
+
+Abram, you definitely want a setter to be sitting there in whatever inbox that you're blasting these emails from. But no, this specific role is more so like an email marketing specialist, like somebody who's essentially managing the CRM and executing on these ideas. Okay. Cool.
+
+Other questions? Jeremy, I have a question. What's up, Dobby? This was a mind blowing training, just super helpful.
+
+And I'm excited to implement this now, and I feel like this is gonna pay off in years. I'm wondering if you have a war story from some client where ad costs were ******, your back was against the wall, and you did something creative in the CRM and generated just a **** ton of money? Instant a hundred percent of the time it's a sent from my iPhone email is like the the that's why I put it number one in the emergency revenue SFC. If you do the sent from my iPhone email to your entire list, it generates so much inbound activity related to whatever the **** you're trying to sell them damn near instantaneously.
+
+The where did we lose you one is also another incredible blast to send off that can generate a lot of inbound activity. Then if you Those are from the founder or the the face of the offer. Yeah. I mean, you can send them from whatever email you blast from, but, yeah, whatever whatever email you're gonna blast from, just make sure you blast it from an email address that you're prepared to get buried in.
+
+Right. Right. Don't don't do it in an important email. And then in addition to that, the the people that have been active in the pipeline in the most recent ninety days that failed to close, sending an email from the manager specifically that says or or your lead up manager that specifically says, what do we need to do to get this deal done?
+
+Wow. That's another one that gets you a lot of feedback and some sales activity straight away. Nice. And that's the kind of thing where maybe you'd knock off five hundred bucks or just do something sweet just to make They'll usually cut yeah.
+
+They'll usually tell you. They'll say like, hey, cost too much or this or that was missing or yeah, I'm ready to go. I just didn't I wasn't prepared at that time, you know? All kinds of stuff you'll see.
+
+You'd be pretty impressed with the reasons that people are gonna send back to you. It'll be broad. Like, there'll be a lot. Got it.
+
+Okay anybody else got questions? Thank you. Of course, Dovie. I have one. Sure, what's up, Belay?
+
+So just to clarify, I know you said in the beginning you never want anyone to die in the pipeline, So besides these sequences and, like, reactivations, are you sending emails, like, one a day, or you're just doing it based on what you categorize them and speaking in different sequences for those people? Typically a sequence never stops is the best case scenario for when you have like a specific automation sequence created. But to be clear if you're just going to default to broadcast for the entire list, just broadcast at a higher frequency than weekly That generally keeps people more active.
+
+Just make sure that it's things that people actively look forward to in whatever you communicate. This is a great way to keep them alive and enthusiastic about seeing you in their inbox. Got it. Thank you.
+
+Of course. Alright. Cool. Other questions? Alright. Very good. Sorry for taking so long on this call today.
+
+There's a lot to go over. And, anyway, if you guys got follow-up questions, shoot them over to me. Talk soon.

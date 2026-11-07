@@ -1,0 +1,557 @@
+Alright. Sweet. Welcome into this week's group call. To be clear, this week's topic is, something I think carries over from what you guys appreciated on our most recent group call that we didn't necessarily dive into fully.
+
+And that is examples of the content distribution campaigns, categorical examples, like literal examples. I'm gonna go through with one of my clients that, we've recently been doing this for, and I'm gonna specifically show you guys. To be clear, after I show each one of these, I'm gonna show, twenty twenty four, twenty five total examples, one by one, answer any questions you guys have on them. If we still have time towards the end, we can cherry pick one of you guys.
+
+You know, you could share your Instagram as an example, and we could look and see if you've got anything that fits the bill or, you know, maybe just cherry pick one of your guys' businesses and, you know, go through some ideas that you guys might be able to execute on. Okay. So first of all, just a reminder on why we do this. Okay?
+
+So number one, this particular content sequence that I'm talking about here is targeting on a monthly basis a list of webinar registrants over a seventy two hour duration of time from the webinar start date to two days after the webinar. To be clear, allow me to explain this literally, and then I'll explain, like, you know, how we do the same thing for other funnel types as well just so you guys can understand, like, where we're doing it first, and then we'll go through the content. So number one, this particular client, she does a monthly webinar right in the middle of the month, typically on, like, the thirteenth or the fifteenth.
+
+To be clear, that monthly webinar brings in about ten to fifteen thousand total registrants. I spend on the paid ad side about eighty thousand dollars monthly on generating those webinar registrants. To be clear, the logic of this specific campaign, I would consider under the hammer them strategy. Okay?
+
+Some people are also referring to this now as a mini tornado, whatever you wanna call it. Okay? I export the list of webinar registrants the day of the webinar. I dynamically have it updating from the CRM.
+
+Meaning, most CRMs will have this functionality to be clear, but, like, in the marketing automation, if you have a function like ActiveCampaign or HubSpot or, you know, one of the other CRMs that does this, you wanna take the registrants as they come in and upload them dynamically to a customer list. That way it's adding them in real time as they continue to come in the day of. To be clear, after I get that webinar registered list uploaded and, you know, it's successfully populated and ready to go, we load it up into a campaign that is optimized for engagement. On the ad set level, I have the ad sets optimized for video views and maximize through play views, which mean which means that we're optimizing for fifteen second video views ideally.
+
+To be clear, each ad set contains one piece of content, and all the ad sets are the exact same in terms of the targeting. The only difference is is each ad set has the exclusion of a three second video view audience for the video within that particular ad set. So long story short, in this particular case, we've got twenty four total ad sets. Therefore, we've got twenty four total videos.
+
+And once again, the only variance between these ad sets is on the ad set level. We are excluding the video that is within that ad set. Three second video of your audience for a three hundred and sixty five day duration. To be clear, placement wise, if you are not cross posting your reels to Facebook, then this placement is exclusive to Instagram.
+
+If you are cross posting your reels to Facebook, then you can also run the Facebook placement. Does anybody have questions on that so far before I go through the technicals of the content? Alright. Cool.
+
+Let's go through these. So remember, content, I ideally wanna select about four different types of content. K? Framing, objection handling, get to know you content, and belief management.
+
+K? So each one of these piece of content let me just go through the client real quick. Client's name, Cody Sanchez. This girl teaches people how to buy businesses.
+
+She dropped out of Goldman Sachs. She had a job at Goldman Sachs. She quit, started buying buying small businesses originally. She encourages people to buy businesses because she thinks it's a faster route in comparison to building a business.
+
+She has a lot of propaganda around that specific ideology that we can cherry pick from. Some of the biggest objections of this particular client on sales calls are, well, I already have a great job. You know, like, I already live a comfortable life. Things are going well for me.
+
+I'm not in a lot of pain. You know? So I'm not really driven to make the decision now. Sometimes it's money.
+
+She had ten thousand dollar offer that we're selling on the webinar and on on, sales calls. To be clear, all this content that we're about to go through helps with the framing, with a potential objection that could come up on a sales call, with having comfort to spend ten thousand dollars on a course in a community. In addition to that, giving them confidence to buy a business, giving them the right ways to think about buying a business. And then in addition to that, we have some indirect examples that we'll go through as well, such as, transition content.
+
+We refer to it as transition content. That simply means giving people the confidence to make the jump into something new. When you sell an opportunity, that's pretty critical. Okay.
+
+So to be clear, let me see the best way to show you guys this. Ideally, we can get it with, sound for us. I will just go to her Instagram. We'll watch them there.
+
+Okay. So first of all, this is also a good example, I guess. We post everything on reels. So we'll go through these and, see what we got.
+
+K. You could never call a Latino. Why? Because it doesn't exist in our language. Spanish, the word matakes So first of all, she posts, like, political stuff occasionally.
+
+I would never use that. What do you do for a living to drive this van? I'm a crazy goat lady. You sell goats?
+
+Yes. As pets. How much do you make selling goats? About a hundred thousand a year.
+
+What did you used to do for a living? I was a personal assistant. How much money would I have to give you for you to go back to taking care of executives instead of goats? No amount.
+
+No amount. What advice do you have for young people about work? When you're really young and depending on your parenting and your what your parents did, if you're forced to get out and make a living, sometimes you don't get the choice to do what you're passionate about. But if you can, you should do what you're passionate about, then it doesn't feel like work.
+
+Blue collar nation, bringing dignity back to hard work that can still make a lot of money without crypto schemes and get rich quick nonsense. What? Great piece of content right there. Put in the chat real quick.
+
+How many of you think you can make a hundred thousand dollars a year selling goats? It's a older lady in a in a van selling goats, to be clear, making a hundred k. That'd be an example of a good piece of content simply because it shows somebody who made a transition from helping executives. She might have been a consultant or, like, some kind of a corporate job.
+
+And once again, she transitioned into, like, a basic blue collar business. Ideally, we could demonstrate, in addition to what she talked about, some of, like, the differences between her old job and that new job. That new job having more time freedom as an example or just, like, more control over her schedule or her just having, like, more fun as she kinda highlighted there. I know it's a silly piece of content, but regardless, it's a it'd definitely be an effective piece of content.
+
+Alright. Let's check out a few more and see if we'd use these or not. Choose entrepreneurship. You did not ask for easy.
+
+I feel like you told me this is gonna be easy live either. But you did ask for it to be worth it. And I do think that this game of entrepreneurship is worth it. I had an off week where one of my businesses is super cash strapped.
+
+Another business thinks they can do a huge deal. They can't. They're not gonna ever get the deal done. I have another business that has with a key employee moving.
+
+And all that is happening this week. And there's this wild thing about entrepreneurship where I think that the universe kinda asks you sometimes, if you want a thing, you tell it, and then the universe goes, sure. And I just had it fix you a few times while you're down, and you have to bother getting kids to go, no. I'm sure.
+
+I'm sure. I still want. And so I bring this up because while I stand on stage with a big portfolio and all these companies, if you think that I'm not getting kicked in the proverbial daily, you're on your mind. And so while this week may be awful, it doesn't mean that it's not building up for something pretty incredible.
+
+If you chose entrepreneurship, you That great another great piece of content there. This one specifically deals with the framing around look. This isn't gonna be easy. Right?
+
+Ask yourself this. For whatever service you're selling, do you want people to buy it and just expect, like, an easy transition to whatever result or outcome that they want? If they have to put in work themselves like, let's say you're selling a course as an example or, like, let's say you're selling agency services where the client has to do some work as well or, you know, whatever it is that you're selling. To be clear, being able to frame people ahead of time that, you know, there's there's gonna be hard times.
+
+Like, it's gonna be times where you really gotta push through and you still gotta prevail, but it's gonna be worth it. Makes a ton of sense to put as a framing piece of content in front of somebody during the buying cycle. That way they come through with more realistic expectations. I was talking with my husband yesterday about God, and I used to think neuro about God, candidly, or the man of life or being a good human.
+
+Why? Because I was broke and trying to figure it out. And I felt like growing up where I went to church, it was a I I would use that one because I really wouldn't wanna step on the belief of God. Long story short, politics and religion, especially, I try to steer clear from because it can really create, like, a polarizing, I'll give you a great example.
+
+Like, when the Trump assassination happened or, actually, the attempted assassination, she she posted a bunch of stuff, like, you know, about about that. And no exaggeration. I think she lost, like it was, like, eighty thousand or, like, a hundred thousand followers. So you you wanna make sure you understand, like, the polarizing spectrum that exists.
+
+You wanna try to steer clear of the things that when somebody hears, just immediately snaps them into a a perspective of, like, okay. I like that or, like, I hate that. Because that can once again get somebody to immediately just, like, disassociate with you completely and immediately go into the bucket of, like, no. I don't fuck with this person anymore because they say that.
+
+Does that make sense? Like, as an example, like, I could be, like, carnivore or vegan. You know? And and that's not incredibly, like, instant polarizing.
+
+But if I was, like if I pulled down my shirt and I had, like, a Trump tattoo right here. You know what I mean? Can you see how immediately that's, like, highly different and you have, like, a reactive thought to it? You know?
+
+Or if I had, like, a fucking camel tattoo on my on my fucking forearm. You know what I mean? Even if I just express that I have, like, a radical belief about like, dude, some people as an example, like, they they hear that somebody's a particular religion, you know, and they just think a whole bunch of, like, specific thoughts immediately. We wanna try to steer clear of those, not necessarily in the attempt to, like I I wanna be clear.
+
+I say this. The belief that you likely internalize of, you know, I don't give a fuck what other people think, like, that's great as a self preservation belief. However, when it comes to, like, content distribution and what we're attempting to do with the content, we absolutely wanna give a fuck what the other person thinks. You know?
+
+That's the whole point of it. We're trying to persuade and and manipulate how they think to positively benefit them increasing their odds of buying from us or spending more money with us faster. You see what I'm saying? So we we do give a fuck about what people think when it comes to content distribution.
+
+Okay? Everyone has fear. There's not a person that's doesn't have fear. Courage and bravery, even in the face of fear.
+
+I choose to do the thing because it's hard. I choose to do the thing because it's better for somebody else. And the byproduct of getting through that is to make it super simple. I'm trying to, like, PR on a lift.
+
+Yeah. I'm fearful I'm not gonna be able to lift it, but I lift it. My byproduct is I'm stronger at it. I know it's like, oh, super oversimplification of it, but in the human condition, if I'm fearful to do this act, this hard thing, the selfless thing, this thing that is that that might hurt me, that is suffering, Then on the other side of it is a better version of me.
+
+Cool. I'm down for it. I'm here for that. Everyone has fear. Yeah. I hope you guys understand how obvious that one is.
+
+To be clear, that's an example of an indirect piece of content that that's gonna come up. Like, that type of thought's gonna come up in the buying cycle. You know? Like I said, we're trying to transition people into buying businesses.
+
+Like, there's a there's a relative, you know, perceptually large financial risk to that. There's the time risk. You know, there's the emotional draw that comes from that type of risk. People, especially as they age, take less big risks because they have a lot more responsibilities.
+
+To be clear, all that's gonna come up in the buying cycle. Just ask yourself this. Does that video successfully plant the idea or help the person frame an opportunity as worth doing even if fear is present? That's what we're attempting to do with that piece of content when we use it.
+
+Eighty four trillion dollars. That is how much money is going to transfer from boomers to us are about to retire. Why would they just pass on the family business? Well, their millennial kids don't want them.
+
+So we're gonna have eighteen million businesses over the next twenty five years. Then unless they find new owners, those bad boys are going to zero, totally disappear. But we're starting to see four problems playing out. The first one is a lot of the businesses are a mess.
+
+They didn't clean it up. The second is the owners have no clue how to list the business or find the right buyer. The third is they want too much money. And the final one is the buyers have no idea how to find and buy the good boomer businesses.
+
+That's a lot of problems. So what's the solution? I think we're building it. Comment early to be the first to hear about it.
+
+Eighty four So this is a classic central framing belief that we like to plant for the opportunity. Essentially, when somebody thinks, okay. I gotta buy a business. Like, there's a lot of people out there who don't even think that there's enough businesses that you could even buy.
+
+Like, when you ask yourself a question as an example, because most of you, I'm sure, haven't bought businesses. Like, put in the chat real quick. How many businesses at one time do you think are available to purchase? Like, take a moment once again, put in the chat.
+
+At any given time, how many businesses do you think are available to purchase? Just in the US. Whatever you think, to be clear. Not I'm not even naming a specific location.
+
+Just wherever you would wanna buy a business, I think that'd be appropriate. How many businesses do you guys think are available to purchase at a given time? Tom, Elliot, where you at? Ash, what's your answers?
+
+Put it in the chat. So Drew says probably millions. Gabe says around seven hundred k. Adam says five hundred k.
+
+Ash says five hundred k. Tom, you got an answer? Elliot, you got an answer? Tom says not that many.
+
+Yeah. So as an example, like, look at the variance in your guys' answers. So for somebody like Tom that says not that many, When I can get a few videos in front of Tom as an example that specifically talk about the fact that all these baby boomers have big businesses, like, what's the what's the belief about baby boomers? Like, think about this real quick.
+
+Like, what's the propaganda already in your head about baby boomers? Like, I think a lot of stuff about, like, lead poisoning and, you know, that they're pretty, like, selfish people. But another thing I think is, like, dude, these people have a fuckload of wealth. Like, I have seen a lot of propaganda about the fact that baby boomers have, like, had one of the greatest generational opportunities in the history of, like, life to get wealthy.
+
+I've heard and seen, like, graphs, you know, that demonstrate the amount of wealth that baby boomers have versus, like, all the other generations collectively are, like, you know, a fourth of it. You know, my point is is, like, there's already some thoughts in my head about how boomers have a lot of money. So if I get the opportunity to also connect the dots that, like, oh, shit. Yeah.
+
+Like, they run businesses, and and they're all gonna die sooner, just wanna retire. Like, yeah. They're gonna wanna sell their businesses for a lump sum or something or, like, how like, it just plants the belief in the idea that there are likely more businesses than what you'd consider available to purchase at a given time, and it also sells you on, like, why. Like, it's very important.
+
+Humans require a why. I'll give you a great example. Does anybody remember in two thousand and seventeen, there was a crazy shooting that happened in Las Vegas. In the Mandalay Bay Hotel, there was a shooter on, like, I think it was, like, the sixty something floor.
+
+He had, like, dude, like, infinite guns. He had, like, hundreds of guns. And he there was a country concert, and he just literally opened fire on this concert. And I remember one night, I was sitting in in Los Angeles, and, dude, I, like, saw these videos coming out of this shit happening in real time.
+
+And I was like, holy fuck. Like, why is this guy doing this? There was never a why that got released. So whenever there's not a why, there's, like, a rampant amount of conspiracies that start to come out because humans have to fill the void for why something happens.
+
+Without a why, there's not a lot of conviction that can occur because it's like an open loop. We have to close the loop for people with a why. So when we tell them in this case, like, look. We wanna teach you how to buy businesses.
+
+Well, there's a lot of open loops that happen immediately in terms of, like, why. You know? So one of the big whys is, well, in terms of opportunities, like, all these boomers are gonna retire. They need somebody to come in and run their businesses.
+
+Like, they want to sell. They have the reason to sell. Now to be clear, there's other beliefs that, hopefully, we can see in this content here today where she talks about seller financing as an example, where she where she says, look. You don't even have to come out of pocket a lot of money.
+
+You know? Believe it or not, like, a lot of these people, they're gonna be willing to let you run the business for, like, a very little down payment, maybe nothing, and profit share with you because simply put, they don't wanna do it themselves anymore, but they don't wanna give up the cash flow because now they wanna retire. You know, that's an incredible why to tie into the baby boomer logic that we just planted as a belief. So a lot of people sometimes think in content that you need to have, like, a fully well rounded immediate answer for people.
+
+It's okay to piece that content out in a few different pieces of content. So, like, in the baby boomer one, I'm just introducing, like, the opportunity in a sense. In the seller financing, I need to tie back into the baby boomer logic of, like, well, they wanna retire, but they don't wanna give up the cash flow. They don't just wanna live off a lump sum forever.
+
+You know? They need money too to survive. You know? So, anyway, that's another great piece of content.
+
+Let's see what this one is. What are your thoughts on doing work that you love and doing work that you enjoy? I think we were sold a bag of lies when people told us to follow our passion and never leave the profits. Are you chasing short term joy and not realizing that short term joy leads to long term pain?
+
+And I think most of us have been sold falsities lately. We've got so much of hustle culture back in the day that we, like, reacted against it. And now we think that we can go around, float around, do whatever we want. We don't have any repercussions.
+
+I am saying, if you get to choose between something that is hard but has a high ROI on the thing you care about, a high potential for what you really care about in life, do it even if it hurts. Nobody in life's going to the gym to start, but then you actually end up loving the game. What are your thoughts on doing work? Yeah.
+
+Tremendous piece of content. Tremendous. To be clear, in terms of the indirect framing, like, she's gonna tell people in some of these videos that we'll see here soon, look. You need to buy, like, a rehab business or you need to buy, like, a, like, a plumbing business or an HVAC business or, like you know, she's really big into blue collar businesses specifically and what she what she refers to as boring businesses.
+
+So as an example, if you saw a piece of content, whether it came before or after that tells you, hey. I need you to go buy an AC company, an HVAC company. Like, you're probably thinking to yourself, oh, I'm not gonna have a lot of joy doing that. Like, I'm not gonna have a lot of fun doing that.
+
+Like, that doesn't sound like I'm a be passionate about it. And, like, that specific piece of content and telling people, like, that's retarded to think that you need to be having fun, you know, while you're making a fuckload of money. Like, you you get the money, and then you go have fun after. You know?
+
+That type of belief management is without without exaggerating. That's an incredible example of an objection that might not be spoken, but will hold somebody back. You know? Think about this very importantly.
+
+Okay? Put a lot of emphasis on this for yourself. You hear objections like, oh, I don't have the money or, like, I need to talk to somebody. Like, just the classic little objections.
+
+What you don't hear are the things that the person might not even be self aware of that hold them back on the subconscious level. Like, that'd be a great example of that. Do you think on a sales call that we would hear, yeah. Well, I don't really wanna buy a fucking AC company.
+
+I don't think that's gonna be a lot of fun. Like, that's likely something somebody's not necessarily gonna be super self aware of. They might voice that objection as, I don't really know if this is for me. They they genuinely might not have the conscious awareness to consider why they don't wanna do it.
+
+When we plant that kind of belief and we just make them that's all that's all planting beliefs is, guys, is just introducing the thought so they can think with it. Okay? People don't know what they don't know. We can't expect them to have, like, thoughts about things.
+
+Not everybody takes time to critically think about each thing that's gonna hold them back or make them do something. When we introduce thoughts at the time that a decision arises, we now know that there's thoughts in that person's head that we planted that they might use to think with. Do you get the importance of it? That piece of advice particular in this particular funnel, are you framing them before you hit them with direct ads like the harvest, or are you doing it like the, after they've seen the direct response ad?
+
+No. So in this case, this is this is, they've seen direct response ads and registered for a webinar. And then we are we hammered them to be clear if you actually check the, the frequency statistics on this particular campaign that we're referring to. We have an a frequency of eleven within, seventy two hours.
+
+See down here? So within three days from the day of the webinar to two days after the webinar, we managed to hit people eleven times out of twenty four pieces of content. Question. If you're doing a DM or you're doing, add to DM for setter then sales call, generally, what I do is I put, like, a thirty day cycle of anybody that's DM'd made in the last thirty days.
+
+Uh-huh. Would that be a pretty good idea? Because that's what I've kinda been doing as, like, a content cycle been. Well, so it it depends.
+
+So in this case, you know, one of the questions that nobody's asked yet is, well, Jeremy, why seventy two hours? Like, why did you only do that seventy two hours? And I did that seventy two hours because that's when people have the highest probability to make a decision. So to be clear, I want the highest concentration of content.
+
+Meaning, in terms of the frequency, I want the frequency to be the absolute highest at key decision making moments in my buying cycle. So in this in this case, showing up to the webinar and then during the webinar and then booking a call and then showing up to that call, those all happen typically within seventy two hours from the day of the webinar to two days after the webinar. Those four key decisions all happen right then and there. So I'm hammering people during that window.
+
+Now I still have content running towards these people just like you do over a broader duration of time, such as a fourteen or thirty day cycle. I like to select a rolling amount of time for whatever the average sales cycle is of a lead. So in your in your case, as an example, if it takes somebody who DMs, three weeks on average to end up purchasing, and that's like your historical sales cycle time frame, that's where I would want my highest frequency to occur is over an entire three week duration. If on average and this and this varies depending on the business.
+
+Like, we had Adrian on the call here today who represents James. In James's business, a majority of their leads, like, it seemed like ninety percent plus, were buying within a week. So their their rolling window for when that audience of people who are booking a call should be dynamically updating and then dropping those people out is essentially a week. That's when they should seek their highest frequency.
+
+Does that make sense? Yeah. Makes a hundred percent sense. Quick question. So, obviously, when you're doing a webinar, it's super easy to retract that person because, obviously, it has a pixel on the website.
+
+Right? If you're doing a d if you're doing a setter to DM, obviously, and then the sales call, Obviously, we get their information. Is there any way to put them in a seventy two hour cycle just from getting their information from a sales call? Yeah.
+
+To be clear, you have the conversion API to leverage in the pixel, and you just update a dynamic customer list. What what CRM do you use? I use GoHighLevel. Yeah.
+
+So I'm I'm actually not sure if GoHighLevel has this or not. I'm pretty sure they would. They are pretty robust CRM nowadays. Just go into the marketing automation feature and see when you build out a marketing automation sequence if you have a specific function for updating and removing from a Facebook audience within the actual workflow itself.
+
+If you don't, you can always use Zapier. Zapier has that function as well. Okay. I might have to set up a call with you then to set that up because I have no freaking clue.
+
+Okay. Yeah. All good. Okay. Cool. So let's go back to checking out more content. Sure.
+
+We have another question. How do you Yeah. So that kind of psychology that you uncover where they're like, they may say, oh, I'm not really interested or not. No.
+
+It's for me. But, really, the underlying psychology is them actually not knowing how complex or easy the business is. How do you usually flush those out? Like, what has been your method?
+
+Is it talking to the salespeople or just Well, so the salespeople the sale I absolutely will talk to the salespeople to be clear, but they'll give me, like, very, very direct objections. They'll give me, like well, you know, like, the most recent objections on on Cody's end have been and and by the way, it's also important to just note as a caveat real quick while I'm explaining this. When you do content the right way, the objections will become more sophisticated that the salespeople tell you about. So when you initially talk to the salespeople and then you deploy content, make sure you go back to the salespeople regularly and ask them if the objections have changed because they will if you do the content thing right.
+
+Okay. To be clear, the most recent objections have been, well, I'm not in a lot of pain. Like, I don't really need to do this. You know?
+
+This is like a want, which doesn't make it as high priority to spend ten k if it's a want versus a need. If there's not enough desire there, which in these people's cases, we're we're getting a lot of, like, very well off w two, like, contractor type people who are, you know, financially in a great position in life, you know, stable, you know, potential families, or even if they're single, like, they're just a great spot in life. They that's an example. Like, we had somebody who work at one of the big tech companies the other day.
+
+Like, do they get free food every meal? They get, like, infinite health benefits. You know? They have, stock options.
+
+They have, like, multi six figure salaries. And, like, they also work with some of the smartest people in their field. How do you convince that person to quit their job and, like, start a business on the side, you know, and buy a business? It's like, that's an example of some of the potential objections that have come up, and that's the feedback I'll get from the sales team.
+
+Right? So to be clear, I'll then take that, and I'll relay that directly to Cody, and I'll say, okay. So, hey. Like, this is an example of the objections we're getting.
+
+Like, here's some content ideas we should do relative to that set of objections. But in addition to that, I'll also try to think through, like I said, some of the things that are unspoken, which is, well, why why does that type of person have a desire in the first place to even get on a sales call? Well, obviously, they fucking know deep down inside of them that they want to do it. So, like, I'll tell Cody as an example to make a piece of content like this where I say, okay, Cody.
+
+I I want you to make a piece of content that says, like, you gotta listen to that little fucking internal whisper that, like, pulls you directions, you know, and tells you, like, the things that you know you really want and need. And, like, sometimes you just gotta ignore, like, how good your life is and, like, take some fucking risks anyway. You know? Because at the end of the day, like, if you find yourself just there's, like, signs.
+
+You know? Like, if you, like, show up to a sales call, you book a sales call, you come to one of my webinars about buying businesses, like, what does that show about yourself? Yeah. Things might be great for you, but, like, at the end of the day, there's clearly something inside of you that knows that's not gonna be what gets you to where you actually wanna be in life.
+
+And that's why you're in that's why you're in any way, shape, or form showing any kind of inkling remote interest in what I have is because you know that at the end of the day, this is what's actually gonna get you where you wanna go, not what you're currently doing regardless of how well off you think you are. You know? That piece of content would fucking bang. You know?
+
+I actually wrote that down for her to shoot the other day. So long story short, it's like I'm talking to the salespeople, but I'm also trying to like I said, I'm trying to dig a little deeper than that and just think to myself, like, what what are they not saying that's going on? You know what I mean? Mhmm.
+
+Makes sense. Let's, let's watch let's watch a few more here. Okay. If you wanna find that you can make more millions with your skill set that nobody else in the world can replicate except you.
+
+Here's what I would do. I would write on this side, skills. On this side, I write it. Anybody's listening to this one, try it.
+
+Tag Steven and I in your story. No. I hate that piece of content. I don't want, like, curiosity pieces of content.
+
+I want, like, I want the full that's what content's for. Content's for, like, the full belief. You know? Like, the full picture.
+
+I don't want whatever that was where they gotta, like, do that. I I want I want the actual thing to be said. Eight for Megan Onik. There are incredible restaurant groups and people who make millions doing it.
+
+You know? You got Nobu, Fox Restaurant Concepts, Momofuku, etcetera. The truth is restaurants are incredibly complex as a business. The average small business in the US sells for around eight hundred thousand dollars.
+
+The average restaurant goes for a hundred and ninety eight thousand dollars. Why? Because sixty percent fail in the first year and eighty percent fail after four. Second is margins.
+
+On average, restaurants can expect net margins of three to five percent. You're in trouble if you make a few mistakes. A few people don't show up, food goes sideways, you're out of business. Third, competition.
+
+This is what's called a red ocean market. A red ocean is where you have so much competition, you can't throw a rock without hitting another. Eating at every restaurant on New York City, for example, it would take you twenty two point seven years. The fourth reason I don't like them is procurement, forecasting demand, storage, waste, staff, managing off peak hours, pricing, calculating gross profit of each food item.
+
+Let's take just spoilage. You not only have to buy up inventory intelligently, but you have to hope that you are so good at guessing that the fickle crowds will eat your three day old shrimp before they go bad. Fit, they're really expensive. Restaurants to build out cost anywhere from ninety five thousand to two million.
+
+And then you gotta deal with all of your employees in the back doing dirty cheese. I don't care if you're a foodie or your buds tell you that you should sell that perfect cheeseburger that you make. Don't do it unless they're giving you the a start up cash. Restaurants are for humans that simply cannot exist without running one, in my opinion.
+
+So go eat there. Go frequent them. But, you know, dump your deals where you need. Yeah.
+
+I I love this piece of content. There's many reasons why. Number one, this is example of a business that people will come to her saying, like, hey. I wanna buy a restaurant.
+
+You know? And she like, as you can see, I mean, she thinks that's retarded. Like, buying a buying a restaurant's dumb, and she expressed a lot of reasons why. However, outside of that very direct, like, don't buy a restaurant that, that lesson, she's also giving you so much information about it.
+
+What does that do to an individual who's considering buying a business? It it frames them as someone who trusts in Cody to give them the idea of what business is best to buy. That's true. But in addition to that, what it does is, in this case, it makes them feel very competent about buying businesses because they now like, okay.
+
+So if somebody says, like, why I shouldn't buy a restaurant, like I like I talked about a moment ago, we are trying to give people thoughts to think with. Okay? So when you load them up with a bunch of information like this, they genuinely feel more confident because they have more to think with. Have you ever have you ever seen one of those videos?
+
+It's usually some kinda, like, political video with, like, Jordan Peterson arguing with somebody who has a different belief, where it's like, I believe this, and the other person's like, well, I believe this. And it's pretty interesting when you see this happen, but you'll see, like, the person like Jordan Peterson or, like, a Ben Shapiro type person. They'll be, like, loaded with facts. Like, they'll have so many fucking facts.
+
+And, like, if the other person has, like, one fact or, like, two facts, like, what does it look like? Well, it looks like the other person's dumb. Like, it it literally just exposes in that type of content that, like, one party's almost superior in a way or right solely because they know more about whatever the counterparty is arguing against. So when somebody doesn't have a lot of data to work with, that's like inferiority complex.
+
+It makes you feel less confident versus when you have more data about something, it makes you feel more certain and more confident about what decisions you're gonna make. So in that piece of content, first of all, it tells people, like, don't buy a fucking restaurant. Okay? Two, it says, okay.
+
+Well, here's here's an example of what not to buy, okay, which makes you feel more confident about buying businesses. Three, it gives you a fuckload of information outside of just restaurants. It gives you a bunch of examples of, like, what you'd have to think with if you bought one, which could also correlate to other businesses that the person could now say, well, that's dumb too because I'd have to do similar things like I would with a restaurant. So it's like it increases the certainty levels of an individual when it comes to the buying cycle of, like, okay.
+
+I'm ready to buy businesses. Dude, we have to have the person in a mental state of, like, I feel confident to do this shit. If they don't have just that type of data, like, five times over, think about the probability difference of them being willing to buy an entire ten thousand dollar program about buying businesses. With that lack of certainty would be a lack of sales.
+
+You see? Great. Truly great video. Yeah. You know, you got Milboo. Very well rounded. Honestly, probably one of the best ones we watched yet.
+
+What are three businesses I would never buy? I would never do a combo business, which is like coffee shop, restaurants, convenience store. Why? Because they try to turn a small business into a VC style business, and they had way too many costs and not enough profit when they mesh them all together.
+
+Second business I would never buy, dry cleaners. Dry cleaning businesses are extremely dirty. They use this one word called remediation, which basically means that a lot of times the real estate has actually become toxic because of what they use on the materials. Also, construction companies.
+
+The reason why they're really complicated, you have to have a custom project for every project that you do. Labor is really important. You have a lot of liability for construction. As a small business, that's just a tough road to pull.
+
+So unless I was gonna be a top tier performer doing a hundred million dollars plus, I'd probably stay out of the construction industry. What are three This is fucking awesome too for the exact same reasons just without as much data. Less data because she worked in three. So to be clear, I would take I would take this video right here, and I would tell Cody, let's break it out into three videos just like that last one that we watched.
+
+Like, give me a full video about why dry cleaning shit. Give me a full video about why construction companies are shit. And, also, just take a moment here. Look at some of these comments.
+
+Okay? All these comments, notice how many questions there are. So to be clear, all these all these questions relate to, like, well, what about a beauty salon? Okay.
+
+Well, you don't you don't buy a construction business. You build them, you know, like, blah blah blah. All these three businesses, coffee shop, restaurants, convenience store, individually, a good to go business. What about coffee shops and car wash?
+
+So you see, like, sometimes you make a piece of content, you can get a lot more pieces of content out of it. Because this is an example where, like let me let me give you an example. On this, on this restaurant one, do you see how there's less questions? Like, this is a this is obviously a really, really long developed thought that this person this person had, like, a reaction to it.
+
+They they probably own a restaurant themselves, and they were like, well, let me justify. It's a justification. This is an attack on the belief. This video was so well produced in terms of how well it countered to run a restaurant that you either once again, you either are like, fuck you.
+
+I'm never buying a restaurant, or you run a restaurant, you gotta defend yourself. You know? So okay. Statement.
+
+Long justification statement. Statement. Statement. Statement. Statement. You see? Versus versus this one, this one creates a lot of questions.
+
+Question. Question. Question. Question. Question. Question. Statement. Question. You see? So when your content produces statements, okay, like justifications on one side of the fence or the other, you know you did a tremendous job at selling whatever you did in that content.
+
+It was a polarizing piece of content that made people pick one side of the fence or the other. This piece of content is not bad by comparison. It creates additional questions, though. So when you create this piece of content, the reason I say I would have her create additional breakout pieces of content talking about each one of these individually with more of that restaurant depth that we just saw, I would do that so it's more of a polarizing you're on one side of the fence or the other.
+
+Ideally, the pieces of content you create get people on one side of the fence or the other. That's the ideal scenario. When they create additional questions, it's not bad, but it means what what is having more questions mean? It means they're not sold.
+
+You see? We want people when we put content out to be sold. Okay? When people have questions on what we're talking about, it means that it's not fully developed yet in their head, and that's why they're asking additional questions to finalize the loop and make it something they can inherit as a belief and as a thought to think with.
+
+Okay? When people say a statement, they've inherited what we've talked to them about. When they ask questions, it's not finished yet. Okay?
+
+Think of it like this. When somebody has a question and you're explaining something, they don't hear anything after the question comes up that's unanswered. Does that make sense? Yeah?
+
+Okay. We'll continue on. Jeremy, one thing. So, basically, like, the minute they book the call, the webin the webinar the webinar is happening within, what, twenty four hours?
+
+And then so in those first twenty four hours, they're already being hit with content before the webinar. They're being hit with a high concentration of content up to forty eight hours after the webinar as well. Correct? Yeah.
+
+And then, the set there's a separate campaign that starts after those seventy two hours that spends less per video, over a broader period of time, say, thirty days. Yeah. The frequency is just lower on that on that other campaign in comparison. It still has a frequency over thirty days of about ten to fifteen, but it's just spread out.
+
+Whereas, once again, the concentrated campaign has a frequency of eleven point two in a duration of seventy two hours comparatively. Yeah. So if I were to duplicate if I were to replicate a similar strategy or try to explain it in a sales pitch, I would say, we'll duplicate that campaign and start another thirty day cycle and spend a bit less per day to hit a lower frequency. Yeah.
+
+And the the intention of it, once again, is to capture those people, like, outside of the key decision making window with additional propaganda to, you you know, keep them keep them in the right frame, you know, plant the right fleet. Targeting purely the people who fit your your standard event, who who fit within you. Yeah. You can you can define it however you want.
+
+Like, my my broader thirty day I have a few thirty day campaigns in that particular case. I have the thirty day campaign targeting everybody who's booked a call and hasn't bought yet. I have a thirty day campaign targeting people who are just, like, all the social interaction, you know, like, which is a much, much broader and bigger audience in her case. You know?
+
+And then, like I said, I have, like, a few of, like, the seventy two hour examples for, like, okay. Somebody officially booked a call. Like, we'll hammer them with specific seventy two hour content as well as an example. Or in that case, for the book a call thing, it might be a week.
+
+Sounds good. Yep. This might seem like a stupid question. Obviously, the frequency basically just means that they've been hit eleven times, right, on average in that seventy two hour.
+
+Case, it means eleven different pieces of content because I have that exclusion per video set up. So as soon as you see one video, you'll never see it again. You'll immediately just get it with one of the other twenty four. So I should basically see another one of the individual unique pieces of content that they saw.
+
+Cool. So and, basically, in a seventy two hour window, I should have set up an exclusion. And, obviously, that way, I know they've seen, you know, that main piece of the content per frequency. Yeah.
+
+That's correct. That's correct. How do you define a through play in your in your Fifteen second video view. Got it.
+
+Got it. So the the frequency as Drew was saying, the eleven, only because of the exclusion, represents the number of videos they've watched more than fifteen seconds of. At least fifteen seconds. Right.
+
+Because the the the statistic of the frequency is given for the whole campaign, right, not for one specific ad set. Is that why? Right. Yeah.
+
+The frequency the frequency on an individual level Yeah. Do not look at the frequency of the individual videos because, like I said, the frequency should not be greater than one assuming once again, I mean, technically, if somebody sees it and they did not watch three seconds of it, they could see it again, but that's okay. You'll see, like, there's not a single frequency here out of twenty four pieces of content above two because once again, after the average person watches it three seconds, they get moved out of that to a different video. You wanna judge these based on these bottom statistics here.
+
+Got it. The bottom statistics are specifically what represent the collective amount of videos they consumed from your entire campaign, you can also just look at it on the campaign level to be clear. Got it. Okay.
+
+Cool. Okay. Let's launch some more. Yeah. I wouldn't use that one. Line. And one of the miners said something Let me watch this from the top.
+
+Into an underground coal mine. And one of the miners said something so profound that I can't stop thinking about it. I asked him why he did this work. Tard scary.
+
+And he said, go stand over in that new shaft where they just cross punched coal out. So I did. He said, where you are standing now, no man has ever stood before. Some explorers go to the stars.
+
+Some go underground. Both are explorers. Beautifully true. I went into an underground coal mine. And what Not a bad piece of content, but I wouldn't use it.
+
+I don't see a lot of effectiveness for how that could accomplish what I'm attempting to, to achieve with my with my outcomes. They want you to shut up, pay your taxes, give them all regulatory oversight and power, not question anything they do, Gil? I don't think that one would get approved, to be fair. Probably wouldn't run it either way.
+
+If you're scared about getting laid off, this one thing can tell you if you're gonna get laid off even before your boss knows or tells you. It's a government website that's called warm notices. It's short for worker adjustment and retraining notification Act, which is a U. S.
+
+Labor law that protects employees by requiring most employers with over a hundred employees to provide a sixty calendar day heads up of planned closings and mass layoffs. Although most people don't know about it, it's actually as simple as just googling WARN Act plus your state. And you'll find a government website that will show you a full list of places employees are getting laid off. Go and do this right now if you're at a big company so you're not taken by surprise.
+
+Then you can go and proactively change to a new job or have a chat with your boss or the company about it. If you're scared about get Now to be clear, although that might seem random, we actually get a lot of buyers from big companies like that with that are, like I said, employees that have more than a hun I'm sorry. Are companies that have more than a hundred employees. So although random, right, and it just to the regular person looks like she's just kinda, like, being helpful.
+
+Dude, that piece of content is fucking tremendous because there is at any given time, you know, thousands to tens of thousands of people that are gonna be laid off that are potential buyers of ours that have just been waiting for, like, a reason, you know, like, something some kind of pain as I mentioned or some kind of, like, forced opportunity for transition to occur. And you'd imagine, like, you're considering buying a business. Right? You see that piece of content.
+
+You go to that website. Like, you look it up, and you're like, oh, fuck. Like, I actually do have a warning. Or even or even better, you don't necessarily see that there's a warning for your business, but you just see how often other big companies that are like yours that you work at or maybe even yours are laying people off.
+
+You know? It gives you this perspective of, like, job insecurity, which makes you more prone and probable to transition. Does that make sense? So if you're selling a business opportunity to this specific demographic that we're selling to, dude, that piece of content's fucking awesome.
+
+Okay. I came across this YouTuber crazy. He did these viral videos that went so viral that it got nine million subscribers. The most brilliant part, Joshua Weissman turns it into a series.
+
+Smart. What's even smarter is he turned into a cookbook that men sold hundreds of thousands of copies. And the most interesting part about me is he outsold the biggest names like Martha Stewart. Right?
+
+And Bobby Flay or Ramsey. Actually, all genres just to be clarifying. Yeah. I find it with sound and story strategy.
+
+It's brilliant, totally replicable. You make videos like, none of them. Then you find one of them that's super viral. Then you add an ASMR.
+
+And, finally, you make it simple like this. We can sell a lot of whatever it is in the video. I get across it. Yeah.
+
+Dude, I love this one too. So, like, people with legitimate jobs, like, picture, like, an engineer or, like, a developer, like, you know, whatever the fuck you do, and you're considering transitioning to buying a business, I I I say this all the time. If you can find an example of what people who are your ideal demographic think is like like, they're better than or above, you know, and that person's doing far better than them financially or in life in general, that is a huge motivator for change for an individual who has, like, the traditional path. So keep in mind, like, we're we're essentially selling people on buying a business.
+
+A lot of these people come from traditional paths where they're, like, I say, like, a software engineer, an architect, a developer, a regular engineer, whatever. All kinds of crazy shit. My point being is, like, those individuals look down on content creators. Like, they think there's ins there they think there's no security to it.
+
+You know, they think there's no there's no health benefits. There's no free food, yada yada. So they, like, look down on it, and they they also just view it as an untraditional path. So they don't view it as something that, is, like, better than them.
+
+They view it as, like, worse than them. And when they hear that that type of individual is doing financially and just in life better than them, it makes them question everything about what they've done. You know, like, as an example, like, the classic, well, I didn't go to college. Like, look how much better I'm doing than the people who went to college.
+
+Look at all you guys. Like, did you guys go to college? You know? I'm sure some of you did, to be fair, but, you know, a lot of you probably didn't.
+
+It's like my point being, when you have that kind of story go out there of, like, yeah. You know, I didn't go to school, and you're selling to people who did go to school and took the traditional path, that type of content makes them think like, holy fuck, dude. Like, if that guy can do it, like, I'm I'm way better than that guy. I'm smarter than that guy.
+
+I went to school. You know? That guy didn't. Like, are you kidding me? Just because you didn't go to college doesn't make them think like you're smarter than them because you're making more money.
+
+It actually makes them think, dude, I'm smarter than that person who's doing better than me. So if they can do it and I think they're dumber than me, I could crush them. Does that make sense? That's that's what we call a piece of content that doesn't directly say that, but that's what they think is a result of saying that.
+
+Does that make sense? Dude, baller piece of content. That's what I call a cause and effect piece of content. Get what I'm saying?
+
+Like, I constantly think this as an example about Logan Paul. I think Logan Paul is a retard. I think I'm like, oh my god. And we're from the same place.
+
+So I constantly look at Logan Paul, and I think to myself, dude, if his ass can do it you know what I mean? Like, there's no way there's no way I can't get infinitely richer if Logan Paul is still today richer than me. You know what I mean? That's an example of what I'm talking about, is you wanna give people examples of something like that if if, once again, that's what you're selling to.
+
+Like I said, the premise of this piece of content, just so you can relate it to anything that you wanna do, is cause and effect. Okay? So, like, as an example with, with Ash, like, he sells to dentists, and he's, you know, probable to start selling to cosmetic dentists as well who, like, do makeover smiles. Imagine somebody has, like, super fucked up teeth, like, teeth that are, like, not even forward.
+
+They're, like, completely sideways. They're, like, missing a tooth, and there's, like, a piece of a four content and after content. The person with, like, a slightly fucked up smile. And I just mean, like, it's a little, little yellow.
+
+You know what I mean? And there's, like, one tiny little crooked tooth. Nothing noticeable. They barely see it themselves.
+
+They notice it because they look at their smile in the mirror every day. It's like the person who has the barely fucked up smile sees the guy with, like, meth mouth who comes, bum bum, before and after. They think to themselves, dude, holy fuck. If that guy can do that smile to that guy, like, what can they do to me?
+
+Like, I'm in a way better condition. My shit's probably gonna be, like and if the guy imagine this. Right? On top of that, imagine if the guy with the meth mouth that gets the beautiful smile makeover says, yeah.
+
+I had barely any recovery time. This was actually a fucking breeze. It took, like, no time at all. I was actually shocked at how fast it was.
+
+You know? Then once again, the person with, like, the barely fucked up smiles thinks to themselves, oh my god. If that guy's saying that, like, dude, this shit's probably gonna take, like, an hour. You know what I mean?
+
+Like, there's a lot of assumptions that come from cause and effect content that benefit your buying cycle when done successfully. Does that make sense to everybody? Okay. What what sorry.
+
+What would be an example of cause and effect content there? I just I you're gonna have to watch your recording on that. Yeah. Okay.
+
+Yeah. Okay. So to be clear, let's go through some more. I think we were lied to as a generation.
+
+We were told, hey. Just get good grades. Get into a good college. Don't worry about student loans.
+
+You'll make it up over time. Then go get a good job, and you're gonna be okay. And it was a fucking lie. What you see here, fancy words, went the diminishing financial return of higher education.
+
+So we've had astronomical growth in the cost of higher education and flatlining growth in the, return of higher education. But truth of the matter is is that we should have looked at the numbers, and the numbers say that we are making other people rich, namely institutions and their investors. And we are by no means better off as a generation from having the highest level of student debt of all time and the highest level of education of all time. And increasingly, higher education does not now always lead to higher income, which is what they say college will help you do.
+
+And so if you wanna go to college, just have fun. That's awesome. But realize that college doesn't seem to actually increase your earnings potential over time. I think we were lied to as a generation.
+
+We were told, hey. Just get put Okay. So as I mentioned before, like, she sells to a demographic that's typically gone to college and has, like, some type of professional job. So that's a piece of content that you're gonna see as, like, a recurring, you know, hit it from different angles piece of content where that's the reality of the situation.
+
+Like, people who went to school, they're not more financially well off, and and they live that reality. So it's not necessarily a piece of content that's like a shock. It's more so, like, something that somebody sees who's working a job and they say to themselves, like, fuck, dude. Yeah.
+
+That's right. You know? Like, I I'm really not doing much better than everybody else. And at the same time, they also think in terms of group think.
+
+They think to themselves, damn. Like, everybody else is going through it too. And then to be clear, there's one additional thought that comes kind of as a question to that. Can anybody guess what that question would be?
+
+You're in college. You went you got out. You got a job. You're not as well paid as what you ever thought you'd be.
+
+You then realize nobody else is is getting well paid after they went to college. It's kind of a situation that everybody else is in. What's the question that gets prompted in your head after you after you conclude to that? Like, how do I like, what do I need to do to change it?
+
+Change my situation? Like, what do I do then? Like, what the fuck do I do? Right?
+
+Isn't that kind of what comes up? Think about how fucking great that is as a question to prompt somebody with. You know? What's that make them probable to do?
+
+Well, when I come in and I tell you, hey. You gotta buy a fucking business. Dude, that's the fucking solution. You see?
+
+So it's like, I in that piece of content, I don't need remember, I don't need to do a well rounded piece of content where everything gets answered. Okay? I ideally can just prompt people to think particular ways. That creates the thought.
+
+Remember what I just said. Okay? There's some advanced shit. If I can prompt you to think with a question that you naturally think just like what Gabe did.
+
+Okay? I didn't tell Gabe what the question was. I asked Gabe what the question was, and he concluded to exactly what I wanted it to be. Okay?
+
+What's that mean? What's the power of when somebody thinks it themselves rather than me telling you that that's how you have to think? You could intersect their goal. Dude, I get the opportunity.
+
+I it's it's like you thought it gave, not me. Yep. I didn't give you that question to think within that content. That just came up in your head.
+
+It increases the probability that the person's likely to take action on that thought as a result of them thinking it themselves. You reach mastery fucking status of a propagandist. Okay? If you can successfully prompt people to ask questions like that that lead to an increased probability of them buying.
+
+Okay? Like, I'll use that dentist example from Ash again. Right? If I can get a fucking dentist just to prompt a question of, like, what's what is a smile what is a better smile worth?
+
+Like, if if if Ash has an example says to a dentist, like, okay. You're gonna charge people fifty thousand dollars to do a smile makeover. Like, what's the person who has to justify fifty thousand dollars? Like, what's the ROI on that?
+
+Right? If there was a piece of content that a dentist could come out with that was, like, just a few examples, you know, without directly saying what's a smile worth, just kinda saying, like, you know, we had a client that came in. They spent thirty five thousand dollars. They kinda thought it was ridiculous at first, and they ended up going out and closing a lot more deals.
+
+They came back, and they kept saying, like, their confidence went through the roof, and, you know, they just they just felt better every day. Like, it's like they had a increase in morale and mood and I mean, I don't know. You know? Like, what what do you what do you think a smile's worth?
+
+You know? And it's it comes on like a silly question, but when you prop that in the mind of the person who's about to potentially spend fifty k, it's like, how much more probable does it become that they spend fifty k? You know? All of a sudden, fifty k doesn't sound that ridiculous when I tell you, dude, I could I could fucking without you taking ecstasy every day, I could increase your mood.
+
+I could increase your morale. I could get it so you could close more deals. I could make you feel like a better person. Just is that worth fifty k?
+
+You know what I mean? Like, think about that. You see what I'm saying? It's like those kind of thoughts when once again naturally coming out of after watching a piece of content, that, like, we do when they see that fucking direct response ad or they're, like, on the sales call, they're at the fucking dentist doing a consultation.
+
+You know? Dude, those things, I'm telling you, they're thinking with them when they're sitting in the chair. You know what I mean? Okay.
+
+Cool. Alright. Well, listen. I, I could go on and on and on. Obviously, it's like my favorite thing on on Earth to do in terms of, like, propaganda and content, but I hope you guys get the idea.
+
+The point being, not every piece of content as we saw has to be used. You know what I mean? It's like some of them are just, like, personal things that she's gonna share anyway. Other stuff is just tremendously well executed.
+
+Obviously, Cody's a client of mine to be clear. So, you know, if you want, like, a literal example, just go to her Instagram and just scroll back as far as you want, and, you'll see just a fuckload of examples like that. And, remember, you you you have to tie in a few different things here to be able to, like, you know, work work all this together, which is you always wanna think with once again, like, who's your buyer? Okay?
+
+You're making content that persuades the buyer. That's it. Like, you're not making content for whatever else you think. It's just like, what's gonna persuade the the person who's, like, on the fence that I wanna sell to?
+
+You know? What's gonna make them buy in less time? You know? What's gonna make them more confident when it comes time to buy?
+
+What's gonna make them less confident when it comes time to buy? What's gonna make them like, what's what's some good thoughts that I wanna give this person to think with when it comes to considering buying at all? You know? Like, these these questions alone when you're just centering everything around the buyer.
+
+And like I said, these can be answered in direct and indirect ways. This I mean, dude, there's nothing better. Like, it's just silly not to do these things. It's so cost effective.
+
+It makes so much more money. But I wanna be clear when I say this. It's an indirect causation. Okay?
+
+As an example, like, you guys saw me post in the inner circle chat that I had that prop firm pay me a hundred and seventy five thousand five hundred dollars. Okay? And they had me do three different videos. Okay?
+
+Sean, the guy who introduced me to the opportunity, at the same time, got requested to make three videos. However, Sean is anonymous. Sean requests that his name doesn't get posted in the leaderboard of people who get paid the most. Sean does not post in their Facebook group.
+
+Okay? I I am a positive propaganda machine for that company. I go in their Facebook group, and I fucking spite spectics into the ground. I fucking argue with people.
+
+I tell them they're retarded. Like, I make posts saying, look. I just got approved for this. I just got approved for this.
+
+So the other day, I make a post and I say, hey. Like, I finally made it to the fourth month where I have uncapped earning potential. I requested a hundred and seventy five five, and they requested I make three videos. I'm not skeptical at all.
+
+You guys would probably be tweaking out. I'm chilling. I'm gonna do what they ask. I trust them.
+
+I'll keep y'all updated, but, like, it'll be fine. You know? And, obviously, I got a bunch of people in the comments that are like, hey. Congratulations.
+
+I get a bunch of other people that are like, oh, you're fucked. Like, you know, if the who the fuck makes you film videos before you get paid what you earn? You know? And I'm going back and forth with those motherfuckers, and I'm like, no, dude.
+
+Like, they're trying to prevent scammers. Like, this makes perfect sense. A hundred and seventy five thousand five hundred dollars in a month. Like, yeah.
+
+It makes I'm gonna help them whenever I can when they request it from me. Now to be clear, when I submit my first three videos last Friday, I get an immediate response, like, within two hours. That's like, hey, Jeremy. Sorry, bro.
+
+These won't work. You didn't show the executions tab with the time stamps and the name. I'm sorry, you know, but, like, you're gonna have to refilm them again. And I was like, fuck.
+
+You know? Like, that sucks, but it is what it is. Like, I'm like, alright. I'll do it.
+
+No problem. Sean didn't get a response once. Sean still hasn't heard from these people. Okay?
+
+I didn't go in on Monday, Tuesday, Wednesday of this week. I filmed three videos. I send them on Wednesday. I get a response again within two, three hours that's like, alright.
+
+Cool, man. These ones work. We'll review them, and we'll get back to you. I woke up on Thursday to that email that hit at midnight that said, hey.
+
+Congratulations. You're paid. You know? Like, everything's approved. And and I hit up Sean. I'm like, yo.
+
+Look at this. Like, I already got approved. I'm like, have you heard from him yet? Sean goes, no.
+
+I haven't heard from him at all. Like, I haven't heard anything. Okay? Here's my point.
+
+I knew that if I went into that group where all the people who are responsible for my fucking payouts, from the executives to the managers to the payout support team to the random customer service reps. I know I'll have visibility, and I know that I can press these people to successfully demonstrate, like, dude, I'm one of the only people, if not the only person, that literally stands up for this company and says, you can trust these fuckers, dude. Like, yeah, they're slow because they operate at a scale that's bigger than every other fucking company existing combined. Like, if you're skeptical, you're retarded is pretty much what I say.
+
+You know? Like, trust the process, shut the fuck up, do what they ask, follow the rules. You know? Like, I am, like, the greatest propaganda machine for this organization.
+
+And as a result of that, they respond to me quickly. They pay me on time. Like, they do everything that they need to do on time. Sean has done this way longer than me, way longer than me.
+
+And he's gotten paid several hundred thousand to even in his own words, a million a month from this company. Why are they ignoring him? You know, why aren't they responding to him quickly? You know, it's because propaganda works.
+
+Okay? Propaganda always works. In any situation, propaganda is effective. My point being with that story, I'm producing propaganda for that organization to their group of customers directly saying and encouraging, spend more money.
+
+Trust the process. I blew thirteen hundred of those eval accounts. Who gives a fuck? Look how profitable I am now.
+
+Spend more money. Like, yo, I'm sharing shit. I'm telling the skeptics to get fucked. And my point is, not a single time, not a single time to any of the people who work for the company say or acknowledge it.
+
+But once again, when it comes down to it behind the scenes, do you think they saw it? And that's why I got those responses. I say all this to tell you, I cannot correlate directly my propaganda to them responding to me fast and approving me fast. I can't correlate those two directly, can I?
+
+Is there any is there any connection there that you guys can prove for why I get the response fast and Sean doesn't? Any connection? It's gonna be the same thing with your propaganda content machines. You will never be able to point your finger at it and say, well, I'll give you an example.
+
+Like, I have I'm not gonna be able to share these statistics just because they're these are Cody's company statistics to be clear. But I I I will share this. Okay? So without sharing, like, the whole Excel sheet okay.
+
+I'll read a few things off to you. So the previous two webinars have had a hundred and seventy thousand dollar difference in total profit per day on average in comparison to every other one, two, three, four, five, six, seven, eight, nine, ten. Out of the past ten webinars that they've done, the most recent two, I have come in and been responsible for, and I've done the propaganda machine on both of those. Okay?
+
+The most recent two webinars have had a hundred and seventy thousand dollar daily lifts in profits. I have actually gotten less people to to register overall in comparison to the historical webinars. Why? There's no difference in content.
+
+There's no difference in what's talked about in the webinar. There's no difference in the opt in page. There's technically a slight difference down in total registrants. Why has there been a hundred and seventy thousand lift in the total quantity of revenue per day that comes from the webinar?
+
+Well, I can't definitively say it's the content, but it sure looks like it is. That's what I'm talking about. You'll never be able to definitively say, this is a result of that fucking content. Okay?
+
+That's what I'm trying to tell you with the example of the prop firm. That's what I'm trying to tell you the example of the hundred and seventy thousand dollar daily lifts. But my point being, that is the effect of content. I know that.
+
+You'll know that. You'll see it if you don't do it. Okay? But to be clear, you'll never be able to have a direct correlation.
+
+So that's the most important part of the whole content machine. You'll never be able to set the expectation that it's a trackable difference, but you'll see a substantial difference right after you do it. Does that make sense? Yeah.
+
+So when you come to sell it, let's say you're selling mid market and the person isn't recreating content. They're just running ads. Would you sell it as, hey. I'm gonna help you for the first two months build out a content machine where we target those biases, and I'm gonna charge you for building out that content machine before we run the ads for you.
+
+Because it's it's the most annoying thing when you're waiting for a client to record the piece of content you want, and they've got constraints. That's up to you for how you do it. I mean, I always work with people who already filming content. I don't, I mean, they always need to film more to be clear, but my my clients do what I say.
+
+It's it's a perfect client trait of ours. I don't work with people who don't do what I tell them to do. Yep. Fair enough.
+
+Okay. Cool. Anybody else have questions? Any comments? Anything you guys wanna contribute to what we talked about here today?
+
+Tom says that view exclusion is the plug. Never did that in my retargeting in my webinars. Took action on my campaign right now, Genius. Cool, Tom.
+
+Yeah. She worked great. Other questions, comments, anything? Alright. Sweet. Talk soon, fellas. Hope hope you like this today.
+
+Yeah. Great stuff, man. Cheers. Alright. Bye.

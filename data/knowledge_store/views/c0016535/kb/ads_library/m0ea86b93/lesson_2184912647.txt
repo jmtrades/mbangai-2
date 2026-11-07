@@ -1,0 +1,15 @@
+📌
+Video Chapters
+👉 [00:00] – Introduction to Make Automation
+👉 [00:14] – Using Airtable as the Hub
+👉 [00:45] – Two Paths: Manual Scripts vs. AI-Written Scripts
+👉 [01:45] – Triggering a Video Automation
+👉 [02:13] – Cleaning Scripts with AI
+👉 [03:04] – Webhook Setup
+👉 [05:32] – Configuring API Keys, Avatar IDs, and Voice IDs
+👉 [06:13] – Waiting for Video Rendering
+👉 [06:40] – Updating Airtable with Video Link
+👉 [07:06] – Optional: Auto Scriptwriting with Make
+👉 [09:36] – OpenAI API Key & Prompt Setup
+👉 [12:27] – Example Run: Script + Video Generated
+👉 [13:01] – Conclusion: Simple, Flexible Automation

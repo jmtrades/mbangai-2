@@ -1,0 +1,136 @@
+Meta Andromeda Research - Key Findings
+
+Source 1: Meta Engineering Blog (Dec 2, 2024)
+URL:
+https://engineering.fb.com/2024/12/02/production-engineering/meta-andromeda-advantage-auto
+mation-next-gen-personalized-ads-retrieval-engine/
+
+
+Key Points:
+What is Andromeda:
+
+   -​   Meta's proprietary ML system for ad retrieval and recommendation
+   -​   First stage in multi-stage ads recommendation system
+   -​   Selects ads from tens of millions of candidates down to a few thousand relevant ones
+
+Performance Improvements:
+
+   -​   +6% recall improvement to retrieval system
+   -​   +8% ads quality improvement on selected segments
+   -​   10,000x increase in model capacity for enhanced personalization
+   -​   10x boost in model inference efficiency
+   -​   3x improvement in end-to-end model inference QPS
+
+Key Algorithm Changes:
+
+   -​   Deep neural network with increased compute complexity
+   -​   Captures complex latent relationships between people's interests, products, and
+        services
+   -​   Advanced interaction features and new algorithms
+   -​   Hierarchical index with multiple layers
+   -​   Segment-aware design for high-value ad segments
+
+Critical Quote from Jeremy's Message: "Andromeda is designed to maximize ads
+performance by utilizing the exponential growth in volume of eligible ads available to the
+retrieval stage"
+
+Future Direction:
+
+   -​   Expected to transition to autoregressive loss function
+   -​   Will deliver "more diverse set of ad candidates"
+   -​   "Increased ad diversity can improve people's experience with ads and drive better
+        advertiser outcomes"
+
+Jeremy's Interpretation:
+
+   -​   This has rolled out fully (originally announced April 2024)
+   -​   Need to go from 3-4 creatives per week to 50
+   -​   Accounts with strong creative diversification are performing "way better than normal"
+   -​   Focus on "messaging diversification" rather than just different environments/people
+        saying same thing
+
+
+Critical Insights for Creative Strategy:
+Volume of Ad Candidates:
+
+   -​   Retrieval processes "three orders of magnitude more ads than subsequent stages"
+   -​   Features like predictive targeting dramatically improve advertiser outcomes but are
+        computationally expensive
+   -​   Meta's Advantage+ suite increases the number of eligible ads through automation of:
+           -​ Audience creation
+           -​ Optimal budget allocation
+           -​ Dynamic placement across Meta surfaces
+           -​ Creative generation
+
+Key Quote on Creative Volume: "Finally, with the adoption of powerful new tools based on
+generative AI for creating and optimizing ad creative content, the number of ads creatives in
+Meta's recommendation systems is expected to grow significantly."
+
+Tight Latency Constraints:
+
+   -​   Selecting ads rapidly is essential for delivering timely and relevant ads
+   -​   Any delay can disrupt viewer experience
+   -​   Advertising becomes increasingly dynamic
+   -​   Frequent updates to both delivery and each person's interests demand increased model
+        complexity in near real-time
+
+The Algorithm Challenge:
+
+   -​   Processing "vast number of ads in so little time is capacity intensive"
+   -​   Requires substantial optimization and innovation to scale up model complexity
+   -​   Need to maintain high ROI on infrastructure investments
+
+Why Creative Diversification Matters:
+   -​   Andromeda can now process exponentially more ad candidates
+   -​   The system is designed to find the best matches from a much larger pool
+   -​   More creative variations = more opportunities for the algorithm to find optimal matches
+   -​   The system rewards advertisers who provide more diverse creative options
+
+
+Source 2: Meta for Business Blog (April 22, 2025)
+URL:
+https://www.facebook.com/business/news/the-creative-advantage-unlocking-the-power-of-divers
+ification-with-meta-andromeda
+
+
+Key Findings on Creative Diversification:
+Definition of Creative Diversification:
+
+   -​   Creating a wide range of ad creatives with different themes, messages, and visuals
+   -​   Caters to diverse audience segments
+   -​   Acknowledges that advertising is not "one size fits all"
+   -​   More nuanced and varied creative approach needed
+
+Shift in Strategy:
+
+   -​   Past: Relied heavily on targeting specific demographics, interests, behaviors
+   -​   Now: Focus shifted from niche targeting to creative diversification as the best lever
+   -​   AI-enabled advertising tools make creative diversification more important than targeting
+
+Real Business Results: Dribbleup Case Study:
+
+   -​   Maintained steady performance while scaling from 3-4 new creatives per week to almost
+        50 on average
+   -​   Kept creative production in-house for tight feedback loop
+   -​   Quote: "By keeping creative production in house we're able to maintain a tight feedback
+        loop between creative & media buying and put many new, diversified concepts into
+        market to help customers move from consideration to purchase quickly."
+
+Performance Improvements:
+
+   -​   Advantage+ sales campaigns: 9% lower cost per action on average
+   -​   Advantage+ creative with image generation: 11% higher click-through-rate and 7.6%
+        higher conversion rate
+   -​   Meta Andromeda: 8% improvement in ads quality
+   -​   Ben & Jerry's case: 7% increase in link clicks using generative AI background images
+Key Strategic Insight: "The biggest constraint you can put on your Meta strategy is the
+constraints you place on your creative process."
+
+How Andromeda Enables This:
+
+   -​   Generative AI + automation makes it easier to upload more volume and diversity of
+        creative
+   -​   Creates more eligible ads for personalization
+   -​   System must process more information when determining who to show ads to
+   -​   Andromeda powers more complex AI models for better personalization
+

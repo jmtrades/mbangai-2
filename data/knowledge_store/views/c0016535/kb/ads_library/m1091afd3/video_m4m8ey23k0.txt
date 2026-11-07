@@ -1,0 +1,545 @@
+Alright, sweet. What's going on, everybody? Welcome in. Weekly Inner Circle group call. Today, we're going through some targeting best practices.
+
+We get this question, rather frequently, and I realized I don't necessarily have, like, a direct training on it. So I figured that we would spend the time together here to go through some of the thinking behind how we go about targeting on the different platforms, cold audiences, warm audiences, also how we're kinda thinking with pairing what and who we target with the creatives that we're gonna run towards those individuals. So kinda be like a mix of, written lessons and then, like, literally going into the ad managers and, just building out some target audiences. So first thing I wanna do is just explain some, some best practices.
+
+And after explaining those best practices, like I said, we'll jump into the ad accounts themselves, and we'll, we'll go through some targeting. So without further ado, let's jump into it. Okay. So for starters, when we talk in general about targeting, there's obviously two main buckets of targeting types that we can, you know, drill into, which is cold and warm.
+
+A lot of people nowadays, they heavily bias towards warm, from what I've noticed if they have the luxury of doing so. Not everybody has warm audiences. A lot of people obviously do start limited to cold. Some people consider warm to just be retargeting.
+
+I do not. So, again, we'll go through kinda, like, what each one of these means. So first of all, cold in general, essentially means, you know, people who do not know you. Okay?
+
+And there's varying degrees of cold audiences. We've talked, at length about this concept that comes from the book, The Ultimate Selling Machine by Chet Holmes. He calls it stadium selling. And in the book stadium selling, he essentially says, like, you're down here and you're pitching to a demographic of people.
+
+He likes to say there's about three to four percent of people that are considered in market. He then layers out to the needs convinced demographics. Needs convinced is another big favorite of mine when it comes to cold audiences, but generally not something that you need to target initially. And then you have these other two.
+
+This is mass market. Mass market are people that you have to bring into awareness about what you have, convince them on why they need it, a lot less cost effective. And then that final thirty three percent, this is just nonbuyers. These people are typically deemed as impossible to convert in the eyes of this, this author, Chet Holmes, and I tend to agree with that.
+
+So to be clear, the differences between these are really important to understand, and we can also target these people with not only what we can select, but also the messaging that we pair with these different things. So So one of the things that I wanna make really clear, when we go into the ads managers and we build out some of these audiences, one of the most common questions I get about targeting is, is there a way to literally just target in market audiences? Right? And give or take the platform, the answer is yes.
+
+If I'm using Google AdWords as an example, I had I have ways that I can absolutely target in market audiences because I can search based on keywords and search terms, and I can essentially create audience types based on intent. Okay? When I'm using Facebook and Instagram as an example, there tends to be a much heavier bias on that platform towards broad targeting in general and creating larger audience types and trusting the platform's prediction machine that they've built to be able to have them identify who's most probable to convert for you without you having necessarily be smart enough or be capable enough to create, you know, different audience segments, you know, that are more probable and less probable to convert.
+
+So Google AdWords has that capability. Facebook and Instagram does not. TikTok also, I'd say, has the capability to define in market demographics because we can we can go beyond just demographic traits, behavior traits, and interests. We also can target things like hashtags and, you know, different video types that people are watching.
+
+The other cool thing about Google AdWords and YouTube in general is is that we get the opportunity to target people based on channels and individual videos, which is cool because, again, that gives us the opportunity to go after this in market demographic with a lot higher, you know, probability that we're actually getting in front of those people. Okay. Again, just to be clear, kinda summarize what I just said. Facebook and Instagram heavily biased towards broad.
+
+You gotta trust the prediction machine a lot more on Facebook and Instagram. There's there's not as much of a need to actually try to target in market demographics. It's more about the messaging on that platform. To be clear, again, Google AdWords, TikTok, they do give us the ability to target in market demographics.
+
+That was the differences between these. So in market means they are people who are actively looking for solutions that your company offers. They wanna buy what you have. They know they have the problem or they just know they need the solution that you offer, and they're aware of it.
+
+And they're typically actively seeking something to help them get that result or outcome or solve whatever problem they have. That's all in market demographic means. Actively searching, buying solutions. Okay?
+
+They wanna buy something. They need what you have. Needs convinced, these people are generally aware that they have the problem. Okay?
+
+They're aware that they could do something to solve it, but they're not necessarily actively seeking a solution. So, therefore, that demographic is generally defined to be, again, people who don't know you. They're aware they have the problem, but they're not actively seeking a solution. Okay?
+
+That demographic is typically a little less little less ROAS, still a great audience to target, especially at scale. However, our messaging typically has to change to exactly as described. We have to be more persuasive. We have to, you know, kinda create the urgency that they lack to solve that problem.
+
+Mass market is a whole different animal. Mass market is not for the weak. Mass market requires you to learn how to convert nonbuyers who, like, don't even necessarily identify that they have the problem that you can solve as a company and convince them that they do. So an example of this, one of my favorite ones is on that Dan Lok deal back in the day.
+
+You know, we got to the point where we were convincing, like, Uber drivers and nurses. Like, I remember a lot of the testimonials became like, oh, I was going to college, and I quit to become a high ticket closer. You know? These are people that, you know, had a totally different career path that I was able to successfully convince and convert into high ticket closers, you know, and abandon their profession.
+
+These would be strategies that we've created, like the harvester as an example. That's perfect for, like, mass market. So, anyway, in terms of profitability, what you always wanna remember is your highest profitability comes from the in market demographics when you're targeting cold audiences. Needs convinced demographics, typically less profitable, still profitable, but less profitable.
+
+Mass market, less profitable than the first two. Again, totally fine if you get to the point where your mass market but you generally wanna move in waves through those three layers first. You'll get to, give or take, the audience type that you're targeting. You can get to a a low couple hundred grand in spend in in market.
+
+For some of you who have, like, really, really small audiences, like, maybe, like, under a hundred thousand total addressable market people in your audience, you know, obviously, your in market demographic is literally gonna be, like, low thousands. Your needs convinced demographic might be, like, low tens of thousands, and your mass market might be considered, like, you know, fifty to seventy thousand of those total people in your audience. If you're targeting, like, real estate or stocks or sales, you know, something that's huge as an industry or niche, some product that has like, everybody, as an example, needs a house.
+
+Right? Almost everybody has cars. These are like mass, mass industries and niches that obviously would have far larger in market needs convinced and then mass market demographics. So, logically, in those, I would have the capacity to spend literally hundreds of thousands of dollars a month just targeting in market messaging and audience types before I'd have to rotate out of it to needs convinced demographics and then eventually beyond that mass market.
+
+I've had clients that without exaggeration can spend five hundred to seven hundred thousand a month, and they're technically still within, like, a majority of that going to in market and then a minority going to needs convinced. You know? So keep this in mind. This is one of those fundamental lessons of cold audience targeting that you wanna be actively thinking with, especially factoring in the platform logic that I just articulated.
+
+Okay? Very important to consider. Okay. Now warm audiences, most people would simply consider these, like, retargeting audiences.
+
+And although, yes, you know, that's absolutely true. You know, that's technically, like, a very small portion of it. Most of this for what I consider warm is, like, website audiences for a hundred and eighty days, any kind of lead form interaction, either submitted or nonsubmitted. You can typically do up to ninety days on the, different platforms for that remarketing audience.
+
+You obviously have the, social page. This could be, as an example, like the Facebook page, the Instagram page, the YouTube page, the TikTok account. And all of these, you typically have upwards of, like, four to five different audience types within them that you can target. These are also generally all available for a three hundred and sixty five day window.
+
+These are, like, people who visited the profile, interacted with the page, interacted with posts, messaged the page, saved post, follow the page, like the page, etcetera, subscribers, playlist viewers, things like that. Three hundred and sixty five day audiences here are really good. They are typically very large, and filled with people who are probable to convert. And if you notice, like, obviously, they're not all targeting just followers, which is a really important consideration there.
+
+In comparison, in most instances, they're actually targeting people who've just had, interaction with the account or some content or some ads in some instances. So, again, typically considered broad. And then the broadest audience that can be considered the coldest out of all of your warm audiences that you could target are video viewers. And for video viewers, we have as low as, like, three seconds, which I I generally never target.
+
+Ten seconds, fifteen seconds, and then we go up the thresholds where we have, like, twenty five percent, fifty percent, seventy five percent, and then, ninety five percent followed by the final hundred percent, give or take the platform. These are all the video view thresholds that you get the opportunity to target. So these are all really good. I'm definitely a big fan of creating every audience type here that I just articulated and going into the audience section specifically and just making these and then going after them on a especially on accounts that have high spend because you accumulate, obviously, a lot of people inside of these warm audiences as your spend continues to increase.
+
+And then in addition to that, large organic presence, easy layup deals typically come from warm audiences. Now the upside of cold, just to be clear before we continue into just building out some audience types as examples, are cold is generally far more scalable. Cold is where you really get off a lot of the spend. You have a much higher probability to simply put scale, deal with less fatigue, get to, do certain conversion mechanisms at a higher frequency.
+
+Like, I'll give you a great example of this. We have clients that can only do one webinar a month because they mainly target their warm audiences. And a lot of their strategies revolve around just like using content to fill up warm audiences. They have a large organic presence, and then they just kinda, you know, get stuck, give or take the the skill of their sales teams to targeting people who are already aware of them, which is, again, just limiting them to warm audiences.
+
+The size of those warm audiences and the ability to continue filling those warm audiences directly impacts the scale potential of how much spend I can get off just targeting warm audiences. Comparatively, you know, we have a client right now as an example. They do twice a week live webinars, and a hundred percent of what they've done up to this point has just been cold targeting. They're also in a very large demographic of the real estate niche.
+
+So talk about scale potential. I mean, there's generally, in that case, almost to a degree, like, no cap, you know, on what they could spend on those cold audience types. And because they're cold, because they're just continuously reaching people who have no idea who they are, they get the benefit of doing those twice a week webinars as a result of that. You know?
+
+Again, warm audience types, once a month webinars, so one main revenue driver, cold audience types, twice a week webinars. You see what I mean? Just a lot more scale potential there. Also, you know, contrary to most advertiser opinions, you can actually generally experience lower costs, cost per result, to be clear, is what I'm emphasizing here, from cold audience types, because, again, they're just larger.
+
+So there's generally more people that are deemed probable to convert within them. Also, before we just go and start building some audience types, I just wanna reiterate this, this key lesson, which is an audience's size dictates the scale potential. So some audiences like, let me give you two examples here. Let's say that one audience has a million people, and you could consider this warm or cold in this example.
+
+It doesn't necessarily matter. And then let's say that in example number two, we have a hundred million people, that are targetable in comparison. Keep in mind, when we talk about, standard events, okay, standard events meaning, doesn't matter what platform you're on, what you're optimizing that campaign for as an outcome dictates how many people out of everybody that you're targeting that you're actually probable to reach. All the ad platforms do is just bias towards people that are probable to convert.
+
+They want to prioritize user experience on the platforms, so they try to avoid showing people things that they're not probable to actually convert on. As much as users generally like to articulate that they hate ads, what they hate worse is being targeted by stuff that just has no relevance to them. Does anybody remember when Elon bought Twitter of what kind of ads we're serving on Twitter initially? You guys remember that?
+
+There was, you know, prior to that point, huge advertisers that were on the platform. You know, Disney, Apple, they come as top of mind examples for people that pulled out and just stopped advertising for a little bit there. They stopped virtue signaling, though, and they do advertise there again. But regardless, the point I'm trying to make is as soon as, like, all the big advertisers pulled out, there was, like, really silly ads that started to target people.
+
+And it actually became like a pretty big joke. There would be ads for, like, random toys that were targeting, you know, fifty to sixty year old, hedge fund owners who don't even have kids. You know? There'd be, like, just total bullshit products, you know, that have no relevance to your life and, like, you just see them and you're kinda like, what the fuck is this?
+
+You know? And people never really noticed until, like I said, like, all the big advertisers pulled out and there was no longer, like, contextual ads that were built for them. So okay. What I'm trying to make is users actually appreciate having things that are specific to, like, what they actually want.
+
+You know? Put in the chat if you agree with that logic. Like, you'd rather see ads that are built for you rather than just seeing random ads. Right?
+
+So okay. Point being, when we have a standard event that we optimize a campaign for, that dictates who we're gonna get in front of. Okay? That's the moral of the story.
+
+When we target people who let's say we're optimizing around, like, scheduled calls, or let's say we're optimizing around purchases or submitting an application or some custom conversion of some kind, the point is is these standard events that we select, they dictate, you know, who we're actually probably gonna reach out of everybody that we have selected in our audience type. Again, doesn't matter whether it's warm or cold. All that matters is the standard event that we have selected and the size of the audience. Okay?
+
+So if I have a million person audience, and, again, I optimize around whatever the standard event is, I might generally reach, like, ten to upwards of thirty percent of the entire audience that's available for me to target just based on the standard event that I select. Okay? This is a very important thing to understand because when you do cold or warm advertising, you want to have, in general, a larger audience available for you to target because that widens the amount of people that are available for you to target with whatever you're optimizing your campaign for. The larger the audience size, the more people there are for you to target.
+
+The more people there are for you to target, the more longevity that campaign has before it fatigues and before your frequency just drives through the roof. The longer a campaign has before it fatigues, the more you can scale into a campaign without running into as many problems. Okay? Problems meaning instability, fluctuations, fatigue, random spikes in cost.
+
+The larger the audience is that you have to reach with whatever you're optimizing for, the more stability your campaign generally has. Whether it's warm or cold, that's a very key lesson to factor in. Okay. So real quick.
+
+Just before we continue, I'd like to jump into the actual accounts now and just build some audiences with you guys, but I wanna make sure I just answer any questions on that logic before we continue. Does anybody have any questions? Feel free to unmute yourself and ask away if you do. I got one, Jeremy.
+
+Sure. Go ahead. I have this rumor that I don't know. Facebook is getting more and more better to if you even do, like, cold campaigns, they even, like, try to get the warm people.
+
+Do you have any experience on that? Yeah. That happens in almost every campaign now. Again, they're gonna go after the people that are most probable to convert.
+
+And on Facebook, especially, most accounts now are defaulted to what they call advantage detailed targeting or just advantage audiences, give or take what your account is labeled as. Sometimes they have both. That generally just means it's gonna try to reach anybody that's probable to convert beyond who you've targeted. So the way that you would work around that is through exclusions.
+
+If you wanted to target true cold audiences on a platform like Facebook or Instagram, you would actually exclude your warm audiences. Keep in mind, though, if your account is defaulted to the advantage detailed targeting or that little checkbox has gone away that says reach people beyond this audience type that you've selected, then you technically are just giving the targeting suggestions. You're not actually definitively saying go after these people and ignore these people. It technically can still go after the people that it deems probable to convert.
+
+So, yeah, we talked about this inside of the master Internet marketing class in week three. I believe starting in the third and fourth cohort, we talked about these lessons where you don't even necessarily need to set up retargeting campaigns nowadays, on Facebook and Instagram, especially, because the platform and the campaigns, even if they're totally cold audiences, just does the retargeting for you now. Got it. That's how it goes.
+
+So, yeah, it's definitely not a myth. That's very true. Cool. Other questions? Smart, you're unmuted.
+
+Do you have anything? Oops. Sorry, man. I was actually a number. It's not part of me.
+
+Okay, bro. Ash, you got something? Yeah, man. Hey, man. So, basically, you know, like, I totally am really starting to understand this theory now after, you know, many months of being in the group.
+
+And it's like we've got this one probiotics client. We knew their website was bad. We listened to what you said, which was that you said the hooks were the main problem. We started creating lots of different hooks.
+
+We even went for the most mass market hooks to this thirty five million dollar audience who'd be interested in probiotics. And, yes, the performance did improve slightly on the same landing, but, like, the ad fatigue's so quick. It's like, because I haven't had the experience, I still don't understand how you're able to get so much longevity out of your ads because I haven't experienced it. You know?
+
+Well, just to be clear, I I you know, I don't I don't ever necessarily brag about experiencing, like, longevity out of campaigns. You know, I fall victim to the same things that you guys do with having to overcome ad fatigue and give or take the audience size and the hooks width. That all that all determines fatigue. Inflationary events that are outside of our control can also increase, our fatigue cycles to be faster.
+
+Here's the thing. When I say, like, having wide hooks, you've heard me talk about this lesson of majority hooks. Okay? Majority hooks mean that out of everybody you're targeting in your current audience, you have found the hook, okay, or the hooks that have the most appeal to that target audience.
+
+The widest quantity of people out of those you're targeting identify as that's a hook they're gonna be responsive to. When you have a minority hook, okay, it generally is a very thin hook that a small portion of your target audience are gonna be responsive to. Okay? When you have a small minority hook, that means that it appeals to a tiny demographic out of everybody you're targeting, and it also means that you're gonna naturally have a far faster fatigue cycle.
+
+Okay? So you can experience more longevity in a campaign when you find the majority hook that appeals most to that audience. You're gonna have a lot faster fatigue when you have a minority hook. You're gonna have a lot faster fatigue when there's just inflationary events.
+
+Inflationary events meaning, like, February is a great example of this. I think every advertiser here can relate to February. Super Bowl, Valentine's Day weekend, followed by President's Day. You could have launched ads earlier in that week, and it would have fatigued by that weekend.
+
+And then relaunching your campaign, even if it had only been a week, you would have gotten better performance out of the relaunch with some fresh creatives following that inflationary event. Sometimes you can let it ride, and your costs will drop. But most instances, when there's some kind of inflationary event that can rapidly, like, increase spend, it's better to just kinda reset the model and treat it like it's ad fatigue to get better results anyway. And then the, the final thing there to kinda comment on is look.
+
+At the end of the day, spend also dictates, fatigue cycles. You know, like, I've had campaigns where we're spending, like, thirty thousand to fifty thousand dollars a day, and I won't I won't be able to ride those out for more than, like, a week, maybe less. So the amount of spend that we get off also dictates how fast something's gonna fatigue. And then last thing, audience size.
+
+So if there's a very small audience size, even if you even if you target a hundred million people, keep in mind that doesn't necessarily matter. Audience size is really deemed by the platform for who's probable to convert based on your standard event and all your messaging. So if you have like I said, if you tie all that together, if you have a small minority hook, even if you have a big audience or a small audience, if you're optimizing around a standard event with a with a tall a small minority hook, that's also gonna cause rapid fatigue because you're just not gonna get in front of a lot of people.
+
+Statistically, from, like, a data perspective, you can generally tell if that's happening. Let's say I target a hundred million people, and I only reach, like, twenty thousand and I start to see my frequency climb. That's a direct data driven example of what I'm mentioning there. You're seeing fatigue happen in real time because you're watching a small tiny audience get hit with your ads, and then you're seeing the frequency drive up on those ads.
+
+Typically, you can tell you're gonna have some longevity to a campaign when you get a lot of reach and you don't necessarily see the frequency climb above two yet. If you if you get a tiny little bit of reach and you see the frequency kick above two or three, that generally shows that you have a minority hook or that you might be using a standard event or some messaging that just doesn't appeal to the larger quantity of those that you're targeting. Does that make sense? That's exactly what that's exactly what's happening.
+
+It's a thirty five million audience, and every time we go one hundred, two hundred dollars spent on the first day, it's an eight x ROAS. By the time we hit five hundred to six hundred dollars spent across four, five hooks with one creative, creative, it's plummeting to a two x ROAS, and we have to turn it off and then get our next UGC creator with the next five hooks. And so because we we didn't have the experience that you did, we told the client that, okay, it's probably also the website being shit because it is a terrible funnel, to be clear. But then when speaking with you and also Nick, it was like, no.
+
+No. No. You need to just have better creative. No. You need to test more hooks.
+
+So as long as you're clear or you continue to believe that based on me describing this situation, it is the hooks, the creative, and potentially the standard event, as you just said with the messaging, then we'll just continue to iterate that to get better and better. Like, I'm flying out to actually record a content with them in LA to be clear, but as long as you think that's the main problem, I'll continue pushing down that that hole, if that makes sense. Yeah. Everything I just said is very, very accurate and true, and you solve the problem by hook iteration, by widening the messaging to appeal to a greater quantity of people.
+
+Sometimes even just trying out different standard events can help. But, yeah, try to try to have wider hooks. There's a great video inside of the weekly inner circle group call library for you guys, a few pages in that is called majority hook mastery. I would encourage that you watch that if you would like more information on that topic of how to create and craft and find the wider hooks.
+
+That video would be quite helpful to you prior to going and filming that in that example. Okay. Looks like we have a few questions in the chat here. Nick asked Nick, was that a question or you responded to someone else?
+
+I was ask I was asking you. Like, in the in the example where you said, oh, I'm, like, spending fifty grand in a day, for example, and then each week, I'm swapping shit out. Yeah. In that specific scenario, in that specific scenario, are you usually just creating new variations of the same angles?
+
+Because I imagine, like, there's still diminishing returns when you just create new variations of the same general message. Or are you also or are you, like, swapping ad angles, like ad concepts in that week? Yeah. Great question.
+
+So if it's like a time based event, like, as an example, we were actually promoting an event just recently for, the client Cody. She had that, challenge funnel that we talked about, and we were spending thirty to fifty k a day there for a bit. And we because it was a time based event, I had the luxury of being able to use, like, time sensitive hooks as well. So I would do broader messaging, and I would also do time based messaging.
+
+Broader messaging just meant, here's all the topics covered. Here's, like, some of the speakers. Here's, like, what you can expect out of the event. Here's, like, outcomes you can get out of the event, those types of hooks.
+
+The time based ones were generally image ads that I would pepper in there that would give or take, like, how much time was left or early bird pricing lifting, like, things like that. And, yeah, I had to swap those in and out every, like, three to five days max. I was able to just do a few tricks to extend the life of some very well performing creatives out of the whole batch of things we tested. Very common things I've talked about prior, but just to reiterate, adding b roll to the standard videos.
+
+We typically have clients shoot on multi cam. So we'll have, like, a primary talking headshot and then, like, a secondary cam from a different angle. So we can create so many ads with that two camera setup. We can create the standard talking head ad with captions.
+
+We can create the standard talking head ad with multiple angles with captions. We could do both of those iterations and swap in different b roll footage, which creates a lot of variations that we can create as you can imagine. We can change the length that we allow one camera angle versus the other and how rapidly we switch between them to create more variations rather than just having to create and film brand new stuff. She had maybe filmed a total of fifteen ads in terms of unique hooks.
+
+We were able to produce a little over a hundred and seventy five creatives out of those fifteen total video ads that she had originally shot. In addition to that, we probably rotated through about forty to fifty image ads throughout about a month and a half, almost two months of promotion time on having to swap everything out essentially every three to five days. Another instance is, you know, we're just spending that much, but it's not a time sensitive event. Meaning, there's not, like, scarcity I get to work in or ticket in ticket pricing increases.
+
+You know? It's just more of a it's operating at that level to scale, so we need to get that spend off on a continuous basis. Simply put, when that occurs, it's the same logic. However, the client needs to sit down and film generally once a month.
+
+In some instances, like, once every other month, if they're not as available. But, yeah, I mean, same same logic. We're having the client generally film, like, ten to twenty, different ad hooks when we're operating at that scale of spend and just doing what we articulated to you there with ideally, the multi cam. Even if it's a single shot, we can still get a lot of life out of that, give or take the b roll that we have access to.
+
+Does that make sense? Yeah. When you're doing it, like, let's say it's a call funnel instead of a a time sensitive, funnel, Are you, like, is the majority of your are the majority of the ad hooks already proven concepts or the majority in that scenario not proven concepts? Well, if we're just getting started, obviously, they're not proven at all, you know, and we gotta find what works and then start to scale it up.
+
+After we find something that works and we scale it up, the one thing that I noticed as a very common pattern amongst all of you is you you operate with, like, extreme attachment to something that works, and you attempt to use it, like, forever, we will, like, have the client refilm those same videos. We'll still take those same hooks and those same exact videos, to be clear, and do all the things I just said to extend the life of them and make them new for when we need to overcome ad fatigue. But we'll also, every time that we, like, overcome fatigue and get the opportunity to test again, work in completely different hooks that might be similar to what has worked the best.
+
+You know, so a good example of this, like, I use Cody Sanchez with you guys a lot as a client, so I'll I'll use her again as an example here. I've talked about it in a video before with you guys where I've said, k. One of the number one hooks, it's like a majority hook, is, hey. Baby boomers are dying, and there's, like, seventy five million of them.
+
+And their businesses are either gonna die with them or they need handed down. And, like, you could essentially and then this is where we vary the hook. Okay? So it's like we can use that exact same first part and then just change what I'm about to describe as the second part.
+
+So imagine the second part of what I'm about to give as examples is the interchangeable part of the ad. I could then follow that up with there's seventy five million of them, and their businesses are gonna die with them if you don't take it over. And they would love for you to come and take their business over so they have active income in their retirement from you running their business and keeping it alive. And their kids don't want their business, and their kids aren't great at business, but you are, and they would love for you to come in and help them out so they could have some cash flow through their retirement and not have to let their business die.
+
+So you can come in, grow their business more, exit from it, give them a lump sum and a little bit of cash flow while you ran the business through their retirement and get a big lump sum yourself and play the game all over again. Like, there's so many different, like, secondary parts of that ad. We we able to still use that, like, original main hook. You get what I mean?
+
+Yep. And, obviously, the there's there's specific second parts of that ad that work the best. But here's the thing. It's like when you're operating at that scale, you know, ROAS is never a static number.
+
+That's the one big thing that most people get wrong. Like, you'll have an audience type and a hook instead of messaging that might pair with that audience type that gets, let's just say, a ten to one ROAS. And you'll have another set of hooks with a different audience type that might get, like, a three to one ROAS. And you might think, k.
+
+I'm gonna bias all the spend towards the ten to one ROAS and less spend towards the three to one ROAS. We don't we don't do that. Like, we just scale every single thing that's working because ROAS is not a static number. You know?
+
+ROAS is a variable number that can change and fluctuate. It is not a constant. It's, it's essentially a variable that can flux. So long story short, yes.
+
+We'll absolutely try to scale up the thing that makes the most ROAS. But, generally, what makes the most ROAS like that, especially at scale, is a very, like, niche hook to a very niche audience. The bigger the audience is and the bigger the hook is, that doesn't necessarily equal to, I'm gonna make a fuckload of money off that. That's gonna be my biggest ROAS campaign.
+
+It's generally the opposite. The more niche the hook and the more niche the, the messaging and the audience is, the bigger the ROAS. The wider the hook and the wider the audience, the lower the ROAS is, but I can get infinitely more spend off on that type of combination compared to the other ones. More scalable.
+
+More scalable. Exactly. Yeah. So makes sense. Yeah. Anyway, moral of the story is is, yeah, we don't we don't generally have the luxury of attachment, especially at scale.
+
+But we do have many tactics to, like, you know, obviously continue to use the hook just in Yeah. We phase. Yeah. We're more more creatives rather than just focusing on a few creatives at scale.
+
+To exactly get it. Yep. Okay. Cool. Pierre says, why does some business, like you talked about, never go over to cold?
+
+Is it just because they got used to warm audiences and cannot adjust? Yep. Happens all the time, Pierre, mainly with organic audiences and organic businesses. So if you have like, let's use let's use your guy, Brez, that you work with as a great example of this.
+
+So I would imagine that Brez's almost entire revenue stream comes from organic and that he hasn't ventured into paid, especially not cold. Is that accurate or no? Yes. One hundred percent accurate.
+
+Okay. And is there a sales team involved, or is it all just direct to checkout? Sales team. Okay.
+
+And so how long do you think the sales team has had exposure on exclusively selling to those organic, very warmed up audiences? Past six, seven months, eight months. Okay. Now imagine if they start paid advertising and they introduce warm audiences.
+
+Remember, warm audiences could be just video viewers, subscribers, playlist viewers. Obviously, it could be all those social interactions, website visitors, all those things we talked about. But keep in mind, these people aren't just binging the organic content and taking the action on their own. You're officially, like, just placing an opportunity to come through the funnel in front of these people.
+
+So they're still warm, but, you know, they're not nearly as warm as what an organic lead is. Do you think the sales team will struggle with that adaption specifically? One hundred percent. Okay.
+
+And the adaption curve and how long a business is willing to endure that specific exposure comes down to the amount of money they're willing to lose while their team learns how to adjust. So it could take a team, you know, a day or two. It could take a team three months before they essentially become adapted to that audience type. Okay?
+
+And keep in mind, those are people who are still aware of the business in that example or in this case, the personal brand. Now just expand that out another layer and say, okay. Now you're gonna get in front of people who they actively wanna do what your client teaches or what your business can help stall for them. Okay?
+
+They wanna do it. They're an in market demographic. They have no idea who you are. They've never consumed a piece of content from you.
+
+So you'd consider them on, like, a timeline of where they're at in the sales process. You your salespeople will articulate them with very bad feedback to just be not qualified. But, generally, they're just early in the sales process, and the business hasn't dealt with that type of person yet. So the adaption curve is longer.
+
+Okay? You have to spend more money. You're just literally burning money at the expense of the business adapting to be able to sell that audience type. Eventually, it obviously pays for itself many times over, but in the short term, you're literally just losing cash.
+
+So, you know, you then have to factor in the variables of, like, are you seeing the things you wanna see from your team along the way that make you confident they're gonna adapt? You know? Are you getting essentially exposure to they're not gonna adapt at all, and you gotta you gotta get a whole toll totally new team. You know?
+
+There's simply put a big challenge that presents itself, especially when it involves sales teams and mainly and only when it involves sales teams. Totally different game when it involves just straight up direct to checkout. Okay? But, again, going from organic to warm, big hurdle in itself.
+
+Going from organic to warm to cold is like, I don't know, trying to fucking free scale, building, you know, without a harness is kinda what it feels like perceptually to the business. It's just a it's a big scary challenge, where they're just burning money. You know? So because an organic business, especially, is not even, like, necessarily perceptually spending money to acquire customers, when they officially have to lose money to let their team adapt to eventually acquiring customers profitably and paying for those customers, you can see where I'm going with this.
+
+Right? Yep. Yep. So long story short, it's generally like and it all starts obviously with the mindset of the business owner in that case, having willingness to endure.
+
+You know? Without that, the game ends there. From there, it's all about the sales team's ability to differentiate lead type in the sales process necessary. Typically, with colder audiences, they have to play more of an educator role, and there's more than a single call to close.
+
+If the sales team is, and and, you know, no offense to younger guys to be clear, but, you know, this generally happens with the younger closers. Younger closers more so than anybody fail to, like, differentiate lead type. And as a result of that, they just give horrid feedback of, like, hey. These people are too cold.
+
+You know? And as I mentioned, that's not the case. They're just too early in the sales process, and they don't know how to deal with them. They don't know how to adapt that educator role that we talked about here in the group.
+
+And the business obviously doesn't help supplement the closers with any kind of content remarketing or anything on a marketing side that could help warm them up further. You know what I mean? So it's a it's a challenge simply put that most businesses fail to overcome. That's all it comes down to.
+
+They're they're under equipped and under underaware of how to play the game. So they just, you know, they try to raw dog it and then fail and then just eventually capitulate to only doing whatever they consider themselves good at. You know what I mean? Yep.
+
+Makes sense. Okay. Chris asked, add creatives in both the regular structure, hydra, and hammer them. Does this fatigue the creative faster?
+
+What would you advise again? Chris, can you hand me yourself and ask you a question? I don't understand. Yeah.
+
+Definitely. So if we're running both, like, the same creative, say, there was just one video for, sake of conversation, and you got it running both in Hydra and you have it in Hammer them as well, is that gonna fatigue it faster? And would you pull it out of Hammer them? Or do you got, yeah, I think that's my question.
+
+No. That shouldn't make any impact because the hydra is a direct response strategy. And once somebody converts on it, you'd obviously be excluding those people from seeing that ad again. And then, I would just articulate that it doesn't make much sense to use a direct response ad in your hammer them because the hammer them is content framing, and the hammer them is a very finite amount of time campaign, meaning it targets somebody for a key window, and then they should drop out of that said key window.
+
+So, no, that should not cause any fatigue issues, but the execution of that doesn't make much sense because the hydra is a direct response strategy and the hammer them is a content framing strategy. So Yeah. I would expect there to be, like, no instance where that would occur. Got it.
+
+And just for context in ours, I mean, these videos, even though they're they are contextual, I mean, the the freaking bangers say they look really good. They still address kind of, like, a questions on the top, objections on the top, and they still double as pretty good direct response, and we're seeing a pretty good, response on them. So, you know, we'll That makes sense. Just remind yourself that, you know, the the hammer them as as soon as the person sees three seconds of that video, they won't see it again.
+
+So if they converted from it from an ad, they likely wouldn't get targeted by it anyway based on how the hammer them strategy is set up. Heard that. Makes sense? Yep.
+
+Makes sense. Appreciate that. Okay. Cool. Okay. Last last question, and then we'll move on. Anybody have a final question on anything that we've already talked about to this point before we just start building out some audiences?
+
+Okay. Cool. So just to be clear, if you've noticed some of the things I've alluded to so far on this call, the very, like, underlying lesson to all of this is there's there there shouldn't be a disconnect in who you target and what type of messaging you target them with. So let me be clear when I say you can absolutely unlock a lot of different audience types that you previously might not have considered just by starting the thought process of who to target based on in market, needs convinced, mass market, warm audiences who are already aware of you.
+
+In addition to all of that, even just the messaging can determine who we're probable to target. Now as an example of this, like, if I go on Google AdWords to do some targeting, I can right away come up with a lot of creative ideas just based on okay. I'm gonna do YouTube ads, and I'm gonna target people who are already watching these channels. If I think with that alone, you know, like, okay.
+
+I can now I wanna put a video in front of people who watch this type of content. Okay? Like, I can think with the creative first and then come up with the appropriate audiences to get that creative in front of and vice versa. I can think with who I'm gonna target and then what creatives I can put in front of those people.
+
+So let's go in to the, to the ad accounts here, and let's just mess around with some, some campaigns just to build some audiences. So first of all, on the ad set level, one thing I always want you guys to also think with is placement. Okay? So just as we were talking about, like, I can think with the creatives first, I can also think with placement first.
+
+So, you know, as an example, I've sometimes gone in here, and I'll just run, like a like a reels, placement, or I'll just run, like, a stories placement, you know, or I'll just run something in the feed. Keep this in mind as well for your creative output. Okay. So relative to what kind of, you know, account you have, you'll you may or may not see different things both now and in the future to how you go about doing your targeting.
+
+Let's just start with this. When you do warm audience targeting, okay, obviously, you go to the audiences section. You come here and you create an audience. These are all examples of what we could consider to be warm audiences.
+
+So we obviously have our websites, and we can create hundred and eighty day audiences for all website traffic. We have, as an example, our email lists and our customer audiences. And, you know, sometimes we use these for our hammer them audiences as well. It's very important to note, like, thinking with segmentation can also be very smart, for unlocking, you know, creative ideas, like little niche opportunities.
+
+In the answer I provided to Nick, I think in the final part of what I was talking to him about, I'd mentioned, like, you can have really high ROAS campaigns. You're not gonna get a lot of spend off on them in some instances. But, you know, if I segment small audiences that I can have a lot of context to, that can create a great opportunity for a high ROAS kind of niche campaign. And a lot of that starts here just obviously in your, in your audiences that you're creating.
+
+Okay. One of my favorites is videos. I will say, just keep in mind, the higher the threshold of watch time on a video generally is indicative of, you know, somebody who is a higher quality audience. But let me say this.
+
+Okay? So I'll use I'll use some of you guys on the call here as an example so you can understand it through self awareness. If you watch any of my YouTube videos, okay, do you watch it all the way through? Do you skip around in some of them?
+
+You know? And the question is, is a video view audience built based on the amount of consumption of the video, or is it based on the length that they reached in the video to determine whether somebody watched seventy five percent of it? So check this out. So if you notice here, people who have viewed at least twenty five percent of your video.
+
+Okay? You might assume that that means they watched from, you know, the start of the video to the first twenty five percent of it. Whereas you gotta be very mindful of the verbiage used here. Okay?
+
+Viewed means a total consumption of at least twenty five percent of the total video. It's not necessarily defined to be just to the first one fourth of the video. Okay? So you gotta be careful with some of these higher threshold audience types.
+
+I had a podcast that was an hour and fifty five minutes long. And with with targeting that audience, I initially thought, okay. I wanna target the people who watch, you know, the whole video. Okay?
+
+Like, I would consider those people to be some of the hottest out of everybody that I could target. Okay? When in reality, it's like, that's that's not the case because the person who watches the longest duration of time in that video, okay, is not necessarily the most qualified. Okay?
+
+So look look at this here as an example. Okay? So this is a cold audience where I'm getting a, am I tripping by saying that's a thousandth of a penny, or is that a hundredth of does anybody know? Is that a thousandth of a penny?
+
+Five thousands? Am I articulating that right? I think it's a hundredth. Yeah. I'm not I honestly don't know.
+
+Because point zero one would be one cent. Yeah. And then the tenth and the yeah. Okay.
+
+Yeah. So so this is, what, five hundredths of a of a penny per whatever. So, anyway, look at this, as an example here. Okay?
+
+So with the video view breakdown specifically, with a spend of three thousand and four dollars, okay, we have four thousand seven hundred and seventy seven people who got to a hundred percent of an hour and fifty five minute video. Okay? Three thousand and eighty three from cold, two hundred and one from warm, and one thousand four hundred and ninety three from look alikes, also cold. Okay?
+
+For three thousand dollars in spend. So if I take that three thousand and four dollars in spend and I divide it by the four thousand seven hundred and seventy seven people that watched, it cost me sixty two technically, sixty three cents to get somebody to watch a hundred percent of a video. Okay? But isn't that weird?
+
+Like, really think about that. Have you noticed, why are there more like, look at the quantity of people that watch twenty five percent of an hour and fifty five minute video. Is that not a great audience to still target? I mean, twenty five percent of almost two hours is thirty minutes.
+
+You know? That's still a really long time. Now when we go back to the audiences section and we're creating video view audiences, is lumping all of the video views with, like let's just say I select twenty five percent, and I just go and start selecting a bunch of videos. It's like, does it make sense to to lump that altogether?
+
+You know? I don't think so. I think it makes a lot more sense to have, like, a twenty five percent audience for that one video. And then maybe I do, like, a seventy five percent audience for all of, like, the fifteen second videos.
+
+You know? So the length you notice you can see here, like, the lengths. Right? Like, if I did twenty five percent of six seconds, would I want to include the twenty five percent video that's fucking two hours long?
+
+You see what I mean? So when you're creating a video view audiences, think about that. Right? Because like I said, like, this is the hour and fifty five minute video.
+
+Twenty five percent of that is obviously a far, far greater value compared to the other one. So keep that in mind when you're creating video view audiences. And in most instances, you know, twenty five percent of longer videos is fantastic. Twenty five percent of six seconds, I mean, shit.
+
+Who fucking cares? Right? It's like, I'd rather have a hundred percent of six seconds. You see what I mean?
+
+So since there's such a wide range now of video lengths, that's why I bring that up. That alone can be monumental for what type of person is added into your warm video view audiences. And, obviously, in here as well, you can segment further by having people who watch ad videos versus people who watch organic videos. So sometimes when creating warm audiences and you just lump all of your warm audience videos together from ad videos to the super short six second videos to the fucking podcast, All of that combined doesn't make a lot of sense.
+
+Think with segmentation when you're doing that. Okay? You have your lead forms, which you can do for up to ninety days, and those ninety day audiences, can be great, give or take the form. We have our Instagram and our Facebook accounts as well.
+
+These can be up to three hundred and sixty five days, and we have all these options. We absolutely wanna create all of these. The only ones that you generally need to create on its own are the people who follow the account. So anybody who's a follower, generally, that's good to put into its own audience for almost all these other ones unless you're targeting the EU.
+
+Also separate out messages if you're targeting the EU. Okay. Facebook page, also great. I don't ever really see people having a lot of needs for the other ones.
+
+Ecommerce, all my ecom guys, catalog, and shopping is obviously great to also create audiences for. And anybody who runs any kind of events on Facebook, keep all that in mind. So okay. So long story short, back to build now some campaigns here.
+
+When I'm creating warm audiences, it's like, I will just stack all of those together. However, okay, I'll also be thinking with, k, what can I do to be able to target people who are potentially in different types of warm audience groups? Okay? So I might be targeting, like, all of the Facebook, Instagram, website visitors, email lists inside of one, and then maybe I add, like, the organic video views to that too.
+
+And then I could create a secondary warm audience that has all of, like, the ad video viewers. You see what I mean? Okay. So, anyway, I just do giant stacks of all the warm audiences.
+
+Good example of this would be if I go into, like, just another account to show you guys some shit that's actually running. So this is like a warm audience stack for a webinar campaign. Here's an example of how that looks. So it's like, I did all of the Instagram, all of Facebook.
+
+I separated out the followers and the likes. I did a a web audience and for the main pixel, and then I also did, Instagram fifty percent viewers because almost all of the videos from this page are generally under a minute, and I want people who watch at least thirty seconds. Those are all the videos that I put inside of that specific video audience. Okay?
+
+You just do a big stack. Okay. Now if we do some cold targeting okay. So so cold targeting, we want to be thinking with essentially three main things.
+
+Okay? These three main things are really simple to be thinking with. I like to do an interest stack. I like to do a broad targeting ad set, which is essentially just targeting nothing, and I also like to do look alikes.
+
+Okay? You can get really creative with look alikes when you're doing a test there. Lookalike testing, in my opinion, is very undermined for, like, the level of creativity you can have. I always try to keep my lookalike audiences to be defined to one percent.
+
+I don't like to go beyond one percent because, keep in mind, look alikes are built off data point similarities to the to the initial uploaded audience. Okay? That's all it means. It's one percent of the country's population that has the data points that are most similar to the original uploaded audience.
+
+Okay? So when I do look alikes, I wanna think with high intent, concentrated lists to upload. So my highest value customers is a great example of a lookalike audience. All my customers in general is obviously another great one.
+
+But in addition to that, like, let's say in your CRM, you marked people that showed up to calls and you're doing a call funnel. A lookalike audience built on qualified showed up calls is fucking awesome. I could if I was doing an ecom offer as an example and it was direct to checkout, I could do, look alike audience based on people who reached the add to cart standard event. When that fires off, I could do it based on people who had certain purchase order values.
+
+You see what I mean? And also based on the campaign's intention. Like, sometimes we'll run low ticket to high ticket offers. Sometimes we'll do webinars.
+
+Like, if I do webinars, I'll create a lookalike audience based on people who showed up. I'll do lookalike audiences based on people who watched to long thresholds into the webinar itself. I'll do lookalike audiences based on people who, like, booked calls or got to the checkout page of the webinar. You see what I'm saying?
+
+I wanna do things that are generally far beyond just the final outcome. I wanna go a few steps back to what's considered a qualified action because those generally still work really well. Okay? To be clear, Nick asked a question like, why wouldn't you wanna do a ten percent lookalike?
+
+Well, if you notice what I'm saying, Nick, like, I'm trying to do a lookalike stack to increase my audience size with a bunch of different high quality one percent audiences. Does that make sense? So if I do the highest quality buyers, all the buyers, people who showed up, people who showed up and were qualified, people who watched to a certain threshold in a webinar, people who bought multiple upsells in the low ticket to high ticket ascension funnel, and I stack all those one percents together, I still result in a higher quantity of audience size. Rather than having to just default to, like, one single audience type up to a ten percent look alike size.
+
+Because keep in mind, a look alike is just finding people who ideally match from a data point perspective to the concentrated audience that you initially uploaded to go find people similar to those. So, again, if I do ten percent, it's like, I'm pretty much just doing broad targeting. You know? And, again, we'll we'll do broad targeting in its own ad set anyway.
+
+Look alikes, I'm trying to use those customer lists. I'm trying to use those concentrated quality lists to go find larger quantities of people. That's all I'm trying to do there. Same thing with interest stack targeting.
+
+I'm trying to be and this this is really important to note. Like, when when we do cold advertising nowadays, we're generally doing three main audiences, interest stacks, broad, and look alikes. Okay? So knowing that I'm already gonna do broad targeting, I want my look alikes to be concentrated but sizable.
+
+I want my interest stacks to be concentrated but sizable. Broad is as broad as it gets. If I create too broad of an interest stack or too broad of a look alike, I'm essentially just audience overlap at that point, and I have two competing ad sets that are both doing broad target. You know?
+
+I wanna ideally create some separation between those three. That way, there's not overlap. If there's too much overlap, you could argue that you really only need one ad set in that example for cold, and it would pretty much just be broad. You know?
+
+That's very important to consider when you're creating these kind of things. So, anyway, when we go and create some type of cold audience, okay, it's also important to note, like, this specific setup that you see here, this is the advantage audience targeting. Okay? And this essentially means that, like, what I'm providing to it is broad.
+
+You know? That's pretty much it. It's pretty much as broad as it gets when I'm at this stage of advertising and I see this specific setup. So everything that I add into it as, like, targeting options is, at the end of the day, really, really just a suggestion.
+
+You know? It's not necessarily like I'm even getting the opportunity to do a lot of targeting. Okay? So keep that in mind.
+
+Like, very important consideration that on this platform specifically, they're just pushing you at all times to do broad targeting. Okay? That's what they fucking love now on this platform. And as much as some advertisers hate it, because you don't have as much control, it can be really good, but it's a whole different set of lessons.
+
+A lot of those lessons come down to us targeting people with proper messaging that increases our odds of having, you know, better people reached in our campaigns. When we do broad targeting, if we are not specific with our messaging, then long story short, you know, you're gonna have a bad time because you're gonna reach a whole bunch of people with a very diffused defeat like, you're just not gonna reach good people if you don't align your messaging. And, again, you'll know that you have it if you have this stupid advantage whatever shit turned on over here. So, anyway, keep that in mind.
+
+Okay. When I do cold targeting, like, let me give you an example of, you know, a cold audience inside of this account that we're running to. So this is a good example of what we call the wealth stack. So we we when we're targeting rich people specifically, like, first of all, just look at this audience size over here on the right.
+
+You know, it's ninety eight million to a hundred and sixteen million people big. Okay? But that's not just based on all of these different targeting options that I've selected. It's because the advantage detailed targeting has been turned on on this account.
+
+Okay? So, again, this essentially means I'm giving it suggestions with who I want it to target. Who I feedback to the pixel is gonna determine who it goes after, the messaging that I have on my ads, on my landing pages, and all my video assets associated with those two variables. That's gonna dictate who it goes after, but it's still good to give it suggestion.
+
+Okay? Although, yes, you could technically argue that this is still broad targeting. It does still leverage your targeting suggestions here and tries to initially bias towards those people. But as described, it will go after whoever the fuck it wants when you see that little option there.
+
+When I do interest stack targeting, this is a great example of how I typically do it. I see advertisers make a very common mistake of, like, breaking out, these individual interests into a bunch of different ad sets. Keep in mind, that's an awful idea. It goes against all the best detailed targeting detailed targeting turned on or that advantage audience targeting turned on that we see here, it's like all I'm really getting is a bunch of different ad sets that are essentially broad targeting that are gonna overlap each other.
+
+So that that's not good. Like, we do not wanna do that. We want to create as simple of a structure as we can. So, again, every interest that you would want to target, just throw it into one interest stack is generally the best practice that reduces inflation, increases longevity, and, you know, gives you the control that you're after.
+
+It's important to note that if you separate it, the intention for why you're trying to separate it is usually because you're trying to see which interest is technically working better. But just remember, if you see this or this, okay, you're not targeting these things exclusively even if you break them all out. Okay? You're technically just targeting broad audiences in almost every ad set.
+
+Okay? Does that make sense to everybody? You know, it's a little confusing comparatively to how it used to be where all your targeting actually mattered. So, therefore, you could argue that, you know, separating everything out would give you the visibility.
+
+But now, like I said, you're just creating a bunch of competing ad sets and a bunch of overlap for yourself, which is ultimately gonna fuck you. So, anyway, one interest stack yeah. One one interest stack, one look alike stack, and then one ad set that just does broad targeting. Broad targeting just means, like, we're literally not gonna target anything.
+
+We might define the age to be fair and, like, the geographic location, sometimes the gender, but, like, we're not doing any of this. Okay. Cool. So, anyway, some accounts you have, like, you'll just do cold targeting.
+
+Okay? So this is a good example. Like, this account in particular, I only have eleven hundred dollars a day to spend, and this was a brand new account when I initially started it. So for this account specifically, like, well, why not start with just broad?
+
+Why not start with just, you know, look alikes? Well, I didn't have any look alike data to use, first of all. Second of all, because it was a new account and a new pixel and it didn't have any data to leverage, I wanted to try to influence it as much as possible towards the ideal demographic that I wanted to have convert. Okay?
+
+So an interest stack is what I chose to start with here, and that's played out extremely well. This is just this month's data, getting a cost per qualified call of one zero five, and that's been about the case in all these campaigns that have run so far for this. We've had two different campaigns so far. You can see this is the total quantity of qualified calls and the cost differences between the two of them.
+
+We've gotten exceptional feedback from the closers on the sophistication of these leads and how qualified they are. And that's a good example of, you know, kind of a best practice to use when you're billing out audiences in a new account with a new offer when you don't really have anything else to leverage yet. You know, you don't have look alike data. Broad targeting doesn't make as much sense because you don't have a condition pixel.
+
+It's like in those cases, I'm always starting with an interest stack. And, again, this offer specifically targets rich people. This is an offer that requires people to have seventy thousand dollars upfront. Every single ad starts off with, you know, if you have seventy thousand dollars in capital, this is a dynamic creative ad here and, again, optimized for a cost per qualified call in this case.
+
+So now that I have, you know, three hundred and forty two qualified calls that are validated, I have what I'd consider to be a great cost per call given the price of this product. And I also have about thirty seven k in spend. Once I get I'd say about five hundred people would be ideal just factoring in match rate. I will build out some of those lookalike audiences I talked about.
+
+So I'll export all of the buyers, which probably won't exceed a hundred yet, so I really won't get to use that right away in my example. I'll export all of the people who are qualified, okay, that were marked as qualified. I'll create a look alike from that. I'll also export all the people who showed up.
+
+I'll use that. And in addition to that, I'll just use all the people who booked a call here. Okay? And I'll create three look alikes off that, and I'll test that out.
+
+For now, I'm limited in what I'm doing. I only have two closers on this account. Those closers are currently maxed out. We are one month and one week in on this offer.
+
+So long story short, I'm I'm most likely gonna introduce look alikes and broad, probably in about another month. You know, we made a little over a hundred k in the first thirty days on this offer just getting it launched and off the ground. There's about three hundred k in the pipeline here. Seems like we got about a two week deal cycle currently.
+
+So I'm gonna let all those buyers accumulate. I'm gonna let more revenue accumulate before I take risks that aren't as probable to convert. So, anyway, as you could see, just across multiple accounts, it's, like, very common practices. This is for a webinar.
+
+So this is a good example here. These two campaigns, I'm working alongside of another advertiser in this account, so not all of this is my data, just these two campaigns at the top here are my data. When I came in, I lowered the cost per webinar registration by about three to five dollars, give or take the campaign and the time of it. Let's just set this out to, like, the last I think I came in sometime in March.
+
+I don't remember the exact day, so we'll just set it to that. So you can see, like, this is an example of one of their historical, webinar campaigns that's still running right now. These are an example of these two. So in this particular case, this advertiser has never run warm audiences before.
+
+They've only run cold. Okay? So just one of the easiest things to initially do is do exactly what I described with the warm audience stack. So an Instagram audience, a Facebook audience.
+
+This specific creator, they didn't do a lot organically. So I just used twenty five percent of ad videos is what that specific audience represents, and then all the website visitors over the last hundred and eighty days. That's the warm audience stack in this account, which, again, has never historically been targeted. And then just to be clear, this is also a real estate offer.
+
+So I did that same exact interest stack that we just saw in that other account doing calls I just described, working really well, about the same audience size as this one here. Bang. A little bit greater, it looks like. So, again, differences here.
+
+Just one cold, one warm. This account does have a lot of data, okay, on people who have opted in for webinars. Okay? Now here's the thing.
+
+I was given a budget of fifteen hundred dollars a day to start. So the one thing that you'll notice I like to bias towards when I'm doing cold targeting first is interest stats. Okay? So out of the three options for audience types that I could target when I'm doing cold, I'm not gonna go broad first.
+
+I'm not gonna use look alikes first. I'm generally gonna do a cold interest stack, especially just given my length of time I've been advertising and how good I am at targeting rich people. I have a really good interest stack that I've shared with you guys many times for cold targeting rich people. Okay?
+
+So I knew I could come in, get very qualified people through the door right away, and that was what I chose to do in that example with that interest stack. Now here's the thing. There's a new sales team that's gonna start, I believe, this coming Wednesday. Now that's really good because the current sales team are pieces of shit.
+
+Without naming who it is, I'm sure those of you who have been in here a while know who it is. They, are getting replaced, and we're putting a new sales team into the account. So due to the budget constraint, okay, of fifteen hundred a day, due to the fact that they had never targeted warm audiences before, and just due to the fact I have a nice proven interest stack that I know has the highest probability to work, I'm taking the budget. I'm splitting it right down the middle in that example.
+
+Seven fifty to warm, seven fifty to that cold interest stack. Now once that new sales team settles in and once the ROI is officially validated from the new sales team and I get unlimited budget to just scale into right away, literally right away upon, hey. You can start scaling. I'll dupe out that cold campaign.
+
+I'll add a look alike audience. I'll add a broad audience. I'll obviously retain the interest stack, and I'll just start scaling the shit out of it. I'll let them all compete with each other.
+
+I'll probably switch it to ABO instead of CBO to really push spend on all three of those cold audience types, control them manually for which ones I flux up and flux down, and just push it to the limit. But, again, since I'm limited on fifteen hundred dollars in budget, I'm not gonna do that. I'm gonna bias towards what I know has a higher probability to work initially. Okay.
+
+Cool. There are me Questions on that? Yeah. I have, I would be interested in how you do the creative testing.
+
+So I really like the setup, but I have, like I don't know if I have, like, forty creatives of something. How are you how are you gonna find the winners with this setup? Great question, Robert. So this call specifically, we're talking about audiences.
+
+What I want you to go and watch after this, which has an extremely in-depth explainer for exactly what you just asked, Inside of your inner circle weekly group call library, we have an entire call dedicated to ad optimization and creative testing. Perfect. Forty two minutes in length, All the time codes down here in the footer so you can choose what you wanna consume, and it'll answer your question in extreme depth. In addition to that video, there's also another great video on direct response ad mastery, which I would also really encourage, you to consume.
+
+It's somewhere in here. Let's see. And it's also the combination with this the industry. Yeah.
+
+With this audience setup that you showed today. Right? So this training specifically today, Robert, is just on audience targeting and some of the best practices to that to isolate the call just to that. The, direct response ad mastery and, obviously, the creative testing and optimization creative testing and optimization is exclusive to talking about that.
+
+And then direct response ad mastery kind of encompasses all the lessons tied together. So check those two out. And then also talk with AI Jeremy further on that or tag me if you have follow-up questions. Thank you.
+
+Yo, Jeremy. I'm not, not sure if this if this is something that's, like, already possible with AI, Jeremy, but what would probably be really helpful is if I could or, you know, we could message the AI and ask it about a specific topic, and then it could reference what those videos are and tell us to watch certain videos. Because I know for me personally, I probably asked you, like, six different questions where you said to just go watch a particular video. I would imagine I'm probably not the only person that that asks you that on a daily basis.
+
+So if you could message AI Jeremy, and then it would say, hey. Here's the answer. And if you want more info, you should go watch this video, this video, and this video in the Kajabi library. I think it'd probably be super helpful.
+
+It doesn't have the links to the Kajabi library because it is trained on all that information in a Google Drive folder, which it will not be able to link to you. The only things that we'll be able to link to are public videos such as YouTube or podcast or any again, just any kind of public link. So it will not be functional to do that. No.
+
+Even just, like, the titles, I think, would be super helpful if that's possible. Yeah. Go try it out. Let us know if it's possible.
+
+Sounds good. Appreciate it. Thanks for the feedback. Cool. Does anybody else have questions on what we talked about there?
+
+The main thing I want you to understand is the the width of that audience in almost all instances, especially on Facebook and Instagram, is very wide nowadays. But that's okay. It's not going after that quantity of people. It never will.
+
+That number is an illusion. I'll never reach seventy to eighty or a hundred million people. Okay? I am probable to reach the amount of people that are that are going to convert or probable to convert on the standard event and messaging combination that I have.
+
+That could be tens of thousands of people before I start to see the frequency climb. So, you know, back to this example, it's like if I incorporate frequency as a statistic into this account, you can see here I've reached a hundred and forty six thousand people. I only have a frequency of one point four three. From a data driven perspective, that means that I'm I'm probable to still reach far more people, okay, before if I if I saw my frequency climb, that essentially means I'm out of people, okay, with that specific hook and with that specific messaging, with that specific standard event.
+
+Okay? So I could either change the standard event in a follow-up test campaign. I could change out my creative and just use wider hooks. Okay.
+
+If I use this one as an example, again, these are both cold audiences. You'll see here, okay, I reached a hundred and fifty seven thousand people, and then my frequency climbed above two. That campaign was killed. This is the relaunched version of the campaign up here at the top.
+
+That has a reach of a hundred and twenty two thousand. The frequency is starting to climb again. So to be clear, if I saw that around a hundred and fifty seven thousand people just like that first ad set that my frequency climbs above two, then I would know, okay. I have a limit of about a hundred and fifty ish thousand people that are probable to convert on the current messaging that I'm using, those hooks, and my standard event combination.
+
+So like I said, I could just change up the hooks. I could try to be a little broader in my appeal. I could also change my standard event. Okay?
+
+And those would give me possibilities to reach beyond that. But you'll see here, it's like, you know, I have a sixty five million to seventy six million audience. So that's an illusion. Okay?
+
+This is always an illusion. If it's narrower, okay, meaning if this is smaller, just remember, if I'm only reaching a hundred and fifty thousand people out of sixty million before my frequency starts to climb, what would that indicate if I only had a million person audience? What would that indicate if I only had a hundred thousand person audience? That would mean my frequency is probable to climb far sooner with far less people no matter the hooks I use.
+
+So the broader the audience again, the more people you're probable to reach. Okay? Budget can also determine this, by the way. If I just relaunch this campaign and instead of spending a thousand dollars a day, if I relaunched it with, you know, fucking twenty thousand dollars a day, it's like, I am more probable to reach people beyond that.
+
+Okay? For sure, I am. However, you know, you gotta work within your budget constraints. So if budget increases aren't just an overnight decision for you to, like, twenty x your budget to reach twenty x more people, you know, like I said, standard event tests and just hook tests can be a a great way to reach additional people beyond who you're kind of already stuck reaching.
+
+And this is not a small group of people. I mean, there's still a lot of people to reach. But, anyway, just keep that in mind in your targeting as well. Same lesson applies to warm audiences.
+
+Okay. Again, sorry about that. I interrupted somebody. Does does anybody have questions on that? Anything I've talked about here so far?
+
+Just on the, you know, when you said you dupe out the cold audience, you dupe out the campaign, sorry, and then you'd add an ad set for remarketing and you'd add one ad set for in stretch. So now we've got three ad sets, right, on an ABO instead of CBO. And, like, let's say, out of those three ad sets, two of them start to get ad fatigue, but the one of the ad sets continues to perform, then we just turn off those two ad sets and we keep scaling that one ad set until that fatigues and then we'll keep out again. Is that have I understood that correctly?
+
+Yeah. That's definitely one way to do it. There's many ways to go about doing what you just described. So the way that you articulated it, just to reiterate it, if I have that campaign and it's got cold interests, broad, and look alikes, and one of three or two of three fatigue, and I technically could relaunch them and they're profitable, I might just break them out into their own campaign.
+
+You know? So I might end up with three campaigns. One for cold interest stack, one for broad, and one for look alike, which I actually have a an account right now set up on my laptop that I I don't I don't have on my main desktop here. I access it through another account.
+
+That's why. And, long story short, in that specific account, I have that exact structure I just articulated. I have one campaign that has a single ad set in it for broad, one campaign that has a single ad set for look alikes, and one campaign that has a single ad set for, my interest stack. And it's for that exact reason.
+
+There's, like, variable fatigue between the three of them. And as a result of that, I broke them out on their own. That way, win one fatigues, given that all three are profitable, I can just relaunch it with a new ad creative right away. I don't have to wait.
+
+If I do it in the way that you described and, again, there's nothing wrong with doing it that way. That would also still work. I would kill, you know, the fatigued ones and just wait until that other lasting one fatigues, and then I'd relaunch the campaign, let all three start over again, and, you know, go from there. Jeremy, I'm noticing that in the campaigns, I'm receiving a message that I never received before.
+
+When I shut down a campaign, it suggests that it reallocate the budget from that campaign into another. Do you know if they updated their algo? Because your traditional advice was like, hey. If you're gonna hyperscale, right, we're taking a thousand, sixty thousand, let's say.
+
+It's you essentially duplicate that campaign, start it at that new hyperscale budget, and then launch. Did they do you know if they updated the algo where, like, you can just reallocate a piece of a campaign to another? So let's say we have two campaigns running at one thousand. I shut down one and says, hey.
+
+Do you wanna push this one thousand over to the to the other? Like, would that still screw shit up? So when you go to the casino, does the casino want you to continue spending money in the instance that you stop spending money on one one game or, you know, one slot machine? What do they want you to do?
+
+Spend more money. Right. Yeah. So messages like that, like, I don't give a fuck about it.
+
+You know? It's like, I don't have to move the budget over to another campaign right away. If I want to, I can. But it's like I mean, you're talking to the casino.
+
+You know? It's like you gotta be mindful of the fact that the casino obviously wants you to continue to spend their money. And, you know, if you forget that you're in the casino, like, you're gonna get taken advantage of quite frequently. It's like the stupid, audience advantage the advantage audience shit.
+
+It's like it's just what it's just like just imagine your Facebook. Right? You got a whole quantity of fucking plebs on planet Earth that never get targeted by fuck all, and therefore, you have a large swath of people that, like, are getting no ads or very little ads or that inventory of people that could be served ads is just underutilized. What would you do?
+
+You would force broad targeting onto everybody and then masquerade it as a great idea to enable people, you know, or we're gonna help businesses by enabling them to reach people beyond who they think they need to target. It's like, no, dude. That's a fucking casino move to help them make more money on people that they historically aren't getting a high quantity of advertisers targeting. You know?
+
+It's like it's a simple casino tactic. When you get a fucking message when you turn off a campaign, it's like, oh, are you sure? You know? You don't wanna reallocate the budget?
+
+It's like, dog, of course, they fucking want you to reallocate the budget. They got continued quarter over quarter growth to maintain. Otherwise, their stock's gonna lose billions of fucking dollars. You know?
+
+It's like Right. It's the casino, dude. You know? Know and have awareness about, you know, what you're operating within.
+
+Otherwise, you could take advantage of they don't like, yes. They have your best interest in the sense that unlike a casino, they want a casino literally wants to take all your money, and they don't want you to make money. In Facebook's casino or any other ad platform's casino, they do want you to make money because you'll come back and continue giving them more money. It's more of a win win scenario on an ad platform.
+
+Because, obviously, if you fail to make back money, you'll not spend anything. If you make more money, you'll give them more money. So they have your best interest. So there are plenty of things that are good ideas to take action on, but almost everything that they recommend or do for the most part is for their own self interest and their stock value.
+
+You know? But the platform as a whole is still beneficial to use and leverage because, like I said, it's set up to be a win win. But, no, messaging like that is I'm not I don't give a fuck about messaging like that. I just I just remind myself I'm in the casino.
+
+Okay. Appreciate it. Other questions? To confirm what you were explaining, at the beginning, The reason why we want to use one percent lookalikes is because that's the most concentrated audience to the source that we are providing to pay for.
+
+They have the most data points similar to those that you initially uploaded as, like, the concentrated list you're creating to look like from. Yes. Is there any scenario in which we will go to a ten percent? I have literally not a single time in my career gotten a beneficial result from doing that.
+
+No. Got it. I mean, to be fair, like I said, you're just doing broad targeting when you do that. So you're you're you're literally doing that by just doing broad targeting anyway.
+
+Ten percent of a country's population is, like I said, essentially equivalent of just doing broad targeting. So there's no difference between that and broad. So it's like, I've done broad many times, and I've gotten great results many times with broad. But no.
+
+I mean, I'm not doing that through ten percent look alike. Okay. Other questions? Okay. Cool.
+
+Well, I'll see you guys next weekend for the mastermind. It's gonna be a really good one. It's gonna be a special one. It's just Josh, Troy, and I.
+
+Josh is gonna handle all the, sales side of things. I'm gonna handle all the marketing side of things. We'll be going through, essentially, a master class of all the current best practices that are working really well from both a marketing and sales perspective. I expect it to be a very, very dense event, in terms of the information that we cover and talk about.
+
+You know, for all those who have seen Josh speak at past masterminds, he's usually regarded as one of our best speakers that we've had. He generally gets, like, encore performance requests to continue talking and, you know, do more talks. So I figured we'd structure this specific event where he'll do essentially half of it, and I'll do the other half. And I think everybody will walk away with an exceptional amount of value.
+
+Be quite different than a normal mastermind we've historically done. Just like I said, we'll have less speakers and a lot more concentrated, talks. So should be very exciting. Again, all the details are pinned at the top of the chat.
+
+As we get closer to this upcoming Saturday, the twelfth, I'll make sure that we start sharing the information about arrival instructions and all that fun stuff. Looking forward to seeing everybody, though. It'll be very exciting. Talk soon, everybody.
+
+Thanks, Jeremy. Looking forward to it as well. Bye, guys.

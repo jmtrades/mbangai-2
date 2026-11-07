@@ -1,0 +1,83 @@
+Oh, my. Let's go, Liz. Jonah, we're going to hop right into the form elements, if you'd like. Just cause you're playing in the sandbox, you can just delete whatever it is that you are.
+
+Mess around in last media section. Give me a minute. Clean up here. So I've wiped this stuff out.
+
+Let's focus on the form stuff where they build on blank canvas, or if you already have something there, you can just hover over a current elements anywhere on the page and you can just present the orange plus right below it. Or if it's blank, like this is present, add new element. Now we're going down and third section you're going on form. So we have button.
+
+We have input. We have select box. We have text area. If I add in each element button, simply put, it's going to be something that people press that then takes an action.
+
+Whether it be opening a pop up could be taking them to another. You are ill, could be taking them to the next step in the funnel. They click false, has pre configured and set up based on some options they have available for us to play around with. I mean, give us some room here, my head and some top marginal, very effective way to visualize how that works.
+
+And I'm an add in the text area. So do all these different elements that you guys have accessible here. It's very important. I understand that forms and input types are connected to something.
+
+Okay, so if using click funnels as your your CRM take customer relation management system, it's this, it's a database of people and the data that you have from those people, these are leads. These are ideal customers. These are customers, your people and how they interact with your brand. Right.
+
+So if you have not the ninety seven hour version and click follow but the two ninety seven nine version click phonons, you have this tool called Action Attic's and locked inside of this tool you can integrate action attic's because it's already a party. Click falls right into this. So when people give you information in these forms, it gets put into the database of Action Attic's Inside Click files and then through another video that we're going to train on, you can set up what's called an s.m teepee, which is just some email settings to send an email to the different people that are filling out this form to say thank you for filling out the form.
+
+We appreciate it very simply put. Let's get this button dragged down here. Now, we give a natural layout for this form. I mean, like I said, you know, at the margins on stuff you play around there, just get a better perspective.
+
+But as as I'm going through this, you see these little red thing going to left hand as warring input type not set. That's that's click false. Tell you right here. Hey, even if somebody fills out the data right here, I have nothing to do with it.
+
+You know, I don't know what I don't know where it's going to go. If you're like me and you integrate with a tool called Infusionsoft, which is a CRM, I'm not affiliates, affiliate or a partner with Infusionsoft, maybe 10 washings. I am. But hear me out.
+
+Infusionsoft has been an incredible tool for me over the last six years. Cognitive bias, disclosure. I've been using it for six years now. I understand it.
+
+It's not confusing for me. I'm an advanced marketing automation expert and I like to make a lot of money. So I like use tools that are confusing to others that it could add as challenges and roadblocks for softies that I can get around. So Infusionsoft pretty powerful.
+
+It's also similar tools that I've heard of simpler like active campaign, MailChimp, a Weber lifestyle. Once again, you can just use action attic's. But the moral story is when you have integrated one of those CRM VMS or databases into click funnels through the main integration setting in the main settings that are that are under the degree integration stab. You can go in and account at the API typically or an API secret key in an API phrase, or you can just add it right in via one click button.
+
+If you're logged into both softwares without going into too much detail on that one, software is not accessible to another software. ZAPU is a good option, but the data here has to be collected. So if I go into my form type and in this specific form type, you can see this is Aju email just here, but it's not just for email just and change to whatever one. It's a, you know, your first, your first name here.
+
+Whatever it is, whatever you want to do always makes you capitalize this stuff. Understand that you have to change it to required or not required depending on if you wanted or not. You change the file size here. I'm sorry.
+
+Font size here and then right here. Input type. That's what it's talking about. Says input type not set.
+
+So you have to set it for what data you're collecting. And then based on what data you're collecting, it's still worthless if you don't have an integration. Right. So as soon as you add a form onto the page.
+
+Make sure that you go up here to the integration setting and that's you. You check this out like, is this a not connected or they have a green checkboxes connected because Soos is connected or something. You get you get the green check and you're going to see that everything that's going on. I'm sorry, Bettag, I get updated API and where l was is got to be to the T selected and then and then Shields's greenbacks are here to say that that's good to go.
+
+If not, you don't want to add that specific windows guys click, remove and then do it all again. You can also add via an h t email form so each team l forms are cool because let's say whatever software you're trying to integrate, click voelz for your form settings themselves just aren't working. You can go and just get the straight up raw hgl code unstyled and then add right in here and then when you click false they won't let you save it and pass the data. If you have JavaScript within that HDMI all code.
+
+So if you ever get an error, for example, if you're in you're in infusions of a Gaiam or different. Rules out there that give you unstopped each to your male code to put into tools like this, if you'd like, as an option that is without doing the auto integration tools or when auto integrations are working. It may include a little bit of Java code. And that Java code means that it's some kind of dynamic data that needs to be passed back and forth between one to another, wherever it's integrated from and going to inflow.
+
+However, you know, Cliff falls well. So protip plus JavaScript, you have some more saving parts after you add a no, it's shemale form. However, once you're integrated, once you get the green checkbox, once you could go. Easy way to go ahead and create multiple inputs.
+
+You don't have to go here and click on add new element and go to input each time you want to add a new element. I mean, this is pretty effective. Well, I like to do is I like to just click clone and clone notes. Maybe I want a first name, last name or email or some redirect.
+
+Protip if you're collecting anything on page which will go over instead of the page section instead of the file sections for way more projects. Just just get a first name and an email. Sometimes most people even go for just emails. I like to do that as people I think are naive because especially in emails nowadays you have a first email.
+
+So if you have your first name and an email, you have a of merge field opportunity, which means you could say, hey, first name because you have the first name collected and you're not one of those people out there skimped on it. You know, to increase your conversion rate a measly five percent. Hear me out. We're about to learn the other trainees can increase your conversion a lot more.
+
+Parsees on the jogger's. Long story short, guys, right now, if you just wipe out that, you can do it the easy way. Click on Clone. Protip onto the input section here.
+
+After you've edited whatever the input type is, you've changed. We have a Texas home. You've you've, of course, made a required you can go through the different teams. Maybe you won't change it.
+
+So you have more modern look or whatever some to fit the page under the advanced tab. I love to do an icon specifically for whatever it is I'm asking for. So if I want a name I put a little face over. You also know that the input type maybe do first name and you do an email.
+
+I'll show you what that looks like. Google Safari, Firefox. They've been playing to your favorite because they already have the data of those people. If they're logged into the browsers, which majority people are nowadays, you get that data, populate it right into that without having to have the person type it just by setting the input type, which you have to do anyway in collecting data.
+
+But you get the idea. So if you guys are testing this, you can mess around this, change the icons. You can see that there's a lot of different inputs. And then underneath this for your dropdown sections, you get the opportunity to say.
+
+What country they are coming from? You can do custom. I like to do custom myself, of course, unless you're just going for shrake countries, which are very uncommon for me. These are multiple options once again.
+
+So it's like first name email and then maybe right above this box you add a little sub headline that asks a question or maybe within this box for what you want to type that you need from them. You ask. When did you last do X? Yeah.
+
+And then that is what appears in the box here. And then the options when they click on the box that then show up or what you type here. So this would be option number one. And then this would be option two.
+
+And then when you guys are selecting these, having somebody select these and this dropdown shows up here, I would like you guys to understand that this has to be a custom value that is added into whatever database you're transferring this information to and fro, because whatever information you type into this custom type name is what is going to be the custom value for when click funnels is transferring a data through integration to whatever you have integrated on. That's collecting the data. So protip make sure that you guys are focused on that. Now on any theme, same thing I can add dema machine magic to whatever way you put the other themes here.
+
+Pretty cool. And they don't need advance noise, do the animations, basic stuff as we talked about time delays and basic stuff. You're nothing. Nothing serious.
+
+This can obviously be used for longer form answers. Easiest way I can tell you to edit is some of the place holder text. When was this happening? Just describe it.
+
+Maybe doing like an application form, a consulting form, a strategy called a lead generation forum. Just know that the more input forms you add, the less conversions you are going to get. I do agree with simplicity. I do agree with adding first name and email.
+
+And if you want to leave it at that, that's going to be most effective and high converting. However, if you want to extract more information, maybe you have a very qualified person. Maybe you have maybe have an existing customer who's going to this. Maybe you have somebody who's showing up at an office and they need to go online and fill out this online questionnaire thing and like go in for an appointment.
+
+So they're going to fill out like 40 questions and you want to add it here and then send all that data to some third party database like Infusionsoft or connect it to Action Attic's and then walk them through email campaigns. Or maybe on the other side of this form, you use mini chat and you have a growth tool that has a button or or a box widget that then takes them over to a sequence inside a mini chest. And you've collected their e-mails and click falls and then on a thank you page, you've now seen him over to a mini chat sequence. And then on the thank you page, you've sent him over to a different follow follower.
+
+Keep him looped on it. This is a long process that you're gonna be able to condense into this little training you're going through right now sequentially walking through what you're covering. We're gonna go into the next section of elements and after you get to the elements within, going to cover the pages. So through our next elements that we're gonna cover, guys, we going to some of the advanced form stuff.
+
+So advanced forms are as a mess. Sign up billing addresses, shipping addresses and surveys. If I can quickly cover that over this next video, I'll take less than five minutes or so. We'll bop it in the next section.
+
+Gordon Press eight. We've done. I don't know what next, but.

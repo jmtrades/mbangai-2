@@ -1,0 +1,33 @@
+Merchant Center is another one of the software applications that we're gonna wanna set up for the store. This is actually gonna be the hub for the feed from the store to Google Ads to have feed management. And, also, of course, make sure you can troubleshoot the feed. You might see the products might be disapproved.
+
+You'll figure out why, and you can work on that. There's a lot of different ways to troubleshoot, but to get to that point, we need to set it up first. So you're gonna go to Google dot com slash retail slash if you have a hard time getting here, you can also type in, Google Tag Manager into Google, and the first option will take you here as well. Once you're in here, you're gonna click start now.
+
+This is gonna prompt you to start, building up the the account for your business. You can click yes, sell products online. You can click in your store's website, sound back dot com. And then you can do your physical store.
+
+In most cases, that's gonna be no, and you can click continue. Once here, go to continue to merchant center. This is where you're gonna wanna make sure you put in your actual, legal business name. So we'll put in send that to LLC, and then make sure you have this state that the business is registered in.
+
+This is gonna be important because this is going to allow the Merchant Center account to legally show your feed through, Google's applications they have, like, the shopping feed. Also, the organic shopping, you might get organic traffic. You might not have gone in the past if you haven't set this up too. So make sure you set this up the right way because Google is very specific about doing things legally, making sure you have an actual business entity.
+
+So click on save and then continue to merchant center. Once in merchant center, very, very important that you get through the process of the setup because this is gonna be necessary for the tracking setup we're gonna do on the Symprosa side, which will allow you to actually get the feed into the merchant center. So you go get started, and you're gonna want to you can really do two things here. You can set up through, Shopify and go through the Google Apps.
+
+But the problem is if you go through this route, it's gonna use a different app than some process. So what I highly recommend is going to set up Merchant Center manually, and this is gonna prompt you to do a couple different things to get the store set up. So first, add your business address, pretty self explanatory. Make sure this is the address that you actually operate out of the business with.
+
+Verify your phone number. Confirm the online store of your business. I'm gonna show you how to do this real quick because it can get a little tricky, but it's also very simple if you do it the right way. So what we're gonna do is we're going to use your actual ecommerce platform.
+
+This is going to allow you to put this, HTML code into the store so it can verify it. So copy that. You can click here as well to copy. Once you're in your store, go back to the, the theme and click edit code.
+
+Once you're in theme, make sure in theme liquid. Same concept. Make sure to post this, outside of another script. You don't wanna put it inside a script and disrupt that.
+
+So we'll post it right here. We can add a little couple lines, make sure it's separated. You can see here's a closed script, and here's the opening script for another. So right in the middle works, and then click save.
+
+Once you click save, you can go back here and verify your online store. So if you do this properly, it's gonna show you that you have the the green on verified and claimed. If you do have issues, it'll be rare, but make sure to troubleshoot it and make sure, you know, everything's copied properly on the code. Sometimes you accidentally highlight everything and miss one one character and so on.
+
+So this is a, a must have to progress with setting up the account. Once you're done with that and have the store confirmed, you're gonna have to set up the, shipping information for your products. This is a pretty simple process. It's gonna be unique to every store because some stores will use UPS, use USPS, whatever it is.
+
+Make sure you have, the right shipping details because it will disapprove your ads. You're not so much your ads, but your listings if you put in the improper information here and it doesn't match your store. The biggest thing is it has to match your store because what you'll find is if you don't match your store, you'll get mismatched shipping policies happening, and then it'll actually just completely dis disapprove your products and stop allowing you to show on Google as a network. So, this can get a little bit tricky.
+
+But as long as you follow what you're actually doing the store side and make sure it's accurate, you'll be okay. Last thing is going to be, set up your sales tax. So same concept. Sales tax is gonna be unique to, where you're operating out of or where you're shipping product to.
+
+Most of these stores we work with are operating out of the US. Some operate in different countries. So, this will be relevant to wherever you have your unique tax laws. This is the short answer.
+
+Once you have that done, then you're completely set up to move to the next step, which is gonna be setting up some process, getting the products into your actual Google Merchant Center, and then moving on from there.

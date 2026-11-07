@@ -1,0 +1,39 @@
+When it comes to keyword research, especially for local businesses, the types of keywords can make all the difference when it comes to the intent of the traffic that's coming to your website that's gonna convert. If you go too broad in the industry, you might get really, you know, crappy quality traffic that may be in the industry but looking for different types of services. If you go too specific, you're not gonna have enough actual traffic to go after. So there's definitely a balance here.
+
+There's gonna be two main tools that we're using when it comes to this. One's gonna be the keyword planner. So keyword planner is actually within Google Ads. If you go to tools and settings and click keyword planner all the way on the left under planning, it's gonna take you to this page, and then you click on discover new keywords here.
+
+This is actually the data feed that all the other main keyword planners use, whether it's SEMrush, Ahrefs, all the big sites, they actually channel the the traffic information from this. So this is the source of data. When it comes to the keywords you wanna go after, we're gonna talk about the intent when it comes to local businesses because it'll be a bit of a video if they're combined. So in this one, I really wanna show you how the tool works.
+
+And then in the next video, you learn what types of keywords you're gonna wanna go after. So we're gonna click in here, and we'll just put in a keyword in as an example. We'll put landscaper near me. Click return.
+
+You can generally do about ten to twenty of these keywords at a time when it comes to, this this test. From here, we're gonna have a target location. For local businesses, a lot of the times, they're only gonna have certain locations they can target. So make sure when you do keyword research in this, you wanna use the actual, location that you're gonna target anyways because it's gonna give you a lot more realistic numbers that you can go off of to, figure out how many keywords you need to target and then also the cost for them.
+
+So in this situation, we're gonna turn off California, and we'll put just Los Angeles. You know, some areas might be more rural, and they'll go after a lot more cities. Some cities are very dense, so we'll just go after a main city. But make sure, you know, to put everything in here you're gonna target location wise, and then you can click on save.
+
+And then once you have that down, you can click on get results. This tool is really handy because not only will it give you the numbers on the terms you're searching for, but it'll also give you keyword ideas. So if you scroll down, you can see, landscaper near me. This is the term we put in.
+
+It's gonna give you the average amount of searches in the area. It's gonna give you the, average lower, you know, cost per click that you could get in as far as a range or the higher. A lot of the times, we find that the cost per click is gonna fall in the middle as an average. So if, let's say, it shows four dollar on the low end, sixteen dollars on the the high end, cost per click might be eight or nine bucks.
+
+Right? So that's generally how we'll do the math there. When we talk about in the past doing the math, this is what really allows you to figure out, can I afford the traffic that's gonna come to the business if we pay for it? Very important to do this on the front end because this will give you a realistic idea.
+
+And if the math doesn't make sense and then you spend the money and figure it out later, then you just waste a bunch of money. So once again, how you do that is if you have a local business, a lot of the times the conversion rate for traffic's gonna be about ten percent. If you have a really good conversion rate, higher or lower, it might fluctuate, but ten percent is a good average. That means that every ten people that go to the website is gonna turn into a lead.
+
+If the average cost per click is, let's say, ten dollars and you need ten of them to get to the website to cause conversion, the cost per conversion in that scenario is gonna be a hundred bucks. For a contractor, a hundred bucks might be a really strong, you know, cost per lead. But for a business that's lower ticket, maybe it's just lawn care and their average client brings in forty bucks a month, Hundred dollars for cost per lead might be too expensive. So really make sure the math makes sense for your industry and your, you know, lead cost that you need, but this will let you do that.
+
+So the other thing is when you go to keyword ideas, this is gonna give you a ton of options based off of what they might feel, might be worth targeting. Other people are targeting based off of this keyword. Not all of these are gonna make sense, so don't just highlight all these and add them to your campaigns. Really make sure you pick and choose because you will waste money if you just start lumping and throwing them together.
+
+Once again, we'll talk the next video. But if you wanna actually add these straight to a campaign, what you'll do is you'll pick the keywords that you wanna choose, and then you can click on plan, click on existing campaign. And then once you have the campaigns that exist in the ad groups, you'll be able to click through here, choose the ones you wanna import the keywords into, and then add them from there. So the other area that we're gonna look for keyword research outside of the keyword planner tool is actually gonna be a tool called SpyFu.
+
+So SpyFu is a very handy tool. Used it for probably over a decade now. Doesn't always give you the most accurate. It's not like a hundred percent accurate, but a lot of the times, it's eighty, ninety percent accurate, so it's pretty good to follow.
+
+What you'll do with SpyFu is you'll put in the URL of a competitor that you wanna look at to see what their targeting is like. And based off that competitor, it's gonna show you, approximately what they're spending. You know, you can see right here, this is just an example of a local bigger company we're using for this video. You can see the, average PPC budget they might be spending.
+
+You can see the amount of keywords they're going after, average amount of clicks. One of my favorite parts of this tool is gonna be the competitors. So if you see a ton of different, companies in the area that are locally targeting keywords, they're similar companies, and they're all spending on the same keywords. A lot of the times you can assume that the keywords are going after all at the same time are most likely gonna be pretty solid keywords.
+
+You don't always wanna assume just because a company is spending money on something that's working. But if you see a lot of companies going after the same keywords, generally, they're going to be pretty high quality. So highly recommend using a tool like this. It's gonna give you a head start on, the types of keywords that might make sense to go after.
+
+You know, once you click on, for example, here, it's gonna take you to this page, which will actually show you the keywords they're going after in unison. So we'll click on that little layover, and these are the actual eighty two keywords all those competitors are going after. You can see lawn service, Woodstock GA, Tampa lawn service, and and so on. So this will give you a really good idea as what's actually yielding business for them.
+
+Because like I said, not always, you know, does someone spending money on something and it's working. But if a lot of people are doing it, there's a good chance it is working. So always go into this with doing the math. Make sure you're picking keywords based off of the next video we'll talk about when it comes to the intent.
+
+And once you have a really great list of keywords added to your ad groups and campaigns, you're ready to go.

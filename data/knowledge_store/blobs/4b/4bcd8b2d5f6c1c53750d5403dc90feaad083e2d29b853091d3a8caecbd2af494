@@ -1,0 +1,571 @@
+Alright. Welcome in everybody. This week's group call, we're going through the ad scaling decision framework, when to scale versus when to pause. We're gonna be going through some of the most common questions that I've seen you guys have within this most recent couple weeks.
+
+And I figured this topic would be extremely helpful. It seems like this topic has come up very frequently. So some of the things we're gonna cover here today. Number one, we're gonna go through a step by step process for for when and how to process scaling and some scaling options and what you could do when you're scaling.
+
+We'll go through some of the key metrics that you need to pay attention to as you scale or when you're thinking about scaling versus when to pause. We'll go through a when to pause versus when to push through temporary cost increases. This will give you insight on whether you just need to endure and keep your nuts on the table or whether it makes sense to take them off temporarily. In addition to that, we'll go through just obviously some of the scaling best practices, which we've talked about in several other videos, but we'll talk about it again here in-depth.
+
+And then, in addition to that, we will talk also a little bit about just identifying poor performance and trying to gauge if it's temporary or if it's more systematic and likely something that you need to address and some ways that you could address. I'll point you towards some resources for that to close it up. So yeah, without further ado, let's get started. So first things first, when it comes to scaling, you typically have to have some KPI or a combo of KPIs that indicate to you that it's time to scale.
+
+And this is where a lot of people really mess up. They just don't have any signals. There has to be a tripwire, something that when the circumstances present themselves a specific way, you make a conclusion where you're like, all right, it's time to scale up. Based on these KPIs, this makes total sense.
+
+Now obviously, the greatest KPI that I typically go by as an example of this, ROAS being one of them, return on ad spend, return on ad dollars. One statistic that Josh Troy uses as a great example of another one is collected dollars per booked call. And he talks about that a lot in-depth throughout his mastermind talks. Simply put, he'll just take the total amount of dollars that have been collected, divide it by the total amount of calls that have been taken.
+
+That comes out to a certain amount of dollars that were collected per call. If you're running any kind of call funnel or webinar funnel that books calls or really anything that books calls, you can then look at what your cost per booked call is against the total collected dollars per booked call. And that can also essentially be another way to determine ROAS. He likes to back into that statistic.
+
+Again, whether you prefer that, whether you prefer ROAS, those are examples of triggers. Those are examples of KPIs that you can look at and confidently say, this is x statistic, and now I'm going to scale. A lot of people haven't done the math on their business, and so they're not necessarily sold on whether they're as profitable as what they need to be. Or sometimes comparison bias presents itself, and that can also inhibit scale.
+
+So as an example, I saw somebody in the inner circle recently. They were around four hundred ks a month. They had I think it was anywhere between a twenty and forty percent net on their money. And their ROAS was great.
+
+But again, they were they were netting in the business about twenty to forty percent. And so, you know, they looked at other people's businesses, and they were like, oh, well, a lot of these other guys are netting hundreds of percent. And I was like, what the fuck are you talking about? You're talking about ROAS against net margins of the revenue you produce.
+
+Those are two totally different statistics. They don't make any sense. That comparison bias is invalid. And again, that prevented that guy from scaling for a good two months.
+
+He was like, well, I see some biz and then once he actually realized how retarded that take was, he was like, okay, well, I see some businesses that are in my similar niche that net eighty percent. And I'm only netting like twenty to forty percent. And, again, the point I'm trying to make is comparison bias was what was preventing the scale. Obviously, if you would have kept scaling and would have maintained twenty forty twenty to forty percent net margins, that's still awesome.
+
+Because as you scale, the total amount that you net, if it stays twenty to forty percent, continues to get bigger. So simply put, a lot of the complications that occur in your mind, and that's the place that they occur, just to point that out, is really because you just don't have any triggers that signal to you it's time to scale. You don't have any KPIs that you're clear on what range they need to be in to determine when you scale. And in addition to that, you just don't do any math to determine what ROAS you need to be at in order to determine whether you can scale or not.
+
+So there's certain businesses, as an example, a lot of them are physical businesses that have some kind of product. Right? Some kind of physical product they sell. So they not only have ad spend, you know, they not only have all the expenses of the business, they also have cost of goods sold.
+
+Okay? And they typically run on thinner margins as a result. And so if you've ever run ads for any kind of physical product, you're very aware that, you know, even if you're at, a two to one margin sometimes on your ROAS, you know, meaning you're turning a dollar into two dollars, that actually still might be breakeven, or that even, in some instances, might actually lose you money. And so again, the ROAS in that example can't just be a two to one, it needs to be far greater than that to determine scale.
+
+So you have to have what we call a minimum ROAS. And this minimum ROAS is really just based on math to determine the viability of how much money you need to be netting to determine that you can prop. Okay? So most people just don't do math.
+
+Can't stress that enough. That's really what ultimately determines scaling. The other really important thing to determine when you're scaling is whether you're optimizing and and this one's really important to understand. Sometimes people are optimizing for profit, And then in other instances, you're optimizing for growth aka scale.
+
+Okay? So a great example of this, like, had a business. We're a consultant on this specific deal. They got up to about one point seven mil a month.
+
+Okay? Pretty good. And another month, they they were around like the one point four to like one point seven range, the highest being one point seven. And they looked at their profit margins, and their profit margins were only about twenty percent.
+
+And they brought in a CFO, and the CFO and the business owner were like, we wanna be at forty percent. Okay? Now the biggest expense on this particular business was ad spend. They're spending about half a million dollars a month in ad dollars towards Facebook, Google, a little towards TikTok.
+
+Very common. And when you look at optimizing for profit in that example of needing to go from twenty percent to forty percent, one of the first things you look at is the largest expenses of the business, in this case ad spend. And so they determined, okay, if we only spent four hundred ks instead of five hundred ks, And if we had a cost of acquisition that was this, and you back into that statistic from there for what everything else needs to look like. So relative to the cost of acquisition, you can then determine what show rates need to be, what close rates need to be, what AOVs need to be, what obviously the cost per book call needs to be.
+
+And all those metrics became a lot tighter. And the minimum ROAS, which is super reasonable to be clear, was set at about a three point five to one ROAS. That was the ideal scenario that they needed to meet in order to have the four to one profitability, essentially netting forty percent long story short. So simply put, the business was sitting at about a two to some months like a three ROAS, but it was growing every month.
+
+So at the very beginning of this relationship, these guys are around, like, I don't know, maybe three hundred k a month, somewhere in that range. And it only took them a year. It only took them one year to get up to the mil a month range and then go beyond that. But right around that one point four to one point seven mil a month, like I said, they wanted to switch.
+
+They wanted to switch. Okay. Let's start optimizing around this forty percent profit margin that we want. And the illusion is that you can do both.
+
+Okay? That's that's kind of the illusion. Because when you look at ROADS, okay, and let's use the example you have a three to one ROADS. Okay?
+
+In order to grow, you have to sacrifice some of that ROAS for the growth. Okay? So as an example, let's let's just say that it's that exact scenario. Okay?
+
+We're spending five hundred k a month on ad spend, and we're turning it into let's just keep it even here and say about one point five mil a month in revenue gross revenue. Okay? And, it's easy example. That's our three to one ROAS.
+
+Okay? Now the moral of the story is if I wanna pocket forty percent, that obviously takes out some of that ROADS. Okay? So if I look at the one point five mil and we just do some basic math, one point five mil, do, and you get forty percent of that.
+
+So that's six hundred thousand dollars. Okay? So if they wanted to profit forty percent, okay, right away out of that one point five, we have six hundred thousand dollars that's gone. Okay?
+
+And then on top of that, keep in mind, well, we had the ad spend too. So we also then have to deduct five hundred k. Okay. Now again, this is just profit, and this is just ad spend right here.
+
+Okay? That that immediately is gone. So we only have four hundred k left at this point. Okay?
+
+But watch this. Out of that one point five that they generated, they pay their sales team twenty percent. And so there's three hundred k right there that goes towards commissions. Okay?
+
+Now they're left, they got a hundred k. Well, guess what? This specific business, they also have coaches on staff and they have software costs and they have other payroll. Okay?
+
+So all the other payroll and all the other expenses of the business in this particular case equated to about two hundred thousand dollars. Okay? And let's just label this as payroll slash other. Okay?
+
+So now you can see, like, we're technically down a hundred k, and so that's gotta get pulled from this forty percent profit that they wanted right here. So now technically, they're a little bit below their forty percent. Right? They only got five hundred k.
+
+But here's the thing. I this is the whole point I'm trying to emphasize. There in this example, there's no more money left to use to scale up the ad dollars the next month to make more money. You understand?
+
+So it's like in that example, what are we gonna do? Know? How are gonna make more money? So there's a few things that are important to note.
+
+Right? And I wanna make these really clear. Scaling can happen in a few different ways. So number one, just spend more money.
+
+So if you're gonna spend more money, you have to have what's called cost of growth factored in. Okay? So in this example that I've provided to you up here, this specific business, they optimized for the profit. Okay?
+
+And because they wanted a forty percent profit well, look at the difference. Right? If they wouldn't have gone with forty percent and they would have stayed at the twenty percent that they were at, that six hundred k would only be about three hundred k. And in that example, instead of being negative hundred k, they'd actually still have two hundred k left over that could go towards ad spend, that could get reinvested towards the ad dollars.
+
+You see? But instead, they just wanted to pocket. Now here's the thing. Again, it's all just math, guys.
+
+So in that example, if I spend seven hundred thousand dollars the next month instead of five hundred thousand, the question becomes does the twenty percent go bigger? So if I had a three to one ROAS again, instead of making one point five million, I would make two point one million if I did a simple 3x on seven hundred thousand dollars. Okay? And twenty percent of that is four hundred and twenty thousand dollars.
+
+You see? So in that example, if they would have just reinvested two hundred k instead of pocketing it, so instead of optimizing for profit, they optimized for growth. The next month, instead of pocketing three hundred thousand, they would have pocketed four hundred and twenty thousand. Right?
+
+And the business would have maintained its growth. Okay? But again, you have to take out the cost of growth from the ROAS. You see?
+
+And so one of the most important things to do, again when you just look at a decision making framework for scaling, the foundation of it is math. Okay? The foundation of it is math. Now let me be clear when I say this.
+
+Okay? This business to take a five hundred thousand dollar a month risk on ad spend, a three hundred thousand dollar a month risk on payroll with commissions, a two hundred thousand dollar a month regular employee payroll for non commissions, right, that's a that's a large risk. Okay? And if they don't deem that risk worth only pocketing three hundred thousand dollars, then sure.
+
+They could optimize around profit and pocket more money every month, but the business is less probable to grow. You see? Now this is a very important thing to understand. Scaling doesn't just have to revolve around spending more money.
+
+Okay? Scaling can also just be improving our stats. So we can spend obviously the exact same amount of money. And if I get half the cost per call that I did the previous month, I have double the quantity of calls assuming that my closers can take all the calls.
+
+I have double the quantity of conversations that occurred. I have double the quantity of people that showed up. I should logically have double the quantity of people that closed. And I should also logically have double the amount of revenue.
+
+Pretty simple game. Very important to understand. Now from that perspective, right, I can technically optimize around pocketing as much as I want and optimizing around profit, and I don't just have to focus on spending more money. Again, I can just improve the stats.
+
+And this is where we typically look at things like our bottleneck analysis framework. Okay? And and this is why this is so important to understand. This is also where a lot of people really get held up.
+
+Okay? So when you look at how life works, as you're treading down a path and you encroach on two specific pathways that you could take. Okay? You got path one and you got path two.
+
+The important thing to note is that if you get stuck somewhere in this range and you just stay you just stay in between these two decisions, you don't typically take either one. Okay? And this also happens to a lot of businesses. When you look at just scaling decision making frameworks, you have to remember it's all in your mind.
+
+Okay? It's all in your brain. And when your brain doesn't have a clear set of decision making triggers to use, like we talked about at the very beginning of this conversation, you have to have KPIs. You have to have triggers.
+
+You have to have signals that tell you when to do what. Okay? And so until those are defined, you're likely not going to take any type of decision. You're not going to move forward at all.
+
+And that's where your business ends up staying stagnant for so long. Okay? Because let's keep it real. When you choose path one, and let's just say you wanna spend more money, you wanna optimize around cost of growth, pull a little bit of dollars out of your ROAS every time and throw it towards more money the next month being spent to make more money, that in itself requires a whole set of decision making.
+
+It's a lot of effort to a degree depending on how much pressure you feel doing it. And I can't stress this enough, guys. This is the easiest thing to understand about path number one. All you have to do is just sell yourself that that's the path you wanna go down.
+
+Okay? If you want to improve the stats instead as your mechanism to scale, again, it requires your full attention. It requires you to be fully involved in it to get it to work. Okay?
+
+Because, again, it's a whole different set of math. It's a whole different set of problems. It's a whole different set of actions to take. Okay?
+
+Now I wanna be fair in saying this is kind of the cool part about business. You know? Once you get enough money, you can technically traverse both paths at the same time because you could just send one team down one path and one team down another. But depending on who you are while you sit here and watch this, I mean, some of you guys, you just don't have that kind of money right now to be able to pay people to go down both paths at once.
+
+And it's you that has to pick which path to go down. Other people sitting here listening to this call, you already have a fuckload of money. You already accumulated a lot of resources, and you understand fully what I'm saying. It's like every every person who has ever run an army, okay, and has had wars that they've been generals of, the illusion is that all these people are just following these folks blindly.
+
+It's like, no. They're all being paid. Okay? All soldiers on the field are being paid money.
+
+Okay? And the ones that do more specialized things are paid more money. So when generals want to attack two cities at the same time, if they have enough resources to do it, they just pay more soldiers. They pay more specialists to go accomplish two things at once.
+
+If you don't have enough money, then you don't get the opportunity to do that. You can only attack and conquer one thing at a time. So, again, this is one of those examples of how to how to process decision making when you're scaling. These two are really the biggest.
+
+Again, you just spend more money if something's already perpetually working, which is sometimes the easier path to take, or you go with the path of improving the statistics. Now I wanna be fair in saying, like I said, you can do both. Okay? You absolutely can do both.
+
+Very important to understand you absolutely can't. Okay. Now when you choose path two or when you choose path one, as I keep mentioning, there's just a bunch of KPIs. Okay?
+
+There's just a bunch of specific stats that you need to be aware of. Go ahead and put into the chat what specific KPIs do you think are most important? What specifically do you pay attention to when you are processing whether to scale or not? Let's see what you got.
+
+Throw it into the chat. Would love to see your answers. Yeah. Ben says ROAS. Yeah.
+
+And so this is, the leading benchmark for most of you guys. Return on cash in thirty days, cost per call, close close rate per call. And so here's the thing. Let me be clear.
+
+Right? Some of you guys, you overcomplicate this shit so much. It's like the easy answer is just, oh, yeah. It's ROAS.
+
+But that's not how most you behave. Like, look at what Devin's look at what Devin's been doing. Devin's a perfect example. Like, Devin's tweaking the fuck out all the time on ads.
+
+It's like he looks at the individual ad breakdown and is like, oh my god. Like, all my ads aren't getting returned. You know? Like, oh my god.
+
+Like, all my ads aren't getting distribution. That's an example of something that's gonna trigger his brain to prevent scale. It's like he's not gonna have the clarity that he needs because he's thinking even if it's hyper profitable, well, only one ad's getting distribution. So he sort of immediately adds a second layer of complexity.
+
+So what you have to do is you have to have essentially like layered decision making. Okay? So layers are very important to understand when you're considering what is of importance and what's not. Okay?
+
+So, obviously, layer one, yes, I completely agree. Roaz, you know, out of respect for Josh Troy statistics, collected dollars per booked call, that's definitely another. I also per booked call. I also wanna be clear.
+
+Like, there's other there's other stats that can fluctuate between layers. But, like, let me give you an example of a few others. Okay? So, obviously, we have link.
+
+We have the link click through rate. We have things like CPMs. We have our opt ins. We have our application rates.
+
+You know, we have our booking rate. We have our show rate. We have AOV. You know, we have close rate.
+
+There's plenty of stuff. I'm sure there's obviously more than that. Give or take the model that you run, there might be some more statistics that we could look at. Okay?
+
+But let me be clear when I say this. The main thing that a lot of people do, yeah, cost per result is definitely another, the main thing that people do is is instead of having these separated, okay, they'll just fucking put them all on one layer, And then that adds tremendous complexity to the decision making process because now you're taking layer one variables, which can be the decision making KPI, and you're layering it in all on one level specifically with a bunch of sub statistics that, yeah, might look like shit. But when your ROAS is at a particular level or when your collected dollars per book caller at a particular level, don't mean a fucking thing.
+
+Okay? So it's like as an example, layer three statistics let me move this down a little bit so we have a little bit cleaner setup. Layer three statistics can be like play rate on the, on the BSLs or, you know, this could be even things like email open rates. We could have setter slash closure compliance.
+
+Like, are they sending the pre call assets, the selfie videos, things like that? We could have, like, CRM compliance as an example. You know, we got a whole bunch of other ad stats. I won't list them all out, but there's just a fuckload.
+
+You know? Again, there's a whole bunch of other funnel stats. Just just like how long people spend on the page. Think of going into Google Analytics and just looking at like every random statistic that's available to you.
+
+Again, my point is, okay, when you look at this, you have to have what you call North Star KPIs. These are the KPIs that ultimately guide every decision that you make. Okay? And if the main KPI is at a specific level, but the layer two or layer three statistics are at whatever level might be intolerable to you, layer one always overrides layer two.
+
+Does that make sense to everybody? Drop a one in the chat if you're picking up what I'm putting down. This is very important you understand this part because this is what most people really fuck up. So it's like I'll give you a great example.
+
+Okay? Let's let's list it out. Let's say I have a three point five ROAS. Okay?
+
+And we've done the math, and my minimum ROAS to be profitable and technically breakeven is like, let's call it one point seven. Okay? So I'm well above that minimum threshold that I need to be profitable, and I'm pocketing dollars. And I'm also able to sacrifice some of those ROAS dollars I'm generating towards the cost of growth.
+
+Okay? Now in this example, let's say that I have an absolutely dog shit link click through rate. Okay? And let's also say that my CPMs are, like, two hundred dollars.
+
+Okay? And I'm not even gonna go through all the other stats. Let's just say that when you look at all the other stats, you're accepting of them. They don't come off as like a steaming pile of dog shit to you.
+
+Just these two stats, you look at them and you're like, well, these are definitely pretty bad. Okay? But you're at a three point five ROAS. Do you scale?
+
+Put it in the chat. Put yes, you would continue to scale. Or put no, you would not scale. Okay, and I see a bunch of yeses right away.
+
+Devin says Chadvertising. Yes. Now here's the thing. This is really important you guys understand this.
+
+The actual answer that most of you would have in real life is no, because I fucking mentor you and I see how you make decisions, and you fuckers do not actually do that. Okay? What you do instead is you leverage comparison bias and you're like, well, yeah, but Jeremy's ad statistics on that new Andrew Lamb account are all like two point three five. And he's got a fifty five dollar cost per book call.
+
+My cost per book call is like two hundred and forty seven dollars right now. You know? I I could improve this a lot. I don't I'm not gonna scale until I improve it.
+
+You understand? So again, what would you actually do is the question. What would you actually fucking do? Because this is where most of you fuck up.
+
+Okay? You're in a group where there's like dude, imagine you're in the NBA. Okay? And you get to occasionally play against LeBron James when he was on the Miami Heat with Dwayne Wade in his absolute fucking prime.
+
+Okay? You're still in the NBA, you're still a great player. But you are comparing yourself to somebody who's in their literal prime that is gonna be arguably the best player to exist in the NBA's history. And you're thinking to yourself, yeah, mean, I shouldn't try to scale up right now because fucking LeBron stats over there, he's putting up forty a game on average.
+
+It's like, who gives a fuck? You still scale and spend more money to make more money in that example. You understand? It's like this is where most people really fuck up.
+
+Or let's use the example of this. Same statistics right here. Okay? Same statistics. But in this scenario over here, your ROAS just went down to a two point seven ROAS.
+
+Put it in the chat. Yes, you scale, no, you don't scale. Again, your minimum ROAS to be profitable in this example, technically breakeven, is a one point seven. Do you continue scaling?
+
+Do you pause? What do you choose to do? Put scale, put pause, put spend less. Which decision would you specifically take?
+
+What are you gonna do? Your ROAS just dropped from a three point five to a two point seven. And let's use the example the time frame is over the course of a week. So one full week past, your realized went down by point seven.
+
+What are you gonna do? What are gonna do? Put it in the chat. You're gonna scale?
+
+You're gonna pause? You're gonna you're gonna pull back spend? What are you gonna do? You see?
+
+And so moral of the story is is like these are the decisions you face in real time. Okay? And to be clear, it's like most of you don't realize, and this is a really important thing. ROAS is dynamic.
+
+Okay? Roz is not a static number. Okay? So here's the thing. When you look at what I originally told you to do, I said, you got to have a KPI defined ahead of time.
+
+Okay? If it is above x, I do x. Okay? Does that make sense? So you take a layer one KPI that you define a layer one KPI to be.
+
+K? You get to fucking pick, dude. You get to choose. You define the layer one KPI.
+
+Okay? And then you say, if this, then that. But you do it before the situation presents itself. That way when the situation presents itself, you already know what to do.
+
+And you don't complicate it. You just do it. So again, the question becomes, do you even have any if this then that rules? Okay.
+
+I'll give you a great one because you can do it for all kinds of things. Doesn't just have to be ROAS. Let's say that I have a fifty percent close rate on a ten thousand dollar offer. Okay.
+
+In my brain, it goes, if my close rate's above fifty percent, then I'm gonna fucking jack up my prices because my close rate shouldn't be fifty percent. I'm gonna make more money. And if my close rate stays fifty percent after I raise my prices, I'm gonna raise it again. And I'm gonna do the math too.
+
+Again, I can't stress this enough. Every single thing that we sit here and talk about, especially when it comes to scaling, it's just a game of math. And it's just the other the other half of the entire fucking logic of scaling is just a bunch of if this, then that rules. And and most of you you in real time, you have no if this, then that rules.
+
+You're just guessing. You're just you're just shooting left and right. You have no fucking complex to process through. And so all you do instead, when a specific and random situation arises where your number drops, that's all you think to yourself.
+
+You just think, oh my god, my number dropped. I better fucking stop scaling. You know? And then you end up in a fucked position where it's like months go by and you didn't actually improve anything.
+
+You didn't make any more money. You didn't do anything. Instead, you just acted irrationally and out of fear like a fucking chicken with your head cut off, running around just thinking shit's going whack. It's like, no, dude.
+
+It's a pretty simple game. Okay. Now here's the other thing. Okay. So remember, if this, then that.
+
+Okay? So as an example of that, if x KPI drops, then I do x. Okay? So let's use this example.
+
+So if my ROAS drops and I wanna dramatically improve it. Okay? If a key KPI drops, then I do a bottleneck analysis. Analysis.
+
+There we go. Okay. So in this example, if one of my layer one KPIs drops, then I do a bottleneck analysis. And through the bottleneck analysis, I'm going to expose which specific KPIs dropped.
+
+And then I'm going to be able to determine which KPI I need to attack to get the ROAS back up again. You see? Here's the thing. Go ahead and answer this question.
+
+It's not a rhetorical question. Okay? Put your answer in the chat. What causes ROAS to go up and what causes ROAS to go down?
+
+It's not a magic number. It's not a trick question. What causes ROAS to go up and what causes ROAS to go down are the statistics that make up the ROAS. Okay?
+
+So the statistics that make up the ROAS are all the steps in my advertising and sales process. And so why is the answer always to do a bottleneck analysis when my ROAS drops? Because at that point, I can then expose which specific KPI got contracted and I can attack it and open it up again and get my roaz back up. Okay?
+
+This is really important as a rule. Okay? Scaling is like playing whack a mole. Does everybody know what Whac A Mole is?
+
+Everybody know it? Yeah. Drop a one in the chat if you know what Whac A Mole is. Drop a two if you don't.
+
+I know we got a bunch of people from all over the world, and I don't know if y'all from all over the world play Whac A Mole. You know? For all those who may not understand, let's take a quick peek. Whack a mole is a pretty simple game.
+
+Looks like this right here. You got a little hammer in your hand, little moles pop out of the holes, and your job is just fucking whack them back down into the hole. Okay? Pretty simple game.
+
+I wanna be fair in saying sometimes scaling does actually look like this where none of the moles are out, and you don't gotta do shit. And all you gotta do is just spend more money. Okay? But a lot of the times when we go to scale, it's not like this.
+
+And there are many moles that are popping up, and our job is to take the hammer and fucking fashion back down to where they belong. Do you understand? Now instead what most people do is when their ROAS drops, they just sit around. And they're just like they say some dumbass shit.
+
+Like, I'll just wait for it to go back up. The fuck are you talking about you'll wait for it to go back? What? What do mean you'll wait for it to go back up?
+
+Hope is not a strategy. Okay? Hope is not a strategy. It's not. When ROAS drops, it's because some specific statistics in our marketing and sales process went to shit.
+
+And it might not just be one stat, it might be multiple stats. And so when a specific thing goes to shit, my job is to play whack a mole and go whack that fucking mole back into where it belongs. And so I reveal which mole is specifically popping up by doing a bottleneck analysis and determining which specific statistic I need to put an aggressive amount of attention on in order to solve for. Now obviously each KPI has a different set of things that we might need to do for it.
+
+As an example, one of the most common moles that pops up that you guys hear me talk about all the time is ad fatigue. Okay? Sometimes our ads have just run for too long and we just need to launch some new ads in place of them to pull our costs back down. Other times, it's not ad fatigue and you just have a performance issue.
+
+Your ads might just suck. Your page might just suck. Okay? And again, I can reveal if that's the case or not by attacking the simpler things first that relate and potentially solve for that KPI.
+
+So let me give you an example of, again, a simple decision making framework to use when scaling. I always bias towards efficiency. Okay? I will always do the easier thing first.
+
+I work with busy rich people for a living. I can't just call them and tell them, hey, I think it's the VSL that sucks. We need to make a new one. I need to do all the other things in my control first that are easier to do before I get the client involved to do harder things.
+
+You understand? So as an example of that, sometimes the easiest thing to do is just relaunch with some fresh creatives that we've gotten on ice. And sometimes a majority of the time that works. And when it doesn't work, I just have an if this then that framework to think through.
+
+So as an example, if I'm trying to influence my cost per call, and let's use the example that my cost per call went up, okay, and I do a bottleneck analysis and I reveal I have a pretty low link click through rate on the ads and my application rate is also a little low. Okay? Well in that case, maybe the simpler of the two is to attack the application questions first. But some businesses, they don't want to do that because they're sold that the amount of questions they have and the questions in the application, they need to be there.
+
+Make a big difference to the ability to sell people and the intent of the leads. So they don't wanna touch that yet. You know, again, the simplest thing to do in that example, well, attack if there's two bottlenecks, attack the easier one. Right?
+
+Because all I gotta do is just open one of them up to twice the level it's at. And if I have a point four link click through rate and I double it to point eight, twice as many people go to the page. Twice as many people book calls. I now have half the cost per call.
+
+I now have double the amount of revenue that just came out of that thing. You understand? I have to just simply I have to have a decision making framework that I think through. Okay?
+
+And I have to remember, ROAS is not a static number. ROAS is a dynamic number. ROAS can continue to hold and continue to go up relative to my ability to solve problems quickly. Okay?
+
+Very important. The longer that certain problems drag out, the slower you scale. Right? Not tough.
+
+Not rocket science at all. Very easy game. The faster I solve problems, the faster I get to scale. You know just this week, I think it was yesterday, I can't remember who I was talking to, but it was one of you guys.
+
+And I was telling you, I was like, you know, I just I just got this commercial property venue for us and you know, yesterday I had to move like three calls to later in the day because crackhead had came and cut my waterline sometime in the last several months while the property was vacant. They were probably trying to get some copier, but it was made of PVC pipe. So they didn't get any money for that, I'm sure. But anyway, I tried to turn the water on yesterday at the property and there was no water.
+
+And so it took about three hours to find out that a crackhead cut the pipe. But regardless, here's what I want you to understand. Simple question for you. Would that problem have still been there a month from now if I didn't put any time into it until a month from now?
+
+I'm gonna ask the question again so you understand. I chose to deal with the problem yesterday. I chose to find the problem yesterday. I chose to pay people to solve the problem yesterday.
+
+If I didn't do that yesterday to close that cycle, would I have still had that problem a month from now to deal with if I chose to do it a month from now instead? Okay and so the question becomes a really simple question. Do I want to deal with the problems now or do I want to deal with the problems later? Because the problem is still going to be prevalent now or later.
+
+It's just relative to how fast I want to solve it to get to the other side of the problem. Now I just want to put some things in perspective with that same example I provided to you with the crackhead cutting my waterline. There's all kinds of things I can't do without water at the problem. I can't even send my maids over there to clean it without water.
+
+I'm not even sure. I I don't know this because I'm not an HVAC technician, But don't AC units need water? I got the AC guy going there on Tuesday. Could he even get the AC on if it didn't have water?
+
+I don't know. Nobody could use any of the bathrooms on the property without water. There's a whole lot of problems that exist if I don't solve that problem quickly. And all those other problems, they exist because I didn't solve the main problem.
+
+And so the other really important thing to understand outside of the speed that we need to solve problems is we have to solve for the for the big problems. Okay? For what we call high impact problems. So let me give you a specific example, okay.
+
+This is why we layer some of these KPIs like this. I'll give you a great one, okay. Let's use the example that I've determined I wanna lower my cost per booked call. That way I can increase my ROAS.
+
+But I choose to attack a layer three KPI to do it. Let's say my play rate on my video is low. So I have a VSL application funnel in this case. Let's say my play rate is like fifteen percent, meaning only eighty five percent of people hit the page don't even press play on the video.
+
+Okay? And I choose to attack that specifically. And let's say that I double it to thirty percent. Answer this question.
+
+Does that reduce my cost per call in half if I double the play rate? Yes or no? Again, put your answers in the chat. If I double the play rate on the VSL from fifteen to thirty percent, does that get me half of the cost per call?
+
+Does that reduce my cost per call in half? Yes or no? Correct, you guys are all flooding the chat with no. And you're right.
+
+So as an example, okay, is a high impact problem to solve for? Is that a high impact KPI? You see? Now in that example, let's say that my link click through rate was like one percent.
+
+Let's say my application rate, meaning the quantity of people that hit my page and apply, is one point five percent. But again, I chose to attack the play rate when those other two higher impact stats were there for me to attack instead. You see, very important to note. This is an example of how it can get a little complex, but it's really not.
+
+You just got to simplify it. You just got to break it down in really simple ways. What layer is that specific KPI that I'm choosing to address? What layer is it?
+
+It's a layer one problem where it's just really the stat that's made up by a bunch of other sub stats. Layer two problems are higher impact stats to focus on for sure. But again, they're also technically made up of some layer three stats. So here's the thing.
+
+Sometimes I have to solve layer three KPI issues in order to make impact on a layer two KPI. But again, all attacking the things on layer two. And so when you ask yourself, like, what do I solve for first? What specifically do I what I what do I try to do when I'm attempting to scale and improve?
+
+I wanna go for the highest impact KPIs first. I wanna go for the moles that give me the most points when I whack them back down. Do you understand? I remember as a kid going to Chuck E.
+
+Cheese. And then I don't know for all our international folks if you guys have Chuck E. Cheese or not, you were blessed with the opportunity to play there. But I'll tell you this, Chuck E.
+
+Cheese was real fun and it had that whack a mole game there. But the cool part about Chuck E. Cheese for the specific one I went to, they had two Whac A Mole machine Whac A Mole machines right next to each other. And so you could essentially play this game at the same exact time with two different machines, a hammer in your left and your right hand.
+
+I was real good at that. I could whack moles on both of them and still get a pretty high score. But here's the strategy. One of these moles in particular out of the five, it was like a fucking rainbow mole.
+
+And when that one came up and you hit it back down, it would go down faster. Like, it would come up fast and go down pretty fast. And so if you got the opportunity to whack it back into the hole, you got more points than hitting a regular mole. And obviously, playing two games at the same time, that would give me more points anyway collectively.
+
+But here's the thing, that little rainbow mole, it was a challenge. You had to have a really fast reaction time to be able to hit that hit that fucking mole back down. But when it presented itself, if there were two or three other moles that popped up at the exact same time, obviously, I'm gonna go for the rainbow mole. I'm gonna go for the one that's got like five x the points to it.
+
+Okay? And then I'd go stunt on all the little kids at Chuck E. Cheese. Get more tickets than them.
+
+Get some better prizes. You feel me? Now, the moral of the story is there will be instances where there's only one mole that pops up. Okay?
+
+And that's all you really need to focus on in that example clearly. But what really happens, and this is a majority of the time that this occurs, you'll have many moles that pop up at the same time. And as a result of that, you're gonna have a lot more problems to focus on at once. And so you've got to delineate which problems are worthy of focusing on and which ones are not.
+
+You see? So anyway, moral of the story. Very important to understand. I have to have an if this then that framework.
+
+So as an example of that, if the rainbow mole pops up, all attention goes to the rainbow mole to get more points. Okay? If I only have one problem to solve, then I'm solving that one problem. If I don't know which problem to solve, I'm doing a bottleneck analysis.
+
+If my ROAS is above this amount that I've mathematically determined I'm a okay for it to be at, if it's anything above this, I'm scaling. You see, it's just a bunch of if this then that scenarios that you just don't have defined yet. Do you understand? Put a one in the chat if you understand what I'm saying.
+
+Feel free to unmute yourself and ask a question if you have anything or you can drop a question in the chat if you'd prefer. I'd like to address any questions that you may have unresolved before we continue on. Anybody? Okay, very good.
+
+So again, just to emphasize this, if a certain scenario comes up where let's use the example it trends down to a specific point, okay? You need to also have a set of decision making that says okay, do I scale? How aggressively do I scale? Do I stop scaling and just keep the spend where it's at?
+
+Or do I potentially scale back? Okay. And again, that's also all just if this then that scenarios that are predefined with math. So I want to be clear when I say this.
+
+It's a very dynamic answer. Okay? If I have a cost per call and I'm in the middle of scaling, and let's say it starts off at one hundred dollars just for even math. Okay?
+
+And I'm like, I love this KPI. I'm very profitable. Let's start scaling. And I start scaling it up aggressively.
+
+Okay? And the next day, my cost per call is at a hundred and fifty dollars. Well, that's a pretty big jump. That's a fifty percent lift.
+
+I'm not going to keep scaling in that example. I'm going to wait a day and I'm going to see if that's my new cost per call or if it just inflated a little bit because I scaled too aggressively. And I'm going to see if it settles. And then when it settles or if it doesn't settle, I'll then reassess my math.
+
+Can I justify that KPI? Does it make sense to justify that KPI and get calls at this level? And should I continue scaling? Here's kind of the fun thing about scaling.
+
+Sometimes you spend more money and you do what's called spinning the wheels. So have you ever seen a car get stuck in mud or in sand and it tries to drive and the wheels just keep spinning and it doesn't actually make any progress and it actually buries itself deeper when it does that? Sometimes that can happen when we scale. Sometimes we give the platform more money and we don't get anywhere.
+
+All that happens is we just inflate our KPI. And that doesn't make any sense to spend more money. But again, I have to know the math for what it actually looks like with spinning the wheels in dollars. You understand?
+
+So if I spend more money and it inflates from a hundred to a hundred and fifty, that's not good. You know? It's not good at all. I don't wanna reward the platform in that example.
+
+You guys gotta remember, we talked about this a lot. Signals. Okay, the signals are how we communicate to the platform. And when you send the wrong signals, you reinforce good behavior or bad behavior.
+
+So if I scale it when it kicked my cost per call up from to from a hundred to a hundred and fifty and I scale it again, I'm essentially saying, hey, I'm cool with that. So that's a big that's a big framework for me that helps drive my decision making. I just look at it like this is how I talk to the AI inside of these ad platforms. Is if I like what it's doing, I reward it.
+
+If I don't like what it's doing, I will reprimand it. And I will tell it, I don't like what you're doing through signals. So as an example, if I go from a hundred to a hundred and fifty and I just wait a day and my cost per call stays there, Okay? I might pull back the spend a little bit just to tell it, hey, I'm not fucking with that.
+
+I don't like what you just did. Okay? And if I see a pullback in my cost per call, I'll reward it and I'll scale it back up again. Okay?
+
+And I know this sounds silly. I know it does. But this shit works really well. It's actually remarkable how well this works.
+
+I am very sold that this is how we communicate to these platforms, because I've seen it time and time again be really effective. Now here's the other thing that kind of adds a layer of complexity to this. I'll give you a perfect example with a scaled account that we're on. We have an account that's got room for like sixty sales calls a day, and we typically book into all of them very easily.
+
+Well, earlier this month, they hired some new people, and one of these new people was a funnel guy. And the funnel guy was told, hey, man. Get this new confirmation page launched with these breakout videos on it. And so this fucking guy, he changes the confirmation page instead of updating the existing one to a new URL that didn't have any pixel standard events on it at all.
+
+It wasn't even pixel. So I wake up to a dramatically inflated cost per call, and I'm like, what the fuck is going on? Takes me about an hour to reactively figure out that my confirmation page no longer has a pixel on it. I'm thinking to myself, what the fuck happened?
+
+I reach out to their team and I'm like, what's going on? They tell me what's going on. It takes a whole another day to get the original confirmation page back in place and just to update that confirmation page with the stuff they wanted to add to the new one. So I'm about two days deep of no standard event on a confirmation page, and so no data is getting back to the platform.
+
+Now as you guys know for who have been in here for a while and you've watched the pixel conditioning mastery video that we have here in the weekly group call library, you'll know that that's not good. When I withhold data from the Pixel, what's it do? It switches audiences. So it starts to switch audiences.
+
+By the time the problem's solved, I had to relaunch the campaign. And upon relaunching the campaign, I'm in a different pocket audience now. My cost per call went from like one hundred and fifty bucks to like two fifty to three hundred for the next two weeks. But I've got sixty total calls that I have to book into per day.
+
+So let me give you some quick math. If I had one hundred and fifty dollars cost per call, let's say I'm able to spend I'm just making up the number, six thousand dollars a day to fill up sixty slots. Okay? If my cost per call doubles to three hundred dollars, I'm now instead of getting sixty calls a day, I'm only getting thirty.
+
+And the sales team starts to light me up. They're like, what the fuck's going on? Like, fill the calendars. And then I have to tell the client and and I have to tell the sales team, hey, these fucking dipshits, they switched the confirmation pay.
+
+I have to explain that tech issue. And then I have to tell them the ramifications of that tech issue. I have to let them know. I have to say, listen, this could take a day.
+
+This could take like fucking three weeks to resolve. I gotta wait until we get back into the right pocket audience. And I can attack it with different creatives. I can attempt to attack it from honestly a lot of different angles, but it's an unknown amount of time until it resolves.
+
+Well, the sales team's freaking out, dude. Like, they have half the calls that they had before. Sales team's starting to lose morale. That'll affect their statistics a lot.
+
+I now have to spend double. So instead of spending six k a day, I had to spend twelve k a day to be able to fill the calendars at the higher cost per call. Well, that's not a very good signal now, is it? But here's the thing.
+
+We had people involved. So the sales team like, we don't want their morale dropping. We don't want the good people that we have to quit. So I have twice the cost per call that I'd otherwise want, but I literally had to do that, by way.
+
+I had to double the spend from six ks a day to twelve ks a day in order to fill their calendars, while I had a higher cost per call. What do you think my cost per call is right now on that account for the VSL campaign since I doubled the spend while I had a higher cost per call? What do you think my cost per call currently is right now? I'll tell you.
+
+I'll literally refresh it in real time, and I'll tell you right now. My current cost per call is three hundred and thirty one dollars and eight cents. I'm technically filling the calendars now, but I'm having to spend twice as much to do it. I just cut Roaz in half by doing that.
+
+But I had the added complexity of the people, and I had to I had to break this rule. I sent I sent a bad signal to it. Why in the world would the ad platform that's coded by people who get offered millions and millions of dollars, some of them get paid like ten plus million dollars a year to code these fucking super algos and these AIs behind these ad platforms. Why in the world would they think, oh, let's lower this guy's cost per callback down?
+
+No. What they would do if you coded a platform to take money from people who are advertising with you, you would just simply say the same thing. You would say, k. So if this advertiser spends more money with us, obviously, they're satisfied with the KPI.
+
+They spent more money with us. And so now my cost per call is not probable to drop back down. You understand? Think about that.
+
+Now I'm gonna have to do a fuckload of CRO actions. I'm gonna have to maintain that higher level of spend. There's so much shit I'm gonna have to do to lower that back down again. You see how stupid that is?
+
+But it's like in that example, had to do it because again, were everybody in the organization was pressing me on being able to fill up the calendars, and that was the only way to solve for it immediately. So it's like, again, I'm very fair to the fact that there's complex situations you'll sometimes find yourself in that can determine whether it's it makes more sense to buy. Let me tell you what actually would have made more sense in that example. What actually would have made more sense was to keep the spend exactly where it was at six k a day.
+
+As the cost per call continued to be high, I should have actually lowered the daily spend until it realized, hey. This guy doesn't like what's going on. I would have continued to just relaunch new creatives until my cost per call drops. And long story short, I would have then got a lower cost per call, and then I would have started to scale into it aggressively to fill the calendars.
+
+But if I would have taken that path, which would have been way more logical to take, I would have lost closers on that account. They would have quit, and I would have limited the overall amount of revenue that could have been produced. And I put the math point blank to the client of what was probable to happen if we took this path and they still still chose to take this path. But it was a people variable that added complexity in that example.
+
+You understand? So again, back to the point in hand. My question being, like in that example it's definitely way more appropriate to pause scaling and technically scale back. But it's like technically what I did was the opposite.
+
+Now I just have an artificially higher cost per call than I did like fucking two, three weeks ago. You know? Because those fucking people swapping the confirmation page out. And now I'm gonna have to do a fuckload of CRO actions to resolve for it.
+
+And it's gonna take me a honestly, probably gonna take me like two weeks to a month to get that shit back down to where it was, if I can get it back down. You see what I'm saying? So okay, in that example, really think about it, right? You can probably relate to that very well, just maybe at a smaller scale give or take where you're at.
+
+Which one would you prioritize? Would you prioritize the people and the closers, or would you prioritize the account and the signals? Right? So out of respect for complexity, there's definitely circumstances you'll find yourself in where unfortunately, you're just fucked.
+
+You know? And you gotta do the opposite of what you think you should do. You know? But then there's other times, and I wanna be clear when I say this, you just have to know when it's the other times where there's far less pressure, and you could do what's technically smarter to do.
+
+You guys understand what I'm saying there? So okay, so the moral of the story is when I'm thinking of whether and it's really simple. The whole point I'm trying to make with that example is, this is emphasis I'm trying make clear, When to pause versus when to push up is really just a signal. That's how I'm thinking of.
+
+I'm thinking to myself, do I like what's happening in the account? Do I not like what's happening in the account? If I like what's happening in the account, I'm going to scale. If I don't like what's happening in the account, I'm not gonna scale, and I'm potentially even gonna pull back if I wanna signal to it I don't like what's going on, and it, meaning the platform, is specifically influencing what I don't like is going on.
+
+Let me be clear when I say this. If I don't like what's going on but it's not the platform's fault, I'm not gonna punish it by scaling down. It's my fault. There might be something in particular that's happening on the page.
+
+If it's the platform's fault, let me be clear on some things that are the platform's fault, the types of quality of people you get. The click through rate, the CPMs, those variables specifically that are the platforms within their control problems, within their control variables, those are the things that I'm gonna use when I'm choosing to signal. Okay? Very important you understand that.
+
+Very, very important. Okay? Alright. We have a question in the chat here from, Andrew. Andrew said, had a similar issue, saw cost per call rising over a couple hours and freaked out.
+
+Realized people couldn't schedule a call because our cost per call was so low with the new ads that it completely filled us up. Had to open up another day to book four to five days out, which also means we're hiring new closers now. But imagine if I didn't obsess over solving that as fast as possible, we could have gone an entire day without anything firing back to the Pixel, could have tanked us just like the example with cost per call skyrocketing. So we aren't scaling yet.
+
+Need more calendar slots first. Yeah. And you see and this is, by the way, is a great example, guys. Andrew just recently within the most recent month has transitioned to being a hands on client.
+
+And think about this. This is a great example. Andrew, thank you very much for saying that. And I truly, by the way, I just want to take a moment and say I appreciate deeply that you actually understand that.
+
+And that's a great example of a symbiotic relationship between agency and client. Because my clients can understand that kind of thing, they can play the game with me. And that also acts as a huge determining variable for whether we can have success or not. Like that team fucking me on the confirmation page change, dude, they didn't just fuck me.
+
+I mean, bro, they fucked the entire organization. The entire organization is half as profitable this month because of that new hire dipshit making a decision for forty eight hours that's gonna tank the profitability in half for the entire month. Like that, think about that. What that client has to spend in a month just this month is double what they had to spend last month.
+
+I guarantee you that's it's twelve k a day. That's an extra six k a day. I literally guarantee they're not paying that new hire more than one day of that salary in a month. You understand how fucking retarded that is?
+
+Like, that's insane, dude. One shitty new hire cost the business like twenty times that person's salary in a month. It's insane, dude. Truly insane.
+
+Okay. Anyway, let me just summarize this again since I got a little off topic there. When to pause, when to scale is all just a signal. When to pull back, it's all just a signal.
+
+But if it's not the platform's fault, that'd be a great time to just not do anything and kind of wait. It's all just signals. I'm just trying to signal to the platform what I like and what I don't like. Can't stress that enough.
+
+Okay. Now we have entire videos where we talk about different scaling math plans. They're all inside of the weekly group call library. We go very in-depth on these different topics, but, you know, I'll take a moment.
+
+I'll talk about those now just for clarity for everybody. So we typically do three different things. We have the cost per x strategy. In addition to that, we have the classic ten to thirty percent a day.
+
+And then in addition to that, we have the surfing strategy. Shout out to Mr. Tim Bird. For teaching me that back in the day.
+
+And let me go through all these real quick with you just so you understand. Okay. We'll start with the cost per x strategy. So let's use the example that I'm spending five hundred dollars a day on ad spend.
+
+Okay? Let's just use the example. It's on a specific campaign or a specific ad set, whatever. All good either way.
+
+And I have a cost per result of a hundred bucks. Okay? So that means per day, I'm currently getting five results, which could be whatever you want it to be. Cost per purchase, cost per call, whatever.
+
+Okay. Now with the cost per x strategy, I'm taking the cost of what it takes to generate a result and I am multiplying it by the amount of new results that I wanna make room for. So as an example, let's say that I want ten new people to convert tomorrow, and I currently have a hundred dollar cost per result. That would mean I need to add to the budget an extra hundred dollars a day.
+
+So I have my existing five hundred dollar a day budget. I need to add room for ten more results, and my current cost per result's a hundred bucks. So, again, that means I got a thousand dollars a day I need to add. That means my new daily budget tomorrow is fifteen hundred a day.
+
+Now there's a bunch of technical questions to answer in relation to that. Let me just answer all. Do you do that in the existing campaign or the existing ad set? Yeah.
+
+You absolutely can. For sure you can. Here's the thing. There's a liability to the cost per x strategy, and it's the same thing with surfing.
+
+We'll about that here shortly. But moral of the story is the liability is essentially the same. If I throw that much daily budget at the campaign, I'm very probable to see a lift in my cost per result temporarily or potentially permanently. And if that occurs, that's not good.
+
+What I'm gonna do from there is I'm gonna relaunch the campaign at the higher daily budget, and I'm gonna see if I can get the same cost per result that I got prior. The cost per x strategy and the and the surfing strategy that we'll talk about here shortly is intended to scale rapidly. They're rapid scaling strategies. Okay?
+
+They're not for the weak. They're not going slow. They're for going very fast. I want to be fair in saying if the market is there for you to sell into, the cost per x strategy will work remarkably well.
+
+The downside of it is it has one of the higher liabilities of causing you problems with your cost per result in the short term. So you either have to endure the higher cost per result and then wait for it to decline again, or you'll increase your cost per result and it'll just stay there. Now again, if it increases and just stays there, I might need to wait like forty eight to seventy two hours to figure that out. And if that's the case, I'm just gonna relaunch the campaign, keep it at the higher budget, and ideally I see it at a lower cost per result than what it was at in the inflated campaign it was previously running in.
+
+If it again, if I relaunch the campaign and it stays higher, then I'm gonna signal that I don't like it, I'm gonna pull the spend back down. Okay? Very important distinction to make there. To be clear, pretty simple.
+
+You can do this as aggressively as you want. The liability of the cost per x strategy is that the more aggressive you do it, the higher the probability is that you spin the wheels on the cost per result. Okay, very important distinction to make there. So, let's use the example I wanted one hundred more results in a day.
+
+And I have to go from five hundred dollars a day to ten thousand five hundred dollars a day. That doesn't make that much sense. In that example, I'd actually encourage that you go with the surfing strategy, which I'll talk about now. So the surfing strategy is originated by my buddy Tim Burd, great advertiser.
+
+Known Tim for, I think, almost a decade now. Moral of the story is it's pretty similar, but you have the opportunity to scale multiple times a day. So let's use the example that again, I start off with five hundred dollars a day in ad spent. Okay?
+
+And I want to scale up aggressively. I want to do rapid scaling. So here's the thing. You can surf in many ways.
+
+The way that Tim Byrd originally taught it is that you can scale with essentially like a certain percentage multiple times a day. And then whatever the starting budget was at midnight, at the end of that day at midnight, you're gonna pull it back to whatever it was at midnight, your starting point, and you do it all over again the next day. I do surfing a little differently, but I'm gonna teach you both so you have both. So again, Tim Bird's way of doing it, he'll scale anywhere from, you know, that ten to thirty percent.
+
+But he'll just do it simply put. He'll just do it multiple times per day. And this is this is very stable. I do wanna point that out.
+
+It's it's very good. So as an example, if I start off, let's say it's, you know, it's midnight. I launched the campaign at five hundred dollars a day. I'm tweaking out.
+
+You know, I'm drinking a bunch of Red Bulls and coffees. I'm on Zins, and I'm like, alright. I'm staying up all night. We're fucking riding this thing through until midnight the next day.
+
+Let's say it's three AM. I'm getting a good cost per result. I do the first ten percent bump. You know, now I'm at five fifty a day.
+
+Okay? And we're at three AM now. K. Over here, we're at midnight. Okay. Long story short, I wait another hour.
+
+Everything's looking good. I'm gonna scale thirty percent now, and let me just do the math in real time so we have the actual numbers. Five fifty point three one sixty five plus five fifty, seven fifteen. So now it's four AM, and my campaign went from five hundred a day to seven fifteen a day by four AM.
+
+Let's say my cost per result held. Let's use the example I wanna scale another thirty percent. I either waited another hour, but in this case, I waited two hours. Okay.
+
+Seven fifteen. We're gonna scale thirty percent. That's two fourteen fifty. So seventeen fifty and the two fourteen fifty is nine twenty nine fifty.
+
+So I'm gonna scale thirty percent. It's six AM. I'm now at nine twenty nine fifty a day. And, again, my cost per result is still holding fine.
+
+The point being, you know, let's use the example. We work our way all the way until, like, eight PM. You know, we've done all this shit, like, multiple times over, and now we're upwards of, like, four thousand dollars a day, you know, somewhere in that range. And, again, my cost per result is still holding fine.
+
+You know, fast forward all the way until eleven fifty nine PM, and, you know, I worked my way all the way up to, like, six thousand two hundred and forty one dollars a day. And, again, my cost per result's holding fine. The logic of what Tim teaches in the original surfing strategy is that as soon as midnight happens again, you would take this and you'd pull it back down to the original daily budget that you had that you started that day with. And then you would just surf again the following day.
+
+And so that's essentially the logic. And he also teaches this, by the way, where you could just do a lot of the automated rules and you could essentially just automate all this decision making. So you can choose when to scale what. You know, you can sometimes scale multiple times in an hour.
+
+You could scale every hour. You could scale every few hours. It's really all contingent upon where your cost per result is and whether you like what's happening. If you like what's happening, and typically in terms of the date range on this, you're looking at the date range of today in most instances.
+
+Right? And that's how you're that's how you're conclusively determining how often you scale, whether you like what's happening or not. That's that's really all it is. It's pretty simple.
+
+Very important to note, you generally don't get off whatever your full daily budget is set to. Of course, you're typically going to get off far less than that. But yeah, it works really good. It's a great strategy.
+
+Now my version of surfing is pretty much the same thing, except I just don't do this part. So I just don't pull it back down to what it was at the beginning of the day. I just go into the next day finishing off wherever it was the previous day. And so my version of surfing is, I'd say, much more aggressive to a degree.
+
+Because again, I'm not attempting to pull the spin back down to what it was the previous day. I'm attempting to ride into that the following day. I'm trying to get the wave even bigger. So moral of the story is that's the only distinction between Tim's and mine, is I just don't pull it back down.
+
+That's all it is. So anyway, moral of the story. Other than that, we just have the classic ten to thirty percent a day strategy. Okay?
+
+And this one's really easy. Typically, whatever your cost per daily ad I'm sorry. Whatever your ad spend is to start the day, if things are going well and you like the cost per result over whatever date range you're looking at, you just scale anywhere from ten to thirty percent a day, and you just do it once a day. Sometimes you don't even do it every day.
+
+Sometimes you'll do it, like, every few days. In terms of risk, the ten to thirty percent is the least risky version of scaling. I'd honestly say that surfing is actually a lower risk strategy than strategy. The cost per x strategy is by far the most aggressive.
+
+It's also the riskiest in the sense that it can spin out your cost per result. But, yeah, I mean, works really well when it works. So it's also the fastest to scale up relative to the fact that I don't have to sit there all day and serve or I don't have to set up all the automated rules to serve. I can just fucking let it rip with the cost per cost per x strategy.
+
+So anyway, moral of the story, these are typically the ways that we scale. Okay? And the things that we choose to do. And what determines us choosing to spend more money or not is everything that we've already talked about up to this point.
+
+Very important distinction. Key KPIs being in range, cost per result, ROAS, you know, the layer one versus layer two statistics all being good. That's all it comes down to. It's a pretty simple game.
+
+So anyway, moral of the story. I'll close out with this. The most important thing to understand is, you know, when we talk about ROAS not being a static number, you know, it's a dynamic number, it has a range, it's very important to point out that as a result of it having a range, we have to respect that some days are just bad days. You know?
+
+Very important distinction. Some days just suck. So, you know, that's all that happens sometimes. And and if you look at things on a day by day basis, that can really throw you out of whack in terms of in terms of how you're gonna think and what you're gonna choose to do.
+
+And, you know, that can really fuck you up. But you also have to respect the fact that when you're spending a lot of money, sometimes you do have to make decisions every day. Other times, it just makes sense to sit around and wait. And that's another one of those if this then that scenarios.
+
+So for me as an example, my rule personally is that if the performance is bad that day, I'm not doing anything. I'm gonna wait until the following day to be more conclusive about what we're gonna choose to do. I need a little bit more data because I know bad days happen. Now if I have a string of bad days, it goes back to the logic of signals.
+
+Okay? I'm gonna determine if it's my fault or the platform's fault, and that's what's gonna make me choose what to do next in terms of what I'm gonna signal to the ad platform. That's gonna determine whether I pull it back, pause it, things like that. So anyway, moral of the story, very simple to understand.
+
+If it's poor performance for a literal day, I don't want to use the words I don't care but I'm not going to do anything in a day because there will be bad days. If I have multiple bad days in a row, meaning more than two, that's where I'm going be more conclusive about I've got to do something about this. Let me kick it into gear here and whack the mole. Okay, cool.
+
+I hope this helps you with having a clear framework to make some scaling decisions with confidently without having to second guess yourself or make any kind of costly mistakes. I really attempted here to break down what I think is every component of what I use when I'm scaling and potentially pulling things back and growing an account rapidly. I just want to emphasize in terms of a summary, you really just got to do the math. And when I say do the math, you got to get clear on what specific KPIs need to be at what level because they all play into each other, you know, And there will be more than one problem at a time, and you gotta layer those KPIs.
+
+I can't stress enough how much this also helps. This is this is one of the big areas where I think, from what I've seen from pattern recognition, I think you guys make the most mistakes. I think the most common thing I can see amongst you as a collective group is that you just don't layer out the KPIs into different impact levels. And so, like, you'll just have all of these on one plane.
+
+And as a result of that, like when one of them drops, but you're still well above what you would otherwise want to be at for ROAS, you still stop scaling anyway because you freak out because some other KPI drops. You know? So anyway, moral of the story, get clear on your KPIs, get clear on layering out the different KPIs, and you know follow-up with any questions you may have on this. Does anybody want to close out with any questions that you have to get clarity on anything that we've spoken about here today before we go?
+
+You can unmute yourself or you can also drop any questions in the chat. Happily answer. Chris, did your question get answered? Cool.
+
+Okay, great. Alright, everybody. Appreciate you guys being here per usual. Talk soon.

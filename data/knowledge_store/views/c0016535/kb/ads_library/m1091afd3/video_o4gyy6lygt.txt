@@ -1,0 +1,585 @@
+Alright. So we had a weekly, call request. This week was from Noah and Alim. A breakdown of your perfect or most ideal high ticket funnel for rapid scaling step by step that you're seeing right now, opt in, no opt in, mini BSL, DSL, maximizing self booking rates, a limit said to follow-up with that asking the right questions on applications.
+
+So we'll lump that into what we're gonna call the best scenarios and assets to have in place for rapid scaling. Okay? There is a succinct system that you must follow, give or take what it is that you're selling, and it does make a tremendous difference to your ability to dump a fuckload of ad spend into these ads managers and actually profit from it successfully, while you're doing so in kind of a blitz fashion. So first of all, rapid scaling, let me just initially say this just to get us started.
+
+It is a choice to scale extremely quickly. Okay? And it can break a tremendous amount of things in the instance that you are not prepared for the game of scaling up quickly. Okay?
+
+There's a slow and sustainable way to make things happen, and there is a ultra fast way to make things happen. And those differences can be tremendous for, again, the things that happen, what you need to anticipate, what you need to prepare for, and what you need to do. So it all kinda starts with, first of all, a foundation of deleveraging risk. Okay?
+
+You guys remember that call we did a few weeks ago where I talked about what you need in place, like three business managers, multiple payment methods, Facebook invoicing, the Fox tag in order to delay or disable disapprovals from AI on your ad account and on your ads. We talked about, you know, just essentially preparing for, like, worst case scenarios. This is like the foundation to rapid scaling, first of all. Like, before you actually initiate it, you need to make sure that you have everything in place.
+
+It's as if you were gonna go to war and you didn't already have a war chest full of money. You didn't already have a surplus of ammo, an excess of guns, a excess of military aged men who are capable of going to war on your country's behalf. Okay? Again, imagine going into a war unprepared, very little ammunition, very little weaponry, very little people to wage the war.
+
+How well would you do in the war? Put in the chat. One good, two awful. You'd get fucked.
+
+You'd lose your land. Okay? The equivalent of that, when you're rapid scaling, the foundation starts off with a few key things. Okay?
+
+Again, deleveraging risk being the main one. K? This includes I just wanna be fair in highlighting the things that matter the most in this particular case. Having access to substantial credit lines.
+
+You have to factor in the speed in which you're gonna scale mathematically, and you have to be able to say I'll give you a great example. Like, we have a client that three months ago, you know, they wanted to start rapid scaling, and we did the math. At the time, they were at, like, four k a day. At four k a day with let's use the example of having a hundred thousand dollar credit line.
+
+Like, you could have a tremendous amount of time pass before you actually need to pay off that credit card bill, give or take what credit card you use. Four thousand dollars a day would be about twenty five full days if you had a hundred thousand dollar credit line and assuming you had literally no other, you know, expenses going on to that specific card. Okay? Now let me be clear in saying this.
+
+If your sales cycle is longer than two weeks and you only have a little more than three weeks to be able to pay off that said credit card, If the people from the first week and a half don't close by that third week, then you end up in a position where, again, you're having to front more cash to be able to pay off your credit card rather than being able to take the cash from the actual sales and put it towards those credit lines. A good example of this for a card that can come in handy is the plum from Amex. It gives you the ability to pay ten percent of the credit balance within the first thirty days, and it gives you the ability to pay the other ninety percent of the credit balance within the following sixty days.
+
+So that following thirty to sixty day cycle is when you actually pay off the whole card. To be clear, Amex has generally come when they're business cards with no preset spending limits. There will be a time in your future with Amex most likely where they do an audit of your business financials, including bank statements, tax returns, etcetera. That's typically when they put hard credit limits on your account.
+
+As an example, like my Plum card, I've had no spending limit on it for years now. I've I've spent literally upwards of, like, two to three hundred thousand dollars in a month on the Plum. Downside is you don't get any points. The benefit of the Plum is if you do pay the balance in full within the first thirty days, then to be clear, you get a small percentage.
+
+I think it's one point five percent off of the total amount that you paid successfully in full within that first thirty days. So simply put, again, from a perspective of deleveraging risk, if I get too many people that pay me in a long duration of time instead of a short duration of time, it makes more sense to have some type of credit line. In addition to that, most of the platforms nowadays, including Facebook, TikTok, even LinkedIn does this, but LinkedIn, you have to spend some money. Google AdWords is much less probable to do what I'm about to describe.
+
+But it's Facebook invoicing. Facebook invoicing, meaning, I can operate on a net thirty with Facebook. I also have the ability to pay via wire. So I'm essentially allowed to spend for that entire thirty day duration, and I don't have to pay it until the end of the following thirty day duration.
+
+So Facebook invoicing can also be another way to offset risk onto somebody else instead of you having to take on the risk yourself, fronting your own cash out of your account in real time to pay it off, again, with whatever the credit card billing cycle is for you. Real quick. One in the chat, if that makes sense. Just do me a favor.
+
+Unmute yourself if you have any questions on that to start. I just wanna make sure that you all remember. I have an entire call that we did on deleveraging risk with multiple bank, multiple bank accounts, multiple payment processors, multiple business managers, multiple ad accounts within those business managers, a single pixel, per business manager that you add on to every single page. We'll also do a call.
+
+I I think it's really important to talk about this. There's some new updates coming to Facebook potentially as soon as December, but most probably will be in January of twenty twenty five here soon where they're gonna be updating financial services, health and wellness as a special ad category. It's specific and isolated to the domain level, and domains will no longer send back the standard events that they consider what's called a restricted standard event. Restricted standard events, right now, it's all speculation, but it's it's coming from reps within the company that are high level.
+
+So, you know, accurate speculation nonetheless, but it's still in development and still not finalized set in stone. So these things are up for change. But as an example, like, you would you might not be able to send schedule as a standard event back to the, pixel if you are operating in financial services, health, or wellness. This is the first time that we've seen a restriction based on a special ad category denying data coming back from a pixel.
+
+This is specific to Facebook as an example. With a client that we have that already experienced the domain getting the notification, they can't send back data. All they had to do is just rotate the domain. So they had to have essentially a second and third domain just like we talked about on our deleveraging risk call, just on standby with all the funnels built out on it so they could immediately switch and move over to the other domain that didn't get flagged yet and keep that data coming back to Facebook.
+
+In the meantime, we also added some auxiliary standard events that are gonna be considered, quote, nonrestricted, such as donate, app install, and search. So we placed those three standard events onto the call confirmation page that qualified people go to. That way we can optimize around those standard events where we'll have qualified people conditioning those standard events in between now and a potential domain block for those otherwise restricted standard events, like schedule or complete registration, etcetera. So this is another example of deleveraging risk.
+
+Again, when you are when you are going into rapid scale, like, the whole point I was bringing up with the credit lines, that company was spending four thousand dollars a day. Well, within three months, they were gonna be spending eleven thousand dollars a day. So that would take their timeline of when they'd have to pay their credit card balances from twenty five days all the way down to about ten days, at some point, even nine days. You see my point?
+
+So it's like you have to anticipate these things. You have to be able to get approved and just have these credit lines sitting there. And in addition to that, you have to be able to get things like Facebook invoicing or an Amex plum, and, again, many backup cards. So when you are actually at the point of scale as a result of rapid scaling, you still haven't accumulated additional risk.
+
+You get what I mean? You successfully, from the beginning, as a foundational best practice, chose to deleverage risk. You guys get what I'm saying? Okay.
+
+Will this apply to standard events sent from yeah. It's it's it's for everything Varga for, conversion API and the, pixel itself. Bohan said there that was two weeks ago. You have it on the top of Kajabi for the week in call sessions.
+
+Yes. That's correct. It was a a call about, I think, again, about a week or two ago. Alright.
+
+Cool. Anybody have questions on that, by the way? Feel free to unmute yourself and ask if you got something. Alright.
+
+Great. Alright. Let's continue. So aft after you get to a point where you deleverage risk, that would mean, again, you have a few business managers set up.
+
+You have a few ad accounts. You have a few different credit cards. You've ideally gotten approved for Facebook invoicing. You have cards like the plum from Amex.
+
+And, again, I'm sure there's others outside of the plum. You know, you've gotten, you know, key staff members, okay, essentially identified so you know that as you make more money, you need to deleverage risk away from specific people. Now you get to the point where you're ready to start spending money. Here's funnels are gonna be.
+
+So there's a few ways to do it. Okay? There's the singular approach where you typically have one funnel, and then there's the approach where you might have upwards of, like, two to three different funnels where you're following the chunk method. Okay?
+
+The chunk method, for all those unfamiliar is where we have a few different scenarios here for revenue. Let's use the example that we're trying to hit million dollar months, and this is our revenue bar for how we make that million dollars a month. In scenario one, if you did it with one funnel, literally, all of the revenue would come from one specific funnel. That's how simple the the one funnel method is.
+
+This would be comparable to what I did with Dan Lok in two thousand and eighteen where we had one funnel. It was a it was a, book funnel where about seventy percent of the overall revenue came from an email, a twelve sequence email, and the other thirty percent of the revenue came from remarketing ads pushing everybody to a webinar. The email sequence and the remarketing ads all push people to the same, like, two hour long webinar. It was the same funnel, to be clear, as the conversion mechanism that got him up to two and a half million dollars a month.
+
+This would be the equivalent of, like, more than half of our clients have singular funnel scaling events where they have, like, one call funnel. They're running one specific strategy like the Hydra as an example or DM ads. Most of the time, though, to be fair, when it's a one call funnel that you've scaled the living shit out of, it is typically all a call funnel nowadays. Okay?
+
+So, again, the one funnel method just means all of the revenue comes from that one specific funnel. Okay? Whereas in scenario two, where you do the chunk method, you might have a few different variable funnels that are contributing revenue to the overall mix of million dollar months. Okay?
+
+So in this scenario, you know, you might have a call funnel, you might have a webinar, and you might have, like, DM ads that are all contributing. You know? Whereas maybe this does, like, six hundred k in a month for you. Your, webinar does, you know, call it, like, three hundred k, and your DM ads or whatever else you might have here, like low ticket to high ticket, is contributing the remainder.
+
+Okay? From a perspective of, again, like, deleveraging risk, you can still have a one funnel method where you scale the shit out of one particular funnel. It does isolate all the attention to that one funnel. It technically just, again, from, like, the perspective of we're chasing one thing versus we're somebody that's chasing many things, it takes our attention and it isolates it onto one place, which typically gets a better result and goes much farther when we just have that singular thing that we're focused on.
+
+Okay? So I am a fan of both of these. I don't wanna make one sound better than the other, but I will emphasize this. If you do the one funnel method when you're rapid scaling, you typically have more of your attention that perfects that one thing.
+
+You have a singular set of funnel statistics to focus on, keep your attention on, and ensure our within KPI. Again, like, you have the ability to perfect that specific funnel because all of your attention goes to it. Versus here, it's like you still have the same funnel metrics and KPIs that you have to focus on, but you have to focus on it three times over for three completely different offers. You have three completely different set of of funnels, call to action ads, hammer them strategy ads.
+
+Like, you know, you have you have just three times as much that you have to actively focus on as the marketer. You know? And, again, the business as a whole has three times the amount of steps to focus on. Technically, you'd assume the chunk method would be safer from a diversification perspective.
+
+And to be fair, I also agree that that's the case. But when you talk about rapid scaling and you isolate the attention to which of these two scenarios is more probable to help you scale faster, it's the one funnel method for sure. No exaggeration. Hundred percent of the time, when we're trying to absolutely blitz the amount of revenue we can make for our clients or for our businesses in a given month, we're scaling the living shit out of one funnel, ideally.
+
+We're trying to not put attention on the multiple things. Does that make sense? Okay. Good.
+
+To be clear, and I I just wanna really emphasize this, we can still deleverage risk in the one funnel approach by having multiple ad channels and having multiple foundation campaigns contributing to the overall revenue and success of that singular funnel. So although, yes, risky in the sense that it's a singular funnel, it's not risky if we have multiple campaigns, multiple channels contributing to it as well. Everybody everybody with me on that one? Okay.
+
+Now when you look at what type of funnels you're actually using to rapid scale, there are funnels that are far easier to be able to scale up quickly. And I'll go through each one of them here for you. So number one being call funnels, webinars. I wanna be fair in saying these webinars are typically still optimized, for call bookings.
+
+They're not necessarily, especially when you're selling something high ticket, pushing towards a direct buy through the webinar itself. DM strategies, again, these are just the most common that we see amongst our high ticket clients. Again, these are also still optimized for calls and pushing people just do an additional step being setters in most instances in the DMs itself over to the, call booking for the closers. Okay?
+
+This, in order, is definitely, listed as such where it's most it's in most instances within this specific flow. Call funnels being the greatest. To be fair, it really just comes down to math. So, like, when you go out there and you look at just examples, okay, you this is the financial model for a two call close that you see up here at the top, and then at the bottom here, you see for a one call close.
+
+Okay? And this is using the example of a seventy five hundred dollar price point that you're cash collecting. It uses the example you have fifteen thousand dollars in marketing costs. It uses the example you have a twenty percent commission to your salespeople, and it uses the example you're only taking three expenses off in this case, ad spend, marketing fees, sales commissions for what you see here calculated in the gross profit column.
+
+From there, between the two models, it's also pretty simple. We have cost per call, show rate, and close rate. And then up here, we have cost per call, show rate for the first call, booking rate to the second call, second call show rate, and close rate. I also tried to skew the statistics in the second call close model here for being very favorable to make the outcome of gross profit very similar between the one call and the two call.
+
+Although to be fair, in almost all instances, two call close typically diminishes the overall gross and net that you produce as a result of adding additional friction. So let me be clear in saying this. Okay? First of all, these are just lump sum metrics.
+
+Okay? These are just lump sum metrics. This does not represent what I'm spending per day by how much I intend to go up per day and whether I'm gonna forcefully go up to that or if I'm gonna do, like, an if this then that scenario for when I scale what. Okay?
+
+So allow me to explain a little better here. If I start and I'm rapid scaling let's use the example at a at a slightly uncomfortable level. Okay? So, like, when it comes down to, like, what to actually do to start, this is important to understand.
+
+What to actually do to start. We're typically starting at a higher amount of daily spend in order to max out current stats. Okay? So let's use the example that back in this math over here that my team just put in the chat real quick.
+
+How many of your closing teams right now can handle twelve hundred and fifty calls booked into them within a month? Twelve hundred and fifty calls over thirty days is a total of forty one calls a day. So simply put, if you're able seven days a week to take forty one calls, let's use the example that your staff's only taking calls five days a week, that'd be sixty two and a half calls per day. Who here can take between forty five and sixty two calls per day right now?
+
+Anybody? Okay. Like, what, eight closed or something? Yeah. Well, what okay. So listen to this.
+
+Yeah. Good point. So if I have sixty two calls a day as an example from assuming my my closers are only working five days a week and assuming they're one hour calls on average and assuming your closers have eight hours worth of one hour call slots available, that's essentially seven closers. It's about seven to eight closers.
+
+Okay? And, again, if they're working a little longer, maybe you add in a sixth day like a Saturday, which is very common. You know, that could diminish down to maybe, like, six closers that you actively need, give or take the day. Okay?
+
+And it looks like just based on this math to be clear, that nobody in here, just based on three people answered. Again, there's a lot of you here. One in the chat if you can handle that, two in the chat if you cannot handle that. Again, one, can you handle anywhere from forty five to sixty two calls a day?
+
+Two, no. You cannot handle that current quantity of calls per day. Okay. A bunch of twos.
+
+You see? So, again, if we do smaller math, it's like, here's the thing. Right? With rapid scaling, the initial goal should be that we trust.
+
+Okay? We trust our people, and we wanna see if anything breaks. We're essentially trying to see. Like, we're gonna we're gonna do a what's it called when a government, like, sim oh, simulation.
+
+There we go. We wanna simulate scale by maxing out our current our current capacities. Okay? So as an example, somebody tell me how many call slots you can actually take per day here.
+
+Throw the number in the chat. How many calls can your team take per day? A limb in the chat says twenty five call slots per day. Okay.
+
+Great. So let's do the math based on that. Let's say that we can do and and a limb, how many how many calls, I'm sorry, how many days per week are your closers working? Six.
+
+Six? Yes, sir. Be five times six times four, that puts you at six hundred calls, okay, for the month. So in this example, if we essentially just cut this amount of ad spend in half, we'd go from the two fifty down to about one twenty five.
+
+That'd be six hundred and twenty five in total. Is that okay, or should it be six hundred call slots on the spot, Alim? What do you think? Let's do six hundred on the spot in case, like, some closures take off on Saturday.
+
+Okay. Got it. So in that case, let's shave off, I don't know, five k or something like that. Let's see if, let's see if that does it.
+
+Yep. Okay. Nice. What a good guess. Subconsciously, I'm a mathematician. I didn't represent it well in school, but here we are.
+
+Look at that. Okay. Now we've got our six hundred calls on the money. Alright? Now to be clear, this is assuming a two hundred dollar cost per call.
+
+This is assuming a seventy percent show rate in both models. In the one call close, it assumes a fifteen percent close rate. In the two call close, sixty five percent second call booking, sixty percent second show rate, thirty eight percent close rate. Okay?
+
+And, again, seventy five hundred cash collected in both scenarios. Now from this perspective, again, this would be two hundred dollars cost per call. When you're spending a hundred and twenty thousand dollars over the course of thirty days, you're looking at about four thousand dollars a day. How much are you spending right now, Alim?
+
+Two thousand. Okay. So you're about halfway there. Okay. So right now, you're only getting about three hundred calls per month assuming a two hundred dollar cost per call.
+
+Does that make sense so far? Yes. Okay. Now what would the value be of instantly doubling your calls?
+
+What would you find out if you instantly doubled your calls for a few days and you actually maxed out your closers? What do you think you'd learn? I think I'd learn that our marketing needs work. Like, our mark like, our marketing doesn't get the right people because there's there's a lot of, like, entrepreneurs that come through our funnel, and we need the setters to set them.
+
+Otherwise, we would be setting or we'd be trying to sell to a lot of entrepreneurs that are unqualified. What else? Somebody else unmute yourself. What would happen if a limb doubled his spend from two thousand a day to four thousand a day, therefore, maxing out his closers capacity per day?
+
+What else could break? What else could happen? The fulfillment on the back end. Yep. That's another one.
+
+Anybody else? Well, I I actually have some experience, like, doing this where I doubled. I I did the math. I'm like, oh, I can double a closer, and then I doubled it, and the closer was not prepared for it.
+
+And he had a little bit of a, whatever, I don't know, a a meltdown or something. So I think some closers aren't mentally prepared for double the calls. You know? They're they're used to working a certain amount, but imagine if they had double the work, that would be, like, a lot for them if you know?
+
+That's what I think we could have experience with. Hundred percent. Chris, what do you got? You're unmuted.
+
+I would say call quality and follow ups tend to drop. I mean, it's an opportunity, though. Right? It's gonna force us to grow as a team.
+
+So, I love the idea of, you know, doing this in spikes and then reviewing and then pushing the limit. Awesome. Correct. So when you run essentially a simulated scale by maxing out current capacity, just as most of you acknowledge, there's there's many instances in which you're essentially you're you're flexing stress points.
+
+Okay? You're flexing stress points. You're gonna see potential breakage in operations, which I just wanna be fair in saying is technically a great outcome because that would mean the sales and marketing divisions of your business passed the stress test and, therefore, handed the problem off to the only time operations really sees an issue, which would be after a fuckload of people gets gets sold. So, again, this would kinda be best case scenario if it was operations.
+
+Obviously, you have marketing. Marketing could be like a lim said. You get a bunch of dog shit leads all of a sudden. In addition to that, there could be a lot more breakage that occurs.
+
+Or, essentially, what also happens is let me give you a good example. So I have this little townhouse down here in, Coconut Grove. It's covered in trees. When it rains, it feels like a like a tropical rainforest.
+
+You know? Like, it's pretty crazy. And I remember there was during hurricane season, like, many instances in which it would rain really, really hard. And then during a regular time of year, you know, when it just rains regularly, it's like yeah.
+
+I mean, it still comes down pretty hard because we're in Miami, but at the end of the day, like, it's nothing crazy. When it rains regularly, it's like, wow. There's no real problems that you can notice. I started noticing during hurricane season when there was, like, really aggressive rain.
+
+There was one spot specifically where I found a leak. So it's like, well, I didn't notice a leak at all. I don't even know if water penetrated during the regular rain. But when there was a fucking hurricane amount of rain, all of a sudden, we had a leak.
+
+Okay? So sometimes you don't even notice that things are broken until you stress test them, and you put more water into that same area, and then it's revealed you have a problem. You see what I'm saying? You can't always notice things until you actually put, like, maximum force at them, then you can recognize their specific problems.
+
+Does that make sense to everybody? Okay. I also just wanna add as a category risk. K.
+
+Again, by simulating at a heightened level of scale at the based on the current level you're at, just maxing out based on what's mathematically your maxed out level, there's these four main areas where you notice problems. Okay? And to your point, some of you acknowledge just like just like Chris did that you're gonna have problems on the sales side too. Good example of this, like, we have a consulting client who was adamant, absolutely adamant about the fact that in their DM strategy, they could handle three hundred and fifty DMs per day.
+
+That was what the guy mathematically quantified as the setter manager. He was sold on the fact that nothing was gonna break. Okay? Well, here's what ended up happening when we started scaling the shit out of the DM strategy.
+
+We got up to about forty thousand a week in the DM strategy, and the normal call booking rate when they were spending somewhere between ten thousand and twenty thousand a week was about ten percent. On great weeks, it'd be fifteen to twenty percent, but the floor, the acceptable floor for the KPI was ten percent. When we stress tested scaling by going to forty k a week and we spent, again, forty thousand full dollars over seven days, the booking rate went all the way down to five percent. K?
+
+The setter manager all of a sudden started saying, again, he didn't acknowledge responsibility that they couldn't handle three fifty a day. He started blaming lead quality. Okay? He started saying, oh, the leads diminish.
+
+I was not sold on that. Okay? Here's the thing that happens when you also simulate scale by maxing out. You get feedback that is potentially inaccurate.
+
+Okay? So the setter manager said, well, when we're when I don't know. Lead quality dropped dramatically. That's why the booking rate dropped.
+
+I said, bullshit. They can't handle three fifty a day. He's he, again, leads to an argument. Oh, no.
+
+They can handle three fifty a day for sure. Blah blah blah. And I'm like, no. They can't, dude.
+
+We just exposed the fact they can. We have we you have to hire more people. He did not want to hire more people, so, therefore, I could not get my stress test thesis proven for whether more people would solve the problem. So instead, I had to scale back for several weeks.
+
+This was about a five week test that I had to run, where every week, I pulled it all the way back to about twenty thousand in spend. I saw their booking rate went right back up in that following week to eleven percent. And then dropped it by a thousand dollars a week. So I went from twenty thousand a week to nineteen thousand a week, stayed at about eleven percent for the booking rate.
+
+I then went to eighteen thousand. Booking rate went up to fifteen percent. I then went down to seventeen, sixteen, fifteen. K, over, like, a good five, six week period of time, week over week dropping it by a thousand dollars.
+
+Every time I would drop it below eighteen thousand dollars, the booking rate percentage would go up dramatically by anywhere from one to three percent. Okay? Does that still prove my thesis? Put a one in the chat if my thesis was proven.
+
+Put a two in the chat if my thesis was not proven. My thesis being, there's a level here that's clearly above twenty thousand dollars in a week of spend where you have to hire more setters. And if you fail to hire more setters, then we will not be able to scale the DM funnel. Okay?
+
+Somewhere between anywhere below eighteen thousand is clearly their capacity. At eighteen thousand, they were getting anywhere from, like, a hundred and fifty ish to about a hundred and seventy five total people in a day for DMs per day. Okay? And, again, their booking rate sustained above the ten percent no matter what.
+
+So, okay, after my thesis was proven, what what had to happen? Well, they had to hire more setters clearly. Right? So the guy goes out.
+
+He hires two more setters. Then we flux up. Again, we simulate scale by maxing it out. We push up the spend to about thirty thousand dollars, and guess what happens?
+
+Like fucking magic, the booking rate stays above ten percent. But if I scaled it above thirty thousand dollars, it would diminish again. So we found out the real daily volume that the current capacity the current quantity of setters could handle was was less than half of what the setter manager was telling the business it could actually handle without seeing diminishing KPIs and therefore substantially diminishing the returns. There's no point in scaling if all the key KPIs diminish as you scale because you're not you're just literally spending more money that typically makes the same or less as what you were spending at a lower level.
+
+The point of scaling is to make a fuckload more money, but in order to make a fuckload more money, your KPIs have to hold as you scale. Does that make sense? So, again, the the intention of this, okay, is to ensure that our KPIs hold. Okay?
+
+If our KPIs do not hold and it's okay to be fair if they flux a little bit because we can quantify how much they can flux by for us to still make a desirable amount of money. You see what I mean? It's like, let me just give you an example. Okay?
+
+So if a limb goes from the three hundred total calls that he's at right now up to the six hundred, and let's just say look at these numbers real quick with me. Okay? Look at these two specifically. He grosses four hundred and sixty six.
+
+He grosses four hundred and seventy two in the one call. He gross profits two hundred and thirty eight, and down here, he gross profits two forty three. Okay? Let's just change one number.
+
+Let's say that when he scaled from the three hundred calls and let's assume his cost per call was two hundred, let's just say it goes to two twenty five. Okay? He can handle two twenty five. A little flux like that is nothing too significant for him.
+
+You see? Yeah. It diminishes the overall ROI by a little bit. It's not by much.
+
+You know? It's a little less than, like, thirty ish thousand dollars there. You see what I mean with that? It's like, okay.
+
+But let me show you something else. Let's say that at the same time, his salespeople for the first time being maxed out really start to experience an inability to do basic things that they were otherwise capable of doing prior, where they had to send selfie videos. They had to, like, try to get in communication with people from their iPhones before a call, and they failed to do that. So two things happened here at the same time.
+
+His cost per call went from two hundred to two twenty five, and his initial call show rate went from seventy down to sixty because they couldn't handle some of the best practices they needed to follow. Okay? Now we're seeing almost a hundred thousand dollar difference in the overall amount of revenue that the business is producing, Almost an eighty thousand dollar difference in the amount that we are gross profiting here. Does that make sense?
+
+Okay. And, again, let's use the example that at the same time, the salespeople no longer had the capacity to train as often as they were. So their their amount of sales training drops down. The sales manager, he's already having to go out there and hire new people in order to try to keep up with the scale that they're operating at.
+
+So, therefore, as a result of the less volume of training, less attention from the sales manager, the cash collected per sale went from seventy five hundred. It suffered a thousand dollar loss down to sixty five hundred. Now we're talking almost a hundred and fifty thousand dollar difference between a very subtle flux of three key KPIs. Do you see what happens here?
+
+Okay. And, again, it's like, technically, if he had, you know, less overall calls and therefore spent half as much, if he spent sixty thousand dollars but he maintained better KPIs, like, yeah, I mean, arguably, he could actually still make as much. So we have to monitor our KPIs as we scale. We also have to know the tipping point for, like, when it becomes worth it in spend even if our KPIs flux a little bit.
+
+A good example of this, like, I talk about this commonly. Andrew, unmute yourself and tell me what your ROAS was on that recent funnel you ran that was, like, what was it? Like, sixteen to one or something like that? Yeah.
+
+Sixteen x. How much did you spend to get to sixteen x? How much how much did you put in? I'm barely spending.
+
+That was, like, three grand, like, a month. As an example. Right? Like, he turned three grand into forty eight grand.
+
+Okay? That's a sixteen x. Now imagine he got attached to the idea that only three thousand dollars in spend, right, a hundred dollars a day, is gonna hold at that level of ROAS. It's like as an example, just to be clear, if he spent half a million dollars a month, did a two to one ROAS, okay, net a total of, like, two hundred grand out of that total million dollars that he flipped it into.
+
+So he spent five hundred, grossed a million. Let's say he had three hundred thousand dollars in additional expenses and still put two hundred k in his pocket. Him getting a two to one ROAS and putting two hundred k in his pocket at that level is still a better idea than spending three grand and getting a sixteen x ROAS and putting, you know, the difference of maybe thirty ish thousand dollars in his pocket after his expenses. You see what I'm saying?
+
+So it's like in that example, there's a clear tipping point where okay. Somewhere between three thousand dollars and five hundred thousand dollars in spend where your return goes from of sixteen x all the way down to a two, it's still wildly worth it comparatively to being attached to the three thousand dollars sixteen x ing into forty eight thousand. You see what I mean? So it's like, okay.
+
+At the same time, while we're obviously trying to get our KPIs to hold, I want you to also be able to quantify the tipping point. Okay? This is critical. So after I stress test and I find out, is anything fucked here?
+
+You know, do I have any problems that occur in any of these areas? Okay? Like I said with the with the with the setter manager, well, what do I know about the setter manager's feedback as I maxed out my scale? What happened there?
+
+Can I trust the setter's feedback as we continue scaling? Somebody say it. Yeah. It's a hard fuck no.
+
+Okay? We're not trusting that setter anymore ever again. It would ever. Okay? That guy, his feedback's wildly inaccurate.
+
+We learned that during the stress test. Let's use the example operations held up fine. Let's say our sales, you know, our show rate might have dropped a little bit. We keep in mind, like, there's things we could do that we learn when we stress test.
+
+Okay? I can counteract some of the things I learned during the stress test. I can, as an example, conclude that if my show rate drops, I need to be more aggressive with the hammer them strategy. Okay?
+
+If my feedback I get is, hey. Lead quality dropped a little bit when you spent more money, Then I might have remember we talked about foundational campaigns? Put a one in the chat if you remember foundational campaigns. Put a two in the chat if you have no fucking clue what I'm talking about when I say foundational campaigns.
+
+Okay, Chris. So you are here for that call. Let me explain real quick. A foundational campaign means that as time passes and as scale occurs, there reaches a point where there's kind of a ceiling.
+
+And it's a hypothetical ceiling that you don't know exists until all of a sudden you hit it. And And it essentially means if you scale beyond that amount within that campaign, you just spin the wheels. Like, there's truly no additional upside to spending past a certain point in a given campaign. It could be that that specific hook has a certain amount of bandwidth for that audience you're targeting.
+
+It could just be that maybe you've maxed out that specific audience, and you need to add new audiences with that same hook you've already proven. The goal of foundational campaigns, just to remind everybody, is to add as many foundational campaigns that we can to what we're doing as we scale. So we have, first of all, deleveraged risk. We max out every campaign's performance to its hypothetical ceiling we eventually run into.
+
+And then after we've reached that point, we just take our attention and try to put it into a new foundational campaign, and we let those current ones sit there and run at the level that we found is their ceiling. K? You picking up what I'm putting down there? Okay.
+
+So to be clear, when we're scaling okay? And, again, like, we've officially found some of these foundational campaigns, and our lead quality all of a sudden diminishes when we attempt to scale. That also might mean that if we wanna scale to a certain point, we have to start doing mass marketing, or we have to find new in market audiences to actively sell to. That's the all that's all again, that's the intention of simulating scale by maxing out.
+
+Let me just put this in perspective really quick. Okay? When you simulate scale, here's how it might look. So if that access is money and the bottom one's time, okay, You might have again, like, Aleem's at three hundred calls.
+
+He simulates six hundred calls. Some shit breaks. He pulls it back down to three hundred. He tries to fix right here in particular.
+
+This is like the prepare stage. This is like the fix stage. Okay? And then, again, he simulates scale.
+
+Again, something breaks. He comes back. He fixes it. Like, you might repeat that same cycle however many times it takes until eventually you simulate the scale and no water leaks into your house from throwing a fuckload of water at it.
+
+You see what I'm saying? Nothing breaks during one of these key stress tests. What happens after that? K.
+
+We're officially we're officially rapid scaling once we've overcome the stress tests successfully. Okay? You get what I'm saying? Okay.
+
+Now while we are going through the stress tests, okay, and fixing what broke or was exposed to be a problem, we are attempting to quantify the tipping point where it becomes worth it to spend while we have diminishing KPIs. Does that make sense? Okay. So to be clear, how do we quantify the tipping point?
+
+Math. K. Financial modeling. K. So, again, in this scenario, we started with a two hundred dollar cost per call, a seventy percent show rate, and seventy five hundred dollars cash collected.
+
+If he went from sixty thousand in spend to a hundred and twenty thousand in spend let's look at the differences here. Okay? If he goes from a hundred and twenty thousand in spend when he's actually ready to scale all the way up to four hundred thousand in spend, the ROAS of him spending a hundred thousand dollars. I'm sorry.
+
+A hundred and twenty thousand. So the ROAS of him spending a hundred and twenty thousand, it put about a hundred ish thousand in his pocket. If he spends four hundred thousand, it puts four hundred thousand dollars in his pocket. You see?
+
+My point being, I wanna quantify at each individual statistical level some room for every KPI to diminish. But if I throw enough spend at it, I still have a quantifiable point where I need to reach that level of spend where the diminishing KPIs don't actually matter anymore. Does that make sense to everybody? You sit here and you play around with the model where you start off as an example with, k.
+
+Let me start off with what I'm actually spending now. Let me start off with my true KPIs for every statistic. Okay? Let me just throw an additional hundred thousand at it, but diminish my KPIs a bit at each level.
+
+And then let me just take note. K. Here's what that grosses. Here's what that nets.
+
+Okay. Now let me increase the spend by another fifty or a hundred thousand. Okay. Here's what that grosses.
+
+Here's what that nets. K. K. Let me do it by another hundred thousand. Here's what that grosses.
+
+Here's what that nets. And there becomes a very obvious point in those in those notes where if I spent this, this looks like where it'd be worth. If I spent less, anything below that, I have to hold these specific KPIs to make it worth it up until the tipping point. Does that make sense to you?
+
+So, again, what I'm trying to emphasize and let me just be very clear on this. When I am rapid scaling and I officially start, I am under all circumstances trying to hold that fucking KPI where it's at. Until I reach the point where I have quantified the amount I need to spend, the call volume I need per day, the volume for whatever you're optimizing for per day to where the KPIs can officially drop and it no longer matters. Obviously, it's ideal to be very clear with you that, yes, the KPIs still hold even after the tipping point, and that happens all the time, by the way.
+
+But I'm more so trying to make you aware that in all scenarios in scale, there is a tipping point that you do at least wanna be aware of at the minimum. And, again, you have to hold the KPIs. I compare it to, to everybody in your head real quick. Picture Noah's ark.
+
+Okay? That thing was built out of fucking wood. K? This the fabled story of a massive rainstorm, two animals, male, female, added on to this fucking boat.
+
+Just imagine the literal flood. Okay? They made a movie about it I'm thinking of right now. I've seen clips of it anyway.
+
+We're not Steve Carell in it, if you've ever seen that movie where, like, somehow he turned into Noah. And my point being, like, dude, this ship was built out of wood. It's like it had to hit I I think if I remember correctly in this movie that I saw, this this, like, random clip, like, the fucking wood boat was ramming into buildings. You know, it was ramming into, like, mountainsides, and it was holding together.
+
+If that thing would have broke, everybody would have died. You see what I mean? It's like, that's what I'm saying is the equivalent of these KPIs holding or not. If they fail to hold, you might as well just scale back down and have chalked it up as a stress test.
+
+You see what I mean? Now I wanna be clear on what I just said. If in the instance you run a stress test and you thought, like, okay. I solved the problems here at this level.
+
+Everything solved, and you now consider that this next level here was all the scale and it ended up just being a bigger stress test where, again, you didn't have to fix stuff after you scale it back down again. There's still nothing wrong with that. You just had you just, unfortunately, again, like, yeah, there might have been some heavy rain where here you thought you got all the leaks solved, but in reality, you had to have hurricane level rain and wind to expose the actual leak. You see what I mean?
+
+So to be fair, a lot of the times essentially, what I'm trying to emphasize to you is a lot of the times when you're rapid scaling, believe it or not, you're actually just unknowingly running heightened levels of stress tests. I'm not gonna sit here and make up a percentage of quantifiably how often when you officially engage in rapid scaling, it actually plays out into you successfully rapid scaling. But I I do know this for sure. Definitely more than half the time.
+
+Without exaggeration, probably more than sixty percent of the time, rapid scaling results in okay. You're gonna conclude it was a stress test, and then you're gonna try again the next time around. Less than half of the time when you just attempt to rapid scale something, does it actually hold at the level that it was successfully performing at at lower levels? Does that make sense?
+
+Okay. Now this I just wanna be clear. There's a really, really strong point I wanna emphasize here before I continue, which is what we call company narrative. Okay?
+
+Company narrative means that when a company, in this case, does a stress test, but they articulated it to themselves internally as we're scaling. We're scaling. And they they learn lessons at that heightened level of scale. If they're not in the frame of this could conclude the stress test and we need to fix the things that broke as we scale, what instead they conclude to is things don't work at that level, and here's why.
+
+And they never attempt that level again. And it's a silly, silly conclusion that prevents companies scaling all the time. It you'd honestly, again, I'm not gonna make up a fucking quantity of times this has happened to me, but it's very frequent where I come into an organization and I say, okay. When was the last time you tried to really press the gas?
+
+And they tell me it was, like, years ago, and they were like, this is this is the last time we really tried to punch it, and here's what happened. And it's like, all I hear is is that something little broke, and they never really attempted to fix it and then stress test it again. They just concluded that that's how things are at that level. You see what I mean?
+
+And that happens far more often than you'd think, and I don't want any of you to fall victim to it. Silly as it sounds like, you know, we all know the value here of mindset components to our daily lives, our personal development, and how it plays out in business. This mindset tip of being in the mental frame of while I'm scaling, I'm looking for those breaking points, and I'm never gonna conclude that they can't be fixed and sustain at a heightened level. I have to scale it back down, fix it, and then I can scale back up.
+
+There are certain instances where things have to work at scale, and you have to fix them in real time, and it doesn't make sense to pull it back down. Give you a great example, city infrastructure. It's easy example that the main waterline to your specific neighborhood breaks. How pissed would you be if they shut it off for a whole week, scaled it back down in order to fix it?
+
+Do they do that regularly where you live? Have you ever had an instance where you can think of your power going out for a full week, your water going out for a full week while they fix critical city infrastructure? Has that ever happened to any of you? And it probably never will because, again, that type of problem, it has to be dealt with while it's still operating at scale.
+
+They don't get the grace of being able to pull it back down. So I don't want to make it sound like every problem that occurs requires you to pull things back down to the level it was previously at. In almost all instances, you can pick either or. You can choose to to resolve the issue.
+
+But here's the thing, when it comes down to money, okay, it's like people not having water, people not having power. They might go out and rob people or kill people. You know? That's a different scenario.
+
+You are just gonna run out of money if you can't fix your problem at critical scale. So, therefore, you have you have to reduce it in order to retain your bank balance. You see what I mean? It's like you you might not be able to sustain the scale is what I'm attempting to emphasize here, but you also get the benefit of not having people go out and kill each other in the instance you cut off their water or power for a long duration.
+
+You get what I mean? There are certain things simply put that you have to label as this is my version of the water has to stay on, and I have to solve this under any circumstances no matter the scale I'm at. And there's other problems where you can quantify that they are gonna fucking milk you dry if you sustain that problem for a long duration, and it makes far more sense to pull it back. Does everybody understand what I'm saying there?
+
+Okay. Ron, you got your hand up. We we you got a question? Yeah. When you're in that financial model you're doing, you had it as cost per call.
+
+Is that a blended average of setter booked and self booked calls, or is it, like, split out? Or how do you do that? Well, that's the thing. If you have setters that you can factor in as well, you would technically do a secondary set of financial modeling.
+
+So you would have your direct booking model, and then you'd have your separated model. You could also create a third model that's blended between the two. When Okay. When you're looking at that specific model I just used, it's just an example given there's I don't even know how many different examples I could sit here and provide for every one of your individual businesses businesses in detail for a model.
+
+You know? So I try to just provide you more with, like, a general model for reference. You'd wanna, again, like, make sure you actually model it out for whatever your business's statistics are. And if that means you have two different scenarios like that, you'd ideally model two and then blend a third.
+
+You know what I mean? Yeah. That that's what I've been doing, so that's good. Okay.
+
+Great. Does anybody else have questions on what we just talked about there? Anything else you guys need clarity on out of any of that? Jeremy, what are those spend levels that you see companies kinda flex to, like, like two k, four k, eight k?
+
+Like, are there levels that you've seen that are pretty, standard and consistent across companies? Well, here's the thing. Again, like, for you, you it's it's a great example of you're at half your closer capacity. Okay?
+
+If you risked for a good, like, week and you could comfortably do it, to be fair, maxing out your system, then that's the level that it is for you. It'd be four k a day for your system. If somebody else has two closers and they're at half of their current capacity, but their total out their total scaled capacity would put them at, like, a thousand dollars a day, it it's not like there's a static answer. It's whatever the number is is specific to your business, that truly is like the maxed out version of the stress test.
+
+And you also have to determine like, you were you were being transparent in the group chat a limb about, you know, when you're talking the Stripe Capital loan and your current bank balances for the company and, like, where it would put you at. Like, if you, as an example, sustained four thousand dollars for seven days, like, that's that's a decent bit of money of your total bank balance. You know, it's more than half. It's like, hopefully, that wouldn't break everything and that you'd experience what is ideal in that scenario, which would be you make the money back.
+
+You know? But, again, you have more than a fifty percent probability that something breaks. There's a higher probability you at least make the money back. Like, there's typically a very, very low probability to be very clear with you guys that when you do a stress test, you don't at least make the money back that you that you put out during the stress test.
+
+It's just can you at least be like whatever amount of profitability you are at the stress test is what actually matters. It's like you're not, like, risking the money and just vaporizing it. Keep that in mind. I don't wanna make it sound like you're, like, losing your bank buffer, you know, when you run a stress test.
+
+But at at the end of the day, like, that is still possible, not necessarily as probable, though. But, anyway, I digress. Point I'm attempting to make, it's different for every company. Everybody's stress test is relative to their max limits that they have.
+
+Okay. Chris, you wanna read whatever that is out loud, or you just want me to read it for you? What what do you wanna do? Yeah.
+
+I was just gonna say I've I've been doing I've been operating my business for a long time, almost twenty years now. And I've gone through this cycle of getting excited and just not framing it properly for my team. I can't overemphasize it no matter what the team size is. Really framing it like a stress test is such a big opportunity.
+
+Because people wanna know that we're, as leaders, we're pressing ahead, and we're fearless leaders that are driving the company forward. But they also want it to be in a way that they can they can sort of see the light at the end of the tunnel, And they're they're not as convicted about the vision, I mean, almost ever as we are. So I think that's huge to frame it in that light of how does this tie back to them personally. And a stress test is a nice chunk to see it in.
+
+So I I love that framing. Yeah. And on top of that, it generally prepares everybody too rather than just fucking fire hosing a ton of new, daily activity onto their plate. It's like you tell people.
+
+You're like, hey. Well, We're gonna challenge the company here for this next, you know, x amount of days, and we're gonna see if we can sustain it. We're gonna see if we can handle it or not. And if we can, like, you know, great.
+
+We all have a greater capacity that we're gonna maximize. In the instance that something breaks, like, please, what we're attempting to do during this is actively find out what does break, and we want everybody to be very mindful. And, you know, nobody's gonna be criticized in, like, a negative way we're gonna attack you. It's like we're actively trying to find out, is something here fucked up?
+
+You know, is something broken? Does something need our attention? And sometimes and I always give the analogy of the water test. It's like most people live in a place or have some type of analogy you can use for their home environment or even their vehicles as an example where where it's like, look.
+
+You can you can drive a fucking Toyota Camry down the road from nineteen ninety on the highway at sixty, seventy miles an hour. If you push that thing up to a hundred and twenty miles an hour, it might start shaking viscerally, and you might find out it can't go that fast. Okay? But sometimes you still have to push it up to a hundred and twenty miles an hour to find out that it shakes.
+
+Otherwise, it runs smooth every other mile per hour below a certain threshold. You know? I'd rather know than not know. And you you have everybody contribute to this, like, internal log essentially of, you know, what's potentially breaking.
+
+And, again, the ideal scenario in reality is that you do the stress test, and you just perpetuate it because nothing actually broke. That's the ideal scenario. But a minority of the time do you just get to rapid scale into something without something breaking? Well okay.
+
+Good. What do you got? Question. Like, if this is the case where it goes like this and it's kinda like up and down, is it better to just scale more, like, consistently, or do you feel like it's worth it if you have that breakthrough and get to a new level of revenue?
+
+Yeah. It's oh, let me tell you like this. It's a lot easier to be able to solve the problems at scale without having to pull it back if you're consistently in, like, a moderate way scaling up. Okay?
+
+The downside is sometimes it still makes more sense to attempt to rapid scale when you are trying to push an offer into the market very quickly and create a competitive advantage in moat and capture that revenue while the opportunity exists. Okay? I'll I'll give you a great example of that. So it's Black Friday weekend.
+
+K? I can't even sit here and touch probably people on this call who did this yesterday, where they spent more money in a day than they've spent over months in the entire fiscal year on ad spend. I this guy in my elevator all week super excited every time he sees me because he watches me on YouTube telling me he's taking advantage of Black Friday for the first time. His credit line was, like, thirty thousand dollars in total, and he had, like, five thousand dollars on a Chase Sapphire.
+
+He was like, dude, I need to spend, like, fifty thousand dollars a day. How am I gonna do it? And I was like, you're gonna be paying your credit card balances in real time. That's how you're gonna do it.
+
+You know? I was like, it's like, there's no other way. You know? And, like, in a month, he regularly makes, like, tens of thousands of dollars spending maybe, at most, like, ten to twenty k.
+
+He's never had he's never had that stress test break his systems is what I'm trying to emphasize. You know? So, again, my point being, he's not prepared to put out that level of spend. But to to his point, like, to take advantage of that specific day and weekend, he had to do it anyway.
+
+Otherwise, that opportunity doesn't exist for him during the entire rest of the year. You see what I mean? So it's like in his case, that still makes sense arguably. And, again, like, let's take Andrew's offer.
+
+I love Andrew's offer as a great example. So he he teaches a form of real estate I've never heard of before until I until I I didn't even know it was a real estate offer when I first talked to Andrew. He talked about sober living home. Okay?
+
+Sober living homes, I didn't when he first articulated it, I was like, I don't think of that as a real estate offer. But then at one point, we were doing a weekly call where we were coming up with hammer them strategy, and we used his business as an example. And one of the first second layer questions everybody had in the group was, after he introduced it, it was like, oh, this is a real estate thing, isn't it? He then expresses, oh, yeah.
+
+No. It's obviously a real estate play. And you look out in the marketplace, how many other people are teaching about sober living homes? There's, like, next to none.
+
+But it's like, Andrew's still over here fucking around spending three thousand dollars flipping it at sixteen x to forty eight grand. It's like, you know what I bet? I bet there's at least two to three other people out there that are actively doing what Andrew's doing, that are starting to see Andrew on YouTube, that are thinking to themselves, I bet this guy's making some money with this info product. Like, I've been this I'm I could do this too, and I have more properties than Andrew does.
+
+And they're starting to build their personal brands, and they might not do it in the organic way that Andrew's gotten comfortable with. They might do it in the paid advertising way. They might have a lot of business acumen too. They might start off with five closers.
+
+They might start off with fifty thousand dollars in ad spend. And unbeknownst to Andrew, there could be somebody out there literally right now already doing their version of a stress test and seeing if they could rapid scale into it. And just like Tom Cruise with section eight, with that offer that he had, I'll never forget that first month I launched Tom Cruise, seven hundred thousand dollars. You know?
+
+It was it was like their demand was just sitting there waiting for somebody to scale into it. It's like, that makes a lot of sense that Andrew would start to rapid scale a bit because there's a competitive moat that he creates. It's like, dude, there's these two guys that live literally right beneath me. I can sometimes hear them on their balcony.
+
+They do TikTok live hours every fucking day, and they have only, like, three thou one of them has their brothers. One of them has three thousand. One of them has sixteen thousand followers on TikTok. And all they talk about, it's like the exact word for word of just replicating what Tom Cruise does for section eight.
+
+I go into their live streams here and there because I think it's funny they're right below me, and I'll tell them, like, look up. You know? And, anyway, I'll I'll, observe the fact that in their comments in real time for the hundredish people they have watching them, Tom Cruise gets brought up every, like, five fucking comments, you know, because of the competitive moat and advantage that Tom Cruise has. There was a guy here who has a hundred and fifteen million dollars from a company exit.
+
+He got into section eight, bought two thousand units at once, tried to teach section eight. All he gets is people saying you're just copying Tom Cruise. You see? There's not a single person that could attempt there were these two guys, the Kevins, that teach Amazon.
+
+They started buying section eight. They tried to start teaching section eight. Again, littered every ad comment, every fucking TikTok that they ever talk about with section eight, Tom Cruise this, Tom Cruise that, Tom Cruise again, it's like Andrew could be the Tom Cruise's sober living homes if he stopped fucking around and did some rapid scaling. It's like that's a sensible reason to rapid scale because somebody will be the Tom Cruise of that offer, and it's somebody who's gonna fucking rapid scale.
+
+You know? Because, again, that's what Tom did, and that paid off tremendously well for Tom. And it didn't for Tom, it didn't break. Tom was one of the forty percentile people I talked about where there was no stress test failure.
+
+It just went right to we're actually rapid scaling. Okay. We didn't have to pull back. So, again, that's my point I'm trying to emphasize.
+
+When does it make sense to rapid scale? There's plenty of, like, sensible use cases and reasons such as the Black Friday ecom example, such as I need to there's nobody else doing this shit yet. I mean, I need to blitz this fucking market and be the Tom Cruise in my market before somebody else does. You know what I mean?
+
+And at the same time, there's also scenarios where it's just a good reason. It's just like a good reason being, I wanna stress test my systems and see if something breaks. Like, maybe I could be operating at a bigger level. I got some extra cash right now.
+
+Like, let's take a risk and see if we can get this thing cranking and make some more money and just fix what's gonna break faster rather than finding out because you're still gonna find the same break points over a slower sustained duration of time. What if I told you that you could take the same five things that would have broken over a year and compress compress it down to, like, a month worth of learning. You solve those problems within that next month. Now over the remaining ten months out of that fiscal year, you can still technically slow and sustain your way to scale and know that you're not gonna enter those problems because you already solved them, therefore giving you the ability to do, like, thirty percent scale a day instead of ten percent.
+
+You see what I mean? So my point being, like, there's always good use cases for why rapid scaling makes sense. You get you get what I'm saying there, Ron? Yeah.
+
+For sure. No. I I I think the third one is actually the most impactful. Actually, they're all impactful, but I think the third one is the most widely impactful because, yeah, like, the quicker you spend, the quicker you identify the problems, the quicker you can solve them.
+
+So I think overall, it just helps you. It's exactly right. Yeah. And there's different reasons for everybody to do things.
+
+But to your point, I I agree. The third reason is more universal. Okay. Yeah. I guess this question is a little bit, subjective, but, like, say we wanted to go into a, because I feel like we're we're doing pretty good at at our current spend.
+
+Like, I definitely wanna test one more leg up. Would you recommend that, like, December is not a good time to do that? Like, wait till January? Yeah.
+
+What are some recommendations there? Great question in the sense that time of year can impact your success with your rapid scaling test. Let's use the example. You have a three to four week sales cycle.
+
+You can rapid scale throughout the first half of December, and your results would be negligible in the second half of December when your sales cycle would usually finalize because the third week of December would be Christmas. The fourth week of December would be New Year's. You know? People are fucking off during that time of year.
+
+So, yes, again, based on your sales cycle timeline, that can definitely impact, whether it's a smart player or not to scale during that time and attempt to figure it out. I would again, factoring in your sales cycle timeline, let that be your answer. Different for everybody. Got you.
+
+One last question. What have been your observations this holiday season with ad prices? What have you seen in your experience? Some ad accounts are experiencing the same CPMs they do every other time of the year, which is quite interesting.
+
+Some CPMs have literally doubled or tripled, give or take, what demographic they're targeting. It's been about the same as every other year. I don't think there's been really any fluctuation. The only disadvantage to this year has actually come as a result of that announcement of the, financial services and the health and wellness category having domains blocked from sending back standard event data, but that has nothing to do with q four.
+
+That's just an announcement they coincidentally made in q four. Everything else is pretty normal. I mean, for us, you know, every four years, you know, the black swan event of the election cycle occurs, and and this was that black swan event here. I was, more relieved after the election had finalized.
+
+Not to get political here, but, you know, to be very direct with you guys, there was also a tremendous amount of money that was held up on the other side of one candidate winning and one candidate losing. That was, like, very noticeable. That was the one thing that I think was the the biggest unknown unknown. I hadn't projected that if one candidate won and one candidate lost, that somebody would or would not spend the money as a result.
+
+But that was the biggest thing I noticed this year. A great example of that, day after Trump wins, my my first client ever is still with us today, Lee Haight. He has his roofing company, and he says, the following morning after Trump had had been announced later that that night that, he had won. He goes, I had three commercial roofing properties as low as four million and as high as thirty million dollars that have officially given us the check to, like, proceed with their roof to get it done, and they did not they were not in any way, shape, or form intending on spending that money if Kamala had won in comparison.
+
+There was the first sign of that in that deal. And then throughout that entire remainder of the week, every single client selling to rich people had extremely similar feedback from their sales reps coming through the, the chain of command that I was hearing about. And that was a big unknown unknown. I hadn't projected that that would be the case.
+
+I hadn't considered that that would be a reason for somebody to or to not do something like fix their roof of a commercial property or to buy an info product that could help advance them financially or that was very interesting. That was that was the only, shocker of this year. So long story short, thankfully, we don't have to deal with that every year. But, you know, four years from now, when that happens again, I will, be more mindful of it.
+
+And I know in your one of your YouTube videos, you talked about spending into these kinds of things because I had a client where we we had a challenge earlier, like, end of October. So it was, like, right. Come up into the election. Yeah.
+
+Our CPMs are way higher, but we still spend into it, and we we still did well. So, obviously, like, I think Yeah. I guess that's a reasonable approach. Okay.
+
+We're all about spending into things like this. We don't consider these events as something to, you know, sit back and and, just lose money during. It's always a game. Or make I mean, if if the ROI is there, you still you still spend.
+
+Right? You know? What's the point? Right? Hundred percent. Yeah. Again, you'd be surprised. Like, there's a lot of businesses I talked to that clammed up that weren't gonna do anything after that point or they were gonna substantially contract as a result of just an election result.
+
+You know? It's been quite interesting. Okay. Cool. Anybody else have any any questions? Anything you guys want covered on this?
+
+Anything you guys wanna add? I do have one question, Jeremy. Sure. What's up, Jolie? Thinking yeah.
+
+I'm looking. So I'm wondering when it comes to, stress testing versus, consistency and scaling, what's the difference in terms of percentage if I assume that if I'm constantly scaling, maybe I'm increasing the budget by twenty percent? In case I'm stress testing, am I, like, going from thirty to sixty from, like, thirty to just doubling the budget? How do I actually measure?
+
+Great question. So your your technical percentage of daily lift when you're rapid scaling can be as high as, like, doing the thirty percent in the ten to thirty percent rule of scaling. You could also just do the cost per x strategy to, like, literally rapid scale. Cost per x strategy, meaning, let's use the example.
+
+I have a hundred dollar cost per call. Let's use the example. I have twenty total call slots per day that I can fill. I'm gonna take those twenty total call slots times my hundred dollars cost per call.
+
+My new daily budget's two thousand dollars. I'm gonna duplicate out that existing campaign, set the daily budget at the two thousand dollars, press publish, see what happens. You could do either or. Preferably, you spend, like, a few days doing the thirty percent scaling rule so it's more realistic to what's gonna happen when you scale.
+
+Keep in mind, higher probability that the KPIs hold, which is a big goal of rapid scaling when you do the ten to thirty percent rule rather than when you do the cost per x rule. Yeah. Alright. So either thirty percent or just, like, measure I'd I'd skew towards the thirty percent per day for sure, simply put.
+
+Yep. Okay. And that's in a completely new campaign and just like to be I would do that in the existing campaigns. If we're doing the ten to thirty percent rule, we can keep it in the same campaigns that are currently running that we're trying to scale up.
+
+Okay. And would you would you also, like, launch new creatives, new audiences, or just keep everything the same and just increase the budget? Try to keep everything the same, but still, all the same rules of marketing apply. Like, when you have ad fatigue, you're gonna overcome ad fatigue with the normal protocol.
+
+You know? Like, you're still gonna do the normal things you do. You're just, in most instances, having to operate a little bit faster. Like, timelines are compressing when you do rapid scaling.
+
+So just anticipate having to do more in less time. But, again, same general same same best practices. You're just doing things faster and spending more money over a shorter duration of time. That's all.
+
+Mhmm. And have you found that that when you actually scale the budget inside the initial campaign, if does going back to the initial budget before the scaling test, does it, make your KPI go back to where they were before? Because I'm always scared that if I actually Yeah. Typically.
+
+Yeah. A good example, like, we have a client that we had scaled all the way up to about forty five hundred a day on a VSL call funnel. There was no availability for the closers throughout these last couple days, so I had to scale it all the way down to about fifteen hundred a day. And my cost per call got better as a result of doing that.
+
+And then now I'm incrementally pushing it back up to the forty five hundred a day. It'll probably take me until about Tuesday or Wednesday to get to that level. And just as a result, to be fair, Black Friday weekend, like, to the point of I I don't remember who it was at the beginning of the call mentioned, they're already seeing CPMs drop down. I think it was no.
+
+We're we're seeing CPMs drop as well. So we're even though we're scaling it back up to forty five hundred dollars, we're actually still getting a better cost per call as a result of scaling it down and then back up just because Black Friday is done. I'm sure it'll I'm sure it'll flux up again because of Santa, But, you know, that'll take a couple days into December, and it won't be as bad. It's not as concentrated of a high spend window.
+
+Okay. And so my last question then would be, how long do you what should be that as to I can't hear that well, Shelly. You're talking super quiet. What what was that last question?
+
+Oh, yeah. The last question is how long do you actually look at the data to conclude whether or not the test was successful I mean, if this was successful or not? Do you Well, if if something doesn't break, then you just keep scaling. You know?
+
+If something does break, then you conclude whether it can be fixed or not or whether you need to scale back down and fix it after you scale down. Because, again, scaling down just means you slow everything down. You remove a substantial amount of data flowing through whatever that step is, and, therefore, you give yourself a higher probability to flick fix it without a tremendous amount of financial loss. That's the equivalent to okay.
+
+So, again, if I if I fix something while it's way up here in daily spend, the amount of money I'm losing as a result of whatever is broken is tremendously greater than if I scale it down and fix it down here. So it's kind of a choice. You know, as an advertiser, Jolie, in your case, it's like you wanna talk to the business owner and let them make the choice. You know?
+
+Do you want me to solve it up here, or do you want me to pull things back and solve it down here? Usually, a collective decision to be fair, but yeah. Anyway, long story short, ideally, nothing breaks. You know?
+
+And, ideally, you can just keep scaling it up. Yeah. Okay. Well, perfect. Thank you. Hey, Jeremy.
+
+Yeah. It's a quick one. It's more about, like, the the reverse, like, scaling and what that does to operations. So as you know, I often overcomplicate stuff.
+
+I'm very, like I'm I go into a lot of detail, and that that's good with my clients, but it in the sense that they get a very bespoke service. But it's bad. Like, I just took on, like, four clients in the past month, and already I stopped my ads because I'm you know, I I see that the potential for, like, all of a sudden, one of my guys leaves. He's managing ten accounts, then there's no one to manage them.
+
+I've got some training. I've got some playbooks. So there's all this sort of operational complexity even on a small scale where my agency is not doing anywhere near as much as what some of the guys in this room. So I'm just trying to figure out because I'd love to scale.
+
+I'm trying to figure out how to simplify the operations, how to simplify that side of stuff so that I can with a service based offering. This isn't like an info product. Right? So what are you what are your thoughts?
+
+Yeah. First of all, let me be clear. Nothing I talk about is specific to info products. It's specific to high ticket products, services, any business, to be clear, can follow this advice.
+
+It's applicable to everything. Don't frame it as that. Also, it's important to note, choosing to scale down, okay, limits the company's resources. Like, you don't have anything that broke.
+
+There's a very key thing to note about what you said. You made a decision out of fear, not out of the fact that something broke. You made a decision out of a potential issue, not out of an actual issue. Choosing to willingly limit your company resources is essentially choosing to limit what you can do if and when a problem does come up that you need to solve.
+
+The more resources that a company has, the easier it is to solve problems, and, typically, the better that they can solve those problems. You turning off your ads in that example is you willingly limiting your resources that you're gonna give available to yourself in that key moment where you need to be making a decision. I think that's a terrible choice. I think it makes absolute sense to continue scaling, to continue accumulating more resources, and, again, continuing to run into real walls, not made up walls, not hypothetical walls, real walls and real ceilings, real problems that you then need to solve rather than made up shit like what you just said.
+
+Does that make sense? It does. The only thing I would say is, in this case, what broke was I ended up having to work, like, fourteen hours a day. And then secondly, I wasn't giving enough of bespoke service to the premium clients that I just signed, and I hadn't trained my staff enough to be able to give that premium service.
+
+And that's why I stopped the ads. And even then, I stopped the ads because I the ads got ad fatigue, and I didn't have the time to service those premium clients and also record new ads. And I know if I'd recorded the new ads and also, if I had the time to record the new ads and also teach my team to service these premium clients and figure out how to service them, then I could continue, but I couldn't do all those things at once. There you go.
+
+More than happy. That count as breaking? Yes. Absolutely. That makes a lot of sense. Needs to be clear.
+
+Fine. Fine. Fine. Again, this is a good example of, okay. Now you pull it back.
+
+Now you solve those specific problems that you brought up. You have to obviously optimize around efficiency. Sounds like you're gonna have to bring in some new staff. You have to find a way to get the things done faster and still get the same level of result that you're getting now operationally.
+
+And then to be clear, you have to you do what you need to do to kick it back on and scale it up again and see what breaks next, and hopefully nothing does. But, yeah, to your point, that was a good decision in that case then. Got it. Got it.
+
+Got it. I appreciate that. And I think in terms of training, I think you've probably done this really well with your team, but I'm literally mortified. I had a guy who told me he was about to leave, and, you know, then he said, oh, I'm not about to leave.
+
+And so I started hiring frantically, and I found substitutes for him in case he does. But even with all the training that we have, if he suddenly leaves, like, it's not we're not immediately gonna provide the same level of quality of service to say ten of our core clients. And I just wondered as a as a final question whether, you know, maybe that's just me being really inexperienced and not having had that before. And I'm sure whether if it happened once, my training would carry through the new guy to be able to replace the old guy.
+
+Maybe that's just me being afraid. What do you think? No. I I think that's a that's a real risk.
+
+I mean, just to give you some additional perspective from other people on the call. Everybody put a one in the chat. If Ash should replace that staff member, put a two in the chat. If you do not agree to replace the staff member, you'd keep that person in there.
+
+Yeah. So you see the chat ash? Yeah. It's all get rid of that fucking guy.
+
+Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool.
+
+Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool. Cool.
+
+Cool just kinda like when a girl has, like, purple or blue hair and, like, a fuckload of tattoos. You know? It's like one of those poison frogs in the environment. You know what I mean?
+
+It's like a snake that's all crazy colored and indicating to you that it's full of poison. You know? It's like there's there's signs that something is, like, indicating to you ahead of time, like, I'm gonna be problematic. This is one of those situations where you are getting the grace, thankfully, of somebody indicating to you, I will eventually be a problem.
+
+Okay? And Right. Business owner, it's like, again, dude, you just have to attack those things when they when they pop up. And, Yeah.
+
+Don't wanna sit on things like that for sure. Otherwise, they all of a sudden become the random problems that pop up, which, in this case, you could have anticipated, simply put. So, yeah, I I think it's a very Yeah. Very real fear.
+
+That one's Point being that even sorry. Yeah. No. Go ahead. What do you got? Point being, even if you have training, even if you have, like, these resources, you have to account for the fact that I suppose as you scale, if you're a hundred k a month instead of fifty k a month, you will have more people who can fit in and slot in where the other guy was doing stuff.
+
+So I think that's actually easier to replace people when you're at hundred k than when you're at fifty k. So that is one point I take from this. Yeah. Hundred percent.
+
+Because, again, you have more money to be able to hire better people. Okay. Cool. Any other questions, comments, things you guys wanna contribute to the call today?
+
+Okay. Great. Chris says in the chat, you can make a transition plan and make sure it's as smooth as possible. Will it will continue to be an issue until you replace them?
+
+Yeah. One thousand percent. Alright. Sweet. Thanks for jumping on, everybody. Hope this call made sense.
+
+If you have follow-up questions, let me know. And, it's always a pleasure. Keep in mind, q one Master Mind, January eighteenth and nineteenth here at the penthouse in Miami. Gonna be a banger.
+
+Excited to see everybody. Got questions on that? Let me know. I'll release more accommodation related details here in in these coming weeks.
+
+We're also finalizing speakers. It'll be a, a good very, very incredible, mastermind per usual. I'm excited to see everybody here. Alright.
+
+Talk soon, guys. Bye.

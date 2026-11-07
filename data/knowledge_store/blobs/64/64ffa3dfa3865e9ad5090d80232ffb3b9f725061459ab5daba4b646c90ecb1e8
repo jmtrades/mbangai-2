@@ -1,0 +1,7 @@
+So the majority of us are going to use the manual install pixel codes. I'm going to enter a name and then continue here. Now keep in mind, we're faced with two options here, the standard mode and the developer mode. I do wanna emphasize that in the developer mode, TikTok mentions that they do prefer developer mode for TikTok pixel installation.
+
+Now, the difference, to name a few, is that you could set up custom event rules, additional parameters for tracking, dynamic ROAS tracking required for advanced matching, required for dynamic product ads, as well as triggering certain events in Google Tag Manager. So keep in mind when using the standard mode, unfortunately, you're going to be missing out on some of that. So if you have developer access to have them look at TikTok's documentation to get this installed, I highly encourage it. But for now, we're going to go into the standard mode.
+
+Now, once we're looking at the standard pixel, this is going to be a very similar setup. If you're not used to it, you have to copy and paste the code into the header of your funnel. And of course, it walks you very quickly through all of this. And you always want to enable advanced matching.
+
+Always, always, always. It will do its best to match users for their phone numbers and emails as much as possible within the TikTok platform. So you want that congruency of data as close to possible without loss of signal when running TikTok ads.

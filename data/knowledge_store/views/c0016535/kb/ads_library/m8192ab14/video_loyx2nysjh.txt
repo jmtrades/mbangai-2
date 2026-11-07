@@ -1,0 +1,20 @@
+[00:00:00]
+just make sure there's one primary conversion being recorded there.
+After you have that done, you know that you only have one conversion action
+for the main conversion type running with the campaign,
+then you want to gauge the accuracy.
+And really ideally, you could have isolated assets
+that the traffic's going to.
+This isn't always possible,
+especially in the e-com game,
+and you're running people to the actual website or product pages,
+you're not going to have different versions of the website for each traffic source.
+But if you're in the lead gen niche,
+you can just do the asset they're sending traffic to,
+whether it's a landing page funnel, whatever it is.
+A lot of times super simple just to duplicate it
+and you'll be sure that the data's,
+the data's,
+the data's,
+the data's,
+the data's,

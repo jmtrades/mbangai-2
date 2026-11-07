@@ -1,0 +1,8 @@
+There's some big changes that are impacting advertising across the board right now.
+Here's some of the links I mentioned through the video from the ad platforms on what to do...
+How to verify your domain:
+https://developers.facebook.com/docs/sharing/domain-verification/verifying-your-domain/
+Connecting Conversion API through Zapier:
+https://www.prod.facebook.com/business/help/571704773472628
+Full details from Facebook giving insight to every way it impacts their platform:
+https://www.facebook.com/business/help/331612538028890?id=428636648170202

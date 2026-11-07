@@ -1,0 +1,59 @@
+Let's get into setting up a display campaign. So like I've mentioned, display campaigns are very situational. Very rarely do you wanna go after cold traffic display, and I'll explain why. A lot of it has to do with the display partnership network.
+
+That being said, let's get right in, and I'll kinda explain the settings as we go through. So same thing, big blue button. Click on new campaign. Whether you're local business or online sales, you're gonna pick what makes most sense for your business.
+
+Next from there, click on continue, and we're gonna click on this big square that says display. You can actually click on continue. You don't need to plug your business website in there. Same naming convention.
+
+We're gonna call it something like display. The type of traffic's gonna be warm, and then it's gonna be for remarketing. Once you get to the location settings, you can get a bit broader here because you know if somebody's been to the website and you're retargeting them, it doesn't matter where they are in the world. If they live in the area originally and they search a term that was worth getting to them to the site, you wanna get to them no matter if they're in, you know, Europe or, you know, maybe they're in Texas, wherever they are.
+
+If they live in the area you're originally targeting, it's okay to have a broader location targeting. So with, local businesses, a lot of the times we'll do, statewide for, ecommerce businesses. You can do Countrywide or multiple countries. Sometimes people travel.
+
+If you have a ton of traffic coming to your business' site, you don't necessarily need to, go super broad because you could capture and pay for traffic you don't necessarily want back to the site. That's where you might be a little bit more strict. But a lot of the times, you can do a bigger, area compared to where you normally go with cold targeting. So we'll just click on United States for this example.
+
+With the more settings, same thing. You can choose ad schedule, rotation. If you're doing a promotion, a lot of times when it comes to display, you might be trying to push a promotion in front of somebody. So you might wanna do a start and end date so, it ends on the day the actual promotions, and it doesn't keep showing and wasting money.
+
+Once we click on the location, you can set your budget. Remarketing is generally gonna be significantly cheaper, than cold targeting. So if you have, let's say, an average of a hundred dollar per day budget on your cold targeting, you could generally get away with the twenty five to fifty dollars a day budget on the remarketing audience. So we will put, we'll put twenty five books here as an example.
+
+Sometimes you can spend more. You know, that's on the premise that you have a huge audience here in market to. But at the end of the day, the traffic's gonna be really cheap. So you can run it first, see if you're maxing your budget, and then increase from there.
+
+And then this is gonna be for an ecom based campaigns. We're gonna do, conversion value we're gonna wanna focus on. If you click on this button here, you'll actually see the true conversion value we wanna go after, which is maximize conversion value. So make sure we click on that, not just conversion value.
+
+Next is gonna be, the targeting. So targeting, can be a little tricky. The reason I say that is because with, Google Ads display campaigns, you're stuck to marketing on the Google Display Network. That means that the display ads are gonna show anywhere on a website that Google partners with, and that's gonna bring in a ton of garbage traffic to you guys.
+
+One thing that display is notorious for is if you have a campaign running, you have really great, like, front end data. You might have a ton of people clicking through, great click through rate. At the end of the day, though, you'll see that it won't actually convert. So you get a lot of junky traffic that way.
+
+That's why we really stick to placements or, actually remarketing audiences. So to get to this, you're gonna click on ad targeting. There's a lot of options here. Mostly, this is gonna be cold, which we're gonna stay away from with with display.
+
+When we go to audience segments, we're gonna have the ability to hook up the actual remarketing audiences. So click on browse, and then we're gonna click on how they interact with your business. And this is gonna be your data segment. So you'll see anything you've set up in the past in here.
+
+As you can see, the general audiences so far were all visitors, general visitors, retail, that kind of thing. If you're a, lead gen type business, same concept. People have gone to the website, haven't converted. So that's how you'll choose your audience.
+
+In this case, we'll just choose all visitors. And then this is really, really, really important. Optimized targeting is the killer of campaigns. What optimized targeting does is it allows Google to reach into targeting outside of your audience.
+
+So if you're a remarketing audience, it's gonna say, hey. I see people with similar data points. I'm gonna show the ads to them too that are completely cold. And that sounds great conceptually, but the truth is it just burns money.
+
+We rarely ever seen it work. So ninety nine point nine percent of the time, we're gonna wanna make sure this is checked off, or it's just going to throw your money down the drain. So once we have that set up, we'll click on next. And then this is gonna be where we set up the actual ad.
+
+When it comes to the ad, you can actually use a lot of the headlines and, descriptions that we've written in the in the ad writing segment of the videos. And one one of the things you wanna look out for is the long headline. The long headline is actually gonna be the same amount of characters as the description. So you can use your descriptions, but we recommend generally kinda blending the two and having a really good headline that's followed up with more details from the description side.
+
+So not too complicated, but you will want to max out this ad space with content that makes sense. Once you have everything set up on your, headlines and descriptions, you're gonna see the ability to set up videos, logos, and images. Really important here. You wanna use as many images and videos and logos as you can because what's gonna happen is the campaign's going to rotate them, you know, through, the traffic to see what resonates best in people.
+
+And if you don't have a lot of high quality images or videos in there, it's not gonna have a lot of great creative to use. And then it'll just kinda burn out on the campaign. You'll get low click through rates and low interactivity. So, in this scenario, I'll just show you.
+
+There's a couple different ways to upload images. So you can see there's suggested, which is gonna be ones that are already in your account. Asset library, same concept. Website, you can actually plug in your website, and it'll pull pictures from your site to use.
+
+We'll see if this populates real quick. So not a ton on this example because we're using this example store. But if you have a really well built out site with a ton of images, it's gonna pull in here, and then you can actually choose from there. You can upload them, or you can use free stock images.
+
+Free stock images, if you have nothing else, use them right because you need picture there. But recommend this as kind of a, a last choice. So, once you have the images in there, same concept logos, you're gonna have couple different segments of the size of logo. Recommend putting in, as many high quality logos as you have.
+
+You don't need to do a ton of different logos. Most companies only have one logo. Right? But wanna make sure to upload them in, so that it can show them with the ad.
+
+And then last thing is gonna be videos. So video, it's pretty simple. If you have video that you've uploaded for your business, you can just plug the URL to that video. If you go to YouTube, find it.
+
+You can copy and paste it here. You can also search for the video. So we can type in let's say, if we just type in hearing aids, it's gonna populate a ton of different random videos. But if you have a title that's specific to video you know that is yours, you can type it in here as well.
+
+But the URL is generally gonna be the most accurate and easiest to use. Once you have everything filled out to the max, what you can do is click on create ad down here. We'll click cancel because we didn't actually create one right this second. If you ever wanna create a campaign and create the ad later, you can do that, and you'll see it'll give you a couple warnings.
+
+So you can see right here, fix it. You know, in theory, you can't continue if you don't fix it, but it'll hide the publish campaign button down here. So once you, wrap up with the actual campaign build, you can go ahead and click publish campaign. It's gonna give you another warning.
+
+Click publish. And if you did create the ad, you're not gonna see that warning. And then once you're here, you're gonna have the actual ad set up and the campaign ready to go. And you you can click, enable and let it run if things are ready for your promotion or your remarketing.

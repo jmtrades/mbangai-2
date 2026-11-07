@@ -1,0 +1,87 @@
+How to Run a Bottleneck Analysis That Finds Where Your Info Business Funnel Is Actually Breaking
+Most info business operators track the right numbers but still miss the one metric actually holding everything back.
+A physical therapist recently sold his brick-and-mortar clinic to teach chiropractors how to grow their practices. He tracked every important stat in his funnel. When we analyzed his bottlenecks , though, he was optimizing metrics that already worked while ignoring the area that needed the most attention.
+This mistake keeps operators stuck when they could be scaling.
+If you’re building stronger systems for your business, our 7-week live comprehensive training walks through the frameworks we use to identify these bottlenecks.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value, and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.
+Already making money? See what it takes to make a lot more.
+How This Info Business Was Optimizing the Wrong Metrics Entirely
+This business ran a program with payment plans and paid-in-full options. After the initial period, clients rolled into a continuity program automatically.
+Their main traffic source was webinars on Meta and Instagram, targeting a specific niche of chiropractors. They ran mostly warm webinars with occasional cold-traffic tests.
+The first cold webinar showed promise but barely broke even on cash collected. Calls from that webinar were still outstanding, which meant room existed to test and adjust.
+The operator wanted to increase ad spend significantly. Before adding pressure to the system, he needed to know exactly where his funnel was breaking.
+Finding Your True Leverage Point
+When improving operations, you need to know where your actual opportunity exists.
+Most people focus where they feel confident, not where the biggest opportunity sits. The gym-goer who only works arms and chest because he hates leg day ends up with imbalanced development over time.
+The same happens in your business when you only focus on comfortable metrics.
+We track what I call a bottleneck analysis: CPMs, link click-through rate , opt-in rate, show rate to the webinar, retention rate during the webinar, booking rate, show rate to the call, close rate, and average order value . Here’s how to diagnose the real problem when your funnel stops converting.
+Each represents a potential choke point where you can find the stat needing attention. The key is finding which one takes the least effort and shortest time to improve while giving you the biggest compound effect downstream. Segment’s framework for funnel bottleneck removal follows the same principle: highest impact optimization with the least wasted effort.
+Identifying the right metric to focus on is the difference between incremental improvement and a meaningful operational shift. Everything else is just activity.
+How to Diagnose and Fix a Low Webinar Opt-In Rate
+This operator had a low opt-in rate on their cold webinar registration page.
+The benchmark for a webinar opt-in page sits around 20% or higher. This business sat well below that.
+Improve that stat while every other stat stays the same, and you’ve improved overall funnel performance without changing ad spend.
+This is the doubles game. You’re not looking for small improvements. You’re looking for the stat you can realistically improve in the shortest time with the least effort.
+Two technical issues on this specific type of page make a low opt-in rate far more common than most people realize.
+This operator built pages on Go High Level.
+Two problems emerge that most people don’t discuss.
+First, page load time. Go High Level pages can be slow to load depending on how they’re built. When someone clicks your ad and your page takes more than a couple seconds to load, a percentage of people bounce.
+Test your page on different browsers you don’t normally use. Test it on 5G while sitting at a red light. Test it on different Wi‑Fi networks at coffee shops. You’ll see how pages actually load for real users.
+Second, the template page problem. Go High Level cloned ClickFunnels 1.0 in many ways. Over the years, a certain look and feel became associated with those kinds of pages.
+Users started applying mental filters to pages based on default appearance. If your page looks like every other info product page they’ve seen, you’re fighting an uphill battle before they read a word.
+We recently tested building pages on a platform called Bolt.new instead. Same copy. Same images. Same everything. Just a different format and layout.
+Conversion behavior changed from that adjustment alone.
+Research from Google on page speed and user experience shows that load time directly impacts how users interact with pages, particularly on mobile devices.
+Majority Hooks vs. Minority Hooks
+This operator led with hooks about fast growth timelines compared to practitioners who’d been in business much longer.
+That’s a minority hook. It appeals to a specific slice of your market but misses the bigger opportunity.
+Think about buying a car. If I asked why people buy cars, you might say status or to flex. But that’s a minority reason. The broadest possible reason people buy cars is still transportation from point A to point B.
+When you build all your marketing around a minority hook, you only reach that one sliver of the total market that cares about that specific thing.
+For chiropractors right now, the majority hook isn’t about how fast someone else grew their practice. It’s about the fact that they’ve been burned by marketing agencies multiple times. They’ve tried hiring in-house and got burned there too. They finally realized they need to learn how to do this themselves so they can train and hold their team accountable.
+That’s the story the market is living through right now. That’s the majority hook.
+The backstory about growing fast becomes a credibility layer you add on top of that majority hook, not the lead message itself.
+Show Rate Problems to Sales Calls
+This business had a show rate to their sales calls below the functional benchmark after people booked from the webinar.
+The benchmark for this stat should be at least 70%.
+When there’s that big of a gap, something’s happening between the time someone books and the time their call is scheduled. Here’s the show rate repair system that fixes dead calendars.
+Usually, it’s one of two things. Either you’re booking people too far out from the webinar, or people are finding information about you online during their research phase that’s causing them to reconsider.
+In this case, we discovered Reddit threads where people who had never even been customers were posting skeptical comments about the business.
+Buyers in the consideration phase don’t want to exert energy finding out if you’re the right person. Where there’s smoke, there’s fire.
+If they find one simple thing that says “be careful with this person,” they’re not going to dig deeper. They’re just going to skip the call.
+Platforms like Reddit have deals with AI labs to let them scrape their content for training data. When something gets posted on Reddit, it shows up almost immediately in AI search results from ChatGPT, Claude, and Google.
+You need to actively suppress or remove these threads. Service providers specialize in this. In the meantime, you can create what I call a research and due diligence video where you transparently address what people will find when they look you up.
+Bring the skeletons out of the closet yourself. Show them the really good results, the true average, and the situations that didn’t work out. Be as transparent as possible.
+Businesses I’ve worked with have seen meaningful swings in show rates just from addressing this one issue.
+According to BrightLocal’s research on online reviews and consumer behavior , the majority of consumers read online reviews before making a purchase decision, and negative information significantly impacts their willingness to move forward.
+There is a second show rate problem that has nothing to do with reputation. It is about timing.
+This operator was blocking people from booking calls on Friday after their Thursday webinar because they wanted to give people time to consume additional assets.
+Whatever you’re sending them to consume should already be in the webinar itself.
+The webinar is a framing mechanism. You put people into a specific way of thinking. The more time that passes between the webinar ending and their scheduled call, the more they fall out of that frame and revert back to however they thought before.
+Their interest naturally decreases. They have more time to research and come to other conclusions.
+Let people book as close to the webinar as possible: Thursday night, Friday morning, or as soon as they’re ready.
+Yes, you can still send them additional materials to increase retention of the information. That’s smart. But don’t push their call booking further out because of it.
+7 weeks. Real frameworks. Covering copywriting, funnels, paid ads, and conversion systems.
+Revenue Tracking vs. Cash Collected Tracking
+There’s a difference between revenue and cash collected, and the decisions you make based on which number you use will determine whether you build something sustainable or create a false picture of your operations.
+One business thought they had significant recurring revenue. Their actual cash collected was much lower.
+The person reporting numbers was using revenue projections, not cash collected numbers. They made hiring decisions, spending decisions, and operational decisions all based on revenue instead of actual cash in the bank.
+When reality finally caught up with them, key team members left. The CFO quit out of ethics because she thought what was happening looked problematic.
+The business operated based on projections until suddenly it didn’t, and then everything fell apart.
+Make your decisions based on cash collected. Always. Revenue is a projection. Cash collected is reality.
+If you are running webinars and want to start fixing the real bottlenecks, here is the order of operations.
+If you’re running webinars and trying to improve your systems, here’s your plan of action.
+Audit your opt-in rate. If it’s below 20%, that’s where your attention needs to go immediately.
+Rebuild your page on a faster platform.
+Test your page load times on different devices and networks.
+Apply the closed-eye test to see where attention actually goes on your page.
+Audit your messaging for majority hooks versus minority hooks.
+Fix your show rate to calls.
+Hire someone to suppress or remove negative Reddit threads.
+Create a research and due diligence video.
+Let people book as close to the webinar as possible.
+Track everything based on cash collected, not revenue. Make decisions in reality, not in a projection.
+The operator I sat down with had a specific monthly number in cash collected. By fixing just the opt-in rate and show rate issues we identified, he now has a framework to follow that addresses the real bottlenecks in his funnel.
+That’s the power of knowing which stats actually matter and putting your attention where the real leverage exists.
+Most people keep optimizing what feels comfortable. The operators who actually break through are the ones willing to look at the number they’ve been avoiding.
+If you want to work through these frameworks in a structured environment with other operators, my Inner Circle covers bottleneck analysis, funnel optimization, and the systems that support sustainable growth.
+Results are not typical. Your results will vary and depend entirely on your individual capacity, business experience, expertise, and level of desire. There are no guarantees concerning the level of success you may experience. The testimonials and examples used are not intended to represent or guarantee that anyone will achieve the same or similar results. We don’t believe in get-rich-quick programs. We believe in hard work, adding value, and serving others. As stated by law, we can not and do not make any guarantees about your own ability to get results or earn any money with our information, courses, programs, or strategies.

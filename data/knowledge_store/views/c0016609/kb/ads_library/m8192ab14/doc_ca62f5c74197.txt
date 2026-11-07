@@ -1,0 +1,404 @@
+﻿Infinite AI Cash Grab Vault
+  
+
+
+
+King Keto Money Skills
+
+
+https://drive.google.com/file/d/155uDU93OYtq5m5wQf1TrkhvoZxIa8Gfv/view?usp=sharing
+
+
+
+
+
+
+
+ScrapeCreaters:
+
+
+ https://scrapecreators.com/
+
+
+
+
+“Video use” repo
+
+
+ https://github.com/browser-use/video-use
+
+
+“Hyperframes” repo
+https://github.com/heygen-com/hyperframes
+
+
+
+
+Eleven Labs
+https://try.elevenlabs.io/x54vq1y90zl3
+
+
+
+
+
+
+
+
+VidIQ 
+
+
+https://vidiq.com/KingKeto
+
+
+Fake tweet generation tool
+https://social-quote-card-generator-20260713.kingketo.chatgpt.site/
+
+
+
+
+
+
+Corporate espionage dashboard prompt:
+
+
+I want you to build and publish a private competitor-intelligence dashboard called “[APP NAME].”
+
+
+Before building, ask me any material clarification questions one at a time. Do not ask me to make technical decisions you can reasonably make yourself.
+
+
+MY INFORMATION
+
+
+Industry/niche:
+[INSERT NICHE]
+
+
+My competitors:
+[INSERT COMPETITOR NAMES]
+
+
+Known profile or channel links:
+[INSERT INSTAGRAM, YOUTUBE, OR META PAGE LINKS]
+
+
+Preferred colors:
+[INSERT COLORS]
+
+
+Data provider:
+I will provide my ScrapeCreators API key through a secure environment-variable or secret-setting flow. Never place the key in client-side code, the database, source control, logs, or the visible dashboard.
+
+
+CORE PRODUCT
+
+
+Create a polished, responsive dashboard that collects and analyzes my competitors’:
+
+
+1. Active Meta/Facebook ads
+2. Instagram Reels
+3. Instagram carousels
+4. Instagram single-image posts
+5. YouTube Shorts
+6. YouTube long-form videos
+
+
+Keep paid advertising and organic content on separate pages.
+
+
+Use a durable database so competitors, posts, ads, transcripts, saved opportunities, briefs, and refresh history survive across sessions.
+
+
+COMPETITOR MANAGEMENT
+
+
+Create a competitor-management page where I can:
+
+
+- Add, edit, pause, and remove competitors.
+- Connect the correct Meta Page, Instagram profile, and YouTube channel.
+- Review uncertain profile matches before accepting them.
+- Search for any tracked person or brand.
+- Refresh one competitor or all competitors manually.
+- See the last successful refresh and any errors.
+
+
+Do not add an automatic cron job. Updates should happen through clearly labeled manual-refresh buttons.
+
+
+PAID-AD LIBRARY
+
+
+Collect every available active Meta ad for each confirmed competitor and deduplicate records by Meta ad ID.
+
+
+Store and display:
+
+
+- Advertiser
+- Creative
+- Creative format
+- Primary text
+- Headline
+- CTA
+- Landing-page URL
+- Meta Ad Library URL
+- Reported start date
+- Active days
+- First-seen and last-seen dates
+- Transcript and transcript status
+
+
+Sort active ads by longest running by default.
+
+
+Add filters for:
+
+
+- Competitor
+- Creative format
+- Transcript availability
+- Active duration
+- Search terms
+
+
+Selecting an ad should open a right-hand panel where I can:
+
+
+- Watch the video or view the creative inside the dashboard.
+- Read all available ad copy and transcript.
+- Open the original Meta Ad Library record.
+- Open the landing page.
+- Save the ad as an opportunity.
+
+
+Clearly state that active duration is a research and durability signal—not proof of profitability, conversions, spend, or ROAS.
+
+
+ORGANIC INTELLIGENCE
+
+
+Collect the most recent available Instagram and YouTube content for every confirmed profile.
+
+
+Keep these rankings separate:
+
+
+- Instagram Reels
+- Instagram carousels
+- Instagram single posts
+- YouTube Shorts
+- YouTube long-form videos
+
+
+Calculate an outlier score by comparing each post with that creator’s normal performance for the same platform and format. Use outlier score as the default ranking.
+
+
+Display available engagement metrics, including:
+
+
+- Views
+- Likes
+- Comments
+- Shares
+- Total engagement
+- Published date
+- Outlier score
+
+
+Do not combine long-form YouTube and Shorts into the same ranking.
+
+
+Instagram Reels and YouTube Shorts must display vertically in a 9:16 viewer. Long-form YouTube videos should remain horizontal. Carousels must be viewable slide by slide inside the app.
+
+
+Selecting a post should open a right-hand detail panel containing:
+
+
+- Playable or viewable original creative
+- Original caption
+- Original post link
+- Engagement metrics
+- Full transcript
+- Verbatim opening hook
+- Hook type
+- Topic or content pillar
+- Core promise
+- Proof used
+- CTA
+- Save-opportunity button
+
+
+Never fabricate a transcript. If it cannot be retrieved, retain the post and label it “Transcript unavailable.”
+
+
+OPPORTUNITY BOARDS
+
+
+Add an “Opportunity Lab” with durable boards.
+
+
+I should be able to save any paid ad or organic post and organize it with:
+
+
+- Custom boards
+- Notes
+- Tags
+- One-to-five-star rating
+- Source link
+- Competitor
+- Creative format
+- Research signal
+- Workflow stage
+
+
+Use these default stages:
+
+
+Saved → Briefing → Creating → Launched → Winner
+
+
+Include a default “Creative Inbox” board for newly saved items.
+
+
+PATTERN FINDER
+
+
+Build a Pattern Finder that can analyze either:
+
+
+- The entire intelligence library
+- One selected Opportunity Board
+
+
+Identify recurring:
+
+
+- Hook types
+- Content pillars
+- Offers
+- Core promises
+- Proof mechanisms
+- CTAs
+- Creative formats
+- Audience problems
+- Landing-page themes
+
+
+Show pattern frequency and the average associated research signal.
+
+
+Clearly distinguish frequency and public engagement signals from verified business performance.
+
+
+ONE-CLICK CREATIVE BRIEFS
+
+
+Allow me to select a board and generate a source-grounded brief for:
+
+
+- Paid ad
+- Reel or Short
+- Carousel
+- YouTube long-form video
+
+
+Each brief should contain:
+
+
+- Objective
+- Target audience
+- Original creative angle
+- Original opening hook
+- Content or script structure
+- Proof plan
+- CTA
+- Shot list or carousel outline
+- Links to every reference used
+
+
+Keep “Source Evidence” completely separate from “Our Original Adaptation.”
+
+
+Never present generated copy as something a competitor actually said. Do not copy an entire competitor script or make a near-identical rewrite. Use the references to identify patterns and create an original execution.
+
+
+ASK THE INTELLIGENCE LIBRARY
+
+
+Add an “Ask [APP NAME]” page where I can ask natural-language questions such as:
+
+
+- “What hooks keep appearing across my competitors?”
+- “Show me every ad running for more than 60 days.”
+- “What offers is [COMPETITOR] promoting?”
+- “Find the strongest client-acquisition content.”
+- “What content gaps are my competitors ignoring?”
+- “Create three original Reel concepts from these patterns.”
+
+
+Answers must be grounded in stored data and contain clickable citations to the relevant ads or posts.
+
+
+If the evidence is insufficient, say so. Do not invent facts or imply that public engagement proves sales performance.
+
+
+DESIGN
+
+
+Use a premium intelligence-command-center aesthetic.
+
+
+Requirements:
+
+
+- Responsive desktop and mobile layouts
+- Strong typography
+- Clear visual hierarchy
+- Clean cards and tables
+- Right-hand creative detail panels
+- Visible loading, empty, success, and error states
+- No overlapping navigation or text
+- Accessible buttons and labels
+- Consistent styling across every page
+
+
+Use the requested brand colors while maintaining readable contrast.
+
+
+PRIVACY AND SECURITY
+
+
+- Make the initial deployment private and owner-only.
+- Require authenticated access for every data and mutation endpoint.
+- Keep all API credentials server-side.
+- Do not expose credentials in responses or browser code.
+- Preserve existing data when a refresh fails.
+- Record actionable sync errors without deleting previously collected records.
+
+
+VALIDATION
+
+
+Before publishing:
+
+
+- Confirm every route builds successfully.
+- Generate and inspect database migrations.
+- Verify deduplication.
+- Verify manual refresh behavior.
+- Verify separate content-format rankings.
+- Test saving both an ad and an organic post.
+- Test moving an opportunity through stages.
+- Test Pattern Finder for the full library and an individual board.
+- Generate and read back one creative brief.
+- Confirm Ask [APP NAME] returns working source citations.
+- Verify Reels and Shorts display vertically.
+- Verify carousels can be viewed inside the dashboard.
+- Verify outbound links point to the correct original sources.
+- Verify failed requests preserve previously stored data.
+- Publish the completed private site and provide the final URL.
+
+
+Build the complete working product—not a static mockup or sample-data-only demonstration.

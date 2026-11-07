@@ -1,0 +1,41 @@
+This video, we're gonna talk about where to build your funnels and then where to host them and and a few stories along the way. So to to just go over the tactics right away, there's tools like ClickFunnels. This this is by far the biggest. It has over ninety thousand users as an example so it's supported.
+
+They're worth over a hundred million dollars and they do a great job in supporting the community. They don't they don't listen to everybody's request with things that they want but when they're pressured they definitely do what they need to do. Kajabi is also a good solution. Not not nearly as supported, not nearly as big of a community, not nearly as many developers and funnel experts that are gonna be able to leverage that tool and that solution.
+
+But nonetheless, still still something that you can use. You can leverage the classics like WordPress. That's an incredible solution as well. I think they're responsible for over twenty five percent of entire platforms as far as where websites are built on the entirety of the internet.
+
+So WordPress is the classic example. There's also a few others out there that I've used in the past like Instapage is an example of one that can that can also be very effective. And long story short, there are a few others out there. I want I want you to understand that all of these solutions can be great but where you host them can end up dictating the result potential that you're gonna have in your advertising efforts and in your search engine optimization results.
+
+So one time, was working and I was looking at the stats inside of the Facebook Ads Manager and I noticed that the trend for my CPA, my cost per action, it kept going up. And I didn't understand why. So I started doing some digging and I'm looking at my click through rates and I'm trying new ads and I'm trying new audiences and I'm tweaking things on the landing page. I'm trying new headlines, new videos.
+
+We're just doing so many different things for conversion rate optimization. And then one day, we hire this consultant and they come in and they say, you know, we thought it was click funnels. And we we instead of hosting our page through Cloudflare or through click funnels or allowing our page to just sit on click funnels, we pulled them over and we hosted them on an AWS server, which is Amazon's cloud service. So we built our funnel in ClickFunnels.
+
+We hosted it on Amazon web server. We we disassociated it with ClickFunnels, meaning we pulled it off of it. We just downloaded the HTML and then made it functional on a static AWS page. What happened is the CPA cost, the cost per action, cost per lead, cost per sale dropped in half and the reach doubled.
+
+So this person, this consultant who we brought in that told us this data, it was a very uncomfortable truth that was presented because for a lot of my clients, their entire businesses are built in ClickFunnels. They have dozens of different lead magnets and webinars and their sales products and their applications. All of it is built and everything is integrated in ClickFunnels. So when this consultant came in, definitely took a few weeks to be able to make that uncomfortable decision.
+
+Well, let's test it. So we did. We took some webinar pages. We took some sales pages that we were driving people to for retargeting and that's exactly what we saw.
+
+I'm talking as soon as we switched rather than having our CPA continuing to increase and keep in mind it was our reach as well so our reach was going down which was not good and and we obviously didn't like that. So we were reaching less people through time and our costs were going up. So when we did the switch and once again we took a click funnels page, a funnel, and we hosted each step in the funnel as a static AWS page. Everything's still functional.
+
+Everything still routes. You can still use the same domains. Nothing changes as far as the functionality when you hire the right people. But my point is as soon as we did that, this was the funny part.
+
+So our CPAs were going up and then as soon as we made the change, our CPAs went down and they flattened out. They stayed consistent all of a sudden. Our reach, the literal quantity of people that we were targeting, instead of it going down, shoots up and almost triples. This crazy.
+
+So the decision had to be made. We had to move all of our ClickFunnels pages from being hosted on ClickFunnels or from being hosted on platforms that we thought were great like Cloudflare or whatever you're using to host your sites to the current number one and fastest which is Amazon's web service and that's what it stands for. So AWS, Amazon's web service. As soon as soon as you learn the power, okay, not Kajabi to AWS or WordPress to AWS or, Teachable to AWS or Instapage to AWS.
+
+Once you learn the power of being able to to use click funnels because it's cheap, it's cost effective, it's widely used by funnel experts, graphic designers, it's just so big now. It's hard to ignore how many people know how to use it and the costs are great for hiring outsourced labor for this and finding people that will stick with you long term. So if you build in ClickFunnels, you can get a user ID for I think as cheap as ninety seven bucks a month or once you're a little heavier, it's like three ninety seven for all the fun stuff that comes with it. Your AWS hosting service, this might cost you anywhere from you know, if you have a lot of traffic, like a hundred bucks upwards of three hundred dollars a month, you know, for your hosting.
+
+So long story short, we would build on ClickFunnels because more of the talent and the team that we've already built and that most of our clients have already built are familiar with this. That decision didn't hold us back from using other tools. Everybody's pivotable and can gain new skills. We can also just hire other people.
+
+But we figured it was so fast to continuing to use ClickFunnels to build, download these via HTML. So just have the HTML file and then go on tools like Upwork, find developers that could easily take that HTML, make it functional on static AWS pages, and then boom. We you might see the same type of results that we saw of all of a sudden your CPAs are gonna drop in half and your reach might double or triple as well. And hey, even if you get half that, that's still a significant result.
+
+So long story short, building your funnels and where to host them, that can make a massive impact not just on the speed that you can develop funnels, the speed that you can launch new products, the quality that you can launch new products. It can also come down to dictating how much money you're actually going to need to spend and the potential that you have through time because this right here, these are the ad channels throttling you. So Facebook and Instagram and Google and all these advertising channels, they don't have advertising reps that are just going call you and say, hey, we noticed you're on ClickFunnels or hey, we noticed you're on WordPress and we're going to cut your reach in half and we're going to double your CPA to punish you because you have a slow load time on your page and there's nothing you can really do about it.
+
+There's a bunch of really janky advertisers that are marketing weird things on those other platforms so we've kind of blacklisted them now. Long story short, what are you going to do about that in order to switch? They don't call you and say that. They don't give you the courtesy of that.
+
+What they do is they show you analytically with the data the decisions that you need to make. This is them punishing you literally and showing you with the data that you need to make a change. It's up to you to make the change though in order to get that result. As I mentioned, most people are going to be built on click funnels, and they're going to need a solution in order to move.
+
+This was the simple solution that we leveraged, that made a substantial impact. Less money, more revenue, more reach, simple transition. This cost about five hundred bucks for about five different funnels to be moved over from ClickFotals to AWS. Was such a simple action and very profitable.
+
+I'll see you in the next video.

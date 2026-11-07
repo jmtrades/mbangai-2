@@ -1,0 +1,24 @@
+[00:00:00]
+Another part of Google that's pretty unique are the different types of campaigns you can use.
+Now, other platforms, they might have different styles of campaigns,
+but the settings might make them operate.
+Both Google, there's actually totally different campaigns that will put ads in different
+placements depending on what you want to do. and there's also campaigns that are tailored towards
+e-commerce, local lead gen, YouTube, you too. So it's very important to understand each of them and
+understand their use cases that way when you're building your strategy depending on the industry and
+you know which
+Commission, you know which of the campaigns to focus your attention on and where you want to spend Your Money. So I'm going to explain brieflyly what each of these campaign Types are. And then later in the course, we'll have very deep dive's the campaign Types had to set them up, how to use them and so on. So the first is going to be Search which we've talked about quite a bit already. And Search also known as PPC are going to be primarily Rally text-based ads targetingking people who are searching certain Terms and Keywords on Google.com. The next is going to be Display. Now Display.
+Display is rarely used. The problem, the problem with Display is Display includes Google's Display Network partnerships, which basically are tens of thousands, probably hundreds and hundreds of thousands of different websites online, that are partnered with Google to allow these display ads to be shown on their website as part of Google's Display Network. And you can't opt out of that in 99% of the
+Clockwork if you run a display campaign, you're going to get horrible traffic which is going to look really good on the front end. You'll have great click-through rates, really good front end KPIs, it's your secondary, but you'll never get conversions. So unfortunately, Google is never really crap down on this or fixed it
+... which most of the time people just refer to as PMAX in itself, and then there's also local PMAX. And the difference between these two is going to be how they're set up and how they're synced with different things. So local PMAX is going to be synced with Google My Business. It's going to allow the ads to be able to show certain placements for local businesses. And then the e-conversion of PMAX, which once again is pretty much PMAX. That's, that's going to be synced with the Merchant Theme, which will allow you to show on a shopping network, show your products in different placements, including YouTube and display
+So, you want to be really careful because obviously if you set up the wrong one, totally different industries, you'll get wrong placements, money with money will be spent and burned. But the difference between these two, although very simple, it's a huge difference. Next is going to be Demand Gen, which is pretty much YouTube
+YouTube ads. It used to be called YouTube ads for the most part, where you'd be running YouTube campaigns, but recently about six months ago from recording this video, they switched it to just called Demand Gen. And this is where you're going to really run any ads you want to run as YouTube placements.
+So when we get into the actual YouTube strategy and what you're running in YouTube, almost all the set up is going to be within Demand Gen campaigns. The last I'll talk about in this video is going to be shopping, shopping is going to be primarily e-commerce.
+And even though PMAX shows in shopping placements, a lot of the times you're going to run them next to each other, a little bit of lore. Back in the day, PMAX was meant to replace shopping entirely.
+Also, I was about two years ago from remember correctly, PMAX is being betaed, and during the beta actually was not that strong platform. A also a lot of the times when Google releases beta, they're testing things and trying to refine them.
+So you want to be really careful when trying to implement some of their beta, whether it's settings, campaigns, whatever it is, little hot tip.
+But when it comes to the PMAX, originally it was meant to replace shopping, but when they officially launched it passed beta, it did such a poor job with capturing shopping placements, but they actually re-release shopping and now they can exist next to each other.
+So when it comes to an e-commerce strategy, a lot of the times at scale, you're going to be running them next to each other, not only having a PMAX campaign, which will show shopping placements,
+but also a shopping campaign to try to eat as much shopping placone as you can to dominate market share.
+And there's going there's going to be different ways of setting up all these different use cases, different strategies behind each, depending on what you're trying to accomplish in the industry.
+But once again, we'll get into that deeper in the course for now, it's just important for you to understand the difference between each of them.

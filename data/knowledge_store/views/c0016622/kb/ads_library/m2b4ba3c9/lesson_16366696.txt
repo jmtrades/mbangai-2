@@ -1,0 +1,22 @@
+📌
+Video Chapters
+👉 [00:00] – Introduction — “CBO Scaling Strategies”
+👉 [00:38] – Context — Facebook Postpones Mandatory CBO Rollout
+👉 [00:55] – CBO vs. ABO — Both Have Value
+👉 [01:08] – Starting Point — Setting Up Your First CBO Campaign
+👉 [01:39] – Choosing the Bid Strategy
+👉 [02:17] – Initial Budget Recommendations
+👉 [02:58] – Optimal Campaign Structure — 1 Campaign, 2–4 Ad Sets
+👉 [03:46] – Using Dynamic Creative for Efficient Testing
+👉 [04:28] – Campaign Setup Summary
+👉 [05:15] – Understanding the Learning Phase
+👉 [06:30] – Exiting Learning Phase — Interpreting Results
+👉 [07:22] – Horizontal Scaling — Duplicating and Re-Testing
+👉 [11:09] – Reward vs. Punish Framework for Scaling Decisions
+👉 [12:11] – Vertical Scaling — Increasing Budgets Gradually
+👉 [12:24] – Avoiding Learning Phase Reset
+👉 [14:01] – Consistency — Facebook Loves Clean Data
+👉 [14:47] – Duplicating for Large Budget Jumps
+👉 [15:26] – Scaling to High Budgets
+👉 [16:02] – Conclusion — Three Proven CBO Scaling Techniques
+👉 [16:20] – Integration — Combining with Other Strategies

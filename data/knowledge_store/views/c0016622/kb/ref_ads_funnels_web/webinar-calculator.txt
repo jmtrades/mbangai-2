@@ -1,0 +1,46 @@
+Webinar Financial Model Calculator
+Model your webinar funnel with High Ticket and Downsell revenue streams.
+Ad Spend i
+Cost Per Registration [WORST] i
+High Ticket Split i
+Downsell Split i
+Show Rate i
+Booked Call % i
+Booked Call Show Rate i
+Close Rate From Calls i
+Cash Collected Per Sale i
+Fixed Costs i
+Team Costs i
+Webinar Leads 500
+High Ticket 350
+Showed Up 150
+Booked Call 45
+Showed to Call 32
+# of Sales 11
+Sales (commissions) $4,410
+Total Cost $14,410
+Net Profit $12,050
+Net ROAS 1.53x
+How to use this calculator
+Enter your ad spend and funnel metrics to see projected revenue, profit, and cost-per-acquisition. All inputs default to realistic benchmarks — adjust them to match your actual numbers or test different scenarios. Results update instantly as you type.
+Total amount you're investing in paid advertising for this funnel.
+Cost Per Registration [WORST]
+Your worst-case expected cost to get one person to register for the webinar. Using the worst case helps you stress-test the model before spending real money.
+High Ticket Split / Downsell Split
+How your registrants are divided between your high-ticket offer and a lower-priced downsell offer. These should add up to 100%.
+The percentage of registrants who actually attend the live or recorded webinar.
+Booked Call %
+Of those who attend, the percentage who book a 1-on-1 strategy or sales call.
+Booked Call Show Rate
+The percentage of booked calls that actually show up (not all bookings result in a live call).
+Close Rate From Calls
+The percentage of calls that convert into a paid sale.
+Cash Collected Per Sale
+The upfront cash collected at point of sale — not the full contract value. Use this if clients pay in installments.
+Fixed Costs / Team Costs
+Monthly overhead and payroll expenses to include in the profitability calculation.
+CPA (Cost Per Acquisition)
+How much it costs in ad spend to generate one sale.
+ROAS (Return on Ad Spend)
+Revenue divided by ad spend. A 3x ROAS means you made $3 for every $1 spent on ads.
+Revenue divided by total costs (ad spend + commissions + fixed + team). A more accurate picture of actual profitability than ROAS alone.

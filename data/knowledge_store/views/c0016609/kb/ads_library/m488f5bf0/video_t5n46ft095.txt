@@ -1,0 +1,501 @@
+Here. Alright. Cool. So welcome in, everybody. We're gonna be going through pixel conditioning today. And look, I love pixel conditioning.
+
+It's one of my favorite things to talk about because it has a massive impact on the consistency of qualified leads, the consistency of the right types of buyers coming through whatever funnels you're driving traffic through. So without further ado, we're gonna jump right in. To be clear, I have a great video about this that I put out on YouTube, but per usual, we'll go much deeper on this call comparatively to what we'll do for the general population on YouTube watching this ****. So let me just start with what pixel conditioning is and why it's important, okay?
+
+Because this is very important to understand the vocabulary term for what we mean so we're on the same page right off the bat. Okay? Pixel conditioning simply means well, let's actually take a step above that. Okay?
+
+So when we have our ad and the ad drives traffic to whatever, and this could be like a lead form. This could be like an opt in to like a webinar or something. This could be a call funnel where they're like booking a call. This could even be people who are like purchasing something, and you could dictate like who you allow through.
+
+Whatever it is that happens on that following step after the ad, we then obviously have the action that occurred that typically gets sent back to the pixel. Okay? And when it gets sent back to the pixel, this data transfer that occurs here is first of all, a choice. We get to choose who gets sent back, who's allowed through, and who's immediately denied access to ever touching that pixel again.
+
+Why would we want to deny people from hitting the pixel? So there's some outdated best practices that people refer to that, again, are just not applicable in modern day advertising at all. They had their time and place technically to be fair where they were true, but they're not true anymore. So a myth of pixel conditioning is that it takes fifty plus.
+
+This is this is the most common number that I see amongst advertisers that come to me. Takes fifty plus conversions before pixel conditioning occurs. Okay. And that's simply not true.
+
+That is the that is the farthest thing from the truth. As a matter of fact, like, I'll give you a private example of this with with some recent data. We one of our group experts that we that we like here, Josh Troy, who runs company wires from strangers. And Josh runs that sales agency.
+
+He's he's like a person I just consider a serious individual. You know? I I knew I love Josh right away because he was one of the only people I've literally ever met that did extensive financial modeling for, like, every funnel that he ever committed to. And, you know, there's plenty plenty of things I could sit here and yap about about how awesome Josh is, but I I I digress.
+
+Okay? We found on Josh's account just recently as an example of this, where this is a myth of the fifty plus conversions being needed, his funnel was trying to attract coaches, info businesses. Like, This was the type of person that we wanted to see come through his funnel, and we were trying to run traffic for people to work with his sales agency. We were trying to run it as a test and see if we could get that type of ad to convert.
+
+We knew it would be expensive because the average person he wants to work with is already doing like three hundred to five hundred grand at least, like at a minimum. And that niche is also rather small in terms of the targetable amount of people. So, right away, we get a very interesting set of initial conversions. We get about three conversions within the first seventy two hours that were all raising capital clients.
+
+No ******* clue how or why. We targeted creators. We targeted people who were at a high probability to be these coaches and info product people. However, Josh's page, like Josh's Instagram account and Josh's Facebook page, Josh himself invests a lot.
+
+Josh historically, where I originally met Josh was through Tarek El Musa. We had a one point seven million dollars a month deal together that we did, and that's where Josh did our first deal together. Long story short, Josh, one of the divisions in Tarek's business was raising capital for real estate deals. So Josh accumulated a pretty strong network over time, simply put, of people who raise capital.
+
+So the ads, Who do the ads start serving to immediately? It's like nowadays, targeting is more of a preference. Right? It's kinda like you're telling the platforms, this is who I want you to go after.
+
+But the simplest way to articulate this to you is they essentially don't give a **** about your targeting to a degree nowadays. Even when you don't have the advantage audiences or the advantage targeting turned on, it still will bias towards people who are just in their eyes probable to convert. So, like, as an example of this, Josh and I immediately start getting swamped with the ads, and we're doing totally cold targeting. We're not doing any warm targeting at all in this example.
+
+There is only cold targeting that's being done. Josh and I commented to each other within the first twelve hours of the ads going live of seeing these ads dozens of times. And we were like, what the **** is going on? Why are we getting targeted by these?
+
+We're doing completely cold traffic. Again, the first three conversions, it only took three conversions of some type of raising capital client to come through to immediately bias that entire campaign. The ads were written for coaches and info businesses. The funnel, the VSLs were all written towards funnel and info businesses.
+
+Yet the people that come through the funnel are raising capital clients. Why does that occur? Those initial three people that took the action that then get sent back to the pixel in that data transfer wildly dictate. With a strong emphasis on wildly dictating who the ads are probable to go after next.
+
+So long story short, it doesn't take a lot. The very first people is the point I'm trying to make that you allow to come through on that conversion event that you're optimizing your campaigns for dictate who the ads go after next. So we all are familiar with the the ads manager and, you know, how it looks like we have the title of our campaigns. We usually have that delivery column.
+
+And then most importantly, we have that results column. Okay? And with the results column, this column in particular is the most important out of any possible column that you could have. Okay?
+
+The results column and who specifically is allowed to report into that column is specifically putting a lot of emphasis on when I talk about pixel conditioning. That's the moral of the story. Who we allow to touch that column right there is who the ads are most probable to go after next, with a very small sample size of data. Literally, the first one to three people in the example I just provided biased in an extreme way who those ads chose to target next.
+
+Remember, it's like yes, we still in a majority of instances when we launch ad creatives are doing interest stacks. We occasionally do look alikes. We occasionally do broad. We do a lot of warm targeting and retargeting and little pocket opportunities that we exploit.
+
+But what we found time and time again is these are almost preferential nowadays. You can tell that that's what they're going to bias towards because they introduced advantage audiences and advantage plus targeting, which essentially means get ******, you are going to do broad targeting. That is essentially what they're telling you. So the messaging in our creatives, okay, the messaging in our forms and on our pages that we drive the traffic to, they influence heavily who it's probable to go after, coupled with the conversion event that we are optimizing our campaigns for.
+
+There's the two things that matter most. Nowadays, it's messaging plus that conversion event. Okay? And to be clear on this, this is the the standard event.
+
+Okay? So, like, purchase, lead, schedule, complete registration, etcetera, things like that. And then as a minority, and I'm gonna write this a little smaller because, again, it has less impact nowadays, the targeting. K?
+
+These three things wildly dictate initially who our ads are probable to go after. And then after this happens, the main thing that it moves towards is the data from the pixel. Okay? So that pixel data, that takes a stronger emphasis on who those ads are gonna bias towards after.
+
+Okay? So that's the moral of the story when it comes to pixel conditioning and just what we're talking about here. Does that make sense to everybody? Do me a favor.
+
+Drop a one in the chat if you're on the same page so far. I'm not trying to reiterate to you something that you might already know. I'm trying to make sure we're on the same page from a vocabulary perspective. That way we know what we're talking about here and what everything that we're about to go through is is gonna help you with most.
+
+K. Cool. Thank you for everybody dropping ones. Appreciate that. Okay. So moral of the story.
+
+From that perspective, what becomes extremely important then is, k, if we have whatever that conversion event is, okay? And we and we consider that it's most important to ensure that the right people and only the right people are coming through whatever that action is. Okay? We want to make sure that we have essentially two different places.
+
+Okay? A place for the wrong people to go and a place for the right people to go. And it's that simple. Okay?
+
+We wanna make sure that the wrong people, they then have a dead end where no data will get transferred back. Whereas the right people, we wanna capture that data with the pixel, and then we wanna send it on back to the ads manager on that pixel through the web event, through the conversion API, through high roast, whatever the **** *** wanna use. Okay? And we just wanna make sure that we get that data back.
+
+Okay? Now I'm going to give you some examples real quick of how this looks. Okay? With some different funnels.
+
+So first of all, if I have, let's use the example, a webinar funnel and I'm getting qualified people through, the first step in that example would be the webinar opt in. Okay? And if I'm getting the right people through, that's great. But here's an important thing to note.
+
+Okay? You can choose to start this one of two ways. You can choose to start this with the best practices in place, or you can choose to start this with kind of like a risk. Okay?
+
+Now I want to be very fair in saying, I will generally take the risk to reduce friction and ensure that I get a lower cost per lead. Okay? So as an example of that, I want to get name, email, phone number, and that's pretty much it. That's all I really want, because that's going give me the lowest cost per lead.
+
+However, if I'm getting the wrong people through, I have to add what we call brokey bait. Brokebate is like a qualifying question, something that will follow this practice up here where when that Brokebate question is answered in the wrong way, a way that signals they're the wrong person, I want to make sure I push that person to a confirmation page that does not get pixel. So the Brokeback question could be something as simple as just whatever qualifier you want. As an example, I love to use Cody Sanchez because she's given me permission to be able to just hard flex her account whenever I want.
+
+Moral of the story is with Cody, it's like I take the risk every webinar on just capturing name, email, and phone number. And consistently, webinar after webinar after webinar, we get extremely qualified people to come through. Okay? And I've conditioned that there's a complete registration standard event that I optimize the webinar for in this example.
+
+I get about ten thousand plus people to register per webinar, okay, for about eighty to one hundred and fifteen grand, give or take the Webby. And all those people are data transferring back to the Pixel, and then the Pixel has roughly because we've done that webinar since about July of twenty twenty four. That Pixel has roughly one hundred thousand people on it, including the organic people and the paid people that it uses to heavily bias who it goes after next. Because the right people have been allowed through, I continue to allow without a Broke EBay question, just name, email, and phone number, I allow the Pixel to continue to get what I call raw data, okay?
+
+Which is essentially, in other words, unqualified data. I allow it to get data that did not get filtered through a qualification process because the people that go through it are qualified. Now the moment that we get unqualified people through there, we will add what's called a Broke Bait question. So for Cody, for everybody who doesn't know, Cody Sanchez teaches people how to buy and sell businesses.
+
+Okay? Now, a good example of a qualified lead for Cody is somebody who's in like a very high paying corporate job or somebody who's already in a position where they're a business owner and they want to start acquiring businesses to scale. Okay? Now, I could ask a very simple question.
+
+It could be like an income qualifier. It could be as simple as, are you already sold on buying your next business? I could ask a question simply put that just signals, is this the right person based on what we know the right person to be? And that question could be anything.
+
+Okay? And it's mainly gonna come from the salespeople. I wanna make that really clear. Your salespeople, when you already have an offer that's selling, are the best people to talk to about what the Broke question should be.
+
+Who do you guys like talking to the most? Who do you ******* hate talking to? And generally, the people that they hate talking to is gonna dictate what the Broke EBay question's gonna be for you. Okay?
+
+Now if you do not have a lot of data already, and this is very important to understand, allow me to draw it like a pie chart. Okay? So remember, in Cody's current case, literally one hundred percent of the pie of a couple hundred thousand people are coming through qualifying. Okay?
+
+So this is good. We like this. We're happy about this. We're not going to add a Broke E Bake question.
+
+But the ******* day that we start to see even just a little sliver of unqualified people coming through that funnel, we add a Brokeback question. Why? Because the pixel operates off of recency bias. Somebody unmute themselves and tell the group what recency bias is.
+
+Anybody? Going once? Come on. What's recency bias? I mean, I have an idea of what this is.
+
+Not saying that I'm the expert by any means. Okay. But essentially, whatever the latest data is that the Pixel has seen is then what it's gonna continue to operate on unless you change something. That's exactly right.
+
+So even though we have a fuckload of data in this example of qualified people, okay, when that first sliver of unqualified people come through, here's what ends up happening and it happens rapidly, Okay? So for the next webinar, it I'm not exaggerating when I say this. It could look like this, where it goes from just a tiny little sliver to all of a sudden, it's like more than a third of my total count of people coming through are unqualified rather than qualified. Okay?
+
+So it's like first webinar, we might be fine. And by the way, this wouldn't be the first. This would be like, let's call it the tenth webinar. And then the eleventh webinar, it's like, oh, we start to see a sliver of unqualified people.
+
+And because the pixel operates off recency bias and we start to see that unqualified sliver grow dramatically, okay, we wanna make sure that we take action here at the eleventh step going into the twelfth step to avoid this happening. Does that make sense to everybody? It's like I want to be clear when I say this. Adding a Broke EBay question will increase my cost per lead.
+
+Okay? So the risk of not having a Broke EBay question is, well, I might have some unqualified people come through. The risk of having a Broke EBay question is I'm gonna have a higher cost per lead if I add any additional friction. So let me give you some perspective, okay?
+
+If every funnel you've historically run gets a lot more unqualified people compared to qualified people, I would rather risk having the brokey bait question first than a slightly higher cost per lead. If every time I historically launch a funnel, I get more qualified people than unqualified people, I would be willing to take the risk for a lower cost per lead and not have a brokie bait question. If I started to see a sliver, meaning, okay, I had all qualified people historically or a majority of qualified people historically, and I see that sliver grow, I'm adding a Brokeback question, like, immediately.
+
+Okay? And I'm gonna make sure that I I increase my cost per lead slightly because if you financially model out and this is very important to understand. When you are going to make the decision of essentially artificially inflating your own cost per lead by adding a friction point, in this case, just one extra question, just one extra qualifying question that might, let's say, get rid of ten percent. Let's say that the Brokebate question gets rid of ten percent of your leads.
+
+It sends them over to a page that doesn't get pixeled. So your pixel doesn't see those leads at all. So therefore, your cost per lead is technically higher. Okay?
+
+I want to be very clear when I say this. The financial model will dictate whether the Brokebate question can be worth it or not. Like if I'm without a Brokebate question in a webinar example, gonna get a ten dollar cost per lead, and with a broke eBay question, I get a fifteen dollar cost per lead. Just throw that difference of five dollars into a financial model and see the difference in your conversion rate statistics improve as well.
+
+That's the thing. Like, with stats that follow in the funnel, it's like typically with qualified people, you get, like, marginal improvements in your show rate. You get marginal improvements in your close rate and things like this just as a result of having qualified people. You guys know unqualified people have ****** up funnel statistics.
+
+Like their show rates are worse, their close rates are worse, their sales cycle lengths are worse. Okay? So that has to be modeled out to help make this decision. Now I also want to be really clear when I say this real quick is kind of like a pro tip.
+
+Just because you're not pixeling the wrong people doesn't mean that you don't have to capture the wrong people in this webinar example. It's the same thing. Any action essentially besides lead forms, okay? Like when you run the Hydra, and we'll talk extensively about the Hydra conditioning here in a moment.
+
+But when you run the Hydra as an example, and you say this is the wrong person, it just dejects them from the form. That way they don't hit that results column, and that's a good thing. But in that example, you're not capturing the lead. In a webinar, even in a call funnel technically, okay?
+
+In any kind of opt in funnel that has conditional logic in it. I can still choose to capture the lead. I'm just gonna send them to a page that doesn't get pixel. Does that make sense to you?
+
+So it's not like I'm actually getting a higher cost per lead. I'm still capturing that lead. In the ads manager, it'll look more expensive because the ads manager only sees the right people. You see?
+
+So I could still have the wrong people allowed to register. They just don't get sent back to the pixel. So they can still go to my webinar if I believe that I might be able to sell that person. But again, they are not touching the pixel.
+
+That's the moral of the story. Does that make sense to everybody? I personally, and this is important to understand, when I use conditional logic in a type form as an example, leave it up to the client and their sales team. I say, do you want me to allow unqualified people through?
+
+Do you want to talk to unqualified people? Do you want the unqualified people to go to setters? What do you want me to do with the unqualified people? Do you want me to literally just deject them from the form completely?
+
+A good example of this, if you go to my agency website and you fill out my agency application, the first question is, do you make one hundred ks a month? If they answer no, they immediately get dejected from the form. I don't capture those leads. We don't care to capture those leads.
+
+We have so much demand and we have so few slots available in our agency, just doesn't make sense to capture those leads. But if you run a business where you have a scaled transactional offer, it's like, well, yeah, you could still capture those leads, but you just might not want your best salespeople talking to them. Maybe you have some new salespeople that can work those leads. Maybe you have some setters that can work those leads.
+
+You see, you as a business might still want to capture them. But again, you will not send that person back to the pixel. Does everybody understand that? Drop a one in the chat if you understand what I'm yourself if you have a question, please.
+
+Yeah. I wanna make sure you guys understand this before we continue. Any question? Yeah, Jeremy, this is Chad.
+
+What's up, Chad? I just wanna clarify. So you're you're talking about capturing on the pixel with a particular event that you would then later optimize for. So is it possible that you would have your pixel on the page but not be firing a specific event, and then on the page that you want to optimize for, you would be firing a specific event and then you would have the data with both, or is it you just don't want that pixel on the page at all?
+
+It's all about the standard event. So to be clear, both qualified and unqualified people would hit this step, which is pixel. But there's no standard event firing there, So because there's no standard event firing there, it's totally okay to pixel those people. They become retargetable.
+
+That's the only downside, to be clear, is they just become a part of your retargeting audiences. And that's really the only downside. Which you can filter for, right? Technically, there's ways to do that, but I wanna be clear in saying, just keep it simple for now and just understand, if they hit the page that, again, is not firing a standard event, this would be like the opt in page or the call funnel page or the application page, whatever, before the actual action's taken.
+
+This is the page where you're prompting them to take an action. That page gets pixeled. That's fine. It's the confirmation pages.
+
+So these represent the confirmation pages in this example. So, again, the wrong people get sent to their confirmation page that is and and, again, this is important to understand. You do you just do not wanna get that standard event to fire off on that confirmation page. On the wrong person's confirmation page, you do not wanna have any standard event there.
+
+On the right person's confirmation page, you'd wanna make sure you have the standard event. Gotcha. Okay? That standard event being placed there is what specifically we're talking about.
+
+Because remember what I talked about up here. All of this is the standard events that you're optimizing the campaign for. This is this is not pixel events, like just like people who hit your website. Okay?
+
+This is only standard events. Does that make sense? Yeah. Thank you. Okay. Cool. Elliot asked a question.
+
+Would you duplicate this process with conversion API as well? Yeah. I'm a big fan of the conversion API, but you gotta be good at doing the deduplication event if you are going to use the conversion API. Let me also say this, this was like twenty twenty one when all of our buttholes were puckered from iOS fourteen point five.
+
+That was a different day and age where the conversion API was mandatory. Sometimes I raw dog it, and I do not use the conversion API, and I still see one hundred percent accuracy in conversion tracking just with the Web Pixel. So I always say this, and this always proves to be true. They have not ****** me yet on me saying this quote.
+
+Okay? I trust these ad platforms. They are multi hundred billion dollar companies. At some points in the year, they reach trillion dollar market caps.
+
+Okay? I deeply believe that when they are faced with a problem, that they will solve it in favor of the advertisers' outcomes that they want. Okay? So as an example, like when the iOS fourteen point five stuff happened and the world was crashing down and everybody was like, oh my god, Apple's gonna kill Facebook and Google and like, oh, the cookie's dead.
+
+We'll never be able to track again because cookies are dead. It's like, I think those people are retarded. I genuinely think that's a retarded take. I think that's as simple minded as you could possibly be as an advertiser.
+
+Whereas what I thought was there's no ******* way that these multi hundred billion dollar companies are not gonna hire the most cracked out triple dose Adderall taking developers to solve this ******* problem. There's no way they're not gonna solve these issues. And again, they've proven that to be true. They came out with the conversion API as a solution back when iOS fourteen point five happened.
+
+And I have found and I mean, you guys might see the same to be fair if you test it. Like, we find that the standard pixel tracking even in a day and age where forty to sixty percent of ******* pixels get blocked nowadays and supposedly don't track you, that the accuracy of the pixel alone, just the web pixel, is damn near one hundred percent accurate nowadays. Isn't that funny? So moral of the story is yes, you can use the conversion API, and I am a big fan of it because it does ensure accuracy as long as you do the deduplication of it.
+
+But again, I also want to give you confidence. Like if you find the conversion API to be, you know, a little too advanced or you you just don't want to ******* hire somebody to help you with the deduplication event and you just want to keep it simple like web based pixel tracking, literally right now while I'm talking to you at the start of twenty twenty five is without exaggeration one hundred percent or damn near one hundred percent accurate right now from what I'm seeing. So they solved whatever that problem was to be clear. Ewen asked for a paid challenge funnel.
+
+Would you send back a registration event for the front end and then send back purchase event only for those that buy? Well, Ewen, unmute yourself. What are you optimizing the campaign for? What do you actually want?
+
+So this is currently being built up now, so it's not actually a challenge for not to share, but it will be. So, essentially, it's gonna be the challenge funnel for around, like, twenty five bucks, and then the upsell is gonna be, like, a VIP package. And then at the end of the chart What do you actually want, you? And that's what I'm asking.
+
+It's a simple question and answer. What do you actually want out of that funnel? Do you want everybody to buy a VIP upsell? Do you want more people that are probable to buy VIP upsells?
+
+Do you just want more people that are probable to buy for twenty five dollars? What do you actually want out of the campaign? I'd say, on the last day of the funnel. You want more VIP upsells is what you're saying?
+
+So VIP is on the funnel, but I'm saying higher ticket on the last day of the challenge. That's what we're selling. That's, like, the main goal, obviously, is many people buying that. Got it.
+
+Alright. This is a good question. Let's answer it with, with an extensive answer for you guys because this is a good this is a good segue here. So in Ewen's example, right, he's got some ads that he's gonna run traffic to a challenge funnel.
+
+Okay? And is the challenge funnel live, Ewen? Meaning people are registering for it before it actually happens, or is it on demand and they can watch it anytime? So it's gonna be live first time.
+
+Okay. And that So long story short, Ewen's got and and and you you said it's a paid challenge funnel, so it's a twenty five dollar purchase? Yeah. Okay.
+
+So Ewan's got a sales page. Okay? And then he's got a checkout page. And then he's got essentially an upsell page.
+
+Now it's important to note, at this step right here, this signals a purchase occurred. Okay? So if somebody reaches this particular step, they bought. And according to Ewan, they bought for twenty five dollars.
+
+Okay? So here's the thing. Just with this set of steps alone, let's just let's just map each one of these. This step in particular, this first step would technically be called view content.
+
+View content is a standard event. Now checkout page has a few different steps. There's add to cart as a standard event. There's initiate checkout, which is another standard event.
+
+And these are these are, again, these are all just standard events on listing that you could technically map to each step of the funnel. And then he has purchase. Okay? Now from here, you have people who do or do not purchase.
+
+Okay? So we have people who purchased. This is like the final thank you page in his funnel. This is the thank you page for buyers of the VIP.
+
+And then he has the thank you page for the regular buyers who did not purchase the VIP. Okay? So these are just the twenty five dollar buyers, whereas these how much did you say the VIP is? Two four seven.
+
+So these people bought a twenty five dollar offer plus a two hundred and forty seven dollar offer. Now Ewan's question that he had asked, and this is important to understand guys, this specific funnel, the way that it's written here, this would be another standard event that he could choose to optimize for of purchase. And this would have technically already been accomplished here. We wouldn't need to add a second purchase event to that last thank you page.
+
+Wouldn't make much sense. Now let I'm gonna take a pause real quick before I technically answers Ewan Ewan's question because I wanna be clear on what you could do here alone. Okay? So I have two options.
+
+Option one, I could optimize around this twenty five dollar purchase that happens over here. And that would just be optimizing for the purchase standard event. Okay? Or I do not place the purchase standard event on this page, and I only place the purchase standard event on the upsell thank you page that the people who bought the two four seven offer bought.
+
+And that would mean, and this is very important to understand, that would mean in the ads manager, in my results column, I would only be reporting back buyers who did not just buy the twenty five dollars challenge. They would have to have bought the two forty seven VIP offer, and that would be the only thing that would report back here. That would mean my cost per result would look inflated, okay? Because in this example, let's say that only twenty five percent of people are buying the upsell.
+
+That twenty five percent would be the only people I'd allow to report back to the results column. That does not mean my actual cost per result is what's as reflected in the ads manager. I would just need to manually quantify my actual cost per result because on the back end, I would know the amount of buyers I'm getting. I would know how many people are purchasing and what the value of those purchases were for.
+
+And I would just need to do some manual math on what my actual cost per purchase is factoring in the low ticket people too that don't buy the upsell. Okay? In the ads manager though, strategically, I might only want these people who come through and buy the two forty seven offer. Why?
+
+Because then the pixel is gonna bias towards people who are more probable to buy the VIP rather than just optimizing around the people here. Okay? That are probable to purchase just the twenty five dollars offer. You see what I mean?
+
+So it's like Ewen has a choice just right there alone. Does he optimize around that? Just the twenty five dollars purchase? Or does he optimize around the VIP?
+
+Okay? Now Ewan's question gets a little advanced here. So then what happens is no matter which one they buy, right, the thing that technically happens next is we have the challenge. Okay?
+
+So then the challenge starts. His challenge funnel starts. Okay? And that could be whatever. Let's let's just Ewan, how far out you think you're gonna optimize?
+
+Like, how how far in advance are you gonna run ads for your challenge? I'm thinking around two weeks. Okay. So Ewen's gonna have a full fourteen days between here and here.
+
+Okay? And this is very important to understand. Okay? So if Ewen chooses, and this this is important.
+
+Let me finish the explanation, I guess. So the challenge funnel starts. And then, Ewan, you're gonna tell people to what? Buy directly the high ticket thing on the challenge, or are you gonna tell them to book a call?
+
+So we're thinking of booking a call, but obviously it depends how many registrations, right? Well, assume it goes really well for you, right? Just assume that everything works out the way you're thinking, which would you do? Would you tell people to go direct to checkout or would you tell people to book a call?
+
+I think to be fair at the price point, we could potentially do direct checkout. Okay. So Ewan essentially sounds split in his decision making. So maybe during his challenge, he could do both where he's like, hey, listen, if you're ready to buy now, I got the checkout link for you right here.
+
+You can press the button and buy. Maybe you're stuck on the fence. Maybe you've got some questions you wanna talk to us about. Let me direct you over here.
+
+There's a place where you can book a call, talk to our team, and we can answer all your questions and see if it's right for you, and then you could buy at a later time. So you and could technically do both. It doesn't have to be an either or form. It could easily be both of these things.
+
+Okay? So during the challenge, if that's the case, there's technically two different outcomes that happen that are also pixel events that could be optimized for. So first of all, we have a page that has a scheduler. Okay?
+
+And then we have the thank you page. Whereas over here we have our checkout page and then we have our thank you page. And this thank you page would represent that they purchased. Okay?
+
+Now remember what I set up here. We have view content. We have add to cart and initiate checkout. Okay?
+
+Well, these two are also applicable down here to use. So I could technically again, I don't have to optimize around add to cart and initiate checkout up here. I could take those, and I could optimize form down here. Okay?
+
+Vice versa for this. I don't technically have to optimize around purchase of the VIP or of purchase on the on the twenty five dollar challenge funnel purchase. Ewan's question is essentially, could I also optimize for purchase down here of people who actually bought in the challenge? Okay?
+
+Now here's the downside of optimizing for really anything that happens down here. Fourteen day delay. Okay? So remember what I said, if the Pixel doesn't get data quickly, what does the Pixel do?
+
+It just ******* bounces around. So the way the pixel works is it goes after little buckets of people. Okay? And when one of those buckets of people actually has a good response to it, it continues to fish in that specific bucket.
+
+And it's that simple. But when the pixel does not get data back to it, what happens is unfortunate. It just keeps bouncing around at different buckets until it eventually finds people that convert. So the pixel will start bucket one.
+
+And this is important to understand, this is a system of probabilities. Okay? So bucket one, it deems as the most probable to have people that are gonna convert on whatever your standard event is that you're optimizing for. So if I optimize around purchase as an example.
+
+Okay, the first bucket of people it goes after are the people that and remember what we talked about up here. Okay? This this right here. This is what it factors in first for determining probabilities.
+
+Okay? It takes in the messaging. It takes in what you're optimizing the campaign for, and then it takes in your targeting. And it says, alright.
+
+I'll put together these buckets. It's not six, by the way. It's like hundreds. But it's like at the simplest way to think about it, let's just call it six buckets.
+
+Okay? So the first bucket is the people it determined as most probable to convert based on your messaging, based on what you're optimizing for, and based on your target. And then if no data comes back to the pixel, it says, what the ****, dude? I was wrong?
+
+Damn. Alright. Time to go to bucket two, and it starts fishing bucket two. Okay? And, again, if no data comes back to the pixel, it's like, ****, dude.
+
+I was wrong again? Damn it. And then it moves on over to bucket number three. Okay?
+
+And by the way, this could happen pretty quickly in terms of how fast it rotates. But there's a few things it's dependent on. Okay? It's dependent upon your spend.
+
+The higher the spend, the faster you move through buckets when it's not getting back data. Okay? It also factors in, and these are important things to note by the way, it factors in things like cost caps or bid caps. If you have a purchase event you optimize for, it gives you the option to pass back the value along with the data from the pixel.
+
+It'll factor in the value. It wants to get you people that are profitable for you. So if you send back purchase data where it says, hey, I'm getting twenty five dollars buyers for fifteen bucks each, it's going to assume that you ******* love that and it's going to stay in that bucket as long as it can until it runs out of those people. Okay?
+
+So again, when the pixel does not get data back to it, and remember why we're saying this, if Ewan would optimize for anything that happens after the challenge, his pixel would go blind for fourteen days. And the downside of that is maybe bucket number one had a lot of the right people in it. But he's not going to stay in bucket number one because the pixel is not getting any data back to it to let it know that you're in the right place, getting the right people to me. Okay?
+
+So we do have to feed back data faster. Okay? We have to get the data back to it faster. Now, this is one of those examples where I need to make sure you pay attention.
+
+Okay? I know we've gone through a decent amount so far, but this is like a ******* super pro tip. Okay? Now Ewan can choose to capture these people on a standard event or a custom conversion, and he doesn't have to optimize for it.
+
+He can choose to accumulate data over a few challenges on a standard event that he later will optimize for. Because here's the thing, even though there's a fourteen day period of time where when he launches a campaign, the pixel won't get any data, If the pixel already has a lot of data on it and it goes blind for fourteen days in this example, but it knows a couple hundred people who have historically booked calls or a couple hundred people that have historically purchased and those are the standard events or the custom conversions that Ewan's optimizing for in future campaigns, he could still get away with that fourteen day delay because the pixel is already reinforced with which bucket it should fish in.
+
+Does that make sense to everybody? Drop a one in chat if you understood what I just said. Unmute yourself if you have questions. That's super pro levels of game right there, and it's very important you understand it.
+
+Okay? So Ewan, just to answer your question directly, it's it's likely best to optimize around the twenty five dollar purchase or the VIP purchase. Okay? I would encourage I think.
+
+Yeah. I would encourage those, especially to start. But but the pro tip would be throw some custom conversions on these and just let that data accumulate in the background of a bunch of challenges. And then maybe in the future and this and this, again, this is very important to understand.
+
+This is called cyclic campaigns. Okay? In twenty nineteen I went to Facebook's headquarters because we were spending like a million a month on Dan Lok account. We had this high level rep called an industry ad expert.
+
+And this high level rep told us, he did this whole custom presentation for us. And he was like, you know, the one thing I noticed you guys are doing is you're only optimizing around this one standard event. So in this case, it'd be like, let's just say we optimize around this, this twenty five dollar purchase. This Facebook rep essentially said you should duplicate out the purchase campaign and switch what you're optimizing for to add to cart.
+
+And then you should duplicate out that campaign, and you should also run an initiate checkout campaign. And then you should duplicate that campaign. And as crazy as it sounds, he told us you should run a view content optimized campaign. And the results were actually pretty ******* crazy.
+
+We would see profitability in the purchase campaign. We would see profitability in the add to cart campaign and the initiate checkout campaign. We would not see profitability in the view content campaign. Okay?
+
+But to be clear, it's like you and eventually what you get the opportunity to do is you get the opportunity to optimize around multiple standard events that you have placed throughout your funnel as split tests, and it and it becomes a scaling strategy to run cyclic campaigns. So you get the opportunity to eventually do that with these guys down here, and you get the opportunity to do that with these up here. So you could run as an example, you could you could treat this step like it's a custom conversion. Okay?
+
+You could treat this step like the standard purchase event. You could treat this step like what it is, which is the add to cart and the initiate checkout step. And then eventually, you get a total of four different campaigns you could run-in that example, all optimized around different standard events you've been conditioning qualified people to hit. Does that make sense?
+
+Yeah. Makes a lot of sense. And then eventually, once you accumulate enough data, it goes from four to six different types you could run, because then you could also optimize around these two here. You feel me?
+
+So, yeah. So long story short, okay, I wanna make sure I reiterate this lesson. Okay? The pixel needs data.
+
+Otherwise, it just moves between buckets. Okay? And when it's not getting any data back to it, it's like, what the ****, dude? I was wrong.
+
+And it just goes to the next bucket until eventually one of those buckets hits and it's like, oh, we found it, and this is the bucket that it'll stay in for as long as possible. Okay? And this is important to understand. It'll just milk that bucket for all it's possibly worth until eventually it kinda just runs out of people there, and then it's forced to, in either way, move to the next bucket.
+
+And remember, the buckets, they become less they're full with less and less people that are probable to convert in the eyes of the ad platform. It doesn't mean that they're always gonna actually be converting less. It just means in the eyes of the platform, bucket one is the most probable to convert. Bucket two is less.
+
+Bucket three is less than two. Bucket four is less than three. Bucket five is less than four. You see what I'm saying?
+
+So the moral of the story is we want to get qualified data back to the Pixel as fast as possible. And if we aren't getting qualified data back to the Pixel, we will force its hand and make it rotate, which is also a great strategy in itself to know. If I strangle the pixel of data, it will force it to target a different group of people. Okay?
+
+So I'm gonna give you one of the most ******* pro tips ever. Okay? This ****, I've never heard a single ******* person say this. Okay?
+
+I'm literally the only person I know that does this ****. If my pixel all of a sudden starts getting turds on it, but I wanna keep the campaign going, I will pull the pixel off of the page, but let the campaign continue because it forces a different group of people to get targeted from getting withheld data. You got to understand what I just said. Okay?
+
+If I get the wrong people to hit that pixel, I'm taking the ******* pixel off of the site that I'm driving traffic to, but I'm letting the campaign ride for like two days. And then I'm seeing on the back end, I'm watching a shift occur. If I see the shift in qualified people come back, I'm putting the pixel back on the page. You see what I'm saying?
+
+Dude, crazy. That's one of my favorite things, dude. It's one of my favorite things to do. Because again, once you aren't operating like a ******* *******, and you know how these things actually work, like this system right here, this is how it works.
+
+So again, if I withhold the data, I force its hand and I make it go to the next bucket. But if I like what it's doing, I wanna obviously make sure I feed it as much data as it can. I've talked about this in the master Internet marketing classes. Okay?
+
+I've talked about this in the master Internet marketing classes where we talk about signals. Signals, simply put, are how we communicate to the AI on the back end of these platforms. I can't pick up the phone and talk to the AI and be like, hey man, really love what you're doing over there, keep it up. The way that I talk to it is with the data that I feed it.
+
+If I feed it good data, that's a signal to it. It's like me picking up the phone and saying, hey man, ******* love what you got going on, keep it up dog, love that ****, Keep it flowing. If I withhold data from it, whether intentionally or unintentionally, it will rotate to the next bucket because that signal represents that I do not, I'm not getting the results I'm optimizing for. And the multi hundred billion dollar company wants you to make money.
+
+They want you to obviously get what you're optimizing the campaign for. They're not vacuum cleaners and sucking you dry. They are replenishing nourishing systems. They wanna feed you and make sure you feed them back as a result.
+
+You see what I mean? So Chad asked a question in the chat. You take the pixel off all the pages in the funnel or just the first one? I take the pixel off of the confirmation page that would send the standard event back to the pixel.
+
+I'm okay with leaving it. Like, I wasn't optimizing around this, I'm okay with keeping the pixel there. If I'm not optimizing around this, I'm okay with keeping the pixel there. If I am optimizing around this, I am removing the ******* pixel from that page and withholding the data until it gets me the right people.
+
+And I wanna be very clear when I say this, so nobody goes full retard on me here and understands what I'm saying in practice. Okay? On the back end, I am monitoring the data. I'm seeing if I'm getting what I want still.
+
+And then once I see that I'm getting what I want, I just throw the pixel back on there. And I'm like, all right, cool. Everything's back to normal now. Let it run.
+
+Pixel's allowed Facebook's allowed to see what data's coming through again. She jumps in. Okay, Chris asked, so pull off the pixel even as the campaign is running and then re intro the pixel even if the campaign is still running. No positive.
+
+Exactly, Chris. It's a tactic in itself to do what I just described. And the goal would be to get it to rotate the bucket of person that it's targeting. It's a tactic.
+
+It's like if I don't see it rotate in whatever amount of time I wanna tolerate spending, then I'm gonna switch tactics of course. But I generally do it as about a forty eight hour tactic, it's about a forty eight hour tactic. And then on that third day, I wake up and I monitor the last two days and I say, okay, did I switch buckets yet? And then sometimes I might give it a third day if I'm starting to see what I want, if I didn't already see what I want.
+
+And I wanna be fair just to disclose, usually at the lowest we're spending like three hundred to five hundred a day on a campaign. So as an example, if you were only spending like one hundred bucks a day, you would last like six days in that example instead of two days. See what I mean? It's all proportionate to the spend.
+
+Because remember, spend, the higher the spend, the faster you rotate buckets. The lower the spend, the longer you spend in the wrong bucket. Okay? So you gotta have a little gunpowder.
+
+You gotta have a little dry powder there sitting around to let it burn. K. Jeff says if you wanna test a call funnel with two standard events, lead and schedule, do you use two different thank you pages to separate out the standard events to avoid duplication of both firing? Okay.
+
+So let's talk about that. The standard events that you could optimize for are important to understand for what they do for you or what they don't do for you. So for me, I always wanna make sure that I use high quality standard events. Okay?
+
+I wanna stay away from low quality standard events. I want to make sure you understand this. Okay? So low quality standard events are things that are, like, surface level, like view content.
+
+Okay. Lead as an example is a ******* low quality standard event. There's a whole bunch of them. Like, I know we talked recently about using donate.
+
+That's because so ******* few people on earth use donate. Same thing with search. Okay. High quality standard events are things like purchase, schedule, even complete registration.
+
+Like, notice I said with the Cody Sanchez webinar, I'm not optimizing for lead even though it's an opt in. I'm optimizing around complete registration, which also dictates what type of traffic I am probable to receive. I I don't know who it was, I won't call you out because I forget. One of you guys, you join into the group, you tell me about your call funnel, and dude, you were running a call funnel with an opt in page.
+
+Okay? And this this I mean, first of all, I ******* hate opt in pages when you're selling to rich people. Okay? I'm not a fan of opt in pages.
+
+Okay? So you had your ad, and then here you had this stupid ******* opt in page. And then after that, you technically had the VSL with the with the application on it. And then, dude, even worse, you then had a ******* separate page for the scheduler on it.
+
+And then from there, you had the thank you page, you know, like, hey. Your call's booked. Okay? So okay.
+
+It's important to note. After the person opts in, the standard event that would technically be placed on the application page is lead. Okay? And then if the person applies, the standard event that would be on the scheduler page is submit application.
+
+Okay? And then the people who schedule on the thank you page, the standard event that would fire off would be schedule. Okay? And to be fair, you could also use complete registration as your standard event on that thank you page.
+
+Okay? So in this example, it's like, Jeff, unmute yourself. What do you actually want out of this funnel? Like, what what what do you what's your actual intention of what you want out of this?
+
+Trade book calls. That's all I need. So why optimize around an event that is historically considered a low quality opt in standard event? Honestly, never even knew it was a low quality event till ten seconds ago, so I probably wouldn't have been, to be honest with you.
+
+Okay. So think of it like this. Right? Every advertiser on Earth, we're like a giant ******* army.
+
+You know? There's, like, ten million plus of us that are all advertising at a given time. Okay? And all these little circles represent advertisers.
+
+Alright? And collectively, we all get the opportunity to use standard events. Okay? And we could all collectively use a standard event really whatever way we possibly want.
+
+Okay? However, let's use the example that seventy five percent of the advertisers consider lead as a standard event to equal a surface level opt in, like name, email, and phone number. Okay, or just name and email, or sometimes just email, okay? And let's say there's this fringe twenty five percent where they use lead in a way that represents like a booked call.
+
+What does lead as a standard event mean in the eyes of the AI behind the scenes of the platform? Probably more so towards opt in just because that's a higher probability. So it's predefined in a particular way. But if advertisers collectively use it to get it to mean something different and enough data accumulates on that standard event from all collective advertisers, then it will eventually switch to be fair.
+
+But lead as a standard event still today from what majority of collective advertisers I'll give you a perfect example. In the chat, if you use lead as a standard event to mean an opt in, put a one. If you use lead as a standard event to mean schedule call, put a two. Again, if you've optimized a campaign and you've you've been in any history as an advertiser used lead as a standard event, did you use it for an opt in?
+
+Like just name, email, phone number? Put a one. If you've ever used lead as a standard event for literally anything else, like a booked call, a purchase, whatever, put a two. Okay.
+
+So Jeff, as an example, do you see all the ones in the chat? Nope. So that represents what I'm trying to say here, which is a majority of advertisers use that standard event for what it actually means, which is a very surface level standard event of somebody just simply opting in. So when you use the standard event, when you talk about pixel conditioning, right away, are you increasing or decreasing your probability to get booked calls by using lead as your standard event in that example?
+
+Like, a hundred percent decreasing. That's right. You're decreasing it. You're decreasing it dramatically because the actual standard event that collectively all advertisers are using in that example to get booked calls are three things, submit application, schedule, and complete registration.
+
+And in order, it'd be schedule, complete registration, submit application. Does that make sense? Hundred percent. So moral of the story is is like, dude, it never ******* makes sense.
+
+It never ever makes sense to optimize around a a surface level standard event comparatively to the actual standard event that I want out of my campaign. Does that make sense? Now here's a very important thing to understand. Okay?
+
+Just as a final caveat to this. If I am not getting enough people to hit my pixel, and it's been a long duration of time, But I'm gonna give you let me be let me be even more articulate than that. Okay. So remember what I said about recency biased earlier, and the Pixel specifically goes after people that that just freshly convert.
+
+So like if I get one conversion or two conversions, it'll bias towards that type of person. So it's like, alright. Let's say seven days have gone by, and I've only gotten like two or three conversions altogether. Okay?
+
+That's still technically enough to get it to bias towards that type of person for a little longer. But here's the issue. Remember what I talked about with these buckets. Let's use the example, right?
+
+It's in bucket number one for that first seven days and it only gets three people. Well, might determine it's like, I mean, I don't know if this guy's getting enough volume, you know, I haven't really got the guy hasn't increased the spend. The guy hasn't decreased the spend. I've gotten no real signal whether they like what I'm doing or not.
+
+I mean, they haven't shut it off. So I mean, maybe it's right. It's like it's pretty uncertain with a low amount of data. So it's like your probability of going to the next bucket is probably about fifty fifty.
+
+So it's like, again, the the more data that we can feed it, the more the more the probability is that it stays in that bucket. Okay? So here's the thing. If I like the bucket that it's in, but I'm not getting enough data through, it might make sense to go one step up for what I'm optimizing for because I might get more data at the previous step than I do at the following step.
+
+And getting more data to the pixel means I increase the probability it stays in the bucket I want it to be in. Does that make sense? Yeah. From, like, a from, like, a tactical standpoint, like, I'm just doing, like, Typeform and then I'm going basically application, get, you know, get ****** page and then the good page, and I wanted to, like, split test, like, schedule versus, like, complete registration, Do you have both of those on the same good thank you page for the right people?
+
+Are you Yeah. Cool with that. Yeah. I'm cool with that. Yeah. That'll be okay. It won't double fire the campaigns then.
+
+If I have two separate channels Technically, both will fire back to the pixel, but you're not double reporting in that example, because you're only Remember, the Pixel only cares about what you've actually optimized the campaign for. So you don't have the ability to optimize the campaign for two standard events. Yeah. You only have the ability to optimize the campaign around one standard event.
+
+Does that make sense? But if I'm running two campaigns at the same time, like one schedule and one complete registration, would that **** the data? No, it would not **** the data, because each campaign is its own campaign. I got you.
+
+Okay. It's still not going to double fire in that example. And that would actually be a good idea, by the way. That's a great idea to do as a scaling strategy.
+
+That was an example of cyclic campaigns that you just articulated. Okay? Would give you because remember, essentially for everybody who's unfamiliar, okay, when you have an audience, okay, so let's say this audience in this example is just a million people, okay? Out of everybody that's available to target, it's in batches in terms of which subset of the audience is probable to convert on which standard event.
+
+So as an example, this group of people that might only represent ten percent are the people who are probable to respond to schedule. And then this next fifteen percent, these might be the people that are probable to convert on the complete registration standard event. And then these people here, let's just say this like thirty percent. These are the people that might be probable to convert on lead, you know, and then this group of fifteen percent, like these are the people that might be probable to convert on purchase and etc for all the other random standard events.
+
+So if I optimize my campaign around schedule, I'm only gonna reach that specific subset of people. I'm only going to reach one hundred ks people in that example. I am not going to reach a million people. Does that make sense?
+
+Yeah. So if optimize as well around complete registration, I'm just increasing the total quantity of people of the actual audience, the larger audience that I'm actually probable to reach. You only reach the people that are probable to convert on the standard event that you've selected. That makes a lot of sense.
+
+So just so I don't **** this up. So I can run two campaigns, one for schedule, one for complete registration that have the exact same steps, the same type form, the same get ******, the same good page, and then just have the schedule and complete registration both on the same thank you page. Yep. Perfect.
+
+Alright. Thank you so much. No problem. Alright. Cool. Does anybody else have questions on what we've covered here?
+
+Yeah. I have a couple of two different questions. The first was just if you could clarify why you hate opt ins for marketing to rich people. And then the second is around having multiple campaigns running that might be competing against each other.
+
+Maybe this is a misunderstanding of how the audiences work on my end. Yeah, so long story short, I don't like opt ins for rich people because rich people, it's like why am I gonna add friction to the process if I want as many people as I can to come through? It's also just not in a rich person's behavior from what quantified over the years to opt in at high rates. Opt in rates on rich people demographics is always so ******* again, it just dramatically increases my cost per result.
+
+Whereas with the general public, the general public, I love opt ins because they are super *****. They do not take risks in high ratios. These people in the general population, they need long term nurture. They're not probable to make the decision immediately.
+
+They're not probable to opt in and take the action right away and fill out the application and schedule. And they're just not probable to buy right away. So I love getting the general public to opt in, but rich people, they are much more probable to take a risk. They are much more probable to care about saving their time.
+
+They are much more probable to care about you harassing them via email and phone. And why not just give them the ability to watch the pitch and see if it's worth their time and align to how they actually behave? This makes more sense. And then can you ask your second question?
+
+So the second question is, you've mentioned several times here running multiple campaigns, and I'm trying to understand would it make sense to run multiple ad sets within the same campaign and would it make sense to run multiple campaigns if you're targeting the same audience and experimenting with different approaches to that same audience. So you always wanna run a separate campaign when you're optimizing around different standard events. Like, you would not put two different standard events into the same campaign, to be clear. That is perspective of machine learning.
+
+So every campaign has its own machine learning model, and the more simplified the data is in that model, the better and more probable it is to perform. The more convoluted and the more variables there are in a specific campaign, which includes quantity of ad sets, quantity of ads, the higher the probability is to have lower performance and to just overall have less longevity in that campaign and in that model. So if you want a lot more data on that, week three of the Master Internet Marketing class, sometime beyond the halfway point. If you just want to scrub through the video, you'll see me start talking about machine learning sometime around the halfway point in the video.
+
+I would encourage that you watch that if you haven't actually consumed that information yet. It would give you a tremendous amount of perspective on how these ad channels work and and, again, just give you a lot more data. Gotcha. Gotcha.
+
+Thank you. Yeah. I remember that. Thank you. Yep. No problem. Alright. Cool. Other questions on what we've just talked about here?
+
+I got one based on what you just said. So, like, one of the biggest thing I messaged you about this. So many, like, skeptics that are coming through your people that have been, like, burned from other purchases. Is that something that I could maybe ask a question to DQ for, or instead is it that I'm not going after rich people who are more likely to take risk?
+
+You have likely just a sophisticated demographic of people that been fair to been burned by other folks. That is more of an issue of your indoctrination process, like tweaking your hammer them sequence, tweaking the emails. If you haven't watched, I know you weren't there at the mastermind we just did Max. If you watched my mastermind talk I did on the trust flywheel, would be assets that would be beneficial for you to create that could help aid in lowering skepticism.
+
+Just remember, you don't necessarily, you're not getting unqualified people, you're just getting skeptical people, and that's a big difference. I'll give you a great example of that. I was just actually talking to Josh about this past week. It was a quote that stuck out to me and actually kind of forced my hand to create the Venus Flytrap two point zero.
+
+He said, What kills the sales call is them showing up for education. Yeah. Okay? So he was ******** about the fact that a lot of people show up to his sales calls for his teams right now that he runs looking for education, almost like treating the call like it's a webinar.
+
+Not probable to buy on these calls because they're showing up seeking information and seeking education. Here's the worst part, the markets have become here's a few of my notes. I'll literally just read them to you so you can hear it and how I perceived it at the time verbatim. So there's so many options that without the content, they can't conclude to the this is my guy mentality.
+
+Without being able to see what's on the inside, they have to be coddled from the outside into a state of confidence to overcome their trauma. It's in the stage of buyer sophistication where words mean nothing. So although they show up to the call seeking education, they don't actually believe what they're hearing because they haven't had enough exposure to the business yet. Have to prove to them you have the solution they are looking for just in the content alone.
+
+I don't even care if someone else has it out there because this guy has it. This is my guy. That's the perspective the content prior to the sales call has to make clear to get them to show up and buy. So this is where we started tweaking the hammer them strategy as an example and making it more long form.
+
+We do all the short form that makes people aware, that answers their buying based questions, but then we pepper in a lot of long form content in there as well now. And then we'll actually, again, I just want be extremely clear. I won't go into too much detail on this right now because we're testing it literally right now in real time on our client accounts and then I want to make it, I want to tweak it enough to roll it out to you guys. It's the Venus Flytrap two point zero which is before the direct response, we have a three step video sequence with up to five videos per step that they must watch twenty five percent of at least one before they eventually see the direct response.
+
+And then we couple that after they've taken the direct response action with the Hammer Them strategy, both short and long form. That's how sophisticated, just to be clear, some of these market ad strategies have to be to get people to convert in highly sophisticated markets. Does that make sense? Yeah.
+
+A hundred percent. I wanna get you off track so I can make a deal about it. Why not do something low ticket then where they can come in and actually experience something for themselves with a very low true. Again, think about it like this next, did you watch any of my YouTube content before you decided to give me whatever you pay for the inner circle every month?
+
+Dude, a tremendous amount. It was so good and I use it and it works. Was like, my God, gonna give you some money. Well, that's my point.
+
+It's like, have you bought masterminds and courses before, Max, and been ******* hosed by them or just let down, betrayed? No, man, because I make it work to be honest. I know that's good. Yeah, that's good.
+
+A lot of people, they say the opposite. They say I've been ******. Okay? And here's my point.
+
+It's like, look. In your case, that's awesome that you've had great experiences with past courses and masterminds. And honestly, that's how you'd hope you'd be taken care of as a buyer by everybody that you've chosen to spend money with, which is great. But dude, it's like half and half.
+
+We hear some people like you and then we hear some people that are like, no, I've been ******* hosed. And so moral of the story, we've had to make our content. I really want you guys to think about this. If you want a true example, it's like what we just talked about here, I will never ever ******* talk about publicly.
+
+You won't ever see a ******* piece of content from me putting people onto the level of game that we just did in this singular video. Here's my point, when you go on YouTube, there's a video on pixel conditioning that's still pretty good. You can get a lot of value from that video, but it's not nearly as in-depth as what we just did here, but it's like, again, you can still go out and make money with that other video that I have on YouTube for free, you just won't make as much or have as much insight as what I gave to you here in the paid program comparatively. But that's my point, is my YouTube I just did this video, I think it actually drops today, and here it is.
+
+Said, My goal with my content is to treat it like you're walking into a casino with one thousand dollars and I'm just going to act like with my content, you are going to take some risks and try some stuff that I tell you on YouTube to do for free. And my goal is I want you to make two thousand dollars and I want you to pocket the original one thousand dollars you walked into the casino with. That way you have one thousand dollars free and clear. That's called house money.
+
+And I want you to spend the house money with me. I want you to make the money back that you originally spent and I want you to play with the house money with me. That way I can make you some serious money once you're in my paid programs. I was like, that's the goal of my content.
+
+And we find, and this is no exaggeration, we find about half of our total buyers are consuming about four to six pieces of content on average, like twenty to forty minute long videos before they eventually say this is my guy, that exact mentality I just articulated, the this is my guy mentality. So when people show up skeptical, all that is, it just represents they're too early in the buying process to have that sales call with you. Yeah. That's all it represents.
+
+So when that happens, instead of treating it like what you just tried to conclude to at your initial conversation with me here, you tried to conclude to that they're disqualified. I would not conclude that they're disqualified. I would conclude that they're too early in the sales process and what would be most appropriate at that point is just tell the person, Max, you know what? Just based on how you're of articulating yourself, you kind seem like you're too early in this conversation with me, man.
+
+It seems like we should have had this talk after you watch a handful of my videos. Do mind if I just send you over a list kind of curated to what I think might be best for you to consume? I just want you to watch a few of these videos, man, and then maybe we circle back in a week after you consume all that stuff or whenever you're ready. We have this conversation, we revisit it together.
+
+Your sales process might just lengthen a little bit as a result of that until you successfully condense the amount of content they consume pre call. But here's the thing that's important to note, you'll always have people that will still prefer to get onto the sales call before they consume any content. And so you have both of those buyer types. You have buyers that'll come pre framed that you successfully did like Venus Flytrap two point zero and hammer them with.
+
+And then you'll have buyers that just come through that they're going to treat it like an education call and they're going to come through skeptical. And then you do the content afterwards and you have a follow-up call with them to sell them. Does that make sense? You just got to adjust your process a little bit.
+
+I don't think based on what you said, long story short, that that's a disqualification issue where those people don't deserve to come through. I do think that type of person, as long as they're qualified, should report back to the pixel. Skeptical and qualified are different. Yeah, that makes sense.
+
+Thank you. Cool. Okay. Great. Anybody else have questions on what we've covered here today? Great.
+
+For those of you who showed up late, make sure you watch this call recording after we're done here. It was tremendously valuable. We've talked about some very high level insights on pixel conditioning. Of course, if you do have any follow-up questions, feel free to let me know.
+
+Also, reminder, we've got our Q2 Mastermind locked in on April twelfth and thirteenth. See you guys in April for those coming in person. And yeah, I'll shoot back some questions here for those who have one on one messaged me here in about an hour. I'm gonna go eat lunch.
+
+I'm in a desperate condition right now, and I'm also gonna hydrate. I will talk to you all soon.

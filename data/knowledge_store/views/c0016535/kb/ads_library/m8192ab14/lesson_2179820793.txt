@@ -1,0 +1,8 @@
+📌 Video Chapters
+👉 [00:06] – What Is Google Tag Manager (GTM)?
+👉 [00:10] – Why Use GTM: Efficiency and Flexibility
+👉 [00:27] – Step 1: Create a Tag Manager Account
+👉 [00:40] – Step 2: Install GTM Code on Your Website
+👉 [01:20] – Manual Installation Guide (Shopify Example)
+👉 [02:09] – Verify Installation with Google Tag Assistant
+👉 [02:48] – Next Step: Using GTM for Tracking and Remarketing

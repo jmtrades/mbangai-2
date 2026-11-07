@@ -1,0 +1,3 @@
+Creative Family + Micro Tests
+Scale paid ads using a unified creative family with daily micro tests. Guides you through angle selection, variable isolation, budget bucketing, and systematic testing to find winners without gambling your ad spend.
+Blog: How I'd Scale Paid Ads with One Creative Family and Daily Micro Tests
