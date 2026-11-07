@@ -60,7 +60,10 @@ def test_demo_analysis_finds_every_planted_bottleneck(net):
     for p in r["platforms"]:
         assert "DEMO" in p["account"]["name"] and all(a["name"].startswith("DEMO |") for a in p["ads"])
     fat = next(f for f in r["findings"] if f["type"] == "creative_fatigue")
-    assert fat["fix"] and fat["evidence"] and any(a["op"] == "pause" for a in fat["actions"])
+    # Package 23 policy: the fatigued DEMO ad still converts under the account's average CPA, so it is diagnosed but PROTECTED (never a pause).
+    assert fat["fix"] and fat["evidence"] and fat["protected"]["reason"] == "profitable" and fat["protected"]["cpa"] <= fat["protected"]["target_cpa"]
+    assert not any(a["op"] == "pause" for a in fat["actions"]) and fat["fix"].startswith("Keep it running")
+    assert any(a["op"] == "pause" for f in r["findings"] if f["type"] == "weak_hook" for a in f["actions"])   # an unprofitable ad still gets its pause proposal
     keys = [a["key"] for f in r["findings"] for a in f["actions"]]; assert len(keys) == len(set(keys)) and keys
     assert {a["op"] for f in r["findings"] for a in f["actions"]} == {"pause", "scale", "duplicate"}
     assert net.calls == []                                       # practice never touches the network

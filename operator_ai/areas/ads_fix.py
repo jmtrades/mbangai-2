@@ -6,11 +6,28 @@ from __future__ import annotations
 import json, re, secrets
 from .. import exec_hub as hub, ads_analysis as AA
 
+def _target_account(p, ctx):
+    """The account this write would actually go to: the connected one when live, the practice account otherwise."""
+    pl = p["platform"]
+    if ctx["mode"] != "live": return AA.PRACTICE_ACCT[pl]
+    return AA.account_id(pl, AA.Live(pl))
+
 def _check_account(p, ctx):
-    if ctx["mode"] != "live": return
-    pl = p["platform"]; now = AA.account_id(pl, AA.Live(pl))
-    if str(p.get("account") or "") != str(now or ""):
-        raise hub.ExError("The connected ad account changed since this analysis.", "Run the analysis again and tap the fix from the new one.", "stale")
+    """Binding: a fix runs only against the exact account id and object id the analysis recorded, in every mode.
+    No account on the payload, a different account, or a missing object id: refused before any call is made."""
+    if p.get("platform") not in AA.PLATFORMS: raise hub.ExError("This fix names no supported ad platform.", "Run the analysis again.", "invalid")
+    if not p.get("id"): raise hub.ExError("This fix names no campaign, ad set or ad id, so nothing was changed.", "Run the analysis again and tap the fix from it.", "invalid")
+    want, now = str(p.get("account") or ""), str(_target_account(p, ctx) or "")
+    if not want: raise hub.ExError("This fix isn't bound to an ad account, so nothing was changed.", "Run the analysis again and tap the fix from the new one.", "invalid")
+    if want != now:
+        raise hub.ExError(f"This fix is bound to ad account {want}, not the one this workspace would write to ({now or 'none'}). Nothing was changed.",
+                          "Run the analysis again and tap the fix from the new one.", "stale")
+
+def _check_campaign(p, actual):
+    """Second binding: the object the provider hands back must sit in the campaign the analysis saw it in."""
+    want, have = str(p.get("campaign_id") or ""), str(actual or "")
+    if want and have and want != have:
+        raise hub.ExError(f"{p.get('name') or p['id']} now sits in campaign {have}, not {want} as analysed. Nothing was changed.", "Run the analysis again.", "stale")
 
 def _cap(p):
     was, new = float(p["was"]), float(p["daily_budget"])
@@ -36,18 +53,27 @@ def _meta(h, ctx, method, path, **data):
         if code == 10 or (isinstance(code, int) and 200 <= code <= 299): raise hub.ExError("Meta says this login can't change that ad account.", "Grant ads_management, then reconnect.", "permission", code)
         raise hub.ExError(f"Meta refused: {net.redact(str(e))[:160]}", "Nothing else was changed.", "provider", code)
 
+def _meta_readback(h, p, ctx, fields="campaign_id,account_id"):
+    """Read the object back before writing and refuse if it isn't the account/campaign the analysis bound the fix to."""
+    cur = _meta(h, ctx, "GET", p["id"], fields=fields) or {}
+    acct = str(cur.get("account_id") or "")
+    if acct and ("act_" + acct.removeprefix("act_")) != ("act_" + str(p.get("account") or "").removeprefix("act_")):
+        raise hub.ExError(f"{p.get('name') or p['id']} belongs to ad account act_{acct}, not the one analysed. Nothing was changed.", "Run the analysis again.", "stale")
+    _check_campaign(p, cur.get("campaign_id")); return cur
+
 def meta_pause(h, p, ctx):
-    _check_account(p, ctx); _meta(h, ctx, "POST", p["id"], status="PAUSED"); return {"paused": p["id"], "name": p.get("name")}
+    _check_account(p, ctx); _meta_readback(h, p, ctx)
+    _meta(h, ctx, "POST", p["id"], status="PAUSED"); return {"paused": p["id"], "name": p.get("name")}
 
 def meta_scale(h, p, ctx):
     _check_account(p, ctx); was, new = _cap(p)
-    cur = _meta(h, ctx, "GET", p["id"], fields="daily_budget")
+    cur = _meta_readback(h, p, ctx, "daily_budget,campaign_id,account_id")
     have = float(cur.get("daily_budget") or 0) / 100
     if abs(have - was) > .011: raise hub.ExError(f"The budget changed since the analysis (now {have:,.2f}).", "Run the analysis again before scaling.", "stale")
     _meta(h, ctx, "POST", p["id"], daily_budget=str(int(round(new * 100)))); return {"adset": p["id"], "was": was, "now": new}
 
 def meta_dup(h, p, ctx):
-    _check_account(p, ctx)
+    _check_account(p, ctx); _meta_readback(h, p, ctx)
     r = _meta(h, ctx, "POST", f"{p['id']}/copies", deep_copy="true", status_option="PAUSED",
               rename_options={"rename_strategy": "DEEP_RENAME", "rename_suffix": " · copy"})
     return {"copy": r.get("copied_adset_id"), "status": "PAUSED"}
@@ -90,10 +116,13 @@ def _nodup(h, p, ctx): raise hub.ExError("Duplicating is only wired for Meta ad 
 # ---------------------------------------------------------------- practice simulators (change the DEMO account the analysis reads)
 def practice_meta(method, url, body):
     path = url.split(f"/{AA.META_V}/", 1)[-1]
-    if method == "GET": 
+    if method == "GET":
         b = next((x for x in AA.META_BOOK if x["sid"] == path), None)
+        ad = next(((x, y) for x in AA.META_BOOK for y in x["ads"] if y["id"] == path), None)
         st = AA.practice_state("meta").get(path, {})
-        return {"id": path, "daily_budget": str(int(round((st.get("budget") or (b or {}).get("budget") or 0) * 100)))}
+        cid = (b or {}).get("cid") or (ad[0]["cid"] if ad else None) or (st.get("extra") or {}).get("campaign_id")
+        return {"id": path, "daily_budget": str(int(round((st.get("budget") or (b or {}).get("budget") or 0) * 100))),
+                "campaign_id": cid, "account_id": AA.PRACTICE_ACCT["meta"].removeprefix("act_")}
     if path.endswith("/copies"):
         sid = path.split("/")[0]; b = next((x for x in AA.META_BOOK if x["sid"] == sid), {}); new = "12020000000000" + str(secrets.randbelow(9000) + 1000)
         AA.set_practice("meta", new, "PAUSED", AA.practice_state("meta").get(sid, {}).get("budget") or b.get("budget"),
@@ -145,6 +174,8 @@ for _p, (_pause, _scale, _dup, _prac) in OPS.items():
         "duplicate": {"gate": "change", "run": _dup, "describe": _desc("Duplicate")},
     }, _prac, spend=True, mode_fn=(lambda p=_p: AA.source_mode(p)["mode"]), hidden=True,
        live_note="Follows the analysis: live only when the ad account is connected and switched live.")
+    _ungated = [k for k, o in hub.AREAS[AA.AREA[_p]]["ops"].items() if not o.get("gate")]
+    assert not _ungated, f"ads_fix {_p}: every op must wait for the owner's tap; ungated: {_ungated}"   # no fix may ever run on its own
 
 # ---------------------------------------------------------------- chat
 R_ANALYSE = re.compile(

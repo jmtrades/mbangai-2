@@ -29,6 +29,38 @@ SLEEP = time.sleep          # tests patch this
 MAX_DAYS = 90
 META_V = "v21.0"
 
+try:
+    from .diagnostic import MIN_SAMPLE          # house rule shared with the diagnostic: a rate on fewer events is "too few to judge"
+except Exception:                                # pragma: no cover - diagnostic is always present; keep the analysis importable regardless
+    MIN_SAMPLE = 20
+
+# What each provider's numbers MEAN. Normalising the metric names does not make the metrics comparable; this says why not.
+# window: the provider's default attribution window the conversion columns are reported under. counted: click-through only, or
+# click + view-through. conversion_time: whether a conversion is dated on the day of the click/impression or the day it happened.
+ATTRIBUTION = {
+    "meta": {"window": "7d_click_1d_view", "counted": "click_and_view", "conversion_time": "impression_time",
+             "conversions_from": "actions[] (lead / fb_pixel_lead / purchase / schedule / complete_registration)", "value_from": "action_values[] (purchase)",
+             "ctr_basis": "inline link clicks / impressions (not all clicks)", "video_view_basis": "3-second views",
+             "note": "Meta counts a conversion if someone clicked within 7 days or viewed within 1 day; Google and TikTok defaults differ, so CPA is not like-for-like."},
+    "google": {"window": "conversion_action_default (typically 30d_click)", "counted": "click_only", "conversion_time": "click_time",
+               "conversions_from": "metrics.conversions (fractional, data-driven/last-click per conversion action)", "value_from": "metrics.conversions_value",
+               "ctr_basis": "all clicks / impressions", "video_view_basis": None,
+               "note": "Google reports a conversion on the date of the click, so recent days under-report until the window closes."},
+    "tiktok": {"window": "7d_click_1d_view", "counted": "click_and_view", "conversion_time": "impression_time",
+               "conversions_from": "metrics.conversion (advertiser's optimisation event)", "value_from": None,
+               "ctr_basis": "all clicks / impressions", "video_view_basis": "2-second views",
+               "note": "TikTok's view-through window is 1 day by default; hook rate uses 2-second views where Meta uses 3-second views."},
+}
+DATA_STATES = ("disconnected", "empty", "partial", "real", "demo")   # one of these labels sits on every platform row and every finding
+
+def _tenant():
+    """The workspace this run belongs to (kept on every row and result so a number can never be shown in another tenant's context)."""
+    try:
+        from . import tenancy
+        t = tenancy.current()
+        return (t.get("id") if isinstance(t, dict) else t) or None
+    except Exception: return None
+
 class SourceError(Exception):
     """kind: auth | permission | rate_limit | disconnected | provider"""
     def __init__(self, msg, kind="provider", code=None, fix=""):
@@ -455,8 +487,9 @@ def _thirds(series, key):
     return derive(first).get(key), derive(last).get(key)
 
 def _assemble(platform, acct, ads, groups, notes, missing):
-    """ads: {id: {..., "series": {date: metrics}, "range": metrics, "freq": x}}; groups: {id: {...}} -> normalised result."""
-    out_ads, out_groups = [], []
+    """ads: {id: {..., "series": {date: metrics}, "range": metrics, "freq": x}}; groups: {id: {...}} -> normalised result.
+    Every ad and group row carries platform, account_id and tenant; the result carries the platform's attribution semantics."""
+    out_ads, out_groups = [], []; tenant = _tenant()
     for g in groups.values(): g.update(m=blank(), ads=[])
     for a in ads.values():
         days = [a["series"][k] for k in sorted(a["series"])]
@@ -472,17 +505,23 @@ def _assemble(platform, acct, ads, groups, notes, missing):
         if len(fq) >= 6: k = max(2, len(fq) // 3); tr["frequency"] = [round(sum(fq[:k]) / k, 2), round(sum(fq[-k:]) / k, 2)]
         row = {k: a.get(k) for k in ("id", "name", "group_id", "campaign_id", "status", "creative")}
         g = groups.get(a.get("group_id"))
+        if not row.get("campaign_id") and g is not None: row["campaign_id"] = g.get("campaign_id")
         row.update(group=(g or {}).get("name") or a.get("group_name"), campaign=a.get("campaign") or (g or {}).get("campaign"), m=m, trend=tr,
-                   daily=[{"date": k, "spend": round(a["series"][k]["spend"], 2), "ctr": derive(a["series"][k]).get("ctr")} for k in sorted(a["series"])])
+                   daily=[{"date": k, "spend": round(a["series"][k]["spend"], 2), "ctr": derive(a["series"][k]).get("ctr")} for k in sorted(a["series"])],
+                   platform=platform, account_id=acct.get("id"), tenant=tenant)
         out_ads.append(row)
         if g is not None: add(g["m"], tot); g["ads"].append(a["id"]); g.setdefault("_freq", []).append((tot["impressions"], a.get("freq") or 0))
     for g in groups.values():
         w = sum(i for i, _ in g.get("_freq", [])); fr = sum(i * f for i, f in g.pop("_freq", [])) / w if w else None
-        g["m"] = derive(g["m"], g.get("freq") or fr); out_groups.append(g)
+        g["m"] = derive(g["m"], g.get("freq") or fr); g.update(platform=platform, account_id=acct.get("id"), tenant=tenant); out_groups.append(g)
     out_ads.sort(key=lambda r: -r["m"]["spend"]); out_groups.sort(key=lambda r: -r["m"]["spend"])
     tot = blank()
     for a in out_ads: add(tot, {k: a["m"][k] for k in KEYS} | {"lpv_known": a["m"]["lpv_known"], "video": a["m"]["video"]})
-    return {"platform": platform, "account": acct, "ads": out_ads, "groups": out_groups, "totals": derive(tot), "notes": notes, "missing": missing}
+    if not acct.get("currency"):   # a note, not a gap in the numbers: the amounts are complete, only the unit label is unknown
+        notes.append("account currency not returned by the provider: amounts are shown without a currency symbol; compare within this platform only")
+    attribution = {**ATTRIBUTION[platform], "currency": acct.get("currency") or None, "currency_known": bool(acct.get("currency"))}
+    return {"platform": platform, "account": acct, "ads": out_ads, "groups": out_groups, "totals": derive(tot), "notes": notes, "missing": missing,
+            "attribution": attribution, "tenant": tenant, "account_id": acct.get("id")}
 
 def fetch_meta(src, since, until, notes):
     acct_id = account_id("meta", src); missing = []
@@ -492,10 +531,12 @@ def fetch_meta(src, since, until, notes):
         raise SourceError(f"The ad account isn't active (status {acc.get('account_status')}).", "account", acc.get("account_status"), "Fix billing or the account review in Ads Manager.")
     def paged(path, **p):
         out, j = [], _retry(lambda: src.meta(path, **p), notes, "Meta " + path.split("/")[-1])
-        for _ in range(30):
+        for i in range(30):
             out += j.get("data") or []
             pg = j.get("paging") or {}
             if not pg.get("next"): break
+            if i == 29:   # stopped before the end: say so, don't pass a truncated pull off as the whole account
+                missing.append({"what": f"{path.split('/')[-1]} beyond page 30", "why": "the pull stopped at the paging cap", "fix": "Analyse a shorter date range."}); break
             after = (pg.get("cursors") or {}).get("after"); j = _retry(lambda: src.meta(path, **{**p, "after": after}), notes, "Meta paging")
         return out
     groups = {}
@@ -521,8 +562,12 @@ def fetch_meta(src, since, until, notes):
         a = ads.setdefault(r["ad_id"], {"id": r["ad_id"], "name": r.get("ad_name"), "group_id": r.get("adset_id"), "campaign_id": r.get("campaign_id"), "series": {}, "creative": None})
         a["group_name"], a["campaign"] = r.get("adset_name"), r.get("campaign_name")
         a["series"][r["date_start"]] = _meta_metrics(r) | {"freq": _f(r.get("frequency"))}
-    for r in paged(f"{acct_id}/insights", level="ad", time_range=tr, fields=fields, limit=500):
-        if r.get("ad_id") in ads: ads[r["ad_id"]]["range"] = _meta_metrics(r); ads[r["ad_id"]]["freq"] = _f(r.get("frequency"))
+    try:
+        for r in paged(f"{acct_id}/insights", level="ad", time_range=tr, fields=fields, limit=500):
+            if r.get("ad_id") in ads: ads[r["ad_id"]]["range"] = _meta_metrics(r); ads[r["ad_id"]]["freq"] = _f(r.get("frequency"))
+    except SourceError as e:   # the daily series is in hand; losing the range-level pass makes the result PARTIAL (summed days, no true reach/frequency), not a failure
+        if e.kind != "rate_limit": raise
+        missing.append({"what": "range-level reach and frequency", "why": str(e), "fix": "Totals are summed from daily rows; frequency is the daily average. Re-run in a few minutes for true reach."})
     ads = {k: v for k, v in ads.items() if v["series"] or v.get("range")}
     acct = {"id": acc.get("id"), "name": acc.get("name"), "currency": acc.get("currency") or "GBP"}
     return _assemble("meta", acct, ads, groups, notes, missing)
@@ -592,7 +637,10 @@ def fetch_tiktok(src, since, until, notes):
             d = _tt(src, "report/integrated/get/", notes, advertiser_id=adv, report_type="BASIC", data_level="AUCTION_AD", dimensions=json.dumps(dims),
                     metrics=json.dumps(TT_METRICS), start_date=since.isoformat(), end_date=until.isoformat(), page=page, page_size=1000)
             out += d.get("list") or []
-            if page >= int((d.get("page_info") or {}).get("total_page") or 1) or page >= 50: return out
+            total = int((d.get("page_info") or {}).get("total_page") or 1)
+            if page >= total: return out
+            if page >= 50:
+                missing.append({"what": f"report rows beyond page 50 of {total}", "why": "the pull stopped at the paging cap", "fix": "Analyse a shorter date range."}); return out
             page += 1
     ads, groups = {}, {}
     def tt_m(m):
@@ -606,9 +654,13 @@ def fetch_tiktok(src, since, until, notes):
         groups.setdefault(a["group_id"], {"id": a["group_id"], "name": m.get("adgroup_name"), "campaign_id": a["campaign_id"], "campaign": m.get("campaign_name"),
                                           "budget": None, "status": None, "learning": None})
         a["series"][d["stat_time_day"][:10]] = tt_m(m) | {"freq": _f(m.get("frequency"))}
-    for r in report(["ad_id"]):
-        aid = str(r["dimensions"]["ad_id"])
-        if aid in ads: ads[aid]["range"] = tt_m(r["metrics"]); ads[aid]["freq"] = _f(r["metrics"].get("frequency"))
+    try:
+        for r in report(["ad_id"]):
+            aid = str(r["dimensions"]["ad_id"])
+            if aid in ads: ads[aid]["range"] = tt_m(r["metrics"]); ads[aid]["freq"] = _f(r["metrics"].get("frequency"))
+    except SourceError as e:   # daily rows are in hand: PARTIAL, not a failure and not a zero
+        if e.kind != "rate_limit": raise
+        missing.append({"what": "range-level reach and frequency", "why": str(e), "fix": "Totals are summed from daily rows. Re-run in a few minutes for true reach."})
     try:
         d = _tt(src, "adgroup/get/", notes, advertiser_id=adv, page_size=100)
         for g in d.get("list") or []:
@@ -627,34 +679,79 @@ def _money(v, cur="GBP"):
     sym = {"GBP": "£", "USD": "$", "EUR": "€"}.get((cur or "").upper(), "")
     return f"{sym}{v:,.2f}" if sym else f"{v:,.2f} {cur}".strip()
 
+PROPOSAL = {"execute": False, "approval_required": True, "proposal": True}   # every action is a proposal; nothing here runs anything
+
+def _bind(obj):
+    """The identity a fix is bound to: the exact account, campaign and object the finding was made on."""
+    return {"account_id": obj.get("account_id"), "campaign_id": obj.get("campaign_id"), "tenant": obj.get("tenant")}
 def _act_pause(p, level, obj, why):
-    return {"op": "pause", "platform": p, "level": level, "id": obj["id"], "name": obj.get("name"), "label": f"Pause {level.replace('adgroup', 'ad group').replace('adset', 'ad set')}", "why": why}
+    return {"op": "pause", "platform": p, "level": level, "id": obj["id"], "name": obj.get("name"), "label": f"Pause {level.replace('adgroup', 'ad group').replace('adset', 'ad set')}", "why": why,
+            **_bind(obj), **PROPOSAL}
 def _act_scale(p, level, g, why):
     was = float(g.get("budget") or 0)
     if was <= 0: return None
     return {"op": "scale", "platform": p, "level": level, "id": g["id"], "name": g.get("name"), "was": round(was, 2), "daily_budget": round(was * 1.2, 2),
-            "budget_resource": g.get("budget_resource"), "label": f"Scale +20% ({was:,.2f} → {was * 1.2:,.2f}/day)", "why": why}
+            "budget_resource": g.get("budget_resource"), "label": f"Scale +20% ({was:,.2f} → {was * 1.2:,.2f}/day)", "why": why, **_bind(g), **PROPOSAL}
 def _act_dup(p, g, why):
     if p != "meta": return None
-    return {"op": "duplicate", "platform": p, "level": "adset", "id": g["id"], "name": g.get("name"), "label": "Duplicate ad set (created paused)", "why": why}
+    return {"op": "duplicate", "platform": p, "level": "adset", "id": g["id"], "name": g.get("name"), "label": "Duplicate ad set (created paused)", "why": why, **_bind(g), **PROPOSAL}
 
 GROUP_LEVEL = {"meta": "adset", "google": "campaign", "tiktok": "adgroup"}
 AD_LEVEL = {"meta": "ad", "google": "campaign", "tiktok": "ad"}
+MIN_CONV = max(3, MIN_SAMPLE // 4)   # house rule: a CPA judged on fewer conversions than this is too few to judge (follows MIN_SAMPLE)
 
 def target_cpa_for(data):
     t = data["totals"]
     return t.get("cpa")
 
+def is_profitable(m, tcpa=None):
+    """The profitable-ad exception: an ad or group that returns its spend (ROAS >= 1) or converts at or under the target CPA is never a kill
+    candidate, however ugly its CTR, hook rate or frequency look. Unknown economics (no conversions, no target) are NOT 'profitable'."""
+    if not m or not m.get("spend"): return False
+    if m.get("roas") is not None and m["roas"] >= 1: return True
+    return bool(tcpa and m.get("cpa") is not None and m["conversions"] >= MIN_CONV and m["cpa"] <= tcpa)
+
+# what counts as "enough events" for each judgement: (the metric the rule reads, the event count it rests on, the minimum)
+SAMPLE_RULES = {
+    "ctr": ("link_clicks|clicks", MIN_SAMPLE), "cvr": ("base", MIN_SAMPLE), "lp_rate": ("link_clicks|clicks", MIN_SAMPLE),
+    "hook_rate": ("impressions", MIN_SAMPLE * 10), "cpm": ("impressions", MIN_SAMPLE * 10), "frequency": ("impressions", MIN_SAMPLE * 10),
+    "cpa": ("conversions", MIN_CONV),
+}
+def sample_ok(m, *metrics):
+    """-> (ok, reason). A rate read on fewer events than the house minimum is 'too few to judge', so it cannot be a bottleneck."""
+    for key in metrics:
+        what, need = SAMPLE_RULES[key]
+        if what == "base": n = (m.get("lpv") if m.get("lpv_known") and m.get("lpv") else None) or m.get("link_clicks") or m.get("clicks") or 0
+        elif "|" in what: n = next((m.get(k) for k in what.split("|") if m.get(k)), 0)
+        else: n = m.get(what) or 0
+        if n < need: return False, f"{key} rests on {int(n)} {what.split('|')[0].replace('_', ' ')} (house minimum {need}): too few to judge"
+    return True, ""
+
 def detect(platform, data, target_cpa=None):
+    """-> findings. Each is a diagnosis with evidence and PROPOSED actions (never executed here). Findings whose evidence rests on too few
+    events are moved to data["suppressed"] with the reason; profitable objects keep their diagnosis but lose any pause action (protected)."""
     cur = data["account"].get("currency") or "GBP"; M = lambda v: _money(v, cur)
     off = lambda o: str(o.get("status") or "").upper() in ("PAUSED", "DISABLE", "CAMPAIGN_PAUSED", "ADSET_PAUSED", "REMOVED", "ARCHIVED")
     ads, groups, tot = [a for a in data["ads"] if not off(a)], [g for g in data["groups"] if not off(g)], data["totals"]   # never re-recommend what's already off
+    suppressed = data.setdefault("suppressed", [])
     spend_all = tot["spend"] or 0
     if spend_all <= 0: return []
     tcpa = target_cpa or target_cpa_for(data); F = []
-    def f(kind, sev, title, obj, evidence, fix, actions=(), impact=0.0, chips=()):
-        F.append({"type": kind, "severity": sev, "platform": platform, "title": title, "object": {"id": obj.get("id"), "name": obj.get("name")} if obj else None,
-                  "evidence": evidence, "fix": fix, "actions": [a for a in actions if a], "impact": round(max(impact, 0), 2), "chips": list(chips)})
+    ident = {"tenant": data.get("tenant"), "account_id": (data.get("account") or {}).get("id")}
+    def f(kind, sev, title, obj, evidence, fix, actions=(), impact=0.0, chips=(), needs=()):
+        m = (obj or {}).get("m") or {}
+        row = {"type": kind, "severity": sev, "platform": platform, "title": title, "object": {"id": obj.get("id"), "name": obj.get("name"), "campaign_id": obj.get("campaign_id")} if obj else None,
+               "evidence": list(evidence), "fix": fix, "actions": [a for a in actions if a], "impact": round(max(impact, 0), 2), "chips": list(chips), **ident}
+        if obj is not None and needs:
+            ok, why = sample_ok(m, *needs)
+            if not ok:
+                suppressed.append({**row, "actions": [], "suppressed": "too_few_to_judge", "why": why, "sample_minimum": MIN_SAMPLE}); return
+        if obj is not None and is_profitable(m, tcpa):
+            row["protected"] = {"reason": "profitable", "cpa": m.get("cpa"), "target_cpa": tcpa, "roas": m.get("roas"),
+                                "note": "Still returning its spend, so it is not paused; fix the diagnosis alongside it."}
+            row["actions"] = [a for a in row["actions"] if not (a["op"] == "pause" and a["id"] == obj.get("id"))]
+            row["fix"] = f"Keep it running: it still converts at {M(m['cpa'])} against {M(tcpa)} average." + (" " + fix if fix else "")
+        F.append(row)
     glevel = GROUP_LEVEL[platform]; alevel = AD_LEVEL[platform]
     group_of = {g["id"]: g for g in groups}
 
@@ -673,7 +770,7 @@ def detect(platform, data, target_cpa=None):
             f("creative_fatigue", "high", f"Creative fatigue: {a['name']}", a, ev,
               "Ship 2-3 new versions that keep the angle but change the first 3 seconds and the thumbnail; pause this one once a new version is live"
               + (" (another ad in this set is still carrying delivery)." if siblings else ".") ,
-              [_act_pause(platform, alevel, a, "fatigued creative")], m["spend"] * (1 - c1 / c0) / 2, ["Write 3 new hooks for this ad", "Show me this ad's daily CTR"])
+              [_act_pause(platform, alevel, a, "fatigued creative")], m["spend"] * (1 - c1 / c0) / 2, ["Write 3 new hooks for this ad", "Show me this ad's daily CTR"], needs=("ctr",))
 
     gm = [g["m"]["cpm"] for g in groups if g["m"].get("cpm") and g["m"]["spend"] > 0]
     med_cpm = statistics.median(gm) if gm else None
@@ -687,7 +784,7 @@ def detect(platform, data, target_cpa=None):
                f"{M(m['spend'])} spent" + (f", CPA {M(m['cpa'])}" if m.get("cpa") else "")],
               "The audience is too small for this budget: widen it (longer retargeting window, add video viewers / page engagers), exclude people who already converted, "
               "and cap the budget until reach grows. New creative helps; a bigger audience fixes it.",
-              [_act_pause(platform, glevel, g, "saturated audience")], m["spend"] * (1 - med_cpm / m["cpm"]) / 2, ["Widen this audience", "Show frequency by ad set"])
+              [_act_pause(platform, glevel, g, "saturated audience")], m["spend"] * (1 - med_cpm / m["cpm"]) / 2, ["Widen this audience", "Show frequency by ad set"], needs=("cpm", "frequency"))
         # 6) learning limited
         if platform == "meta" and str(g.get("learning") or "").upper() in ("FAIL", "LEARNING_LIMITED"):
             f("learning_limited", "medium", f"Learning limited: {g['name']}", g,
@@ -703,14 +800,14 @@ def detect(platform, data, target_cpa=None):
                   [f"{lb * 100:.0f}% of impressions lost to budget", f"CPA {M(m['cpa'])} vs {M(tcpa)} account average", f"daily budget {M(g.get('budget') or 0)}"],
                   "This campaign converts below your average cost but runs out of budget. Raise it 20% now, check CPA after 3 days, repeat while it holds. "
                   "Fund it from the worst campaign rather than adding new money.",
-                  [_act_scale(platform, glevel, g, "budget-limited winner")], (g.get("budget") or 0) * lb * 7, ["Where should the extra budget come from?"])
+                  [_act_scale(platform, glevel, g, "budget-limited winner")], (g.get("budget") or 0) * lb * 7, ["Where should the extra budget come from?"], needs=("cpa",))
             if lr >= .4 and (m.get("ctr") or 0) < 2:
                 f("rank_limited", "medium", f"Low ad rank: {g['name']}", g,
                   [f"{lr * 100:.0f}% of impressions lost to rank", f"CTR {m.get('ctr') or 0:.2f}%", f"CPA {M(m['cpa'])}" if m.get("cpa") else f"{int(m['conversions'])} conversions"],
                   "Low quality and relevance, not budget. Tighten broad match to phrase/exact on the converting terms, add negatives from the search terms report, "
                   "and rewrite headlines so the keyword appears in headline 1. Don't raise bids to fix this.",
                   [_act_pause(platform, glevel, g, "rank-limited, low CTR")] if (m.get("cpa") or 1e9) > (tcpa or 0) * 1.5 else [], m["spend"] * lr / 2,
-                  ["Pull the search terms report", "Rewrite these headlines"])
+                  ["Pull the search terms report", "Rewrite these headlines"], needs=("ctr",))
         # 9) no results
         if tcpa and m["conversions"] == 0 and m["spend"] >= 2 * tcpa:
             f("no_results", "high", f"Spending with no results: {g['name']}", g, [f"{M(m['spend'])} spent, 0 conversions", f"that's {m['spend'] / tcpa:.1f}× your average CPA"],
@@ -729,7 +826,7 @@ def detect(platform, data, target_cpa=None):
             if m.get("cpa"): ev.append(f"CPA {M(m['cpa'])}")
             fix = ("The ad is fine; the drop-off is after the click. " + ("Page load first: compress the hero video, lazy-load the rest, test on 4G (aim for under 2.5s). " if lp_bad else "")
                    + "Then match the page headline to the ad's promise, put the booking button above the fold, and cut the form to 3 fields. Don't touch the ad until the page converts.")
-            f("landing_page_dropoff", "high", f"Landing-page drop-off: {a['name']}", a, ev, fix, [], m["spend"] * .4, ["Audit the landing page", "Write a page headline that matches this ad"])
+            f("landing_page_dropoff", "high", f"Landing-page drop-off: {a['name']}", a, ev, fix, [], m["spend"] * .4, ["Audit the landing page", "Write a page headline that matches this ad"], needs=("ctr", "cvr"))
         hook_min = {"meta": 20, "tiktok": 15}.get(platform)
         if hook_min and m.get("hook_rate") is not None and m["hook_rate"] < hook_min:
             f("weak_hook", "medium", f"Weak hook: {a['name']}", a,
@@ -737,13 +834,14 @@ def detect(platform, data, target_cpa=None):
                f"CTR {m.get('ctr') or 0:.2f}%", f"{M(m['spend'])} spent" + (f", CPA {M(m['cpa'])}" if m.get("cpa") else "")],
               "People scroll past in the first second. Open on the outcome or a pattern-break (a bold on-screen claim about the problem, movement in frame one), "
               "not an introduction. Test 3 new openings on the same body.",
-              [_act_pause(platform, alevel, a, "weak hook")], m["spend"] * .3, ["Write 3 new hooks for this ad"])
+              [_act_pause(platform, alevel, a, "weak hook")], m["spend"] * .3, ["Write 3 new hooks for this ad"], needs=("hook_rate",))
 
     # 5) budget misallocation: worst CPA group takes a big share while a much cheaper one is starved
     conv_groups = [g for g in groups if g["m"]["spend"] > 0]
     if tcpa and len(conv_groups) >= 2:
         # Google: only a campaign that's actually losing impressions to budget can take more money (brand terms usually can't)
         pool = [g for g in conv_groups if g["m"].get("cpa") and (platform != "google" or (g.get("lost_budget") or 0) >= .1)]
+        pool = [g for g in pool if g["m"]["conversions"] >= MIN_CONV]   # a "best CPA" on a handful of conversions is noise, not a winner
         best = min(pool, key=lambda g: g["m"]["cpa"], default=None)
         worst = max(conv_groups, key=lambda g: (g["m"].get("cpa") or g["m"]["spend"] * 10))
         if best and worst is not best:
@@ -771,8 +869,9 @@ def _choose(platforms, explicit):
     return use, modes
 
 def analyse(platforms=None, since=None, until=None, user=None, scenario="full", client=None, sources=None, target_cpa=None, range_label=None, step=None):
-    """Pull, normalise, diagnose. Never raises for provider trouble: each platform gets a status and the rest still runs."""
-    _init()
+    """Pull, normalise, diagnose. Never raises for provider trouble: each platform gets a status and the rest still runs.
+    Every platform row and the result carry tenant + account identity and a data_state label (disconnected / empty / partial / real / demo)."""
+    _init(); tenant = _tenant()
     if since is None or until is None: since, until, range_label = parse_range("")
     if (until - since).days + 1 > MAX_DAYS: since = until - dt.timedelta(days=MAX_DAYS - 1)
     use, modes = _choose(platforms, platforms)
@@ -783,26 +882,33 @@ def analyse(platforms=None, since=None, until=None, user=None, scenario="full", 
             row = {"platform": p, "label": LABEL[p], "mode": "setup", "connected": modes[p]["connected"], "why": modes[p]["why"], "notes": [],
                    "status": "switched_off" if modes[p]["connected"] else "disconnected", "message": modes[p]["why"] + ". Nothing was read.",
                    "fix": "Switch it live on its card" if modes[p]["connected"] else f"Connect {LABEL[p]} to analyse the real account",
-                   "totals": None, "groups": [], "ads": [], "missing": [], "calls": 0}
+                   "totals": None, "groups": [], "ads": [], "missing": [], "calls": 0, "data_state": "disconnected", "complete": False,
+                   "tenant": tenant, "account_id": None, "attribution": ATTRIBUTION[p], "suppressed": []}
             if step: step(p, "failed", _status_line(row))
             out.append(row); continue
         src = (sources or {}).get(p) or (Live(p) if modes[p]["mode"] == "live" else Practice(p, scenario))
-        notes = []; row = {"platform": p, "label": LABEL[p], "mode": src.mode, "connected": modes[p]["connected"], "why": modes[p]["why"], "notes": notes}
+        notes = []; row = {"platform": p, "label": LABEL[p], "mode": src.mode, "connected": modes[p]["connected"], "why": modes[p]["why"], "notes": notes,
+                           "tenant": tenant, "account_id": None, "attribution": ATTRIBUTION[p], "suppressed": [], "missing": []}
         if step: step(p, "running", f"Reading {LABEL[p]} ({'live' if src.mode == 'live' else 'DEMO practice account'})")
         try:
             data = FETCH[p](src, since, until, notes)
-            row.update(account=data["account"], totals=data["totals"], groups=data["groups"], ads=data["ads"], missing=data["missing"])
+            row.update(account=data["account"], totals=data["totals"], groups=data["groups"], ads=data["ads"], missing=data["missing"],
+                       attribution=data["attribution"], account_id=data["account_id"])
             if not data["ads"] or not data["totals"]["spend"]:
                 row["status"] = "empty"; row["message"] = "No delivery in this date range: nothing has spent, so there's nothing to diagnose yet."
+                row["message"] += (" Zero spend with zero results is nothing, not profit." if not row["missing"]
+                                   else " Part of the pull was also missing: " + ", ".join(m["what"] for m in row["missing"]) + ".")
             else:
                 row["status"] = "partial" if data["missing"] else "ok"
                 fs = detect(p, data, target_cpa)
                 for x in fs: x["mode"] = src.mode
-                findings += fs
-                if notes and any("rate-limited" in n for n in notes): row["note"] = "Hit a rate limit; waited and retried, data is complete."
+                findings += fs; row["suppressed"] = data.get("suppressed") or []
+                if notes and any("rate-limited" in n for n in notes):
+                    row["note"] = "Hit a rate limit; waited and retried, data is complete." if not row["missing"] else "Hit a rate limit; part of the pull is missing (see missing)."
         except SourceError as e:
             row.update(status=STATUS_FOR.get(e.kind, "error"), message=str(e), fix=e.fix, code=e.code, totals=None, groups=[], ads=[], missing=[])
         row["calls"] = len(getattr(src, "calls", []))
+        row["data_state"], row["complete"] = data_state(row)
         if step: step(p, "done" if row["status"] in ("ok", "partial", "empty") else "failed", _status_line(row))
         out.append(row)
     findings += _cross(out)
@@ -816,15 +922,32 @@ def analyse(platforms=None, since=None, until=None, user=None, scenario="full", 
             if k in seen: continue
             seen.add(k); keep.append(a)
         x["actions"] = keep
-        for j, a in enumerate(x["actions"]): a["key"] = f"{x['id']}#{j}"
+        x.setdefault("tenant", tenant)
+        for j, a in enumerate(x["actions"]): a["key"] = f"{x['id']}#{j}"; a.update(PROPOSAL); a.setdefault("tenant", tenant)
     demo = any(r["mode"] == "practice" for r in out)
     res = {"id": "aa_" + secrets.token_hex(5), "created": time.time(), "by": (user or {}).get("username") or "owner", "client": client,
            "range": {"since": since.isoformat(), "until": until.isoformat(), "label": range_label or f"{since:%d %b} to {until:%d %b %Y}", "days": (until - since).days + 1},
-           "platforms": out, "findings": findings, "demo": demo, "demo_tag": DEMO_TAG if demo else "", "scenario": scenario if demo else None}
+           "platforms": out, "findings": findings, "demo": demo, "demo_tag": DEMO_TAG if demo else "", "scenario": scenario if demo else None,
+           "tenant": tenant, "accounts": {r["platform"]: r.get("account_id") for r in out}, "data_states": {r["platform"]: r["data_state"] for r in out},
+           "suppressed": [s for r in out for s in (r.get("suppressed") or [])], "auto_executed": False,
+           "proposals_only": "Every action is a proposal (execute: False). It runs only after the owner approves it in exec_hub, never from here."}
     res["headline"] = headline(res)
     db.x("INSERT INTO ads_analysis_runs(id,created,by,client,platforms,since,until,demo,result) VALUES(?,?,?,?,?,?,?,?,?)",
          (res["id"], res["created"], res["by"], client, ",".join(use), res["range"]["since"], res["range"]["until"], 1 if demo else 0, json.dumps(res, default=str)))
     return res
+
+def data_state(row):
+    """-> (state, complete). disconnected: nothing was read (not connected, switched off, login rejected, account inactive, permission refused outright).
+    empty: the account was read in full and nothing spent. partial: something was read but not everything (missing list, or a rate limit / paging
+    cap stopped the pull) - never shown as a zero or as success. real: a complete pull of the live account. demo: a complete pull of the practice
+    simulator (labelled DEMO). A rate-limited pull is partial even when it returned nothing: the spend is unknown, not zero."""
+    s, mode = row.get("status"), row.get("mode")
+    if s in ("disconnected", "switched_off", "reconnect", "account_issue", "no_permission", "error"): return "disconnected", False
+    if s == "rate_limited": return "partial", False
+    if s == "partial" or row.get("missing"): return "partial", False
+    if s == "empty": return "empty", True
+    if s == "ok": return ("real" if mode == "live" else "demo"), True
+    return "disconnected", False
 
 def _status_line(r):
     s = r["status"]
@@ -852,7 +975,8 @@ def _cross(rows):
 def headline(res):
     ok = [r for r in res["platforms"] if r["status"] in ("ok", "partial")]
     if not ok:
-        if any(r["status"] == "empty" for r in res["platforms"]): return "No ad delivery in that date range, so there's nothing to diagnose yet."
+        if any(r["status"] == "empty" for r in res["platforms"]) and not any(r.get("data_state") == "partial" for r in res["platforms"]):
+            return "No ad delivery in that date range, so there's nothing to diagnose yet."
         return "I couldn't read any ad account: " + "; ".join(f"{r['label']}: {r.get('message')}" for r in res["platforms"])
     hi = [f for f in res["findings"] if f["severity"] == "high"]
     lead = f"{len(res['findings'])} bottleneck{'s' if len(res['findings']) != 1 else ''} across {', '.join(r['label'] for r in ok)} ({res['range']['label']})"
@@ -878,8 +1002,9 @@ def find_action(run, key):
 
 def action_payload(run, a):
     acct = next((r.get("account") or {} for r in run["platforms"] if r["platform"] == a["platform"]), {})
-    p = {k: a.get(k) for k in ("platform", "level", "id", "name", "was", "daily_budget", "budget_resource") if a.get(k) is not None}
-    p.update(account=acct.get("id"), currency=acct.get("currency"), run=run["id"], key=a["key"], why=a.get("why"))
+    p = {k: a.get(k) for k in ("platform", "level", "id", "name", "was", "daily_budget", "budget_resource", "campaign_id") if a.get(k) is not None}
+    p.update(account=a.get("account_id") or acct.get("id"), currency=acct.get("currency"), run=run["id"], key=a["key"], why=a.get("why"),
+             tenant=a.get("tenant") or run.get("tenant"))
     return p
 
 def propose_fix(run, key, user, thread_id=None):
