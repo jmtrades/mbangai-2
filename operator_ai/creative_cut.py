@@ -7,7 +7,11 @@ import json, os, re, shutil, subprocess, tempfile, threading, time
 from pathlib import Path
 from . import llm, config
 
-FONT = next((f for f in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf") if os.path.exists(f)), "")
+def _font():
+    """Bold font file for burned-in text on this OS (shared with video_ads), or None: then text isn't burned and the cut says so."""
+    from . import video_ads as VA
+    return VA.font_file()
+FONT = _font() or ""   # kept for callers that read it; stitch() resolves the font at render time
 SIZE = {"9:16": (1080, 1920), "1:1": (1080, 1080), "16:9": (1920, 1080)}
 WPS = 2.6   # spoken words per second for a calm read
 _L = threading.Lock()
@@ -104,15 +108,36 @@ def _fit(text, secs):
 
 def new_cut(plan_, user):
     cid = f"cut{int(time.time() * 1000)}"
-    return _save_cut({"id": cid, "user": user, "scope": _scope(), "plan": plan_, "status": "planned", "created": time.time(), "jobs": [], "file": None, "message": ""})
+    return _save_cut({"id": cid, "user": user, "scope": _scope(), "plan": plan_, "status": "planned", "created": time.time(), "jobs": [], "file": None, "message": "",
+                      "estimate": cost_estimate(plan_)})
+
+def cost_estimate(plan_):
+    """What pressing Render would spend, stated before anyone presses it: one paid Higgsfield video job per shot (no job starts here).
+    `credits` is the locked per-job figure from creatives.HIGGSFIELD_QUALITY when present; None means the price is unknown, never 0."""
+    shots = (plan_ or {}).get("shots") or []
+    try:
+        from . import creatives as C
+        per = C.HIGGSFIELD_QUALITY.get("video", {}).get("credits")
+    except Exception: per = None
+    n = len(shots)
+    return {"provider": "higgsfield", "jobs": n, "seconds": sum(int(s.get("secs") or 0) for s in shots), "credits_per_job": per,
+            "credits_total": (round(per * n, 2) if isinstance(per, (int, float)) else None), "outgoing": True, "paid": True,
+            "requires": "the owner presses Render (one-tap approval); planning alone spends nothing"}
+
+def capabilities():
+    from . import video_ads as VA
+    return VA.capabilities()
 
 # ------------------------------------------------------------------ stitching (ffmpeg, local, free)
-def _ff(args, timeout=240):
-    r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args], capture_output=True, text=True, timeout=timeout)
+def _ff(args, timeout=240, cwd=None):
+    if not shutil.which("ffmpeg"): raise RuntimeError("ffmpeg: unavailable")
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args], capture_output=True, text=True, timeout=timeout, cwd=cwd)
     if r.returncode != 0: raise RuntimeError("ffmpeg: " + r.stderr[-400:])
 
 def _txt(d, name, text):
-    p = Path(d) / name; p.write_text(text or " "); return str(p).replace(":", r"\:")
+    """Caption text file inside the working dir; the filter graph refers to it by its bare name (cwd=d), which is the only form that
+    survives on every OS (absolute Windows paths with drive colons break inside filter option strings)."""
+    (Path(d) / name).write_text(text or " ", encoding="utf-8"); return name
 
 def _wrap_lines(text, width):
     out, line = [], ""
@@ -125,32 +150,38 @@ def _wrap_lines(text, width):
 def stitch(clips, plan_, out_path, vo_audio=None):
     """clips: one local video file per shot (same order as plan['shots']). Burns the hook (first 2.5 s) and each shot's caption,
     lays the voice-over under it (or a silent track), returns {"path", "duration"}. Pure ffmpeg; no network."""
-    if not shutil.which("ffmpeg"): raise RuntimeError("ffmpeg missing")
+    if not shutil.which("ffmpeg"): raise RuntimeError("ffmpeg: unavailable")
     W, H = SIZE.get(plan_.get("aspect") or "9:16", SIZE["9:16"])
     shots = plan_["shots"][:len(clips)]
     fs_cap, fs_hook = int(W * 0.052), int(W * 0.074)
+    font = _font(); burned = bool(font)
     with tempfile.TemporaryDirectory() as d:
+        if font: shutil.copy(font, Path(d) / "font.ttf")   # relative names only inside the filter graph (cwd=d)
         parts = []
         for i, (clip, s) in enumerate(zip(clips, shots)):
-            part = str(Path(d) / f"p{i}.mp4"); cap = _txt(d, f"c{i}.txt", _wrap_lines(s.get("caption") or "", 26))
-            vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps=30,"
-                  f"drawtext=fontfile={FONT}:textfile={cap}:fontsize={fs_cap}:fontcolor=white:line_spacing=10:box=1:boxcolor=black@0.55:boxborderw=22:"
-                  f"x=(w-text_w)/2:y=h*0.78-text_h/2")
-            if i == 0 and plan_.get("hook"):
-                hook = _txt(d, "hook.txt", _wrap_lines(plan_["hook"], 18))
-                vf += (f",drawtext=fontfile={FONT}:textfile={hook}:fontsize={fs_hook}:fontcolor=black:line_spacing=12:box=1:boxcolor=white@0.92:boxborderw=28:"
-                       f"x=(w-text_w)/2:y=h*0.16:enable='lt(t,2.5)'")
-            _ff(["-stream_loop", "-1", "-i", clip, "-t", str(s["secs"]), "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", part])
+            part = f"p{i}.mp4"; cap = _txt(d, f"c{i}.txt", _wrap_lines(s.get("caption") or "", 26))
+            vf = f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps=30"
+            if burned:
+                vf += (f",drawtext=fontfile=font.ttf:textfile={cap}:fontsize={fs_cap}:fontcolor=white:line_spacing=10:box=1:boxcolor=black@0.55:boxborderw=22:"
+                       f"x=(w-text_w)/2:y=h*0.78-text_h/2")
+                if i == 0 and plan_.get("hook"):
+                    hook = _txt(d, "hook.txt", _wrap_lines(plan_["hook"], 18))
+                    vf += (f",drawtext=fontfile=font.ttf:textfile={hook}:fontsize={fs_hook}:fontcolor=black:line_spacing=12:box=1:boxcolor=white@0.92:boxborderw=28:"
+                           f"x=(w-text_w)/2:y=h*0.16:enable='lt(t,2.5)'")
+            _ff(["-stream_loop", "-1", "-i", str(Path(clip).resolve()), "-t", str(s["secs"]), "-vf", vf, "-an", "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p", part], cwd=d)
             parts.append(part)
-        lst = Path(d) / "list.txt"; lst.write_text("".join(f"file '{p}'\n" for p in parts))
-        silent = str(Path(d) / "v.mp4")
-        _ff(["-f", "concat", "-safe", "0", "-i", str(lst), "-c", "copy", silent])
+        (Path(d) / "list.txt").write_text("".join(f"file '{p}'\n" for p in parts))   # concat resolves names beside the list file
+        _ff(["-f", "concat", "-safe", "0", "-i", "list.txt", "-c", "copy", "v.mp4"], cwd=d)
         total = sum(s["secs"] for s in shots)
-        audio = ["-i", vo_audio] if vo_audio else ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
+        audio = ["-i", str(Path(vo_audio).resolve())] if vo_audio else ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-        _ff(["-i", silent, *audio, "-filter_complex", f"[1:a]apad,atrim=0:{total}[a]", "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
-             "-t", str(total), "-movflags", "+faststart", str(out_path)])
-    return {"path": str(out_path), "duration": probe_duration(out_path)}
+        _ff(["-i", "v.mp4", *audio, "-filter_complex", f"[1:a]apad,atrim=0:{total}[a]", "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
+             "-t", str(total), "-movflags", "+faststart", str(Path(out_path).resolve())], cwd=d)
+    dur = probe_duration(out_path)
+    if dur is None or not Path(out_path).exists() or Path(out_path).stat().st_size < 1000:   # the file must exist and open before anyone calls it done
+        raise RuntimeError("the stitched file did not open (ffprobe)")
+    return {"path": str(out_path), "duration": dur, "text_burned": burned,
+            "limits": [] if burned else ["No font on this server: the hook and captions were NOT burned in (the voice-over still carries them)."]}
 
 def probe_duration(p):
     try:
@@ -167,7 +198,11 @@ def render(cid, user, start=None, wait=None, tts=None):
     start = start or creative_jobs.start; wait = wait or _wait_job; tts = tts or voice.tts
     c = get(cid)
     if not c or c["user"] != user: raise PermissionError("not your cut")
-    pl = c["plan"]; c.update(status="rendering", message="Rendering the shots", jobs=[]); _save_cut(c)
+    pl = c["plan"]
+    if not shutil.which("ffmpeg"):   # checked BEFORE any paid job starts: no credits are spent on shots this box can't stitch
+        c.update(status="blocked", message="ffmpeg: unavailable on this server, so nothing was rendered and no Higgsfield credits were spent.",
+                 capabilities={"ffmpeg": "unavailable"}); return _save_cut(c)
+    c.update(status="rendering", message="Rendering the shots", jobs=[], estimate=cost_estimate(pl)); _save_cut(c)
     clips = []
     for s in pl["shots"]:
         j = start("video", pl["aspect"], s["prompt"], user=user)
@@ -188,7 +223,10 @@ def render(cid, user, start=None, wait=None, tts=None):
     try: r = stitch(clips, pl, out, vo)
     except Exception as e:
         c.update(status="failed", message="The stitch step failed; the single shots are still in the library."); _save_cut(c); raise
-    c.update(status="done", file=out.name, duration=r["duration"], voice=bool(vo), message="Ready: hook, captions" + (" and voice-over" if vo else "") + " burned in.")
+    burned = r.get("text_burned", True)
+    msg = ("Ready: hook, captions" + (" and voice-over" if vo else "") + " burned in.") if burned else ("Ready" + (" with voice-over" if vo else "") + ", but no text was burned in (no font on this server).")
+    c.update(status="done", file=out.name, duration=r["duration"], voice=bool(vo), text_burned=burned, limits=r.get("limits") or [], message=msg,
+             modalities_accessed=["generate", "edit", "probe"])
     return _save_cut(c)
 
 def _wait_job(j, limit=1800):
@@ -202,6 +240,6 @@ def _wait_job(j, limit=1800):
 
 def public(c):
     if not c: return None
-    out = {k: c.get(k) for k in ("id", "status", "message", "plan", "jobs", "duration", "voice", "created")}
+    out = {k: c.get(k) for k in ("id", "status", "message", "plan", "jobs", "duration", "voice", "created", "estimate", "text_burned", "limits", "modalities_accessed", "capabilities")}
     if c.get("file"): out["url"] = f"/api/assistant/creatives/{c['file']}"
     return out

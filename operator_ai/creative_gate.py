@@ -8,9 +8,11 @@ check(path, kind, aspect, job_status) -> {"ok": bool, "reasons": [...], "stats":
   decoded and gets the same not-blank test
 run_with_retries(generate, kind, aspect) wraps a generator callable with the locked retry ladder (creatives.HIGGSFIELD_QUALITY):
 up to max_retries more attempts with the stricter/alternate settings, then an honest failure, never a bad file."""
-import json, subprocess, tempfile
+import json, shutil, subprocess, tempfile
 from pathlib import Path
 from . import creatives as C
+
+_NICE = ["nice", "-n", "15"] if shutil.which("nice") else []   # Windows without Git tools has no `nice`: run plain rather than fail
 
 def _ratio(a):
     w, h = (float(x) for x in a.split(":")); return w / h
@@ -47,8 +49,10 @@ def check_image(p, aspect=None, min_long=None):
 
 def check_video(p, aspect=None, min_short=None, min_dur=None):
     q = C.HIGGSFIELD_QUALITY["video"]; min_short = min_short or q["min_short_side"]; min_dur = min_dur or q["min_duration"]; r, st = [], {}
+    if not shutil.which("ffprobe") or not shutil.which("ffmpeg"):   # can't verify -> can't pass; say so instead of guessing
+        st["ffmpeg"] = "unavailable"; return ["ffmpeg: unavailable on this server, so the video could not be verified (blocked, not approved)"], st
     try:
-        o = subprocess.run(["nice", "-n", "15", "ffprobe", "-v", "error", "-print_format", "json", "-show_streams", "-show_format", str(p)],
+        o = subprocess.run([*_NICE, "ffprobe", "-v", "error", "-print_format", "json", "-show_streams", "-show_format", str(p)],
                            capture_output=True, text=True, timeout=60)
         info = json.loads(o.stdout or "{}")
     except Exception as e:
@@ -63,7 +67,7 @@ def check_video(p, aspect=None, min_short=None, min_dur=None):
     if aspect and w and h and abs((w / h) / _ratio(aspect) - 1) > 0.04: r.append(f"aspect {w}x{h} does not match {aspect}")
     with tempfile.TemporaryDirectory() as td:
         fr = Path(td) / "mid.png"
-        subprocess.run(["nice", "-n", "15", "ffmpeg", "-nostdin", "-loglevel", "error", "-ss", str(max(0.0, dur / 2)), "-i", str(p),
+        subprocess.run([*_NICE, "ffmpeg", "-nostdin", "-loglevel", "error", "-ss", str(max(0.0, dur / 2)), "-i", str(p),
                         "-frames:v", "1", "-threads", "1", str(fr)], capture_output=True, timeout=60)
         if not fr.exists(): r.append("could not decode a frame (corrupt)")
         else:

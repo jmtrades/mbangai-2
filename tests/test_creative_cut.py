@@ -1,8 +1,9 @@
 """Ad video cut plans: 10-15 s multi-shot plan with hook overlay, captions, VO and 3 variations; render+stitch with a MOCKED Higgsfield (no spend)."""
-import subprocess
+import shutil, subprocess, pytest
 from pathlib import Path
 from operator_ai import creative_cut as CC
 from operator_ai import creatives as C
+from tests.test_video_ads import needs_ffmpeg
 
 def fake_chat(*a, **k):
     return ({"hook": "Stop guessing your week", "angle": "Clarity", "cta": "See how it works",
@@ -24,6 +25,7 @@ def test_plan_is_10_to_15_seconds_safe_and_has_variations():
 def _clip(path, colour):
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"color=c={colour}:s=360x640:d=2", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(path)], check=True)
 
+@needs_ffmpeg
 def test_render_stitches_mocked_shots_with_hook_captions_and_voice(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "FILES", tmp_path)
     p = CC.plan("video ad", "", chat=fake_chat); cut = CC.new_cut(p, "owner1")
@@ -37,12 +39,29 @@ def test_render_stitches_mocked_shots_with_hook_captions_and_voice(tmp_path, mon
     assert out["status"] == "done" and out["voice"] and len(started) == 3
     assert abs(out["duration"] - p["duration"]) < 0.6
     assert (tmp_path / out["file"]).stat().st_size > 10000
+    assert out["text_burned"] is True and out["limits"] == [] and out["modalities_accessed"] == ["generate", "edit", "probe"]   # generation happened here (mocked), and says so
+    assert out["estimate"]["jobs"] == 3 and out["estimate"]["outgoing"] and out["estimate"]["paid"]
 
+@needs_ffmpeg
 def test_no_credits_stops_after_the_first_shot(tmp_path, monkeypatch):
     monkeypatch.setattr(C, "FILES", tmp_path)
     cut = CC.new_cut(CC.plan("video ad", "", chat=fake_chat), "owner1"); n = []
     def start(*a, **k): n.append(1); return {"id": "x", "status": "no_credits", "message": "Higgsfield is out of credits."}
     out = CC.render(cut["id"], "owner1", start=start, wait=lambda j: j, tts=lambda t: (b"", "audio/mpeg"))
     assert out["status"] == "no_credits" and len(n) == 1
-    import pytest
     with pytest.raises(PermissionError): CC.render(cut["id"], "someone-else", start=start)
+
+def test_planning_spends_nothing_and_states_the_cost_before_render():
+    p = CC.plan("video ad", "", chat=fake_chat); cut = CC.new_cut(p, "owner1")
+    est = cut["estimate"]
+    assert est["provider"] == "higgsfield" and est["jobs"] == 3 and est["seconds"] == p["duration"] and est["outgoing"] and est["paid"] and "Render" in est["requires"]
+    assert est["credits_per_job"] is None or est["credits_total"] == round(est["credits_per_job"] * 3, 2)   # unknown price stays None, never 0
+    assert CC.public(cut)["estimate"] == est and cut["status"] == "planned" and cut["jobs"] == []            # nothing started
+
+def test_without_ffmpeg_render_is_blocked_before_any_paid_job(tmp_path, monkeypatch):
+    monkeypatch.setattr(C, "FILES", tmp_path)
+    cut = CC.new_cut(CC.plan("video ad", "", chat=fake_chat), "owner1"); n = []
+    monkeypatch.setattr(CC.shutil, "which", lambda name, *a, **k: None)
+    out = CC.render(cut["id"], "owner1", start=lambda *a, **k: n.append(1) or {"id": "x", "status": "queued"}, wait=lambda j: j, tts=lambda t: (b"", "audio/mpeg"))
+    assert out["status"] == "blocked" and "ffmpeg: unavailable" in out["message"] and out["capabilities"]["ffmpeg"] == "unavailable" and n == []
+    with pytest.raises(RuntimeError, match="ffmpeg: unavailable"): CC.stitch([], {"shots": [], "aspect": "9:16"}, tmp_path / "x.mp4")

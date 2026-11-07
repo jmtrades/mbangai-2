@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from operator_ai import tenancy, meta_ads, meta_graph, agent, agent_plus as AP, agent_video as AV, video_ads as VA, uploads
 from operator_ai.meta_graph import PracticeGraph
 from operator_ai.live import net
-from tests.test_video_ads import _mk, words_for
+from tests.test_video_ads import _mk, words_for, needs_ffmpeg
 
 OWNER = {"role": "owner", "username": "boss"}
 STUDENT = {"role": "student", "username": "stu"}
@@ -37,6 +37,7 @@ def _upload(env, secs=30, name="DEMO_test_clip.mp4"):
     src = _mk(env["tmp"] / "src.mp4", secs); tmp = env["tmp"] / "in.bin"; shutil.copy(src, tmp)
     return uploads.save_video("boss", name, tmp)
 
+@needs_ffmpeg
 def test_upload_streams_video_and_keeps_word_timings(env):
     with tenancy.use(tenant()):
         m = _upload(env)
@@ -54,6 +55,7 @@ def test_routing():
     aud = [{"id": "x", "name": "a.mp3", "ext": "mp3", "kind": "recording"}]
     assert agent._attachment_plan(T("cut this into ads", atts=aud)) is None or agent._attachment_plan(T("cut this into ads", atts=aud))[0]["calls"][0]["tool"] != "video_ads"
 
+@needs_ffmpeg
 def test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice(env):
     with tenancy.use(tenant()):
         m = _upload(env)
@@ -72,6 +74,12 @@ def test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice(env):
         a = t3.cards("meta_preview")[0]["action"]
         assert a["spec"]["name"].startswith("Hook test") and all(c["kind"] == "video" for c in a["spec"]["creatives"])
         assert len(a["spec"]["creatives"]) == r3["summary"]["adsets"] >= 3 and "PRACTICE" in " ".join(t3.said)
+        # Package 57: the payload really changes one factor (copy fixed to the control) and says what the set is: an observational comparison, not a randomised split
+        crs = a["spec"]["creatives"]; assert len({(c["headline"], c["text"], c["cta"]) for c in crs}) == 1
+        assert a["spec"]["comparison"] == "single_factor:hook" and "held fixed to the control" in a["spec"]["structure"] and "not a randomised split" in a["spec"]["structure"]
+        xp = a["spec"]["experiment"]; assert xp["factor"] == "hook" and xp["comparison"] == "single_factor:hook" and xp["causal_label"] == "observational comparison"
+        assert xp["arms"] == len(crs) and xp["approved"] is False                      # the tap is the approval; nothing is approved yet
+        said3 = " ".join(t3.said); assert "opening line is the only change" in said3 and "comparison, not proof of cause" in said3
         done = meta_ads.decide(a["id"], "approved", OWNER)
         assert done["status"] == "done", done.get("error")
         posts = [x for x in env["fake"].requests if x["method"] == "POST"]
@@ -86,6 +94,7 @@ def _fake_render(pid):
         VA.thumbnail(clip, d / v["thumb"], 0.5); v["status"] = "done"
     p["status"] = "done"; VA._save(p)
 
+@needs_ffmpeg
 def test_failed_video_upload_rolls_back(env):
     with tenancy.use(tenant()):
         m = _upload(env); t = T("cut this into ads", atts=[m]); r = AV.t_video_ads(t, "s", {}, OWNER); _fake_render(r["pkg"])
@@ -95,6 +104,7 @@ def test_failed_video_upload_rolls_back(env):
         assert out["status"] == "failed" and out["error"]["fix"]
         assert meta_ads.campaigns() == []
 
+@needs_ffmpeg
 def test_short_or_broken_video_is_explained(env, monkeypatch):
     with tenancy.use(tenant()):
         m = _upload(env, secs=30)
@@ -103,6 +113,7 @@ def test_short_or_broken_video_is_explained(env, monkeypatch):
         assert r["status"] == "failed" and r["kind"] == "too_short" and "too short" in " ".join(t.said)
         assert t.cards("video_ads")[0]["pkg"]["status"] == "failed"
 
+@needs_ffmpeg
 def test_student_cannot_launch_but_can_cut(env):
     with tenancy.use(tenant()):
         m = _upload(env); t = T("cut this into ads", atts=[m])
@@ -117,6 +128,7 @@ def test_no_video_attached(env):
         t = T("Cut this into ads", atts=gif); assert AV.t_video_ads(t, "s", {}, OWNER)["status"] == "wrong_format"
         assert "is a GIF, not a video" in t.said[0] and "MP4" in t.said[0]
 
+@needs_ffmpeg
 def test_tiktok_hook_test_from_chat_practice_and_signed_file_route(env, monkeypatch):
     from operator_ai import exec_hub as hub, oauth_connect
     from fastapi.testclient import TestClient
@@ -139,6 +151,7 @@ def test_tiktok_hook_test_from_chat_practice_and_signed_file_route(env, monkeypa
     assert c.get(path.replace(v["file"], v["thumb"])).status_code == 404          # the link is for one file only
     assert c.get(path[:-len(v["file"]) - 3] + "00/" + v["file"]).status_code == 404 # tampered signature
 
+@needs_ffmpeg
 def test_tiktok_live_without_public_address_says_so_before_queueing(env, monkeypatch):
     from operator_ai import exec_hub as hub, oauth_connect
     with tenancy.use(tenant()):
@@ -147,6 +160,7 @@ def test_tiktok_live_without_public_address_says_so_before_queueing(env, monkeyp
         t = T("Test the hooks on TikTok"); out = AV.t_video_ads_tiktok(t, "s", {}, OWNER)
         assert out["status"] == "needs_fix" and "public https link" in t.said[-1]
 
+@needs_ffmpeg
 def test_pending_approval_wording_says_waiting_and_where_it_will_run(env):
     from operator_ai import exec_hub as hub
     with tenancy.use(tenant()):
@@ -159,6 +173,7 @@ def test_pending_approval_wording_says_waiting_and_where_it_will_run(env):
         assert "ran on" not in said                     # nothing has run before the tap
         d = hub.decide(out["action"], "approved", OWNER, wait=True); assert d["status"] == "done"
 
+@needs_ffmpeg
 def test_tiktok_live_without_landing_page_asks_for_it(env, monkeypatch):
     from operator_ai import exec_hub as hub, oauth_connect
     with tenancy.use(tenant()):

@@ -85,6 +85,15 @@ def status():
             "day": u["day"], "today": u["n"], "usd_today": round(u["usd"], 4), "cap_usd": daily_cap_usd(), "cap_member": member_cap(),
             "by_member": sorted(({"member": k, "n": v} for k, v in by.items() if v), key=lambda r: -r["n"])[:50]}
 
+def quote(seconds=6, aspect="16:9", member=None):
+    """The cost of one clip BEFORE anyone asks for it: list-price estimate, caps and whether this member has room today. Makes no
+    network call and reserves nothing. Every paid clip is an outgoing, approval-gated action; this is the number the approval card shows."""
+    secs = int(max(1, min(int(seconds or 6), max_seconds()))); m, res = model(), resolution()
+    return {"provider": "xai", "on": on(), "model": m, "resolution": res, "seconds": secs, "aspect": aspect if aspect in ASPECTS else "16:9",
+            "usd": price(secs, m, res), "price_per_s": PRICE.get((m, res), 0.25), "cap_usd": daily_cap_usd(), "cap_member": member_cap(),
+            "room": room(member) if on() else False, "outgoing": True, "paid": True, "requires_approval": True,
+            "note": "Estimate at xAI list price; nothing is generated or charged until the owner approves this exact clip." if on() else status_text()}
+
 def status_text():
     if not on(): return "AI video is switched off (the owner can turn it on: OPERATOR_VIDEO_PROVIDER=xai)."
     u = usage(); return f"AI video is on: {model()} at {resolution()}, up to {max_seconds()} s per clip, ${u['usd']:.2f} of ${daily_cap_usd():.2f} used today."

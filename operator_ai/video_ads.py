@@ -11,7 +11,7 @@ from . import config
 
 import logging
 log = logging.getLogger("operator.video_ads")
-NICE = ["nice", "-n", "15"]
+NICE = ["nice", "-n", "15"] if shutil.which("nice") else []   # a box without `nice` (Windows without Git tools) runs ffmpeg plain
 THREADS = os.environ.get("OPERATOR_FFMPEG_THREADS", "2")
 MIN_SECS = 3.0
 MAX_SECS = 15 * 60                       # longer sources: the first 15 minutes are used (and the card says so)
@@ -22,19 +22,47 @@ LENGTHS = (15, 30, 60)
 FILLERS = {"um", "uh", "er", "erm", "ah", "uhm", "umm", "hmm", "mm", "uhh"}
 GAP_KEEP = 0.35                          # pauses longer than this are cut (dead air)
 PAD = 0.06
-FONT_NAME = "DejaVu Sans"
 RENDER_LOCK = threading.Semaphore(1)     # one render on the box at a time
 _JOBS = {}
+
+# ------------------------------------------------------------------ toolchain: honest about what this box can do
+# A review or an edit may only claim the modalities it really used. "generate" is never set here: this module edits footage the
+# member uploaded; paid generation lives behind its own approval (creative_cut.render / media_video) and is never auto-called.
+MODALITIES = ("probe", "transcript", "visual", "edit", "generate")
+_FONT_CANDIDATES = ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+                    "C:/Windows/Fonts/arialbd.ttf", "C:/Windows/Fonts/arial.ttf", "/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/Library/Fonts/Arial Bold.ttf")
+_FONT_FAMILY = {"DejaVuSans-Bold.ttf": "DejaVu Sans", "LiberationSans-Bold.ttf": "Liberation Sans", "arialbd.ttf": "Arial", "arial.ttf": "Arial", "Arial Bold.ttf": "Arial"}
+
+def font_file():
+    """A bold TrueType file ffmpeg can burn text with on this OS (OPERATOR_FONT_FILE overrides), else None: then no text is burned and the result says so."""
+    env = os.environ.get("OPERATOR_FONT_FILE", "").strip()
+    for f in ([env] if env else []) + list(_FONT_CANDIDATES):
+        if f and os.path.exists(f): return f
+    return None
+
+FONT_NAME = _FONT_FAMILY.get(os.path.basename(font_file() or ""), "DejaVu Sans")
+
+def capabilities():
+    """What the media toolchain on this server can really do. `ffmpeg: unavailable` means probing/rendering is BLOCKED, never faked."""
+    ff, fp, font = shutil.which("ffmpeg"), shutil.which("ffprobe"), font_file()
+    return {"ffmpeg": "available" if ff else "unavailable", "ffprobe": "available" if fp else "unavailable", "font": font, "nice": bool(NICE),
+            "can_probe": bool(fp), "can_render": bool(ff), "can_burn_text": bool(ff and font)}
 
 class VideoError(Exception):
     def __init__(self, msg, fix="", kind="error"):
         super().__init__(msg); self.msg, self.fix, self.kind = msg, fix, kind
 
-def _run(cmd, timeout=600):
-    return subprocess.run(NICE + cmd, capture_output=True, timeout=timeout)
+def require_tools(*names):
+    missing = [n for n in names if not shutil.which(n)]
+    if missing: raise VideoError(f"The video tools aren't installed on this server ({', '.join(missing)}: unavailable), so I can't open or edit media here.",
+                                 "Install ffmpeg (it includes ffprobe) and try again.", "tools")
 
-def _ff(args, timeout=900):
-    r = _run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *args], timeout)
+def _run(cmd, timeout=600, cwd=None):
+    require_tools(cmd[0])
+    return subprocess.run(NICE + cmd, capture_output=True, timeout=timeout, cwd=cwd)
+
+def _ff(args, timeout=900, cwd=None):
+    r = _run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", *args], timeout, cwd=cwd)
     if r.returncode != 0: raise VideoError("The video edit failed.", "Try a different export of the video (H.264 MP4).", "render") from RuntimeError(r.stderr.decode("utf-8", "replace")[-600:])
     return r
 
@@ -42,7 +70,8 @@ def _ff(args, timeout=900):
 def probe(path):
     """Streams, duration, size; raises VideoError for the cases the chat explains (not a video, damaged, too short)."""
     p = Path(path)
-    if not p.exists() or p.stat().st_size < 1000: raise VideoError("That file is empty or didn't finish uploading.", "Upload it again.", "empty")
+    if not p.exists(): raise VideoError("That file isn't on disk any more (expired or never finished uploading).", "Attach it again.", "missing")
+    if p.stat().st_size < 1000: raise VideoError("That file is empty or didn't finish uploading.", "Upload it again.", "empty")
     r = _run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(p)], 60)
     try: j = json.loads(r.stdout or b"{}")
     except Exception: j = {}
@@ -331,6 +360,8 @@ def render(src, info, p, aspect, out_mp4, overlay=None, captions=True):
     W, H = ASPECTS[aspect]; clips = p["clips"]
     with tempfile.TemporaryDirectory(prefix="va-r-") as d:
         sub = Path(d) / "c.ass"; sub.write_text(ass(p["captions"] if captions else [], overlay, W, H, p["duration"]), encoding="utf-8")
+        font = font_file(); fontsdir = ""
+        if font: shutil.copy(font, Path(d) / "font.ttf"); fontsdir = ":fontsdir=."   # the filter graph sees relative names only (cwd=d)
         fc, cat = [], ""
         for i, (s, e) in enumerate(clips):
             fc.append(f"[0:v]trim={s}:{e},setpts=PTS-STARTPTS[v{i}]")
@@ -341,13 +372,23 @@ def render(src, info, p, aspect, out_mp4, overlay=None, captions=True):
             else: cat += f"[v{i}]"
         n = len(clips); has_a = info.get("has_audio")
         fc.append(f"{cat}concat=n={n}:v=1:a={1 if has_a else 0}[vc]" + ("[ac]" if has_a else ""))
-        fc.append(f"[vc]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps=30,subtitles=filename={sub}:fontsdir=/usr/share/fonts/truetype/dejavu[vo]")
+        fc.append(f"[vc]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1,fps=30,subtitles=filename=c.ass{fontsdir}[vo]")
         if has_a: args = ["-threads", THREADS, "-i", str(src), "-filter_complex", ";".join(fc), "-map", "[vo]", "-map", "[ac]", "-c:a", "aac", "-b:a", "128k", "-ar", "44100"]
         else: args = ["-threads", THREADS, "-i", str(src), "-f", "lavfi", "-t", str(p["duration"]), "-i", "anullsrc=r=44100:cl=stereo",
                       "-filter_complex", ";".join(fc), "-map", "[vo]", "-map", "1:a", "-c:a", "aac", "-shortest"]
-        args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-threads", THREADS, str(out_mp4)]
-        _ff(args, 1200)
+        args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-threads", THREADS, str(Path(out_mp4).resolve())]
+        _ff(args, 1200, cwd=d)
     return out_mp4
+
+def verify_artifact(mp4, thumb=None, planned_duration=None, tolerance=1.5):
+    """A rendered cut counts as DONE only if the file exists on disk and opens (ffprobe) at about the planned length, with its thumbnail.
+    Returns the probe facts; raises VideoError otherwise, so nothing is ever marked done from a filename."""
+    chk = probe(mp4)
+    if planned_duration is not None and abs(chk["duration"] - float(planned_duration)) > tolerance:
+        raise VideoError(f"The rendered cut is {chk['duration']:.1f}s but the plan was {float(planned_duration):.1f}s.", "Ask me to cut it again.", "verify")
+    if thumb is not None and not (Path(thumb).exists() and Path(thumb).stat().st_size > 0):
+        raise VideoError("The thumbnail didn't render.", "Ask me to cut it again.", "verify")
+    return {k: chk[k] for k in ("duration", "width", "height", "has_audio", "bytes")}
 
 def thumbnail(mp4, out_jpg, at=0.6):
     _ff(["-ss", str(at), "-i", str(mp4), "-frames:v", "1", "-q:v", "3", str(out_jpg)], 120)
@@ -447,11 +488,20 @@ def _pdir(user, pid):
     if not re.fullmatch(r"va[a-f0-9]{10}", pid or ""): return None
     return _root(user) / pid
 
+def _tenant_id():
+    from . import tenancy
+    return (tenancy.current() or {}).get("id")
+
+def _mine(pkg):
+    """A package belongs to the workspace it was made in: one recorded under another tenant is invisible here (defence in depth over the per-tenant folder)."""
+    return bool(pkg) and ("tenant" not in pkg or pkg.get("tenant") == _tenant_id())
+
 def get(user, pid):
     d = _pdir(user, pid)
     if not d or not (d / "pkg.json").exists(): return None
-    try: return json.loads((d / "pkg.json").read_text())
+    try: pkg = json.loads((d / "pkg.json").read_text())
     except Exception: return None
+    return pkg if _mine(pkg) else None
 
 def _save(pkg):
     d = _pdir(pkg["user"], pkg["id"]); d.mkdir(parents=True, exist_ok=True)
@@ -467,30 +517,50 @@ def latest(user, thread_id=None):
     for d in _root(user).glob("va*/pkg.json"):
         try: p = json.loads(d.read_text())
         except Exception: continue
-        if thread_id is not None and p.get("thread_id") != thread_id: continue
+        if not _mine(p) or (thread_id is not None and p.get("thread_id") != thread_id): continue
         if not best or p["created"] > best["created"]: best = p
     return best
 
 def public(pkg):
     if not pkg: return None
     base = f"/api/assistant/agent/video_ads/{pkg['id']}/files/"
-    vs = [{**{k: v[k] for k in ("key", "hook", "aspect", "length", "duration", "status", "copy", "reason", "hook_text") if k in v},
+    vs = [{**{k: v[k] for k in ("key", "hook", "aspect", "length", "duration", "status", "copy", "reason", "hook_text", "verified", "modalities_accessed") if k in v},
            "url": base + v["file"] if v.get("status") == "done" else None, "thumb": base + v["thumb"] if v.get("thumb") and v.get("status") == "done" else None,
            "error": v.get("error")} for v in pkg.get("variants", [])]
-    return {k: pkg.get(k) for k in ("id", "status", "stage", "name", "source", "kind", "hooks", "skipped", "warnings", "error", "fix", "created", "words", "speech_secs", "launch")} | {
+    return {k: pkg.get(k) for k in ("id", "status", "stage", "name", "source", "kind", "hooks", "skipped", "warnings", "error", "fix", "created", "words", "speech_secs", "launch",
+                                    "modalities_accessed", "evidence", "review_limits", "rights", "tenant")} | {
         "variants": vs, "done": sum(1 for v in vs if v["status"] == "done"), "total": len(vs), "demo": pkg.get("demo", False)}
 
 def create(user, upload, path, thread_id=None, demo=False):
     pid = "va" + secrets.token_hex(5)
+    tid = _tenant_id()
     pkg = {"id": pid, "user": user, "thread_id": thread_id, "upload": upload.get("id"), "name": upload.get("name"), "src": str(path), "status": "analysing",
-           "stage": "Reading the video", "created": time.time(), "variants": [], "hooks": [], "skipped": [], "warnings": [], "demo": bool(demo)}
+           "stage": "Reading the video", "created": time.time(), "variants": [], "hooks": [], "skipped": [], "warnings": [], "demo": bool(demo),
+           "tenant": tid, "modalities_accessed": [], "evidence": [], "review_limits": [],
+           # the member who attached the footage asserts the right to use it in this workspace's ads; nothing crosses to another tenant
+           "rights": {"uploaded_by": user, "tenant": tid, "asserted_by_uploader": True, "revoked": False, "scope": "ads for this workspace only"}}
     _save(pkg); return pkg
+
+def revoke_rights(user, pid, reason=""):
+    """The uploader (or owner) withdraws consent for this footage: finished cuts stay on disk for them but can no longer be launched."""
+    pkg = get(user, pid)
+    if not pkg: return None
+    pkg["rights"] = {**pkg.get("rights", {}), "revoked": True, "revoked_at": time.time(), "reason": str(reason)[:200]}
+    pkg["warnings"] = list(pkg.get("warnings") or []) + ["Rights to this footage were withdrawn, so these cuts can't be launched."]
+    _save(pkg); return pkg
+
+def _accessed(pkg, modality, **evidence):
+    if modality not in MODALITIES: raise ValueError(modality)
+    if modality not in pkg["modalities_accessed"]: pkg["modalities_accessed"].append(modality)
+    pkg["evidence"].append({"modality": modality, **evidence})
 
 def analyse(pkg, profile=None, words_cache=None):
     """Probe + transcribe + hooks + the variant list (fast part, run inside the chat turn). Raises VideoError for the explained cases."""
     src = pkg["src"]
     try:
         info = probe(src); pkg["source"] = info
+        for k in ("modalities_accessed", "evidence", "review_limits"): pkg.setdefault(k, [])
+        _accessed(pkg, "probe", tool="ffprobe", duration=info["duration"], size=[info["width"], info["height"]], has_audio=info["has_audio"])
         if info["trimmed"]: pkg["warnings"].append(f"The video is {round(info['duration'] / 60)} minutes long; I used the first 15 minutes.")
         if not info["has_audio"]: pkg["warnings"].append("The video has no sound, so there are no captions; the hook is on-screen text.")
         pkg["stage"] = "Transcribing with word timings"; _save(pkg)
@@ -498,6 +568,7 @@ def analyse(pkg, profile=None, words_cache=None):
         except VideoError as e:
             if e.kind not in ("stt_off", "stt_cap", "stt_failed"): raise
             tr = {"text": "", "words": [], "source": "none"}; pkg["warnings"].append(f"{e.msg} {e.fix}")
+        if tr.get("words"): _accessed(pkg, "transcript", source=tr.get("source"), words=len(tr["words"]), span=[round(tr["words"][0]["s"], 2), round(tr["words"][-1]["e"], 2)])
         kind = ("music" if info["has_audio"] else "silent") if tr.get("source") == "none" else classify(info, tr, src)
         pkg["kind"], pkg["words"] = kind, len(tr.get("words") or [])
         pkg["stage"] = "Finding the strongest hooks"; _save(pkg)
@@ -507,20 +578,26 @@ def analyse(pkg, profile=None, words_cache=None):
             speech_secs = sum(e - s for st in sents for s, e, _ in _spans(st["words"]))
             pkg["skipped"] = skipped
             if not hooks: raise VideoError("Every line in this video reads like an income or results claim, so I won't build ads from it.", "Record a version that teaches or asks a question instead.", "claims")
+            for h in hooks: h["evidence"] = {"modality": "transcript", "t": [round(h["s"], 2), round(h["e"], 2)]}
+            pkg["review_limits"].append("Hooks were chosen from the transcript and its word timings; no frame of the picture was inspected or judged.")
         else:
             pkg["warnings"].append("No speech found (it sounds like music)." if kind == "music" else "No usable sound found.")
             pkg["warnings"].append("I cut on the visual changes and put the hook on screen as text instead of captions.")
             sc = [t for t in scene_changes(src, info["used"]) if t < info["used"] - 3][:8]
+            _accessed(pkg, "visual", tool="ffmpeg scene-change detection", cuts=sc)
+            pkg["review_limits"].append("Visual inspection here is scene-change detection only; nobody judged what is in the frame.")
             starts = sorted({0.0, *sc})[:4]
             hooks = [{"n": n, "i": -1, "s": s, "e": s + 2.5, "text": "", "score": 0, "why": [], "music": True,
-                      "overlay": None, "reason": "Opens on the first frame." if s == 0 else f"Opens on a visual change at {s:.1f}s, which grabs attention in the feed."}
+                      "overlay": None, "reason": "Opens on the first frame." if s == 0 else f"Opens on a visual change at {s:.1f}s, which grabs attention in the feed.",
+                      "evidence": {"modality": "visual", "t": [round(s, 2), round(s + 2.5, 2)]}}
                      for n, s in enumerate(starts, 1)]
             from .creative_cut import _clean
             ovl = ["Watch this before you scroll", "Here's what most people miss", "This changed how I work", "Save this for later"]
             for h, o in zip(hooks, ovl): h["overlay"] = _clean(o, 60); h["text"] = h["overlay"]
             sents, speech_secs = [], info["used"]
         pkg["speech_secs"] = round(speech_secs, 1)
-        pkg["hooks"] = [{k: h.get(k) for k in ("n", "s", "e", "text", "overlay", "reason", "score", "music")} for h in hooks]
+        pkg["hooks"] = [{k: h.get(k) for k in ("n", "s", "e", "text", "overlay", "reason", "score", "music", "evidence")} for h in hooks]
+        if not capabilities()["can_burn_text"]: pkg["warnings"].append("No font is installed on this server, so captions and the on-screen hook can't be burned in.")
         variants, cc = [], {}
         for hn, aspect, L in matrix(hooks, speech_secs, kind):
             h = next(x for x in hooks if x["n"] == hn)
@@ -547,6 +624,8 @@ def render_all(user, pid, only=None):
                 try:
                     render(pkg["src"], info, v["plan"], v["aspect"], d / v["file"], overlay=v.get("hook_text"), captions=pkg.get("kind") == "speech")
                     thumbnail(d / v["file"], d / v["thumb"], at=min(0.6, max(0.1, v["duration"] / 3)))
+                    v["verified"] = verify_artifact(d / v["file"], d / v["thumb"], v["duration"])   # exists on disk and opens, or it is not done
+                    v["modalities_accessed"] = ["edit", "probe"]
                     v["status"], v["error"] = "done", None; break
                 except Exception as e:
                     cause = e.__cause__ or e
@@ -554,6 +633,9 @@ def render_all(user, pid, only=None):
                     v["status"] = "failed"; v["error"] = getattr(e, "msg", None) or "That cut failed to render."
             _save(pkg)
     ok = sum(1 for v in pkg["variants"] if v["status"] == "done")
+    if ok:
+        for k in ("modalities_accessed", "evidence", "review_limits"): pkg.setdefault(k, [])
+        _accessed(pkg, "edit", tool="ffmpeg", variants=ok, captions="burned from the input word timings" if pkg.get("kind") == "speech" else "none (no speech)")
     pkg["status"] = "done" if ok == len(pkg["variants"]) else ("partial" if ok else "failed")
     if not ok: pkg.update(error="None of the cuts rendered.", fix="Try exporting the video again as an H.264 MP4.")
     pkg["stage"] = f"{ok} of {len(pkg['variants'])} variants ready"; _save(pkg)
@@ -571,14 +653,85 @@ def _safe_render(user, pid):
         if p: p.update(status="failed", error="The edit stopped unexpectedly.", fix="Ask me to cut it again."); _save(p)
 
 # ------------------------------------------------------------------ A/B hook test (Meta, behind the approval gate)
-def launch_creatives(pkg, aspect="9:16", limit=5):
-    """One ad per hook (the A/B test): the best-length cut of each hook in the chosen crop."""
+def launch_creatives(pkg, aspect="9:16", limit=5, hold_copy_fixed=True):
+    """One ad per hook: the best-length cut of each hook in the chosen crop.
+
+    A hook test changes ONE thing. With hold_copy_fixed (default) every ad carries the control's headline, primary text and button (the
+    control is the top-ranked hook), so the opening line really is the only difference and the set is labelled `single_factor:hook`. With it
+    off, each ad keeps its own copy and the set is honestly labelled a `multivariate` creative comparison. Footage whose rights were withdrawn
+    is never offered. Only cuts verified on disk (status done) qualify."""
+    if (pkg.get("rights") or {}).get("revoked"): return []
     d = _pdir(pkg["user"], pkg["id"]); seen, out = set(), []
     for v in pkg["variants"]:
         if v["status"] != "done" or v["aspect"] != aspect or v["hook"] in seen: continue
         seen.add(v["hook"])
         out.append({"kind": "video", "path": str(d / v["file"]), "thumb": str(d / v["thumb"]), "headline": v["copy"]["headline"], "text": v["copy"]["text"],
                     "cta": v["copy"]["cta"], "preview_url": f"/api/assistant/agent/video_ads/{pkg['id']}/files/{v['thumb']}", "job": f"{pkg['id']}:{v['key']}",
-                    "hook": v["hook"], "hook_text": v.get("hook_text")})
+                    "hook": v["hook"], "hook_text": v.get("hook_text"), "variant_copy": dict(v["copy"])})
         if len(out) >= limit: break
+    if not out: return out
+    out.sort(key=lambda c: c["hook"])   # hook 1 is the top-ranked opening line: the control
+    control = out[0]
+    for c in out:
+        c["control"] = c is control
+        if hold_copy_fixed:
+            c.update(headline=control["variant_copy"]["headline"], text=control["variant_copy"]["text"], cta=control["variant_copy"]["cta"], comparison="single_factor:hook")
+        else: c["comparison"] = "multivariate"
+    return out
+
+def comparison_label(creatives):
+    """What the set of launch creatives really is: one changed factor, or a multivariate creative comparison."""
+    kinds = {c.get("comparison") for c in creatives or []}
+    if not kinds: return "none"
+    if kinds == {"single_factor:hook"}:
+        fixed = {(c["headline"], c["text"], c["cta"]) for c in creatives}
+        if len(fixed) == 1: return "single_factor:hook"
+    return "multivariate"
+
+# ------------------------------------------------------------------ honest media review record (what was actually accessed)
+AUDIO_EXT = {"mp3", "m4a", "wav", "aac", "ogg", "flac"}
+TEXT_EXT = {"pdf", "txt", "md", "docx", "html", "htm", "csv"}
+
+def review(path, name=None, words=None, text=None):
+    """Before anyone 'reviews' an attachment: which modalities were really accessed (with time/line evidence) and what was NOT.
+    Nothing here claims to have watched a video from its title or transcript. Returns status DONE (a record exists, with limits spelled
+    out) or BLOCKED (nothing could be opened). `words` are word timings already transcribed; `text` is text already extracted from a document."""
+    p = Path(path) if path else None
+    nm = name or (p.name if p else "") or ""
+    ext = nm.rsplit(".", 1)[-1].lower() if "." in nm else ""
+    out = {"name": nm or None, "kind": None, "status": "BLOCKED", "reason": None, "modalities_accessed": [], "evidence": [], "limits": [], "capabilities": capabilities()}
+    def acc(m, **ev):
+        if m not in out["modalities_accessed"]: out["modalities_accessed"].append(m)
+        out["evidence"].append({"modality": m, **ev})
+    if ext in VIDEO_EXT or ext in AUDIO_EXT:
+        out["kind"] = "video" if ext in VIDEO_EXT else "audio"
+        try: info = probe(p)
+        except VideoError as e:
+            if e.kind == "no_video" and out["kind"] == "audio": info = {"duration": None, "has_audio": True, "width": 0, "height": 0}
+            else:
+                out.update(reason=f"{e.msg} {e.fix}".strip(), error_kind=e.kind)
+                out["limits"].append("Nothing in this media was seen or heard: the file could not be opened, so no review of its content is possible.")
+                return out
+        acc("probe", tool="ffprobe", duration=info.get("duration"), size=[info.get("width"), info.get("height")], has_audio=info.get("has_audio"))
+        if words:
+            sents = sentences(words)
+            acc("transcript", words=len(words), lines=[{"t": [round(s["s"], 2), round(s["e"], 2)], "text": s["text"][:160]} for s in sents[:200]])
+            out["limits"].append("Reviewed as a transcript with word timings only.")
+        else: out["limits"].append("No transcript: nothing said in this media was heard.")
+        if out["kind"] == "video": out["limits"].append("The picture was not watched; nothing about what is on screen (faces, text, visuals, pacing) is supported by this review.")
+        out["status"] = "DONE"
+    elif ext in TEXT_EXT:
+        out["kind"] = "document"
+        if text:
+            lines = str(text).splitlines()
+            acc("transcript", source="extracted text", lines=len(lines), chars=len(text))
+            out["limits"].append("Read as extracted text only: layout, images, charts and anything not in the text were not seen." if ext in ("pdf", "docx", "html", "htm")
+                                 else "Read as plain text; nothing beyond the text itself was reviewed.")
+            out["status"] = "DONE"
+        else:
+            out.update(reason="No text was extracted from this document, so there is nothing to review yet.")
+            out["limits"].append("The document was not opened; its title alone says nothing about its content.")
+    else:
+        out["kind"] = "other"; out.update(reason=f"'{ext or 'this'}' isn't a format I can review (video, audio or a text document).")
+        out["limits"].append("Not opened.")
     return out

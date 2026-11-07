@@ -103,8 +103,22 @@ def t_video_ads_launch(turn, sid, c, user):
     spec = ma.build_spec(user, text, crs, prof)
     biz = (prof.get("business_name") or "My business")[:40]
     spec["name"] = f"Hook test · {biz} · {time.strftime('%d %b %Y')}"
-    spec["structure"] = "A/B hook test: one ad set per hook, same audience and budget on each, so the opening line is the only difference (CBO off)"
+    # Package 57: launch_creatives holds headline/text/CTA fixed to the control, so the hook really is the only change; if copy differs the set is
+    # labelled multivariate. Separate auction ad sets are an observational comparison either way (no randomised assignment without Meta's split test).
+    kept = {c.get("job") for c in spec["creatives"]}; arms = [c for c in crs if c.get("job") in kept]
+    label = VA.comparison_label(arms)
+    spec["comparison"] = label
+    spec["structure"] = ("Hook test: one ad set per hook, same audience and budget on each (CBO off); headline, text and button held fixed to the control, so the opening line is the "
+                         "only change. Observational comparison across separate auction ad sets, not a randomised split test." if label == "single_factor:hook" else
+                         "Multivariate creative comparison: one ad set per cut, same audience and budget on each (CBO off); hook AND copy differ per ad, so no single factor is isolated. "
+                         "Observational comparison, not a randomised split test.")
     summ = ma.summary(spec)
+    from . import experiments as EX
+    try:
+        xp = EX.hook_test_plan(pkg, arms, member=user["username"], tenant=VA._tenant_id() or "owner", account=ma.status().get("ad_account_id") or spec["mode"],
+                               max_spend=summ["max_total"], currency=spec["currency"], days=spec["days"])
+        spec["experiment"] = EX.summary(xp)
+    except EX.PlanError as e: spec["experiment"] = {"status": "invalid", "errors": e.errors}
     if spec["problems"]:
         turn.step(sid, label="Hook test needs a fix first", status="blocked", detail=spec["problems"][0][:160])
         pub = {"id": None, "kind": "launch", "status": "draft", "mode": spec["mode"], "spec": {**spec, "creatives": [{k: v for k, v in x.items() if k not in ("path", "thumb")} for x in spec["creatives"]]}, "summary": summ, "progress": []}
@@ -119,8 +133,11 @@ def t_video_ads_launch(turn, sid, c, user):
     dropped = len(crs) - n
     extra = f" I kept {n} of the {len(crs)} hooks so each ad set gets at least {summ['per_adset_txt']}; raise the budget to test them all." if dropped > 0 else ""
     who = "Tap Approve" if ma.can_approve(user) else "The workspace owner needs to tap Approve (it's also in the approval queue)"
-    turn.say(f"Here's the A/B hook test: {n} ad set{"" if n == 1 else "s"}, one per hook, same audience, {summ['per_adset_txt']} each ({summ['daily_txt']} total) until {summ['end_txt']}, "
-             f"so the most it can spend is {summ['max_total_txt']}.{extra} {who} and I'll upload the {aspect} videos and thumbnails to the ad account's library, "
+    what = ("same headline, text and button on every ad, so the opening line is the only change" if label == "single_factor:hook"
+            else "each ad with its own copy, so this compares whole creatives (hook and copy together), not one factor")
+    turn.say(f"Here's the A/B hook test: {n} ad set{"" if n == 1 else "s"}, one per hook, same audience, {what}, {summ['per_adset_txt']} each ({summ['daily_txt']} total) until {summ['end_txt']}, "
+             f"so the most it can spend is {summ['max_total_txt']}.{extra} Separate ad sets compete in the same auction, so I'll read the result as a comparison, not proof of cause. "
+             f"{who} and I'll upload the {aspect} videos and thumbnails to the ad account's library, "
              f"build the campaign paused, check it, then switch it on. Nothing has been uploaded or spent yet. {AM._mode_line(ma)}")
     return {"tool": "video_ads_launch", "status": "awaiting_approval", "action": pub["id"], "summary": summ, "final": True}
 
@@ -151,7 +168,8 @@ def t_video_ads_tiktok(turn, sid, c, user):
     biz = (prof.get("business_name") or "My business")[:40]
     payload = {"name": f"Hook test · {biz} · {time.strftime('%d %b %Y')} · TikTok", "user": user["username"], "pkg": pkg["id"], "ads": ads,
                "per_adgroup": max(20, (r.get("daily") or 0) / max(1, len(ads))), "days": r.get("days") or 7, "countries": r.get("countries") or ["GB"],
-               "landing_url": link, "display_name": biz}
+               "landing_url": link, "display_name": biz, "comparison": VA.comparison_label(crs),   # ad_text/headline come fixed from launch_creatives (single factor: the hook)
+               "causal_label": "observational comparison (separate ad groups, no randomised split)"}
     from .areas import tiktok_ads as TT
     from . import oauth_connect
     errs = TT.validate_hook_test(payload)
