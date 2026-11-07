@@ -53,9 +53,11 @@ def practice(method, url, body):
     if url == B: return {"spreadsheetId": hub.fake_id("sheet")}
     return {"updates": {"updatedRows": len((body or {}).get("values") or [])}}
 
+# Package 31/41: appending to the live sheet is a write to a connected Google account, so it waits for the owner's tap (gate "write");
+# in labelled PRACTICE it runs at once on the simulator. Only the owner may ask for it on the live account.
 hub.area("sheets", "Google Sheets", "sheets", {
-    "report": {"gate": None, "run": run_report, "describe": lambda p: "Append " + ", ".join(f"{len(v)} row(s) to '{k}'" for k, v in (p.get("tabs") or {}).items()) + " in your report sheet"},
-}, practice, live_note="Only writes to your own report sheet.", test=_t)
+    "report": {"gate": "write", "owner_only": True, "run": run_report, "describe": lambda p: "Append " + ", ".join(f"{len(v)} row(s) to '{k}'" for k, v in (p.get("tabs") or {}).items()) + " in your report sheet"},
+}, practice, live_note="Only writes to your own report sheet (after your tap).", test=_t)
 
 # ------------------------------------------------------------------ chat
 def build_rows(user, mode):
@@ -71,14 +73,14 @@ def chat(X):
     R = re.compile(r"\b(?:export|put|send|push|update|write|sync|log|add)\b[^?!\n]{0,50}\b(?:to|in|into)\s+(?:my |a |the )?(?:google )?(?:sheets?|spreadsheet)\b|\b(?:update|refresh|sync)\s+(?:my |the )?(?:report )?(?:google )?(?:sheet|spreadsheet)\b", re.I)
 
     def t_report(turn, sid, c, user):
-        if not X._owner_or_coach(turn, sid, user, "Writing to the report sheet"): return {"tool": "sheets_report", "final": True}
+        if not X._owner_only_live(turn, sid, user, "sheets", "Writing to the report sheet"): return {"tool": "sheets_report", "final": True}
         tabs, upto = build_rows(user, hub.mode("sheets"))
-        a = hub.propose("sheets", "report", {"tabs": tabs, **({"actions_upto": upto} if upto else {})}, user, turn.tid)
-        X.action_card(turn, a, user)
-        if a["status"] != "done": turn.say((a.get("error") or {}).get("message") or "Couldn't write the sheet."); return {"tool": "sheets_report", "final": True}
-        r = a["result"]; turn.step(sid, label="Report sheet updated", status="done")
-        turn.say(("Created your report sheet and added" if r["created"] else "Added") + f" this week's numbers and {r['rows'].get('Agent actions', 0)} new agent action(s)." + (f" {r['url']}" if r["url"] else "") + f" {X.mode_line('sheets')}")
-        return {"tool": "sheets_report", "final": True}
+        def done_say(a):
+            r = a["result"]
+            return ("Created your report sheet and added" if r["created"] else "Added") + f" this week's numbers and {r['rows'].get('Agent actions', 0)} new agent action(s)." + (f" {r['url']}" if r["url"] else "") + f" {X.mode_line('sheets')}"
+        a = X.propose_and_report(turn, sid, user, "sheets", "report", {"tabs": tabs, **({"actions_upto": upto} if upto else {})}, "Report sheet", done_say)
+        if a["status"] == "done": turn.step(sid, label="Report sheet updated", status="done")
+        return {"tool": "sheets_report", "status": a["status"], "final": True}
 
     def fast(t, tid, user):
         if R.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "sheets_report"}]}, "fast"

@@ -204,6 +204,8 @@ async def _idem_mw(request: Request, call_next):
         return JSONResponse({"detail": "This Idempotency-Key was already used for a different request. Use a new key for a new action.", "code": "idempotency_mismatch"}, status_code=422)
     if st == "busy":
         return JSONResponse({"detail": "That's still being done from your first tap. Give it a moment; it won't run twice.", "code": "in_progress", "retry": True}, status_code=409)
+    if st in ("stale", "unknown"):   # Package 41: a first try that went quiet or died mid-flight is held, never silently redone
+        return JSONResponse({"detail": "Your first tap on this may still have gone through, so it was not run again. Check the result before trying with a new key.", "code": "outcome_unknown", "retry": False}, status_code=409)
     if st == "replay":
         if row.get("body") is None:
             return JSONResponse({"detail": "That was already done. Refresh to see the result; it didn't run again.", "code": "already_done"}, status_code=409, headers={"Idempotent-Replay": "true"})
@@ -212,8 +214,10 @@ async def _idem_mw(request: Request, call_next):
     except BaseException:
         await asyncio.to_thread(_AS.idem_abort, k); raise
     ct = resp.headers.get("content-type", "")
-    if resp.status_code in (401, 402, 403, 409, 429) or resp.status_code >= 500:   # refusals/limits/crashes: the next try runs fresh
+    if resp.status_code in (401, 402, 403, 409, 429):   # refusals/limits: the next try runs fresh
         await asyncio.to_thread(_AS.idem_abort, k); return resp
+    if resp.status_code >= 500:   # Package 41: a crash after the request may have had an effect; keep the key as unknown (held), never a blind retry
+        await asyncio.to_thread(_AS.idem_finish, k, resp.status_code, b"", ct); return resp
     if "json" not in ct:
         await asyncio.to_thread(_AS.idem_finish, k, resp.status_code, b"", ct); await asyncio.to_thread(lambda: db.x("UPDATE idem_keys SET body=NULL WHERE k=?", (k,)))
         return resp

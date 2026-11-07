@@ -59,32 +59,87 @@ def run_invoice(h, p, ctx):
                                              "auto_advance": "false", "description": "Sent with help from an AI assistant."}, idem="inv")
     api(h, ctx, "POST", "/invoiceitems", {"customer": cid, "invoice": inv.get("id"), "amount": amt, "currency": cur, "description": (p.get("description") or "Services")[:200]}, idem="item")
     fin = api(h, ctx, "POST", f"/invoices/{inv.get('id')}/finalize", {}, idem="fin")
-    api(h, ctx, "POST", f"/invoices/{inv.get('id')}/send", {}, idem="send")
-    return {"invoice_id": inv.get("id"), "url": fin.get("hosted_invoice_url"), "amount": money(amt, cur), "to": p["email"], "due_days": int(p.get("days_due") or 7)}
+    snt = api(h, ctx, "POST", f"/invoices/{inv.get('id')}/send", {}, idem="send")
+    # The state is what Stripe answered, never assumed: a sent invoice is "sent" (Stripe status open). "paid"/"settled" only ever come from readback.
+    return {"invoice_id": inv.get("id"), "url": fin.get("hosted_invoice_url"), "amount": money(amt, cur), "to": p["email"], "due_days": int(p.get("days_due") or 7),
+            "state": invoice_state(snt if isinstance(snt, dict) and snt.get("status") else {"status": "open"}), "receipt": "provider" if inv.get("id") and not str(inv.get("id")).startswith("practice_") else ("practice" if inv.get("id") else "none")}
+
+def invoice_state(inv, charge=None):
+    """Stripe's invoice status -> what the owner needs to know. sent = emailed, unpaid (open); paid = Stripe marked it paid;
+    settled = paid AND the charge behind it succeeded and was not refunded (only knowable from a charge readback)."""
+    st = (inv or {}).get("status")
+    if st == "open": return "sent"
+    if st == "paid":
+        if charge and charge.get("status") == "succeeded" and not charge.get("refunded"): return "settled"
+        return "paid"
+    return st or "unknown"
+
+def readback_invoice(h, p, ctx, row):
+    """Reconcile an invoice whose send never answered: GET only. Finds the invoice Stripe has for this customer email + amount + currency
+    created since the action was proposed; None when Stripe shows nothing (nothing is created or sent here)."""
+    cur, amt = _check(p); since = int(float(row.get("created") or 0)) - 60
+    cands = api(h, ctx, "GET", "/invoices", params={"limit": 20, "created[gte]": since}).get("data") or []
+    for inv in cands:
+        if (inv.get("customer_email") or "").lower() != (p.get("email") or "").lower(): continue
+        if (inv.get("currency") or "").lower() != cur or int(inv.get("amount_due") or inv.get("total") or -1) != amt: continue
+        if inv.get("status") not in ("open", "paid"): continue   # a draft was never sent; void/uncollectible are not the sent invoice
+        ch = None
+        if inv.get("status") == "paid" and inv.get("charge"):
+            ch = api(h, ctx, "GET", f"/charges/{inv['charge']}")
+        return {"invoice_id": inv.get("id"), "url": inv.get("hosted_invoice_url"), "amount": money(amt, cur), "to": p["email"], "due_days": int(p.get("days_due") or 7),
+                "state": invoice_state(inv, ch), "receipt": "provider"}
+    return None
+
+def _inv_row(h, ctx, inv):
+    """One invoice as the owner sees it; 'settled' needs the charge behind a paid invoice read back too (never inferred from 'paid')."""
+    ch = api(h, ctx, "GET", f"/charges/{inv['charge']}") if inv.get("status") == "paid" and inv.get("charge") else None
+    return {"invoice_id": inv.get("id"), "state": invoice_state(inv, ch), "amount": money(int(inv.get("amount_due") or inv.get("total") or 0), (inv.get("currency") or "usd")),
+            "to": inv.get("customer_email") or "", "paid_at": (inv.get("status_transitions") or {}).get("paid_at"), "url": inv.get("hosted_invoice_url")}
 
 def run_payments(h, p, ctx):
+    """Cash readback (GET only): the last 15 charges, plus invoice states (sent / paid / settled / void) read from Stripe. With
+    {"invoice_id": ...} it reads that one invoice; otherwise the 15 most recent. A 'paid' answer only ever comes from here."""
     rows = []
     for c in api(h, ctx, "GET", "/charges", params={"limit": 15}).get("data") or []:
         rows.append({"when": time.strftime("%d %b %H:%M", time.gmtime(c.get("created") or 0)), "amount": money(int(c.get("amount") or 0), (c.get("currency") or "usd")),
                      "status": "refunded" if c.get("refunded") else c.get("status"), "who": (c.get("billing_details") or {}).get("email") or c.get("receipt_email") or "", "what": c.get("description") or ""})
-    return {"rows": rows}
+    iid = str(p.get("invoice_id") or "")
+    if iid:
+        if not re.fullmatch(r"[A-Za-z0-9_]{3,80}", iid): raise hub.ExError("Which invoice? I need its Stripe id.", "e.g. 'in_1ABC...'.", "invalid")
+        invs = [api(h, ctx, "GET", f"/invoices/{iid}")]
+    else: invs = api(h, ctx, "GET", "/invoices", params={"limit": 15}).get("data") or []
+    return {"rows": rows, "invoices": [_inv_row(h, ctx, i) for i in invs if isinstance(i, dict) and i.get("id")]}
 
 def practice(method, url, body):
     p = url.replace(B, "")
     if p == "/prices": return {"id": f"{hub.fake_id('price')}"}
     if p == "/payment_links": return {"id": hub.fake_id("plink"), "url": "https://buy.stripe.com/practice-only"}
     if p == "/customers": return {"data": []} if method == "GET" else {"id": hub.fake_id("cus")}
-    if p == "/invoices": return {"id": hub.fake_id("in")}
+    if p == "/invoices": return {"id": hub.fake_id("in")} if method == "POST" else {"data": []}
+    if p.startswith("/invoices/") and method == "GET": return {"id": p.split("/")[2], "status": "open", "currency": "gbp", "amount_due": 0}
     if p.endswith("/finalize"): return {"hosted_invoice_url": "https://invoice.stripe.com/practice-only"}
+    if p.endswith("/send"): return {"status": "open"}
     if p == "/charges":
         return {"data": [{"created": time.time() - 3600, "amount": 49700, "currency": "gbp", "status": "succeeded", "billing_details": {"email": "demo.buyer@example.com"}, "description": "Demo: Coaching call"},
                          {"created": time.time() - 90000, "amount": 15000, "currency": "gbp", "status": "succeeded", "refunded": True, "billing_details": {"email": "demo.two@example.com"}, "description": "Demo: Audit"}]}
     return {}
 
+def _check_link(p):
+    _check(p)
+    if not (p.get("name") or "").strip(): raise hub.ExError("What's the product called?", "e.g. 'payment link for Coaching Call at £150'.", "invalid")
+
+def _check_invoice(p):
+    _check(p)
+    if not EMAIL.fullmatch(p.get("email") or ""): raise hub.ExError("The invoice needs the customer's email.", "Add it and ask again.", "invalid")
+
+# Package 17/41: a payment link is a live write to the Stripe account (a product + price + public link exist afterwards), so on the live
+# account it waits for the owner's tap like every other outgoing write; in labelled PRACTICE it runs at once on the simulator. Money ops are owner-only live.
 hub.area("stripe_pay", "Stripe", "stripe_pay", {
-    "payment_link": {"gate": None, "run": run_link, "describe": lambda p: f"Create a Stripe payment link for '{p.get('name')}' at {hub.fmt_money(p.get('amount'), p.get('currency', ''))}" + (f"/{p['interval']}" if p.get("interval") else "")},
-    "invoice": {"gate": "send", "run": run_invoice, "describe": lambda p: f"Email a Stripe invoice to {p.get('email')} for {hub.fmt_money(p.get('amount'), p.get('currency', ''))} ({p.get('description') or 'Services'}), due in {p.get('days_due') or 7} days"},
-    "payments": {"gate": None, "run": run_payments, "describe": lambda p: "Read the last 15 payments"},
+    "payment_link": {"gate": "write", "owner_only": True, "validate": _check_link, "run": run_link,
+                     "describe": lambda p: f"Create a Stripe payment link for '{p.get('name')}' at {hub.fmt_money(p.get('amount'), p.get('currency', ''))}" + (f"/{p['interval']}" if p.get("interval") else "")},
+    "invoice": {"gate": "send", "owner_only": True, "validate": _check_invoice, "run": run_invoice, "readback": readback_invoice,
+                "describe": lambda p: f"Email a Stripe invoice to {p.get('email')} for {hub.fmt_money(p.get('amount'), p.get('currency', ''))} ({p.get('description') or 'Services'}), due in {p.get('days_due') or 7} days"},
+    "payments": {"gate": None, "run": run_payments, "describe": lambda p: f"Read the state of invoice {p['invoice_id']} from Stripe" if p.get("invoice_id") else "Read the last 15 payments and invoice states"},
 }, practice, live_note="Use a TEST mode key (rk_test_) first: links and invoices then can't take real money.", test=_t)
 
 # ------------------------------------------------------------------ chat
@@ -102,7 +157,7 @@ def chat(X):
     R_PAY = re.compile(r"\b(?:show|list|check|see|what are|any)\b[^?!\n]{0,30}\b(?:recent |latest |stripe )*(?:payments|charges|sales)\b|\bwho(?:'s| has)? paid\b", re.I)
 
     def t_link(turn, sid, c, user):
-        if not X._owner_or_coach(turn, sid, user, "Creating payment links"): return {"tool": "stripe_link", "final": True}
+        if not X._owner_only_live(turn, sid, user, "stripe_pay", "Creating payment links"): return {"tool": "stripe_link", "final": True}
         amt, cur = parse_amount(turn.user_text)
         m = re.search(r"\bfor\s+(?:my\s+|the\s+|a\s+|an\s+)?['\"]?(.{2,60}?)['\"]?\s+(?:at|for|priced|costing|@)\s+[£$€\d]", turn.user_text, re.I)
         name = m.group(1).strip() if m else ""
@@ -113,14 +168,13 @@ def chat(X):
         iv = (re.search(r"\b(?:a|per|/|each)\s?(month|year|week)\b|\b(monthly|yearly|weekly)\b", turn.user_text, re.I) or [None])
         interval = None
         if iv[0]: g = (iv.group(1) or iv.group(2)).lower(); interval = {"monthly": "month", "yearly": "year", "weekly": "week"}.get(g, g)
-        a = hub.propose("stripe_pay", "payment_link", {"name": name, "amount": amt, "currency": cur, **({"interval": interval} if interval else {})}, user, turn.tid)
-        X.action_card(turn, a, user)
-        if a["status"] != "done": turn.say((a.get("error") or {}).get("message") or "Couldn't create it."); return {"tool": "stripe_link", "final": True}
-        r = a["result"]; turn.step(sid, label=f"Payment link: {r['name']} {r['amount']}", status="done")
-        turn.say(f"Payment link for {r['name']} at {r['amount']}: {r['url']}. Nobody is charged until they choose to pay. {X.mode_line('stripe_pay')}"); return {"tool": "stripe_link", "final": True}
+        a = X.propose_and_report(turn, sid, user, "stripe_pay", "payment_link", {"name": name, "amount": amt, "currency": cur, **({"interval": interval} if interval else {})}, "Stripe payment link",
+                                 lambda a: f"Payment link for {a['result']['name']} at {a['result']['amount']}: {a['result']['url']}. Nobody is charged until they choose to pay. {X.mode_line('stripe_pay')}")
+        if a["status"] == "done": turn.step(sid, label=f"Payment link: {a['result']['name']} {a['result']['amount']}", status="done")
+        return {"tool": "stripe_link", "status": a["status"], "final": True}
 
     def t_invoice(turn, sid, c, user):
-        if not X._owner_or_coach(turn, sid, user, "Sending invoices"): return {"tool": "stripe_invoice", "final": True}
+        if not X._owner_only_live(turn, sid, user, "stripe_pay", "Sending invoices"): return {"tool": "stripe_invoice", "final": True}
         amt, cur = parse_amount(turn.user_text); em = EMAIL.findall(turn.user_text)
         if not (amt and em): turn.say("Say who and how much, e.g. 'invoice sam@example.com £500 for March coaching'."); return {"tool": "stripe_invoice", "final": True}
         m = re.search(r"\bfor\s+(?![£$€\d])(.{3,80}?)(?:[.?!]|,|\s+due\b|$)", turn.user_text, re.I)

@@ -140,8 +140,12 @@ IDEM = "CREATE TABLE IF NOT EXISTS idem_keys(k TEXT PRIMARY KEY, fp TEXT, status
 KEY_RX = re.compile(r"^[A-Za-z0-9_.:-]{8,128}$")
 TTL = 24 * 3600
 def idem_scope(key, who, method, path): return hashlib.sha256(f"{who}|{method}|{path}|{key}".encode()).hexdigest()
+STALE_AFTER = 120
 def idem_begin(k, fp):
-    """-> ('new', None) | ('replay', row) | ('busy', None) | ('mismatch', None)"""
+    """-> ('new', None) | ('replay', row) | ('busy', None) | ('stale', row) | ('mismatch', None) | ('unknown', row)
+    Package 41: an in-flight key older than STALE_AFTER is NOT turned back into 'new' (the first try may have reached the provider
+    and be about to finish, or have crashed after the send). The caller holds it and tells the person; nothing runs again blind.
+    'unknown': the first try ended in a 5xx, so whether the side effect happened is unknown: held the same way."""
     db.x(IDEM)
     now = time.time()
     if db.xn("DELETE FROM idem_keys WHERE k=? AND created<?", (k, now - TTL)): pass
@@ -149,10 +153,12 @@ def idem_begin(k, fp):
     r = db.q("SELECT * FROM idem_keys WHERE k=?", (k,), one=True) or {}
     if r.get("fp") != fp: return "mismatch", None
     if r.get("status") == "done": return "replay", r
-    if r.get("status") == "inflight" and now - (r.get("created") or 0) > 120:   # a crashed/killed first try: allow a clean retry
-        db.x("UPDATE idem_keys SET created=? WHERE k=?", (now, k)); return "new", None
+    if r.get("status") == "unknown": return "unknown", r
+    if r.get("status") == "inflight" and now - (r.get("created") or 0) > STALE_AFTER: return "stale", r
     return "busy", None
 def idem_finish(k, code, body, ctype):
-    if code >= 500 or body is None or len(body) > 262144: db.x("DELETE FROM idem_keys WHERE k=?", (k,)); return   # retry may run again
+    if code >= 500:   # the request may have had its effect before the crash: keep the key as 'unknown' so a repeat is held, not replayed blind
+        db.x("UPDATE idem_keys SET status='unknown', code=? WHERE k=?", (code, k)); return
+    if body is None or len(body) > 262144: db.x("DELETE FROM idem_keys WHERE k=?", (k,)); return   # nothing storable to replay
     db.x("UPDATE idem_keys SET status='done', code=?, body=?, ctype=? WHERE k=?", (code, body.decode("utf-8", "replace"), ctype, k))
 def idem_abort(k): db.x("DELETE FROM idem_keys WHERE k=?", (k,))

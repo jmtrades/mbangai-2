@@ -11,8 +11,11 @@ def test_create_then_append(net):
     t = tenant("sheets", CONN, live=True)
     with tenancy.use(t):
         a = hub.propose("sheets", "report", {"tabs": {"Weekly numbers": [["2026-10-31", 3]]}}, OWNER)
+        assert a["status"] == "awaiting" and a["summary"]["gate"] == "write" and net.calls == []   # Package 31/41: a live sheet write waits for the tap (was: done at once)
+        a = hub.decide(a["id"], "approved", OWNER)
         assert a["status"] == "done" and a["result"]["created"] and a["result"]["url"].endswith("/SS1/edit") and settings.get("ex_sheets_id_live") == "SS1"
         net.calls.clear(); b = hub.propose("sheets", "report", {"tabs": {"Weekly numbers": [["2026-11-07", 5]]}}, OWNER)
+        assert b["status"] == "awaiting"; b = hub.decide(b["id"], "approved", OWNER)
     assert not b["result"]["created"]
     ap = [c for c in net.calls if ":append" in c["url"]][0]
     assert ap["url"] == "https://sheets.googleapis.com/v4/spreadsheets/SS1/values/'Weekly numbers'!A1:append"
@@ -21,13 +24,13 @@ def test_create_then_append(net):
 
 def test_first_run_writes_headers_and_existing_sheet_id(net):
     net.on("POST", "/token", {"access_token": "AT"}); net.on("POST", ":append", {}); t = tenant("sheets", {**CONN, "spreadsheet_id": "MINE"}, live=True)
-    with tenancy.use(t): a = hub.propose("sheets", "report", {"tabs": {"Agent actions": [["x", "y"]]}}, OWNER)
+    with tenancy.use(t): a = hub.decide(hub.propose("sheets", "report", {"tabs": {"Agent actions": [["x", "y"]]}}, OWNER)["id"], "approved", OWNER)   # tap first (was: immediate)
     assert a["result"]["spreadsheet_id"] == "MINE" and not a["result"]["created"] and net.calls[1]["json"]["values"] == [["x", "y"]]
 
 def test_missing_tab_is_recreated(net):
     net.on("POST", "/token", {"access_token": "AT"}); net.on("POST", ":append", Resp(400, {"error": {"message": "Unable to parse range"}}), {})
     net.on("POST", ":batchUpdate", {}); t = tenant("sheets", {**CONN, "spreadsheet_id": "MINE"}, live=True)
-    with tenancy.use(t): a = hub.propose("sheets", "report", {"tabs": {"Agent actions": [["x"]]}}, OWNER)
+    with tenancy.use(t): a = hub.decide(hub.propose("sheets", "report", {"tabs": {"Agent actions": [["x"]]}}, OWNER)["id"], "approved", OWNER)   # tap first (was: immediate)
     assert a["status"] == "done", a.get("error")
     assert net.calls[2]["json"]["requests"][0]["addSheet"]["properties"]["title"] == "Agent actions" and net.calls[3]["json"]["values"][0][0] == "When (UTC)"
 
@@ -40,9 +43,13 @@ def test_chat_routes_and_practice_incremental(net):
     with tenancy.use(t):
         hub.propose("stripe_pay", "payment_link", {"name": "Coaching", "amount": 150, "currency": "gbp"}, OWNER)
         t1 = T("export my numbers to google sheets"); X.TOOLS["sheets_report"](t1, 1, {}, OWNER)
-        assert "Created your report sheet" in t1.said[-1] and "1 new agent action" in t1.said[-1]
+        a1 = t1.cards("ex_action")[-1]["action"]   # Package 41: even in labelled PRACTICE the sheet write waits for the tap (was: done at once)
+        assert a1["status"] == "awaiting" and "Nothing has been sent or spent yet" in t1.said[-1] and "PRACTICE" in t1.said[-1]
+        assert "1 row(s) to 'Agent actions'" in a1["summary"]["text"]
+        d1 = hub.decide(a1["id"], "approved", OWNER); assert d1["status"] == "done" and d1["result"]["created"] and d1["result"]["rows"]["Agent actions"] == 1
         t2 = T("update my report sheet"); X.TOOLS["sheets_report"](t2, 1, {}, OWNER)
-        assert t2.said[-1].startswith("Added") and "1 new agent action" in t2.said[-1]   # only the first export action itself is new
+        a2 = t2.cards("ex_action")[-1]["action"]; assert a2["status"] == "awaiting" and "1 row(s) to 'Agent actions'" in a2["summary"]["text"]   # only the first export action itself is new
+        d2 = hub.decide(a2["id"], "approved", OWNER); assert d2["status"] == "done" and not d2["result"]["created"] and d2["result"]["rows"]["Agent actions"] == 1
     assert net.calls == []
 
 def test_recurring_goes_to_schedules_not_export():

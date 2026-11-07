@@ -137,13 +137,13 @@ export function ExActionCard({ c }: { c: Any }) {
   }, [x?.status, x?.id]);
   if (!x) return null;
   const decide = (d: "approved" | "rejected") => { setBusy(d); setErr(""); api<Action>(`${E}/actions/${x.id}/decide`, { decision: d }).then(setX).catch((e) => setErr(errText(e))).finally(() => setBusy("")); };
-  const title = x.status === "awaiting" ? "Ready for your approval" : x.status === "done" ? "Done" : x.status === "running" ? "Working…" : x.status === "failed" ? "Stopped" : x.status === "rejected" ? "Not approved" : x.status;
+  const title = x.status === "awaiting" ? "Ready for your approval" : x.status === "done" ? "Done" : x.status === "running" ? "Working…" : x.status === "failed" ? "Stopped" : x.status === "rejected" ? "Not approved" : x.status === "unknown" ? "Outcome unknown: check the account before retrying" : x.status === "expired" ? "Expired, not run" : x.status;
   const res = (x.result && typeof x.result === "object" && !Array.isArray(x.result) ? Object.entries(x.result).filter(([k]) => k !== "rows").slice(0, 8) : []) as [string, unknown][];
   return (
     <div className={shell} data-testid="ex-action">
       <div className="flex items-center justify-between gap-3"><p className={eyebrow}>{x.summary.area_label} · {title}</p><ModeTag mode={x.mode} /></div>
       <p className="mt-2 text-[14px] leading-snug">{x.summary.text}</p>
-      {x.summary.gate && <p className="mt-1 text-[12px] text-muted-foreground">{x.summary.gate === "spend" ? "This spends money" : x.summary.gate === "send" ? "This sends a message" : x.summary.gate === "change" ? "This changes a live ad account" : "This posts publicly"}{x.auto ? ", done under your standing permission." : ", so it needs your tap."}</p>}
+      {x.summary.gate && <p className="mt-1 text-[12px] text-muted-foreground">{x.summary.gate === "spend" ? "This spends money" : x.summary.gate === "send" ? "This sends a message" : x.summary.gate === "change" ? "This changes a live ad account" : x.summary.gate === "write" ? "This writes to your connected account" : x.summary.gate === "publish" ? "This publishes a page" : "This posts publicly"}{x.auto ? ", done under your standing permission." : ", so it needs your tap."}</p>}
       {x.status === "awaiting" && (canApprove ? (
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" className={primary} disabled={!!busy} onClick={() => decide("approved")}>{busy === "approved" ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />} Approve</button>

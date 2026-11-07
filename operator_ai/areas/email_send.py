@@ -85,7 +85,9 @@ def validate(p, steps=None):
     return errs
 
 def send_one(h, c, mode, to, subject, body):
-    """One recipient, one message. Returns the provider id (or a practice id)."""
+    """One recipient, one message. Returns the PROVIDER's own message id when it gave one (SendGrid: X-Message-Id header; Gmail: the
+    message resource id), None when it didn't (SMTP's 250 OK carries no id we can read; a SendGrid 202 without the header). Never an
+    invented id. In practice mode the simulator's id keeps the practice_ prefix so it can't be mistaken for a receipt."""
     frm = c.get("from_email") or "you@practice.example"; name = c.get("from_name") or ""
     unsub = f"<mailto:{frm}?subject=unsubscribe>"
     prov = _prov(c) if mode == "live" else "sendgrid"
@@ -93,10 +95,13 @@ def send_one(h, c, mode, to, subject, body):
         hd = {"Authorization": f"Bearer {c.get('sendgrid_api_key')}", "Content-Type": "application/json"} if mode == "live" else {}
         h.req("POST", SG, headers=hd, json_body={"personalizations": [{"to": [{"email": to}]}], "from": {"email": frm, **({"name": name} if name else {})},
               "reply_to": {"email": frm}, "subject": subject, "content": [{"type": "text/plain", "value": body}], "headers": {"List-Unsubscribe": unsub}})
-        return f"sg-{uuid.uuid4().hex[:10]}"
+        if mode != "live": return hub.fake_id("sg")
+        mid = h.header("X-Message-Id")
+        return str(mid).strip() or None if mid else None
     m = EmailMessage(); m["From"] = formataddr((name, frm)) if name else frm; m["To"] = to; m["Subject"] = subject; m["List-Unsubscribe"] = unsub; m.set_content(body)
     if prov == "gmail":
-        j = h.req("POST", GM, headers=_gmail_headers(h, c), json_body={"raw": base64.urlsafe_b64encode(m.as_bytes()).decode()}); return j.get("id")
+        j = h.req("POST", GM, headers=_gmail_headers(h, c), json_body={"raw": base64.urlsafe_b64encode(m.as_bytes()).decode()})
+        return (j or {}).get("id") or None
     h.calls.append({"method": "SMTP", "url": f"smtp://{c.get('smtp_host')}:{c.get('smtp_port') or 587}"})
     s = _smtp(c)
     try: s.send_message(m)
@@ -104,24 +109,38 @@ def send_one(h, c, mode, to, subject, body):
     finally:
         try: s.quit()
         except Exception: pass
-    return f"smtp-{uuid.uuid4().hex[:10]}"
+    return None   # SMTP accepted it (250) but hands back no message id: receipt "none", not a made-up one
+
+def _receipt(mid):
+    if not mid: return "none"
+    return "practice" if str(mid).startswith("practice_") else "provider"
 
 def _send_batch(h, p, ctx, subject, body):
     c = ctx["conn"]; sup = suppressed(); sent, skipped = [], []
     for to in p["to"]:
         if to.lower() in sup: skipped.append(to); continue
-        sent.append({"to": to, "id": send_one(h, c, ctx["mode"], to, subject, body + footer(c, p))})
+        mid = send_one(h, c, ctx["mode"], to, subject, body + footer(c, p))
+        sent.append({"to": to, "id": mid, "receipt": _receipt(mid)})
     return sent, skipped
+
+def _receipts(sent):
+    """'provider' when every send came back with the provider's own id, 'practice' on the simulator, else 'none' (accepted, no id to show)."""
+    kinds = {s["receipt"] for s in sent}
+    if not kinds: return "none"
+    if kinds == {"provider"}: return "provider"
+    if kinds == {"practice"}: return "practice"
+    return "none"
 
 def run_send(h, p, ctx):
     errs = validate(p)
     if errs: raise hub.ExError(" ".join(errs), "Fix it and ask again.", "invalid")
     sent, skipped = _send_batch(h, p, ctx, p["subject"], p["body"])
-    return {"sent": len(sent), "skipped_unsubscribed": len(skipped), "ids": [s["id"] for s in sent]}
+    return {"sent": len(sent), "skipped_unsubscribed": len(skipped), "ids": [s["id"] for s in sent], "receipt": _receipts(sent), "receipts": sent}
 
 def _seq_init():
     db.x("""CREATE TABLE IF NOT EXISTS ex_email_seq(id INTEGER PRIMARY KEY AUTOINCREMENT, xid TEXT, mode TEXT, recipient TEXT, step INTEGER, due REAL,
             subject TEXT, body TEXT, status TEXT, payload TEXT, sent_at REAL, error TEXT)""")
+    hub.add_columns("ex_email_seq", ("claimed_by TEXT", "claimed_at REAL", "cancelled INTEGER DEFAULT 0", "message_id TEXT", "receipt TEXT"))
 
 def run_sequence(h, p, ctx):
     steps = p.get("steps") or []; errs = validate(p, steps) or ([] if steps else ["A sequence needs at least one email."])
@@ -135,19 +154,64 @@ def run_sequence(h, p, ctx):
                  (ctx["action"], ctx["mode"], s["to"], i, now + float(st.get("day", i * 2)) * 86400, st["subject"], st["body"], "queued", json.dumps(keep))); queued += 1
     return {"sent_now": len(sent), "skipped_unsubscribed": len(skipped), "queued_later": queued, "steps": len(steps)}
 
+SKIP_HOOKS = []   # other modules may append fn(recipient_email) -> reason|None (e.g. "purchased", "booked"): checked before EVERY step
+STUCK_AFTER = 15 * 60
+
+def _skip_reason(recipient):
+    """Why a queued step must not go to this person right now: unsubscribed / bounced (suppression list), never-contact, or a hook's reason."""
+    rl = recipient.lower()
+    if rl in suppressed(): return "unsubscribed"
+    try:
+        from .. import action_safety as _AS
+        if _AS.never_contact(recipient): return "never_contact"
+    except Exception: pass
+    for fn in SKIP_HOOKS:
+        try:
+            why = fn(rl)
+            if why: return str(why)[:40]
+        except Exception: continue
+    return None
+
+def cancel_sequence(xid, by="owner", why="cancelled"):
+    """Stop every not-yet-sent step of one approved sequence (owner cancelled it / the action was revoked). Returns how many stopped."""
+    _seq_init()
+    n = db.xn("UPDATE ex_email_seq SET cancelled=1, status=? WHERE xid=? AND status='queued'", (why, xid))
+    db.audit(by, "email_seq_cancelled", xid, f"{n} queued steps"); return n
+
+def stuck(now=None):
+    """Steps claimed as 'sending' whose worker never finished (crash mid-send). Reported, never resent automatically: whether the
+    provider got the first attempt is unknown, and a blind resend could email the person twice."""
+    _seq_init(); now = now or time.time()
+    return db.q("SELECT id, xid, recipient, step, claimed_by, claimed_at FROM ex_email_seq WHERE status='sending' AND claimed_at<? ORDER BY claimed_at", (now - STUCK_AFTER,))
+
 def tick(now):
-    """Send due sequence steps (already approved). Stops a live sequence if the area was switched off; skips unsubscribes."""
-    _seq_init(); n = 0
-    for r in db.q("SELECT * FROM ex_email_seq WHERE status='queued' AND due<=? ORDER BY due LIMIT 200", (now,)):
-        if r["recipient"].lower() in suppressed(): db.x("UPDATE ex_email_seq SET status='skipped' WHERE id=?", (r["id"],)); continue
+    """Send due sequence steps (already approved). Each step is CLAIMED atomically (queued -> sending, one worker wins) before anything
+    is sent, then re-checked: unsubscribed / never-contact / hook reasons / cancelled sequence / parent action closed / live switched off.
+    A step that stays 'sending' (crash) is reported by stuck(), never resent on a timer."""
+    _seq_init(); n = 0; me = f"{__import__('os').getpid()}:{__import__('threading').get_ident()}"
+    for r in db.q("SELECT * FROM ex_email_seq WHERE status='queued' AND due<=? AND COALESCE(cancelled,0)=0 ORDER BY due LIMIT 200", (now,)):
+        if db.xn("UPDATE ex_email_seq SET status='sending', claimed_by=?, claimed_at=? WHERE id=? AND status='queued'", (me, now, r["id"])) != 1:
+            continue   # another tick/worker claimed it first
+        why = _skip_reason(r["recipient"])
+        if why: db.x("UPDATE ex_email_seq SET status='skipped', error=? WHERE id=?", (why, r["id"])); continue
+        if r.get("cancelled") or db.q("SELECT 1 FROM ex_email_seq WHERE id=? AND COALESCE(cancelled,0)=1", (r["id"],), one=True):
+            db.x("UPDATE ex_email_seq SET status='cancelled' WHERE id=?", (r["id"],)); continue
+        parent = db.q("SELECT status FROM ex_actions WHERE id=?", (r["xid"],), one=True) if r.get("xid") else None
+        if parent and parent["status"] not in ("done",):   # the approved action was failed/expired/cancelled since: its later steps die with it
+            db.x("UPDATE ex_email_seq SET status='stopped', error=? WHERE id=?", (f"action {parent['status']}", r["id"])); continue
         if r["mode"] == "live" and hub.mode("email_send") != "live": db.x("UPDATE ex_email_seq SET status='stopped' WHERE id=?", (r["id"],)); continue
         h = hub.Http("email_send", r["mode"]); ctx = hub.ctx_for("email_send", r["mode"])
         try:
-            send_one(h, ctx["conn"], r["mode"], r["recipient"], r["subject"], r["body"] + footer(ctx["conn"], json.loads(r["payload"] or "{}")))
-            db.x("UPDATE ex_email_seq SET status='sent', sent_at=? WHERE id=?", (now, r["id"])); n += 1
+            mid = send_one(h, ctx["conn"], r["mode"], r["recipient"], r["subject"], r["body"] + footer(ctx["conn"], json.loads(r["payload"] or "{}")))
+            db.x("UPDATE ex_email_seq SET status='sent', sent_at=?, message_id=?, receipt=? WHERE id=? AND status='sending'", (now, mid, _receipt(mid), r["id"])); n += 1
         except hub.ExError as e:
-            db.x("UPDATE ex_email_seq SET status=?, error=? WHERE id=?", ("queued" if e.retry else "failed", e.kind, r["id"]))
+            if e.kind == "unknown": st = "unknown"           # the send may have gone out: held, never resent automatically
+            elif e.retry: st = "queued"                     # provably never reached the provider (connect failure): the next tick may try again
+            else: st = "failed"
+            db.x("UPDATE ex_email_seq SET status=?, error=? WHERE id=? AND status='sending'", (st, e.kind, r["id"]))
     if n: db.audit("exec_hub", "email_seq_sent", "email_send", f"{n} step emails")
+    st = stuck(now)
+    if st: db.audit("exec_hub", "email_seq_stuck", "email_send", f"{len(st)} step(s) claimed but never finished; not resent: ids {[s['id'] for s in st][:20]}")
     return n
 
 def _addrs(text): return {a.lower() for a in re.findall(r"[\w.+'-]+@[\w-]+(?:\.[\w-]+)+", text or "")}

@@ -66,6 +66,14 @@ def action(xid: str, u=Depends(R("ads"))):
     if not a: raise HTTPException(404)
     return {**a, "can_approve": hub.can_approve(u)}
 
+@router.post(P + "/actions/{xid}/reconcile")
+def reconcile(xid: str, u=Depends(R("ads"))):
+    """Package 41: read-only provider readback for an action whose outcome is unknown; never re-sends."""
+    if (u or {}).get("role") != "owner": raise HTTPException(403, "Only the workspace owner can reconcile an action")
+    try: return hub.reconcile(xid, u)
+    except KeyError: raise HTTPException(404)
+    except hub.ExError as e: raise HTTPException(400, str(e))
+
 @router.post(P + "/actions/{xid}/decide")
 def decide(xid: str, p: dict = Body(...), u=Depends(R("ads"))):
     d = p.get("decision")

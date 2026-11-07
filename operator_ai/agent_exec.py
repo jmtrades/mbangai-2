@@ -14,6 +14,15 @@ def _owner_or_coach(turn, sid, user, what):
     turn.step(sid, label=f"{what} is for the workspace owner", status="blocked"); turn.say("That touches the workspace's outside accounts, so it's for the owner.")
     return False
 
+def _owner_only_live(turn, sid, user, aid, what):
+    """Package 41: money and outside-account writes (Stripe, the report sheet) are the owner's alone on the LIVE account. A coach may still
+    rehearse them on the labelled practice simulator; nobody else may ask for them at all."""
+    if user.get("role") == "owner": return True
+    if user.get("role") == "coach" and hub.mode(aid) != "live": return True
+    turn.step(sid, label=f"{what} is for the workspace owner", status="blocked")
+    turn.say("That writes to the workspace's live outside account (money or data), so only the workspace owner can ask for it. Nothing ran.")
+    return False
+
 def _profile(user):
     try:
         from . import workers; return workers.get_profile(user["username"])["data"] or {}

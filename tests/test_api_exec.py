@@ -12,10 +12,12 @@ P = "/api/mbang/exec"
 def app():
     from pathlib import Path
     from operator_ai import db
+    prev = db.DEMO_DB
     db.DEMO_DB = Path(db.DB).with_name("demo_exec_api.db")
     from operator_ai.app import app
     boot = TestClient(app); boot.__enter__()
-    return app
+    yield app
+    db.DEMO_DB = prev   # restore so later test modules in the same process use the shared demo DB again
 
 _n = [0]
 def owner(app):

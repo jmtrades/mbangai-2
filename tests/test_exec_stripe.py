@@ -6,10 +6,14 @@ from tests.exec_fakes import net, tenant, OWNER, COACH, Resp  # noqa: F401
 
 CONN = {"secret_key": "rk_test_secret"}
 
-def test_payment_link_ungated_shapes(net):
+def test_payment_link_live_waits_for_tap_then_shapes(net):
+    """Package 17/41: a live payment link is a write to the Stripe account, so it waits for the owner's tap (was: ran at once)."""
     net.on("POST", "/v1/prices", {"id": "price_1"}); net.on("POST", "/v1/payment_links", {"id": "plink_1", "url": "https://buy.stripe.com/x"})
     t = tenant("stripe_pay", CONN, live=True)
-    with tenancy.use(t): a = hub.propose("stripe_pay", "payment_link", {"name": "Coaching Call", "amount": 150, "currency": "gbp"}, OWNER)
+    with tenancy.use(t):
+        a = hub.propose("stripe_pay", "payment_link", {"name": "Coaching Call", "amount": 150, "currency": "gbp"}, OWNER)
+        assert a["status"] == "awaiting" and a["summary"]["gate"] == "write" and net.calls == []   # nothing reached Stripe before the tap
+        a = hub.decide(a["id"], "approved", OWNER)
     assert a["status"] == "done" and a["result"]["url"] == "https://buy.stripe.com/x" and a["result"]["amount"] == "GBP 150.00"
     p, l = net.calls
     assert p["data"] == {"currency": "gbp", "unit_amount": 15000, "product_data[name]": "Coaching Call"} and p["headers"]["Authorization"] == "Bearer rk_test_secret"
@@ -19,9 +23,10 @@ def test_payment_link_ungated_shapes(net):
 def test_recurring_and_limits(net):
     net.on("POST", "/v1/prices", {"id": "p"}); net.on("POST", "/v1/payment_links", {"url": "u"}); t = tenant("stripe_pay", CONN, live=True)
     with tenancy.use(t):
-        hub.propose("stripe_pay", "payment_link", {"name": "Club", "amount": 47, "currency": "usd", "interval": "month"}, OWNER)
+        a = hub.propose("stripe_pay", "payment_link", {"name": "Club", "amount": 47, "currency": "usd", "interval": "month"}, OWNER)
+        assert a["status"] == "awaiting"; hub.decide(a["id"], "approved", OWNER)     # live write: tap first (was: ran at once)
         bad = hub.propose("stripe_pay", "payment_link", {"name": "Huge", "amount": 250000, "currency": "usd"}, OWNER)
-    assert net.calls[0]["data"]["recurring[interval]"] == "month" and bad["status"] == "failed" and bad["error"]["kind"] == "invalid"
+    assert net.calls[0]["data"]["recurring[interval]"] == "month" and bad["status"] == "failed" and bad["error"]["kind"] == "invalid"   # the amount check still refuses before anything is queued
 
 def test_invoice_gated_full_flow_reuses_customer(net):
     net.on("GET", "/v1/customers", {"data": [{"id": "cus_9"}]}); net.on("POST", "/v1/invoices/in_1/finalize", {"hosted_invoice_url": "https://invoice.stripe.com/i/1"})
@@ -40,7 +45,9 @@ def test_card_error_maps_and_coach_cannot_approve(net):
     net.on("POST", "/v1/prices", Resp(401, {"error": {"message": "Invalid API Key provided"}})); t = tenant("stripe_pay", CONN, live=True)
     with tenancy.use(t):
         e = hub.propose("stripe_pay", "payment_link", {"name": "X", "amount": 10, "currency": "gbp"}, OWNER)
+        assert e["status"] == "awaiting"; e = hub.decide(e["id"], "approved", OWNER)    # live write: the provider error surfaces after the tap (was: at proposal)
         a = hub.propose("stripe_pay", "invoice", {"email": "s@example.com", "amount": 5, "currency": "gbp"}, COACH)
+        assert a["status"] == "failed" and a["error"]["kind"] == "role"   # Package 41: a coach cannot even propose a live money op (was: awaiting)
         with pytest.raises(PermissionError): hub.decide(a["id"], "approved", COACH)
     assert e["status"] == "failed" and e["error"]["kind"] == "auth"
 
@@ -58,6 +65,9 @@ def test_chat_routes_and_practice(net):
     with tenancy.use(t):
         tl = T("make a payment link for Coaching Call at £150 a month"); X.TOOLS["stripe_link"](tl, 1, {}, OWNER)
         assert "Coaching Call" in tl.said[-1] and "GBP 150.00/month" in tl.said[-1]
+        al = tl.cards("ex_action")[-1]["action"]   # Package 41: a payment link waits for the tap in practice too (was: created at once)
+        assert al["status"] == "awaiting" and "Nothing has been sent or spent yet" in tl.said[-1] and "PRACTICE" in tl.said[-1]
+        dl = hub.decide(al["id"], "approved", OWNER); assert dl["status"] == "done" and dl["result"]["url"] == "https://buy.stripe.com/practice-only"
         ti = T("invoice sam@example.com £500 for March coaching, due in 14 days"); X.TOOLS["stripe_invoice"](ti, 1, {}, OWNER)
         a = ti.cards("ex_action")[-1]["action"]; assert a["status"] == "awaiting" and a["payload"]["description"] == "March coaching" and a["payload"]["days_due"] == 14
         d = hub.decide(a["id"], "approved", OWNER); assert d["status"] == "done", d["error"]

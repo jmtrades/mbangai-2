@@ -15,8 +15,12 @@ SYNC = False                 # tests: run approved actions inline
 SLEEP = time.sleep           # tests patch this so backoff costs nothing
 APPROVAL_TTL = 7 * 86400
 IDEM_WINDOW = 15 * 60
-GATES = ("send", "spend", "post", "publish", "change")   # change: edits to a live ad account (pause) that still need the owner's tap
+GATES = ("send", "spend", "post", "publish", "change", "write")   # change: edits to a live ad account (pause); write: any other write to a connected outside account (sheet rows, Stripe products/links)
 AREAS: dict[str, dict] = {}
+# Package 41: every external WRITE waits for the owner's tap (live or labelled PRACTICE; the card says which) and is bound to exactly
+# what was shown. Unknown outcomes (the request went out, the answer never came) are held as status "unknown": no automatic retry,
+# no invented ids; reconcile() only ever reads back.
+CRED_SUPPLIER = "vault"      # the one credential supplier a live action may use: this workspace's own vault
 
 class ExError(Exception):
     def __init__(self, msg, fix="", kind="provider", code=None, retry=False):
@@ -40,6 +44,17 @@ def _init():
     db.x("""CREATE TABLE IF NOT EXISTS ex_actions(id TEXT PRIMARY KEY, area TEXT, op TEXT, status TEXT, mode TEXT, payload TEXT, summary TEXT,
             idem TEXT, created REAL, by TEXT, thread_id INTEGER, qid INTEGER, decided REAL, decided_by TEXT, result TEXT, error TEXT, calls TEXT, auto INTEGER DEFAULT 0)""")
     db.x("CREATE INDEX IF NOT EXISTS ex_actions_idem ON ex_actions(idem)")
+    add_columns("ex_actions", ("binding TEXT", "session TEXT"))   # binding: sha256 of tenant+actor+session+op+payload+connection generation+supplier; session: hash of the proposing sign-in
+
+def add_columns(table, defs):
+    """Idempotent, race-safe ALTER TABLE ... ADD COLUMN for the columns Package 41 added (two workers/threads may migrate at once)."""
+    import sqlite3
+    cols = {r["name"] for r in db.q(f"PRAGMA table_info({table})")}
+    for c in defs:
+        if c.split()[0] in cols: continue
+        try: db.x(f"ALTER TABLE {table} ADD COLUMN {c}")
+        except sqlite3.OperationalError as e:
+            if "duplicate column" not in str(e).lower(): raise
 
 AREA_MODULES = ["google_ads", "tiktok_ads", "email_send", "social_meta", "ghl_full", "booking", "calendly", "stripe_pay", "sheets", "notify", "publish_site", "social_schedule", "ads_fix", "clients", "domain_registrar", "webinar"]
 
@@ -106,6 +121,55 @@ def set_standing(aid, on, user, daily_cap=None):
     settings.put(f"ex_standing_{aid}", v if on else {"on": False}, _who(user))
     db.audit(_who(user), "ex_standing", aid, (f"ON cap {daily_cap}" if a["spend"] else "ON") if on else "OFF"); return area_status(aid)
 
+# ------------------------------------------------------------------ binding (Package 41): an approval is for exactly one thing
+VOLATILE_FIELDS = {"token"}   # rotated by oauth_connect.fresh() between proposal and run: not part of the account's identity
+
+def generation(cid):
+    """A read-only 'generation' of one connection: changes whenever the owner saves or clears its credentials (read from the vault,
+    never written; the vault's own save/clear are the only writers). Rotating access tokens are ignored; the OAuth account id is not."""
+    try: v = connections._load()
+    except Exception: return "unreadable"
+    cur = {k: x for k, x in (v.get(cid) or {}).items() if k not in VOLATILE_FIELDS}
+    acct = ((v.get("_oauth") or {}).get(cid) or {}).get("account")
+    return hashlib.sha256(json.dumps([cur, acct], sort_keys=True, default=str).encode()).hexdigest()[:16]
+
+def _tenant_id():
+    from . import tenancy
+    t = tenancy.current()
+    return str(t["id"]) if t and not t.get("legacy") else "owner"
+
+def _session_hash(user):
+    tok = (user or {}).get("session") or (user or {}).get("token")
+    return hashlib.sha256(str(tok).encode()).hexdigest()[:32] if tok else None
+
+def _canon(payload):
+    return json.dumps(payload if isinstance(payload, dict) else json.loads(payload or "{}"), sort_keys=True, default=str)
+
+def binding(aid, op, payload, by, session=None, tenant=None, gen=None):
+    """sha256(tenant, actor, session, area, op, canonical payload incl. amount/currency/recipient/resource, connection generation, supplier)."""
+    cid = AREAS[aid]["conn"]
+    parts = [tenant if tenant is not None else _tenant_id(), str(by or ""), session or "", aid, op, _canon(payload),
+             gen if gen is not None else generation(cid), f"{CRED_SUPPLIER}:{cid}"]
+    return hashlib.sha256("|".join(parts).encode()).hexdigest()
+
+def _session_live(by, sh):
+    """True when the sign-in that proposed the action still exists (no logout / password reset / member removal since)."""
+    try:
+        rows = db.q("SELECT s.token FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.username=?", (by,))
+        return any(hashlib.sha256(str(r["token"]).encode()).hexdigest()[:32] == sh for r in rows)
+    except Exception: return False   # no sessions table to check against: fail closed
+
+def _binding_violation(r):
+    """None when the action is still exactly what was proposed, else the plain reason it may not run."""
+    if not r.get("binding"): return None   # proposed before bindings existed (migrated row): the old checks still apply
+    now = binding(r["area"], r["op"], r["payload"], r["by"], r.get("session"))
+    if now != r["binding"]:
+        if _tenant_id() != json.loads(r["summary"] or "{}").get("tenant", _tenant_id()): return "it belongs to a different workspace"
+        if generation(AREAS[r["area"]]["conn"]) != json.loads(r["summary"] or "{}").get("conn_gen"): return f"the {AREAS[r['area']]['label']} connection changed after it was proposed"
+        return "what it would do changed after it was proposed"
+    if r.get("session") and not _session_live(r["by"], r["session"]): return "the sign-in that asked for it has since been signed out"
+    return None
+
 def _live_conn(aid):
     """Vault values for a live call, with an OAuth access token refreshed first when it's about to expire (Calendly, HighLevel)."""
     cid = AREAS[aid]["conn"]; c = connections.get(cid)
@@ -143,20 +207,30 @@ def _not_sent(e):
 class Http:
     """Live: real HTTPS with retries on 429/5xx and error mapping. Practice: the area simulator answers; nothing leaves the box.
     Both record each call (method, url, no headers) for the audit trail and the card."""
-    def __init__(self, aid, m, action=None):
-        self.aid, self.mode, self.calls, self.action = aid, m, [], action
+    def __init__(self, aid, m, action=None, read_only=False):
+        self.aid, self.mode, self.calls, self.action, self.read_only = aid, m, [], action, read_only
+        self.last = {"status": None, "headers": {}}   # the provider's last answer (status + headers): where a receipt id comes from, never invented
+    def header(self, name):
+        """A response header from the last live call, case-insensitively; None in practice mode or when the provider sent none."""
+        for k, v in (self.last.get("headers") or {}).items():
+            if str(k).lower() == name.lower(): return v
+        return None
     def req(self, method, url, *, headers=None, json_body=None, data=None, params=None, auth=None, ok=(200, 201, 202, 204)):
         self.calls.append({"method": method, "url": re.sub(r"/bot[^/]+/", "/bot***/", url.split("?")[0])})   # Telegram puts the token in the path
+        self.last = {"status": None, "headers": {}}
+        if self.read_only and method.upper() not in ("GET", "HEAD", "OPTIONS"):
+            raise ExError("Reconciling only reads back; it never sends again.", "Check the provider's dashboard before asking again.", "read_only")
         if self.mode == "setup": raise SetupNeeded(self.aid)
         if self.aid in AD_AREAS and method.upper() not in ("GET", "HEAD", "OPTIONS") and not _AD_READ.search(url):
             SG.require(f"{self.aid}:{method} {url.split('?')[0][-80:]}")   # no approved ticket -> nothing reaches the ad platform (or the simulator)
         if self.mode != "live":
             body = json_body if json_body is not None else (data if isinstance(data, dict) else {"_raw": True})
+            self.last = {"status": 200, "headers": {}}   # the simulator never hands out a provider receipt
             return AREAS[self.aid]["practice"](method, url, body or {})
         import requests
         last = None; write = method.upper() not in ("GET", "HEAD", "OPTIONS"); headers = dict(headers or {})
         if write and self.action and "api.stripe.com" in url and "Idempotency-Key" not in headers:
-            headers["Idempotency-Key"] = f"{self.action}-{len(self.calls)}"     # Stripe drops a replay of the same write (edge case: duplicates)
+            headers["Idempotency-Key"] = f"{self.action}-{len(self.calls)}"     # keyed on the action id: Stripe answers a replay with the first result instead of a second object
         for i in range(4):
             try:
                 r = requests.request(method, url, headers=headers, json=json_body, data=data, params=params, auth=auth, timeout=30)
@@ -169,6 +243,8 @@ class Http:
                 if write: raise self._unknown(e)
                 last = ExError(f"Couldn't reach {AREAS[self.aid]['label']} ({type(e).__name__}).", "Try again in a minute.", "network", retry=True)
                 SLEEP(2 ** i); continue
+            try: self.last = {"status": r.status_code, "headers": {str(k): str(v) for k, v in dict(getattr(r, "headers", {}) or {}).items()}}
+            except Exception: self.last = {"status": r.status_code, "headers": {}}
             if r.status_code in ok:
                 try: return r.json() if r.content else {}
                 except ValueError: return {"_text": r.text[:500]}
@@ -224,8 +300,8 @@ def propose(aid, op, payload, user, thread_id=None):
     if rule == "block":
         raise ExError(f"{a['label']} is blocked by your approval rules, so nothing ran.", "Change it on the Approval rules page if you want me to use it.", "rule", 403)
     idem = hashlib.sha256(json.dumps([aid, op, payload, m], sort_keys=True, default=str).encode()).hexdigest()[:24]
-    dup = db.q("SELECT id FROM ex_actions WHERE idem=? AND created>? AND status IN ('awaiting','running','done') ORDER BY created DESC LIMIT 1",
-               (idem, time.time() - IDEM_WINDOW), one=True)
+    dup = db.q("SELECT id FROM ex_actions WHERE idem=? AND created>? AND status IN ('awaiting','running','done','unknown') ORDER BY created DESC LIMIT 1",
+               (idem, time.time() - IDEM_WINDOW), one=True)   # 'unknown': the same op asked again returns the held action, never a second send
     if dup: return {**public(dup["id"]), "duplicate": True}
     from . import usage as _um
     try: _um.check("send")
@@ -233,7 +309,21 @@ def propose(aid, op, payload, user, thread_id=None):
     except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
     money = o.get("money", lambda p: None)(payload)
     summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "area_label": a["label"],
-            "mode_label": mode_label(aid, m)}
+            "mode_label": mode_label(aid, m), "practice": m == "practice", "tenant": _tenant_id(), "conn_gen": generation(a["conn"])}
+    sess = _session_hash(user)
+    def _refuse(err, audit_as):
+        xid = "ex_" + secrets.token_hex(5)
+        db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto,error,binding,session) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+             (xid, aid, op, "failed", m, json.dumps(payload, default=str), json.dumps(summ), idem, time.time(), _who(user), thread_id, "[]", 0,
+              json.dumps(err.public()), binding(aid, op, payload, _who(user), sess, summ["tenant"], summ["conn_gen"]), sess))
+        db.audit("exec_hub", audit_as, xid, f"{aid}.{op}")
+        return public(xid)
+    if o.get("validate"):   # the op's own payload check (amount range, currency, address) runs before anything is queued or shown
+        try: o["validate"](payload)
+        except ExError as e: return _refuse(e, "ex_invalid")
+    if o.get("owner_only") and m == "live" and not can_approve(user):   # money / outside-account writes: only the owner may even propose them live
+        return _refuse(ExError(f"{a['label']}: only the workspace owner can ask for this on the live account, so nothing ran.",
+                               "Ask the owner to do it, or rehearse in practice mode.", "role", 403), "ex_refused_role")
     pol = None
     if aid in AD_AREAS:   # ad_policy: the one allow/deny list for ad writes (fail closed; audited)
         from . import ad_policy as AP
@@ -254,7 +344,7 @@ def propose(aid, op, payload, user, thread_id=None):
                                                                               "Switch it live on its card to use it.", "gate")).public())))
         db.audit("exec_hub", "ex_setup_needed", xid, f"{aid}.{op}")
         return public(xid)
-    gate = o.get("gate") or ("rule" if rule == "always_ask" else None); st = standing(aid); auto = False
+    gate = o.get("gate") or ("rule" if rule == "always_ask" else None); st = standing(aid); auto = False   # a "write" gate waits in every mode; the card says PRACTICE or LIVE
     if pol and pol["needs_tap"] and not gate: gate = "rule"   # blocked class or a real-platform write with no gate of its own: wait for the tap
     if gate and not o.get("always_ask") and rule != "always_ask":   # uploads of new creatives always wait for the tap, standing permission or not
         if False and st.get("on") and (not a["spend"] or (money or 0) + _spent_today(aid) <= float(st.get("daily_cap") or 0)): auto = True
@@ -271,8 +361,9 @@ def propose(aid, op, payload, user, thread_id=None):
             db.audit("exec_hub", "ex_blocked", xid, f"{aid}.{op} {e.kind}")
             return public(xid)
         status = "awaiting"   # no standing permission, no auto path, ever, for ad writes
-    db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
-         (xid, aid, op, status, m, json.dumps(payload, default=str), json.dumps(summ), idem, time.time(), _who(user), thread_id, "[]", 1 if auto else 0))
+    db.x("INSERT INTO ex_actions(id,area,op,status,mode,payload,summary,idem,created,by,thread_id,calls,auto,binding,session) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+         (xid, aid, op, status, m, json.dumps(payload, default=str), json.dumps(summ), idem, time.time(), _who(user), thread_id, "[]", 1 if auto else 0,
+          binding(aid, op, payload, _who(user), sess, summ["tenant"], summ["conn_gen"]), sess))
     db.audit("exec_hub", "ex_proposed", xid, f"{aid}.{op} {m} gate={gate} auto={auto}")
     if status == "awaiting":
         try:
@@ -359,7 +450,10 @@ def decide(xid, decision, user, wait=None):
     with _L:
         r = db.q("SELECT * FROM ex_actions WHERE id=?", (xid,), one=True)
         if not r: raise KeyError(xid)
-        if public(xid)["status"] != "awaiting": return public(xid)
+        if public(xid)["status"] != "awaiting": return public(xid)   # a second tap on the same card (or on a held 'unknown' action) changes nothing
+        why = _binding_violation(r)
+        if why:   # the tap is for exactly what was shown: another tenant / payload / connection / a signed-out session may not run it
+            _refuse_bound(r, why, _who(user)); return public(xid)
         if _guarded(r["area"], r["op"]):
             if decision == "approved":
                 try: SG.approve("ex", xid, user, _fp(r))   # a person's tap, bound to this exact action + amount; single use
@@ -389,11 +483,25 @@ def on_queue_decision(item, decision, by="owner"):
         try: decide(xid, decision, {"role": "owner", "username": by})
         except (KeyError, PermissionError): pass
 
+def _refuse_bound(r, why, by="system"):
+    """Close an action whose binding no longer matches: nothing runs, the card and the queue item say why."""
+    err = ExError(f"Not run: {why}, so nothing was sent or changed.", "Ask again and I'll show you a fresh card to approve.", "binding", 409)
+    db.x("UPDATE ex_actions SET status='failed', error=? WHERE id=? AND status IN ('awaiting','running')", (json.dumps(err.public()), r["id"]))
+    if r["area"] in AD_AREAS: SG.close("ex", r["id"], "void")
+    if r.get("qid"):
+        try: db.x("UPDATE queue SET status='failed', decided=?, decided_by=? WHERE id=? AND status IN ('pending','approved')", (time.time(), by, r["qid"]))
+        except Exception: pass
+    db.audit(by, "ex_refused_binding", r["id"], f"{r['area']}.{r['op']}: {why}")
+    settle_message(r["id"])
+
 def _run(xid):
     load_areas()
     r = db.q("SELECT * FROM ex_actions WHERE id=?", (xid,), one=True); aid, op = r["area"], r["op"]
+    if r["status"] != "running": return   # only a claimed ('running') action runs; a repeat approval, a held 'unknown' or a closed one never re-sends
     h = Http(aid, r["mode"], xid)
     try:
+        why = _binding_violation(r)
+        if why: raise ExError(f"Not run: {why}, so nothing was sent or changed.", "Ask again and I'll show you a fresh card to approve.", "binding", 409)
         if not _workspace_active():
             raise ExError("This workspace was suspended after the action was approved, so nothing was sent.", "Ask the account owner to resume the workspace.", "gate")
         if r["mode"] == "live" and mode(aid) != "live":
@@ -412,8 +520,12 @@ def _run(xid):
         db.x("UPDATE ex_actions SET status='done', result=?, calls=? WHERE id=?", (json.dumps(res, default=str), json.dumps(h.calls), xid))
         db.audit("exec_hub", "ex_done", xid, f"{aid}.{op} {r['mode']} calls={len(h.calls)}")
     except ExError as e:
-        db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
-        db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {e.kind} {e.code}")
+        if e.kind == "unknown":   # the request went out and the answer never came: hold it. No timer retry, no invented id; reconcile() reads back.
+            db.x("UPDATE ex_actions SET status='unknown', error=?, calls=? WHERE id=? AND status='running'", (json.dumps(e.public()), json.dumps(h.calls), xid))
+            db.audit("exec_hub", "ex_unknown", xid, f"{aid}.{op} {r['mode']} calls={len(h.calls)}")
+        else:
+            db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
+            db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {e.kind} {e.code}")
     except SG.Duplicate:
         return   # already ran / running elsewhere: change nothing
     except SG.Blocked as e:
@@ -430,12 +542,13 @@ def settle_message(xid):
     """After the tap, rewrite the chat reply under the card so it says what actually happened (the card alone updated before)."""
     try:
         a = public(xid)
-        if not a or a["status"] not in ("done", "failed", "rejected") or not db.q("SELECT thread_id FROM ex_actions WHERE id=?", (xid,), one=True)["thread_id"]: return
+        if not a or a["status"] not in ("done", "failed", "rejected", "unknown") or not db.q("SELECT thread_id FROM ex_actions WHERE id=?", (xid,), one=True)["thread_id"]: return
         tid = db.q("SELECT thread_id FROM ex_actions WHERE id=?", (xid,), one=True)["thread_id"]
         from . import threads
         threads.messages(tid)            # materialise any lazily-stored reply text first
         e = a.get("error") if isinstance(a.get("error"), dict) else {"message": a.get("error") or "It stopped."}
         now = {"done": "Approved and done.", "rejected": "Not approved, so nothing was done.",
+               "unknown": f"Approved, but {e.get('message', 'the provider did not answer in time, so it is unknown whether it went through.')} It was not retried. {e.get('fix', '')}".strip(),
                "failed": f"Approved, but it stopped: {e.get('message', '')} {'' if e.get('kind') == 'setup' else e.get('fix', '')}".strip()}[a["status"]]
         for m in db.q("SELECT id, text FROM messages WHERE thread_id=? AND role='assistant' AND meta LIKE ?", (tid, f"%{xid}%")):
             if PENDING_SAY.search(m["text"] or ""):
@@ -458,6 +571,33 @@ def tick(now=None):
 
 def ctx_for(aid, m):
     return {"conn": _live_conn(aid) if m == "live" else {}, "mode": m, "action": None}
+
+def reconcile(xid, user=None):
+    """For an action held as 'unknown': ask the provider what it has (GET only) through the area's `readback` op, if it offers one.
+    Never re-sends, never runs on a timer. readback(h, payload, ctx, row) -> result dict when the provider shows the thing was created/sent,
+    None when it shows nothing (the action stays 'unknown' until the owner checks the provider's own dashboard)."""
+    load_areas(); _init()
+    r = db.q("SELECT * FROM ex_actions WHERE id=?", (xid,), one=True)
+    if not r: raise KeyError(xid)
+    if user is not None and not can_approve(user): raise PermissionError("Only the workspace owner can reconcile an action.")
+    if r["status"] != "unknown": return public(xid)
+    aid, op = r["area"], r["op"]; rb = AREAS[aid]["ops"].get(op, {}).get("readback")
+    if not rb:
+        db.audit(_who(user), "ex_reconcile_no_readback", xid, f"{aid}.{op}"); return {**public(xid), "readback": "none"}
+    h = Http(aid, r["mode"], xid, read_only=True)
+    try:
+        ctx = {"conn": _live_conn(aid) if r["mode"] == "live" else {}, "mode": r["mode"], "action": xid}
+        found = rb(h, json.loads(r["payload"] or "{}"), ctx, dict(r))
+    except ExError as e:
+        db.audit(_who(user), "ex_reconcile_failed", xid, f"{aid}.{op} {e.kind}"); return {**public(xid), "readback": "failed", "readback_error": e.public()}
+    calls = json.loads(r["calls"] or "[]") + h.calls
+    if found:
+        db.x("UPDATE ex_actions SET status='done', result=?, calls=?, error=NULL WHERE id=? AND status='unknown'", (json.dumps({**found, "reconciled": True}, default=str), json.dumps(calls), xid))
+        db.audit(_who(user), "ex_reconciled", xid, f"{aid}.{op} found at provider"); settle_message(xid)
+        return {**public(xid), "readback": "found"}
+    db.x("UPDATE ex_actions SET calls=? WHERE id=?", (json.dumps(calls), xid))
+    db.audit(_who(user), "ex_reconcile_not_found", xid, f"{aid}.{op}")
+    return {**public(xid), "readback": "not_found"}
 
 def recent(aid=None, limit=20):
     _init()
