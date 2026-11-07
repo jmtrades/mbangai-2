@@ -28,7 +28,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 15 | Segmented email/SMS/WhatsApp lifecycle | D | Partial | | | |
 | 16 | Rev-share terms, attribution and settlement | D | Missing | | | |
 | 17 | Invoices, recurring payment links and cash readback | B | Partial | | | |
-| 18 | No-code signup, activation, sessions and revocation | B | Partial | | | |
+| 18 | No-code signup, activation, sessions and revocation | B | CONTROLLED / BLOCKED (real mail) | `buyer.py` (start/verify, reset-by-link, owner signups list/revoke, suspend ends sessions), `tenancy.py` (pending_signups), NEW `signup_mail.py` (off/dev/provider), `app.py` (reset bypass), `web/src/components/buyer.tsx` | `test_signup_nocode.py` (16), `test_launch_signup.py` (7) | Live mail transport = off (no provider wired; never claims delivery); public door bundle `web/src/door/Door.tsx` still shows invite-only forms (Package 47 to port); real mailbox/link/browser proof Builder-owned |
 | 19 | Member/client onboarding and phased roadmap | C | Partial | | | |
 | 20 | Durable member and per-client memory | C | Partial | | | |
 | 21 | Ad/copy/VSL scripting and creative diversification | D | Partial | | | |

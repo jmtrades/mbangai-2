@@ -161,6 +161,13 @@ def _reg_buyers(c):
     # password recovery without email: a personal recovery code shown once at sign-up (kind='personal') and owner-issued one-time reset codes (kind='owner')
     c.execute("CREATE TABLE IF NOT EXISTS recovery(username TEXT, kind TEXT, code_hash TEXT, created REAL, expires REAL, PRIMARY KEY(username, kind))")
     c.execute("CREATE TABLE IF NOT EXISTS signups(username TEXT PRIMARY KEY, tid TEXT, via TEXT, code_hint TEXT, created REAL)")
+    # P18: invitation-free sign-up and password reset by email. One row per (email, kind); kind 'signup' or 'reset'. Only the sha256 of
+    # the single-use token is stored (never the token); attempts counts re-requests in the window; consumed_at is set exactly once by an
+    # atomic conditional UPDATE; revoked=1 (owner) kills the token. tid is filled when a signup token provisioned a workspace.
+    c.execute("""CREATE TABLE IF NOT EXISTS pending_signups(email_lower TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'signup', token_hash TEXT, display TEXT,
+                 business TEXT, created REAL, expires REAL, attempts INTEGER DEFAULT 0, consumed_at REAL, tid TEXT, ip_hash TEXT, revoked INTEGER DEFAULT 0,
+                 PRIMARY KEY(email_lower, kind))""")
+    c.execute("CREATE INDEX IF NOT EXISTS pending_signups_token ON pending_signups(token_hash)")
 
 def reg_exec(sql, args=(), one=False, write=False):
     with _lock, contextlib.closing(_reg()) as c:

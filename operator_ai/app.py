@@ -291,7 +291,7 @@ _PROTECTED = ("/api/", "/mcp", "/t/", "/docs", "/redoc", "/openapi.json", "/clas
 async def _bind_db(request: Request, call_next):
     t = request.cookies.get("opai_session") or request.headers.get("x-session") or ""
     path = request.url.path
-    if isinstance(t, str) and t.startswith("T.") and path not in ("/api/auth/login",) and not path.startswith(("/api/signup", "/api/join", "/api/auth/sample")):
+    if isinstance(t, str) and t.startswith("T.") and path not in ("/api/auth/login",) and not path.startswith(("/api/signup", "/api/join", "/api/auth/sample", "/api/auth/reset")):   # a stale T. cookie must not block a password reset link
         def _lookup():
             ten = client_tenant_for(t)
             if not ten: return None, None

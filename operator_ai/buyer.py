@@ -3,6 +3,10 @@
 Public (no session):
   POST /api/signup/request   ask for access (stored for the owner to review; nothing is sent anywhere)
   POST /api/signup           create a NEW, isolated client workspace with an invite code; the buyer sets their own password
+  POST /api/signup/start     no-code path (P18): name + email -> a single-use verification link via the mail boundary (signup_mail.py);
+                             neutral answer either way, no token in the response (except the labelled dev transport outside production)
+  POST /api/signup/verify    the link's token + chosen password -> the workspace is created now (verification = activation), signed in
+  POST /api/auth/reset/start, /api/auth/reset/verify   password reset by email link (same table/token rules); recovery codes still work
   POST /api/join             a team member or student joins a workspace with a one-time join code from its owner
   POST /api/auth/sample      look around the clearly-labelled sample workspace (example data only) as one role
 Client workspace (session bound to that workspace's own database, operator_ai/app.py):
@@ -161,29 +165,203 @@ def signup(request: Request, resp: Response, p: dict = Body(...)):
     if not inv:
         hint = _use_community(code)
         if not hint: raise HTTPException(403, "That community code has just been used up. Ask whoever shared it for a new one.")
-    tid = _slug(business)
     try:
-        t = tenancy.provision(tid, business, kind="client", kb_scope="own", owner_username=username, owner_password=password, brand=business, by="signup")
-        with tenancy.use(t):
-            from . import schema
-            schema.init_bound(); init_team_tables()
-            db.x("UPDATE users SET display=? WHERE username=?", (display, username))
-            settings.put("setup_progress", {}, by=username); settings.put("business", {"name": business}, by=username)
-            if MEMBER_AI_BUDGET() > 0: settings.put("ai_token_budget", MEMBER_AI_BUDGET(), by="signup")   # AI answers on; spend is capped by the credits wallet + daily limits
-            try:
-                from . import credits; credits.balance()   # opens the wallet: the plan's monthly credit allowance is granted now
-            except Exception: pass
-            u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)
-        if inv: tenancy.reg_exec("UPDATE invites SET used_at=?, used_tid=? WHERE code_hash=?", (time.time(), tid, _h(code)), write=True)
-        tenancy.add_login(username, tid)
+        t, u, tid = _provision_member(username, password, display, business, via="community" if hint else "invite", hint=hint or "",
+                                      after=(lambda tid: tenancy.reg_exec("UPDATE invites SET used_at=?, used_tid=? WHERE code_hash=?", (time.time(), tid, _h(code)), write=True)) if inv else None)
     except Exception:
         if hint: _unuse_community(code)
         raise
-    tenancy.reg_exec("INSERT OR REPLACE INTO signups VALUES(?,?,?,?,?)", (username, tid, "community" if hint else "invite", hint or "", time.time()), write=True)
     rc = _new_recovery(username)
     _set_cookie(resp, _session_in(t, u))
     return {"ok": True, "tenant": {"id": tid, "name": business}, "recovery_code": rc,
             "recovery_note": "Save this recovery code somewhere safe. It's the only way to reset your password yourself (no email is used). It's shown only now."}
+
+def _provision_member(username, password, display, business, via, hint="", after=None):
+    """Create one isolated client workspace owned by `username` (shared by the invite, community and verified-email paths).
+    Returns (tenant row, user row, tid). `after(tid)` runs once the workspace exists (e.g. marking an invite used)."""
+    tid = _slug(business)
+    t = tenancy.provision(tid, business, kind="client", kb_scope="own", owner_username=username, owner_password=password, brand=business, by="signup")
+    with tenancy.use(t):
+        from . import schema
+        schema.init_bound(); init_team_tables()
+        db.x("UPDATE users SET display=? WHERE username=?", (display, username))
+        settings.put("setup_progress", {}, by=username); settings.put("business", {"name": business}, by=username)
+        if MEMBER_AI_BUDGET() > 0: settings.put("ai_token_budget", MEMBER_AI_BUDGET(), by="signup")   # AI answers on; spend is capped by the credits wallet + daily limits
+        try:
+            from . import credits; credits.balance()   # opens the wallet: the plan's monthly credit allowance is granted now
+        except Exception: pass
+        u = db.q("SELECT * FROM users WHERE username=?", (username,), one=True)
+    if after: after(tid)
+    tenancy.add_login(username, tid)
+    tenancy.reg_exec("INSERT OR REPLACE INTO signups VALUES(?,?,?,?,?)", (username, tid, via, hint or "", time.time()), write=True)
+    return t, u, tid
+
+# ------------------------------------------------------------------ invitation-free sign-up: email -> single-use link -> password (P18)
+# Email verification IS activation: the workspace is created only when the link is used. The API answer is the same whether or not the
+# address can be used (no account enumeration). Only the token's sha256 is stored; the token itself goes to signup_mail.send and nowhere else.
+TOKEN_TTL_MIN = lambda: max(5, int(__import__("os").environ.get("OPERATOR_SIGNUP_TOKEN_MIN", "60") or 60))
+EMAIL_REISSUE_MAX = 3            # link re-requests per address per window before we stop re-issuing (answer stays neutral)
+NEUTRAL_START = "If that address can be used, we've sent a link. Check your inbox (and spam) and open it within the hour."
+NEUTRAL_RESET = "If that address has an account, we've sent a reset link. Check your inbox (and spam) and open it within the hour."
+_TOKEN_RX = re.compile(r"^(SU|PR)-[A-Za-z0-9_-]{20,80}$")
+
+def _th(token): return hashlib.sha256(("opai-pending|" + (token or "").strip()).encode()).hexdigest()
+def _ip_hash(request): return hashlib.sha256(client_ip(request).encode()).hexdigest()[:16]
+
+def _email_can_start(email, kind):
+    """May this address start a `kind` flow? signup: nobody may already sign in with it, it must not be reserved and it must not be on the
+    never-contact list. reset: it must be an active client member. The caller never tells the visitor which check failed."""
+    if not EMAIL_RX.match(email or ""): return False
+    try:
+        from . import action_safety
+        if action_safety.never_contact(email): return False     # owner's own / suppressed addresses: nothing is ever sent to them
+    except Exception: return False                                # fail closed
+    if kind == "signup": return _username_free(email)
+    t = tenancy.login_tenant(email)
+    return bool(t and t.get("kind") == "client" and t.get("status") == "active")
+
+def _owner_notice(title, body=""):
+    """In-app note for the real owner account(s) (never an outgoing message). Best effort: never fails the visitor's request."""
+    try:
+        from . import notifications
+        with db.use(db.DB):
+            for o in db.q("SELECT username FROM users WHERE role='owner' AND demo=0"):
+                notifications.add(o["username"], title, href="#/buyers", kind="warn", body=body)
+            db.audit("signup_mail", "mail_not_configured", "signup_mail", title)
+    except Exception: pass
+
+def _issue_pending(request, email, kind, display="", business=""):
+    """Create or re-issue the single-use token for (email, kind). Returns the raw token, or None when the per-address cap is reached
+    (old token stays revoked either way, so a flood of requests leaves at most ONE live token per address)."""
+    from . import signup_mail
+    now = time.time(); ttl = TOKEN_TTL_MIN() * 60
+    row = tenancy.reg_exec("SELECT * FROM pending_signups WHERE email_lower=? AND kind=?", (email, kind), one=True)
+    attempts = 0
+    if row and row.get("created") and now - row["created"] < 3600 and not row.get("consumed_at"):
+        attempts = int(row.get("attempts") or 0)
+        if attempts >= EMAIL_REISSUE_MAX:
+            tenancy.reg_exec("UPDATE pending_signups SET token_hash=NULL WHERE email_lower=? AND kind=?", (email, kind), write=True)   # revoke the old one too
+            return None
+    token = ("SU-" if kind == "signup" else "PR-") + secrets.token_urlsafe(24)
+    tenancy.reg_exec("""INSERT INTO pending_signups(email_lower,kind,token_hash,display,business,created,expires,attempts,consumed_at,tid,ip_hash,revoked)
+                        VALUES(?,?,?,?,?,?,?,?,NULL,NULL,?,0)
+                        ON CONFLICT(email_lower,kind) DO UPDATE SET token_hash=excluded.token_hash, display=excluded.display, business=excluded.business,
+                        created=CASE WHEN pending_signups.created IS NOT NULL AND ?-pending_signups.created<3600 AND pending_signups.consumed_at IS NULL THEN pending_signups.created ELSE excluded.created END,
+                        expires=excluded.expires, attempts=?, consumed_at=NULL, tid=NULL, ip_hash=excluded.ip_hash, revoked=0""",
+                     (email, kind, _th(token), display, business, now, now + ttl, 1, _ip_hash(request), now, attempts + 1), write=True)
+    return token
+
+def _hand_to_mail(request, kind, email, token, hint):
+    """Give the token to the mail boundary. Returns the dev echo (token + link) only when signup_mail.dev_tokens_visible()."""
+    from . import signup_mail
+    link = signup_mail.link_for(kind, token, request)
+    try: r = signup_mail.send(kind, email, link, hint)
+    except signup_mail.NotConfigured as e:
+        r = {"transport": "provider", "delivered": False, "reason": str(e)}
+    if r.get("transport") == "off" or (r.get("transport") == "provider" and not r.get("delivered")):
+        _owner_notice("Sign-up mail is not configured", f"A visitor asked for a {kind} link but no mail transport is set (OPERATOR_SIGNUP_MAIL). The link was not sent.")
+    if signup_mail.dev_tokens_visible() and r.get("transport") == "dev":
+        return {"dev_only": True, "dev_note": "DEV transport: this token is shown only because OPERATOR_SIGNUP_MAIL=dev on a non-production server. Nothing was emailed.",
+                "dev_token": token, "dev_link": link}
+    return {}
+
+@router.post("/api/signup/start")
+def signup_start(request: Request, p: dict = Body(...)):
+    """Step 1 of the no-code path: name + email (+ optional business, terms). Always the same neutral 200 unless the input is malformed."""
+    if not SIGNUP_ENABLED(): raise HTTPException(403, "Sign-up is closed right now. Request access instead.")
+    _limit(request, "signup_start", int(__import__("os").environ.get("OPERATOR_SIGNUP_START_PER_IP_HOUR", "30")))
+    email, display, business = _s(p, "email", 120).lower(), _s(p, "display", 80), _s(p, "business", 80)
+    if not display: raise HTTPException(400, "Enter your name")
+    if not EMAIL_RX.match(email): raise HTTPException(400, "Enter a valid email address, like you@yourbusiness.com")
+    if not p.get("accept_terms"): raise HTTPException(400, "Please confirm you've read the terms and privacy notice")
+    if not business: business = (display.split(" ")[0] or "My") + "'s business"
+    out = {"ok": True, "message": NEUTRAL_START, "expires_minutes": TOKEN_TTL_MIN()}
+    if not _email_can_start(email, "signup"): return out            # existing account, reserved or never-contact: same answer, no token
+    token = _issue_pending(request, email, "signup", display, business)
+    if not token: return out                                         # per-address cap reached: same answer, no new token
+    out.update(_hand_to_mail(request, "signup", email, token, business))
+    return out
+
+def _take_token(token, kind):
+    """Validate and atomically consume a pending token. Returns the row. 400 on a malformed token, 403 on unknown / expired / replayed / revoked."""
+    if not isinstance(token, str) or not _TOKEN_RX.match(token.strip()): raise HTTPException(400, "That link isn't complete. Open the link from the email again.")
+    token = token.strip()
+    if token[:2] != ("SU" if kind == "signup" else "PR"): raise HTTPException(400, "That link is for a different step.")
+    now = time.time(); h = _th(token)
+    row = tenancy.reg_exec("SELECT * FROM pending_signups WHERE token_hash=? AND kind=?", (h, kind), one=True)
+    dead = "That link has expired or was already used. Request a new one."
+    if not row or row.get("revoked") or row.get("consumed_at") or not row.get("expires") or row["expires"] < now: raise HTTPException(403, dead)
+    # exactly one caller wins: a concurrent duplicate sees rowcount 0 and fails closed
+    n = tenancy.reg_exec("UPDATE pending_signups SET consumed_at=? WHERE token_hash=? AND kind=? AND consumed_at IS NULL AND revoked=0 AND expires>?",
+                         (now, h, kind, now), write="rowcount")
+    if n != 1: raise HTTPException(403, dead)
+    return row
+
+def _untake_token(row):
+    tenancy.reg_exec("UPDATE pending_signups SET consumed_at=NULL WHERE email_lower=? AND kind=? AND tid IS NULL", (row["email_lower"], row["kind"]), write=True)
+
+@router.post("/api/signup/verify")
+def signup_verify(request: Request, resp: Response, p: dict = Body(...)):
+    """Step 2: the link's token + the member's chosen password -> their own workspace, signed in, recovery code shown once."""
+    if not SIGNUP_ENABLED(): raise HTTPException(403, "Sign-up is closed right now. Request access instead.")
+    _limit(request, "signup_verify", 30)
+    token, password = p.get("token", ""), p.get("password", "")
+    if not isinstance(token, str) or not token.strip(): raise HTTPException(400, "That link isn't complete. Open the link from the email again.")
+    if not isinstance(password, str) or len(password) < PW_MIN or len(password) > 200: raise HTTPException(400, f"Password: use at least {PW_MIN} characters")
+    row = _take_token(token, "signup")
+    email = row["email_lower"]
+    if not _pw_ok(password, email):
+        _untake_token(row); raise HTTPException(400, "That password is too easy to guess. Mix in a few different characters.")
+    if not _username_free(email):                                    # an account appeared since the link was requested (e.g. via an invite)
+        raise HTTPException(409, "There's already an account with that email. Sign in instead, or reset your password.")
+    display, business = row.get("display") or email.split("@")[0], row.get("business") or (email.split("@")[0] + "'s business")
+    try:
+        t, u, tid = _provision_member(email, password, display, business, via="email",
+                                      after=lambda tid: tenancy.reg_exec("UPDATE pending_signups SET tid=? WHERE email_lower=? AND kind='signup'", (tid, email), write=True))
+    except Exception:
+        _untake_token(row); raise
+    rc = _new_recovery(email)
+    _set_cookie(resp, _session_in(t, u))
+    return {"ok": True, "tenant": {"id": tid, "name": business}, "recovery_code": rc, "verified": True,
+            "recovery_note": "Your email is verified and your workspace is ready. Save this recovery code somewhere safe: it resets your password even if email is down. It's shown only now."}
+
+@router.post("/api/auth/reset/start")
+def reset_start(request: Request, p: dict = Body(...)):
+    """Password reset by email: neutral answer; a single-use reset link goes to the mail boundary only for an active member address."""
+    _limit(request, "reset_start", 20)
+    email = _s(p, "email", 120).lower()
+    if not EMAIL_RX.match(email): raise HTTPException(400, "Enter the email address you sign in with")
+    out = {"ok": True, "message": NEUTRAL_RESET, "expires_minutes": TOKEN_TTL_MIN()}
+    if not _email_can_start(email, "reset"): return out
+    token = _issue_pending(request, email, "reset")
+    if not token: return out
+    t = tenancy.login_tenant(email) or {}
+    out.update(_hand_to_mail(request, "reset", email, token, t.get("name", "")))
+    return out
+
+@router.post("/api/auth/reset/verify")
+def reset_verify(request: Request, resp: Response, p: dict = Body(...)):
+    """Use a reset link: new password, every old session signed out, token consumed, new recovery code. The recovery-code reset still works."""
+    _limit(request, "reset_verify", 30)
+    token, password = p.get("token", ""), p.get("password", "")
+    if not isinstance(token, str) or not token.strip(): raise HTTPException(400, "That link isn't complete. Open the link from the email again.")
+    if not isinstance(password, str) or len(password) < PW_MIN or len(password) > 200: raise HTTPException(400, f"Password: use at least {PW_MIN} characters")
+    row = _take_token(token, "reset")
+    email = row["email_lower"]
+    if not _pw_ok(password, email):
+        _untake_token(row); raise HTTPException(400, "That password is too easy to guess. Mix in a few different characters.")
+    t = tenancy.login_tenant(email)
+    if not t or t.get("kind") != "client" or t.get("status") != "active": raise HTTPException(403, "That account isn't available. Ask the programme owner.")
+    with tenancy.use(t):
+        u = db.q("SELECT * FROM users WHERE username=? AND demo=0", (email,), one=True)
+        if not u: raise HTTPException(403, "That account isn't available. Ask the programme owner.")
+        db.x("UPDATE users SET pw=? WHERE id=?", (auth.hashpw(password), u["id"])); db.x("DELETE FROM sessions WHERE user_id=?", (u["id"],))
+        db.audit(email, "password_reset", f"user:{email}", "email_link")
+        tok = auth._session(u, prefix=f"T.{t['id']}.")
+    auth.clear_failures(client_ip(request), email)
+    _set_cookie(resp, tok)
+    return {"ok": True, "recovery_code": _new_recovery(email),
+            "recovery_note": "Your password is changed and other devices are signed out. Here's a NEW recovery code (the old one no longer works). Save it; it's shown only now."}
 
 @router.post("/api/join")
 def join(request: Request, resp: Response, p: dict = Body(...)):
@@ -519,7 +697,39 @@ def owner_reset_code(p: dict = Body(...), u=Depends(OWNER)):
 def owner_suspend(p: dict = Body(...), u=Depends(OWNER)):
     tid = _s(p, "tid", 40); t = tenancy.get(tid)
     if not t or t.get("kind") != "client" or tid == SAMPLE_TID: raise HTTPException(404, "not found")
-    (tenancy.resume if p.get("resume") else tenancy.suspend)(tid, by=u["username"]); return {"ok": True, "tenant": tenancy.get(tid)}
+    (tenancy.resume if p.get("resume") else tenancy.suspend)(tid, by=u["username"])
+    if not p.get("resume"):   # P18: a suspended workspace's members are signed out everywhere at once (the session cache is bumped too)
+        try:
+            with tenancy.use({**t, "status": "active"}): db.x("DELETE FROM sessions")
+        except Exception: pass
+    return {"ok": True, "tenant": tenancy.get(tid)}
+
+@router.get("/api/buyers/signups")
+def pending_signups(u=Depends(OWNER)):
+    """P18: pending / used / revoked email sign-up and reset links (never the tokens: only their state)."""
+    rows = tenancy.reg_exec("SELECT email_lower, kind, display, business, created, expires, attempts, consumed_at, tid, revoked FROM pending_signups ORDER BY created DESC LIMIT 200")
+    now = time.time()
+    for r in rows: r["state"] = "revoked" if r["revoked"] else "used" if r["consumed_at"] else "expired" if (r["expires"] or 0) < now else "pending"
+    return {"signups": rows}
+
+@router.post("/api/buyers/signups/revoke")
+def revoke_pending(p: dict = Body(...), u=Depends(OWNER)):
+    """P18: kill a pending sign-up / reset link for an address. The token stops working immediately; if the link already created a
+    workspace, that workspace is suspended too (its sessions are rejected from the next request)."""
+    email = _s(p, "email", 120).lower()
+    if not EMAIL_RX.match(email): raise HTTPException(400, "Enter the email address")
+    rows = tenancy.reg_exec("SELECT * FROM pending_signups WHERE email_lower=?", (email,))
+    tenancy.reg_exec("UPDATE pending_signups SET revoked=1, token_hash=NULL WHERE email_lower=?", (email,), write=True)
+    suspended = []
+    for r in rows:
+        if r.get("tid") and r["tid"] != SAMPLE_TID and (tenancy.get(r["tid"]) or {}).get("kind") == "client":
+            tenancy.suspend(r["tid"], by=u["username"])
+            try:
+                with tenancy.use({**tenancy.get(r["tid"]), "status": "active"}): db.x("DELETE FROM sessions")
+            except Exception: pass
+            suspended.append(r["tid"])
+    db.audit(u["username"], "signup_revoked", f"email:{email}", json.dumps({"rows": len(rows), "suspended": suspended}))
+    return {"ok": True, "revoked": len(rows), "suspended": suspended}
 
 _OV = {"t": 0, "v": None}
 @router.get("/api/buyers/overview")

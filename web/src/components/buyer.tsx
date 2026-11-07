@@ -94,15 +94,35 @@ function Account({ v, set }: { v: Record<string, string>; set: (k: string, x: st
   </>;
 }
 
+/* P18: the single-use link token arrives as ?token=SU-… (sign-up) or ?token=PR-… (password reset), in the query string or after the hash. */
+export function linkToken(): string {
+  const q = new URLSearchParams(location.search).get("token") ?? new URLSearchParams(location.hash.split("?")[1] ?? "").get("token") ?? "";
+  return /^(SU|PR)-[A-Za-z0-9_-]{20,80}$/.test(q.trim()) ? q.trim() : "";
+}
+type Started = { message: string; expires_minutes?: number; dev_only?: boolean; dev_note?: string; dev_link?: string; dev_token?: string };
+
 export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: DoorTab; setTab: (t: DoorTab) => void }) {
   const [v, setV] = React.useState<Record<string, string>>(() => { const c = new URLSearchParams(location.search).get("invite"); const o: Record<string, string> = {}; if (c) o.invite = c.trim().slice(0, 80); return o; }); const set = (k: string, x: string) => setV((o) => ({ ...o, [k]: x }));
   const [terms, setTerms] = React.useState(false); const [err, setErr] = React.useState<unknown>(); const [msg, setMsg] = React.useState(""); const [busy, setBusy] = React.useState(false);
   const [rc, setRc] = React.useState<{ code: string; note: string; next: string } | null>(null); const [copied, setCopied] = React.useState(false);
-  React.useEffect(() => { setErr(undefined); setMsg(""); }, [tab]);
+  const [useInvite, setUseInvite] = React.useState(() => !!new URLSearchParams(location.search).get("invite"));   // "Have an invite code?" path
+  const [useCode, setUseCode] = React.useState(false);                                                               // reset with a recovery code instead of a link
+  const [started, setStarted] = React.useState<Started | null>(null);                                              // "check your email" state
+  const [token, setToken] = React.useState(linkToken);                                                             // verify page, from the link
+  React.useEffect(() => { setErr(undefined); setMsg(""); setStarted(null); }, [tab]);
+  React.useEffect(() => { const on = () => setToken(linkToken()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on); }, []);
   const run = async (e: React.FormEvent, fn: () => Promise<void>) => { e.preventDefault(); setErr(undefined); setBusy(true); try { await fn(); } catch (x) { setErr(x); } finally { setBusy(false); } };
   type RC = { recovery_code?: string; recovery_note?: string };
   const keep = (r: RC, next: string) => { if (r.recovery_code) setRc({ code: r.recovery_code, note: r.recovery_note ?? "", next }); else { location.hash = next; onDone(); } };
   const signup = (e: React.FormEvent) => run(e, async () => { keep(await api<RC>("/api/signup", { invite: v.invite?.trim(), business: v.business, display: v.display, username: v.username, password: v.password, accept_terms: terms }), "/setup"); });
+  const start = (e: React.FormEvent) => run(e, async () => { setStarted(await api<Started>("/api/signup/start", { email: v.email?.trim(), display: v.display, business: v.business, accept_terms: terms })); });
+  const resetStart = (e: React.FormEvent) => run(e, async () => { setStarted(await api<Started>("/api/auth/reset/start", { email: v.email?.trim() })); });
+  const verify = (e: React.FormEvent) => run(e, async () => {
+    const isReset = token.startsWith("PR-");
+    const r = await api<RC>(isReset ? "/api/auth/reset/verify" : "/api/signup/verify", { token, password: v.password });
+    history.replaceState(null, "", location.pathname);   // the single-use token leaves the address bar
+    keep(r, isReset ? "" : "/setup");
+  });
   const join = (e: React.FormEvent) => run(e, async () => { keep(await api<RC>("/api/join", { code: v.code, display: v.display, username: v.username, password: v.password }), ""); });
   const reset = (e: React.FormEvent) => run(e, async () => { keep(await api<RC>("/api/auth/reset", { username: v.username?.trim(), code: v.rcode?.trim(), password: v.password }), ""); });
   if (rc) return (
@@ -118,25 +138,78 @@ export function BuyerDoor({ onDone, tab, setTab }: { onDone: () => void; tab: Do
   const request = (e: React.FormEvent) => run(e, async () => { const r = await api<{ message: string }>("/api/signup/request", { name: v.rname, email: v.email, business: v.rbusiness, message: v.message }); setMsg(r.message); });
   const sample = async (role: string) => { setErr(undefined); try { await api("/api/auth/sample", { role }); location.hash = ""; onDone(); } catch (x) { setErr(x); } };
   const terms_ = <label className="flex items-start gap-2 text-[12.5px] text-muted-foreground"><input type="checkbox" className="mt-0.5" checked={terms} onChange={(e) => setTerms(e.target.checked)} /><span>I've read the <a className="underline" href="#/terms">draft terms</a> and <a className="underline" href="#/privacy">draft privacy notice</a>.</span></label>;
+  const linkBtn = "text-left text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline";
+  /* the link from the email: one password field, the token never shows */
+  if (token) {
+    const isReset = token.startsWith("PR-");
+    return (
+      <form onSubmit={verify} className="mt-6 grid gap-2.5" aria-label={isReset ? "Choose a new password" : "Finish creating your account"} aria-busy={busy}>
+        <p className="text-[15px] font-semibold tracking-[-0.01em]">{isReset ? "Choose a new password" : "Your email is verified. Choose a password."}</p>
+        <p className="text-[13px] text-muted-foreground">{isReset ? "Every other device will be signed out once it's changed." : "This finishes your account and opens your own private workspace. Nothing is charged."}</p>
+        <label htmlFor="verify-pw" className="sr-only">{isReset ? "New password" : "Choose a password"}</label>
+        <input id="verify-pw" type="password" className={ctl} value={v.password ?? ""} onChange={(e) => set("password", e.target.value)} placeholder={isReset ? "New password (10+ characters)" : "Choose a password (10+ characters)"} autoComplete="new-password" required minLength={10} autoFocus />
+        <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy || (v.password ?? "").length < 10}>{busy ? "Saving…" : isReset ? "Change password and sign in" : "Create my workspace"}</Button>
+        {err !== undefined && <ErrorBox error={err} />}
+        <button type="button" className={linkBtn} onClick={() => { history.replaceState(null, "", location.pathname); setToken(""); setTab("signin"); }}>Cancel and go to sign in</button>
+      </form>);
+  }
+  /* "check your email": the same honest copy whether or not the address could be used; the dev note appears only when the server is in dev mail mode */
+  const checkMail = started && (
+    <div role="status" className="mt-4 grid gap-2.5" aria-label="Check your email">
+      <p className="text-[15px] font-semibold tracking-[-0.01em]">Check your email</p>
+      <p className="text-[13px] text-muted-foreground">{started.message}</p>
+      <p className="text-[12.5px] text-muted-foreground">Didn't get it after a few minutes? Check spam, make sure the address is right, then request a new link. Each link works once{started.expires_minutes ? ` and for ${started.expires_minutes} minutes` : ""}.</p>
+      {started.dev_only && started.dev_link && <p className="rounded-[10px] bg-muted px-3 py-2 text-[12.5px]"><Badge tone="warn">dev only</Badge> <span className="text-muted-foreground">{started.dev_note}</span> <a className="underline" href={started.dev_link}>Open the link</a></p>}
+      <button type="button" className={linkBtn} onClick={() => setStarted(null)}>Use a different address</button>
+    </div>);
   return (
     <div className="mt-6">
       <Tabs value={tab} onChange={setTab} items={[["signin", "Sign in"], ["signup", "Create workspace"], ["join", "Join with a code"], ["sample", "Explore sample"]]} />
-      {tab === "signup" && <form onSubmit={signup} className="mt-4 grid gap-2.5" aria-label="Create your workspace">
-        <p className="text-[13px] text-muted-foreground">Early access is by invite or community code. You get your own private workspace: your data and knowledge stay separate from every other customer. No card needed; nothing is charged.</p>
-        <input aria-label="Invite or community code" className={ctl} value={v.invite ?? ""} onChange={(e) => set("invite", e.target.value)} placeholder="Invite or community code" autoComplete="off" />
+      {tab === "signup" && (checkMail || (!useInvite ? <form onSubmit={start} className="mt-4 grid gap-2.5" aria-label="Create your workspace" aria-busy={busy}>
+        <p className="text-[13px] text-muted-foreground">Enter your email and we'll send you a link to finish. You get your own private workspace: your data and knowledge stay separate from every other customer. No card needed; nothing is charged.</p>
+        <label htmlFor="su-name" className="sr-only">Your name</label>
+        <input id="su-name" className={ctl} value={v.display ?? ""} onChange={(e) => set("display", e.target.value)} placeholder="Your name" autoComplete="name" required />
+        <label htmlFor="su-email" className="sr-only">Email</label>
+        <input id="su-email" type="email" className={ctl} value={v.email ?? ""} onChange={(e) => set("email", e.target.value)} placeholder="Email (this is how you'll sign in)" autoComplete="email" inputMode="email" required />
+        <label htmlFor="su-biz" className="sr-only">Business name (optional)</label>
+        <input id="su-biz" className={ctl} value={v.business ?? ""} onChange={(e) => set("business", e.target.value)} placeholder="Business name (optional)" autoComplete="organization" />
+        {terms_}
+        <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy || !terms || !(v.email ?? "").includes("@") || !(v.display ?? "").trim()}>{busy ? "Sending…" : "Email me a link"}</Button>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <button type="button" className={linkBtn} onClick={() => setUseInvite(true)}>Have an invite code?</button>
+          <button type="button" className={linkBtn} onClick={() => setTab("request")}>Request access instead</button>
+        </div>
+      </form> : <form onSubmit={signup} className="mt-4 grid gap-2.5" aria-label="Create your workspace with an invite code" aria-busy={busy}>
+        <p className="text-[13px] text-muted-foreground">Got an invite or community code? Use it here and your workspace opens straight away. Your data and knowledge stay separate from every other customer. No card needed; nothing is charged.</p>
+        <input aria-label="Invite or community code" className={ctl} value={v.invite ?? ""} onChange={(e) => set("invite", e.target.value)} placeholder="Invite or community code" autoComplete="off" required />
         <input aria-label="Business name" className={ctl} value={v.business ?? ""} onChange={(e) => set("business", e.target.value)} placeholder="Business name" autoComplete="organization" />
         <Account v={v} set={set} />{terms_}
         <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy}>{busy ? "Creating…" : "Create my workspace"}</Button>
-        <button type="button" className="text-left text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setTab("request")}>No invite code? Request access</button>
-      </form>}
-      {tab === "reset" && <form onSubmit={reset} className="mt-4 grid gap-2.5" aria-label="Reset your password">
-        <p className="text-[13px] text-muted-foreground">No email needed. Use the recovery code you saved when you signed up, or a one-time reset code from your programme owner.</p>
-        <input aria-label="Username" className={ctl} value={v.username ?? ""} onChange={(e) => set("username", e.target.value.toLowerCase())} placeholder="Username" autoComplete="username" />
-        <input aria-label="Recovery or reset code" className={ctl} value={v.rcode ?? ""} onChange={(e) => set("rcode", e.target.value)} placeholder="Recovery or reset code" autoComplete="off" />
-        <input aria-label="New password" type="password" className={ctl} value={v.password ?? ""} onChange={(e) => set("password", e.target.value)} placeholder="New password (12+ characters)" autoComplete="new-password" />
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <button type="button" className={linkBtn} onClick={() => setUseInvite(false)}>No code? Sign up with your email</button>
+          <button type="button" className={linkBtn} onClick={() => setTab("request")}>Request access</button>
+        </div>
+      </form>))}
+      {tab === "reset" && (checkMail || (!useCode ? <form onSubmit={resetStart} className="mt-4 grid gap-2.5" aria-label="Reset your password" aria-busy={busy}>
+        <p className="text-[13px] text-muted-foreground">Enter the email you sign in with and we'll send a link to choose a new password.</p>
+        <label htmlFor="rs-email" className="sr-only">Email</label>
+        <input id="rs-email" type="email" className={ctl} value={v.email ?? ""} onChange={(e) => set("email", e.target.value)} placeholder="Email" autoComplete="email" inputMode="email" required />
+        <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy || !(v.email ?? "").includes("@")}>{busy ? "Sending…" : "Email me a reset link"}</Button>
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <button type="button" className={linkBtn} onClick={() => setUseCode(true)}>Use a recovery or reset code instead</button>
+          <button type="button" className={linkBtn} onClick={() => setTab("signin")}>Back to sign in</button>
+        </div>
+      </form> : <form onSubmit={reset} className="mt-4 grid gap-2.5" aria-label="Reset your password with a code" aria-busy={busy}>
+        <p className="text-[13px] text-muted-foreground">Use the recovery code you saved when you signed up, or a one-time reset code from your programme owner.</p>
+        <input aria-label="Email or username" className={ctl} value={v.username ?? ""} onChange={(e) => set("username", e.target.value.toLowerCase())} placeholder="Email or username" autoComplete="username" required />
+        <input aria-label="Recovery or reset code" className={ctl} value={v.rcode ?? ""} onChange={(e) => set("rcode", e.target.value)} placeholder="Recovery or reset code" autoComplete="one-time-code" required />
+        <input aria-label="New password" type="password" className={ctl} value={v.password ?? ""} onChange={(e) => set("password", e.target.value)} placeholder="New password (10+ characters)" autoComplete="new-password" required minLength={10} />
         <Button type="submit" variant="primary" className="h-11 text-[15px]" disabled={busy}>{busy ? "Resetting…" : "Reset password and sign in"}</Button>
-        <button type="button" className="text-left text-[12.5px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline" onClick={() => setTab("signin")}>Back to sign in</button>
-      </form>}
+        <div className="flex flex-wrap gap-x-4 gap-y-1">
+          <button type="button" className={linkBtn} onClick={() => setUseCode(false)}>Email me a link instead</button>
+          <button type="button" className={linkBtn} onClick={() => setTab("signin")}>Back to sign in</button>
+        </div>
+      </form>))}
       {tab === "join" && <form onSubmit={join} className="mt-4 grid gap-2.5" aria-label="Join a workspace">
         <p className="text-[13px] text-muted-foreground">Your coach or programme owner gives you a one-time code. Use it to set up your own login.</p>
         <input aria-label="Join code" className={ctl} value={v.code ?? ""} onChange={(e) => set("code", e.target.value.trim())} placeholder="Join code" autoComplete="off" />
