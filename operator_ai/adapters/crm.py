@@ -5,9 +5,13 @@ SCHEMA = ["CREATE TABLE IF NOT EXISTS crm_contacts(id TEXT PRIMARY KEY, name TEX
           "CREATE TABLE IF NOT EXISTS crm_notes(id INTEGER PRIMARY KEY, contact_id TEXT, body TEXT, author TEXT, ts REAL)",
           "CREATE TABLE IF NOT EXISTS crm_tasks(id INTEGER PRIMARY KEY, contact_id TEXT, title TEXT, assignee TEXT, due TEXT, status TEXT DEFAULT 'open', ts REAL)"]
 STAGES = ["new", "qualified", "booked", "showed", "won", "lost", "nurture"]
+CAPABILITIES = {"mode": "DEMO", "mock": True, "live": False, "label": "DEMO/mock generic CRM storage (fictional data)",
+                "live_export": False, "live_import": False, "migration_proof": False}
 
 class MockCRM:
     name = "mock-crm"
+    mode = "mock"
+    capabilities = CAPABILITIES
     def __init__(self):
         for s in SCHEMA: db.x(s)
     def get(self, cid): return db.q("SELECT * FROM crm_contacts WHERE id=?", (cid,), one=True)
