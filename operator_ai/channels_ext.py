@@ -158,6 +158,15 @@ def live_state(ch):
     except Exception: r.append("tenant vault unavailable")
     return {"live": not r, "reasons": r}
 
+def capability(ch):
+    """Package 15: honest transport state for a messaging channel. 'live' only when live_state() says every gate is open; otherwise
+    'stored_only': a draft can be written and approved but nothing can deliver it until a provider is wired and the owner's switch is on.
+    The pitch demo's mock transport is a demo, not a delivery path, so it does not count as available."""
+    if ch not in SWITCH and ch not in channels.LABEL: return {"channel": ch, "available": False, "transport": "unavailable", "reasons": [f"unknown channel {ch!r}"]}
+    st = live_state(ch)
+    if st["live"]: return {"channel": ch, "available": True, "transport": "live", "reasons": []}
+    return {"channel": ch, "available": False, "transport": "stored_only", "reasons": st["reasons"] + ["stored-only path: drafts are kept, nothing can be delivered until a provider is wired"]}
+
 def deliver(queue_row):
     """Approved channel reply. Live only when every gate is open; otherwise the mock transport (no network)."""
     ch = queue_row.get("agent")

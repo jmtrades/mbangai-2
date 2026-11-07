@@ -151,10 +151,18 @@ def run_sequence(h, p, ctx):
     for s in sent:
         for i, st in enumerate(steps[1:], 1):
             db.x("INSERT INTO ex_email_seq(xid, mode, recipient, step, due, subject, body, status, payload) VALUES(?,?,?,?,?,?,?,?,?)",
-                 (ctx["action"], ctx["mode"], s["to"], i, now + float(st.get("day", i * 2)) * 86400, st["subject"], st["body"], "queued", json.dumps(keep))); queued += 1
+                 (ctx["action"], ctx["mode"], s["to"], i, _due_for(s["to"], now + float(st.get("day", i * 2)) * 86400, st), st["subject"], st["body"], "queued", json.dumps(keep))); queued += 1
     return {"sent_now": len(sent), "skipped_unsubscribed": len(skipped), "queued_later": queued, "steps": len(steps)}
 
 SKIP_HOOKS = []   # other modules may append fn(recipient_email) -> reason|None (e.g. "purchased", "booked"): checked before EVERY step
+STEP_CHECKS = []  # Package 15 (lifecycle): fn(step_row) -> reason|None, re-checked at claim time for cancelled / purchased / opted-out / revoked state
+DUE_HOOKS = []    # Package 15 (lifecycle): fn(recipient, due, step) -> due; moves a queued step into the recipient's own send window (quiet hours)
+
+def _due_for(recipient, due, step=None):
+    for fn in DUE_HOOKS:
+        try: due = float(fn(recipient, due, step))
+        except Exception: continue
+    return due
 STUCK_AFTER = 15 * 60
 
 def _skip_reason(recipient):
@@ -168,6 +176,15 @@ def _skip_reason(recipient):
     for fn in SKIP_HOOKS:
         try:
             why = fn(rl)
+            if why: return str(why)[:40]
+        except Exception: continue
+    return None
+
+def _step_check(row):
+    """Package 15: lifecycle state re-checked for THIS step row at claim time (purchased / cancelled / revoked / preference)."""
+    for fn in STEP_CHECKS:
+        try:
+            why = fn(row)
             if why: return str(why)[:40]
         except Exception: continue
     return None
@@ -192,7 +209,7 @@ def tick(now):
     for r in db.q("SELECT * FROM ex_email_seq WHERE status='queued' AND due<=? AND COALESCE(cancelled,0)=0 ORDER BY due LIMIT 200", (now,)):
         if db.xn("UPDATE ex_email_seq SET status='sending', claimed_by=?, claimed_at=? WHERE id=? AND status='queued'", (me, now, r["id"])) != 1:
             continue   # another tick/worker claimed it first
-        why = _skip_reason(r["recipient"])
+        why = _skip_reason(r["recipient"]) or _step_check(r)
         if why: db.x("UPDATE ex_email_seq SET status='skipped', error=? WHERE id=?", (why, r["id"])); continue
         if r.get("cancelled") or db.q("SELECT 1 FROM ex_email_seq WHERE id=? AND COALESCE(cancelled,0)=1", (r["id"],), one=True):
             db.x("UPDATE ex_email_seq SET status='cancelled' WHERE id=?", (r["id"],)); continue
