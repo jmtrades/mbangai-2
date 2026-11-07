@@ -20,6 +20,7 @@ from . import db, settings
 from .meta_graph import Graph, MetaError, practice_graph, practice_account_id, PRACTICE_PAGE, PRACTICE_PIXEL, minor, major, money, VERSION
 from . import meta_graph
 from . import spend_guard as SG
+from . import ad_strategies as AS
 
 SCOPES = ["ads_management", "ads_read", "business_management", "pages_show_list", "pages_read_engagement", "pages_manage_ads",
           "pages_manage_posts", "pages_messaging", "instagram_basic", "instagram_content_publish", "instagram_manage_messages"]   # last five: Instagram + Facebook posting and inbox (social_meta)
@@ -41,7 +42,9 @@ SCHEMA = ["""CREATE TABLE IF NOT EXISTS meta_actions(id TEXT PRIMARY KEY, kind T
           """CREATE TABLE IF NOT EXISTS meta_campaigns(id INTEGER PRIMARY KEY, mode TEXT, account TEXT, campaign_id TEXT, name TEXT, objective TEXT,
              currency TEXT, objects TEXT, status TEXT, created REAL, launched REAL, ends REAL, action_id TEXT)""",
           "CREATE TABLE IF NOT EXISTS meta_budget_log(id INTEGER PRIMARY KEY, ts REAL, mode TEXT, adset_id TEXT, old INTEGER, new INTEGER, by TEXT, reason TEXT)",
-          "CREATE TABLE IF NOT EXISTS meta_oauth(state TEXT PRIMARY KEY, by TEXT, redirect TEXT, created REAL)"]
+          "CREATE TABLE IF NOT EXISTS meta_oauth(state TEXT PRIMARY KEY, by TEXT, redirect TEXT, created REAL)",
+          """CREATE TABLE IF NOT EXISTS meta_campaign_strategy(campaign_id TEXT PRIMARY KEY, mode TEXT, strategy TEXT, stage TEXT, policy TEXT,
+             manifest_fp TEXT, created REAL)"""]
 def init():
     meta_graph.init()
     for s in SCHEMA: db.x(s)
@@ -267,6 +270,7 @@ def build_spec(user, text, creatives, profile=None):
             "objective": "OUTCOME_LEADS" if lead else "OUTCOME_TRAFFIC", "optimization_goal": "OFFSITE_CONVERSIONS" if lead else "LANDING_PAGE_VIEWS",
             "event": "LEAD" if lead else None, "result_label": "leads" if lead else "landing page views",
             "name": f"AI Launch · {biz} · {time.strftime('%d %b %Y')}", "structure": "ABO Thunder Dome: one ad per ad set, budget on each ad set, CBO off",
+            "strategy": "generic", "buying": "ABO",   # generic lead launcher: NOT a named-strategy proof (no exclusions, no stage/frequency policy); see spec_from_manifest
             "creatives": [{"kind": c.get("kind", "image"), "path": c["path"], "thumb": c.get("thumb"), "headline": (c.get("headline") or biz)[:40],
                            "text": (c.get("text") or "")[:600], "cta": c.get("cta") or "LEARN_MORE", "preview_url": c.get("preview_url"), "job": c.get("job")} for c in cr]}
     spec["problems"] = problems(spec)
@@ -292,6 +296,41 @@ def summary(spec):
             "end_txt": end.strftime("%a %d %b %Y"), "max_total": round(spec["daily_total"] * spec["days"], 2),
             "max_total_txt": money(round(spec["daily_total"] * spec["days"], 2), cur), "adsets": len(spec["creatives"]), "per_adset_txt": money(spec["per_adset"], cur) + "/day",
             "mode": spec["mode"], "currency": cur}
+
+def spec_from_manifest(manifest, account_state, member, stage_key=None, user=None):
+    """Launch spec built from a named-strategy manifest (ad_strategies). validate() must be OK, else ad_strategies.Blocked is raised:
+    a blocked manifest never becomes a weakened generic launch. One stage per launch (ABO stages: one creative per ad set, budget split;
+    CBO: budget on the campaign). The spec carries the stage's targeting (includes, suppressions, own-video 3s exclusions when the
+    audience already exists), its frequency policy and the reviewed special_ad_categories. If any exclusion audience does not exist yet,
+    the launch is staged PAUSED (activate=False): the SOP's publish-first step is an explicit STOP, never skipped."""
+    m = manifest; acc = account_state or {}
+    v = AS.validate(m, member, acc)
+    if v["status"] == "BLOCKED": raise AS.Blocked(v["reasons"], v["warnings"])
+    st = m.stage(stage_key) if stage_key else sorted(m.stages, key=lambda s: s.order)[0]
+    if st is None: raise AS.Blocked([f"stage {stage_key!r} not in manifest"])
+    mo = mode(); cur = _currency(mo)
+    n = max(1, len(st.creatives)); per = round(float(st.daily_budget or 0) / n, 2)
+    crs = []
+    for ref in st.creatives:
+        c = m.creative(ref); ex = next((e for e in st.exclusions if e.creative_ref == ref), None)
+        crs.append({"kind": c.kind, "path": c.path, "thumb": c.thumb, "headline": (c.headline or "")[:40], "text": (c.text or "")[:600], "cta": c.cta or "NO_BUTTON",
+                    "post_id": c.post_id, "ref": c.ref, "exclusion": ({"audience_id": ex.audience_id, "video_ref": ex.video_ref, "event": ex.event, "identities": list(ex.identities),
+                                                                       "binding": ex.key()} if ex else None)})
+    t0 = AS._targeting(m, st, acc, None)
+    pending = [c["ref"] for c in crs if c["exclusion"] and not c["exclusion"]["audience_id"]]
+    spec = {"mode": mo, "currency": cur, "daily_total": round(per * n, 2) if st.buying == "ABO" else round(float(st.daily_budget or 0), 2), "per_adset": per, "days": int(m.days),
+            "link": m.link, "countries": list(m.countries), "age": list(m.age), "placements": m.placements, "advantage_audience": bool(st.audience.get("expansion")),
+            "page_id": m.page_id, "pixel_id": m.pixel_id, "objective": st.objective, "optimization_goal": st.optimization_goal, "event": st.event,
+            "result_label": {"OFFSITE_CONVERSIONS": (st.event or "lead").lower() + "s", "THRUPLAY": "thruplays", "LANDING_PAGE_VIEWS": "landing page views"}.get(st.optimization_goal, "results"),
+            "name": f"{m.strategy.title()} · {st.label} · {(member or {}).get('business_name') or m.member_id}"[:80],
+            "structure": f"{m.strategy}: {st.buying}, one creative per ad set, stage {st.key}", "strategy": m.strategy, "stage": st.key, "buying": st.buying,
+            "bid_strategy": m.bidding, "special_ad_categories": list(m.special_ad_categories), "frequency_policy": st.frequency.to_dict() if st.frequency else None,
+            "custom_audiences": t0.get("custom_audiences"), "excluded_custom_audiences": t0.get("excluded_custom_audiences"), "lookalike_sources": t0.get("lookalike_sources"),
+            "manifest_fp": m.fingerprint(), "tenant": m.tenant, "account_id": m.account_id, "creatives": crs,
+            "activate": not pending, "staged_reason": ("" if not pending else f"3s-view exclusion audiences for {', '.join(pending)} do not exist yet: publish first, create them, attach, then approve activation (STOP for Builder)"),
+            "warnings": v["warnings"]}
+    spec["problems"] = problems(spec)
+    return spec
 
 # ------------------------------------------------------------------ actions (approval)
 _AL = threading.Lock()
@@ -483,7 +522,9 @@ def settle_message(aid):
     except Exception as ex:
         db.audit("meta_ads", "settle_failed", aid, type(ex).__name__)
 
-def _targeting(spec):
+def _targeting(spec, creative=None):
+    """Generic spec: geo/age/Advantage+ audience. Manifest spec: + stage includes, suppression audiences (buyers/opt-outs/revoked) and
+    the creative's OWN 3-second-view exclusion audience when it already exists (never another creative's)."""
     t = {"geo_locations": {"countries": spec["countries"]}, "age_min": int(spec["age"][0]), "age_max": int(spec["age"][1]),
          "targeting_automation": {"advantage_audience": 1 if spec.get("advantage_audience", True) else 0}}
     pl = spec.get("placements")
@@ -491,6 +532,12 @@ def _targeting(spec):
         t["publisher_platforms"] = pl
         if "facebook" in pl: t["facebook_positions"] = ["feed", "story", "facebook_reels"]
         if "instagram" in pl: t["instagram_positions"] = ["stream", "story", "reels"]
+    if spec.get("custom_audiences"): t["custom_audiences"] = list(spec["custom_audiences"])
+    exc = list(spec.get("excluded_custom_audiences") or [])
+    ex = (creative or {}).get("exclusion") if creative else None
+    if ex and ex.get("audience_id"): exc.append({"id": ex["audience_id"]})
+    if exc: t["excluded_custom_audiences"] = exc
+    if spec.get("lookalike_sources"): t["lookalike_sources"] = list(spec["lookalike_sources"])
     return t
 
 def execute_launch(aid, spec, m):
@@ -511,8 +558,13 @@ def execute_launch(aid, spec, m):
                 assets_.append({"video_id": v["id"], "hash": th["hash"]})
             else: assets_.append({"hash": g.upload_image(c["path"], idem=f"{aid}-i{i}")["hash"]})
         _progress(aid, "Creating the campaign (paused)")
-        camp = g.create("campaigns", {"name": f"{spec['name']} [{tag}]", "objective": spec["objective"], "status": "PAUSED", "special_ad_categories": [],
-                                      "buying_type": "AUCTION", "is_adset_budget_sharing_enabled": False}, idem=f"{aid}-c")
+        cbo = spec.get("buying") == "CBO"
+        cd = {"name": f"{spec['name']} [{tag}]", "objective": spec["objective"], "status": "PAUSED",
+              "special_ad_categories": list(spec["special_ad_categories"]) if spec.get("special_ad_categories") is not None else [],   # generic path: [] ; manifest: reviewed list
+              "buying_type": "AUCTION"}
+        if cbo: cd["daily_budget"] = minor(spec["daily_total"], cur); cd["bid_strategy"] = spec.get("bid_strategy") or "LOWEST_COST_WITHOUT_CAP"
+        else: cd["is_adset_budget_sharing_enabled"] = False
+        camp = g.create("campaigns", cd, idem=f"{aid}-c")
         made.append(("campaign", camp["id"]))
         start = dt.datetime.now(dt.timezone.utc).replace(microsecond=0) + dt.timedelta(minutes=5)
         end = start + dt.timedelta(days=int(spec["days"]))
@@ -520,29 +572,39 @@ def execute_launch(aid, spec, m):
         for i, (c, a) in enumerate(zip(spec["creatives"], assets_)):
             _progress(aid, f"Ad set {i + 1}: {money(spec['per_adset'], cur)}/day, {'Advantage+ audience' if spec.get('advantage_audience', True) else 'set audience'}, "
                            f"{'Advantage+ placements' if not isinstance(spec.get('placements'), list) else ' + '.join(spec['placements'])}")
-            d = {"name": f"{spec['name']} · Test {i + 1} [{tag}]", "campaign_id": camp["id"], "daily_budget": minor(spec["per_adset"], cur), "billing_event": "IMPRESSIONS",
-                 "optimization_goal": spec["optimization_goal"], "bid_strategy": "LOWEST_COST_WITHOUT_CAP", "targeting": _targeting(spec),
+            d = {"name": f"{spec['name']} · Test {i + 1} [{tag}]", "campaign_id": camp["id"], "billing_event": "IMPRESSIONS",
+                 "optimization_goal": spec["optimization_goal"], "bid_strategy": spec.get("bid_strategy") or "LOWEST_COST_WITHOUT_CAP", "targeting": _targeting(spec, c),
                  "start_time": start.isoformat(), "end_time": end.isoformat(), "status": "PAUSED"}
+            if not cbo: d["daily_budget"] = minor(spec["per_adset"], cur)
             if spec["optimization_goal"] == "OFFSITE_CONVERSIONS": d["promoted_object"] = {"pixel_id": pixel, "custom_event_type": spec.get("event") or "LEAD"}
             if spec.get("_practice_q") is not None: d["targeting"]["_practice_q"] = spec["_practice_q"][i % len(spec["_practice_q"])]
             s = g.create("adsets", d, idem=f"{aid}-s{i}"); made.append(("adset", s["id"]))
-            if c["kind"] == "video":
+            cta = None if (c.get("cta") or "NO_BUTTON") == "NO_BUTTON" else {"type": c["cta"], "value": {"link": spec["link"]}}
+            if c["kind"] == "existing_post":   # Hammer: promote the licensed post itself (crosspost-dependent; capability checked by the manifest)
+                story = {"object_story_id": f"{page}_{c['post_id']}"}
+            elif c["kind"] == "video":
                 story = {"page_id": page, "video_data": {"video_id": a["video_id"], "image_hash": a["hash"], "title": c["headline"], "message": c["text"],
-                                                          "call_to_action": {"type": c["cta"], "value": {"link": spec["link"]}}}}
+                                                          **({"call_to_action": cta} if cta else {})}}
             else:
                 story = {"page_id": page, "link_data": {"image_hash": a["hash"], "link": spec["link"], "message": c["text"], "name": c["headline"],
                                                          "call_to_action": {"type": c["cta"], "value": {"link": spec["link"]}}}}
             cr = g.create("adcreatives", {"name": f"{spec['name']} · Creative {i + 1} [{tag}]", "object_story_spec": story}, idem=f"{aid}-k{i}")
             ad = g.create("ads", {"name": f"{spec['name']} · Ad {i + 1} [{tag}]", "adset_id": s["id"], "creative": {"creative_id": cr["id"]}, "status": "PAUSED"}, idem=f"{aid}-a{i}")
             made.append(("ad", ad["id"]))
-            objs.append({"adset_id": s["id"], "ad_id": ad["id"], "creative_id": cr["id"], "headline": c["headline"], "preview_url": c.get("preview_url"), "daily_budget": spec["per_adset"]})
-        _progress(aid, "Everything created paused. Switching it on")
-        for o in objs:
-            g.update(o["ad_id"], "activate_ad", status="ACTIVE"); g.update(o["adset_id"], "activate_adset", status="ACTIVE")
-        g.update(camp["id"], "activate_campaign", status="ACTIVE")
-        chk = g.get(camp["id"], op="verify_campaign", fields="id,status,effective_status")
-        if chk.get("status") != "ACTIVE": raise MetaError("Meta didn't confirm the campaign is on.", fix="Open Ads Manager to check it; nothing else was changed.", kind="verify")
-        _progress(aid, "Live: Meta confirmed the campaign is ACTIVE" + (" (practice account)" if m == "practice" else ""))
+            objs.append({"adset_id": s["id"], "ad_id": ad["id"], "creative_id": cr["id"], "headline": c["headline"], "preview_url": c.get("preview_url"),
+                         "daily_budget": None if cbo else spec["per_adset"], "creative_ref": c.get("ref"), "exclusion": c.get("exclusion")})
+        if spec.get("activate", True) is False:   # named strategy whose exclusion audiences don't exist yet: stays PAUSED, publish-first STOP
+            _progress(aid, "Everything created PAUSED and left paused: " + (spec.get("staged_reason") or "activation needs a separate approval"), "done")
+            status_ = "PAUSED"
+        else:
+            _progress(aid, "Everything created paused. Switching it on")
+            for o in objs:
+                g.update(o["ad_id"], "activate_ad", status="ACTIVE"); g.update(o["adset_id"], "activate_adset", status="ACTIVE")
+            g.update(camp["id"], "activate_campaign", status="ACTIVE")
+            chk = g.get(camp["id"], op="verify_campaign", fields="id,status,effective_status")
+            if chk.get("status") != "ACTIVE": raise MetaError("Meta didn't confirm the campaign is on.", fix="Open Ads Manager to check it; nothing else was changed.", kind="verify")
+            _progress(aid, "Live: Meta confirmed the campaign is ACTIVE" + (" (practice account)" if m == "practice" else ""))
+            status_ = "ACTIVE"
     except MetaError:
         for kind, oid in reversed(made):
             try: g.update(oid, f"rollback_{kind}", status="DELETED")
@@ -550,8 +612,11 @@ def execute_launch(aid, spec, m):
         if made: _progress(aid, f"Rolled back: deleted the {len(made)} object(s) created before the error, so nothing is left running", "done")
         raise
     db.x("INSERT INTO meta_campaigns(mode,account,campaign_id,name,objective,currency,objects,status,created,launched,ends,action_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-         (m, g.account, camp["id"], spec["name"], spec["objective"], cur, json.dumps(objs), "ACTIVE", time.time(), time.time(), end.timestamp(), aid))
-    return {"campaign_id": camp["id"], "adsets": objs, "ends": end.isoformat(), "max_total": round(spec["daily_total"] * spec["days"], 2)}
+         (m, g.account, camp["id"], spec["name"], spec["objective"], cur, json.dumps(objs), status_, time.time(), time.time() if status_ == "ACTIVE" else None, end.timestamp(), aid))
+    db.x("INSERT OR REPLACE INTO meta_campaign_strategy(campaign_id,mode,strategy,stage,policy,manifest_fp,created) VALUES(?,?,?,?,?,?,?)",
+         (camp["id"], m, spec.get("strategy") or "generic", spec.get("stage"), json.dumps(spec.get("frequency_policy")), spec.get("manifest_fp"), time.time()))
+    return {"campaign_id": camp["id"], "adsets": objs, "ends": end.isoformat(), "max_total": round(spec["daily_total"] * spec["days"], 2), "status": status_,
+            "strategy": spec.get("strategy") or "generic", "buying": spec.get("buying") or "ABO", "staged_reason": spec.get("staged_reason") or ""}
 
 # ------------------------------------------------------------------ monitor
 def campaigns(m=None):
@@ -568,11 +633,12 @@ def performance(m=None):
     if not cs: return {"mode": m, "rows": [], "campaigns": [], "target": target_cpr()}
     g = graph(m); rows, camps = [], []
     for c in cs[:10]:
+        pol = strategy_of(c["campaign_id"])
         st = g.get(c["campaign_id"], op="campaign_status", fields="id,name,status,effective_status")
         ins = {r["adset_id"]: r for r in g.paged(f"{c['campaign_id']}/insights", op="insights", level="adset", date_preset="maximum",
                                                  fields="adset_id,adset_name,spend,impressions,clicks,inline_link_clicks,actions,frequency")}
         lead = c["objective"] == "OUTCOME_LEADS"
-        camps.append({"campaign_id": c["campaign_id"], "name": c["name"], "status": st.get("effective_status") or st.get("status"), "ends": c["ends"]})
+        camps.append({"campaign_id": c["campaign_id"], "name": c["name"], "status": st.get("effective_status") or st.get("status"), "ends": c["ends"], "strategy": pol["strategy"], "stage": pol["stage"]})
         for o in json.loads(c["objects"] or "[]"):
             s = g.get(o["adset_id"], op="adset_status", fields="id,status,effective_status,daily_budget")
             i = ins.get(o["adset_id"], {})
@@ -582,14 +648,29 @@ def performance(m=None):
             row = {"campaign_id": c["campaign_id"], "adset_id": o["adset_id"], "name": o.get("headline") or i.get("adset_name"), "preview_url": o.get("preview_url"),
                    "status": s.get("effective_status") or s.get("status"), "daily_budget": major(s.get("daily_budget"), c["currency"]), "spend": round(spend, 2),
                    "impressions": impr, "ctr": round(lc / impr * 100, 2) if impr else 0.0, "results": res, "result_label": "leads" if lead else "landing page views",
-                   "cpr": round(spend / res, 2) if res else None, "currency": c["currency"], "frequency": _num(i.get("frequency"))}
-            row.update(verdict(row, target_cpr() if lead else float(settings.get("meta_target_cpc", 1.5) or 1.5)))
+                   "cpr": round(spend / res, 2) if res else None, "currency": c["currency"], "frequency": _num(i.get("frequency")), "strategy": pol["strategy"], "stage": pol["stage"]}
+            row.update(verdict(row, target_cpr() if lead else float(settings.get("meta_target_cpc", 1.5) or 1.5), policy=pol["policy"]))
             rows.append(row)
     tot = {"spend": round(sum(r["spend"] for r in rows), 2), "results": sum(r["results"] for r in rows), "daily": round(sum(r["daily_budget"] or 0 for r in rows if r["status"] == "ACTIVE"), 2)}
     tot["cpr"] = round(tot["spend"] / tot["results"], 2) if tot["results"] else None
     return {"mode": m, "rows": rows, "campaigns": camps, "totals": tot, "target": target_cpr(), "currency": rows[0]["currency"] if rows else _currency(m)}
 
-def verdict(r, target):
+def strategy_of(campaign_id):
+    """Which named strategy (and frequency policy) a launched campaign follows; generic launches have none (generic >3 fatigue rule)."""
+    init(); r = db.q("SELECT strategy, stage, policy FROM meta_campaign_strategy WHERE campaign_id=?", (campaign_id,), one=True)
+    if not r: return {"strategy": "generic", "stage": None, "policy": None}
+    try: pol = json.loads(r["policy"] or "null")
+    except Exception: pol = None
+    return {"strategy": r["strategy"] or "generic", "stage": r["stage"], "policy": pol}
+
+def verdict(r, target, policy=None):
+    """KB verdict for one ad set. `policy` is the launch's strategy frequency policy (ad_strategies.FrequencyPolicy dict): a warm
+    retargeting stage's high frequency is its target, not fatigue; with no policy the generic cold rule (frequency > 3) applies."""
+    out = _verdict(r, target)
+    if "frequency" in r: out["fatigue"] = AS.fatigue_check(policy, r.get("frequency"))
+    return out
+
+def _verdict(r, target):
     if r["status"] != "ACTIVE": return {"verdict": "paused", "why": "Not running.", "kb": ""}
     if r["spend"] < target: return {"verdict": "learning", "why": f"Spent {money(r['spend'], r['currency'])} of the {money(target, r['currency'])} it needs before it's judged.", "kb": KB["judge"]}
     if r["results"] == 0: return {"verdict": "loser", "why": f"No {r['result_label']} after {money(r['spend'], r['currency'])} (target {money(target, r['currency'])} each).", "kb": KB["judge"]}

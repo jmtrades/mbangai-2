@@ -9,14 +9,21 @@ import json
 from .. import llm, tools, actions, guardrails, retrieval, external, settings
 from ..adapters import ads as ads_mod
 from ..runtime import Run
+from .. import ad_strategies as AS
 
 TEST_BUDGET = 50   # proposed DEMO test budget per ad set (practice money), applied only on owner go-live approval
 
 def diagnose(ins, target_cpc):
+    """Course rules per ad set. Fatigue is strategy-aware (ad_strategies.fatigue_check): a warm retargeting ad set (Hammer / Forester bin 2 /
+    Venus warm) wants frequency, so its high frequency is never flagged as cold fatigue; a cold ad set over frequency 3 is."""
     out = []
     for a in ins:
         f = []; s = a
         if a["status"] != "ACTIVE": continue
+        warm = "warm" in (a.get("name") or "").lower() or a.get("stage") == "warm"
+        pol = a.get("frequency_policy") or ({"stage": "warm", "window_hours": 72, "target_min": 15, "target_max": 20, "fatigue_above": None} if warm else None)
+        fat = AS.fatigue_check(pol, a.get("frequency"))
+        if fat["fatigue"]: f.append(("fatigue", fat["why"], "ad_scaling"))
         if a.get("ctr") is not None and a["ctr"] < 2: f.append(("ctr_low", f"CTR {a['ctr']}% < 2%: rotate new creatives every 72h until >2%", "if_this_then_that"))
         if a.get("booked_calls", 0) == 0 and a.get("spend", 0) >= 2 * target_cpc: f.append(("loser", f"spent {a['spend']} with 0 booked calls (>= 2x target cost per call {target_cpc})", "if_this_then_that"))
         if a.get("cost_per_call") and a["cost_per_call"] <= target_cpc and a.get("ctr", 0) >= 2: f.append(("winner", f"cost per call {a['cost_per_call']} <= target {target_cpc}, CTR {a['ctr']}%", "ad_scaling"))
@@ -99,7 +106,8 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
         for c in [c for c in checked if c["allowed"]]:
             # created PAUSED at $0/day; the proposed test budget only applies after the owner's one-tap go-live approval
             s = actions.propose("ads", "create_adset", {"campaign_id": tdc, "name": f"DEMO | {c['name']}", "daily_budget": 0, "proposed_daily_budget": TEST_BUDGET, "targeting": {"geo": ["GB"], "audience": "broad"},
-                                "exclusions": ["3s-video-viewers-of-this-ad"]}, "Thunder Dome: one creative per ad set, own budget, exclude its own 3-second viewers", ad.account_id, run_id=r.id)
+                                "exclusions": ["3s-video-viewers-of-this-ad"]},   # ad_policy fails closed on unknown params, so the capability note lives in the description
+                                "Thunder Dome: one creative per ad set, own budget, exclude its own 3-second viewers (3s-view audience support on this account: unverified until the Builder checks it)", ad.account_id, run_id=r.id)
             done.append(s); sid = (s.get("result") or {}).get("id")
             if sid:
                 budgets[sid] = TEST_BUDGET; activate.append(sid)
