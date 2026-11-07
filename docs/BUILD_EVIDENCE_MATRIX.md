@@ -42,10 +42,10 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 29 | Book/challenge funnels and offer ascension | D | Partial | | | |
 | 30 | Client fulfilment and task execution | D | Partial | | | |
 | 31 | Reporting, KPIs, financial exports and EOD cadence | E | Partial | | | |
-| 32 | Retention star, renewals, upsells and win-back | E | Partial | | | |
+| 32 | Retention star, renewals, upsells and win-back | E | BUILT | NEW `retention.py` (taught 5-pillar star from recorded evidence, unknown never pass/fail, client-fit exception, touchpoints as owner proposals, drafts queue only), `beyond.py` (`community_health` separated; `retention_star` alias deprecated) | `test_retention_star.py` (9) | No HTTP routes yet (api_v3 owner); real client data not exercised |
 | 33 | Hiring, scorecards, capacity and team management | E | Partial | | | |
 | 34 | Sales-call review and coaching loop | E | Partial | | | |
-| 35 | Objection drills and spaced repetition | E | Partial (built component) | | | |
+| 35 | Objection drills and spaced repetition | E | CONTROLLED | `beyond.py` (member-bound drill cards with migration, due-respected recalls, mastery after 3 spaced correct recalls, truthful model/voice labels, gated role-play) | `test_objection_drills.py` (6), `test_beyond.py` | /api/beyond/drills routes still use the shared owner deck (route owner to pass member) |
 | 36 | Content calendar, repurposing and social publishing | E | Partial | | | |
 | 37 | Owner command centre and operational visibility | E | Partial | | | |
 | 38 | Durable multi-agent planning and action orchestration | B | CONTROLLED | `goals.py` (TOOL_META, atomic claims, unknown-outcome holds, owner resolve_unknown, cancel expires approvals, actor/tenant/plan-hash binding, atomic queued->running), `api_goals.py` (resolve_unknown route) | `test_goals_durability.py` (15), `test_goals.py` (18) | Single-process threads simulate workers; distributed exactly-once and real provider POST are Builder-owned; queue_ads crash-before-record cannot be reconciled (meta_actions has no step id) -> honest unknown |
@@ -69,7 +69,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 56 | Customer service, billing/refund triage and recovery | E | Partial | | | |
 | 57 | Controlled experiments and causal measurement | D | Partial | | | |
 | 58 | Ecommerce catalogue, truthful checkout and recovery | D | Missing | | | |
-| 59 | Actual community/group support and moderation | E | Partial | | | |
+| 59 | Actual community/group support and moderation | E | BUILT / BLOCKED (native) | NEW `community_ops.py` (capability manifest, platform choice, promise check, permissions/opt-outs, moderation preview with written-rule evidence, dedupe, cancel), `beyond.skool_engine` promise filtering, `api_v3.live_onb_queue` promises_to_confirm | `test_community_ops.py` (10) | Native delivery/group creation/moderation actions unverified and never executed; Builder connector verification required |
 | 60 | Non-clinical reflection, leadership and accountable practice | E | Partial | | | |
 | 61 | Faithful cross-platform funnel/CRM migration | D | Partial | | | |
 

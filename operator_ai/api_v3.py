@@ -535,11 +535,12 @@ def live_onb_seen(u=Depends(OWNER_REAL)):
 @router.post("/api/live/onboarding/queue")
 def live_onb_queue(u=Depends(OWNER_REAL)):
     """Welcome post as a DRAFT in the approval queue. The owner posts it in Skool himself; nothing is posted from here."""
-    from . import live_ops, guardrails
+    from . import live_ops, guardrails, community_ops
     o = live_ops.onboarding(); body = o["welcome_draft"]
+    pr = community_ops.promise_check(body)   # Package 59: a welcome that promises a live event is flagged for the owner to confirm before posting
     qid = db.enqueue(None, "onboarding", "skool post (you post it)", "draft (not posted)", "Skool community", f"[DRAFT] Welcome post for {o['pending_welcome']} new member(s)", body,
-                     {"prospect_facing": False, "client_asset": True, "post_yourself": True}, False)
-    db.audit(u["username"], "welcome_drafted", f"queue:{qid}"); return {"queue_id": qid}
+                     {"prospect_facing": False, "client_asset": True, "post_yourself": True, "promises_to_confirm": pr["unconfirmed"]}, False)
+    db.audit(u["username"], "welcome_drafted", f"queue:{qid}"); return {"queue_id": qid, "promises_to_confirm": pr["unconfirmed"]}
 @router.get("/api/live/accountability")
 def live_acc(u=Depends(OWNER_REAL)):
     from . import live_ops

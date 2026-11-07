@@ -10,11 +10,29 @@ from .runtime import scrub
 AI = "needs AI budget"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS roast_docs(id INTEGER PRIMARY KEY, title TEXT, version INTEGER, text_sha TEXT, kind TEXT, score INTEGER, issues TEXT, created REAL, by TEXT);
-CREATE TABLE IF NOT EXISTS drill_cards(id INTEGER PRIMARY KEY, objection TEXT, prompt TEXT, answer_rules TEXT, source TEXT, box INTEGER DEFAULT 0, due REAL, last REAL, reps INTEGER DEFAULT 0, UNIQUE(objection, prompt));
+CREATE TABLE IF NOT EXISTS drill_cards(id INTEGER PRIMARY KEY, member TEXT NOT NULL DEFAULT 'owner', objection TEXT, prompt TEXT, answer_rules TEXT, source TEXT, box INTEGER DEFAULT 0, due REAL, last REAL, reps INTEGER DEFAULT 0, streak INTEGER DEFAULT 0, mastered_at REAL, UNIQUE(member, objection, prompt));
 CREATE TABLE IF NOT EXISTS rehearsals(id INTEGER PRIMARY KEY, title TEXT, minutes REAL, wpm REAL, score INTEGER, report TEXT, created REAL, by TEXT);
 """
 def init():
     c = db.conn(); c.executescript(SCHEMA); c.commit(); c.close()
+    _ensure_drills()
+
+_DRILLS_OK = set()
+def _ensure_drills():
+    """Package 35: older drill_cards tables had no member column (one shared deck). Migrate once per database file: cards become
+    the owner's, and the unique key becomes (member, objection, prompt) so two members never share or overwrite a card."""
+    p = str(db.path())
+    if p in _DRILLS_OK: return
+    db.x("CREATE TABLE IF NOT EXISTS drill_cards(id INTEGER PRIMARY KEY, member TEXT NOT NULL DEFAULT 'owner', objection TEXT, prompt TEXT, answer_rules TEXT, source TEXT, "
+         "box INTEGER DEFAULT 0, due REAL, last REAL, reps INTEGER DEFAULT 0, streak INTEGER DEFAULT 0, mastered_at REAL, UNIQUE(member, objection, prompt))")
+    cols = {r["name"] for r in db.q("PRAGMA table_info(drill_cards)")}
+    if "member" not in cols:
+        db.x("ALTER TABLE drill_cards RENAME TO drill_cards_legacy")
+        db.x("CREATE TABLE drill_cards(id INTEGER PRIMARY KEY, member TEXT NOT NULL DEFAULT 'owner', objection TEXT, prompt TEXT, answer_rules TEXT, source TEXT, "
+             "box INTEGER DEFAULT 0, due REAL, last REAL, reps INTEGER DEFAULT 0, streak INTEGER DEFAULT 0, mastered_at REAL, UNIQUE(member, objection, prompt))")
+        db.x("INSERT INTO drill_cards(id,member,objection,prompt,answer_rules,source,box,due,last,reps) SELECT id,'owner',objection,prompt,answer_rules,source,box,due,last,reps FROM drill_cards_legacy")
+        db.x("DROP TABLE drill_cards_legacy")
+    _DRILLS_OK.add(p)
 
 def _guard(text, prospect=False, client_asset=False):
     g = guardrails.check(text or "", prospect=prospect, client_asset=client_asset)
@@ -173,21 +191,31 @@ def booking_ladder(queue=False, by="owner"):
             "feeds": "outreach_loop.queue_ladder / practice booking path"}
 
 # =============================================================== 5. Skool engine (Junior posts himself)
-POST_TYPES = [("win thread", "Weekly wins thread: share one number you moved this week, however small. I'll reply to every one."),
-              ("teardown", "Live teardown this week: drop your funnel link or a screenshot below and I'll pick three to walk through live."),
-              ("question", "Quick poll: what's the one part of your growth engine you'd fix first? 1) niche 2) AI follow-up 3) webinar/funnel"),
-              ("lesson", "New in the classroom: {topic}. Watch it, then post the one change you'll make."),
-              ("pinned", "Want it built for you instead of DIY? DM me SCALE and I'll ask three quick questions.")]
-def skool_engine(by="owner", queue=False):
+# (type, text when the owner CONFIRMED the fact behind the promise, text when not). Package 59: a post never promises the host will reply
+# to everyone, hold a live event or has a new lesson unless the owner's availability / the artifact is confirmed (community_ops.promise_check).
+POST_TYPES = [("win thread", "Weekly wins thread: share one number you moved this week, however small. I'll reply to every one.",
+               "Weekly wins thread: share one number you moved this week, however small."),
+              ("teardown", "Live teardown this week: drop your funnel link or a screenshot below and I'll pick three to walk through live.",
+               "Teardown thread: drop your funnel link or a screenshot below and I'll pick three to walk through in a post."),
+              ("question", "Quick poll: what's the one part of your growth engine you'd fix first? 1) niche 2) AI follow-up 3) webinar/funnel", None),
+              ("lesson", "New in the classroom: {topic}. Watch it, then post the one change you'll make.",
+               "Classroom prompt: rewatch {topic}, then post the one change you'll make."),
+              ("pinned", "Want it built for you instead of DIY? DM me SCALE and I'll ask three quick questions.", None)]
+def skool_engine(by="owner", queue=False, confirmed=None):
+    """confirmed: {'owner_replies': True, 'live_event': True, 'new_lesson': True} only when the owner has actually confirmed each fact."""
+    from . import community_ops
     sk = L.skool(); ser = sk["series"]; last = sk["latest"] or {}
     from . import console
     gaps = [q["question"] for q in console.recent_queries(50)["unanswered"]][:3]
     eng = last.get("engagement_pct"); target = live_ops.targets()["skool_engagement_pct"]
     cadence = 5 if eng is not None and eng < target else 3
     plan = []
-    for i, (k, t) in enumerate(POST_TYPES[:cadence]):
-        txt = t.replace("{topic}", gaps[0][:80] if gaps else "the funnel leak checklist")
-        plan.append({"day": ["Mon", "Tue", "Wed", "Thu", "Fri"][i], "type": k, "text": txt, "guard": _guard(txt)})
+    for i, (k, t, safe) in enumerate(POST_TYPES[:cadence]):
+        topic = gaps[0][:80] if gaps else "the funnel leak checklist"
+        pr = community_ops.promise_check(t.replace("{topic}", topic), confirmed)
+        txt = (safe if (pr["unconfirmed"] and safe) else t).replace("{topic}", topic)
+        plan.append({"day": ["Mon", "Tue", "Wed", "Thu", "Fri"][i], "type": k, "text": txt, "guard": _guard(txt),
+                     "promise": {"removed": pr["unconfirmed"], "kept": [p["kind"] for p in pr["promises"] if p["confirmed"]]}})
     q = []
     if queue:
         q = [db.enqueue(None, "skool_engine", "skool post (you post it)", "draft (not posted)", "Skool community", f"[DRAFT] Skool {p['day']}: {p['type']}", p["text"],
@@ -273,41 +301,79 @@ def goal_calc(monthly_goal, deal_value, working_days=20, min_sample=10):
 
 # =============================================================== 8. close and objection drill bank
 INTERVALS = [0, 1, 3, 7, 14, 30]
-def drills_sync():
+MASTERY_RECALLS = 3   # a card is mastered after this many consecutive correct recalls, each made when the card was actually due (spaced), at box 3+
+def _model_state():
+    """Truthful label for anything that would need a model: never 'available' when no key is configured or the LLM is disabled."""
+    try:
+        from . import llm
+        ok = bool(llm.real_available())
+    except Exception: ok = False
+    return {"available": ok, "reason": "a model is configured; role-play still needs the owner's opt-in each session" if ok else "no model configured on this server (or LLM disabled): nothing here pretends to answer back"}
+def drills_sync(member="owner", now=None):
+    _ensure_drills()
     from .workers import OBJECTIONS
     from . import call_review
-    n = 0
+    n = 0; m = str(member or "owner"); now = now or time.time()
     for key, obj in OBJECTIONS:
         for prompt in (f"Prospect: \"{obj}\". Your first line?", f"Prospect says '{obj}' after you've shown the plan. Isolate it."):
-            n += db.x("INSERT OR IGNORE INTO drill_cards(objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?)",
-                      (obj, prompt, json.dumps(["Acknowledge without agreeing", "Ask one question that isolates it", "No price in writing; no guarantee", "End with a clear next step"]), "objection library (course)", time.time())) or 0
+            n += db.x("INSERT OR IGNORE INTO drill_cards(member,objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?,?)",
+                      (m, obj, prompt, json.dumps(["Acknowledge without agreeing", "Ask one question that isolates it", "No price in writing; no guarantee", "End with a clear next step"]), "objection library (course)", now)) or 0
     from . import sales_line   # role-play drills graded on the sales-call method principles (sales_line.py)
     for key, prompt in sales_line.DRILLS:
-        n += db.x("INSERT OR IGNORE INTO drill_cards(objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?)",
-                  (key, prompt, json.dumps(sales_line.RULES), sales_line.SOURCE, time.time())) or 0
+        n += db.x("INSERT OR IGNORE INTO drill_cards(member,objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?,?)",
+                  (m, key, prompt, json.dumps(sales_line.RULES), sales_line.SOURCE, now)) or 0
     try:
-        for d in call_review.list_drills():
-            db.x("INSERT OR IGNORE INTO drill_cards(objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?)",
-                 (d["objection"][:120], (d.get("practice") or d["drill"])[:300], json.dumps([d.get("target") or "Hit the target from the call review"]), "your reviewed calls", time.time()))
+        for d in call_review.list_drills(rep=None if m == "owner" else m):   # a member only ever gets drills from their OWN reviewed calls
+            db.x("INSERT OR IGNORE INTO drill_cards(member,objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?,?)",
+                 (m, d["objection"][:120], (d.get("practice") or d["drill"])[:300], json.dumps([d.get("target") or "Hit the target from the call review"]), "your reviewed calls", now))
     except Exception: pass
     return n
-def drills_due(limit=10):
-    drills_sync()
-    rows = db.q("SELECT * FROM drill_cards WHERE due<=? ORDER BY due LIMIT ?", (time.time(), limit))
+def drills_due(limit=10, member="owner", now=None):
+    m = str(member or "owner"); now = now or time.time()
+    drills_sync(m, now)
+    rows = db.q("SELECT * FROM drill_cards WHERE member=? AND due<=? ORDER BY due LIMIT ?", (m, now, limit))
     for r in rows: r["answer_rules"] = json.loads(r["answer_rules"] or "[]")
-    tot = db.q("SELECT COUNT(*) n, SUM(box>=3) mastered FROM drill_cards", one=True)
-    return {"due": rows, "total": tot["n"], "mastered": tot["mastered"] or 0, "scoring": "You grade yourself (again / good / easy); spacing 0-1-3-7-14-30 days.",
-            "voice_practice": {"status": AI, "reason": "A role-play partner that answers back needs a model."}}
-def drill_grade(cid, grade, answer="", by="owner"):
-    c = db.q("SELECT * FROM drill_cards WHERE id=?", (cid,), one=True)
+    tot = db.q("SELECT COUNT(*) n, SUM(mastered_at IS NOT NULL) mastered FROM drill_cards WHERE member=?", (m,), one=True)
+    ms = _model_state()
+    return {"due": rows, "total": tot["n"], "mastered": tot["mastered"] or 0, "member": m,
+            "scoring": "You grade yourself (again / good / easy); spacing 0-1-3-7-14-30 days.",
+            "mastery_rule": f"mastered = {MASTERY_RECALLS} correct recalls in a row, each when the card was due, at box 3 or higher; a miss resets it",
+            "voice_practice": {"status": "gated" if ms["available"] else AI, **ms, "gate": "typed role-play only, owner opt-in per session; never a voice line, never a prospect"}}
+def drill_grade(cid, grade, answer="", by="owner", member=None, now=None):
+    """Grade ONE card of ONE member. A card that belongs to another member is 'no such card' (no existence leak). A correct grade only
+    counts as a spaced recall when the card was due; grading early is practice and moves nothing (no fake mastery)."""
+    _ensure_drills(); m = str(member or "owner"); now = now or time.time()
+    c = db.q("SELECT * FROM drill_cards WHERE id=? AND member=?", (cid, m), one=True)
     if not c: raise ValueError("no such card")
     if grade not in ("again", "good", "easy"): raise ValueError("grade must be again, good or easy")
     g = _guard(answer, prospect=True) if answer else None
     from . import sales_line
     rub = sales_line.grade(answer) if answer and c["source"] == sales_line.SOURCE else None   # a typed line under 3/6 comes back today
-    box = 0 if grade == "again" or (g and g["blocked"]) or (rub and rub["score"] < 3) else min(len(INTERVALS) - 1, c["box"] + (2 if grade == "easy" else 1))
-    db.x("UPDATE drill_cards SET box=?, due=?, last=?, reps=reps+1 WHERE id=?", (box, time.time() + INTERVALS[box] * 86400, time.time(), cid))
-    return {"id": cid, "box": box, "next_in_days": INTERVALS[box], "guard": g, **({"rubric": rub} if rub else {})}
+    correct = not (grade == "again" or (g and g["blocked"]) or (rub and rub["score"] < 3))
+    due_ok = (c["due"] or 0) <= now
+    if not correct:
+        box, streak, mastered, due = 0, 0, None, now
+    elif not due_ok:
+        box, streak, mastered, due = c["box"], c["streak"] or 0, c["mastered_at"], c["due"]        # early practice: nothing advances
+    else:
+        box = min(len(INTERVALS) - 1, c["box"] + (2 if grade == "easy" else 1)); streak = (c["streak"] or 0) + 1
+        mastered = c["mastered_at"] or (now if (streak >= MASTERY_RECALLS and box >= 3) else None); due = now + INTERVALS[box] * 86400
+    db.x("UPDATE drill_cards SET box=?, due=?, last=?, reps=reps+1, streak=?, mastered_at=? WHERE id=? AND member=?", (box, due, now, streak, mastered, cid, m))
+    return {"id": cid, "member": m, "box": box, "next_in_days": INTERVALS[box] if (correct and due_ok) or not correct else max(0, round((due - now) / 86400, 1)),
+            "streak": streak, "mastered": mastered is not None, "counted_as_recall": bool(correct and due_ok),
+            **({} if due_ok else {"note": "graded before the card was due: counts as practice, not as a spaced recall"}),
+            "guard": g, **({"rubric": rub} if rub else {})}
+def drill_roleplay(cid, member="owner", opt_in=False):
+    """Conversational role-play is separately gated: the member must opt in for the session AND a model must really be available.
+    Without both it says so; it never invents a prospect's reply."""
+    _ensure_drills(); m = str(member or "owner")
+    c = db.q("SELECT id, objection, prompt FROM drill_cards WHERE id=? AND member=?", (cid, m), one=True)
+    if not c: raise ValueError("no such card")
+    ms = _model_state()
+    if not opt_in: return {"id": cid, "member": m, "status": "gated", "reason": "opt in to typed role-play for this session first", "prospect_reply": None, **{k: v for k, v in ms.items() if k == "available"}}
+    if not ms["available"]: return {"id": cid, "member": m, "status": "unavailable", "reason": ms["reason"], "prospect_reply": None, "available": False}
+    return {"id": cid, "member": m, "status": "ready", "reason": "typed role-play against this card; the model plays the prospect, you type your line", "prospect_reply": None, "available": True,
+            "rules": ["typed only", "no voice line is dialled", "no real prospect is contacted", "you grade the card afterwards as usual"]}
 
 # =============================================================== 9. setter league (cap of 5)
 def setter_league(cap=5, size=5):
@@ -330,10 +396,13 @@ def setter_league(cap=5, size=5):
             "scoring": f"1 point a send (only the first {cap} a day count), 5 a reply, 8 a quality conversation, 10 a link, 20 a booking, 30 a show; -15 for each day over the cap.",
             "note": "Sender names from your tracker's Sender column; owner-only screen."}
 
-# =============================================================== 10. Retention Star health
-def retention_star():
+# =============================================================== 10. Community health (Skool counts)
+def community_health():
+    """Skool community health from the level log: growth, engagement, conversion, MRR, no drop. Counts only.
+    This is NOT the taught 5-point client retention star (onboarding, communication, results, reporting, value): that lives in
+    operator_ai/retention.py and is assessed from the owner's real client evidence."""
     ser = L.skool()["series"]
-    if not ser: return {"stars": None, "points": [], "note": "No Skool readings yet."}
+    if not ser: return {"stars": None, "points": [], "note": "No Skool readings yet.", "kind": "community_health", "client_retention": "see retention.assess"}
     last = ser[-1]; first = next((s for s in ser if (_d(last["at"]) - _d(s["at"])).days <= 30), ser[0]) if _d(last["at"]) else ser[0]
     g = lambda k: last.get(k) or 0
     pts = [("growth", "Members growing over 30 days", (last.get("members") or 0) > (first.get("members") or 0)),
@@ -342,14 +411,19 @@ def retention_star():
            ("paying", "Paid MRR recorded", bool(last.get("mrr"))),
            ("no_drop", "No member drop between readings", all((b.get("members") or 0) >= (a.get("members") or 0) for a, b in zip(ser[-10:], ser[-9:])))]
     return {"stars": sum(p[2] for p in pts), "of": len(pts), "points": [{"key": k, "label": l, "pass": bool(v)} for k, l, v in pts],
-            "latest": {k: last.get(k) for k in ("at", "members", "engagement_pct", "conversion_pct", "mrr")},
+            "latest": {k: last.get(k) for k in ("at", "members", "engagement_pct", "conversion_pct", "mrr")}, "kind": "community_health",
+            "client_retention": "the taught client retention star is assessed per client in retention.assess (owner evidence), not from this log",
             "note": "Community health from the Skool level log (counts only). Per-member retention needs the Skool admin export (no member data in the log)."}
+def retention_star():
+    """DEPRECATED name (Package 32): this measured Skool community counts, not the taught client-retention star. Kept as a thin alias
+    for existing callers (api_v3 /api/beyond/star); use community_health() for the community log and retention.assess() for clients."""
+    return community_health()
 def _d(s): return live_ops._d(s)
 
 # =============================================================== 11. weekly cohort digest (approval queue only)
 def weekly_digest(by="owner", queue=True):
     w = funnel_weeks(2)["weeks"]; cur = w[-1] if w else {}
-    ol = opener_lab(); star = retention_star(); a = live_ops.alerts()
+    ol = opener_lab(); star = community_health(); a = live_ops.alerts()
     lines = [f"Weekly digest {live_ops._week(dt.datetime.now())}", "",
              f"Outreach: {cur.get('sends_logged', 0)} sends logged, {cur.get('first_dms', 0)} first DMs, {cur.get('replied', 0)} replies, {cur.get('booked', 0)} booked.",
              f"Biggest leak this week: {cur.get('leak') or 'not enough data'}.",
@@ -418,5 +492,5 @@ def run_links(run_id):
 FEATURES = [  # rank, key, name (SPEC §14)
     (1, "roast", "Review-doc roast loop"), (2, "openers", "DM opener lab"), (3, "funnel", "Weekly funnel tracker"), (4, "ladder", "Booking-to-show ladder"),
     (5, "skool", "Skool engine"), (6, "rehearsal", "Webinar rehearsal scorer"), (7, "goal", "Revenue-goal activity calculator"), (8, "drills", "Close and objection drill bank"),
-    (9, "league", "Setter league"), (10, "star", "Retention Star health"), (11, "digest", "Weekly cohort digest"), (12, "provenance", "Provenance and licence panel"),
+    (9, "league", "Setter league"), (10, "star", "Community health (Skool counts)"), (11, "digest", "Weekly cohort digest"), (12, "provenance", "Provenance and licence panel"),
     (13, "links", "Timestamped caption deep links")]
