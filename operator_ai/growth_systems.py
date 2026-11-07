@@ -193,7 +193,7 @@ def export_csv(sid):
 def _queue_step(s, e, step, user):
     prof = _prof(user); lead = {"name": e["name"]}
     to = e["email"] if step["ch"] == "email" else e.get("phone")
-    if not to:
+    if not to or _stop_reason(e):   # Package 14: an opted-out / never-contact person gets nothing from this path either
         return None
     meta = {"prospect_facing": True, "opener": False, "prior_contact": f"opted in via {e.get('source') or 'a form'}", "followup_system": s["id"], "step": step["n"],
             "enrollment": e["id"], "send_at": e.get("next_at")}
@@ -236,14 +236,28 @@ def _advance(s, e, user, now=None):
     db.x("UPDATE followup_enrollments SET step=?, next_at=?, status=? WHERE id=?", (step, nxt, "active" if nxt else "complete", e["id"]))
     return queued
 
+def _stop_reason(e):
+    """Why an enrolment must stop (Package 14: the same suppression in every path). The lead's own status (booked/won/lost/closed),
+    its persisted lifecycle (replied/booked/opted_out), an opt-out status, the never-contact list or the email suppression list."""
+    from . import lead_followups as LF
+    try:
+        if e.get("lead_id"):
+            l = db.q("SELECT * FROM leads WHERE id=?", (e["lead_id"],), one=True)
+            if l:
+                if (l.get("status") or "").lower() in ("booked", "won", "lost", "client", "closed", *LF.OPTED): return f"lead status {l.get('status')}"
+                if LF.suppressed(l): return LF.suppressed(l)
+                if LF.lifecycle(l) in ("replied", "booked", "opted_out"): return f"lifecycle {LF.lifecycle(l)}"
+        if e.get("email") and LF.suppressed({"id": e.get("lead_id") or 0, "email": e.get("email"), "status": ""}) in ("never_contact", "unsubscribed"):
+            return "email suppressed"
+    except Exception: return None
+    return None
+
 def tick(now=None):
     _init(); n = 0; now = now or time.time()
     for e in db.q("SELECT * FROM followup_enrollments WHERE status='active' AND next_at IS NOT NULL AND next_at<=? LIMIT 200", (now + 60,)):
         try:
-            if e.get("lead_id"):
-                l = db.q("SELECT status FROM leads WHERE id=?", (e["lead_id"],), one=True)
-                if l and (l.get("status") or "").lower() in ("booked", "won", "lost", "unsubscribed", "client", "closed"):
-                    db.x("UPDATE followup_enrollments SET status='stopped' WHERE id=?", (e["id"],)); continue
+            if _stop_reason(e):
+                db.x("UPDATE followup_enrollments SET status='stopped' WHERE id=?", (e["id"],)); continue
             s = get(e["system_id"])
             if not s or s["status"] != "active": continue
             u = {"username": (db.q("SELECT owner FROM followup_systems WHERE id=?", (s["id"],), one=True) or {}).get("owner") or "owner"}
@@ -258,6 +272,113 @@ def on_new_lead(lead_id, name, email, phone="", source="", demo=False):
         if not db.q("SELECT 1 AS x FROM followup_systems WHERE status='active' LIMIT 1", one=True): return None
         return enroll({"id": lead_id, "name": name, "email": email, "phone": phone, "source": source, "demo": demo})
     except Exception: return None
+
+# ------------------------------------------------------------------ cleaner role and reactivation (Package 14; course/transcripts/1ipku3qx11.txt)
+# The lesson: setters/closers can keep up with this week's and last week's leads; by week three the leads of week one stop being
+# followed up with, and it compounds. The cleaner's SOLE job is those neglected leads, and the cleaner OWNS them: ownership and the
+# commission move from the original closer to the cleaner, explicitly, and the cleaner is measured on getting old leads to re-engage
+# and book. Fresh leads never go to the cleaner. A date filter alone is not ownership: every transfer is a recorded row.
+CLEANER_AFTER_DAYS = 21   # "three to four weeks max": past that a closer's daily volume has buried the lead
+
+def _lead_rows(lead_id):
+    from . import lead_followups as LF
+    return LF._rows_for(lead_id)
+
+def _last_owner_activity(lead, rows):
+    """When someone last did anything about this lead: its creation, or any follow-up drafted / decided / delivered for it."""
+    from . import lead_followups as LF
+    ts = [lead.get("created") or 0]
+    for r in rows:
+        ts += [r.get("created") or 0, r.get("decided") or 0, ((LF._meta(r.get("meta")).get("delivery") or {}).get("at") or 0)]
+    st = LF.state(lead["id"])
+    if st and st.get("updated"): ts.append(st["updated"])
+    return max(ts)
+
+def neglected_leads(older_than_days=CLEANER_AFTER_DAYS, now=None):
+    """Open leads nobody has touched for N+ days. Excluded: anything fresh (created or worked inside the window), anything suppressed
+    (opted-out / never-contact / unsubscribed), replied or booked leads, and leads a cleaner already owns."""
+    from . import lead_followups as LF
+    now = now or time.time(); cut = now - older_than_days * 86400; out, skipped = [], {}
+    if not db.q("SELECT name FROM sqlite_master WHERE name='leads'"): return out, skipped
+    for l in db.q("SELECT * FROM leads WHERE COALESCE(status,'') NOT IN (%s)" % ",".join("?" * len(LF.CLOSED)), LF.CLOSED):
+        why = LF.suppressed(l)
+        if why: skipped[why] = skipped.get(why, 0) + 1; continue
+        lc = LF.lifecycle(l)
+        if lc != "open": skipped[lc] = skipped.get(lc, 0) + 1; continue
+        if (l.get("created") or 0) > cut: skipped["fresh"] = skipped.get("fresh", 0) + 1; continue
+        rows = _lead_rows(l["id"])
+        if _last_owner_activity(l, rows) > cut: skipped["owner_active"] = skipped.get("owner_active", 0) + 1; continue
+        out.append(l)
+    return out, skipped
+
+def assign_cleaner(cleaner, older_than_days=CLEANER_AFTER_DAYS, now=None, by="owner", reason=None):
+    """Move every neglected lead to `cleaner`: lifecycle 'cleaner' with the cleaner as owner, plus one lead_owner_transfers row per lead
+    (from_owner, to_cleaner, transferred_at, reason, commission). Returns {'assigned', 'transfers', 'skipped'}. Drafts nothing."""
+    from . import lead_followups as LF
+    cleaner = _s(cleaner, 60)
+    if not cleaner: raise ValueError("The cleaner needs a name (who owns these leads now).")
+    now = now or time.time(); LF._init()
+    leads, skipped = neglected_leads(older_than_days, now)
+    default_owner = LF._owner() or "setter/closer"
+    reason = reason or f"no owner activity for {older_than_days}+ days (cleaner role)"
+    transfers = []
+    for l in leads:
+        st = LF.state(l["id"]) or {}
+        frm = st.get("owner") or default_owner
+        tid = db.x("INSERT INTO lead_owner_transfers(lead_id,from_owner,to_cleaner,transferred_at,reason,commission,by) VALUES(?,?,?,?,?,?,?)",
+                   (l["id"], frm, cleaner, now, reason, f"commission on this lead moves from {frm} to {cleaner}", by))
+        LF.set_state(l["id"], "cleaner", owner=cleaner, note=f"transfer #{tid}: {reason}", now=now, by=by)
+        transfers.append({"id": tid, "lead_id": l["id"], "from_owner": frm, "to_cleaner": cleaner, "transferred_at": now, "reason": reason})
+    db.audit(by, "cleaner_assigned", cleaner, json.dumps({"assigned": len(transfers), "older_than_days": older_than_days, "skipped": skipped}))
+    return {"assigned": [t["lead_id"] for t in transfers], "transfers": transfers, "skipped": skipped}
+
+def transfers(cleaner=None, lead_id=None):
+    from . import lead_followups as LF
+    LF._init(); sql, a = "SELECT * FROM lead_owner_transfers WHERE 1=1", []
+    if cleaner: sql += " AND to_cleaner=?"; a.append(cleaner)
+    if lead_id: sql += " AND lead_id=?"; a.append(int(lead_id))
+    return db.q(sql + " ORDER BY id", a)
+
+def cleaner_leads(cleaner):
+    from . import lead_followups as LF
+    LF._init()
+    ids = [r["lead_id"] for r in db.q("SELECT lead_id FROM lead_followup_state WHERE owner=? AND status IN ('cleaner','replied','booked','opted_out')", (cleaner,))]
+    return [l for l in (db.q("SELECT * FROM leads WHERE id=?", (i,), one=True) for i in ids) if l]
+
+def reactivation_sweep(cleaner, now=None, n_days=CLEANER_AFTER_DAYS):
+    """Value-led reactivation drafts (approval queue only) for the leads this cleaner owns: the same real-asset grounding, suppression,
+    no-multiplication and unknown-send rules as the daily sweep. Returns {'checked', 'drafted', 'queue_ids', 'held'}."""
+    from . import lead_followups as LF
+    now = now or time.time(); out, held = [], []
+    for l in cleaner_leads(cleaner):
+        if (LF.state(l["id"]) or {}).get("status") != "cleaner": continue
+        r = LF.draft(l, n_days, now, owner=cleaner, kind="reactivation", by=cleaner, extra_meta={"cleaner": cleaner}, asset_owner=LF._owner() or "")   # the member's assets, worked by the cleaner
+        if "queue_id" in r: out.append(r["queue_id"])
+        else: held.append({"lead_id": l["id"], "reason": r["held"], **({"queue_ids": r["queue_ids"]} if r.get("queue_ids") else {})})
+    db.audit(cleaner, "reactivation_sweep", cleaner, f"drafted={len(out)} held={len(held)}")
+    return {"checked": len(out) + len(held), "drafted": len(out), "queue_ids": out, "held": held}
+
+def record_lead_outcome(lead_id, outcome, by="owner"):
+    """What happened after the cleaner's work: 'replied' | 'booked' | 'opted_out'. Writes the lead's status and the persisted lifecycle
+    (the owner stays with the cleaner, so progression is measured against the transfer)."""
+    from . import lead_followups as LF
+    m = {"replied": "replied", "booked": "booked", "opted_out": "do_not_contact"}
+    if outcome not in m: raise ValueError("outcome must be replied, booked or opted_out")
+    db.x("UPDATE leads SET status=? WHERE id=?", (m[outcome], int(lead_id)))
+    return LF.set_state(lead_id, outcome, note=f"{outcome} recorded by {by}", by=by)
+
+def cleaner_progress(cleaner):
+    """Measured progression for a cleaner: leads assigned, reactivation drafts made, re-engaged (replied after the transfer) and booked."""
+    from . import lead_followups as LF
+    LF._init(); tr = transfers(cleaner)
+    first = {t["lead_id"]: t["transferred_at"] for t in reversed(tr)}
+    st = {r["lead_id"]: r for r in db.q("SELECT * FROM lead_followup_state WHERE owner=?", (cleaner,))}
+    def after(lid, statuses): r = st.get(lid); return bool(r and r["status"] in statuses and (r["since"] or 0) >= (first.get(lid) or 0))
+    booked = [lid for lid in first if after(lid, ("booked",))]
+    re_engaged = [lid for lid in first if after(lid, ("replied", "booked"))]
+    drafted = db.q("SELECT COUNT(*) n FROM queue WHERE kind LIKE 'reactivation%' AND meta LIKE ?", (f'%"cleaner": "{cleaner}"%',), one=True)["n"]
+    return {"cleaner": cleaner, "assigned": len(first), "drafted": drafted, "re_engaged": len(re_engaged), "booked": len(booked),
+            "open": sum(1 for lid in first if (st.get(lid) or {}).get("status") == "cleaner"), "transfers": tr}
 
 def _register_tick():
     try:
