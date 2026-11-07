@@ -68,7 +68,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 55 | Ethical local SEO and service-area page workflow | E | Partial | | | |
 | 56 | Customer service, billing/refund triage and recovery | E | Partial | | | |
 | 57 | Controlled experiments and causal measurement | D | Partial | | | |
-| 58 | Ecommerce catalogue, truthful checkout and recovery | D | Missing | | | |
+| 58 | Ecommerce catalogue, truthful checkout and recovery | D | CONTROLLED | NEW `ecommerce.py` (typed catalogue manifest, provider status unverified until readback, HMAC-bound events, page view never an order, eligible-non-buyer recovery with windows, complementary proposals, copy validator, DEMO fixture) | `test_ecommerce.py` (15) | Not wired to stripe_pay/sites/meta_ads; no real catalogue-feed provider verified |
 | 59 | Actual community/group support and moderation | E | BUILT / BLOCKED (native) | NEW `community_ops.py` (capability manifest, platform choice, promise check, permissions/opt-outs, moderation preview with written-rule evidence, dedupe, cancel), `beyond.skool_engine` promise filtering, `api_v3.live_onb_queue` promises_to_confirm | `test_community_ops.py` (10) | Native delivery/group creation/moderation actions unverified and never executed; Builder connector verification required |
 | 60 | Non-clinical reflection, leadership and accountable practice | E | Partial | | | |
 | 61 | Faithful cross-platform funnel/CRM migration | D | Partial | | | |
