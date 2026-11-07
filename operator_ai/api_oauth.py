@@ -1,7 +1,8 @@
 """HTTP surface for one-click connections (oauth_connect.py).
 POST /api/oauth/{provider}/start {area} -> {url} or 409 {kind: setup, missing: [ENV names]}; GET .../start?area= redirects (plain link).
 GET  /api/oauth/callback/{provider}  (the one redirect URI to register) -> back to the chat with ?connected=<area> or ?oauth_error=<kind>.
-POST /api/oauth/{provider}/disconnect {area} -> revokes where the provider allows, wipes the vault entry, switches the area back to practice."""
+POST /api/oauth/{provider}/disconnect {area} -> revokes where the provider allows, wipes the vault entry, switches the area back to practice.
+GET  /api/oauth/inventory (owner) -> every integration with exact scopes, account identity, state, capability and generation; never a value."""
 import urllib.parse
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -30,6 +31,7 @@ def _start(provider, area, request, u):
                                   "fix": "Set " + " and ".join(e.missing) + " (see docs/CONNECT_SETUP.md), restart, then press Connect again."})
     except KeyError: raise HTTPException(404, "Unknown provider")
     except ValueError as e: raise HTTPException(400, str(e))
+    except oc.OAuthError as e: raise HTTPException(400, {"kind": e.kind, "message": str(e), "fix": e.fix})
 
 @router.post("/api/oauth/{provider}/start")
 def start(provider: str, request: Request, p: dict = Body(default={}), u=Depends(R("ads"))):
@@ -51,7 +53,8 @@ def callback(provider: str, request: Request, u=Depends(R("ads"))):
         if cid and connections.has(cid): res = connections.test(cid, u["username"])
     except Exception: pass
     ok = "ok" if (res or {}).get("ok", True) else "test_failed"
-    return RedirectResponse("/?" + urllib.parse.urlencode({"connected": aid, "provider": provider, "test": ok}), 303)
+    ident = "verified" if (cid and connections.identity(cid).get("verified")) else "unverified"   # a fake/unreadable account is never shown as connected
+    return RedirectResponse("/?" + urllib.parse.urlencode({"connected": aid, "provider": provider, "test": ok, "identity": ident}), 303)
 
 @router.post("/api/oauth/{provider}/disconnect")
 def disconnect(provider: str, p: dict = Body(default={}), u=Depends(R("ads"))):
@@ -59,5 +62,15 @@ def disconnect(provider: str, p: dict = Body(default={}), u=Depends(R("ads"))):
     if aid not in hub.AREAS or oc.AREA_PROVIDER.get(aid) != provider: raise HTTPException(400, "Unknown area for that provider")
     try: hub.set_live(aid, False, u)
     except Exception: pass
-    cid = hub.AREAS[aid]["conn"]; note = oc.revoke(cid); connections.clear(cid, u["username"])
-    return {**hub.area_status(aid), "revoke": note}
+    cid = hub.AREAS[aid]["conn"]; note = oc.revoke(cid); connections.clear(cid, u["username"])   # clear() marks revoked + moves the generation
+    return {**hub.area_status(aid), "revoke": note, "state": connections.connection_state(cid), "generation": connections.generation(cid)}
+
+@router.get("/api/oauth/inventory")
+def inventory(u=Depends(R("ads"))):
+    """Owner only. Names, scopes, states, booleans: no stored value ever leaves the vault."""
+    _owner(u); hub.load_areas()
+    return {"integrations": connections.inventory(), "notices": connections.notices(unread_only=True), "states": list(connections.STATES), "capabilities": list(connections.CAPABILITIES)}
+
+@router.post("/api/oauth/notices/read")
+def notices_read(u=Depends(R("ads"))):
+    _owner(u); connections.mark_notices_read(u["username"]); return {"ok": True}

@@ -83,7 +83,10 @@ def get(cid, field=None):
     c = _load().get(cid, {})
     if field: return _resolve(c.get(field))
     return {k: _resolve(v) for k, v in c.items()}
-def has(cid): return all(get(cid, f["id"]) for f in CONN[cid]["fields"] if f.get("required", True))
+def has(cid):
+    """Every required field is set AND the grant is not marked revoked (a revoked grant never counts as connected)."""
+    if _flag(cid) == "revoked": return False
+    return all(get(cid, f["id"]) for f in CONN[cid]["fields"] if f.get("required", True))
 
 # ---------------------------------------------------------------- read-only connection tests
 def _http(method, url, headers=None, data=None, auth=None, timeout=15):
@@ -206,8 +209,9 @@ def status(cid=None):
                     "ready": has(k), "last_test": tested})
     return out
 
-def save(cid, values, by, platform=False):
-    """platform=True only from oauth_connect (the server writing its own references); typed values can never be references."""
+def save(cid, values, by, platform=False, bump=True):
+    """platform=True only from oauth_connect (the server writing its own references); typed values can never be references.
+    bump=False only for a rotated access token on the SAME grant (oauth_connect.fresh): the generation tracks grant changes."""
     if cid not in CONN: raise KeyError(cid)
     from . import live_guard as _LG
     if cid in _LG.PROTECTED_CONNECTIONS: _LG.check(_path(), f"connection {cid}"); _LG.check_db(f"connection {cid}")   # Meta config: never from tests against live
@@ -223,14 +227,20 @@ def save(cid, values, by, platform=False):
         if k in ids and isinstance(val, str):
             if val.strip(): cur[k] = val.strip()
             else: cur.pop(k, None)
-    v.setdefault("_tests", {}).pop(cid, None); _save(v)
-    db.audit(by, "connection_saved", f"connection:{cid}", f"fields set: {sorted(k for k in cur)}")   # names only, never values
+    v.setdefault("_tests", {}).pop(cid, None)
+    if bump: _bump(v, cid)
+    v.setdefault(STATE_KEY, {}).pop(cid, None); _save(v)
+    db.audit(by, "connection_saved", f"connection:{cid}", f"fields set: {sorted(k for k in cur)}; generation {(v.get(GEN_KEY) or {}).get(cid, 0)}")   # names only, never values
     return status(cid)[0]
 
 def clear(cid, by):
     from . import live_guard as _LG
     if cid in _LG.PROTECTED_CONNECTIONS: _LG.check(_path(), f"connection {cid}"); _LG.check_db(f"connection {cid}")   # Meta config: never from tests against live
-    v = _load(); v.pop(cid, None); v.setdefault("_tests", {}).pop(cid, None); v.setdefault("_oauth", {}).pop(cid, None); _save(v); db.audit(by, "connection_cleared", f"connection:{cid}", "")
+    v = _load(); had = bool(v.get(cid)) or bool((v.get("_oauth") or {}).get(cid))
+    v.pop(cid, None); v.setdefault("_tests", {}).pop(cid, None); v.setdefault("_oauth", {}).pop(cid, None); v.setdefault(IDENT_KEY, {}).pop(cid, None)
+    _bump(v, cid)
+    if had: v.setdefault(STATE_KEY, {})[cid] = {"state": "revoked", "at": time.time(), "by": by, "reason": "disconnected"}
+    _save(v); db.audit(by, "connection_cleared", f"connection:{cid}", f"generation {v[GEN_KEY][cid]}")
     return status(cid)[0]
 
 def test(cid, by):
@@ -241,3 +251,124 @@ def test(cid, by):
     v = _load(); v.setdefault("_tests", {})[cid] = {"ok": bool(ok), "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "message": msg}; _save(v)
     db.audit(by, "connection_test", f"connection:{cid}", "ok" if ok else "failed")
     return {"ok": bool(ok), "ran": True, "message": msg}
+
+# ---------------------------------------------------------------- connection lifecycle (Package 46)
+# Reserved keys inside the encrypted vault blob (never connection ids; every connection id is a plain name):
+#   _gen      {cid: int}      generation counter: +1 on every save()/clear() for that cid. An action binds the generation it started
+#                             with; after a disconnect/reconnect the number moved, so the action's check fails instead of running on
+#                             a grant the owner no longer holds. Readers (Package 41) may read it from _load() read-only.
+#   _identity {cid: {...}}    account identity captured at connect time by a separate authenticated readback (email / account id),
+#                             the scopes requested and granted, and whether that readback succeeded. Never tokens.
+#   _state    {cid: {...}}    explicit lifecycle flags: revoked (disconnected, or the provider said invalid_grant) / refresh_failed.
+#   _notices  [...]           owner notifications about grants (revoked, refresh failed); bounded; no secret values.
+GEN_KEY, IDENT_KEY, STATE_KEY, NOTICE_KEY = "_gen", "_identity", "_state", "_notices"
+STATES = ("not_configured", "setup_required", "connected", "revoked", "refresh_failed")
+CAPABILITIES = ("available", "unsupported", "access_blocked", "unverified")
+UNKNOWN = "unknown"
+
+def _bump(v, cid):
+    g = v.setdefault(GEN_KEY, {}); g[cid] = int(g.get(cid) or 0) + 1; return g[cid]
+def generation(cid):
+    """Integer that moves on every save()/clear() of this connection in THIS tenant's vault (0 = never saved)."""
+    return int((_load().get(GEN_KEY) or {}).get(cid) or 0)
+def _flag(cid, v=None):
+    st = ((v if v is not None else _load()).get(STATE_KEY) or {}).get(cid) or {}
+    return st.get("state")
+def set_state(cid, state, by, reason=""):
+    """Mark a lifecycle flag (revoked / refresh_failed) or clear it (state=None). Flags never carry values."""
+    if state is not None and state not in ("revoked", "refresh_failed"): raise ValueError(state)
+    v = _load(); flags = v.setdefault(STATE_KEY, {})
+    if state is None: flags.pop(cid, None)
+    else: flags[cid] = {"state": state, "at": time.time(), "by": by, "reason": str(reason)[:200]}
+    _save(v); db.audit(by, "connection_state", f"connection:{cid}", state or "cleared")
+def set_identity(cid, provider, account, verified, scopes_requested=(), scopes_granted=(), by="oauth"):
+    """Record who the grant belongs to. `verified` is True only when a separate authenticated readback answered; a token
+    exchange alone never counts (a fake exchange must not look like a connected account)."""
+    v = _load()
+    v.setdefault(IDENT_KEY, {})[cid] = {"provider": provider, "account": (str(account).strip() if account else "") or UNKNOWN, "verified": bool(verified),
+                                       "scopes_requested": sorted({str(x) for x in scopes_requested or ()}), "scopes_granted": sorted({str(x) for x in scopes_granted or ()}),
+                                       "at": time.time(), "by": by}
+    _save(v); db.audit(by, "connection_identity", f"connection:{cid}", "verified" if verified else "unverified")
+def identity(cid): return dict((_load().get(IDENT_KEY) or {}).get(cid) or {})
+
+def add_notice(cid, kind, text, by="system"):
+    """Owner notification about a grant (e.g. revoked by the provider). Stored in the vault (per tenant), bounded, no values."""
+    v = _load(); ns = v.setdefault(NOTICE_KEY, [])
+    ns.append({"cid": cid, "kind": kind, "text": str(text)[:300], "at": time.time(), "by": by, "read": False})
+    del ns[:-50]; _save(v); db.audit(by, "connection_notice", f"connection:{cid}", kind)
+def notices(cid=None, unread_only=False):
+    return [dict(n) for n in (_load().get(NOTICE_KEY) or []) if (not cid or n.get("cid") == cid) and (not unread_only or not n.get("read"))]
+def mark_notices_read(by):
+    v = _load()
+    for n in v.get(NOTICE_KEY) or []: n["read"] = True
+    _save(v)
+
+def _wiring(cid):
+    """(provider, area id) for a connection that an executor area connects through one-click sign-in; (None, None) otherwise."""
+    try:
+        from . import oauth_connect, exec_hub as hub
+        hub.load_areas()
+        for aid, a in hub.AREAS.items():
+            if a.get("conn") == cid and aid in oauth_connect.AREA_PROVIDER: return oauth_connect.AREA_PROVIDER[aid], aid
+    except Exception: pass
+    return None, None
+
+def connection_state(cid, v=None):
+    """not_configured | setup_required | connected | revoked | refresh_failed (see STATES)."""
+    if cid not in CONN: return "not_configured"
+    v = _load() if v is None else v
+    flag = _flag(cid, v)
+    if flag in ("revoked", "refresh_failed"): return flag
+    have = v.get(cid) or {}; req = [f["id"] for f in CONN[cid]["fields"] if f.get("required", True)]
+    p, _aid = _wiring(cid)
+    if not any(have.get(k) for k in req):   # optional-only values (e.g. the practice verify token seeded at provisioning) are not a configuration
+        if p:
+            from . import oauth_connect
+            if p in oauth_connect.EXCH and oauth_connect.missing(p): return "setup_required"   # the server's app credentials are missing
+        return "not_configured"
+    if not all(have.get(k) for k in req): return "setup_required"
+    if (v.get("_oauth") or {}).get(cid) and not (v.get(IDENT_KEY) or {}).get(cid, {}).get("verified"): return "setup_required"   # one-click grant without an account readback
+    return "connected"
+
+def capability(cid, v=None):
+    """Can Operator act through this integration right now? available | unsupported | access_blocked | unverified."""
+    if cid not in CONN: return "unsupported"
+    v = _load() if v is None else v
+    st = connection_state(cid, v)
+    p, _aid = _wiring(cid)
+    if st in ("revoked", "refresh_failed"): return "access_blocked"
+    have = v.get(cid) or {}
+    if st == "setup_required" and have and all(have.get(f["id"]) for f in CONN[cid]["fields"] if f.get("required", True)):
+        return "unverified"   # every field is there (e.g. a one-click grant) but no account readback / passing test proved it
+    if st in ("not_configured", "setup_required"):
+        if p:
+            from . import oauth_connect
+            if p not in oauth_connect.EXCH and st == "not_configured": return "unsupported"   # no one-click flow implemented here, nothing typed
+        return "access_blocked"
+    ident = (v.get(IDENT_KEY) or {}).get(cid) or {}
+    tested = ((v.get("_tests") or {}).get(cid) or {}).get("ok")
+    if ident.get("verified") or tested: return "available"
+    return "unverified"
+
+def inventory():
+    """Every supported integration for THIS tenant: provider, exact scopes requested, account identity (or 'unknown'), lifecycle
+    state, capability, generation and which fields are set. Values never appear (names and booleans only)."""
+    v = _load(); out = []
+    try:
+        from . import oauth_connect
+    except Exception: oauth_connect = None
+    for cid, c in CONN.items():
+        p, aid = _wiring(cid)
+        ident = (v.get(IDENT_KEY) or {}).get(cid) or {}
+        flag = (v.get(STATE_KEY) or {}).get(cid) or {}
+        have = v.get(cid) or {}
+        requested = list(oauth_connect.requested_scopes(aid)) if (oauth_connect and aid) else []
+        out.append({"id": cid, "label": c["label"], "area": aid, "provider": p or ("manual" if have else None),
+                    "oneclick": ("supported" if (oauth_connect and p in oauth_connect.EXCH) else "unsupported") if p else "manual_only",
+                    "scopes_requested": requested, "scopes_granted": list(ident.get("scopes_granted") or []),
+                    "account": ident.get("account") if ident.get("verified") else UNKNOWN, "identity_verified": bool(ident.get("verified")),
+                    "state": connection_state(cid, v), "capability": capability(cid, v), "generation": int((v.get(GEN_KEY) or {}).get(cid) or 0),
+                    "state_reason": flag.get("reason") or "", "fields_set": sorted(f["id"] for f in c["fields"] if have.get(f["id"])),   # declared fields only, names only
+                    "last_test": (v.get("_tests") or {}).get(cid),
+                    "notices": [n for n in (v.get(NOTICE_KEY) or []) if n.get("cid") == cid and not n.get("read")][-3:]})
+    return out

@@ -7,9 +7,15 @@
 - Tokens go into the per-workspace encrypted vault (connections.py, AES-GCM) in the exact fields the areas already use; refresh tokens and
   expiry live beside them under "_oauth". Calendly and HighLevel access tokens are refreshed before use; Google areas refresh themselves.
 - Disconnect revokes at the provider where the provider offers it, then wipes the vault entry.
+- Lifecycle (Package 46): the state row also carries the tenant, the connection id and the exact scopes requested; the callback refuses
+  a state from another tenant/member, a replay, a stored redirect URI outside the allow-list and a grant wider than the request. A
+  separate authenticated readback (who-am-I) records the account identity; without it the grant is stored but never shown as
+  "connected" (connections.inventory()). Disconnect marks the connection revoked and moves its generation, so an action that bound the
+  old generation (bind_generation / check_generation / live_values) is refused. Token refresh is single-flight per connection with
+  bounded attempts; invalid_grant marks the grant revoked and leaves the owner a notice. No secret value is ever returned or logged.
 - App credentials (client id / secret) are the server owner's, read from env or the secrets file, never printed or sent to the browser.
   When they're missing, start() raises SetupNeeded with the exact variable names, and the card shows an 'app credentials missing' box."""
-import base64, hashlib, json, os, secrets, time, urllib.parse
+import base64, hashlib, json, os, re, secrets, threading, time, urllib.parse
 import requests
 from . import config, connections, db
 
@@ -17,7 +23,8 @@ class SetupNeeded(Exception):
     def __init__(self, provider, missing):
         super().__init__(f"{PROV[provider]['label']} app credentials are not set on the server"); self.provider, self.missing = provider, missing
 class OAuthError(Exception):
-    def __init__(self, msg, fix="Start the connection again.", kind="auth"): super().__init__(msg); self.fix, self.kind = fix, kind
+    """kind: auth | csrf | cancelled | redirect | scope | revoked | setup. `code` carries the provider's error code (e.g. invalid_grant)."""
+    def __init__(self, msg, fix="Start the connection again.", kind="auth", code=""): super().__init__(msg); self.fix, self.kind, self.code = fix, kind, code
 
 G = "https://www.googleapis.com/auth/"
 GOOGLE_SCOPES = {"google_ads": [G + "adwords"], "booking": [G + "calendar.events", G + "calendar.freebusy"],
@@ -90,6 +97,60 @@ def host_allowed(host):
     hs = allowed_hosts()
     return host in hs or host.split(":")[0] in hs
 def redirect_uri(p, request=None): return public_base(request) + CALLBACK + p
+def _bases():
+    """Redirect allow-list: the configured public URL, the tunnel URL(s) and the allowed hosts. Never the browser's own Host."""
+    out = set(); b = env("OPERATOR_PUBLIC_URL").rstrip("/").lower()
+    if b: out.add(b)
+    try:
+        for f in ("primary_url", "url"):
+            pf = config.DATA_DIR / "public_prod" / f
+            if pf.exists():
+                u = pf.read_text().strip().rstrip("/").lower()
+                if u.startswith("https://"): out.add(u)
+    except Exception: pass
+    return out
+def redirect_allowed(uri, p):
+    """True only for {allowed base}/api/oauth/callback/{p} with no query or fragment."""
+    try: u = urllib.parse.urlsplit(str(uri or ""))
+    except Exception: return False
+    if u.scheme not in ("http", "https") or u.path != CALLBACK + p or u.query or u.fragment or not u.netloc: return False
+    base = f"{u.scheme}://{u.netloc}".lower()
+    return base in _bases() or (host_allowed(u.netloc.lower()) and base.startswith("http"))
+
+def requested_scopes(aid):
+    """The exact scopes a one-click connection for this area asks for (TikTok and Meta: none here, their scopes live in the app config)."""
+    p = AREA_PROVIDER.get(aid)
+    if not p or p not in PROV: return []
+    if p == "google": return list(GOOGLE_SCOPES.get(aid) or []) + ["openid", "email"]
+    return list(PROV[p].get("scopes") or [])
+_G_ALIAS = {"email": G + "userinfo.email", "profile": G + "userinfo.profile"}
+def _norm(p, sc):
+    sc = str(sc).strip()
+    return _G_ALIAS.get(sc, sc) if p == "google" else sc
+def _split(granted):
+    if isinstance(granted, (list, tuple)): return [str(x) for x in granted if isinstance(x, str)]
+    if not isinstance(granted, str): return []
+    return [x for x in re.split(r"[ ,]+", granted.strip()) if x]
+def _guard_scopes(p, aid, granted):
+    """Refuse a grant wider than the request (nothing is stored). Returns the granted list for the identity record."""
+    got = _split(granted); req = {_norm(p, x) for x in requested_scopes(aid)}
+    if not req or not got: return got
+    extra = sorted({_norm(p, x) for x in got} - req)
+    if extra: raise OAuthError(f"The provider granted more access than this area asked for ({', '.join(extra)[:120]}); nothing was stored.",
+                               "Remove the app's access in the provider's settings, then connect again.", kind="scope")
+    return got
+def _tenant_id():
+    from . import tenancy
+    t = tenancy.current(); return (t or {}).get("id") or "owner"
+def _get(url, headers=None, method="GET", data=None):
+    """Identity readback (who-am-I). Any failure -> {} (the grant is stored but stays unverified)."""
+    try:
+        r = requests.request(method, url, headers={"Accept": "application/json", **(headers or {})}, data=data, timeout=15)
+        if r.status_code >= 400: return {}
+        j = r.json(); return j if isinstance(j, dict) else {}
+    except Exception: return {}
+def _identity(conn, p, aid, account, verified, granted):
+    connections.set_identity(conn, p, account, verified, requested_scopes(aid), granted)
 
 def info(aid, request=None):
     """What the connect card needs: which provider, whether the app credentials exist, the exact redirect URI to register."""
@@ -101,19 +162,25 @@ def info(aid, request=None):
 
 # ------------------------------------------------------------------ state
 def _init():
-    db.x("CREATE TABLE IF NOT EXISTS oauth_states(state TEXT PRIMARY KEY, provider TEXT, area TEXT, by TEXT, redirect TEXT, verifier TEXT, created REAL)")
+    db.x("CREATE TABLE IF NOT EXISTS oauth_states(state TEXT PRIMARY KEY, provider TEXT, area TEXT, by TEXT, redirect TEXT, verifier TEXT, created REAL, tenant TEXT, conn TEXT, scopes TEXT)")
+    have = {r["name"] for r in db.q("PRAGMA table_info(oauth_states)")}
+    for col in ("tenant", "conn", "scopes"):   # older workspaces: add the lifecycle columns in place
+        if col not in have: db.x(f"ALTER TABLE oauth_states ADD COLUMN {col} TEXT")
 
 def start(p, aid, user, request=None):
     if p not in PROV or p == "meta": raise KeyError(p)
     if AREA_PROVIDER.get(aid) != p: raise ValueError("That area doesn't connect through " + PROV[p]["label"])
     if missing(p): raise SetupNeeded(p, missing(p))
     _init(); cid, _ = creds(p); cfg = PROV[p]; st = secrets.token_urlsafe(32); ru = redirect_uri(p, request)
+    if not redirect_allowed(ru, p): raise OAuthError("The redirect URI for this server isn't on the allow-list.", "Set OPERATOR_PUBLIC_URL or OPERATOR_ALLOWED_HOSTS.", kind="redirect")
     ver = secrets.token_urlsafe(64) if cfg.get("pkce") else ""
+    sc = requested_scopes(aid)
+    conn = AREA_CONN.get(aid) or aid
     db.x("DELETE FROM oauth_states WHERE created<?", (time.time() - 900,))
-    db.x("INSERT INTO oauth_states(state,provider,area,by,redirect,verifier,created) VALUES(?,?,?,?,?,?,?)", (st, p, aid, user["username"], ru, ver, time.time()))
+    db.x("INSERT INTO oauth_states(state,provider,area,by,redirect,verifier,created,tenant,conn,scopes) VALUES(?,?,?,?,?,?,?,?,?,?)",
+         (st, p, aid, user["username"], ru, ver, time.time(), _tenant_id(), conn, json.dumps(sc)))
     q = {cfg.get("id_param", "client_id"): cid, "redirect_uri": ru, "state": st}
     if not cfg.get("no_response_type"): q["response_type"] = "code"
-    sc = GOOGLE_SCOPES[aid] + ["openid", "email"] if p == "google" else cfg.get("scopes")
     if sc: q["scope"] = cfg.get("sep", ",").join(sc) if p != "stripe" else sc[0]
     if ver: q.update(code_challenge=base64.urlsafe_b64encode(hashlib.sha256(ver.encode()).digest()).rstrip(b"=").decode(), code_challenge_method="S256")
     q.update(cfg.get("extra") or {})
@@ -125,8 +192,10 @@ def _post(url, *, data=None, json_body=None, headers=None, auth=None):
     try: j = r.json()
     except ValueError: j = {}
     if r.status_code >= 400 or (isinstance(j, dict) and (j.get("error") or j.get("ok") is False)):
+        j = j if isinstance(j, dict) else {}
         e = j.get("error_description") or j.get("error") or j.get("message") or f"HTTP {r.status_code}"
-        raise OAuthError(f"The provider refused the sign-in code ({str(e)[:120]}).", "Start the connection again; codes are single-use and expire quickly.")
+        code = j.get("error") if isinstance(j.get("error"), str) else ""
+        raise OAuthError(f"The provider refused the sign-in code ({str(e)[:120]}).", "Start the connection again; codes are single-use and expire quickly.", code=code)
     return j
 
 def callback(p, params, user):
@@ -135,8 +204,11 @@ def callback(p, params, user):
     st = params.get("state") or ""
     row = db.q("SELECT * FROM oauth_states WHERE state=? AND provider=?", (st, p), one=True)
     if not row or time.time() - row["created"] > 900: raise OAuthError("That sign-in link expired or was already used.")
-    db.x("DELETE FROM oauth_states WHERE state=?", (st,))
+    db.x("DELETE FROM oauth_states WHERE state=?", (st,))                                   # single use, whatever happens next
     if row["by"] != user.get("username"): raise OAuthError("This sign-in was started by a different user.", kind="csrf")
+    if (row.get("tenant") or _tenant_id()) != _tenant_id(): raise OAuthError("This sign-in was started in a different workspace.", kind="csrf")
+    if not redirect_allowed(row["redirect"], p) or (params.get("redirect_uri") and params["redirect_uri"] != row["redirect"]):
+        raise OAuthError("The sign-in came back through a redirect address that isn't allowed.", "Start the connection again from the app.", kind="redirect")
     if params.get("error"): raise OAuthError("The sign-in was cancelled.", kind="cancelled")
     code = params.get("code") or params.get("auth_code") or ""
     if p == "tiktok": code = params.get("auth_code") or code
@@ -156,9 +228,8 @@ def _google(code, cid, sec, ru, row, aid, by):
                                              "code_verifier": row["verifier"]})
     rt = j.get("refresh_token")
     if not rt: raise OAuthError("Google didn't return a refresh token.", "Remove the app's access at myaccount.google.com/permissions, then connect again.")
-    who = {}
-    try: who = requests.request("GET", "https://openidconnect.googleapis.com/v1/userinfo", headers={"Authorization": f"Bearer {j.get('access_token')}"}, timeout=15).json()
-    except Exception: pass
+    granted = _guard_scopes("google", aid, j.get("scope"))
+    who = _get("https://openidconnect.googleapis.com/v1/userinfo", {"Authorization": f"Bearer {j.get('access_token')}"})
     base = {"client_id": cid, "client_secret": connections.platform_ref("OPERATOR_GOOGLE_CLIENT_SECRET"), "refresh_token": rt}
     conn = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send"}[aid]
     if aid == "booking": base["calendar_id"] = "primary"
@@ -175,14 +246,19 @@ def _google(code, cid, sec, ru, row, aid, by):
             _meta(conn, accounts=ids)
         except Exception: pass
     connections.save(conn, base, by, platform=True); _meta(conn, provider="google", account=who.get("email"), scopes=j.get("scope"), at=time.time())
+    _identity(conn, "google", aid, who.get("email"), bool(who.get("email") or who.get("sub")), granted)
 
 def _tiktok(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["tiktok"]["token"], json_body={"app_id": cid, "secret": sec, "auth_code": code})
     if j.get("code") not in (0, None): raise OAuthError(f"TikTok refused the code ({str(j.get('message'))[:100]}).")
     d = j.get("data") or {}; ids = [str(x) for x in d.get("advertiser_ids") or []]
     if not d.get("access_token"): raise OAuthError("TikTok didn't return a token.")
+    granted = _guard_scopes("tiktok", aid, d.get("scope"))
     connections.save("tiktok_ads", {"access_token": d["access_token"], **({"advertiser_id": ids[0]} if ids else {})}, by)
     _meta("tiktok_ads", provider="tiktok", accounts=ids, at=time.time())
+    me = (_get("https://business-api.tiktok.com/open_api/v1.3/user/info/", {"Access-Token": d["access_token"]}).get("data") or {})
+    who = me.get("email") or me.get("display_name") or me.get("core_user_id")
+    _identity("tiktok_ads", "tiktok", aid, who, bool(who), granted)
 
 def _stripe(code, cid, sec, ru, row, aid, by):
     # Documented exchange: platform secret key as HTTP Basic user; keep stripe_user_id and act via the Stripe-Account header
@@ -190,56 +266,118 @@ def _stripe(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["stripe"]["token"], data={"grant_type": "authorization_code", "code": code}, auth=(sec, ""))
     acct = j.get("stripe_user_id")
     if not acct: raise OAuthError("Stripe didn't return the connected account id.")
+    granted = _guard_scopes("stripe", aid, j.get("scope"))
     connections.save("stripe_pay", {"secret_key": connections.platform_ref("OPERATOR_STRIPE_PLATFORM_SECRET_KEY"), "account_id": acct}, by, platform=True)
     _meta("stripe_pay", provider="stripe", account=acct, livemode=j.get("livemode"), at=time.time())
+    me = _get("https://api.stripe.com/v1/account", {"Authorization": f"Bearer {sec}", "Stripe-Account": acct})
+    ok = me.get("id") == acct
+    _identity("stripe_pay", "stripe", aid, (me.get("email") or acct) if ok else None, ok, granted)
 
 def _netlify(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["netlify"]["token"], data={"grant_type": "authorization_code", "code": code, "client_id": cid, "client_secret": sec, "redirect_uri": ru})
     if not j.get("access_token"): raise OAuthError("Netlify didn't return a token.")
+    granted = _guard_scopes("netlify", aid, j.get("scope"))
     connections.save("netlify", {"token": j["access_token"]}, by); _meta("netlify", provider="netlify", at=time.time())
+    me = _get("https://api.netlify.com/api/v1/user", {"Authorization": f"Bearer {j['access_token']}"})
+    who = me.get("email") or me.get("id"); _identity("netlify", "netlify", aid, who, bool(who), granted)
 
 def _calendly(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["calendly"]["token"], data={"grant_type": "authorization_code", "code": code, "client_id": cid, "redirect_uri": ru,
                                                "code_verifier": row["verifier"]}, auth=(cid, sec))   # server apps: client id/secret as HTTP Basic
     if not j.get("access_token"): raise OAuthError("Calendly didn't return a token.")
+    granted = _guard_scopes("calendly", aid, j.get("scope"))
     connections.save("calendly", {"token": j["access_token"]}, by)
     _meta("calendly", provider="calendly", refresh_token=j.get("refresh_token"), expires_at=time.time() + int(j.get("expires_in") or 7200), account=j.get("owner"), at=time.time())
+    me = _get("https://api.calendly.com/users/me", {"Authorization": f"Bearer {j['access_token']}"}).get("resource") or {}
+    who = me.get("email") or me.get("uri"); _identity("calendly", "calendly", aid, who, bool(who), granted)
 
 def _ghl(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["leadconnector"]["token"], data={"grant_type": "authorization_code", "code": code, "client_id": cid, "client_secret": sec, "redirect_uri": ru, "user_type": "Location"})
     if not j.get("access_token") or not j.get("locationId"): raise OAuthError("HighLevel didn't return a sub-account token.", "Pick one sub-account (location) when HighLevel asks.")
+    granted = _guard_scopes("leadconnector", aid, j.get("scope"))
     connections.save("ghl_full", {"token": j["access_token"], "location_id": j["locationId"]}, by)
     _meta("ghl_full", provider="leadconnector", refresh_token=j.get("refresh_token"), expires_at=time.time() + int(j.get("expires_in") or 86399), account=j.get("locationId"), at=time.time())
+    me = _get(f"https://services.leadconnectorhq.com/locations/{j['locationId']}", {"Authorization": f"Bearer {j['access_token']}", "Version": "2021-07-28"}).get("location") or {}
+    ok = str(me.get("id") or "") == str(j["locationId"])
+    _identity("ghl_full", "leadconnector", aid, (f"{me.get('name')} ({j['locationId']})" if me.get("name") else j["locationId"]) if ok else None, ok, granted)
 
 def _slack(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["slack"]["token"], data={"code": code, "redirect_uri": ru}, auth=(cid, sec))
     tok = j.get("access_token"); hook = j.get("incoming_webhook") or {}
     if not tok: raise OAuthError("Slack didn't return a bot token.")
+    granted = _guard_scopes("slack", aid, j.get("scope"))
     connections.save("notify", {"channel": "slack", "token": tok, "target": hook.get("channel_id") or ""}, by)
     sig = env("OPERATOR_SLACK_SIGNING_SECRET")
     connections.save("slack", {"bot_token": tok, **({"signing_secret": sig} if sig else {})}, by)
     _meta("notify", provider="slack", account=(j.get("team") or {}).get("name"), channel=hook.get("channel"), at=time.time())
+    me = _get("https://slack.com/api/auth.test", {"Authorization": f"Bearer {tok}"}, method="POST")
+    ok = bool(me.get("ok")) and bool(me.get("team_id") or me.get("user_id"))
+    who = f"{me.get('team') or (j.get('team') or {}).get('name') or ''}/{me.get('team_id') or ''}".strip("/") if ok else None
+    _identity("notify", "slack", aid, who, ok, granted); _identity("slack", "slack", aid, who, ok, granted)
 
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack}
+AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
+             "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
 TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token")}
+REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
+REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
+_RL, _RLOCKS = threading.Lock(), {}
+def _rlock(key):
+    with _RL: return _RLOCKS.setdefault(key, threading.Lock())
+def _needs_refresh(m): return bool(m.get("refresh_token")) and (m.get("expires_at") or 0) <= time.time() + 300
+
 def fresh(conn, values):
-    """Called when an area runs live: swaps in a new access token if it expires within 5 minutes. Never raises (the call itself reports auth errors)."""
+    """Called when an area runs live: swaps in a new access token if it expires within 5 minutes. Never raises (the call itself
+    reports auth errors). Single-flight per (tenant, connection); after REFRESH_MAX_ATTEMPTS consecutive failures no retry until
+    the back-off passes (state refresh_failed); invalid_grant marks the grant revoked and tells the owner (state revoked)."""
     m = oauth_meta(conn); p = m.get("provider")
-    if p not in TOKEN_FIELD or not m.get("refresh_token") or (m.get("expires_at") or 0) > time.time() + 300: return values
-    try:
-        cid, sec = creds(p)
-        d = {"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid}
-        if p == "leadconnector": d.update(client_secret=sec, user_type="Location")
-        j = _post(PROV[p]["token"], data=d, auth=(cid, sec) if p == "calendly" else None)   # both rotate the refresh token: always keep the newest
-        if not j.get("access_token"): return values
-        connections.save(conn, {TOKEN_FIELD[p][1]: j["access_token"]}, "oauth-refresh")
-        _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600))
-        db.audit("oauth-refresh", "oauth_refreshed", p, conn)
-        return {**values, TOKEN_FIELD[p][1]: j["access_token"]}
-    except Exception as e:
-        db.audit("oauth-refresh", "oauth_refresh_failed", p, type(e).__name__); return values
+    if p not in TOKEN_FIELD or not _needs_refresh(m): return values
+    if connections._flag(conn) == "revoked" or (m.get("refresh_block_until") or 0) > time.time(): return values
+    field = TOKEN_FIELD[p][1]
+    with _rlock((connections._scope(), conn)):
+        m = oauth_meta(conn)                                                      # re-read: another thread may have just refreshed
+        if not _needs_refresh(m): return {**values, field: connections.get(conn, field) or values.get(field)}
+        if (m.get("refresh_block_until") or 0) > time.time(): return values
+        try:
+            cid, sec = creds(p)
+            d = {"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid}
+            if p == "leadconnector": d.update(client_secret=sec, user_type="Location")
+            j = _post(PROV[p]["token"], data=d, auth=(cid, sec) if p == "calendly" else None)   # both rotate the refresh token: always keep the newest
+            if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
+            connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
+            _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), refresh_fail_n=0, refresh_block_until=0)
+            db.audit("oauth-refresh", "oauth_refreshed", p, conn)
+            return {**values, field: j["access_token"]}
+        except Exception as e:
+            label = PROV[p]["label"]
+            if isinstance(e, OAuthError) and e.code == "invalid_grant":
+                connections.set_state(conn, "revoked", "oauth-refresh", "provider said invalid_grant")
+                connections.add_notice(conn, "grant_revoked", f"{label} no longer accepts this connection (the grant was revoked or expired at the provider). Connect {label} again to continue.", "oauth-refresh")
+                _meta(conn, refresh_fail_n=0, refresh_block_until=0)
+                db.audit("oauth-refresh", "oauth_grant_revoked", p, conn); return values
+            n = int(m.get("refresh_fail_n") or 0) + 1
+            block = time.time() + REFRESH_BACKOFF_S if n >= REFRESH_MAX_ATTEMPTS else 0
+            _meta(conn, refresh_fail_n=n, refresh_block_until=block)
+            connections.set_state(conn, "refresh_failed", "oauth-refresh", f"{type(e).__name__} (attempt {n})")
+            if block: connections.add_notice(conn, "refresh_failed", f"{label} token refresh failed {n} times; paused for {REFRESH_BACKOFF_S // 60} minutes. If it keeps failing, disconnect and connect again.", "oauth-refresh")
+            db.audit("oauth-refresh", "oauth_refresh_failed", p, f"{type(e).__name__} attempt {n}"); return values
+
+# ------------------------------------------------------------------ generation binding (disconnect during an in-flight action)
+def bind_generation(cid):
+    """Call when an action starts; pass the number to check_generation()/live_values() before every live call."""
+    return connections.generation(cid)
+def check_generation(cid, gen):
+    """Refuses (OAuthError kind=revoked) once the grant was disconnected, reconnected or revoked since `gen` was bound."""
+    if connections._flag(cid) == "revoked": raise OAuthError("This account was disconnected while the action was running; nothing more was sent.", "Connect the account again and retry.", kind="revoked")
+    if gen is not None and connections.generation(cid) != gen: raise OAuthError("The account connection changed while the action was running; the action stopped.", "Retry the action.", kind="revoked")
+def live_values(cid, gen=None):
+    """Vault values for a live call bound to a generation: refuses a revoked/changed grant, then refreshes a near-expiry token."""
+    check_generation(cid, gen); return fresh(cid, connections.get(cid))
+def inventory():
+    """Every supported integration with scopes, identity, state and capability for the bound tenant (connections.inventory)."""
+    return connections.inventory()
 
 def revoke(conn):
     """Best-effort revoke at the provider, then the caller clears the vault. Returns what happened (no token values)."""
