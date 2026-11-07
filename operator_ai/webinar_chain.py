@@ -91,7 +91,9 @@ def slide_script(d):
                        ("Who it's for / not for", f"For {d['avatar']} {d.get('ready_to', 'ready to train 3 times a week')}. Not for {d['not_for']}."),
                        ("Next step", "Book a strategy call with the team to check it's a fit. No checkout on this workshop.")])
     add(*SEGMENTS[5], [("Objections", "Time: 40 minutes, 3 days a week. Food: no banned foods, a plate structure. 'I've tried before': the weekly check-in is the difference."),
-                       ("Live Q&A", "Take questions from the chat; answer the top 3 objections out loud.")])
+                       ("Live Q&A" if d.get("mode", "live") == "live" else "Q&A (questions answered by email afterwards)",
+                        "Take questions from the chat; answer the top 3 objections out loud. Real questions only: no planted audience." if d.get("mode", "live") == "live"
+                        else "Recorded showing: answer the top 3 objections out loud; questions typed in the chat are answered by email. Never say 'I'll take yours now'.")])
     add(*SEGMENTS[6], [("Close", f"Recap the promise: {d['result']} in {d['timeframe_days']} days without {d['pain']}."),
                        ("Call to action", "Book your strategy call using the link on screen. Spots on the call calendar are limited by the coach's real capacity.")])
     vo = d.get("voice_outline")
@@ -113,7 +115,7 @@ def registration_page(d):
     body = f"""REGISTRATION PAGE ({d['brand']}). Static preview only, not published.
 Pre-headline: Free live workshop for {d['avatar']}
 Headline: How {d['avatar']} {d['result']} in {d['timeframe_days']} days without {d['pain']}
-When: {d['date']}, {d['time']} (live, about 80 minutes)
+When: {d['date']}, {d['time']} ({'live' if d.get('mode', 'live') == 'live' else 'recorded, shown at a set time'}, about {sum(m for _, m in SEGMENTS) + 10} minutes)
 Registration video: 60-90 seconds. {d['host']} on camera: who they help, the one thing they'll leave with, and why to turn up live (the live bonus is for live attendees).
 What you'll learn:
 - The 3-part {d['mechanism']} and why it fits a working week

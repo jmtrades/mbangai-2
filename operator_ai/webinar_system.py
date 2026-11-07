@@ -12,7 +12,7 @@ RUN    event with timezone, registrants (from the real registration form + clear
 Storage: DATA_DIR/webinars/<eid>/ (event.json, people.json, chat.jsonl) beside the site files, so public room traffic never locks a
 workspace database. Nothing here sends, posts or spends."""
 from __future__ import annotations
-import datetime as dt, html, io, json, os, re, secrets, threading, time
+import calendar, datetime as dt, hashlib, html, io, json, os, re, secrets, threading, time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
@@ -27,7 +27,17 @@ NAMES = re.compile(r"\b(MBang|M\s?Bang|Jeremy\s+Haynes|Haynes|Jason\s+Fladlien|F
 DISCLOSE = "AI-drafted by your assistant. Review before you present. Proof and results slots are placeholders: use only real, verifiable proof."
 PH = "[PLACEHOLDER: add your real {x} — never invent one]"
 SEGMENTS = [("Intro & hook", 5, "intro"), ("Origin story", 5, "story"), ("Core teaching: the 3 shifts", 25, "content"),
-            ("Shift the beliefs", 5, "beliefs"), ("The offer stack", 8, "offer"), ("Close & call to action", 5, "close"), ("Live Q&A", 15, "qa")]
+            ("Shift the beliefs", 5, "beliefs"), ("The offer stack", 8, "offer"), ("Close & call to action", 5, "close"), ("Q&A", 15, "qa")]
+# pkg 28-C/W: typed run-of-show templates. "classic" is the existing plan above and stays the default; "cold" and "warm" are distinct variants from the
+# course (monthly warm + weekly cold): cold = value-forward intro -> first PERMISSIONED short pitch + short Q&A at ~20 min -> deeper value -> second
+# pitch -> real examples -> final pitch + Q&A; warm = one plain pitch for people who already know the host. No planted questions anywhere.
+COLD_SEGMENTS = [("Value-first intro: what you'll get (no pitch)", 8, "intro"), ("Core value, part 1: the surface-level picture", 12, "content"),
+                 ("First pitch, with permission, + short Q&A", 5, "pitch1"), ("Deeper value, part 2", 15, "content2"), ("Second pitch", 5, "pitch2"),
+                 ("Real examples, in depth", 15, "examples"), ("Final pitch + Q&A", 15, "pitch3")]
+WARM_SEGMENTS = [("Welcome back: where we left off", 5, "intro"), ("What's changed since last time", 5, "story"), ("Core teaching", 25, "content"),
+                 ("Examples from people you already know", 10, "examples"), ("The offer, once, plainly", 8, "offer"), ("Q&A", 15, "qa"), ("Close", 5, "close")]
+TEMPLATES = {"classic": SEGMENTS, "cold": COLD_SEGMENTS, "warm": WARM_SEGMENTS}
+NO_PLANT = "Real questions only: a named moderator relays what attendees actually type. No planted questions, no fake attendee counts, no seat counts."
 TOPICS = {  # retrieval keywords per segment, searched in the course SOPs + transcripts (read-only)
  "intro": ["hook", "title", "workshop", "masterclass", "stay to the end"], "story": ["story", "origin", "authority", "epiphany"],
  "content": ["teach", "framework", "secret", "belief"], "beliefs": ["objection", "belief", "false belief", "vehicle"],
@@ -106,7 +116,10 @@ def _parse_req(text):
     return {"topic": (topic.group(1).strip() if topic else fb or "")[:140], "asked_for": bool(topic or fb), "request": t[:300],
             "offer": (offer.group(1).strip() if offer else "")[:120], "price": int(price.group(2).replace(",", "")) if price else None, "cur": price.group(1) if price else "$"}
 
-def plan(text, user, owner=None, prof=None):
+def plan(text, user, owner=None, prof=None, template="classic", live_qa=False):
+    """template: classic (default, unchanged) | cold | warm. live_qa: only True when the member presents live AND a staffed Q&A is confirmed; the in-app
+    room is an automated showing, so by default the plan promises a Q&A answered by the host, not a live one."""
+    if template not in TEMPLATES: raise ValueError("template must be classic, cold or warm")
     owner = (user or {}).get("role") == "owner" and not tenancy.is_client() if owner is None else owner
     r = _parse_req(text); prof = dict(prof or {})
     try:   # fix3: the member's Get started answers (settings 'business') fill what the worker profile lacks
@@ -127,7 +140,7 @@ def plan(text, user, owner=None, prof=None):
     slides, t = [], 0
     def S(seg, title_, bullets, notes):
         slides.append({"n": len(slides) + 1, "segment": seg, "title": title_, "bullets": bullets, "notes": notes})
-    S("intro", title, [promise, "Stay to the end: live Q&A + the action plan"], f"Welcome everyone. Say your name and who this is for: {aud}. Set the promise and tell them to stay for the Q&A.")
+    S("intro", title, [promise, "Stay to the end: live Q&A + the action plan" if live_qa else "Stay to the end: your questions answered + the action plan"], f"Welcome everyone. Say your name and who this is for: {aud}. Set the promise and tell them to stay for the Q&A." + ("" if live_qa else " This is a scheduled showing: questions go to the host, don't promise live answers."))
     S("intro", "Who this is for (and who it isn't)", [f"For: {aud} serious about {topic}", "Not for: people looking for a shortcut"], "Qualify the room early so the right people lean in.")
     S("story", "Where I started", [PH.format(x="origin story"), "The moment it clicked"], "Tell your real story in under 3 minutes: the struggle, the turning point, what you do differently now. Only true facts.")
     S("story", "Proof", [PH.format(x="client result or screenshot (with permission)"), "No income claims"], "Show only real, verifiable proof you have permission to share. If you have none yet, skip this slide.")
@@ -139,14 +152,18 @@ def plan(text, user, owner=None, prof=None):
     S("offer", "Everything you get", [PH.format(x="deliverable 1"), PH.format(x="deliverable 2"), PH.format(x="bonus for attending live")], "Stack each piece with the outcome it gives, not the feature.")
     S("offer", "Investment", [f"{r['cur']}{r['price']:,}" if r["price"] else PH.format(x="price"), "Payment options if any"], "State the price plainly. No fake scarcity: only real deadlines or real limits.")
     S("close", "Next step", ["Book a call / join now: the button below", "Only for people ready to start"], "Give ONE call to action. Repeat it, pin it in chat, then go to Q&A.")
-    S("qa", "Your questions", ["Ask anything in the chat"], "Answer objections as questions. Restate the CTA every 2-3 answers.")
+    S("qa", "Your questions", ["Ask anything in the chat"], "Answer objections as questions. Restate the CTA every 2-3 answers. " + NO_PLANT)
     segs = []
-    for name, mins, key in SEGMENTS:
-        segs.append({"segment": name, "minutes": mins, "start_min": t, "key": key, "slides": [s["n"] for s in slides if s["segment"] == key], "cites": cite(key, 1, owner)}); t += mins
+    if template != "classic":
+        slides = template_slides(template, title, promise, aud, offer, r)
+    for name, mins, key in TEMPLATES[template]:
+        segs.append({"segment": name, "minutes": mins, "start_min": t, "key": key, "slides": [s["n"] for s in slides if s["segment"] == key], "cites": cite(key if key in TOPICS else "qa" if "pitch" in key or key == "qa" else "content", 1, owner),
+                     **({"permission": True} if key == "pitch1" else {}), **({"note": NO_PLANT} if key in ("qa", "pitch1", "pitch3") else {})}); t += mins
     seq = sequence(title)
     p = {"title": title, "hook": hook, "promise": promise, "topic": topic, "offer": offer, "audience": aud, "price": r["price"], "shifts": shifts,
          "run_of_show": segs, "total_min": t, "slides": slides, "offer_stack": [s for s in slides if s["segment"] == "offer"], "cta": "Book a call",
          "sequence": seq, "cites": {k: cite(k, 2, owner) for k in ("registration", "showup", "replay")}, "disclosure": DISCLOSE, "owner_view": bool(owner),
+         "template": template, "live_qa": bool(live_qa), "audience_rule": NO_PLANT,
          "method_label": "Webinar method taught in the course" + ("" if not owner else " (SOP + transcripts, cited)")}
     p["copy_source"] = "rules"
     _ai_polish(p, r)
@@ -212,8 +229,8 @@ def sequence(title):
       {"ch": "email", "when": "confirm", "offset_h": 0, "subject": "You're in: details inside", "body": "Hi {first_name}, you're registered for {title} on {when}. Add it to your calendar: {ics_url}\nYour watch link: {room_url}"},
       {"ch": "email", "when": "24h before", "offset_h": -24, "subject": "Tomorrow: {title}", "body": "Hi {first_name}, quick reminder: we go live tomorrow at {when}. Bring one question. Watch link: {room_url}"},
       {"ch": "sms", "when": "1h before", "offset_h": -1, "body": "{first_name}, we start in 1 hour: {room_url} Reply STOP to opt out."},
-      {"ch": "email", "when": "at start", "offset_h": 0, "subject": "We're live now", "body": "We're live: {room_url}"},
-      {"ch": "sms", "when": "at start", "offset_h": 0, "body": "We're live now: {room_url} Reply STOP to opt out."}],
+      {"ch": "email", "when": "at start", "offset_h": 0, "subject": "We're starting now", "body": "We're starting now: {room_url}"},
+      {"ch": "sms", "when": "at start", "offset_h": 0, "body": "We're starting now: {room_url} Reply STOP to opt out."}],
      "followup": {
       "attended": [{"ch": "email", "when": "+1h", "offset_h": 1, "subject": "Thanks for coming + the next step", "body": "Hi {first_name}, thanks for being there. If you want help putting it in place, book here: {cta_url}"},
                    {"ch": "email", "when": "+24h", "offset_h": 24, "subject": "Your questions, answered", "body": "Hi {first_name}, here are the top questions from the session and the link to book: {cta_url}"}],
@@ -297,7 +314,8 @@ def deck_pptx(ev):
 
 def when_obj(starts_utc, tz):
     z = ZoneInfo(tz); s = dt.datetime.fromtimestamp(starts_utc, z)
-    return {"starts": starts_utc, "tz": tz, "label": s.strftime("%A %-d %B %Y, %-I:%M%p ").replace("AM ", "am ").replace("PM ", "pm ") + s.tzname()}
+    tm = f"{s.hour % 12 or 12}:{s.minute:02d}{'pm' if s.hour >= 12 else 'am'}"   # portable: Windows strftime has no %-d / %-I
+    return {"starts": starts_utc, "tz": tz, "label": f"{s.strftime('%A')} {s.day} {s.strftime('%B')} {s.year}, {tm} {s.tzname()}"}
 
 def ics(ev, base=""):
     st = dt.datetime.fromtimestamp(ev["when"]["starts"], dt.timezone.utc); en = st + dt.timedelta(minutes=ev["plan"]["total_min"])
@@ -324,6 +342,177 @@ def parse_start(text, tz="Europe/London", now=None):
         wd = days.index(dm.group(2)) if dm else 3
         d = n.date() + dt.timedelta(days=days_ahead(wd, n.weekday(), bool(dm) and week_later(t)))
     return dt.datetime(d.year, d.month, d.day, h, mi, tzinfo=z).timestamp(), picked
+
+# ------------------------------------------------------------------ pkg 28-C/W: typed recurring manifest, cold/warm cohorts, versioned rollover
+def template_slides(template, title, promise, aud, offer, r):
+    """One slide per segment for the cold / warm templates (the classic deck is built in plan())."""
+    out = []
+    for i, (name, mins, key) in enumerate(TEMPLATES[template], 1):
+        if key == "intro": b, n = [promise, "No pitch in this part: value first"] if template == "cold" else [promise, "For people who already know how I work"], f"Open with what they will get. {aud}. No selling here."
+        elif key == "pitch1": b, n = ["Ask permission for a 2-5 minute look at the offer", f"{offer}: what it is, who it's for", "Short Q&A for the people who need to leave"], "Ask: 'For the action-takers who need to go: may I take two to five minutes to show you how we work together?' Then a short Q&A. " + NO_PLANT
+        elif key == "pitch2": b, n = [f"{offer}, in one slide", "Straight back to the content"], "Second pitch: no permission ask this time, say what it includes, then go straight back to teaching."
+        elif key == "pitch3": b, n = [f"{offer}", "Who it's for / not for", "Next step"], "Final pitch and Q&A. Say plainly most people will not execute alone and why; no fake scarcity. " + NO_PLANT
+        elif key == "examples": b, n = [PH.format(x="real example (with permission)"), "What was done, in order", "What it took"], "Only real, permissioned examples. If you have none yet, teach the process with a worked hypothetical labelled as such."
+        elif key == "offer": b, n = [f"{offer}", PH.format(x="price"), "Payment options if any"], "Warm audience: state the offer once, plainly. No stack, no 'worth' number."
+        elif key == "qa": b, n = ["Ask anything in the chat"], "Answer objections as questions. " + NO_PLANT
+        elif key == "story": b, n = [PH.format(x="what changed since the last session")], "Only true updates since they last saw you."
+        elif key == "close": b, n = ["One call to action"], "Repeat the one CTA and thank them."
+        else: b, n = ["The what and the why", PH.format(x="one example from your work")], ("Surface level first, then go deeper each segment (cold: a reversed funnel of depth)." if template == "cold" else "Teach the next layer for people who know the basics.")
+        out.append({"n": i, "segment": key, "title": name, "bullets": b, "notes": n})
+    return out
+
+TZ_ABBR = {"cet": ["Europe/Berlin", "Europe/Paris", "Europe/Amsterdam", "Europe/Madrid"], "cest": ["Europe/Berlin", "Europe/Paris", "Europe/Amsterdam"],
+           "est": ["America/New_York"], "edt": ["America/New_York"], "pst": ["America/Los_Angeles"], "pdt": ["America/Los_Angeles"], "gmt": ["Europe/London", "UTC"],
+           "bst": ["Europe/London"], "ist": ["Asia/Kolkata", "Europe/Dublin"], "cst": ["America/Chicago", "Asia/Shanghai"], "aest": ["Australia/Sydney"]}
+
+def tz_clarify(tz_text):
+    """A series time like '6 pm CET' is ambiguous (which country? does it follow DST?). Ask instead of converting: the member confirms an IANA zone."""
+    t = (tz_text or "").strip()
+    try:
+        if t and "/" in t: ZoneInfo(t); return {"ok": True, "tz": t}
+    except Exception: pass
+    opts = TZ_ABBR.get(t.lower().replace(".", ""))
+    if opts: return {"ok": False, "needs_clarification": True, "given": t, "options": opts,
+                     "question": f"'{t}' is an abbreviation, not a place: which of {', '.join(opts)} do you mean? Summer/winter clock changes differ, so I won't convert it until you confirm."}
+    return {"ok": False, "needs_clarification": True, "given": t, "options": [], "question": "Which timezone (city) is the series time in? I need a real zone like Europe/London, not an offset."}
+
+def local_time_flags(d, hh, mm, z):
+    """DST honesty for one local time: nonexistent (spring-forward gap) or ambiguous (autumn fold) instead of a silent conversion."""
+    a = dt.datetime(d.year, d.month, d.day, hh, mm, tzinfo=z, fold=0); b = a.replace(fold=1)
+    ambiguous = a.utcoffset() != b.utcoffset() and a.timestamp() != b.timestamp() and dt.datetime.fromtimestamp(a.timestamp(), z).replace(tzinfo=None) == a.replace(tzinfo=None)
+    rt = dt.datetime.fromtimestamp(a.timestamp(), z)
+    nonexistent = rt.replace(tzinfo=None) != a.replace(tzinfo=None)
+    return {"starts": a.timestamp(), "ambiguous": bool(ambiguous), "nonexistent": bool(nonexistent)}
+
+def occurrences(series, year, month):
+    """Actual occurrences of one series in a calendar month (counted, never a fixed number). monthly: nth weekday (week_of_month 1-4, -1 last);
+    weekly / twice_weekly: every listed weekday. Each carries its DST flags."""
+    z = ZoneInfo(series["tz"]); hh, mm = (int(x) for x in series["time"].split(":")); out = []
+    days = calendar.monthrange(year, month)[1]
+    if series["cadence"] == "monthly":
+        wd = int(series["weekday"]); wom = int(series.get("week_of_month") or 1)
+        cands = [d for d in range(1, days + 1) if dt.date(year, month, d).weekday() == wd]
+        pick = cands[-1] if wom == -1 else (cands[wom - 1] if 0 < wom <= len(cands) else None)
+        if pick: out.append(local_time_flags(dt.date(year, month, pick), hh, mm, z))
+    else:
+        for d in range(1, days + 1):
+            if dt.date(year, month, d).weekday() in series["weekdays"]: out.append(local_time_flags(dt.date(year, month, d), hh, mm, z))
+    return out
+
+def recurring_manifest(spec, year=None, month=None):
+    """Typed manifest for the course's recurring model: a monthly WARM webinar for people who know the host plus a weekly (optionally twice-weekly)
+    COLD webinar to people who do not. Counts the real occurrences for the month, flags timezone/DST questions, and only promises cold-audience
+    exclusions when the ad provider capability AND consent flags are both present. No attendee, seat or registrant numbers are ever invented."""
+    now = dt.datetime.now(dt.timezone.utc); year = year or now.year; month = month or now.month
+    out = {"kind": "recurring_webinars", "version": 1, "year": year, "month": month, "series": {}, "questions": [], "audience_rule": NO_PLANT,
+           "expected_attendees": None, "note": "Attendance, registrations and seats are measured after the fact, never assumed."}
+    for name in ("warm", "cold"):
+        sp = (spec or {}).get(name)
+        if not sp: continue
+        tzc = tz_clarify(sp.get("tz"))
+        if not tzc["ok"]: out["questions"].append({"series": name, **tzc}); continue
+        se = {"type": name, "tz": tzc["tz"], "time": sp.get("time") or "19:00", "template": sp.get("template") or name}
+        if se["template"] not in TEMPLATES: raise ValueError("template must be classic, cold or warm")
+        if name == "warm":
+            se.update(cadence="monthly", weekday=int(sp.get("weekday", 6)), week_of_month=int(sp.get("week_of_month", 2)))
+        else:
+            cad = sp.get("cadence") or "weekly"
+            if cad not in ("weekly", "twice_weekly"): raise ValueError("cold cadence must be weekly or twice_weekly")
+            wds = sorted({int(x) for x in (sp.get("weekdays") or ([2] if cad == "weekly" else [2, 6]))})
+            if cad == "weekly" and len(wds) != 1 or cad == "twice_weekly" and len(wds) != 2: raise ValueError("weekly needs one weekday, twice_weekly two")
+            se.update(cadence=cad, weekdays=wds, cohort=cold_cohort(spec))
+        occ = occurrences(se, year, month)
+        se["occurrences"] = occ; se["count_this_month"] = len(occ)
+        for o in occ:
+            if o["ambiguous"] or o["nonexistent"]: out["questions"].append({"series": name, "starts": o["starts"], "needs_clarification": True, "question": "Clock change that day: confirm the intended local time."})
+        out["series"][name] = se
+    out["total_this_month"] = sum(s_["count_this_month"] for s_ in out["series"].values())
+    exp = (spec or {}).get("presenter_experience")
+    if exp == "new": out["questions"].append({"series": "cold", "needs_clarification": False, "advice": "New presenter: start with organic / warm sessions first and rehearse; cold webinars come once that runs smoothly."})
+    return out
+
+COLD_EXCLUSIONS = ["email list", "customers", "video viewers", "website visitors", "social engagers (page/profile/post interactions)"]
+def cold_cohort(spec):
+    """Who a truly cold run excludes. Categories only, never a tenant's lists; applied only when the ad provider supports the exclusion AND consent for
+    using those audiences exists. Otherwise the plan says plainly that the cohort cannot be made cold yet."""
+    cap = bool((spec or {}).get("exclusions_capability")); con = bool((spec or {}).get("exclusions_consent"))
+    if cap and con: return {"status": "excluded", "exclude": list(COLD_EXCLUSIONS), "note": "Exclusion categories are applied in the ad account by the Builder; no list leaves the workspace."}
+    return {"status": "exclusions_unavailable", "exclude": [], "missing": [x for x, ok in (("provider exclusion capability", cap), ("audience consent", con)) if not ok],
+            "note": "Without both, this audience is 'broad', not 'cold': the plan must not claim a cold cohort."}
+
+# ---- series store + atomic, versioned, idempotent rollover
+_SLOCK = threading.Lock()
+def series_dir(): d = root() / "_series"; d.mkdir(parents=True, exist_ok=True); return d
+def series_load(sid):
+    try: return json.loads((series_dir() / f"{sid}.json").read_text())
+    except (OSError, ValueError): return None
+def _series_save(sr):
+    f = series_dir() / f"{sr['id']}.json"; tmp = f.with_suffix(".tmp"); tmp.write_text(json.dumps(sr)); tmp.replace(f)
+
+def next_occurrence(se, now):
+    """First occurrence strictly after now (searching this and the following months)."""
+    d = dt.datetime.fromtimestamp(now, ZoneInfo(se["tz"]))
+    for k in range(0, 14):
+        y, m = d.year + (d.month - 1 + k) // 12, (d.month - 1 + k) % 12 + 1
+        for o in occurrences(se, y, m):
+            if o["starts"] > now: return o
+    return None
+
+def series_create(text, user, se, tz=None, now=None, demo=False):
+    """A recurring series: the first event is created now; rollover() prepares each next one at the start of the current one."""
+    now = now or time.time(); sid = secrets.token_hex(6)
+    sr = {"id": sid, "tenant": _tid(), "username": user["username"], "text": text[:1000], "series": se, "version": 0, "current": None, "history": [], "demo": bool(demo)}
+    _series_save(sr)
+    return rollover(sid, now, user=user, force_first=True)
+
+def _event_for(sr, version, occ, user):
+    eid = hashlib.sha1(f"{sr['id']}:{version}".encode()).hexdigest()[:14]   # deterministic: a crashed/retried rollover reuses the same event, never a duplicate
+    d = root() / eid
+    if (d / "event.json").is_file(): return json.loads((d / "event.json").read_text())
+    p = plan(sr["text"], user, prof=None, template=sr["series"].get("template") or "classic")
+    ev = {"id": eid, "tenant": sr["tenant"], "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(occ["starts"], sr["series"]["tz"]), "picked": True,
+          "ambiguous": occ.get("ambiguous", False), "nonexistent": occ.get("nonexistent", False)}, "site": None, "recording_url": "", "mode": "evergreen", "status": "scheduled",
+          "demo": bool(sr.get("demo")), "adapters": adapters(), "queued": [], "label": "DEMO webinar: test registrants are fictional" if sr.get("demo") else "",
+          "series": sr["id"], "series_version": version}
+    save(ev); _save_people(eid, {})   # DATA_DIR/webinars is shared storage keyed by event id; tenant is recorded on the event
+    return ev
+
+def rollover(sid, now=None, user=None, force_first=False):
+    """At the start of the current event (or on demand), create the NEXT event atomically and bump the manifest version. Idempotent: if the current event
+    has not started yet nothing changes; two workers or a crash-and-retry produce exactly one new event. The finished event keeps its own room, timing
+    and registrants and is marked superseded with a pointer to the next one; its old links show that status, never a fake 'live'."""
+    now = now or time.time()
+    with _SLOCK:
+        sr = series_load(sid)
+        if not sr: raise HTTPException(404, "series not found")
+        user = user or {"username": sr["username"], "role": "member"}
+        cur = sr.get("current")
+        if cur and cur["starts"] > now: return sr          # already rolled (by this or another worker): nothing to do
+        occ = next_occurrence(sr["series"], now)
+        if not occ: sr["blocked"] = "no next occurrence found"; _series_save(sr); return sr
+        version = int(sr.get("version") or 0) + 1
+        ev = _event_for(sr, version, occ, user)
+        if cur:
+            try:
+                old = load(cur["id"]); old["status"] = "superseded"; old["next_event"] = ev["id"]; save(old)   # registrants, room, timing untouched
+            except Exception: pass
+            sr["history"].append({**cur, "status": "superseded", "superseded_at": now, "next_event": ev["id"]})
+        sr["current"] = {"id": ev["id"], "starts": ev["when"]["starts"], "label": ev["when"]["label"], "version": version,
+                         "ambiguous": ev["when"].get("ambiguous"), "nonexistent": ev["when"].get("nonexistent")}
+        sr["version"] = version; sr["rolled_at"] = now
+        _series_save(sr)
+        return sr
+
+def series_tick(now=None):
+    """Scheduler: every series whose current event has started gets its next event prepared (the 'update the funnel the moment the webinar starts' rule)."""
+    now = now or time.time(); n = 0
+    for f in series_dir().glob("*.json"):
+        try:
+            sr = json.loads(f.read_text())
+            if sr.get("current") and sr["current"]["starts"] <= now and not sr.get("blocked"):
+                before = sr.get("version"); sr2 = rollover(sr["id"], now); n += int(sr2.get("version") != before)
+        except Exception: pass
+    return n
 
 # ------------------------------------------------------------------ create / registrants / attendance
 DEMO_PEOPLE = [("Ava Test (DEMO)", "ava.demo@example.test"), ("Ben Sample (DEMO)", "ben.demo@example.test"), ("Cara Example (DEMO)", "cara.demo@example.test"),
@@ -543,6 +732,13 @@ def adapters():
 # ------------------------------------------------------------------ watch room (public, evergreen)
 def room_html(ev, token="", replay=False, now=None):
     now = now or time.time(); st = ev["when"]["starts"]; dur = ev["plan"]["total_min"] * 60
+    if ev.get("status") in ("superseded", "finished", "cancelled") and not replay:   # old links: a clear status, never a fake running showing
+        nxt = ev.get("next_event")
+        return (f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(ev["plan"]["title"])}</title>'
+                f'<style>body{{margin:0;font-family:system-ui,sans-serif;background:#0b0d12;color:#eef0f4;padding:40px 20px;text-align:center}}a{{color:#8fb0ff}}</style></head><body>'
+                f'<p style="font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#a9b3c4">{"Cancelled" if ev.get("status") == "cancelled" else "This showing has finished"}</p>'
+                f'<h1>{e(ev["plan"]["title"])}</h1><p>It ran {e(ev["when"]["label"])}.' + (f' The replay for registrants is <a href="/w/{ev["id"]}/room?r={e(token)}&replay=1">here</a> while it is open.' if token and ev.get("status") != "cancelled" else "")
+                + (f' The next showing is <a href="/w/{e(nxt)}/room">here</a>.' if nxt else "") + f'</p><p style="color:#6b7385;font-size:12px">{e(DISCLOSE)}</p></body></html>')
     live = replay or st <= now; vid = ev.get("recording_url") or ""
     slides = [{"t": s["title"], "b": s["bullets"], "n": s["notes"]} for s in ev["plan"]["slides"]]
     cta = (ev.get("site") or {}).get("url", "").replace("/register", "/apply") or "#"
@@ -556,7 +752,7 @@ def room_html(ev, token="", replay=False, now=None):
 #log{{flex:1;overflow:auto;padding:12px;font-size:14px}}#log p{{margin:.4em 0}}form{{display:flex;gap:6px;padding:10px;border-top:1px solid #1f2430}}input{{flex:1;padding:10px;border-radius:8px;border:1px solid #2a3140;background:#11151d;color:#fff}}
 button,.offer{{background:#4f7cff;color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer;text-decoration:none}}.offer{{display:{'inline-block' if live else 'none'}}}
 .pill{{background:#e5484d;padding:3px 8px;border-radius:99px;font-size:12px;font-weight:700}}.demo{{background:#ffb224;color:#000;text-align:center;font-size:13px;padding:4px}}.foot{{color:#6b7385;font-size:12px;padding:10px 18px}}</style></head><body>{demo}
-<div class="top"><div><span class="pill" id="st">{'LIVE' if live and not replay else ('REPLAY' if replay else 'STARTS SOON')}</span> <b>{e(ev['plan']['title'])}</b></div><a class="offer" id="offer" href="{e(cta)}">{e(ev['plan']['cta'])}</a></div>
+<div class="top"><div><span class="pill" id="st">{'NOW SHOWING' if live and not replay else ('REPLAY' if replay else 'STARTS SOON')}</span> <b>{e(ev['plan']['title'])}</b></div><a class="offer" id="offer" href="{e(cta)}">{e(ev['plan']['cta'])}</a></div>
 <div class="grid"><div class="stage"><div id="wait" style="display:{'none' if live else 'block'}"><h2>Starts {e(ev['when']['label'])}</h2><p id="cd"></p><p><a href="/w/{ev['id']}/event.ics" style="color:#8fb0ff">Add to calendar (.ics)</a></p></div>
 <div id="play" style="display:{'block' if live else 'none'}">{('<video id="v" controls playsinline src="' + e(vid) + '"></video>') if vid else '<div class="screen" id="scr"></div><div class="notes" id="nt"></div><button id="voice" style="margin-top:10px">Play presenter voice</button>'}</div></div>
 <div class="chat"><div id="log"></div><form id="cf"><input id="ci" maxlength="300" placeholder="Ask a question…" required><button>Send</button></form></div></div>

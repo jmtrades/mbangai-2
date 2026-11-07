@@ -56,7 +56,8 @@ def test_end_to_end_gated(net):
         ev = W.load(ev["id"]); ev["when"]["starts"] = time.time() - 60; W.save(ev)
         tok = ppl["real@example.com"]["token"]
         h = c.get(f"/w/{ev['id']}/room?r={tok}").text
-        assert "LIVE" in h and "SL=" in h and "AI-drafted" in h
+        # pkg 28: the in-app room is an automated showing of the deck/recording, so it is labelled NOW SHOWING, never LIVE (old assertion encoded the fake-live label)
+        assert "NOW SHOWING" in h and not re.search(r"LIVE", h) and "SL=" in h and "AI-drafted" in h
         assert c.post(f"/w/{ev['id']}/ping", json={"r": tok, "s": 15}).json()["ok"]
         assert c.post(f"/w/{ev['id']}/chat", json={"r": tok, "text": "<b>how much?</b>"}).json()["ok"]
         assert c.post(f"/w/{ev['id']}/offer", json={"r": tok}).json()["ok"]

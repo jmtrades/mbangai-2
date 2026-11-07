@@ -21,6 +21,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlparse
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
+from zoneinfo import ZoneInfo
 from . import auth, config, db, llm, sites, tenancy
 from . import vslfunnel as V
 
@@ -45,6 +46,36 @@ GROUP_HOSTS = ("chat.whatsapp.com", "t.me", "telegram.me", "discord.gg", "discor
 SEGMENTS = [("Intro & authority", 0, 5), ("Macro opportunity", 5, 12), ("Personal authority", 12, 17), ("Core education", 17, 42),
             ("The offer", 42, 50), ("Objections & Q&A", 50, 65), ("Close & next step", 65, 70), ("Open Q&A", 70, 80)]
 DURATION = 80; OFFER_MIN = 42; OPEN_MIN = 15; REPLAY_H = 72
+
+# ------------------------------------------------------------- promises bound to the actual run config (pkg 28) ------------------------------------
+# A draft may only promise what the configured run can deliver: "live Q&A" needs a live stream AND a confirmed staffed Q&A; the length is the
+# event's duration_min (80 by default), never a fixed number typed into a template; recordings and on-demand showings are never called live.
+SCHEDULE_KINDS = {"single": "One scheduled showing", "automated": "Recorded training shown at recurring scheduled times (never called live)",
+                  "on_demand": "Recorded training you can watch any time (never called live)"}
+
+def promises(ev):
+    """What the drafts, pages and slides may promise for this event config. ev: the event dict (or a dict with mode/duration_min/qa_staffed/schedule_kind)."""
+    ev = ev or {}; mode = ev.get("mode") if ev.get("mode") in MODES else "slides"; sk = ev.get("schedule_kind") if ev.get("schedule_kind") in SCHEDULE_KINDS else "single"
+    try: dur = max(45, min(120, int(ev.get("duration_min") or DURATION)))
+    except (TypeError, ValueError): dur = DURATION
+    live = mode in ("youtube", "zoom") and sk == "single"; staffed = bool(ev.get("qa_staffed"))
+    live_qa = live and staffed
+    chat_qa = staffed and not live_qa and sk != "on_demand"
+    qa_line = ("live Q&A at the end" if live_qa else "questions in the chat are answered by the team during the showing" if chat_qa
+               else "questions go to the team and are answered by email afterwards")
+    label = ("Live online training" if live else "On-demand recording: watch any time" if sk == "on_demand"
+             else "Recorded training, shown at scheduled times" if sk == "automated" else "Recorded training, shown at a set time" if mode == "recording"
+             else "Slide presentation, shown at a set time")
+    return {"mode": mode, "schedule_kind": sk, "live_stream": live, "qa_staffed": staffed, "live_qa": live_qa, "chat_qa": chat_qa, "duration_min": dur,
+            "qa_line": qa_line, "block_line": f"Block out about {dur} minutes", "label": label,
+            "stay_line": ("Stay to the end for the live Q&A." if live_qa else "Stay to the end: the last part answers the questions people ask most."),
+            "answer_live": "I'll answer it live." if live_qa else ("The team answers questions in the chat." if chat_qa else "I'll answer it by email after the showing.")}
+
+def faq_for(pr):
+    return [{"q": "Is it free?", "a": "Yes. The training is free. At the end you'll hear how you can work with us if you want more help; there's no obligation."},
+            {"q": "How long is it?", "a": f"{pr['block_line']}: the training, then " + ("live questions." if pr["live_qa"] else "the questions people ask most, answered.")},
+            {"q": "Can I ask questions?", "a": ("Yes, live, at the end." if pr["live_qa"] else "Yes, in the chat. " + pr["qa_line"][0].upper() + pr["qa_line"][1:] + ".")},
+            {"q": "Will there be a replay?", "a": "Yes, for registered people, for a limited number of hours after it finishes. You'll get the link by email."}]
 
 def _plain(s, n=300): return V._plain(s, n)
 def _cap(s): return V._cap(s)
@@ -157,19 +188,20 @@ def apply_persona(a, pub):
     if not out.get("topic") and out.get("result"): out["topic"] = f"how to {_res(out['result'])}"
     return out
 
-def ads_for(a, c):
+def ads_for(a, c, pr=None):
     """Three registration ad drafts (never launched: no ad account is touched; the member copies or approves them in Ads). Built only from the
-    member's own words, in their voice."""
+    member's own words, in their voice. The Q&A promise follows promises(event): no 'live Q&A' for a recorded or unstaffed showing."""
     who = a.get("who") or "people like you"; r = _res(a.get("result")); pain = a.get("pain") or ""; mech = a.get("mechanism") or ""; v = a.get("voice") or "plain"
-    niche = a.get("niche") or ""
+    niche = a.get("niche") or ""; pr = pr or promises({"mode": a.get("mode"), "duration_min": a.get("duration_min"), "qa_staffed": a.get("qa_staffed")})
+    ask = "ask your own questions live" if pr["live_qa"] else "send your questions in the chat"; qa_tail = " Live Q&A at the end." if pr["live_qa"] else " Your questions answered by " + ("the team." if pr["chat_qa"] else "email afterwards.")
     hooks = {"plain": (f"For {who}: a free training on how to {r}.", f"Tired of {pain}?" if pain else f"Still trying to {r}?", f"How {mech} works, explained step by step." if mech else "The steps, in order."),
              "direct": (f"{_cap(who)}: stop guessing. Here's how to {r}.", f"{_cap(pain)} isn't a willpower problem." if pain else f"You don't need more information to {r}.", f"{_cap(mech)}. No fluff. One hour." if mech else "One hour. The method. Your questions."),
              "warm": (f"If you're one of the {who} who wants to {r}, this is for you.", f"If {pain} has been weighing on you, you're not alone." if pain else "You don't have to work this out alone.", f"Come and see how {mech} could fit your week." if mech else "A gentle, step-by-step session."),
              "playful": (f"Calling all {who}! Want to {r}?", f"Bye bye, {pain}." if pain else "Less faff, more progress.", f"Meet {mech}: your new favourite plan." if mech else "Three parts. Zero boring bits.")}[v if v in VOICES else "plain"]
     angles = ("outcome", "pain", "method")
-    body = {"outcome": f"A free online training for {who} on how to {r}. You'll see the steps in order and can ask your own questions live.",
+    body = {"outcome": f"A free online training for {who} on how to {r}. You'll see the steps in order and can {ask}.",
             "pain": (f"If {pain} keeps getting in the way, this free training shows why it happens and what to do instead." if pain else
-                     "This free training shows why the usual approach stalls and what to do instead.") + " Live Q&A at the end.",
+                     "This free training shows why the usual approach stalls and what to do instead.") + qa_tail,
             "method": (f"We'll walk through {mech} step by step, and how it fits a normal week for {who}." if mech else
                        f"We'll walk through the steps in order, and how they fit a normal week for {who}.") + " Free to join."}
     ads = []
@@ -194,16 +226,18 @@ def default_pillars(a):
     p3 = {"t": f"Your first {tf}" if tf else "Your first month", "b": [f(x) for x in b3]}
     return [p1, p2, p3]
 
-def slides_for(a, c, priv=None):
-    """The deck the room shows, timed to the SOP run of show. 'say' is public-safe (the spoken notes in the slides mode); 'tip' is for the host only."""
+def slides_for(a, c, priv=None, pr=None):
+    """The deck the room shows, timed to the SOP run of show. 'say' is public-safe (the spoken notes in the slides mode); 'tip' is for the host only.
+    pr: promises(event): the spoken Q&A promise follows the real mode/staffing, the length follows duration_min."""
     who = a.get("who") or "people like you"; r = _res(a.get("result")); offer = a.get("offer") or ""; price = a.get("price") or ""
     brand = c.get("brand") or "Your business"; title = c["web"]["title"]; P = c["web"].get("pillars") or default_pillars(a)
-    vo = V_(a); pain = a.get("pain") or ""; dl = _deliv(a); priv = priv or {}
+    vo = V_(a); pain = a.get("pain") or ""; dl = _deliv(a); priv = priv or {}; pr = pr or promises({"mode": a.get("mode"), "duration_min": a.get("duration_min"), "qa_staffed": a.get("qa_staffed")})
+    qa_end = "then answer your questions live" if pr["live_qa"] else "then go through the questions people ask most"
     S = []
     def add(seg, at, t, b, say, tip=""): S.append({"seg": seg, "at": at, "title": t, "bullets": [x for x in b if x][:4], "say": say, "tip": tip})
     add(0, 0, title, [f"For {who}", "Questions welcome in the chat at any time"],
-        f"{vo['welcome']} This session is for {who} who want to {r}. Over the next hour or so I'll walk you through how it works, step by step, then answer your questions.",
-        "Welcome people by name as they arrive in the chat. Say what they'll learn and that Q&A is at the end.")
+        f"{vo['welcome']} This session is for {who} who want to {r}. Over the next {pr['duration_min']} minutes or so I'll walk you through how it works, step by step, {qa_end}.",
+        "Welcome people by name as they arrive in the chat. Say what they'll learn and " + ("that live Q&A is at the end." if pr["live_qa"] else "how questions are answered (chat/email): this showing has no live Q&A, so don't promise one."))
     add(0, 2, "What you'll walk away with", [p["t"] for p in P[:3]],
         vo["agenda"],
         "Keep this short: the agenda builds the reason to stay.")
@@ -230,11 +264,13 @@ def slides_for(a, c, priv=None):
     add(4, 46, "How to apply", ["Tap the button under the video", "Answer a few short questions (about 2 minutes)", "Pick a time for a call"],
         "To apply, tap the button under the video. It takes about two minutes, then you pick a time for a call.", "")
     add(5, 50, "Your questions", ["Will this work for me?", "Do I have the time?", "Is it worth the investment?"],
-        "Now your questions. The ones people ask most are: will this work for me, do I have the time, and is it worth it. I'll answer those honestly, then take yours from the chat.",
-        "Answer the top objections honestly, then read questions from the chat.")
+        "Now your questions. The ones people ask most are: will this work for me, do I have the time, and is it worth it. I'll answer those honestly" +
+        (", then take yours from the chat." if pr["live_qa"] else ". Anything you've typed in the chat goes to the team" + (" now." if pr["chat_qa"] else " and is answered by email afterwards.")),
+        "Answer the top objections honestly" + (", then read questions from the chat." if pr["live_qa"] else ". Recorded showing: no live Q&A, so never say 'I'll take yours now'."))
     add(6, 65, "Your next step", [f"For {who} ready to put the work in", f"Not for {a.get('not_for') or 'anyone after a quick fix'}", "Tap the button to apply"],
         f"So: this is for {who} who are ready to put the work in. If that's you, tap the button and apply. {vo['close']}", "")
-    add(7, 70, "Open Q&A", ["Ask anything in the chat"], "I'll stay on for a few more questions. Ask anything in the chat.", "")
+    add(7, 70, "Open Q&A" if pr["live_qa"] else "More questions, answered", ["Ask anything in the chat"] if pr["live_qa"] else ["Type your question in the chat: it goes to the team"],
+        "I'll stay on for a few more questions. Ask anything in the chat." if pr["live_qa"] else "A few more questions people ask, answered. Type yours in the chat and the team " + ("answers it now." if pr["chat_qa"] else "will come back to you by email."), "")
     return S
 
 def run_of_show():
@@ -331,6 +367,9 @@ def _ensure():
          "created REAL, first_seen REAL, last_seen REAL, live_s INTEGER DEFAULT 0, replay_s INTEGER DEFAULT 0, attended INTEGER DEFAULT 0, offer_click REAL, "
          "applied TEXT DEFAULT '', survey TEXT DEFAULT '', utm TEXT DEFAULT '{}', drafts TEXT DEFAULT '{}', demo INTEGER DEFAULT 0, chat_n INTEGER DEFAULT 0)")
     db.x("CREATE INDEX IF NOT EXISTS web_regs_slug ON web_regs(slug, created)")
+    for col, typ in (("tz", "TEXT DEFAULT ''"), ("offer_anchor", "REAL"), ("opted_out", "INTEGER DEFAULT 0")):   # pkg 28: per-viewer deadline needs durable identity + tz; STOP suppresses
+        try: db.x(f"ALTER TABLE web_regs ADD COLUMN {col} {typ}")
+        except Exception: pass
     db.x("CREATE TABLE IF NOT EXISTS web_chat(id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT, token TEXT, name TEXT, text TEXT, host INTEGER DEFAULT 0, "
          "hidden INTEGER DEFAULT 0, reply_to INTEGER, at REAL)")
     db.x("CREATE INDEX IF NOT EXISTS web_chat_slug ON web_chat(slug, id)")
@@ -346,7 +385,16 @@ def _clear_pending(tid):
     _ensure(); db.x("DELETE FROM web_intake WHERE thread_id=?", (str(tid),))
 
 # ------------------------------------------------------------- copy ----------------------------------------------------------------------------
-def rules_web(a, brand):
+def _sub_tail(a, pr):
+    t = V_(a)["sub_tail"]
+    if pr["live_qa"]: return t
+    for old, new in (("ask your questions live", "send your questions in the chat"), ("then straight answers to your questions", "then the questions people ask most, answered"),
+                     ("with time for your questions at the end", "with your questions answered in the chat or by email"), ("a proper Q&A at the end", "your questions answered in the chat or by email")):
+        t = t.replace(old, new)
+    return t
+
+def rules_web(a, brand, pr=None):
+    pr = pr or promises({"mode": a.get("mode"), "duration_min": a.get("duration_min"), "qa_staffed": a.get("qa_staffed")})
     who = a.get("who") or "people like you"; topic = _plain(a.get("topic") or f"how to {_res(a.get('result'))}", 140)
     t = re.sub(r"^(?:how to |how )", "", topic, flags=re.I)
     title = _cap(f"Free live training: how {who} {t}" if not re.match(r"(?i)^how\b", topic) and not re.match(rf"(?i)^{re.escape(who)}\b", t) else f"Free training: {topic}")[:140]
@@ -360,17 +408,15 @@ def rules_web(a, brand):
         if len(title) > 120: title = _cap(f"Free training for {who}: {topic}")
         title = title[:140]; head = head[:120]
     return {"title": title, "headline": head,
-            "sub": f"A free online training for {who}" + (f" who are done with {a['pain']}" if a.get("pain") else "") + f". {V_(a)['sub_tail']}",
+            "sub": f"A free online training for {who}" + (f" who are done with {a['pain']}" if a.get("pain") else "") + f". {_sub_tail(a, pr)}",
             "learn": [f"Why {a['pain']} keeps coming back, and what to do instead" if a.get("pain") else "Why the usual approach stalls, and what to do instead",
                       f"How {_works(a['mechanism'])}, in order, and what to focus on first" if a.get("mechanism") else "The steps, in order, and what to focus on first",
                       f"A simple plan for your first {_tf(a)}" if _tf(a) else "A simple plan for your first month"],
             "learn_head": V_(a)["learn_head"],
             "for": [f"{_cap(who)}", "You want a clear plan, not more information", "You can give it an hour, start to finish"],
             "not_for": [_cap(a.get("not_for") or "Anyone after a quick fix"), "Anyone not willing to put the work in"],
-            "why_line": f"In this free training you'll see exactly how {who} {t}, and you can ask your own questions at the end.",
-            "faq": [{"q": "Is it free?", "a": "Yes. The training is free. At the end you'll hear how you can work with us if you want more help; there's no obligation."},
-                    {"q": "How long is it?", "a": "Block out about 90 minutes: roughly an hour of training, then questions."},
-                    {"q": "Will there be a replay?", "a": "Yes, for registered people, for a limited number of hours after it finishes. You'll get the link by email."}],
+            "why_line": f"In this free training you'll see exactly how {who} {t}, and you can " + ("ask your own questions at the end." if pr["live_qa"] else "send your questions in the chat."),
+            "faq": faq_for(pr),
             "pillars": default_pillars(a)}
 
 WEB_SYS = """You write a free webinar for a coach or consultant (the member), in their voice. Reply JSON: {"title": str (<=110 chars, names who it's for and the outcome),
@@ -447,7 +493,8 @@ def build(user, a, thread_id=None, demo=False):
     if not a.get("result"): a["result"] = re.sub(r"^(?:how\s+)?(?:to\s+)?", "", a.get("topic") or "", flags=re.I)[:160]
     va = {**a, "offer": a.get("offer") or "", "price": a.get("price") or ""}
     base = V.rules_copy({**va, "offer": va["offer"] or "working with us", "result": a["result"]}, brand)   # the application, confirm, received, emails: the VSL funnel's, reused
-    web = rules_web(a, brand)
+    pr0 = promises({"mode": a.get("mode") if a.get("mode") in MODES else "slides", "duration_min": a.get("duration_min") or DURATION, "qa_staffed": a.get("qa_staffed")})
+    web = rules_web(a, brand, pr0)
     c0 = {**va, "price": va["price"]}
     j = ai_web(a, brand)
     if j: web = _merge_ai(web, j, c0)
@@ -461,9 +508,10 @@ def build(user, a, thread_id=None, demo=False):
          "proof_confirmed": False, "rep": V._rep_name(user), "research": [], "ad_promise": "", "hours": 24, "reschedule": "",
          "cta": "Apply to work with us" if va["offer"] else "Apply for a call", "web": web}
     stream = a.get("stream") or ""
-    ev = {"starts": starts, "picked": bool(w.get("picked")), "duration_min": DURATION, "offer_min": OFFER_MIN, "open_min": OPEN_MIN, "replay_hours": REPLAY_H,
+    ev = {"starts": starts, "picked": bool(w.get("picked")), "duration_min": pr0["duration_min"], "offer_min": OFFER_MIN, "open_min": OPEN_MIN, "replay_hours": REPLAY_H,
           "mode": mode, "stream_url": stream if (mode == "zoom" and ZOOM_RX.match(stream)) or (mode == "youtube" and sites.video_embed(stream)) else "",
-          "recording_file": "", "why_video": "", "why_file": "", "show_video": "", "show_file": "", "replay_url": "", "group_url": "", "ends": None}
+          "recording_file": "", "why_video": "", "why_file": "", "show_video": "", "show_file": "", "replay_url": "", "group_url": "", "ends": None,
+          "qa_staffed": bool(a.get("qa_staffed")), "schedule_kind": "single", "sms_variant": "ladder", "offer_expiry": {}, "proven_live": {}}
     slug = secrets.token_hex(6)
     d = sites.root() / slug; d.mkdir(parents=True, exist_ok=False)
     m = {"slug": slug, "kind": KIND, "title": f"{brand}: webinar", "tenant": sites._tid(), "username": user["username"], "thread_id": thread_id, "created": time.time(),
@@ -475,15 +523,17 @@ def build(user, a, thread_id=None, demo=False):
     if priv.get("channels"): notes.append(f"Promote it where you already are ({priv['channels']}): the ad drafts are a starting point, nothing is posted or launched.")
     m["persona"] = {"voice": a.get("voice") or "plain", "used": priv.get("used") or [], "held": priv.get("held") or [], "story": priv.get("story") or "",
                     "notes": notes, "memory_rows": priv.get("memory_rows", 0)}
-    m["slides"] = slides_for(a, c, m["persona"])
-    m["ads"] = ads_for(a, c)
+    m["slides"] = slides_for(a, c, m["persona"], pr0)
+    m["ads"] = ads_for(a, c, pr0)
     _save(m); _index_set(slug, m["tenant"])
     from . import sample_scope; sample_scope.own("site", slug)
     return m
 
 # ------------------------------------------------------------- the clock -----------------------------------------------------------------------
 def ends_at(m):
-    ev = m["event"]; return ev.get("ends") or (ev["starts"] + int(ev.get("duration_min") or DURATION) * 60)
+    ev = m["event"]
+    if ev.get("schedule_kind") == "on_demand": return ev["starts"] + 10 * 365 * 86400   # a recording you can watch any time has no end and no replay window
+    return ev.get("ends") or (ev["starts"] + int(ev.get("duration_min") or DURATION) * 60)
 def replay_until(m):
     ev = m["event"]; u = ends_at(m) + int(ev.get("replay_hours") or REPLAY_H) * 3600
     return min(u, ev["replay_closed"]) if ev.get("replay_closed") else u
@@ -494,14 +544,14 @@ def phase(m, now=None):
     if now < ends_at(m): return "live"
     if now < replay_until(m): return "replay"
     return "closed"
-def offer_on(m, now=None):
-    now = now or time.time(); ev = m["event"]
+def offer_on(m, now=None, starts=None):
+    now = now or time.time(); ev = m["event"]; st = ev["starts"] if starts is None else starts
     if phase(m, now) in ("replay", "closed"): return True
-    return phase(m, now) == "live" and (bool((m.get("run") or {}).get("offer_shown")) or now >= ev["starts"] + int(ev.get("offer_min") or OFFER_MIN) * 60)
-def slide_at(m, now=None):
+    return phase(m, now) == "live" and (bool((m.get("run") or {}).get("offer_shown")) or now >= st + int(ev.get("offer_min") or OFFER_MIN) * 60)
+def slide_at(m, now=None, starts=None):
     now = now or time.time(); forced = (m.get("run") or {}).get("slide")
-    if forced is not None and phase(m, now) == "live": return max(0, min(len(m["slides"]) - 1, int(forced)))
-    mins = (now - m["event"]["starts"]) / 60; i = 0
+    if forced is not None and phase(m, now) == "live" and starts is None: return max(0, min(len(m["slides"]) - 1, int(forced)))
+    mins = (now - (m["event"]["starts"] if starts is None else starts)) / 60; i = 0
     for k, s in enumerate(m["slides"]):
         if mins >= s["at"]: i = k
     return i
@@ -510,7 +560,20 @@ def label(ts):
 def short_label(ts):
     w = dt.datetime.fromtimestamp(ts, sites.UK); tm = f"{w.hour % 12 or 12}{':%02d' % w.minute if w.minute else ''}{'pm' if w.hour >= 12 else 'am'}"
     return f"{w.strftime('%a')} {w.day} {w.strftime('%b')}, {tm} UK time"
-def is_live_stream(m): return m["event"]["mode"] in ("youtube", "zoom")
+def reg_label(ts, tz=None):
+    """Portable (no %-d: Windows strftime rejects it). 'Sat 7 Nov, 14:30 UK time', or the viewer's own zone when known."""
+    z = sites.UK; zn = "UK time"
+    if tz:
+        try: z = ZoneInfo(tz); zn = tz.split("/")[-1].replace("_", " ") + " time"
+        except Exception: pass
+    w = dt.datetime.fromtimestamp(ts, z)
+    return f"{w.strftime('%a')} {w.day} {w.strftime('%b')}, {w.hour:02d}:{w.minute:02d} {zn}"
+def is_live_stream(m): return m["event"]["mode"] in ("youtube", "zoom") and (m["event"].get("schedule_kind") or "single") == "single"
+def viewer_starts(m, r=None, now=None):
+    """The start time this viewer's clock runs from: the event start, or for an on-demand recording the moment they first opened it (server-side)."""
+    now = now or time.time(); ev = m["event"]
+    if ev.get("schedule_kind") == "on_demand": return float((r or {}).get("first_seen") or now)
+    return ev["starts"]
 def show_word(m): return "live" if is_live_stream(m) else "scheduled showing"
 
 # ------------------------------------------------------------- registrants ---------------------------------------------------------------------
@@ -564,11 +627,34 @@ def sms_ok():
         from .live import twilio; return bool(twilio.gates("sms")["ok"])
     except Exception: return False
 
+_QLOCK = threading.Lock()
+def suppressed(m):
+    """A cancelled webinar, or one whose go-live approval was revoked, drafts nothing and runs nothing."""
+    return bool(m.get("cancelled")) or bool(m.get("unpublished") and not m.get("published"))
+
 def _q(m, r, kind, channel, to, subject, body, template, send_at=None):
-    meta = {"prospect_facing": True, "prior_contact": "registered for your webinar", "webinar_run": m["slug"], "registrant": r["token"], "template": template,
-            "send_at": send_at, "note": "Draft only: approving marks it ready to send. Nothing is sent automatically."}
-    try: return db.enqueue(None, "webinar_run", kind, channel, to, subject, body, meta=meta, demo=bool(m.get("demo") or r.get("demo")))
-    except Exception as ex: print("webinarrun enqueue failed:", type(ex).__name__, str(ex)[:120]); return None
+    """One draft into the approval queue. Idempotent per (registrant, template): a crash between enqueue and the drafts flag, a retry or a second worker
+    finds the existing row instead of drafting twice. Suppressed webinars and opted-out registrants get nothing."""
+    if suppressed(m) or r.get("opted_out"): return None
+    with _QLOCK:   # check-then-insert is one step for every worker thread in this process (cross-process workers share the same per-registrant/template key check)
+        try:
+            old = db.q("SELECT id FROM queue WHERE agent='webinar_run' AND kind=? AND status IN ('pending','approved','blocked_guardrail') AND meta LIKE ?",
+                       (kind, f'%"registrant": "{r["token"]}", "template": "{template}"%'), one=True)
+            if old: return old["id"]
+        except Exception: pass
+        meta = {"prospect_facing": True, "prior_contact": "registered for your webinar", "webinar_run": m["slug"], "registrant": r["token"], "template": template,
+                "send_at": send_at, "note": "Draft only: approving marks it ready to send. Nothing is sent automatically."}
+        try: return db.enqueue(None, "webinar_run", kind, channel, to, subject, body, meta=meta, demo=bool(m.get("demo") or r.get("demo")))
+        except Exception as ex: print("webinarrun enqueue failed:", type(ex).__name__, str(ex)[:120]); return None
+
+def opt_out(m, r, by="registrant"):
+    """STOP / unsubscribe: no further drafts for this registrant; pending ones are withdrawn. Never reset by a re-registration."""
+    _rupd(r["token"], consent=0, opted_out=1)
+    n = 0
+    for row in db.q("SELECT id FROM queue WHERE agent='webinar_run' AND status IN ('pending','blocked_guardrail') AND meta LIKE ?", (f'%"registrant": "{r["token"]}"%',)) or []:
+        try: db.decide(row["id"], "rejected", by=by, note="withdrawn: registrant opted out"); n += 1
+        except Exception: pass
+    return n
 
 def _first(r): return (r.get("name") or "there").split(" ")[0][:40]
 def _links(m, r):
@@ -578,7 +664,8 @@ def _links(m, r):
 def queue_pre(m, r, now=None):
     """At registration: confirmation now, then the show-up ladder (SOP: 24 h, 1 h, live now; a value email when it's days away). Past send times are skipped."""
     now = now or time.time(); c = m["copy"]; w = c["web"]; st = m["event"]["starts"]; done = r.get("drafts") or {}
-    if done.get("pre"): return
+    if done.get("pre") or suppressed(m) or r.get("opted_out"): return
+    pr = promises(m["event"])
     nm = _first(r); L = _links(m, r); sig = V._sig(c); title = w["title"]; ids = []; ia = m.get("intake") or {}; vo = V_(ia); hi = vo["hi"].format(nm=nm)
     pain = ia.get("pain") or ""; mech = ia.get("mechanism") or ""
     who = ia.get("who") or ""; offer = ia.get("offer") or ""; result = _res(ia.get("result")) if ia.get("result") else ""
@@ -602,10 +689,10 @@ def queue_pre(m, r, now=None):
     ids.append(_q(m, r, "webinar-confirmation", "email", r["email"], f"You're in: {title}"[:140],
                   f"{hi}\n\n{beat}\n\nYou're registered for {title}, on {label(st)}. {about}\n\nYour personal room link: {L['room']}\nAdd it to your calendar: {L['ics']}\n\n"
                   + cover +
-                  f"Block out about 90 minutes and bring your questions: there's live Q&A at the end.\n\n{sig}", "confirmation", send_at=now))
+                  f"{pr['block_line']} and bring your questions: {pr['qa_line']}.\n\n{sig}", "confirmation", send_at=now))
     steps = []
     if st - now > 72 * 3600: steps.append((st - (st - now) / 2, "webinar-value", (f"Before the training: your question about {pain}" if pain else "Before the training: one thing to think about")[:140],
-                                           f"{hi}\n\nBefore {label(st)}, write down " + (f"the one question you most want answered about {pain}." if pain else "the one question you most want answered.") + (f" This session is {about.strip()}" if about else "") + f" Bring it to the Q&A and I'll answer it live.\n\nYour room: {L['room']}\n\n{sig}", "value"))
+                                           f"{hi}\n\nBefore {label(st)}, write down " + (f"the one question you most want answered about {pain}." if pain else "the one question you most want answered.") + (f" This session is {about.strip()}" if about else "") + f" Bring it with you. {pr['answer_live']}\n\nYour room: {L['room']}\n\n{sig}", "value"))
     rem24 = f"{hi}\n\nA quick reminder: the training is tomorrow, {label(st)}. " + (f"We'll walk through {mech}, step by step" + (f", for {who}" if who else "") + ". " if mech else "") + about + f"\n\nYour room link: {L['room']}\nCalendar: {L['ics']}\n\n{sig}"
     steps += [(st - 24 * 3600, "webinar-reminder", f"Tomorrow: {title}"[:140], rem24, "reminder-24h"),
               (st - 3600, "webinar-reminder", "Starting in 1 hour", f"{hi}\n\nWe start in 1 hour ({label(st)}). " + (f"This one's for {who}. " if who else "") + f"Your room link: {L['room']}\n\n{vo['pen']}\n\n{sig}", "reminder-1h"),
@@ -615,24 +702,37 @@ def queue_pre(m, r, now=None):
     done["pre"] = [x for x in ids if x]; _rupd(r["token"], drafts=done)
 
 SMS_LADDER = [(-24 * 3600, False, "sms-24h"), (-3600, True, "sms-1h"), (0, True, "sms-live"), (600, True, "sms-10min")]
+# Mastering Webinars SOP "Four-Text SMS Sequence": two early texts with NO link (early reminder, day-before), then two with the link (final hour, starting now).
+SMS_SOP4 = [(-48 * 3600, False, "sms-early"), (-24 * 3600, False, "sms-daybefore"), (-3600, True, "sms-1h"), (0, True, "sms-live")]
+SMS_VARIANTS = {"ladder": ("Reminder ladder: 24 h (no link), 1 h, start, 10 min in", SMS_LADDER),
+                "sop4": ("Four-text sequence: two early texts without a link, two final texts with the link", SMS_SOP4)}
+def sms_texts(m, r):
+    st = m["event"]["starts"]; nm = _first(r); L = _links(m, r); c = m["copy"]; title = m["copy"]["web"]["title"]; ia = m.get("intake") or {}
+    teaser = (f"what to do about {ia['pain']}" if ia.get("pain") else f"how {ia['mechanism']} works" if ia.get("mechanism") else "the steps, in order")
+    return {"sms-24h": f"Hi {nm}, it's {V._sig(c)}. Reminder: the free training is tomorrow, {short_label(st)}. Reply STOP to opt out.",
+            "sms-1h": f"Hi {nm}, we start in 1 hour. Your link: {L['room']} Reply STOP to opt out.",
+            "sms-live": f"We're starting now, {nm}. Join here: {L['room']} Reply STOP to opt out.",
+            "sms-10min": f"{nm}, we started 10 minutes ago and there's plenty still to come: {L['room']} Reply STOP to opt out.",
+            "sms-early": f"Hi {nm}, it's {V._sig(c)}. A heads-up: {title} is coming up on {short_label(st)}. Put it in your calendar. Reply STOP to opt out.",
+            "sms-daybefore": f"Hi {nm}, quick reminder: tomorrow, {short_label(st)}, we cover {teaser}. See you there. Reply STOP to opt out."}
 def queue_sms(m, r, now=None):
-    """Texts only with a compliant sender (Twilio number + the owner's SMS switch) AND the registrant's consent. SOP: early texts carry no link."""
+    """Texts only with a compliant sender (Twilio number + the owner's SMS switch) AND the registrant's consent. The ladder is the event's chosen
+    variant (SMS_VARIANTS); steps whose send time has passed are skipped (late signup gets the rest), and no-link steps carry no URL."""
     now = now or time.time(); done = r.get("drafts") or {}
-    if done.get("sms") or not (r.get("consent") and r.get("phone")): return []
+    if done.get("sms") or not (r.get("consent") and r.get("phone")) or suppressed(m) or r.get("opted_out"): return []
     if not sms_ok(): done["sms_held"] = "no compliant SMS sender connected"; _rupd(r["token"], drafts=done); return []
-    st = m["event"]["starts"]; nm = _first(r); L = _links(m, r); c = m["copy"]; ids = []
-    txt = {"sms-24h": f"Hi {nm}, it's {V._sig(c)}. Reminder: the free training is tomorrow, {short_label(st)}. Reply STOP to opt out.",
-           "sms-1h": f"Hi {nm}, we start in 1 hour. Your link: {L['room']} Reply STOP to opt out.",
-           "sms-live": f"We're starting now, {nm}. Join here: {L['room']} Reply STOP to opt out.",
-           "sms-10min": f"{nm}, we started 10 minutes ago and there's plenty still to come: {L['room']} Reply STOP to opt out."}
-    for off, _link, tpl in SMS_LADDER:
-        if st + off > now + 60: ids.append(_q(m, r, "webinar-sms", "sms", r["phone"], "Text reminder", txt[tpl], tpl, send_at=st + off))
+    st = m["event"]["starts"]; ids = []; txt = sms_texts(m, r)
+    ladder = SMS_VARIANTS.get(m["event"].get("sms_variant") or "ladder", SMS_VARIANTS["ladder"])[1]
+    for off, link, tpl in ladder:
+        body = txt[tpl]
+        assert link or "http" not in body, tpl   # SOP contract: early texts never carry the link
+        if st + off > now + 60: ids.append(_q(m, r, "webinar-sms", "sms", r["phone"], "Text reminder", body, tpl, send_at=st + off))
     done["sms"] = [x for x in ids if x]; _rupd(r["token"], drafts=done); return done["sms"]
 
 def queue_post(m, r, now=None):
     """After the room closes: attended vs no-show follow-ups (SOP: 1-2 h, 24 h, 48-72 h, final) and the replay window, all drafts."""
     now = now or time.time(); done = r.get("drafts") or {}
-    if done.get("post"): return []
+    if done.get("post") or suppressed(m) or r.get("opted_out") or m["event"].get("schedule_kind") == "on_demand": return []
     c = m["copy"]; nm = _first(r); L = _links(m, r); sig = V._sig(c); ia = m.get("intake") or {}; hi = V_(ia)["hi"].format(nm=nm); end = ends_at(m); until = replay_until(m); hrs = int(m["event"].get("replay_hours") or REPLAY_H)
     offer = c.get("offer"); ask = f"If you want help doing this, apply here (about 2 minutes): {L['apply']}" if offer else f"If you'd like to talk it through, apply for a call here: {L['apply']}"
     if r.get("attended"):
@@ -660,7 +760,8 @@ def _log(m, what):
 def run_one(m, now=None):
     """Moves one webinar along its lifecycle. Returns the number of actions taken. Only published webinars run (publishing is the member's approval)."""
     now = now or time.time(); run = m.setdefault("run", {"log": []}); n = 0
-    if not m.get("published") or m.get("archived"): return 0
+    if not m.get("published") or m.get("archived") or suppressed(m): return 0
+    if m["event"].get("schedule_kind") == "automated": n += roll_showing(m, now)
     ph = phase(m, now); s = m["slug"]
     with _T(m):
         _ensure()
@@ -755,7 +856,9 @@ def _vid_block(m, which, ctx):
             "recording": "your recorded presentation", "replay": "the replay recording"}[which]
     return f'<div class="ph2"><b>[Video slot]</b> Add {what} in the card. This box is hidden on your live page until you do.</div>'
 
-def _tz_line(m): return label(m["event"]["starts"])
+def _tz_line(m):
+    if m["event"].get("schedule_kind") == "on_demand": return "Available now: a recorded training you can watch any time"
+    return label(m["event"]["starts"])
 
 def _reg_form(m, ctx):
     s = m["slug"]; err = f'<p class="err">{e(ctx["err"])}</p>' if ctx.get("err") else ""
@@ -769,11 +872,15 @@ def _reg_form(m, ctx):
 def render(m, page, ctx):
     c = m["copy"]; w = c["web"]; s = m["slug"]; ev = m["event"]; r = ctx.get("reg"); tok = (r or {}).get("token", "")
     reg_cta = ("Reserve your free spot", "#register")
+    if page == "register" and m.get("cancelled"):
+        body = (f'<header class="hero2"><div class="wrap center"><span class="badge">Cancelled</span><h1>This training was cancelled</h1>'
+                f'<p class="sub">Registration is closed and nothing is running. If {e(c["brand"])} sets a new date, this page will say so.</p></div></header>')
+        return _shell(m, ctx, w["title"], body)
     if page == "register":
         learn = "".join(f"<li>{e(x)}</li>" for x in w.get("learn") or [])
         fy = "".join(f"<li>{e(x)}</li>" for x in w.get("for") or []); nf = "".join(f"<li>{e(x)}</li>" for x in w.get("not_for") or [])
         faq = "".join(f"<details><summary>{e(q['q'])}</summary><p>{e(q['a'])}</p></details>" for q in w.get("faq") or [])
-        mode_line = "Live online training with Q&amp;A" if is_live_stream(m) else "Online training, shown at a set time, with Q&amp;A in the chat"
+        mode_line = e(promises(ev)["label"]) + (" with live Q&amp;A" if promises(ev)["live_qa"] else ", questions in the chat")
         form = _reg_form(m, ctx)
         body = (f'<header class="hero2"><div class="wrap"><div class="wr-grid"><div><span class="pill"><i></i>Free training for {e(c.get("who") or "you")}</span>'
                 f'<h1>{e(w["headline"])}</h1><p class="sub">{e(w["sub"])}</p><div class="wr-when">{e(_tz_line(m))}</div><p class="fine">{mode_line}</p>'
@@ -806,10 +913,10 @@ def render(m, page, ctx):
                 f'<div class="wr-when">{e(_tz_line(m))}</div></div><div class="wrap vwrap">{_vid_block(m, "show", ctx)}'
                 f'<div class="cta"><a class="btn" href="{e(L["ics"])}">Add to my calendar</a><a class="btn2" href="{e(g)}" target="_blank" rel="noopener">Google Calendar</a></div></div></header>'
                 f'<section><div class="wrap"><div class="wr-grid"><div><h2>What happens next</h2><div class="wr-steps">'
-                f'<div><span><b>Put it in your calendar now.</b> Block out about 90 minutes, somewhere you can focus.</span></div>'
+                f'<div><span><b>Put it in your calendar now.</b> {e(promises(ev)["block_line"])}, somewhere you can focus.</span></div>'
                 f'<div><span><b>Find our email.</b> Your link and reminders come from {e(c["brand"])}. If it\'s not in your inbox, check spam or promotions and mark it as safe.</span></div>'
                 f'{grp}<div><span><b>Save your personal room link:</b> <a href="{e(L["room"])}">{e(V._base() + L["room"])}</a>. The room opens {int(ev.get("open_min") or OPEN_MIN)} minutes before the start.</span></div>'
-                f'<div><span><b>Bring one question.</b> There\'s Q&amp;A at the end, and people who stay to the end get the slides and a one-page action plan.</span></div></div></div>'
+                f'<div><span><b>Bring one question.</b> {("There&#39;s live Q&amp;A at the end" if promises(ev)["live_qa"] else "Type it in the chat: " + e(promises(ev)["qa_line"]))}, and people who stay to the end get the slides and a one-page action plan.</span></div></div></div>'
                 f'<div style="display:grid;gap:16px">{survey}{texts}</div></div></div></section>')
         return _shell(m, ctx, "You're registered", body)
     if page == "room": return render_room(m, ctx)
@@ -822,8 +929,8 @@ def _slide_html(sl, i, n):
     return f'<div class="slide" data-i="{i}"><div class="seg">{e(SEGMENTS[sl["seg"]][0])} · {i + 1}/{n}</div><h2>{e(sl["title"])}</h2><ul>{b}</ul></div>'
 
 def _cfg(m, ctx, view):
-    ev = m["event"]; r = ctx.get("reg") or {}
-    return {"slug": m["slug"], "r": r.get("token", ""), "view": view, "starts": ev["starts"], "ends": ends_at(m), "now": time.time(), "mode": ev["mode"],
+    ev = m["event"]; r = ctx.get("reg") or {}; vs = viewer_starts(m, r if r.get("token") else None)
+    return {"slug": m["slug"], "r": r.get("token", ""), "view": view, "starts": vs, "ends": ends_at(m) if ev.get("schedule_kind") != "on_demand" else vs + int(ev.get("duration_min") or DURATION) * 60, "now": time.time(), "mode": ev["mode"],
             "slides": [{"title": x["title"], "bullets": x["bullets"], "say": x["say"], "at": x["at"], "seg": SEGMENTS[x["seg"]][0]} for x in m["slides"]],
             "preview": ctx.get("force") or "", "host": bool(ctx.get("host")), "k": ctx.get("k") or ""}
 
@@ -836,7 +943,12 @@ def render_room(m, ctx):
                 f'<p class="sub">Enter your name and email to join. If you already registered, use the same email.</p></div>'
                 f'<div class="wrap" style="max-width:520px">{_reg_form(m, {**ctx, "next": "room"})}</div></header>')
         return _shell(m, ctx, w["title"], body)
-    lab = '<span class="badge live">LIVE</span>' if is_live_stream(m) and ph == "live" else (f'<span class="badge">{"Scheduled showing of a recorded training" if m["event"]["mode"] == "recording" else "Slide presentation with Q&amp;A in the chat"}</span>') if ph == "live" else '<span class="badge">Waiting room</span>'
+    sk = ev.get("schedule_kind") or "single"
+    lab = ('<span class="badge live">LIVE</span>' if is_live_stream(m) and ph == "live" else
+           '<span class="badge">On-demand recording (watch any time)</span>' if sk == "on_demand" else
+           (f'<span class="badge">{"Scheduled showing of a recorded training" if m["event"]["mode"] == "recording" or sk == "automated" else "Slide presentation with Q&amp;A in the chat"}</span>') if ph == "live"
+           else '<span class="badge">Waiting room</span>')
+    if sk == "on_demand" and r: ph = "live"   # the viewer's own showing starts when they open it
     if ev["mode"] == "youtube" and ev.get("stream_url"):
         stage = f'<div class="stage"><iframe src="{e(sites.video_embed(ev["stream_url"]))}?autoplay=1" title="Live stream" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>'
     elif ev["mode"] == "zoom" and ev.get("stream_url"):
@@ -849,6 +961,10 @@ def render_room(m, ctx):
     wait = (f'<div class="stage" id="wait"><div class="wait"><div><p>{e(w["title"])}</p><p>Starts in</p><b id="cd">--:--</b><p class="fine" style="color:#cfd6e4">{e(_tz_line(m))}. '
             f'Say hello in the chat while you wait.</p></div></div></div>')
     deck = "".join(_slide_html(x, i, len(m["slides"])) for i, x in enumerate(m["slides"])) if ev["mode"] != "slides" else ""
+    if m.get("cancelled"):
+        body = (f'<header class="hero2"><div class="wrap center"><span class="badge">Cancelled</span><h1>This training was cancelled</h1>'
+                f'<p class="sub">It is not running and there is no replay. If a new date is set you will hear from {e(c["brand"])} by email.</p></div></header>')
+        return _shell(m, ctx, w["title"], body)
     who = c.get("rep") or c["brand"]
     note = ("Questions in the chat are answered live." if is_live_stream(m) else
             f"This is a slide presentation shown at a set time. Questions in the chat go to the {c['brand']} team; anything we miss is answered by email afterwards." if ev["mode"] == "slides" else
@@ -875,6 +991,10 @@ def render_room(m, ctx):
 def render_replay(m, ctx):
     c = m["copy"]; w = c["web"]; s = m["slug"]; r = ctx.get("reg"); ph = ctx.get("force") or phase(m)
     apply = f"/s/{s}/apply?w={r['token']}" if r else f"/s/{s}/apply"
+    if m.get("cancelled"):
+        body = (f'<header class="hero2"><div class="wrap center"><span class="badge">Cancelled</span><h1>This training was cancelled</h1>'
+                f'<p class="sub">There is no replay. If a new date is set you will hear from {e(c["brand"])} by email.</p></div></header>')
+        return _shell(m, ctx, "Replay", body)
     cta = f'<div class="cta"><a class="btn" href="{e(apply)}">{e(c.get("cta") or "Apply for a call")}</a>{("<span class=price>" + V._offer_line(c) + "</span>") if c.get("price") else ""}</div>'
     if ph in ("scheduled", "open", "live"):
         body = (f'<header class="hero2"><div class="wrap center"><h1>The replay isn\'t ready yet</h1><p class="sub">The training is on {e(_tz_line(m))}. The replay opens here when it finishes.</p>'
@@ -895,6 +1015,9 @@ def render_replay(m, ctx):
     recap = "".join(f"<li>{e(p['t'])}</li>" for p in w.get("pillars") or [])
     faq = "".join(f"<details><summary>{e(q['q'])}</summary><p>{e(q['a'])}</p></details>" for q in (c.get("faq") or [])[:4])
     cfg = json.dumps(_cfg(m, ctx, "replay")).replace("</", "<\\/")
+    dl = offer_deadline(m, r); dline = ""
+    if dl: dline = (f'<p class="fine">{"The offer deadline has passed" if dl["expired"] else "Offer available until"} {e(dl["label"])}' + (" (your own deadline, set when you first saw the offer)" if dl["kind"] == "per_viewer" else " (the same deadline for everyone)") + '.</p>')
+    cta = cta + dline
     body = (f'<header class="hero2"><div class="wrap center"><span class="pill"><i></i>Replay available until {e(short_label(replay_until(m)))}</span><h1>{e(w["headline"])}</h1></div>'
             f'<div class="wrap"><div class="wr-grid"><div>{vid}</div><div class="wr-card"><h3>{e(c.get("offer") and ("Work with us: " + c["offer"]) or "Want help with this?")}</h3>'
             f'<p>A short application, then a call to check it\'s the right fit.</p>{cta}<p class="fine" style="margin-top:12px"><a href="/s/{s}/plan?r={(r or {}).get("token", "")}">Get the slides and action plan</a></p></div></div></div></header>'
@@ -931,7 +1054,7 @@ function apply(st){if(st.phase&&st.phase!==phase){phase=st.phase;if(C.view==='ro
  if(st.chat&&st.chat.length){var box=$('msgs');st.chat.forEach(function(c){since=Math.max(since,c.id);var d=document.createElement('div');d.className='m'+(c.host?' h':'');d.innerHTML='<b>'+esc(c.name)+'</b>'+esc(c.text);box.appendChild(d)});box.scrollTop=box.scrollHeight}
  if(C.host&&$('hoststat'))$('hoststat').textContent='Status: '+phase+(st.counts?' · registered '+st.counts.registered+' · in the room '+st.counts.here:'');sync()}
 function poll(){api('state').then(apply).catch(function(){})}
-function ping(){if(!C.r||C.preview)return;api('ping',{view:C.view,t:C.view==='replay'&&$('rv')?Math.round($('rv').currentTime||0):0}).catch(function(){})}
+function ping(){if(!C.r||C.preview)return;var tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}api('ping',{view:C.view,tz:tz,t:C.view==='replay'&&$('rv')?Math.round($('rv').currentTime||0):0}).catch(function(){})}
 var f=$('chatf');if(f)f.addEventListener('submit',function(ev){ev.preventDefault();var i=$('chatin'),t=(i.value||'').trim();if(!t)return;i.value='';api('chat',{text:t}).then(function(r){if(r&&r.error){alert(r.error)}poll()})});
 var cta=$('cta');if(cta)cta.addEventListener('click',function(){if(C.r&&!C.preview)navigator.sendBeacon&&navigator.sendBeacon('/s/'+C.slug+'/x/offer?r='+encodeURIComponent(C.r))});
 var snd=$('snd');if(snd)snd.addEventListener('click',function(){var v=$('rec');v.muted=false;v.play();snd.hidden=true});
@@ -1013,6 +1136,7 @@ async def submit(m, request):
     with _T(m):
         _ensure()
         if pg == "register":
+            if m.get("cancelled"): return RedirectResponse(f"/s/{s}/register", status_code=303)
             f = {"name": V._plain(form.get("name"), 80), "email": V._plain(form.get("email"), 200).lower()}
             if not f["name"] or not V.EMAIL_RX.match(f["email"]): return RedirectResponse(f"/s/{s}/{nxt or 'register'}" + V._qs(utm, e="contact"), status_code=303)
             old = db.q("SELECT token FROM web_regs WHERE slug=? AND lower(email)=? LIMIT 1", (s, f["email"]), one=True)
@@ -1041,9 +1165,14 @@ def _chat_rows(m, since, host=False):
     return [{"id": x["id"], "name": x["name"], "text": x["text"], "host": bool(x["host"]), **({"hidden": bool(x["hidden"])} if host else {})} for x in rows if host or not x["hidden"]]
 
 def room_state(m, r=None, since=0, host=False, force=""):
-    ph = force.split("-")[0] if force else phase(m)
-    out = {"phase": ph, "now": time.time(), "starts": m["event"]["starts"], "ends": ends_at(m), "slide": slide_at(m) if ph == "live" else 0,
-           "offer": (force == "live-offer") or (not force and offer_on(m)), "chat": _chat_rows(m, since, host)}
+    ph = force.split("-")[0] if force else phase(m); od = m["event"].get("schedule_kind") == "on_demand"
+    vs = viewer_starts(m, r) if (od and r) else None
+    out = {"phase": ph, "now": time.time(), "starts": vs if vs is not None else m["event"]["starts"], "ends": ends_at(m), "slide": slide_at(m, starts=vs) if ph == "live" else 0,
+           "offer": (force == "live-offer") or (not force and offer_on(m, starts=vs)), "chat": _chat_rows(m, since, host), "label": promises(m["event"])["label"]}
+    if r and out["offer"] and not r.get("offer_anchor") and not force:
+        _rupd(r["token"], offer_anchor=time.time()); r = _reg(m, r["token"]) or r   # per-viewer deadlines anchor once, server-side, and never reset
+    dl = offer_deadline(m, r)
+    if dl: out["offer_deadline"] = {"kind": dl["kind"], "at": dl["at"], "label": dl["label"], "expired": dl["expired"]}
     if host:
         n = db.q("SELECT COUNT(*) n, SUM(CASE WHEN last_seen>? THEN 1 ELSE 0 END) here FROM web_regs WHERE slug=?", (time.time() - 75, m["slug"]), one=True) or {}
         out["counts"] = {"registered": n.get("n") or 0, "here": n.get("here") or 0}   # host only: never shown to attendees
@@ -1065,10 +1194,13 @@ def post_chat(m, r, text, host=False):
     db.x("INSERT INTO web_chat(slug, token, name, text, host, at) VALUES(?,?,?,?,?,?)", (m["slug"], "" if host else r["token"], name[:40], t, int(host), time.time()))
     return {"ok": True}
 
-def ping(m, r, view, now=None):
+def ping(m, r, view, now=None, tz=None):
     now = now or time.time(); ph = phase(m, now); last = r.get("last_seen") or 0; gap = int(min(45, max(0, now - last))) if last else 0
     kw = {"last_seen": now}
     if not r.get("first_seen"): kw["first_seen"] = now
+    if tz and not r.get("tz"):
+        try: ZoneInfo(str(tz)[:60]); kw["tz"] = str(tz)[:60]   # the viewer's browser zone, stored once (durable), only if it is a real IANA zone
+        except Exception: pass
     if view == "room" and ph == "live":
         kw["live_s"] = int(r.get("live_s") or 0) + gap
         if not r.get("attended"): kw["attended"] = 1
@@ -1139,7 +1271,7 @@ async def x_ping(slug: str, request: Request):
     with _T(m):
         _ensure(); r = _reg(m, qp.get("r", ""))
         if not r or not m.get("published"): return JSONResponse({"ok": False})
-        return JSONResponse(ping(m, r, "replay" if p.get("view") == "replay" else "room"))
+        return JSONResponse(ping(m, r, "replay" if p.get("view") == "replay" else "room", tz=p.get("tz")))
 
 @router.post("/s/{slug}/x/offer")
 async def x_offer(slug: str, request: Request):
@@ -1242,7 +1374,7 @@ def regs(m):
                     "live_min": int(r.get("live_s") or 0) // 60, "replay_min": int(r.get("replay_s") or 0) // 60, "watched_replay": bool(r.get("replay_s")), "offer_click": bool(r.get("offer_click")),
                     "applied": bool(vl), "application": (V.ROUTE_LABEL.get(vl.get("route") or "", "Started") if vl else ""), "booked": bool(vl and vl.get("booked")),
                     "call_requested": bool(vl and not vl.get("booked") and vl.get("windows")),
-                    "survey": r.get("survey") or [], "when": dt.datetime.fromtimestamp(r["created"], sites.UK).strftime("%a %-d %b, %H:%M") + " UK time"})
+                    "survey": r.get("survey") or [], "when": reg_label(r["created"])})
     return out
 
 def stats(m, rows=None):
@@ -1267,10 +1399,14 @@ def state(m, u=None):
             "copy": {k: c.get(k) for k in ("offer", "price", "who", "cta", "booking_url", "pixel", "rep", "accent")}, "headline": c["web"]["headline"],
             "run_of_show": run_of_show(), "slides": [{"title": x["title"], "at": x["at"], "seg": SEGMENTS[x["seg"]][0], "tip": x["tip"], "say": x["say"]} for x in m["slides"]],
             "stats": stats(m, rows), "host_url": host, "sms": sms_ok(), "modes": MODES,
-            "ads": m.get("ads") or [], "persona": {k: (m.get("persona") or {}).get(k) for k in ("voice", "used", "held", "notes")}}
+            "ads": m.get("ads") or [], "persona": {k: (m.get("persona") or {}).get(k) for k in ("voice", "used", "held", "notes")},
+            "promises": promises(ev), "sms_variant": ev.get("sms_variant") or "ladder", "sms_variants": {k: v[0] for k, v in SMS_VARIANTS.items()},
+            "schedule_kind": ev.get("schedule_kind") or "single", "schedule_kinds": SCHEDULE_KINDS, "automation": automation_gate(m), "showings": ev.get("showings"),
+            "next_showing": (lambda t: short_label(t) if t else None)(next_showing(m)) if ev.get("schedule_kind") == "automated" else None,
+            "offer_expiry": ev.get("offer_expiry") or {}, "popup": m.get("popup"), "cancelled": m.get("cancelled"), "unpublished": m.get("unpublished")}
 
 SETTABLE = {"brand", "starts", "duration_min", "replay_hours", "mode", "stream_url", "offer", "price", "booking_url", "group_url", "pixel", "accent", "headline", "why_video_url",
-            "show_video_url", "replay_url", "routing", "rep"}
+            "show_video_url", "replay_url", "routing", "rep", "qa_staffed", "sms_variant", "schedule_kind", "proven_live", "showings", "offer_expiry", "objections"}
 def settings_(slug, u, p):
     m = own(slug, u); c = m["copy"]; ev = m["event"]; errs = []; vs = {}
     live_running = bool(m.get("published")) and phase(m) not in ("scheduled",)
@@ -1285,8 +1421,48 @@ def settings_(slug, u, p):
             if not ts: errs.append("I couldn't read that time. Try 'Thursday 7pm' or 2026-11-12T19:00."); continue
             ev["starts"] = ts; ev["picked"] = True; ev["ends"] = None; ev["replay_closed"] = None
         elif k == "duration_min":
-            try: ev["duration_min"] = max(45, min(120, int(v)))
+            try: ev["duration_min"] = max(45, min(120, int(v))); vs["_promises"] = True
             except (TypeError, ValueError): pass
+        elif k == "qa_staffed":
+            ev["qa_staffed"] = bool(v) and str(v).lower() not in ("0", "false", "no"); vs["_promises"] = True
+        elif k == "sms_variant":
+            if v in SMS_VARIANTS: ev["sms_variant"] = v
+            else: errs.append("Choose a text sequence: " + ", ".join(f"{k_} ({d_[0]})" for k_, d_ in SMS_VARIANTS.items()))
+        elif k == "proven_live":
+            pl = v if isinstance(v, dict) else {}
+            try: ev["proven_live"] = {"live_runs": int(pl.get("live_runs") or 0), "attended": int(pl.get("attended") or 0), "buyers": int(pl["buyers"]) if pl.get("buyers") is not None else None,
+                                      "source": V._plain(pl.get("source"), 160), "confirmed": bool(pl.get("confirmed")), "confirmed_by": u["username"], "at": time.time()}
+            except (TypeError, ValueError): errs.append("Proven-live evidence needs numbers: live_runs, attended, buyers.")
+        elif k == "schedule_kind":
+            if v not in SCHEDULE_KINDS: errs.append("Schedule kind must be one of: " + ", ".join(SCHEDULE_KINDS)); continue
+            if v != "single":
+                g = automation_gate({**m, "event": {**ev}})
+                if not g["ok"]: errs.append(g["why"]); continue
+                if ev["mode"] in ("youtube", "zoom"): errs.append("Automated and on-demand showings play a recording (or the slides): switch the mode off the live stream first."); continue
+                if v == "on_demand": ev["starts"] = min(ev["starts"], time.time()); ev["picked"] = True
+            ev["schedule_kind"] = v; vs["_promises"] = True
+        elif k == "showings":
+            sh = showings_spec(v)
+            if sh is None: errs.append("Showings need weekdays (0=Mon..6=Sun) and a time like 19:00."); continue
+            ev["showings"] = sh
+        elif k == "offer_expiry":
+            ox = v if isinstance(v, dict) else {}
+            kind = ox.get("kind") if ox.get("kind") in ("per_viewer", "shared", "") else None
+            if kind is None: errs.append("Offer expiry kind must be per_viewer, shared or empty (no deadline)."); continue
+            out_ = {}
+            if kind == "per_viewer":
+                try: out_ = {"kind": "per_viewer", "hours": max(1, min(24 * 14, int(ox.get("hours") or 72)))}
+                except (TypeError, ValueError): errs.append("Per-viewer expiry needs hours."); continue
+                if ox.get("shared_at"):
+                    try: out_["shared_at"] = float(ox["shared_at"])
+                    except (TypeError, ValueError): pass
+            elif kind == "shared":
+                try: out_ = {"kind": "shared", "at": float(ox.get("at"))}
+                except (TypeError, ValueError): errs.append("A shared deadline needs an absolute time (at)."); continue
+            ev["offer_expiry"] = out_
+        elif k == "objections":
+            items = v if isinstance(v, list) else [x for x in re.split(r"[\n;]", str(v or "")) if x.strip()]
+            m.setdefault("intake", {})["objections"] = [V._plain(x, 200) for x in items if V._plain(x, 200)][:12]
         elif k == "replay_hours":
             try: ev["replay_hours"] = max(24, min(96, int(v)))
             except (TypeError, ValueError): pass
@@ -1323,9 +1499,10 @@ def settings_(slug, u, p):
             for k, v in rest.items():   # reuse the VSL rules for brand / price / booking / pixel / accent / rep / routing
                 tmp = _vsettings(m, k, v)
                 if tmp: errs.append(tmp)
-    if vs.get("offer") or "price" in vs or "brand" in vs:
+    if "mode" in (p or {}) or "stream_url" in (p or {}): vs["_promises"] = True
+    if vs.get("offer") or "price" in vs or "brand" in vs or vs.get("_promises"):
         c["cta"] = "Apply to work with us" if c.get("offer") else "Apply for a call"
-        m["slides"] = slides_for({**m.get("intake", {}), "offer": c.get("offer"), "price": c.get("price"), "who": c.get("who"), "result": c.get("result"), "not_for": c.get("not_for_text")}, c, m.get("persona"))
+        refresh_promises(m)
     _save(m)
     out = state(m); out["errors"] = errs
     return out
@@ -1403,11 +1580,17 @@ def request_publish(slug, u):
     return state(load(slug))
 
 def on_queue_decision(item, decision, by="owner"):
-    if decision != "approved": return
     try: meta = json.loads(item.get("meta") or "{}")
     except Exception: meta = {}
     slug = meta.get("webinar_run")
     if not slug or item.get("kind") != "webinar-publish": return
+    if decision != "approved":
+        if decision in ("rejected", "revoked"):
+            try:
+                m = load(slug)
+                if m.get("tenant") == sites._tid() and m.get("published"): revoke_publish(m, by, f"approval {decision}")
+            except Exception: pass
+        return
     m = load(slug)
     if m.get("tenant") != sites._tid(): return
     m["published"] = {"at": time.time(), "by": by, "where": "hosted", "url": f"{V._base()}/s/{slug}/register", "qa": meta.get("qa")}
@@ -1428,6 +1611,162 @@ def deck_txt(m):
     for i, x in enumerate(m["slides"], 1):
         out += ["", f"{i}. [{x['at']} min] {x['title']}"] + [f"   - {b}" for b in x["bullets"]] + [f"   Say: {x['say']}"] + ([f"   Tip: {x['tip']}"] if x["tip"] else [])
     return "\n".join(out)
+
+# ------------------------------------------------------------- pkg 28: promises refresh, automation gate, showings, deadlines, pop-up, cancel --------
+def refresh_promises(m):
+    """Re-render every promise-bearing piece (FAQ, slides, ads, mode line) from the CURRENT event config. AI-polished copy keeps its wording; only the
+    promise slots change."""
+    c = m["copy"]; ev = m["event"]; pr = promises(ev); ia = dict(m.get("intake") or {})
+    a = {**ia, "offer": c.get("offer"), "price": c.get("price"), "who": c.get("who"), "result": c.get("result"), "not_for": c.get("not_for_text"), "mode": ev.get("mode"),
+         "duration_min": ev.get("duration_min"), "qa_staffed": ev.get("qa_staffed")}
+    c["web"]["faq"] = faq_for(pr)
+    c["web"]["why_line"] = re.sub(r", and you can .*$", ", and you can " + ("ask your own questions at the end." if pr["live_qa"] else "send your questions in the chat."), c["web"].get("why_line") or "")
+    m["slides"] = slides_for(a, c, m.get("persona"), pr)
+    m["ads"] = ads_for(a, c, pr)
+    return pr
+
+def automation_gate(m):
+    """Automated / on-demand showings are a victory lap after the live version proved itself (Mastering Webinars SOP): the member records the actual live
+    run(s), attendees and buyers and confirms them. The SOP's 10-12% is historical attendee-to-buyer guidance, shown for context, not a clearance bar."""
+    pl = (m.get("event") or {}).get("proven_live") or {}
+    att = int(pl.get("attended") or 0); buyers = pl.get("buyers"); runs = int(pl.get("live_runs") or 0)
+    ok = bool(pl.get("confirmed")) and runs >= 1 and att > 0 and buyers is not None
+    rate = round(100 * int(buyers) / att, 1) if ok else None
+    return {"ok": ok, "live_runs": runs, "attended": att, "buyers": buyers, "attendee_to_buyer_pct": rate, "source": pl.get("source") or "", "confirmed_by": pl.get("confirmed_by"),
+            "guidance": "Method guidance: ~10-12% of ATTENDEES buying on the live run is the historical signal it is ready to automate. It is not a registrant conversion and not a production clearance.",
+            "why": "" if ok else "Automation needs proof the same presentation already ran live: the number of live runs, how many attended and how many bought, confirmed by you (settings: proven_live)."}
+
+def showings_spec(v):
+    """Honest recurring schedule for an automated showing: weekdays (0=Mon..6=Sun) + a local time in the UK zone. Returns None when it can't be read."""
+    if not isinstance(v, dict): return None
+    try: days = sorted({int(x) for x in (v.get("weekdays") or [])}); hh, mm = str(v.get("time") or "").split(":"); hh, mm = int(hh), int(mm)
+    except (TypeError, ValueError): return None
+    if not days or any(d < 0 or d > 6 for d in days) or not (0 <= hh < 24 and 0 <= mm < 60): return None
+    return {"weekdays": days, "time": f"{hh:02d}:{mm:02d}", "tz": "Europe/London"}
+
+def next_showing(m, now=None):
+    """The next showing START strictly after the showing that contains `now` (or after now). Never returns a slot that has already started, so a page
+    read two hours after Tuesday's showing never says 'Tuesday 3pm' (SOP: inconsistent automated schedules kill trust)."""
+    now = now or time.time(); ev = m["event"]; sh = ev.get("showings")
+    if not sh: return None
+    z = ZoneInfo(sh.get("tz") or "Europe/London"); hh, mm = (int(x) for x in sh["time"].split(":")); dur = int(ev.get("duration_min") or DURATION) * 60
+    d0 = dt.datetime.fromtimestamp(now, z).date()
+    for k in range(0, 15):
+        d = d0 + dt.timedelta(days=k)
+        if d.weekday() not in sh["weekdays"]: continue
+        ts = dt.datetime(d.year, d.month, d.day, hh, mm, tzinfo=z).timestamp()
+        if ts > now: return ts
+        if ts <= now < ts + dur: continue   # the showing running right now: its own start is not the NEXT one
+    return None
+
+def roll_showing(m, now=None):
+    """Automated showing finished -> the room points at the next scheduled showing (versioned, logged); the replay of the finished one stays up for its
+    window via the previous start kept in event.showings_done. Nothing here is called live."""
+    now = now or time.time(); ev = m["event"]; run = m.setdefault("run", {"log": []})
+    if ev.get("schedule_kind") != "automated" or not ev.get("showings"): return 0
+    end = ev["starts"] + int(ev.get("duration_min") or DURATION) * 60
+    if now < end: return 0
+    nxt = next_showing(m, now)
+    if not nxt or nxt <= ev["starts"]: return 0
+    ev.setdefault("showings_done", []).append({"starts": ev["starts"], "ended": end, "version": len(ev.get("showings_done") or []) + 1})
+    ev["starts"] = nxt; ev["ends"] = None; ev["replay_closed"] = None
+    for k in ("opened_at", "live_at", "ended_at", "closed_at", "slide", "offer_shown"): run.pop(k, None)
+    _log(m, f"next showing: {short_label(nxt)} (automated schedule v{len(ev['showings_done'])})"); _save(m)
+    return 1
+
+def offer_deadline(m, r=None, now=None):
+    """Per-viewer offer expiry ONLY with a durable server-side identity (registrant row) + their stored timezone + an anchor that never resets; otherwise
+    the honest shared deadline, or no deadline at all. Never a countdown that restarts on refresh."""
+    now = now or time.time(); ox = (m.get("event") or {}).get("offer_expiry") or {}
+    if not ox.get("kind"): return None
+    if ox["kind"] == "per_viewer":
+        if r and r.get("token") and r.get("offer_anchor") and r.get("tz"):
+            at = float(r["offer_anchor"]) + int(ox.get("hours") or 72) * 3600
+            return {"kind": "per_viewer", "at": at, "label": reg_label(at, r["tz"]), "expired": now > at, "resets": False}
+        if ox.get("shared_at"): return {"kind": "shared", "at": float(ox["shared_at"]), "label": short_label(float(ox["shared_at"])), "expired": now > float(ox["shared_at"]), "resets": False,
+                                        "fallback": "no durable viewer identity/timezone yet: showing the shared deadline"}
+        return None
+    if ox["kind"] == "shared" and ox.get("at"):
+        return {"kind": "shared", "at": float(ox["at"]), "label": short_label(float(ox["at"])), "expired": now > float(ox["at"]), "resets": False}
+    return None
+
+OBJ_RX = re.compile(r"\?|\b(?:too expensive|afford|no time|don't have time|tried|doesn't work|won't work|scam|guarantee|refund|how long|how much|not sure|worth it)\b", re.I)
+def recorded_objections(m, limit=8):
+    """Real objections only, each with its source: the member's own recorded list (settings: objections), registrants' survey answers, and questions typed
+    in the chat. Nothing is invented and no planted question is ever added."""
+    out = []; seen = set()
+    def add(text, src):
+        t = _plain(text, 200)
+        if not t or t.lower() in seen: return
+        seen.add(t.lower()); out.append({"text": t, "source": src, "answer": (m.get("objection_answers") or {}).get(t.lower(), "")})
+    for x in (m.get("intake") or {}).get("objections") or []: add(x, "member: recorded objection")
+    try:
+        for row in db.q("SELECT survey FROM web_regs WHERE slug=? AND survey!='' ORDER BY created DESC LIMIT 300", (m["slug"],)) or []:
+            try: sv = json.loads(row["survey"] or "[]")
+            except Exception: sv = []
+            for i, t in enumerate(sv[:2]):
+                if t: add(t, "registrant survey: " + ("what's holding you back" if i == 0 else "what you've tried"))
+        for row in db.q("SELECT text FROM web_chat WHERE slug=? AND host=0 AND hidden=0 ORDER BY id DESC LIMIT 300", (m["slug"],)) or []:
+            if OBJ_RX.search(row["text"] or ""): add(row["text"], "question typed in the chat")
+    except Exception: pass
+    return out[:limit]
+
+def popup_for(m, now=None):
+    """Objection-informed pop-up session: a SHORT follow-up (recorded or live) that teaches the answer to the real questions this training produced.
+    With no recorded objections there is no pop-up: the replay is the replay and is never relabelled as one."""
+    obs = recorded_objections(m)
+    if not obs: return {"available": False, "why": "No recorded objections yet (member list, survey answers or chat questions). A pop-up must answer real questions; the replay is not renamed into one.", "segments": [], "objections": []}
+    c = m["copy"]; ia = m.get("intake") or {}; who = c.get("who") or "people like you"
+    segs = [{"segment": "Why this short session", "minutes": 3, "say": f"A few questions came up after the training that deserve a proper answer. This is a short teaching session on exactly those, for {who}.", "teaching": True}]
+    for o in obs:
+        segs.append({"segment": f"Question: {o['text']}", "minutes": 4, "source": o["source"], "teaching": True, "needs_host_answer": not o["answer"],
+                     "say": o["answer"] or f"[Teach the point behind this question in your own words: what is true, what to do about it, and one real example you can stand behind. Nothing invented.]"})
+    segs.append({"segment": "What to do next", "minutes": 3, "say": "If you want help putting it in place, the application is below. Otherwise take the answers and use them.", "teaching": False})
+    total = sum(x["minutes"] for x in segs)
+    return {"available": True, "kind": "popup", "built_at": now or time.time(), "title": f"Pop-up Q&A: {len(obs)} real questions from the training, answered",
+            "label": "Short follow-up teaching session built from recorded objections. Not a replay.", "segments": segs, "total_min": total, "objections": obs,
+            "needs_host_answers": sum(1 for x in segs if x.get("needs_host_answer")), "teaching_min": sum(x["minutes"] for x in segs if x.get("teaching"))}
+
+def queue_popup(m, now=None):
+    """Invite drafts for the pop-up: registrants who have not applied, one draft each, idempotent, approval-gated. Returns the number drafted."""
+    now = now or time.time(); pop = popup_for(m, now)
+    m["popup"] = pop; _save(m)
+    if not pop["available"] or suppressed(m): return 0
+    n = 0; c = m["copy"]; sig = V._sig(c); ia = m.get("intake") or {}
+    qs = "\n".join(f"- {o['text']}" for o in pop["objections"][:5])
+    for x in db.q("SELECT token FROM web_regs WHERE slug=?", (m["slug"],)) or []:
+        r = _reg(m, x["token"])
+        if not r or r.get("applied") or r.get("opted_out"): continue
+        hi = V_(ia)["hi"].format(nm=_first(r)); L = _links(m, r)
+        if _q(m, r, "webinar-popup", "email", r["email"], f"Your questions, answered: a short follow-up session"[:140],
+              f"{hi}\n\nAfter the training a few real questions came up:\n{qs}\n\nI've put together a short session ({pop['total_min']} minutes) that answers them properly. The link and time follow once it's ready.\n\nIf you'd rather talk it through: {L['apply']}\n\n{sig}", "popup-invite", send_at=now): n += 1
+    return n
+
+def withdraw_drafts(m, by="owner", note="withdrawn"):
+    """Every pending draft for this webinar (reminders, texts, follow-ups, pop-up) is rejected with a note. Nothing is sent."""
+    n = 0
+    for row in db.q("SELECT id FROM queue WHERE agent='webinar_run' AND kind!='webinar-publish' AND status IN ('pending','blocked_guardrail') AND meta LIKE ?", (f'%"webinar_run": "{m["slug"]}"%',)) or []:
+        try: db.decide(row["id"], "rejected", by=by, note=note); n += 1
+        except Exception: pass
+    return n
+
+def cancel(m, by, reason=""):
+    """Cancel: the room, replay and registration pages say so plainly, the lifecycle stops, every pending draft is withdrawn. Registrants keep their history."""
+    if m.get("cancelled"): return m
+    m["cancelled"] = {"at": time.time(), "by": by, "reason": _plain(reason, 200)}; _log(m, f"cancelled by {by}"); _save(m)
+    with _T(m): _ensure(); n = withdraw_drafts(m, by, "withdrawn: webinar cancelled")
+    m["cancelled"]["withdrawn_drafts"] = n; _save(m)
+    _notify(m, "Your webinar was cancelled", f"{n} pending drafts withdrawn. Pages show 'cancelled'.", kind="warn")
+    return m
+
+def revoke_publish(m, by, reason="approval revoked"):
+    """The go-live approval was withdrawn: back to a private preview, pending drafts withdrawn, nothing runs. Old links show the preview gate, not a live room."""
+    if not m.get("published"): return m
+    m["unpublished"] = {"at": time.time(), "by": by, "reason": _plain(reason, 160), "was": m.get("published")}; m["published"] = None
+    _log(m, f"unpublished: {reason} ({by})"); _save(m)
+    with _T(m): _ensure(); n = withdraw_drafts(m, by, f"withdrawn: {reason}")
+    m["unpublished"]["withdrawn_drafts"] = n; _save(m)
+    return m
 
 # ------------------------------------------------------------- chat -------------------------------------------------------------------------------
 def _latest(user, tid=None):
@@ -1564,6 +1903,17 @@ def api_host(slug: str, p: dict = Body(...), u=Depends(R("mbang"))):
         elif p.get("action") == "tick": run_one(m)
         else: host_action(m, str(p.get("action") or ""), by=u["username"])
     return state(load(slug))
+@router.post(P + "/{slug}/popup")
+def api_popup(slug: str, u=Depends(R("mbang"))):
+    m = own(slug, u)
+    with _T(m): _ensure(); n = queue_popup(m)
+    return {**state(load(slug)), "popup_invites_drafted": n}
+@router.post(P + "/{slug}/cancel")
+def api_cancel(slug: str, p: dict = Body(default={}), u=Depends(R("mbang"))):
+    m = own(slug, u); cancel(m, u["username"], str((p or {}).get("reason") or "")); return state(load(slug))
+@router.post(P + "/{slug}/revoke")
+def api_revoke(slug: str, p: dict = Body(default={}), u=Depends(R("mbang"))):
+    m = own(slug, u); revoke_publish(m, u["username"], str((p or {}).get("reason") or "approval revoked by the member")); return state(load(slug))
 @router.get(P + "/{slug}/chat")
 def api_chat(slug: str, since: int = 0, u=Depends(R("mbang"))):
     m = own(slug, u)
