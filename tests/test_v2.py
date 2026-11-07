@@ -35,7 +35,12 @@ def test_seed_scale_and_accountability_at_scale():
     t = time.time(); sc = accountability.score_all(); assert len(sc) >= 2000 and time.time() - t < 5
     out = accountability.run(nudge_top=5)
     assert out["distribution"]["high"] + out["distribution"]["medium"] + out["distribution"]["low"] == len(sc)
-    assert out["escalations"]["tasks"] >= 1 and len(out["queued"]) == 5
+    # Package 45: one nudge draft per student per signal window. The five top students are each either drafted now or were
+    # already drafted earlier in this window (another sweep in this session); a repeated sweep adds no task and no draft.
+    assert out["escalations"]["tasks"] >= 1 and len(out["queued"]) + out["skipped"]["already_drafted"] == 5
+    again = accountability.run(nudge_top=5)
+    assert again["escalations"]["created"] == 0 and again["queued"] == [] and again["escalations"]["tasks"] == out["escalations"]["tasks"]
+    assert not db.q("SELECT student_id FROM coach_tasks WHERE status='open' AND signal_key LIKE 'acc:%' GROUP BY student_id HAVING COUNT(*) > 1")
 
 def test_jobs_idempotent_and_retry():
     jobs.init(); calls = {"n": 0}
