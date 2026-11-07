@@ -28,6 +28,15 @@ CREATE TABLE IF NOT EXISTS drills(id INTEGER PRIMARY KEY, rep TEXT, call_id INTE
 def init():
     for s in SCHEMA.strip().split(";"):
         if s.strip(): db.x(s)
+    try:   # Package 34: a consent is bound to the workspace it was recorded in (defence in depth next to the per-tenant database)
+        if "tenant" not in [r["name"] for r in db.q("PRAGMA table_info(call_consents)")]: db.x("ALTER TABLE call_consents ADD COLUMN tenant TEXT")
+    except Exception: pass
+
+def _tenant_id():
+    try:
+        from . import tenancy
+        t = tenancy.current(); return str(t.get("id") or "") if t else ""
+    except Exception: return ""
 
 class ConsentError(Exception): pass
 
@@ -45,7 +54,9 @@ def record_consent(call_ref, parties, by, note=""):
         if method not in METHODS: raise ValueError(f"{name}: say how consent was given ({', '.join(sorted(METHODS))})")
         if not re.match(r"^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?)?", at): raise ValueError(f"{name}: say when consent was given (ISO date/time)")
         clean.append({"name": name, "role": scrub(str(p.get("role") or "party"))[:30], "consented": True, "method": method, "at": at})
-    cid = db.x("INSERT INTO call_consents(call_ref,parties,recorded_by,note,created) VALUES(?,?,?,?,?)", (call_ref, json.dumps(clean), by, scrub(note)[:300], time.time()))
+    try: cid = db.x("INSERT INTO call_consents(call_ref,parties,recorded_by,note,created,tenant) VALUES(?,?,?,?,?,?)", (call_ref, json.dumps(clean), by, scrub(note)[:300], time.time(), _tenant_id()))
+    except Exception:   # schema not migrated yet (init() not run in this process): record it without the tenant binding rather than lose the consent
+        init(); cid = db.x("INSERT INTO call_consents(call_ref,parties,recorded_by,note,created,tenant) VALUES(?,?,?,?,?,?)", (call_ref, json.dumps(clean), by, scrub(note)[:300], time.time(), _tenant_id()))
     db.audit(by, "call_consent_recorded", f"consent:{cid}", f"{call_ref}: {len(clean)} parties"); return cid
 
 def consent(cid):
@@ -62,12 +73,21 @@ def consent(cid):
         return None
     return r
 
-def require_consent(cid, by):
+def require_consent(cid, by, call_ref=None):
+    """Valid consent from EVERY party, in THIS workspace, for THIS call (when call_ref is given), not withdrawn. Each refusal says why and is audited."""
     c = consent(cid)
-    ok = bool(c) and not c["withdrawn"] and len(c["parties"]) >= 2 and all(p.get("consented") is True and p.get("method") in METHODS and p.get("at") for p in c["parties"])
-    if not ok:
-        db.audit(by, "call_refused_no_consent", f"consent:{cid}", "nothing processed")
-        raise ConsentError("No valid consent from every party on this call, so nothing was processed. Record consent first.")
+    why, action = None, "call_refused_no_consent"
+    if not c: why = "No consent record was found for this call, so nothing was processed. Record consent from every party first."
+    elif c.get("withdrawn"): why, action = "Consent for this call was withdrawn, so nothing was processed (the stored transcript was deleted when it was withdrawn).", "call_refused_consent_withdrawn"
+    elif len(c["parties"]) < 2 or not all(isinstance(p, dict) and p.get("consented") is True and p.get("method") in METHODS and p.get("at") for p in c["parties"]):
+        why, action = "The consent record is incomplete: every party must be named with how and when they consented. Nothing was processed.", "call_refused_consent_malformed"
+    elif c.get("tenant") and _tenant_id() and c["tenant"] != _tenant_id():
+        why, action = "That consent belongs to a different workspace, so nothing was processed here.", "call_refused_wrong_tenant"
+    elif call_ref and scrub(str(call_ref)).strip()[:80].lower() != str(c.get("call_ref") or "").lower():
+        why, action = "That consent was recorded for a different call, so nothing was processed. Record consent for this call.", "call_refused_wrong_call"
+    if why:
+        db.audit(by, action, f"consent:{cid}", "nothing processed")
+        raise ConsentError(why)
     return c
 
 def withdraw(cid, by):
@@ -107,20 +127,88 @@ DRILL = {"price": "Price comes up: stay on the call, ask what part of the invest
          "trust": "'Not sure it works for me': ask what would make them feel certain, then give one true matching example (no invented results)."}
 REP_RX = re.compile(r"^\s*(closer|rep|setter|coach|me|sales|host)\b", re.I)
 
-def split_turns(t):
-    t = re.sub(r"\s+(?=(?:[A-Z][\w .'-]{0,24}):\s)", "\n", t.strip())   # "Closer: ... Prospect: ..." on one line -> one turn per line
+def split_turns(t, rep=None):
+    """One turn per labelled line. Who is the rep: an explicit rep name that matches a label wins, then a rep-style label (Closer:/Rep:/Setter:/Me:),
+    then the first speaker (a guess). speakers() reports which of these was used."""
+    t = re.sub(r"\s+(?=(?:[A-Z][\w .'-]{0,24}):\s)", "\n", str(t or "").strip())   # "Closer: ... Prospect: ..." on one line -> one turn per line
     turns = []
-    for i, l in enumerate([l for l in t.splitlines() if l.strip()], 1):
+    for l in [l for l in t.splitlines() if l.strip()]:
         m = re.match(r"^\s*([\w .'-]{1,25}):\s*(.*)$", l)
+        if not m and turns:   # a wrapped line continues the previous speaker's turn (pasted transcripts wrap long answers)
+            turns[-1]["text"] = (turns[-1]["text"] + " " + l.strip()).strip(); continue
         who, text = (m.group(1).strip(), m.group(2)) if m else ("?", l.strip())
-        turns.append({"n": i, "who": who, "rep": bool(REP_RX.match(who)), "text": text.strip()})
+        turns.append({"n": len(turns) + 1, "who": who, "rep": bool(REP_RX.match(who)), "text": text.strip()})
+    want = str(rep or "").strip().lower()
+    labels = list(dict.fromkeys(x["who"] for x in turns))
+    if want and len(labels) >= 2:
+        hit = next((n for n in labels if n.lower() == want), None) or next((n for n in labels if n != "?" and (want in n.lower() or n.lower() in want)), None)
+        if hit is not None:   # the person who asked for the review said who the rep is: that wins over any label heuristic
+            for x in turns: x["rep"] = x["who"] == hit
+            return turns
     if turns and not any(x["rep"] for x in turns):   # no labels we recognise: the first speaker is the rep
         first = turns[0]["who"]
         for x in turns: x["rep"] = x["who"] == first
     return turns
 
-def score(transcript):
-    turns = split_turns(transcript); rep = [x for x in turns if x["rep"]]; pro = [x for x in turns if not x["rep"]]
+def speakers(transcript, rep=None):
+    """Who was treated as the rep and on what basis ('explicit' rep name, 'label', or 'first_speaker' guess), plus the prospect label(s)."""
+    turns = split_turns(transcript, rep)
+    labels = list(dict.fromkeys(x["who"] for x in turns))
+    rep_labels = list(dict.fromkeys(x["who"] for x in turns if x["rep"]))
+    want = str(rep or "").strip().lower()
+    basis = ("explicit" if want and rep_labels and any(n.lower() == want or want in n.lower() or n.lower() in want for n in rep_labels)
+             else "label" if rep_labels and all(REP_RX.match(n) for n in rep_labels) else "first_speaker")
+    return {"rep_label": rep_labels[0] if rep_labels else None, "prospect_labels": [n for n in labels if n not in rep_labels], "labels": labels, "basis": basis,
+            "ambiguous": basis == "first_speaker"}
+
+NEG = re.compile(r"\b(?:not|no|never|can't|cannot|don't|won't|isn't|aren't|haven't|hasn't|didn't|doesn't|wouldn't|couldn't|shouldn't|nothing|none|nobody)\b", re.I)
+
+def check_transcript(transcript):
+    """Refuse (ValueError, nothing stored) a transcript that is not text, too short, corrupt, or has no speaker turns to tell rep and prospect apart."""
+    if transcript is None or not isinstance(transcript, str): raise ValueError("The transcript must be plain text (paste it as text)")
+    t = transcript.strip()
+    if len(t.split()) < 80: raise ValueError("Paste the call transcript (80+ words)")
+    printable = sum(1 for ch in t if ch.isprintable() or ch in "\n\r\t") / max(1, len(t))
+    letters = sum(1 for ch in t if ch.isalpha()) / max(1, len(t))
+    if printable < 0.95 or letters < 0.4 or "\x00" in t: raise ValueError("That transcript looks corrupt (not readable text), so it wasn't reviewed or stored. Paste the text version.")
+    turns = split_turns(t)
+    if len(turns) < 4 or len({x["who"] for x in turns}) < 2 or any(x["who"] == "?" for x in turns):
+        raise ValueError("The transcript has no usable speaker turns, so the rep and the prospect can't be told apart and it wasn't reviewed or stored. "
+                         "Label each turn, e.g. 'Closer: ...' and 'Prospect: ...'.")
+    return t
+
+def summary(transcript, rep=None):
+    """Rules-only summary that keeps who said what and every negation verbatim (no paraphrase): the prospect's own 'no / not / can't' lines, the rep's asks."""
+    turns = split_turns(transcript, rep); sp = speakers(transcript, rep)
+    neg = [{"line": x["n"], "speaker": x["who"], "said": x["text"][:200]} for x in turns if not x["rep"] and NEG.search(x["text"])][:8]
+    asks = [{"line": x["n"], "speaker": x["who"], "said": x["text"][:200]} for x in turns if x["rep"] and "?" in x["text"]][:8]
+    return {"basis": "rules", "rep_label": sp["rep_label"], "prospect_labels": sp["prospect_labels"], "speaker_basis": sp["basis"],
+            "prospect_said_no_or_not": neg, "rep_asked": asks, "turns": len(turns),
+            "note": "Verbatim lines, attributed to the speaker label in the transcript; nothing here is a paraphrase or a model judgment."}
+
+def _norm(s): return re.sub(r"\s+", " ", str(s or "")).strip().lower()
+
+def verify_quotes(res, transcript):
+    """Every quoted line in a review must exist in the transcript. -> list of {where, quote} that do NOT (empty = clean)."""
+    hay = _norm(transcript); bad = []
+    def chk(where, q):
+        if q and _norm(q) not in hay: bad.append({"where": where, "quote": str(q)[:160]})
+    for s in res.get("stages") or []:
+        for l in s.get("lines") or []: chk(f"stages.{s.get('key')}", l.get("text"))
+    for o in res.get("objections") or []: chk("objections", o.get("said"))
+    for f in res.get("compliance") or []: chk("compliance", f.get("said"))
+    for d in res.get("drills") or []: chk("drills", d.get("said"))
+    for k in ("prospect_said_no_or_not", "rep_asked"):
+        for l in (res.get("summary") or {}).get(k) or []: chk(f"summary.{k}", l.get("said"))
+    for m in (res.get("ai_coach") or {}).get("moments") or []: chk("ai_coach.moments", m.get("said"))
+    deep = res.get("deep") or {}
+    for m in deep.get("moments") or []: chk("deep.moments", m.get("said"))
+    for o in deep.get("objections") or []: chk("deep.objections", o.get("objection"))
+    for s in deep.get("scorecard") or []: chk("deep.scorecard.best_line", s.get("best_line"))
+    return bad
+
+def score(transcript, rep=None):
+    turns = split_turns(transcript, rep); rep = [x for x in turns if x["rep"]]; pro = [x for x in turns if not x["rep"]]
     words = sum(len(x["text"].split()) for x in turns) or 1
     stages = []
     for key, label, rx, rules in STAGES:
@@ -178,21 +266,26 @@ def transcribe_audio(data: bytes, name="call.mp3"):
         return "\n".join(f"Speaker: {l['text']}" for l in json.loads(p.stdout.strip().splitlines()[-1])["lines"])
 
 @_mm.applies(kind='call_review', text='transcript')
-def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="call.mp3", demo=True, _transcribe=None):
-    c = require_consent(consent_id, by)            # FIRST: nothing below runs without valid consent from every party
+def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="call.mp3", demo=True, _transcribe=None, call_ref=None):
+    c = require_consent(consent_id, by, call_ref)   # FIRST: nothing below runs without valid consent from every party, in this workspace, for this call
     rep = scrub(str(rep or "")).strip()[:60] or "rep"
     if audio_b64:
         transcript = (_transcribe or transcribe_audio)(base64.b64decode(audio_b64), audio_name); source = "audio (local transcription)"
     else: source = "transcript"
-    transcript = scrub((transcript or "").strip())
-    if len(transcript.split()) < 80: raise ValueError("Paste the call transcript (80+ words)")
-    res = score(transcript)
+    if transcript is not None and not isinstance(transcript, str):
+        db.audit(by, "call_refused_bad_transcript", f"consent:{consent_id}", "not text; nothing stored"); raise ValueError("The transcript must be plain text (paste it as text)")
+    try: transcript = check_transcript(scrub((transcript or "").strip()))   # short / corrupt / no speaker turns: refused before anything is stored
+    except ValueError as e:
+        db.audit(by, "call_refused_bad_transcript", f"consent:{consent_id}", str(e)[:200]); raise
+    res = score(transcript, rep)
+    res["speaker"] = speakers(transcript, rep)
     try:   # extra read on the sales-call method principles (sales_line.py); additive field, rules-only
         from . import sales_line
-        _t = split_turns(transcript)
+        _t = split_turns(transcript, rep)
         res["sales_line"] = sales_line.score_call([x["text"] for x in _t if x["rep"]], [x["text"] for x in _t if not x["rep"]])
     except Exception: pass
-    res["compliance"] = compliance(transcript)
+    res["compliance"] = compliance(transcript, rep)
+    res["summary"] = summary(transcript, rep)
     cid = db.x("INSERT INTO calls(consent_id,call_ref,rep,source,transcript,result,leak,overall,created,reviewed_by,demo) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                (consent_id, c["call_ref"], rep, source, transcript[:200000], json.dumps(res), (res["biggest_leak"] or {}).get("key"), res["overall"], time.time(), by, int(demo)))
     res["drills"] = drills_for(res["objections"], rep, cid)
@@ -204,7 +297,16 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
     if deep: res["deep"] = deep
     ai = None if deep else ai_coach(transcript, res)
     if ai: res["ai_coach"] = ai
-    if deep or ai: db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
+    bad = verify_quotes(res, transcript)   # no invented quotes: a model line that quotes words not in the transcript is removed, and the removal is reported
+    if bad:
+        if res.get("ai_coach"):
+            res["ai_coach"]["moments"] = [m for m in res["ai_coach"]["moments"] if _norm(m.get("said")) in _norm(transcript)]
+            if not res["ai_coach"]["moments"]: res.pop("ai_coach")
+    res["quote_check"] = {"verified": not bad, "removed": bad, "note": "Every quoted line was checked against the transcript."}
+    # basis: what came from deterministic rules and what (if anything) is a model judgment, so the two are never read as one
+    res["basis"] = {"stages": "rules", "objections": "rules", "compliance": "rules", "summary": "rules", "speaker": "rules", "sales_line": "rules",
+                    "deep": "model (screened; quotes verified)" if res.get("deep") else None, "ai_coach": "model (screened; quotes verified)" if res.get("ai_coach") else None}
+    if deep or ai or bad: db.x("UPDATE calls SET result=? WHERE id=?", (json.dumps(res), cid))
     db.audit(by, "call_reviewed", f"call:{cid}", f"consent:{consent_id} rep={rep} overall={res['overall']} leak={(res['biggest_leak'] or {}).get('key')}")
     return {"call_id": cid, "call_ref": c["call_ref"], "rep": rep, "source": source, "consent": {"id": consent_id, "parties": c["parties"]}, **res,
             "ai_slot": ({"status": "active", "what": "Full review: scorecard, rewritten lines, objection handling, next steps"} if res.get("deep") else
@@ -212,11 +314,11 @@ def review(consent_id, rep, by, transcript=None, audio_b64=None, audio_name="cal
                         {"status": "inactive", "reason": "needs AI budget", "would_add": "Judge tone and timing, and write better lines for the exact moments."}),
             "note": "Stage scores are rules-only keyword evidence against the programme's own sales rules (cited)" + ("; the full review is an AI pass on those same rules and the sales SOPs (cited)." if res.get("deep") else "; the better lines are an AI pass on those same rules." if res.get("ai_coach") else ", not a judgement of tone.")}
 
-def compliance(transcript):
+def compliance(transcript, rep=None):
     """Rep lines that make a promise the programme never allows on a call (guarantees, income claims, deceptive urgency). Rules-only."""
     from . import guardrails
     out = []
-    for x in split_turns(transcript):
+    for x in split_turns(transcript, rep):
         if not x["rep"]: continue
         for f in guardrails.scan(x["text"]):
             if f["group"] in ("claims", "deception"): out.append({"line": x["n"], "said": x["text"][:200], "rule": f["rule"]})

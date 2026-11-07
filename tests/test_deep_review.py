@@ -77,3 +77,29 @@ def test_ads_scarcity_and_invented_proof_are_scrubbed():
     low = t.lower()
     assert "limited intake" not in low and "spots open" not in low and "has helped" not in low and "are getting" not in low
     assert "Apply today." in t and "Ready?" in t and "| 18-25s | Stop quitting. |" in t and "Book your spot on the webinar." in t
+
+
+def test_model_quotes_must_exist_in_the_transcript(monkeypatch):
+    """Package 34: no invented quotes. A 'said' that is not in the transcript is replaced by the real line it cites, or dropped; best_line is blanked."""
+    res = call_review.score(T)
+    monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(deep_review, "_ground", lambda q, k=8: EV)
+    monkeypatch.setattr(llm, "chat", fake({
+        "verdict": "Isolate first [S1].", "score": 50,
+        "scorecard": [{"stage": "Discovery", "score": 6, "why": "ok [S1]", "best_line": "We guarantee a 70% show rate", "missed": ""},
+                      {"stage": "Objections", "score": 4, "why": "ok", "best_line": "Totally fair. What part of the investment is the concern?", "missed": ""}],
+        "working": [],
+        "moments": [{"line": 5, "said": "I promise you'll never lose a lead again", "better": "What part of the investment is the concern?", "why": "x"},
+                    {"line": 999, "said": "Words nobody said on this call", "better": "Before you go, is it the money or the fit?", "why": "y"},
+                    {"line": 6, "said": "I need to think about it.", "better": "What specifically do you want to think through?", "why": "z"}],
+        "objections": [{"objection": "It's a total rip-off", "line": 4, "type": "price", "handled": "x", "better_reply": "What would waiting cost you?", "move": "m"},
+                       {"objection": "Made-up objection", "line": None, "type": "other", "handled": "x", "better_reply": "", "move": "m"}],
+        "next_steps": [], "follow_up": {"subject": "", "body": ""}, "practice": []}))
+    d = deep_review.call(T, res)
+    assert [m["line"] for m in d["moments"]] == [5, 6]
+    assert d["moments"][0]["said"] == "Totally fair. What part of the investment is the concern?" and d["moments"][0]["quote_corrected"] is True
+    assert d["moments"][1]["said"] == "I need to think about it." and "quote_corrected" not in d["moments"][1]
+    assert len(d["objections"]) == 1 and d["objections"][0]["objection"] == "Reminders, but it is too expensive to keep paying a VA." and d["objections"][0]["quote_corrected"]
+    assert d["scorecard"][0]["best_line"] == "" and d["scorecard"][1]["best_line"].startswith("Totally fair")
+    assert not d["quote_check"]["verified"] and {r["where"] for r in d["quote_check"]["removed"]} == {"moments.said", "objections.objection", "scorecard.best_line"}
+    assert d["basis"].startswith("model") and call_review.verify_quotes({"deep": d}, T) == []

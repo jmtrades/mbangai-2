@@ -306,10 +306,10 @@ def t_convo_audit(turn, sid, c, user):
     turn.step(sid, label="Auditing the conversation", tool="convo_audit", status="running")
     body = _body(turn, c) or ""
     if len(CA.parse(body)) < 2: body = turn.user_text or ""
-    try: a = CA.audit(body, c.get("rep") or _kv(turn.user_text).get("rep"))
+    try: a = CA.audit(body, c.get("rep") or _kv(turn.user_text).get("rep"), _profile(user))   # the member's own profile words the 'why I ask' line
     except ValueError as e: return _ask(turn, sid, "convo_audit", str(e))
     md = CA.markdown(a)
-    did = _save(turn, user, f"Conversation audit ({a['score']}/100)", md, {"convo_audit": {k: a[k] for k in ("score", "stage", "messages", "early_pitch")}})
+    did = _save(turn, user, f"Conversation audit ({a['score']}/100)", md, {"convo_audit": {k: a[k] for k in ("score", "stage", "messages", "early_pitch", "opted_out", "speaker_basis", "asked_unanswered", "basis")}})
     turn.step(sid, status="done", detail=f"{a['score']}/100 ({a['stage']})"); turn.say(md)
     return {"tool": "convo_audit", "final": True, "score": a["score"], "id": did}
 
@@ -575,6 +575,7 @@ def t_offer_ladder(turn, sid, c, user):
     turn.step(sid, label="Building your offer ladder", tool="offer_ladder", status="running")
     t = turn.user_text or ""; b = _brief(turn, c, user); pf = _profile(user)
     core = c.get("offer") or b.get("offer") or ""
+    m = None   # was unbound when the quoted/`called` branch below found the name (UnboundLocalError at `elif m and not core`)
     if not core:
         named = re.search(r"\b(?:called|named)\s+([A-Z][A-Za-z0-9][A-Za-z0-9'&-]*(?:\s+[A-Z][A-Za-z0-9'&-]*){0,3})", t) or \
                 re.search(r"\b(?:core offer|offer|programme|program|package|product)\s+of\s+['\"]([^'\"]{3,80})['\"]", t, re.I) or \

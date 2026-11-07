@@ -43,9 +43,17 @@ def biases(u=Depends(R("methodlab"))): return {"biases": M.biases()}
 @router.post(B + "/persona")
 def persona(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(M.persona, p)
 
+def _member(u):
+    """The caller's OWN onboarding profile (offer, price, business name): used only to word the 'why I ask' budget line. Never another member's."""
+    try:
+        from . import workers
+        return dict(workers.get_profile(u["username"])["data"] or {})
+    except Exception: return {}
+
 @router.post(B + "/convo-audit")
 def convo(p: dict = Body(default={}), u=Depends(R("methodlab"))):
-    a = _v(CA.audit, _text(p, n=60000), p.get("rep")); a["markdown"] = CA.markdown(a); return a
+    rep = p.get("rep"); rep = str(rep)[:60] if isinstance(rep, (str, int)) and str(rep).strip() else None
+    a = _v(CA.audit, _text(p, n=60000), rep, _member(u)); a["markdown"] = CA.markdown(a); return a
 
 @router.post(B + "/sop")
 def sop(p: dict = Body(default={}), u=Depends(R("methodlab"))):
@@ -54,7 +62,9 @@ def sop(p: dict = Body(default={}), u=Depends(R("methodlab"))):
 
 @router.get(B + "/prompts")
 def prompts(u=Depends(R("methodlab"))):
-    return {"sha": P.sha(), "prompts": [{k: x[k] for k in ("ref", "id", "version", "title", "area", "purpose")} for x in P.all_prompts()], "guide_90": P.guide_90()}
+    ps = P.all_prompts()   # library fingerprint: hash of every prompt's own sha (P.sha takes one prompt; calling it bare was a 500)
+    lib = __import__("hashlib").sha256("".join(sorted(f"{x['ref']}:{P.sha({k: v for k, v in x.items() if k != 'ref'})}" for x in ps)).encode()).hexdigest()
+    return {"sha": lib, "prompts":[{k: x[k] for k in ("ref", "id", "version", "title", "area", "purpose")} for x in P.all_prompts()], "guide_90": P.guide_90()}
 
 @router.get(B + "/prompts/{ref}")
 def prompt(ref: str, u=Depends(R("methodlab"))): return _v(P.get, ref)

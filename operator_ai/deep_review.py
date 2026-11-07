@@ -33,6 +33,8 @@ def _style():
 def _disclosure(): return CLIENT_DISCLOSURE if _client() else OWNER_DISCLOSURE
 SWEAR = re.compile(r"\b(?:bullshit|shit\w*|fuck\w*|bastard|crap|damn|arse|asshole|bitch\w*)\b", re.I)
 
+def _norm(s): return re.sub(r"\s+", " ", str(s or "")).strip().lower()
+
 def _int(v, hi):
     try: return max(0, min(hi, int(round(float(v)))))
     except Exception: return None
@@ -112,25 +114,45 @@ def call(transcript, res, ctx_line=""):
     used = set()
     def c(t, n=600):
         s, u = _clean(t, ev, n); used.update(u); return s
+    # Package 34: no invented quotes. A model "quote" must be words that are actually in the transcript; otherwise it is replaced by the real
+    # line at the turn number it cites, or dropped. What was dropped or replaced is reported in quote_check, never silently kept.
+    hay = _norm(transcript); by_line = {x["n"]: x["text"] for x in turns}
+    removed = []
+    def real(quote, line, where):
+        q = str(quote or "")[:300]
+        if q and _norm(q) in hay: return q, False
+        try: n = int(line)
+        except (TypeError, ValueError): n = None
+        if n in by_line:
+            removed.append({"where": where, "quote": q[:160], "replaced_with_line": n}); return by_line[n][:300], True
+        removed.append({"where": where, "quote": q[:160], "replaced_with_line": None}); return None, True
     moments = []
     for m in (out.get("moments") or [])[:6]:
         if not isinstance(m, dict) or not m.get("better"): continue
         if _bad(m["better"]): continue
+        said, fixed = real(m.get("said"), m.get("line"), "moments.said")
+        if said is None: continue   # quotes words nobody said and points at no real line: dropped
         better = c(m["better"], 400)
-        moments.append({"line": m.get("line"), "said": str(m.get("said", ""))[:300], "better": better, "why": c(m.get("why"), 400)})
+        moments.append({"line": m.get("line"), "said": said, "better": better, "why": c(m.get("why"), 400), **({"quote_corrected": True} if fixed else {})})
     objections = []
     for o in (out.get("objections") or [])[:6]:
         if not isinstance(o, dict): continue
+        said, fixed = real(o.get("objection"), o.get("line"), "objections.objection")
+        if said is None: continue
         br = "" if _bad(o.get("better_reply")) else c(o.get("better_reply"), 400)
-        objections.append({"objection": str(o.get("objection", ""))[:240], "line": o.get("line"), "type": str(o.get("type") or "other")[:20],
-                           "handled": c(o.get("handled"), 300), "better_reply": br, "move": c(o.get("move"), 300)})
+        objections.append({"objection": said[:240], "line": o.get("line"), "type": str(o.get("type") or "other")[:20],
+                           "handled": c(o.get("handled"), 300), "better_reply": br, "move": c(o.get("move"), 300), **({"quote_corrected": True} if fixed else {})})
+    def best(s):
+        q = str(s.get("best_line") or "")[:240]
+        if q and _norm(q) not in hay: removed.append({"where": "scorecard.best_line", "quote": q[:160], "replaced_with_line": None}); return ""
+        return q
     fu = out.get("follow_up") if isinstance(out.get("follow_up"), dict) else {}
     fbody = "" if _bad(fu.get("body")) else c(fu.get("body"), 1200)
     review = {
         "verdict": c(out.get("verdict"), 900),
         "score": _int(out.get("score"), 100),
         "scorecard": [{"stage": str(s.get("stage", ""))[:40], "score": _int(s.get("score"), 10) or 0,
-                       "why": c(s.get("why"), 400), "best_line": str(s.get("best_line") or "")[:240], "missed": c(s.get("missed"), 300)}
+                       "why": c(s.get("why"), 400), "best_line": best(s), "missed": c(s.get("missed"), 300)}
                       for s in (out.get("scorecard") or [])[:7] if isinstance(s, dict)],
         "working": [c(w, 300) for w in (out.get("working") or [])[:3]],
         "moments": moments, "objections": objections,
@@ -140,6 +162,8 @@ def call(transcript, res, ctx_line=""):
     }
     review["sources"] = _sources(ev, used)
     review["disclosure"] = _disclosure()
+    review["basis"] = "model (screened by the guardrails; every quote checked against the transcript)"
+    review["quote_check"] = {"verified": not removed, "removed": removed}
     return review
 
 # ---------------- work review ----------------

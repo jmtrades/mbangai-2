@@ -71,6 +71,9 @@ def test_convo_audit():
     assert g["score"] > b["score"] and b["early_pitch"] and b["pressure_lines"]
     assert g["rep"].lower() == "me" and g["next_message"]
     assert f"{g['score']}/100" in CA.markdown(g)
+    # Package 34: coverage means the prospect ANSWERED (Sam answered goals and decision maker); a question merely asked is not coverage
+    assert g["coverage"]["goals"] and g["coverage"]["decision_maker"] and g["qualification"]["goals"]["said"] == "20 new clients"
+    assert g["basis"] == "rules" and g["model_judgment"] is None and not g["opted_out"] and CA.verify_quotes(g, GOOD) == [] and CA.verify_quotes(b, BAD) == []
 
 TRANSCRIPT = ("Okay so in this video I'm going to show you how we onboard a new client. First open the CRM and create the client record. "
               "Then send the welcome email from the template. Next book the kickoff call within 48 hours. Always confirm the ad account access before the call. "
@@ -203,9 +206,26 @@ def client():
     from operator_ai.app import app
     TestClient(app).__enter__(); buyer._RL.clear()
     c = TestClient(app); c.__enter__()
+    # Package 34: the method lab is exercised through an owner session on the main door. A buyer (client-tenant) session is denied
+    # /api/methodlab by app.py's CLIENT_ALLOW list (403 "Not available in your workspace"), which is why the old buyer-signup fixture
+    # produced KeyError 'score' here; that policy is asserted in test_http_buyer_workspace_denied, not worked around.
+    r = c.post("/api/auth/demo", json={"role": "owner"})
+    assert r.status_code == 200, r.text
+    return c
+
+@pytest.fixture(scope="module")
+def buyer_client():
+    from fastapi.testclient import TestClient
+    from operator_ai import buyer
+    from operator_ai.app import app
+    c = TestClient(app); c.__enter__()
     r = c.post("/api/signup", json={"invite": buyer.new_invite("test", 7, "test"), "business": "Methodlab Co", "display": "Boss", "username": "ml-boss-1", "password": "buyer-test-password-1", "accept_terms": True})
     assert r.status_code == 200, r.text
     return c
+
+def test_http_buyer_workspace_denied(buyer_client):
+    r = buyer_client.post("/api/methodlab/ad-check", json={"text": "Guaranteed results in 7 days"})
+    assert r.status_code == 403 and "workspace" in r.json()["detail"].lower()   # deny-by-default for client tenants (app.CLIENT_ALLOW)
 
 def test_http(client):
     from fastapi.testclient import TestClient
@@ -219,7 +239,9 @@ def test_http(client):
     assert c.post(B + "/headlines", json={"topic": "dental implants", "audience": "dentists"}).json()["headlines"]
     assert "score" in c.post(B + "/headlines", json={"headline": "Dentists: more implant consults", "audience": "dentists"}).json()
     assert c.post(B + "/market-stage", json={"knows_problem": "yes"}).json()["awareness"]
-    assert c.post(B + "/convo-audit", json={"text": GOOD}).json()["score"] > 0
+    ca = c.post(B + "/convo-audit", json={"text": GOOD}).json()
+    assert ca["score"] > 0 and ca["basis"] == "rules" and "asked_unanswered" in ca and ca["speaker_basis"] == "label"
+    assert c.post(B + "/convo-audit", json={"text": GOOD, "rep": "Nobody"}).status_code == 400   # a rep name that is not in the chat is refused, not guessed
     assert c.post(B + "/sop", json={"title": "Onboarding", "text": TRANSCRIPT}).json()["steps"]
     p = c.get(B + "/prompts").json(); assert len(p["prompts"]) >= 11 and p["sha"]
     assert c.get(B + "/prompts/hooks.generate").json()["id"] == "hooks.generate"
@@ -228,7 +250,9 @@ def test_http(client):
     assert c.get(B + "/insights").status_code == 200
     for path in ("/prompts", "/skill/prompt/hooks.generate"): assert not BANNED.search(c.get(B + path).text)
     d = {"topic": "dental implants", "audience": "clinic owners", "problem": "empty chairs"}
-    assert c.post(B + "/copy-check", json={"text": "Book a free call today."}).json()["score"] >= 0
+    # ad_playbook.copy_check (Package 21) now needs a couple of sentences: a one-liner is a 400 with the reason, real copy is scored
+    assert c.post(B + "/copy-check", json={"text": "Book a free call today."}).status_code == 400
+    assert c.post(B + "/copy-check", json={"text": "Struggling to fill your diary midweek? Our 3-step recall system brings lapsed patients back. Book a free call today to see if it fits your clinic."}).json()["score"] >= 0
     assert c.post(B + "/copy-check", json={}).status_code == 400
     assert c.post(B + "/ad-script", json=dict(d, kind="expert")).json()["beats"]
     assert c.post(B + "/angles", json=d).json()["count"] >= 8
