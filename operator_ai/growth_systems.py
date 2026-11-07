@@ -439,7 +439,8 @@ CRM_ASK = re.compile(r"\b(?:send|push|sync|pass|feed)\b[^.?!\n]{0,40}\bleads?\b[
 HOOK_URL = re.compile(r"\b(?:webhook|zapier|make\.com|crm)\b[^\n]{0,80}(https://[^\s\"'<>]+)|(https://hooks\.[^\s\"'<>]+)", re.I)
 LINK_ASK = re.compile(r"\b(?:link|url|address)\b(?!\s*(?:clicks?|ctr|click[\s-]?through|clickthrough|you|them|him|her|up|with|in\s+bio)\b)[^?!\n]{0,60}\b(?:register|registration|sign ?up|share|opt[\s-]?in|webinar|funnel|page)\b|"
                       r"\b(?:where|what)(?:'s| is)\b[^?!\n]{0,30}\b(?:my|the)\b[^?!\n]{0,20}\b(?:webinar|registration|funnel|landing)\b[^?!\n]{0,20}\b(?:link|page|url)\b", re.I)
-REFERRAL = re.compile(r"\b(?:build|make|create|set up|setup|design|start|give me)\b[^.?!\n]{0,40}\breferral\s+(?:program(?:me)?|system|scheme|plan|engine)\b", re.I)
+REFERRAL = re.compile(r"\b(?:build|make|create|set up|setup|design|start|give me|run|do|map)\b[^.?!\n]{0,40}\b(?:referral\s+(?:program(?:me)?|system|scheme|plan|engine)|cuban[\s-]?link|warm[\s-]?intro(?:duction)?s?(?:\s+(?:chain|system|plan))?|(?:first[\s-]degree|warm)\s+network)\b|"
+                      r"\bcuban[\s-]?link\b", re.I)   # Package 09: a Cuban Link ask is a relationship-map + intro-draft workflow, never an ad manifest
 PORTAL = re.compile(r"\b(?:build|make|create|set up|setup|give me)\b[^.?!\n]{0,40}\b(?:client\s+)?onboarding\s+(?:portal|hub|system|area|page|flow|process)\b|\bclient\s+portal\b", re.I)
 OBJ = re.compile(r"\bobjection\s+(?:tracker|log|sheet|tracking)\b", re.I)
 CAL = re.compile(r"\bcontent\s+calendar\b|\b(?:posting|social|content)\s+(?:schedule|plan)\b[^.?!\n]{0,40}\bschedul", re.I)
@@ -612,19 +613,40 @@ def h_link(turn, text, user, tid):
     return True
 
 def h_referral(turn, text, user, tid):
+    """Package 09: referral programme / Cuban Link. Builds the hosted tracker + referral page as before, AND maps the member's own
+    first-degree names from the message (member-entered; nothing is scraped), queues intro drafts for approval, and writes the disclosed
+    terms. Never touches ad areas: a Cuban Link ask produces no ad manifest."""
+    from . import referrals as RF
     prof = _prof(user); offer = _s(prof.get("offer"), 80) or "the programme"
     turn.step("ref", label="Building your referral programme: tracker + referral page", status="running", tool="build")
     t = _tool(user, tid, "custom", text, spec=REF_SPEC); f = _tool(user, tid, "form", text, spec=REF_FORM)
     turn.step("ref", label="Built: referral tracker + referral landing page", status="done")
     _site_card(turn, f, "Referral page: share this link with clients. Every entry lands in your workspace and Leads.")
     _site_card(turn, t, "Referral tracker: one row per introduction.")
+    pm = re.search(r"\b(\d{1,2}(?:\.\d)?)\s*%", text)
+    if pm and not RF.terms(user):
+        try: RF.set_terms(user, float(pm.group(1)))
+        except RF.ReferralError: pass
+    mapped = RF.map_from_text(user, text); drafts = []
+    for c in mapped["added"][:10]:
+        try: drafts.append(RF.draft_intro(user, c["id"], prof))
+        except Exception: pass
+    s = RF.summary(user); terms = RF.terms(user)
+    if drafts: turn.emit({"t": "card", "kind": "queue", "count": len(drafts), "text": f"{len(drafts)} warm-intro drafts are waiting for your approval. Nothing has been sent."})
     turn.say("Done. Your referral programme is built and live.\n\n"
              f"**1. Referral page:** {_abs(f['url'])}\nClients share this. Their friend leaves their details, it lands in Leads, and your follow-up system picks them up.\n\n"
              f"**2. Referral tracker:** {_abs(t['url'])}\nWho referred who, status, and the thank-you you owe.\n\n"
-             "**3. When to ask:** right after a client hits a win, not before. The ask is simple:\n"
+             "**3. Your relationship map (the warm-intro chain):** " + (f"{len(mapped['added'])} name{'s' if len(mapped['added']) != 1 else ''} mapped from your message"
+                                                                       f"{', ' + str(len(drafts)) + ' intro drafts queued for your approval' if drafts else ''}. " if mapped["added"]
+                                                                       else "list the people who already know you, one per line as `Name (how you know them)`, and I'll map them and draft each ask. ")
+             + s["note"] + " Second-degree people only come in through a named first-degree contact of yours; I don't read anyone's followers.\n\n"
+             "**4. Stages I track:** " + " -> ".join(RF.STAGES) + ". Each moves only when you tell me what happened; a draft is never counted as sent, and a booking is never counted as a deal.\n\n"
+             f"**5. Referral terms (written and disclosed before any ask):** {RF.terms_text(terms)} "
+             + ("" if terms else "Say 'referral fee 5%' to set them. ") + "A fee is owed only once that person has agreed in writing AND the funds have cleared.\n\n"
+             "**6. When to ask:** right after a client hits a win, not before. The ask is simple:\n"
              f"> \"Glad that's working. Who else do you know who's dealing with the same thing? Send them this link and I'll look after them: {_abs(f['url'])}\"\n\n"
-             f"**4. The thank-you:** a personal thank-you plus something useful from {offer} (an extra session or a resource). Keep any reward simple and tell the friend about it upfront.\n\n"
-             "Nothing goes to your clients until you send it. Want me to draft the ask for each client and put them in your approval queue?")
+             f"**7. The thank-you:** a personal thank-you plus something useful from {offer} (an extra session or a resource). Keep any reward simple and tell the friend about it upfront.\n\n"
+             "Nothing goes to anyone until you approve it, and this is relationship work, not retargeting: no ads are set up from here.")
     return True
 
 def h_portal(turn, text, user, tid):
@@ -654,42 +676,35 @@ def h_objection(turn, text, user, tid):
     return True
 
 def h_calendar(turn, text, user, tid):
-    from .areas import social_schedule as ss
+    """Package 36: pillars from the member's recorded objections, owned assets and tone; concrete scripts; cadence from their resources;
+    repurposed items resolve to real owned media or are BLOCKED; every row is a draft, and approving a draft does not publish it."""
+    from . import content_engine as CE
     prof = _prof(user); tl = text.lower()
     days = 14 if re.search(r"\b(?:2|two)[\s-]weeks?\b|fortnight", tl) else 7 if re.search(r"\b(?:1|one|a)[\s-]week\b", tl) else 30 if re.search(r"\bmonth\b", tl) else 14
     days = int(re.search(r"\b(\d{1,2})[\s-]days?\b", tl).group(1)) if re.search(r"\b(\d{1,2})[\s-]days?\b", tl) else days
     n = max(3, min(days, 30))
     nets = [x for x in ("instagram", "facebook", "linkedin", "tiktok") if x in tl or (x == "instagram" and re.search(r"\b(?:ig|insta)\b", tl))] or ["instagram"]
-    topic = _s(prof.get("offer"), 100) or _s(prof.get("niche"), 60) or "my offer"
     turn.step("cal", label=f"Planning {n} days of content for {', '.join(x.title() for x in nets)}", status="running", tool="content")
-    caps, ai = ss.captions(topic, n)
-    pillars = ["Teach", "Story from the work", "Myth vs truth", "Behind the scenes", "Client question answered", "Invite"]
-    fmt = ["Reel", "Carousel", "Single image", "Story"]
-    start = (dt.datetime.now(Z) + dt.timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
-    rows, qn, cid = [], 0, "cal_" + secrets.token_hex(4)
-    for i in range(n):
-        at = start + dt.timedelta(days=i)
-        for nw in nets:
-            p = pillars[i % len(pillars)]; f_ = fmt[i % len(fmt)]
-            rows.append([at.strftime("%a %d %b %H:%M"), nw.title(), f"{p} · {f_}", caps[i][:110]])
-            try:
-                db.enqueue(None, "content_calendar", "social_post", nw, f"{nw} feed", f"{nw.title()} {f_.lower()} · {at.strftime('%a %d %b %H:%M')} · {p}", caps[i],
-                           {"prospect_facing": False, "scheduled_at": at.timestamp(), "calendar": cid, "pillar": p, "format": f_,
-                            "needs_media": nw in ("instagram", "tiktok")}); qn += 1
-            except Exception: pass
-    md = "# Content calendar\n\n| When | Network | Pillar / format | Caption |\n|---|---|---|---|\n" + "\n".join("| " + " | ".join(r_[:3] + [caps[j // len(nets)]]) + " |" for j, r_ in enumerate(rows))
+    cal = CE.build_calendar(user, prof, days=n, networks=nets, resources=CE.resources_from_text(text, prof))
+    rows, qn, cid = cal["rows"], cal["queued"], cal["calendar"]
     try:
         from . import mbang
-        did = mbang.save(user["username"], "content", f"{n}-day content calendar", text, md, [], {"calendar": cid, "queued": qn}, None, bool(db.is_demo_db()))
+        did = mbang.save(user["username"], "content", f"{n}-day content calendar", text, CE.calendar_markdown(cal), [],
+                         {"calendar": cid, "queued": qn, "blocked": len(cal["blocked"]), "cadence": cal["cadence"]["per_week"], "pillars": [p["label"] for p in cal["pillars"]]}, None, bool(db.is_demo_db()))
         _dl_emit(turn, did, user)
     except Exception: pass
-    turn.step("cal", label=f"Calendar built: {len(rows)} posts, {qn} queued for approval", status="done")
-    turn.emit({"t": "card", "kind": "ex_table", "area": "content", "title": "Content calendar", "cols": ["When", "Network", "Pillar / format", "Caption"], "rows": rows,
-               "note": ("AI-drafted captions. " if ai else "Template captions. ") + "Each post is scheduled in your approval queue; nothing posts until you approve it.", "mode": "approval"})
-    turn.emit({"t": "card", "kind": "queue", "count": qn, "text": f"{qn} scheduled posts are waiting for your approval. Nothing has been posted."})
-    turn.say(f"Done. {n} days of content for {', '.join(x.title() for x in nets)}, one post a day at 9am, mixing teach, story, myth-busting, behind the scenes and a clear invite.\n\n"
-             f"All {qn} posts are scheduled in your approval queue with their date and time. Nothing posts until you approve it"
-             + (", and Instagram posts need a photo or video added before they can go out" if "instagram" in nets or "tiktok" in nets else "") + ".\n\n"
+    turn.step("cal", label=f"Calendar built: {len(cal['items'])} drafts, {qn} queued for approval" + (f", {len(cal['blocked'])} blocked" if cal["blocked"] else ""), status="done")
+    turn.emit({"t": "card", "kind": "ex_table", "area": "content", "title": "Content calendar", "cols": ["When", "Network", "Pillar / format", "Hook"], "rows": rows,
+               "note": "Drafts in your approval queue. Approving a draft marks it ready; publishing is a separate Instagram + Facebook action with its own tap.", "mode": "approval"})
+    turn.emit({"t": "card", "kind": "queue", "count": qn, "text": f"{qn} scheduled drafts are waiting for your approval. Nothing has been posted."})
+    why = "; ".join(f"{p['label']} ({p['why']})" for p in cal["pillars"][:4])
+    turn.say(f"Done. {n} days of content for {', '.join(x.title() for x in nets)}: {cal['cadence']['per_week']} posts a week ({cal['cadence']['note']}).\n\n"
+             f"**Pillars and why:** {why}.\n\n"
+             + (f"**Blocked ({len(cal['blocked'])}):** " + "; ".join(b["reason"] for b in cal["blocked"][:2]) + ". I don't make clips from media I can't see.\n\n" if cal["blocked"] else "")
+             + f"All {qn} drafts are in your approval queue with a date, a script (hook, body, CTA) and the reason the post exists. Approving a draft doesn't publish it: "
+             "posting goes through your Instagram + Facebook connection and waits for its own tap"
+             + (", and Instagram posts need a photo or video you own added first" if "instagram" in nets or "tiktok" in nets else "") + ".\n\n"
+             "Tell me your real objections ('they keep saying it's too expensive'), your hours a week and whether you have an editor, and I'll re-plan around them. "
              "Want any day changed? Say 'swap day 3 for a client question' and I'll update it.")
     return True
 

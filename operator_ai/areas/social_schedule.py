@@ -11,9 +11,29 @@ NUM = {w: i for i, w in enumerate("zero one two three four five six seven eight 
 
 def _init():
     db.x("""CREATE TABLE IF NOT EXISTS ex_social_queue(id INTEGER PRIMARY KEY AUTOINCREMENT, xid TEXT, mode TEXT, network TEXT, caption TEXT, image_url TEXT,
-            at REAL, status TEXT DEFAULT 'queued', result TEXT, error TEXT, posted_at REAL)""")
+            at REAL, status TEXT DEFAULT 'queued', result TEXT, error TEXT, posted_at REAL, conn_gen TEXT)""")
+    hub.add_columns("ex_social_queue", ["conn_gen TEXT"])   # Package 36/46: the connection generation the plan was approved against
 
 def _when(ts): return dt.datetime.fromtimestamp(ts, Z).strftime("%a %d %b %H:%M")
+
+def _conn_id(): return hub.AREAS["social_schedule"]["conn"] if "social_schedule" in hub.AREAS else "social_meta"
+
+def _gen():
+    """connections.generation(cid): moves on every save/clear of the Instagram + Facebook grant in this workspace (Package 46)."""
+    from .. import connections
+    try: return str(connections.generation(_conn_id()))
+    except Exception: return "unreadable"
+
+def publish_block(r, now):
+    """Why a due queue row may NOT fire, or None. Checked in tick() before any provider call: cancelled/stopped rows, a revoked or
+    re-connected grant (generation moved), the area switched off, and a row that is too stale."""
+    from .. import connections
+    if r["status"] != "queued": return r["status"]
+    if now - r["at"] > LATE: return "missed"
+    if r["mode"] == "live" and hub.mode("social_schedule") != "live": return "stopped"
+    if r["mode"] == "live" and not connections.has(_conn_id()): return "stopped"          # revoked grant never counts as connected
+    if r.get("conn_gen") is not None and str(r["conn_gen"]) != _gen(): return "stopped"   # disconnected/reconnected since the plan was approved
+    return None
 
 def run_plan(h, p, ctx):
     posts = p.get("posts") or []; now = time.time()
@@ -27,9 +47,10 @@ def run_plan(h, p, ctx):
         if e: errs.append(f"Post {i}: " + " ".join(e))
     if errs: raise hub.ExError(" ".join(errs)[:600], "Fix it and ask again; nothing was scheduled.", "invalid")
     _init()
+    gen = _gen()
     for x in posts:
-        db.x("INSERT INTO ex_social_queue(xid,mode,network,caption,image_url,at) VALUES(?,?,?,?,?,?)",
-             (ctx["action"], ctx["mode"], x["network"], x["caption"], x.get("image_url"), float(x["at"])))
+        db.x("INSERT INTO ex_social_queue(xid,mode,network,caption,image_url,at,conn_gen) VALUES(?,?,?,?,?,?,?)",
+             (ctx["action"], ctx["mode"], x["network"], x["caption"], x.get("image_url"), float(x["at"]), gen))
     ats = sorted(float(x["at"]) for x in posts)
     return {"queued": len(posts), "first": _when(ats[0]), "last": _when(ats[-1]), "note": "Each post publishes automatically when due. Say 'cancel my scheduled posts' to stop the rest."}
 
@@ -46,8 +67,13 @@ def run_cancel(h, p, ctx):
 def tick(now):
     _init(); n = 0
     for r in db.q("SELECT * FROM ex_social_queue WHERE status='queued' AND at<=? ORDER BY at LIMIT 50", (now,)):
-        if now - r["at"] > LATE: db.x("UPDATE ex_social_queue SET status='missed' WHERE id=?", (r["id"],)); continue
-        if r["mode"] == "live" and hub.mode("social_schedule") != "live": db.x("UPDATE ex_social_queue SET status='stopped' WHERE id=?", (r["id"],)); continue
+        why = publish_block(r, now)
+        if why:
+            if why in ("missed", "stopped"):
+                db.x("UPDATE ex_social_queue SET status=?, error=? WHERE id=? AND status='queued'",
+                     (why, json.dumps({"message": "Not posted: the Instagram + Facebook connection changed or was switched off after the plan was approved." if why == "stopped"
+                                       else "Not posted: it was more than 12 hours late."}), r["id"]))
+            continue
         h = hub.Http("social_schedule", r["mode"]); ctx = hub.ctx_for("social_schedule", r["mode"])
         try:
             res = social_meta.run_post(h, {"network": r["network"], "caption": r["caption"], **({"image_url": r["image_url"]} if r["image_url"] else {})}, ctx)

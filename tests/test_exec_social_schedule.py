@@ -79,3 +79,47 @@ def test_chat_routes_and_practice(net):
         assert hub.decide(a["id"], "approved", OWNER)["result"]["queued"] == 3
         assert sum(hub.tick(time.time() + h * 3600) for h in range(1, 24 * 4)) == 3  # hourly, like the real scheduler loop (time-of-day independent)
     assert net.calls == []
+
+
+# ---------------------------------------------------------------- Package 36: publish gating (consent, connection generation, cancel state, no code-only approval)
+def test_tick_does_nothing_for_revoked_connection_or_cancelled_item(net):
+    from operator_ai import connections
+    net.on("POST", "/PG1/feed", {"id": "PG1_9"})
+    t = _live(); now = time.time()
+    with tenancy.use(t):
+        a = hub.propose("social_schedule", "plan", {"posts": [{"network": "facebook", "caption": "A", "at": now + 3600}, {"network": "facebook", "caption": "B", "at": now + 3600}]}, OWNER)
+        assert hub.decide(a["id"], "approved", OWNER)["result"]["queued"] == 2 and not net.calls
+        assert all(r["conn_gen"] for r in db.q("SELECT conn_gen FROM ex_social_queue"))
+        db.x("UPDATE ex_social_queue SET status='cancelled' WHERE caption='B'")
+        connections.clear("social_meta", "boss")                                # the owner disconnected: grant revoked
+        assert hub.tick(now + 3700) == 0 and net.calls == []
+        st = {r["caption"]: r["status"] for r in db.q("SELECT caption,status FROM ex_social_queue")}
+        assert st == {"A": "stopped", "B": "cancelled"}
+        assert hub.tick(now + 3800) == 0 and net.calls == []                    # a second tick changes nothing either
+
+def test_tick_does_nothing_after_a_reconnect_moved_the_generation(net):
+    from operator_ai import connections
+    net.on("POST", "/PG1/feed", {"id": "PG1_9"})
+    t = _live(); now = time.time()
+    with tenancy.use(t):
+        g0 = connections.generation("social_meta")
+        a = hub.propose("social_schedule", "plan", {"posts": [{"network": "facebook", "caption": "A", "at": now + 3600}]}, OWNER)
+        hub.decide(a["id"], "approved", OWNER)
+        connections.clear("social_meta", "boss"); connections.save("social_meta", {**CONN, "page_id": "PG2"}, "boss")   # disconnect + reconnect another Page
+        assert connections.generation("social_meta") > g0 and hub.mode("social_schedule") == "live"
+        assert hub.tick(now + 3700) == 0 and net.calls == []
+        r = db.q("SELECT status,error FROM ex_social_queue", one=True); assert r["status"] == "stopped" and "connection changed" in r["error"]
+
+@pytest.mark.real_guard
+def test_code_only_approval_never_publishes(net):
+    net.on("POST", "/PG1/feed", {"id": "PG1_9"})
+    t = _live(); now = time.time()
+    with tenancy.use(t):
+        a = hub.propose("social_schedule", "plan", {"posts": [{"network": "facebook", "caption": "A", "at": now + 120}]}, OWNER)
+        assert a["status"] == "awaiting"
+        S._init(); assert db.q("SELECT COUNT(*) n FROM ex_social_queue", one=True)["n"] == 0
+        assert hub.tick(now + 200) == 0 and net.calls == []                      # nothing queued, nothing posted before a decision
+        qid = db.q("SELECT qid FROM ex_actions WHERE id=?", (a["id"],), one=True)["qid"]
+        with pytest.raises(PermissionError): db.decide(qid, "approved", "boss")  # approving the queue card from code (no person's tap) is refused
+        assert hub.public(a["id"])["status"] == "awaiting" and db.q("SELECT COUNT(*) n FROM ex_social_queue", one=True)["n"] == 0
+        assert hub.tick(now + 300) == 0 and net.calls == []
