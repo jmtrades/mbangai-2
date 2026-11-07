@@ -14,36 +14,205 @@ QUESTIONS = [
     {"key": "bottleneck", "q": "What's the single biggest thing holding growth back?"},
 ]
 
+# ------------------------------------------------------------------ qualification normaliser (one parser for every inbound-lead path)
+# Used by chain.py (Meta lead-ads forms), member_lead.py (a member's own lead in chat) and the legacy sales run below.
+#   * money: 1.5k = 1500, 2,500 = 2500, '£2k-5k' keeps low 2000 AND high 5000 (scored on the low end), yearly figures become monthly,
+#     words work ('ten thousand', '5 grand'); 'none yet' / 'pre-revenue' is an answered zero.
+#   * choices: negation ('not ready', 'not now', 'no', 'not me', 'not yet', 'maybe later') is negative or unknown, never positive.
+#   * asked vs answered: an empty or non-answer ('?', 'n/a', 'prefer not to say') is UNKNOWN. Nothing is ever filled in for a missing
+#     revenue / capital / timeline / decision answer: unknown stays unknown, scores 0 and caps the tier, with the reason stated.
+#   * contradictions ('yes and no', 'now... maybe next year', a range typed high-to-low) are listed in the output, not resolved by guessing.
+UNKNOWN = "unknown"
+CORE = ("revenue", "capital", "timeline", "decision")
+NON_ANSWER_RX = re.compile(r"^(?:\?+|-+|\.+|n/?a|none given|no answer|unknown|unsure|not sure|idk|i don'?t know|dunno|tbd|tbc|skip|skipped|"
+                           r"prefer not to say|rather not say|pass|no comment|\s*)$", re.I)
+_NEG_WORDS = r"(?:not|no|nope|nah|never|don'?t|doesn'?t|didn'?t|can'?t|cannot|couldn'?t|isn'?t|aren'?t|haven'?t|hasn'?t|won'?t|wouldn'?t|without|nor|neither)"
+NEG_RX = re.compile(r"\b" + _NEG_WORDS + r"\b", re.I)
+WAIT_RX = re.compile(r"\b(?:not (?:yet|now|ready|right now|at the moment|this year|for a while|until)|maybe (?:later|next (?:year|quarter|month)|one day|in the future)|later|"
+                     r"someday|some day|one day|eventually|just looking|just browsing|browsing|no rush|not in a hurry|next year|in (?:6|six|9|nine|12|twelve)\+? months|"
+                     r"in a year|a year or so|down the line|further down|future)\b", re.I)
+
+def negated_at(text, start, window=16):
+    """True when the words just before position `start` negate what follows ('not ready', 'no, my partner', "don't have the budget")."""
+    pre = (text or "")[max(0, start - window):start]
+    return bool(re.search(r"\b" + _NEG_WORDS + r"\W*(?:\w+\W+)?$", pre, re.I))
+
+def _hits(rx, t):
+    """(positive hits, negated hits) of a pattern in text."""
+    pos, neg = [], []
+    for m in rx.finditer(t or ""):
+        (neg if negated_at(t, m.start()) else pos).append(m.group(0))
+    return pos, neg
+
+_ONES = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split())}
+_TENS = {w: 10 * i for i, w in enumerate("twenty thirty forty fifty sixty seventy eighty ninety".split(), 2)}
+_SCALE = {"hundred": 100, "thousand": 1000, "k": 1000, "grand": 1000, "million": 1000000, "m": 1000000, "mil": 1000000}
+_NW = "|".join(list(_ONES) + list(_TENS))
+_WORDNUM_RX = re.compile(r"\b(?:(?:" + _NW + r"|a|half|and|point)\s+)*(?:" + _NW + r"|a|half)(?:\s+(?:hundred|thousand|grand|million|mil|k))+\b", re.I)
+def words_to_digits(t):
+    """'ten thousand' -> '10000', 'five grand' -> '5000', 'two and a half k' -> '2.5k'; leaves everything else alone."""
+    def conv(m):
+        toks = m.group(0).lower().split(); total = cur = 0.0; frac = False
+        for w in toks:
+            if w in _ONES: cur = cur + _ONES[w] / 10 if frac else cur + _ONES[w]
+            elif w in _TENS: cur += _TENS[w]
+            elif w == "a": cur = cur or 1
+            elif w == "half": cur += 0.5
+            elif w == "point": frac = True
+            elif w == "and": continue
+            elif w in _SCALE:
+                if _SCALE[w] == 100: cur = (cur or 1) * 100
+                else: total += (cur or 1) * _SCALE[w]; cur = 0
+        total += cur
+        return f"{total:g}"
+    return _WORDNUM_RX.sub(conv, t or "")
+
+_NUM = r"[£$€]?\s?\d+(?:,\d{3})*(?:\.\d+)?"
+_SUF = r"(?:\s?(?:k|m|mm|grand|thousand|million|mil|bn)\b)?"
+_RANGE_RX = re.compile(r"(?P<a>" + _NUM + r")(?P<as>" + _SUF + r")\s*(?:-|–|—|to|and|or)\s*(?P<b>" + _NUM + r")(?P<bs>" + _SUF + r")", re.I)
+_FIG_RX = re.compile(r"(?P<n>" + _NUM + r")(?P<s>" + _SUF + r")(?![\d.,])", re.I)
+_YEARLY_RX = re.compile(r"\b(?:a|per|each|every|/)\s*(?:year|yr|annum)\b|\bannual(?:ly)?\b|\byearly\b|\bp\.?a\.?\b|\bpa\b", re.I)
+_WEEKLY_RX = re.compile(r"\b(?:a|per|each|every|/)\s*(?:week|wk)\b|\bweekly\b", re.I)
+_NONE_RX = re.compile(r"\b(?:none|nothing|zero|nil|pre-?revenue|not trading|no revenue|no sales|haven'?t (?:sold|made|launched|started)|not (?:yet )?(?:launched|started|live))\b", re.I)
+def _scale(n, suf):
+    s = (suf or "").strip().lower()
+    return n * {"k": 1e3, "grand": 1e3, "thousand": 1e3, "m": 1e6, "mm": 1e6, "million": 1e6, "mil": 1e6, "bn": 1e9}.get(s, 1)
+def _num(s): return float(re.sub(r"[^\d.]", "", s))
+def _yearlike(n, raw): return 1990 <= n <= 2039 and "," not in raw and "." not in raw and not re.search(r"[£$€]", raw)
+
+def parse_money(v):
+    """One money answer -> {'status': answered|unknown, 'low', 'high', 'value' (= low, monthly), 'period', 'raw', 'why', 'contradiction'}.
+    Never guesses: no readable figure -> unknown. A range keeps both ends; scoring uses the low end and says so."""
+    out = {"status": UNKNOWN, "low": None, "high": None, "value": None, "period": "month", "raw": "" if v is None else str(v), "why": None, "contradiction": None}
+    if isinstance(v, bool): return {**out, "why": "not a figure"}
+    if isinstance(v, (int, float)):
+        n = float(v)
+        if n < 0: return {**out, "why": "negative figure", "contradiction": f"revenue given as a negative number ({v})"}
+        return {**out, "status": "answered", "low": n, "high": n, "value": n}
+    raw = str(v or "").strip()
+    if NON_ANSWER_RX.match(raw): return {**out, "why": "not answered" if not raw else f"non-answer '{raw}'"}
+    t = words_to_digits(raw.lower())
+    div = 12.0 if _YEARLY_RX.search(t) else (12.0 / 52.0) if _WEEKLY_RX.search(t) else 1.0
+    out["period"] = "year" if div == 12.0 else "week" if div != 1.0 else "month"
+    m = _RANGE_RX.search(t)
+    if m:
+        a, b = _num(m.group("a")), _num(m.group("b")); sa, sb = m.group("as").strip(), m.group("bs").strip()
+        if sb and not sa and a < 1000 and "," not in m.group("a"): sa = sb                     # '10-20k', '£1.5-3k': the suffix is shared
+        if sa and not sb and b < 1000 and "," not in m.group("b"): sb = sa                     # '2k-5'
+        lo, hi = _scale(a, sa) / div, _scale(b, sb) / div
+        if lo > hi: out["contradiction"] = f"revenue range typed high to low ('{raw}'): read as {hi:,.0f}-{lo:,.0f}"; lo, hi = hi, lo
+        return {**out, "status": "answered", "low": lo, "high": hi, "value": lo}
+    figs = [(_scale(_num(f.group("n")), f.group("s")), f.group("n")) for f in _FIG_RX.finditer(t)]
+    if len(figs) > 1: figs = [f for f in figs if not _yearlike(f[0], f[1])]                  # '10k in 2024': 2024 is a year, not money
+    if not figs:
+        if _NONE_RX.search(t) or (NEG_RX.search(t) and re.search(r"\b(?:revenue|income|sales|money|turnover)\b", t)):
+            return {**out, "status": "answered", "low": 0.0, "high": 0.0, "value": 0.0, "why": f"stated as none ('{raw}')"}
+        return {**out, "why": f"no readable figure in '{raw}'"}
+    vals = sorted(f[0] / div for f in figs)
+    res = {**out, "status": "answered", "low": vals[0], "high": vals[-1], "value": vals[0]}
+    if len(vals) > 1 and vals[0] != vals[-1]: res["contradiction"] = f"two different figures given ('{raw}'): scored on the lower one"
+    return res
+
 def money(v):
-    """Monthly revenue as typed by a person: 15000, '£15k a month', '$20,000/mo', '10-20k', '1.5m a year' (yearly figures become monthly)."""
-    if isinstance(v, (int, float)): return float(v)
-    t = str(v or "").lower().replace(",", "")
-    m = re.search(r"(\d+(?:\.\d+)?)\s*(k|m)?", t)
-    if not m: return 0.0
-    n = float(m.group(1)) * {"k": 1e3, "m": 1e6}.get(m.group(2) or "", 1)
-    if not m.group(2) and re.match(r"\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?\s*k", t[m.start():]): n *= 1e3   # '10-20k'
-    if re.search(r"\b(?:a|per|/)\s*(?:year|yr|annum)\b|\bannual|\byearly", t): n /= 12
-    return n
+    """Monthly revenue as a single number (the low end of a range, 0 when unknown). Kept for older callers; new code reads parse_money."""
+    p = parse_money(v)
+    return float(p["low"] or 0.0)
+
+CHOICES = {
+    "capital": {"options": ("yes", "some", "no"), "pos_opt": "yes", "mid_opt": "some", "neg_opt": "no",
+                "pos": re.compile(r"\b(?:yes|yeah|yep|yup|ready|have (?:the |some )?(?:budget|capital|money|funds|cash)|set aside|got it|absolutely|definitely|of course|sure|funded|budget(?:ed)? for it)\b", re.I),
+                "mid": re.compile(r"\b(?:some|a bit|partly|partially|a little|limited|depends|possibly|maybe|could find|stretch|tight|if (?:it|the price|the cost|it'?s) )\b", re.I),
+                "neg": re.compile(r"\b(?:no|nope|nah|none|nothing|zero|nil|broke|skint|not (?:yet|now|ready|really|at the moment)|can'?t afford|no (?:budget|money|capital|funds))\b", re.I)},
+    "timeline": {"options": ("now", "1-3 months", "later"), "pos_opt": "now", "mid_opt": "1-3 months", "neg_opt": "later",
+                 "pos": re.compile(r"\b(?:now|asap|immediately|straight away|right away|today|tomorrow|this week|next week|this month|ready to (?:start|go|begin)|yesterday)\b", re.I),
+                 "mid": re.compile(r"\b(?:1-3|1 to 3|one to three|next month|(?:in |within )?(?:1|2|3|one|two|three|a couple of|a few) months?|this quarter|next quarter|soon|(?:a )?few weeks|month or two)\b", re.I),
+                 "neg": WAIT_RX},
+    "decision": {"options": ("yes", "shared", "no"), "pos_opt": "yes", "mid_opt": "shared", "neg_opt": "no",
+                 "pos": re.compile(r"\b(?:yes|yeah|yep|yup|me|i do|i am|i'?m|myself|sole|just me|only me|owner|founder|ceo|director|my call|i decide|it'?s mine)\b", re.I),
+                 "mid": re.compile(r"\b(?:shared|partner|co-?founder|both|together|we decide|my (?:wife|husband|spouse)|business partner|board|team|jointly|with my)\b", re.I),
+                 "neg": re.compile(r"\b(?:no|nope|not me|not really|someone else|my boss|my manager|not my (?:call|decision)|(?:partner|he|she|they|boss|manager|wife|husband) decides|i'?m not|isn'?t me|not the)\b", re.I)},
+}
+
+def norm_choice(v, kind):
+    """One multiple-choice answer (capital / timeline / decision) typed as free text -> {'status','value','raw','why','contradiction'}.
+    Negated words never count as positive ('not ready' is not 'ready'); an unreadable answer is unknown, never a default."""
+    C = CHOICES[kind]
+    out = {"status": UNKNOWN, "value": UNKNOWN, "raw": "" if v is None else str(v), "why": None, "contradiction": None}
+    raw = str(v or "").strip().lower().replace("_", " ")
+    if NON_ANSWER_RX.match(raw): return {**out, "why": "not answered" if not raw else f"non-answer '{raw}'"}
+    if raw in C["options"]: return {**out, "status": "answered", "value": raw}
+    pos, negpos = _hits(C["pos"], raw)
+    mid, _ = _hits(C["mid"], raw)
+    neg = [m.group(0) for m in C["neg"].finditer(raw)] + negpos
+    if kind != "timeline": neg += [m.group(0) for m in WAIT_RX.finditer(raw) if m.group(0) not in neg]
+    # 'me' inside 'no, my partner decides' etc: a positive word that is part of a negative phrase does not count
+    if kind == "decision" and neg and pos and all(p in ("me", "i'm", "i am", "yes") for p in pos) and any(re.search(r"\bdecides?\b|not me|isn'?t me", n) for n in neg): pos = []
+    if pos and neg:
+        return {**out, "contradiction": f"{kind}: both '{pos[0]}' and '{neg[0]}' in '{raw}'", "why": "contradictory answer"}
+    if pos and mid: return {**out, "status": "answered", "value": C["mid_opt"], "why": f"borderline ('{pos[0]}' and '{mid[0]}'): took the more cautious reading"}
+    if pos: return {**out, "status": "answered", "value": C["pos_opt"]}
+    if neg and mid and kind == "decision": return {**out, "status": "answered", "value": "no", "why": f"someone else decides ('{raw}')"}
+    if neg: return {**out, "status": "answered", "value": C["neg_opt"], "why": f"negative answer ('{raw}')"}
+    if mid: return {**out, "status": "answered", "value": C["mid_opt"]}
+    return {**out, "why": f"could not read '{raw}'"}
+
 def _opt(v, opts):
-    """Map a typed answer onto one of the option values ('yes, just me' -> 'yes', 'in 2 months' stays unknown)."""
-    t = str(v or "").strip().lower()
-    return next((o for o in opts if t == o or t.startswith(o + " ") or t.startswith(o + ",")), t)
-def score_lead(a):
+    """Older helper: one option value, or 'unknown'. Prefer norm_choice."""
+    kind = {("yes", "some", "no"): "capital", ("now", "1-3 months", "later"): "timeline", ("yes", "shared", "no"): "decision"}.get(tuple(opts), "capital")
+    return norm_choice(v, kind)["value"]
+
+def normalise_answers(a, asked=None):
+    """All four core answers normalised. `asked` = keys the form/chat actually asked (a key present in `a` counts as asked, even blank).
+    Returns {'fields': {key: parsed}, 'unknown': [keys], 'contradictions': [text], 'notes': [text]}. Nothing missing is filled in."""
+    a = dict(a or {}); asked = set(asked if asked is not None else (a.get("asked") or [])) | {k for k in CORE if k in a}
+    out = {"fields": {}, "unknown": [], "contradictions": [], "notes": []}
+    for k in CORE:
+        f = parse_money(a.get(k)) if k == "revenue" else norm_choice(a.get(k), k)
+        if f["status"] != "answered" and not f["contradiction"] and not str(a.get(k) or "").strip():
+            f["why"] = "asked, not answered" if k in asked else "not asked"
+        if f["contradiction"]: f["status"] = "contradictory"; out["contradictions"].append(f["contradiction"])
+        if f["status"] != "answered": out["unknown"].append(k)
+        elif f.get("why"): out["notes"].append(f"{k}: {f['why']}")
+        out["fields"][k] = f
+    return out
+
+def route_lead(tier, unknown=(), contradictions=()):
+    """nurture / setter / closer with the reasons stated. Hot -> closer, warm -> setter, cold -> nurture; anything unknown or contradictory
+    is listed as what to ask first (never assumed)."""
+    role = {"hot": "closer", "warm": "setter"}.get(tier, "nurture")
+    why = [f"{tier} tier -> {role}"]
+    if unknown: why.append("unanswered: " + ", ".join(unknown) + " (ask before the call; not assumed)")
+    for c in contradictions: why.append("contradiction to clear up: " + c)
+    return {"route": role, "role": role, "reasons": why}
+
+def score_lead(a, asked=None):
+    """Transparent rule scorer over the normalised answers. Unknown or contradictory fields score 0, are listed, and keep the lead out of
+    the hot tier (a hot lead has all four core answers known)."""
     from .. import settings
-    a = {**a, "capital": _opt(a.get("capital"), ("yes", "some", "no")), "timeline": _opt(a.get("timeline"), ("now", "1-3 months", "later")),
-         "decision": _opt(a.get("decision"), ("yes", "shared", "no"))}
+    n = normalise_answers(a, asked); F = n["fields"]
     W = settings.get("lead_weights"); hot, warm = settings.get("hot_threshold"), settings.get("warm_threshold")
     pts, why = 0, []
-    def add(n, reason): nonlocal pts; pts += n; why.append(f"{'+' if n >= 0 else ''}{n} {reason}")
-    rev = money(a.get("revenue"))
-    add(round(W["revenue"] * (1 if rev >= 10000 else .6 if rev >= 3000 else .2 if rev > 0 else 0)), f"monthly revenue {rev:,.0f}")
-    add(round(W["capital"] * {"yes": 1, "some": .5}.get(a.get("capital"), 0)), f"capital to invest: {a.get('capital') or 'unknown'}")
-    add(round(W["timeline"] * {"now": 1, "1-3 months": .5}.get(a.get("timeline"), 0)), f"timeline: {a.get('timeline') or 'unknown'}")
-    add(round(W["decision"] * {"yes": 1, "shared": .5}.get(a.get("decision"), 0)), f"decision-maker: {a.get('decision') or 'unknown'}")
-    clear = len((a.get("bottleneck") or "").split()) >= 4
+    def add(v, reason): nonlocal pts; pts += v; why.append(f"{'+' if v >= 0 else ''}{v} {reason}")
+    r = F["revenue"]
+    if r["status"] == "answered":
+        rev = r["low"]
+        add(round(W["revenue"] * (1 if rev >= 10000 else .6 if rev >= 3000 else .2 if rev > 0 else 0)),
+            f"monthly revenue {rev:,.0f}" + (f"-{r['high']:,.0f} (scored on the low end)" if r["high"] not in (None, rev) else ""))
+    else: add(0, f"monthly revenue unknown ({r['contradiction'] or r['why']})")
+    for k, table in (("capital", {"yes": 1, "some": .5, "no": 0}), ("timeline", {"now": 1, "1-3 months": .5, "later": 0}), ("decision", {"yes": 1, "shared": .5, "no": 0})):
+        f = F[k]; label = {"capital": "capital to invest", "timeline": "timeline", "decision": "decision-maker"}[k]
+        if f["status"] == "answered": add(round(W[k] * table.get(f["value"], 0)), f"{label}: {f['value']}" + (f" ({f['why']})" if f.get("why") else ""))
+        else: add(0, f"{label}: unknown ({f['contradiction'] or f['why']})")
+    bn = str(a.get("bottleneck") or "")
+    clear = len(bn.split()) >= 4 and not NON_ANSWER_RX.match(bn.strip())
     add(W["bottleneck"] if clear else 0, "clear bottleneck stated" if clear else "bottleneck vague")
     tier = "hot" if pts >= hot else "warm" if pts >= warm else "cold"
-    return {"score": pts, "tier": tier, "breakdown": why}
+    capped = None
+    if n["unknown"] and tier == "hot":
+        tier = "warm"; capped = f"held at warm: {', '.join(n['unknown'])} unknown (nothing assumed; ask first)"; why.append(capped)
+    return {"score": pts, "tier": tier, "breakdown": why, "unknown": n["unknown"], "contradictions": n["contradictions"], "notes": n["notes"],
+            "fields": {k: {"value": F[k]["low"] if k == "revenue" else F[k]["value"], "status": F[k]["status"], **({"high": F[k]["high"]} if k == "revenue" else {})} for k in CORE},
+            "capped": capped, "route": route_lead(tier, n["unknown"], n["contradictions"])}
 
 # Outreach playbook (Junior 18 Oct): line 1 = 'Let me make [Brand] $50k-$100k a month through ads/webinars, starting with [specific].'
 # One row per bottleneck (first keyword match wins): channel, the specific starting point (noun phrase, no $), then two lines in an
@@ -244,14 +413,16 @@ def run(lead, _started=None, burst=None):
     drafts["followups"] = [tools.REF.sub("", f).replace("  ", " ") for f in drafts.get("followups", [])]
     def route():
         from .. import actions
-        role = "closer" if sc["tier"] == "hot" else "setter" if sc["tier"] == "warm" else None
+        rt = sc.get("route") or route_lead(sc["tier"], sc.get("unknown") or (), sc.get("contradictions") or ())
+        role = rt["role"] if rt["role"] in ("closer", "setter") else None
         users = [u["username"] for u in db.q("SELECT username FROM users WHERE role=? ORDER BY id", (role,))] if role and db.q("SELECT name FROM sqlite_master WHERE name='users'") else []
         owner = users[lid % len(users)] if users else ("nurture-list" if not role else f"{role}-pool")
         c = actions.propose("crm", "upsert_contact", {"name": lead.get("name"), "email": lead.get("email") or f"lead{lid}@example.invalid",
                             "stage": {"hot": "qualified", "warm": "qualified", "cold": "nurture"}[sc["tier"]], "owner": owner, "heat": sc["score"]},
-                            f"Lead scored {sc['score']} ({sc['tier']})", account="crm", run_id=r.id, demo=bool(lead.get("demo")))
+                            f"Lead scored {sc['score']} ({sc['tier']}): " + "; ".join(rt["reasons"]), account="crm", run_id=r.id, demo=bool(lead.get("demo")))
         db.x("UPDATE leads SET status=? WHERE id=?", (f"routed:{owner}", lid))
-        return {"assigned_to": owner, "role": role or "nurture", "crm_contact": (c.get("result") or {}).get("id")}
+        return {"assigned_to": owner, "role": role or "nurture", "reasons": rt["reasons"], "crm_contact": (c.get("result") or {}).get("id"),
+                "booked": False, "booking": "draft slots in the approval queue (calendar placeholder); nothing is booked until an event exists on a calendar" if sc["tier"] != "cold" else "none"}
     routing = r.tool("route_lead (mock CRM)", {"tier": sc["tier"]}, route)
     setter, _, _ = tools.verify_citations(tools.verify_external(drafts.get("setter_script", ""), ext), ev)
     brief, used, _ = tools.verify_citations(tools.verify_external(drafts.get("pre_call_brief", ""), ext), ev)

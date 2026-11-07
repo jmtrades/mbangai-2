@@ -16,17 +16,17 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 03 | Coaching, uncertainty and source-free output | B | Partial | | | |
 | 04 | ICP, avatar and client-fit research | C | Partial | | | |
 | 05 | Offer, USP, mechanism and pricing reasoning | C | Partial | | | |
-| 06 | Reverse-engineered financial model | C | Partial (built component) | | | |
+| 06 | Reverse-engineered financial model | C | CONTROLLED | `scaling_plan.py`, `funnel_math.py`, `advice_math.py` (validation, ceilings, currency/period, labelled scenarios, cash view, full-cost gating, `check_source_arithmetic`) | `test_financial_model.py` (39) + existing | close>show is a warning not an error; questionnaire card labels still show £ (UI) |
 | 07 | Bottleneck diagnosis and profitable-ad exception | C | CONTROLLED | `diagnostic.py` (unknowns, confidence, basis=rules, profitable note constant, ratio row via cohort_economics) | `test_diagnostic_fidelity.py` (7), `test_diagnostic_critique.py` (12; one old ratio-alone=scale assertion replaced) | No live AI prescription; economics inputs not yet in UI forms |
 | 08 | Prospect discovery and qualification shortlist | C | Partial | | | |
 | 09 | Warm-introduction/Cuban Link/referral workflow | C | Partial | | | |
 | 10 | Personalized cold video/Loom pitch | C | Partial | | | |
-| 11 | Inbound lead scoring and routing | C | Partial | | | |
-| 12 | Real calendar availability and booking | C | Partial | | | |
+| 11 | Inbound lead scoring and routing | C | CONTROLLED | `agents/sales.py` (one qualification normaliser), `chain.py` (raw answers + asked list, booked only when confirmed), `member_lead.py` (member questions, negation) | `test_lead_qualification.py` (72), `test_chain_e2e.py` (5) | Policy: unknown/contradictory core fields hold a lead at warm; mark_outcome needs a confirmed booking; no live Meta traffic |
+| 12 | Real calendar availability and booking | C | CONTROLLED | NEW `booking_state.py` (requested/confirmed/rescheduled/cancelled/unknown, DST, ICS truth, account binding), `areas/booking.py` (recheck, collision, unknown POST hold, readback, cancel/reschedule ops), `live/gcal.py` | `test_booking_state.py` (12), `test_exec_booking.py` (+10), `test_calendar_live.py` (+1) | Real Google event/readback proof Builder-owned; vslfunnel request wording to adopt `booking_state.wording` (Package 13) |
 | 13 | Pre-call nurture, confirmation and show-rate stack | D | Partial | | | |
 | 14 | Value-led follow-up, cleaner role and reactivation | D | Partial | | | |
 | 15 | Segmented email/SMS/WhatsApp lifecycle | D | Partial | | | |
-| 16 | Rev-share terms, attribution and settlement | D | Missing | | | |
+| 16 | Rev-share terms, attribution and settlement | D | BUILT | NEW `rev_share.py` (versioned terms, same-period retainer credit, settlement statement, regulated-sector block, affiliate binding/ledger) | `test_rev_share.py` (15) | Standalone library; not yet wired to owner-approval cards or Package 17 invoices; nothing executed |
 | 17 | Invoices, recurring payment links and cash readback | B | Partial | | | |
 | 18 | No-code signup, activation, sessions and revocation | B | CONTROLLED / BLOCKED (real mail) | `buyer.py` (start/verify, reset-by-link, owner signups list/revoke, suspend ends sessions), `tenancy.py` (pending_signups), NEW `signup_mail.py` (off/dev/provider), `app.py` (reset bypass), `web/src/components/buyer.tsx` | `test_signup_nocode.py` (16), `test_launch_signup.py` (7) | Live mail transport = off (no provider wired; never claims delivery); public door bundle `web/src/door/Door.tsx` still shows invite-only forms (Package 47 to port); real mailbox/link/browser proof Builder-owned |
 | 19 | Member/client onboarding and phased roadmap | C | Partial | | | |
@@ -56,7 +56,7 @@ Legend for the Files column: paths under `operator_ai/`; tests under `tests/`. C
 | 43 | Public production, backups/restores and 700-user capacity | F | Partial | | | |
 | 44 | Actual Grok Bot product embedding/API parity | E | Missing (unverified rights) | | | |
 | 45 | Accountability, check-ins and escalation | C | Partial | | | |
-| 46 | Member-owned integrations and connection lifecycle | C | Partial | | | |
+| 46 | Member-owned integrations and connection lifecycle | C | CONTROLLED | `connections.py` (generation, state, capability, identity, notices, inventory), `oauth_connect.py` (tenant/user/cid-bound single-use state, redirect allow-list, scope-expansion refusal, identity readback, single-flight bounded refresh, invalid_grant -> revoked), `api_oauth.py` (inventory, notices) | `test_connection_lifecycle.py` (13) + 17 existing | Real consent/refresh/revocation and exec_hub wiring of `check_generation/live_values` Builder/41-owned |
 | 47 | Enterprise UI, mobile and accessible member journey | E | Partial | | | `npm run check` fails 4 pre-existing rules |
 | 48 | Qualified conversion/pixel conditioning and staged cyclic campaigns | D | Partial | | | |
 | 49 | Operational capacity/growth mapping beyond revenue math | C | CONTROLLED | NEW `capacity_model.py`; `hiring.capacity_need` adapter | `test_capacity_model.py` (10) | Proposal-only (no hire/fire/pay fields); no UI wiring yet (Package 33/37); fixtures are labelled DEMO figures |

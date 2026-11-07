@@ -115,21 +115,17 @@ _ANS = [("revenue", r"revenue|turnover|per month|monthly"), ("capital", r"capita
         ("decision", r"decision|decide|partner"), ("bottleneck", r"bottleneck|challenge|problem|struggl|biggest"),
         ("business", r"business|company|brand|programme|program")]
 def map_answers(fields):
-    """Meta form fields -> the scorer's answer keys. Custom question names vary per form, so match on wording."""
+    """Meta form fields -> the scorer's answer keys. Custom question names vary per form, so match on wording.
+    Values are kept AS TYPED: the shared normaliser (agents.sales.normalise_answers) parses money ('1.5k' = 1500, '£2k-5k' keeps both
+    ends), reads negation ('not ready' is not 'ready') and treats a blank or non-answer as unknown. `asked` records which core
+    questions the form actually asked, so 'asked but left blank' is reported as that and never scored as an answer."""
     a = {"name": fields.get("full_name") or " ".join(x for x in (fields.get("first_name"), fields.get("last_name")) if x) or "",
          "email": fields.get("email") or "", "phone": fields.get("phone_number") or ""}
     for k, v in fields.items():
         if k in ("full_name", "first_name", "last_name", "email", "phone_number"): continue
         for key, rx in _ANS:
-            if key not in a and re.search(rx, k.replace("_", " "), re.I): a[key] = v; break
-    try: a["revenue"] = float(re.sub(r"[^\d.]", "", str(a.get("revenue", "")).split("-")[0].replace("k", "000")) or 0)
-    except ValueError: a["revenue"] = 0.0
-    def norm(v, opts):
-        v = str(v or "").lower().replace("_", " ")
-        return next((o for o, ws in opts if any(w in v for w in ws)), "")
-    a["capital"] = norm(a.get("capital"), [("yes", ("yes", "ready")), ("some", ("some", "bit", "partly"))])
-    a["timeline"] = norm(a.get("timeline"), [("now", ("now", "asap", "immediately", "this month")), ("1-3 months", ("1-3", "month", "quarter"))])
-    a["decision"] = norm(a.get("decision"), [("yes", ("yes", "me", "i do", "sole")), ("shared", ("shared", "partner", "both"))])
+            if key not in a and re.search(rx, k.replace("_", " "), re.I): a[key] = "" if v is None else str(v); break
+    a["asked"] = [k for k in ("revenue", "capital", "timeline", "decision") if k in a]
     return a
 
 def _process(ch):
@@ -147,8 +143,8 @@ def _process(ch):
     lid = lid or db.q("SELECT id FROM chain_leads WHERE leadgen_id=?", (ch["leadgen_id"],), one=True)["id"]
     _ev(lid, "lead_received", "ok", {"leadgen_id": ch["leadgen_id"], "form_id": lead.get("form_id"), "ad_id": lead.get("ad_id")})
     q = qualify(lid)
-    if q["tier"] in ("hot", "warm"): start_followup(lid)
-    else: _ev(lid, "followup", "skipped", "cold lead: no outreach drafted")
+    if q["route"]["route"] in ("closer", "setter"): start_followup(lid)
+    else: _ev(lid, "followup", "skipped", "nurture: no outreach drafted (" + "; ".join(q["route"]["reasons"]) + ")")
     return lid
 
 # ------------------------------------------------------------------ 3. qualification with citations from the tenant's KB scope
@@ -176,10 +172,11 @@ def kb_search(query, k=3):
 def qualify(lead_id):
     from .agents import sales
     L = db.q("SELECT * FROM chain_leads WHERE id=?", (lead_id,), one=True); a = json.loads(L["answers"] or "{}")
-    s = sales.score_lead(a)
-    query = " ".join(x for x in (a.get("bottleneck"), "qualify lead sales call", a.get("timeline"), "objection") if x)
+    s = sales.score_lead(a, asked=a.get("asked"))
+    query = " ".join(x for x in (a.get("bottleneck"), "qualify lead sales call", s["fields"]["timeline"]["value"] if s["fields"]["timeline"]["status"] == "answered" else "", "objection") if x)
     cites = kb_search(query, k=3)
     qual = {"score": s["score"], "tier": s["tier"], "breakdown": s["breakdown"], "citations": cites,
+            "unknown": s["unknown"], "contradictions": s["contradictions"], "fields": s["fields"], "route": s["route"], "booked": False,
             "kb_scope": tenancy.require()["kb_scope"], "method": "rule scorer + cited KB passages (no LLM call; tenant AI budget not spent)",
             "note": None if cites else "no KB passages for this tenant's scope (client tenants start empty until they add their own material)"}
     db.x("UPDATE chain_leads SET score=?, tier=?, qualification=?, stage='qualified', updated=? WHERE id=?",
@@ -288,8 +285,21 @@ def execute_booking(booking_id, by="owner", queue_id=None):
         _stage(b["lead_id"], "ladder_queued"); _ev(b["lead_id"], "show_up_ladder", "queued", {"loop_id": L["loop_id"]})
     return db.q("SELECT * FROM chain_bookings WHERE id=?", (booking_id,), one=True)
 
+def is_booked(lead_id):
+    """A lead counts as booked ONLY when a confirmed booking record exists (chain_bookings.status='created': the event was written to
+    the tenant's calendar from an approved queue item). A proposed invite, a pending or approved queue item, a draft 'booking' in the
+    approval queue or a stage label on its own is a request, not a booking."""
+    return bool(db.q("SELECT 1 FROM chain_bookings WHERE lead_id=? AND status='created' LIMIT 1", (lead_id,), one=True))
+
+def booking_state(lead_id):
+    rows = db.q("SELECT status, COUNT(*) n FROM chain_bookings WHERE lead_id=? GROUP BY status", (lead_id,))
+    by = {r["status"]: r["n"] for r in rows}
+    return {"booked": by.get("created", 0) > 0, "bookings": by, "pending_requests": by.get("proposed", 0)}
+
 def mark_outcome(lead_id, outcome, by="closer"):
     if outcome not in ("showed", "no_show", "closed", "lost"): raise ValueError("outcome: showed | no_show | closed | lost")
+    if outcome in ("showed", "no_show") and not is_booked(lead_id):
+        raise ValueError(f"{outcome} needs a confirmed booking: this lead has only a request or draft, nothing on the calendar")
     _stage(lead_id, outcome); _ev(lead_id, "outcome", outcome, {"by": by}); db.audit(by, "chain_outcome", f"lead:{lead_id}", outcome)
 
 # ------------------------------------------------------------------ 7. reporting
@@ -308,6 +318,7 @@ def report():
             "leads_by_tier": counts("SELECT COALESCE(tier,'unscored') k, COUNT(*) n FROM chain_leads GROUP BY tier"),
             "steps": {s: counts("SELECT status k, COUNT(*) n FROM chain_events WHERE step=? GROUP BY status", (s,)) for s in funnel_steps},
             "bookings": counts("SELECT status k, COUNT(*) n FROM chain_bookings GROUP BY status"),
+            "booked_leads": db.q("SELECT COUNT(DISTINCT lead_id) n FROM chain_bookings WHERE status='created'", one=True)["n"],   # confirmed only; drafts/requests never count
             "queue": queue,
             "external_sends": db.q("SELECT COUNT(*) n FROM audit WHERE action='calendar_invite_sent'", one=True)["n"],
             "leads": [{**{k: v for k, v in l.items() if k not in ("name",)}, "name": (l["name"] or "")[:1] + "…" if l["name"] else ""} for l in leads],

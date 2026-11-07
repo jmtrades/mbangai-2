@@ -30,23 +30,54 @@ def lead_text(text):
     out = (m.group(1) if m else t).strip()
     return re.sub(r"^(?:DEMO\s+)?[A-Z][\w'’-]*(?:\s+[A-Z][\w'’-]*)?\s*:\s*", "", out).strip(" '‘’\"")
 
+DEFAULT_QUESTIONS = ["When would you like to start?", "What would make this a clear yes for you?", "Is there anyone else who'd be part of the decision?"]
+def member_questions(biz):
+    """The member's OWN qualifying questions (saved on their business profile / funnel copy as 'questions'), else three neutral ones.
+    Never the owner agency's revenue/capital script: a Spanish coach's lead is not asked about monthly revenue and ad budget."""
+    qs = (biz or {}).get("questions")
+    if isinstance(qs, str): qs = [q.strip() for q in re.split(r"\n|\?\s+", qs) if q.strip()]
+    qs = [str(q).strip().rstrip("?") + "?" for q in (qs or []) if str(q).strip()]
+    return qs[:5] or list(DEFAULT_QUESTIONS)
+
 def score(msg, biz):
-    b = biz or {}
+    """Fit / problem / intent / timeline from the lead's own words, in the member's business. Negation is read: 'not ready to buy',
+    'just looking', 'not now' are negative signals, never buying intent or 'start now'. Contradictions are listed, not resolved."""
+    from .agents.sales import negated_at, WAIT_RX
+    b = biz or {}; t = msg or ""
     fit_words = _words(" ".join(str(b.get(k) or "") for k in ("icp", "audience"))) - {"demo"}
-    hit = sorted(_words(msg) & fit_words)
-    pts, why = 0, []
+    hit = sorted(_words(t) & fit_words)
+    pts, why, contradictions = 0, [], []
     def add(n, reason): nonlocal pts; pts += n; why.append(f"{'+' if n >= 0 else ''}{n} {reason}")
     add(30 if len(hit) >= 2 else 15 if hit else 0, f"matches who you serve ({', '.join(hit[:4])})" if hit else "no clear match to who you serve yet")
-    pm = PAIN_RX.search(msg or "")
+    pm = PAIN_RX.search(t)
     add(25 if pm else 0, "states the problem you solve" if pm else "problem not stated")
-    im = INTENT_RX.search(msg or "")
-    add(30 if im else 0, f"buying intent: asked '{im.group(0)}'" if im else "no buying signal yet")
-    tl = "now" if TIME_NOW.search(msg or "") else "later" if TIME_LATER.search(msg or "") else ""
-    add(15 if tl == "now" else 5 if tl == "later" else 0, f"timeline: {tl or 'unknown'}")
+    intents = [m for m in INTENT_RX.finditer(t)]
+    pos_i = [m for m in intents if not negated_at(t, m.start())]
+    neg_i = [m for m in intents if negated_at(t, m.start())]
+    waits = [m.group(0) for m in WAIT_RX.finditer(t) if not negated_at(t, m.start())]
+    holding = bool(neg_i) or any(w in ("just looking", "just browsing", "browsing", "not ready", "not interested") for w in waits) or bool(re.search(r"\bnot interested\b", t, re.I))
+    if pos_i and holding:
+        contradictions.append(f"intent: asked '{pos_i[0].group(0)}' but also said '{(neg_i[0].group(0) if neg_i else waits[0])}'")
+        add(10, f"mixed buying signal: asked '{pos_i[0].group(0)}' but also '{(neg_i[0].group(0) if neg_i else waits[0])}'")
+        im = None
+    elif pos_i: im = pos_i[0]; add(30, f"buying intent: asked '{im.group(0)}'")
+    elif holding: im = None; add(0, f"not buying yet: said '{(neg_i[0].group(0) if neg_i else waits[0])}'")
+    else: im = None; add(0, "no buying signal yet")
+    nows = [m for m in TIME_NOW.finditer(t) if not negated_at(t, m.start())]
+    laters = [m.group(0) for m in TIME_LATER.finditer(t)] + [w for w in waits if w not in ("just looking", "just browsing", "browsing")]
+    if nows and laters:
+        tl = ""; contradictions.append(f"timeline: says '{nows[0].group(0)}' and '{laters[0]}'")
+        add(0, f"timeline unclear: both '{nows[0].group(0)}' and '{laters[0]}'")
+    else:
+        tl = "now" if nows else "later" if laters else ""
+        add(15 if tl == "now" else 5 if tl == "later" else 0, f"timeline: {tl or 'unknown (not said)'}")
     tier = "hot" if pts >= 70 else "warm" if pts >= 40 else "cold"
+    if tier == "hot" and contradictions: tier = "warm"; why.append("held at warm: mixed answers above need clearing up first")
     missing = [] if tl else ["when they'd like to start"]
     if not im: missing.append("whether they're ready to buy or just looking")
-    return {"score": pts, "tier": tier, "breakdown": why, "missing": missing, "timeline": tl}
+    route = "closer" if tier == "hot" else "setter" if tier == "warm" else "nurture"
+    return {"score": pts, "tier": tier, "breakdown": why, "missing": missing, "timeline": tl, "contradictions": contradictions,
+            "questions": member_questions(b), "route": {"route": route, "reasons": [f"{tier} tier -> {route}"] + [f"clear up: {c}" for c in contradictions] + ([f"ask: {', '.join(missing)}"] if missing else [])}}
 
 def first_name(name):
     n = re.sub(r"^\s*DEMO\s+", "", name or "").strip()
@@ -142,7 +173,9 @@ def run(lead, _started=None):
             ids.append(db.enqueue(r.id, "lead_reply", f"follow-up {i + 1}", "email or DM", to, "Re: your message", f, {**base, "day": [2, 6][i]}, demo))
         return ids
     qids = r.tool("queue_for_approval", {"items": "reply, booking, follow-ups"}, queue, plan_idx=3)
-    return r.finish({"lead_id": lid, "score": sc, "reply": reply, "slots": slots, "requested_slot": asked, "followups": fus, "queued": qids})
+    return r.finish({"lead_id": lid, "score": sc, "reply": reply, "slots": slots, "requested_slot": asked, "followups": fus, "queued": qids,
+                     "questions": sc.get("questions") or member_questions(biz), "route": sc.get("route"),
+                     "booked": False, "booking": {"status": "draft" if slot else "none", "note": "a draft in your approval queue is a request, not a booking; it is booked once it is on your calendar"}})
 
 def t_member_lead(turn, sid, lead):
     from .agent import _tail, safe
@@ -153,18 +186,22 @@ def t_member_lead(turn, sid, lead):
     turn.step(sid, label=f"Qualified {lead['name']}: {sc.get('tier')} ({sc.get('score')} pts)", status="done", run_id=rid)
     turn.emit({"t": "card", "kind": "lead", "lead_id": out.get("lead_id"), "name": lead["name"], "tier": sc.get("tier"), "score": sc.get("score"),
                "breakdown": sc.get("breakdown") or [], "queued": [{"id": x["id"], "kind": x["kind"], "subject": x["subject"]} for x in q],
-               "label": "Saved to your pipeline. The reply, the call and the follow-ups are drafts in your approval queue; nothing is sent."})
+               "contradictions": sc.get("contradictions") or [], "route": (sc.get("route") or {}).get("route"), "booked": False,
+               "label": "Saved to your pipeline. The reply, the call and the follow-ups are drafts in your approval queue; nothing is sent and nothing is booked yet."})
     why = "; ".join(re.sub(r"^\+?-?\d+\s+", "", w) for w in (sc.get("breakdown") or []) if not w.startswith(("+0", "0")))
     asked = out.get("requested_slot"); slots = out.get("slots") or []
-    if asked: call = f"Call lined up for **{asked}**, as you asked (in your approval queue; add it to your calendar once you approve)."
-    elif slots: call = f"I've proposed **{slots[0]}** for a call (in your approval queue)."
+    if asked: call = f"Call lined up for **{asked}**, as you asked (a draft in your approval queue, not booked yet: add it to your calendar once you approve)."
+    elif slots: call = f"I've proposed **{slots[0]}** for a call (a draft in your approval queue, not booked yet)."
     else: call = "No call proposed yet: tell me a time and I'll line one up."
+    contra = sc.get("contradictions") or []
     blocked = [x for x in q if x["status"] == "blocked_guardrail"]
     s = (f"**{lead['name']}** is a **{sc.get('tier')}** lead ({sc.get('score')}/100): {why or 'not much to go on yet'}.\n\n"
          f"Here's the reply I've drafted in your voice:\n\n> " + "\n> ".join((out.get("reply") or "").splitlines()) + "\n\n"
          f"{call} Two short follow-ups (day 2 and day 6) are drafted in case they go quiet.\n\n"
          "Everything is in your approval queue and nothing has been sent. This app doesn't message leads itself: once you approve, send the reply from your own inbox or DMs."
          + (f"\n\n{len(blocked)} item(s) were held by the safety check; open them in the queue to edit." if blocked else "")
-         + (f"\n\nWorth asking them: {', '.join(sc.get('missing'))}." if sc.get("missing") else ""))
+         + (f"\n\nMixed signals to clear up before you treat them as ready: {'; '.join(contra)}." if contra else "")
+         + (f"\n\nWorth asking them: {', '.join(sc.get('missing'))}." if sc.get("missing") else "")
+         + (f"\n\nYour qualifying questions for them: {' '.join(out.get('questions') or [])}" if out.get("questions") else ""))
     turn.say(safe(s))
     return {"tool": "qualify_lead", "tier": sc.get("tier"), "final": True}
