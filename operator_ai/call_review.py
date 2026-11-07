@@ -172,6 +172,7 @@ def check_transcript(transcript):
     letters = sum(1 for ch in t if ch.isalpha()) / max(1, len(t))
     if printable < 0.95 or letters < 0.4 or "\x00" in t: raise ValueError("That transcript looks corrupt (not readable text), so it wasn't reviewed or stored. Paste the text version.")
     turns = split_turns(t)
+    while turns and turns[0]["who"] == "?": turns = turns[1:]   # a request line before the first labelled turn ("Review my sales call") is not a turn
     if len(turns) < 4 or len({x["who"] for x in turns}) < 2 or any(x["who"] == "?" for x in turns):
         raise ValueError("The transcript has no usable speaker turns, so the rep and the prospect can't be told apart and it wasn't reviewed or stored. "
                          "Label each turn, e.g. 'Closer: ...' and 'Prospect: ...'.")

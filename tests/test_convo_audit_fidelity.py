@@ -307,3 +307,17 @@ def test_model_quotes_not_in_transcript_are_removed_from_the_stored_review(cr, m
     assert [m["line"] for m in r["ai_coach"]["moments"]] == [7]
     assert not r["quote_check"]["verified"] and r["quote_check"]["removed"][0]["where"] == "ai_coach.moments" and "guarantee" in r["quote_check"]["removed"][0]["quote"]
     assert r["basis"]["ai_coach"].startswith("model") and r["basis"]["stages"] == "rules"
+
+
+def test_request_line_before_the_first_labelled_turn_is_not_a_corrupt_transcript():
+    """A chat message: a request line, then a labelled transcript, is accepted; the same text without speaker labels is still refused."""
+    import pytest
+    from operator_ai import call_review as CR
+    body = " ".join(["Rep: so tell me where you are with your training right now and what made you book this call today.",
+                     "Prospect: honestly I work long shifts, two kids, I have tried apps and gyms and I always fall off after three weeks.",
+                     "Rep: what would it mean for you if you were consistent for twelve weeks straight, what changes at home?",
+                     "Prospect: I would have energy for the kids and stop feeling flat every evening. Price is my worry though."] * 2)
+    nl = chr(10)
+    assert CR.check_transcript("Review my sales call" + nl + body)
+    with pytest.raises(ValueError):
+        CR.check_transcript("Review my sales call" + nl + body.replace("Rep: ", "").replace("Prospect: ", ""))   # no labels after the request line
