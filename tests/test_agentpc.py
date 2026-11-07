@@ -10,17 +10,52 @@ KEY = "a" * 32
 def base(tmp_path, monkeypatch):
     (tmp_path / "members").mkdir(); monkeypatch.setenv("OPERATOR_AGENTPC_BASE", str(tmp_path)); return tmp_path
 
-def test_safe_path_refuses_escapes(base):
+def make_link(target, link):
+    """Plant a directory link for an escape test -> 'symlink' | 'junction' | None. Symlink creation needs a privilege Windows usually
+    withholds (WinError 1314); a junction is the Windows reparse point anyone can make and is exactly what the escape check must catch."""
+    try: os.symlink(str(target), str(link), target_is_directory=True); return "symlink"
+    except (OSError, NotImplementedError, AttributeError): pass
+    if os.name == "nt":
+        try:
+            import _winapi; _winapi.CreateJunction(str(target), str(link)); return "junction"
+        except Exception: pass
+    return None
+
+def test_safe_path_refuses_escapes(base, tmp_path):
+    """Portable (package 39): the planted link is a symlink where that works and a junction on Windows; if NEITHER can be made the
+    test fails rather than skipping, because the escape check would then be unexercised."""
     root = sb.store(KEY)
     (root / "ok.txt").write_text("x")
     assert sb.safe_path(KEY, "ok.txt") == root / "ok.txt"
     assert sb.safe_path(KEY, "/ok.txt") == root / "ok.txt"          # leading slash = inside the store, never the host root
-    for bad in ("../x", "a/../../x", "..", "", "a\x00b"):
+    for bad in ("../x", "a/../../x", "..", "", "a\x00b", "..\\x", "a\\..\\..\\x", "C:\\Windows\\win.ini", "c:/windows/win.ini",
+                "\\\\server\\share\\x", "//server/share/x", "./", "."):
         with pytest.raises(sb.ComputerError): sb.safe_path(KEY, bad)
+    outside = tmp_path / "outside"; outside.mkdir(); (outside / "passwd").write_text("HOST-SECRET")
+    kind = make_link(outside, root / "lnk")
+    assert kind is not None, "neither a symlink nor a junction could be planted: the link-escape check cannot be exercised here (refusing, not skipping)"
+    assert sb.is_reparse(root / "lnk")
+    with pytest.raises(sb.ComputerError): sb.safe_path(KEY, "lnk/passwd")
+    with pytest.raises(sb.ComputerError): sb.safe_path(KEY, "lnk")
+    assert "lnk" not in {f["path"].split("/")[0] for f in sb.list_files(KEY)}
+    assert (outside / "passwd").read_text() == "HOST-SECRET"
+    with pytest.raises(sb.ComputerError): sb.store("../../etc")
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX symlink case; Windows is covered by the junction in test_safe_path_refuses_escapes")
+def test_safe_path_refuses_symlink_escape_posix(base):
+    root = sb.store(KEY)
     os.symlink("/etc", root / "lnk")
     with pytest.raises(sb.ComputerError): sb.safe_path(KEY, "lnk/passwd")
     assert "lnk" not in {f["path"] for f in sb.list_files(KEY)}
-    with pytest.raises(sb.ComputerError): sb.store("../../etc")
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows junction (reparse point) case")
+def test_safe_path_refuses_junction_escape_windows(base, tmp_path):
+    import _winapi
+    root = sb.store(KEY); outside = tmp_path / "out"; outside.mkdir(); (outside / "s.txt").write_text("S")
+    _winapi.CreateJunction(str(outside), str(root / "j"))
+    assert not os.path.islink(root / "j") and sb.is_reparse(root / "j")    # islink misses junctions: that is why is_reparse exists
+    with pytest.raises(sb.ComputerError): sb.safe_path(KEY, "j/s.txt")
+    assert sb.list_files(KEY) == []
 
 def test_member_keys_are_per_tenant_and_user():
     a, b, c = sb.member_key("t1", "amy"), sb.member_key("t2", "amy"), sb.member_key("t1", "bob")
@@ -76,8 +111,9 @@ def test_api_requires_login(client):
     from fastapi.testclient import TestClient
     from operator_ai.app import app
     anon = TestClient(app)
-    for p in ("/api/agentpc/status", "/api/agentpc/files", "/api/agentpc/settings"): assert anon.get(p).status_code == 401
+    for p in ("/api/agentpc/status", "/api/agentpc/files", "/api/agentpc/settings", "/api/agentpc/capabilities"): assert anon.get(p).status_code == 401
     assert anon.get("/api/agentpc/files/download", params={"path": "x"}).status_code == 401
+    assert anon.post("/api/agentpc/tasks/cancel").status_code == 401
 
 # ---------------- real sandbox (staging base only)
 STAGE = "/var/lib/mbang-agentpc-stage"

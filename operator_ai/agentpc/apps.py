@@ -9,9 +9,11 @@ together: 1.5 GB / 2 cores / 384 processes inside the agent-computer ceiling, at
 stops after 10 idle minutes (or 1 hour), and starts again on the next visit (data kept). Visitors' cookies / auth headers never reach
 the app and the app can't set cookies; pages are served with a CSP sandbox (opaque origin), so an app can't read or call MBang AI."""
 from __future__ import annotations
-import fcntl, glob, json, os, re, secrets, shlex, shutil, subprocess, time
+import glob, json, os, re, secrets, shlex, shutil, subprocess, time
 from pathlib import Path
 from . import sandbox as sb
+try: import fcntl
+except ImportError: fcntl = None   # Windows: apps never run here (available() is False); the lock below is only reached on Linux
 
 LAUNCHER = "/opt/mbang-agentpc/apc_serve.py"
 TOK = re.compile(r"[A-Za-z0-9]{12,24}")
@@ -27,7 +29,7 @@ def limits(): return {"cpu": 0.5, "mem_mb": 256, "pids": 64, "disk_mb": 64, "idl
 
 class AppError(Exception): pass
 
-def available(): return os.path.exists(LAUNCHER) and sb.available()
+def available(): return sb.platform_supported() and fcntl is not None and os.path.exists(LAUNCHER) and sb.available()
 def _run():
     d = Path(sb.base()) / "run" / "apps"
     if not d.is_dir():

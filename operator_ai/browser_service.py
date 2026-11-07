@@ -106,6 +106,24 @@ def safe(url) -> bool:
     try: guard_url(url); return True
     except BrowseError: return False
 
+def capabilities() -> dict:
+    """Package 39: what the web side can really do on THIS host. Plain guarded fetch always; the headless browser only where Chrome and
+    Playwright exist (and then `unverified` until the chrome-marked tests ran here); interactive browsing and a native desktop are
+    unsupported by design and are never faked from the read-only reader."""
+    import importlib.util
+    chrome, pw = Path(CHROME).exists(), importlib.util.find_spec("playwright") is not None
+    linux = os.name != "nt" and __import__("sys").platform.startswith("linux")
+    if chrome and pw and linux: br = {"state": "unverified", "why": "Chrome + Playwright present; read-only; run the chrome-marked tests to verify here"}
+    elif not chrome: br = {"state": "unsupported", "why": f"no Chrome at {CHROME} on this host"}
+    elif not pw: br = {"state": "unsupported", "why": "playwright is not installed"}
+    else: br = {"state": "unsupported", "why": "the sandboxed browser job runs on Linux only"}
+    return {"platform": "windows" if os.name == "nt" else __import__("sys").platform,
+            "fetch_readonly": {"state": "available", "why": "guarded GET (SSRF guard on every hop, robots honoured, metered); no JavaScript"},
+            "browser_readonly": br,
+            "browser_interactive": {"state": "unsupported", "why": "by design: GET/HEAD only, no form posts, logins, typing or bot-check bypass"},
+            "native_desktop": {"state": "unsupported", "why": "there is no desktop: the headless reader is not presented as one"},
+            "session_isolation": {"state": br["state"] if br["state"] != "unsupported" else "unsupported", "why": "one fresh incognito context per session, closed on exit"}}
+
 # ------------------------------------------------------------------ politeness: robots + per-host rate limit
 _ROBOTS: dict[str, tuple[float, object]] = {}
 _HOST_LAST: dict[str, float] = {}
@@ -288,6 +306,10 @@ class Session:
 
     def _kill(self):
         self.killed = True
+        if os.name == "nt":   # no pkill; the browser object is closed by _close instead (no headless browser runs here anyway)
+            try: self._b and self._b.close()
+            except Exception: pass
+            return
         try: subprocess.run(["pkill", "-9", "-f", f"opai-session={self.context_id}"], timeout=10, capture_output=True)
         except Exception: pass
 

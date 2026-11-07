@@ -82,6 +82,7 @@ def _job(ctx, argv, kind="code", **kw):
     res = sb.run_job(ctx.key, argv, kind=kind, timeout_s=min(int(left), kw.pop("timeout_s", None) or 10 ** 6), tenant=ctx.tenant, username=ctx.username,
                      task=str(ctx.task_id), on_wait=lambda: ctx.note("Queued: every computer slot on this server is busy, waiting for one."), cfg=ctx.cfg, **kw)
     ctx.note_done()
+    if res.get("cancelled"): raise sb.Cancelled("Stopped: you cancelled this task.")
     if not res.get("ok", True) and res.get("error"): raise ToolError(f"The computer couldn't start that step ({res['error']}).")
     ctx.compute += float(res.get("secs") or 0)
     for path, sig in _sig(ctx.key).items():   # the store is copied in and back, so mtimes all move: compare size + content hash
@@ -384,7 +385,7 @@ def publish_app(ctx, a):
     """grokparity2-v1: a working web app (Python server: Flask / FastAPI / http.server + its HTML/JS) gets a LIVE shareable link /p/<token>/
     that serves the running app from its own locked-down sandbox (agentpc/apps.py). Test-starts it now and reports errors back."""
     from . import apps as A
-    if not A.available(): raise ToolError("Live app links aren't available on this server; give the member the zip instead.")
+    if not A.available(): raise ToolError("Live app links aren't available on this server (" + ("unsupported platform: " + sb.platform_name() if not sb.platform_supported() else "launcher not installed") + "); give the member the zip instead.")
     try: m = A.publish(ctx.key, a.get("dir"), a.get("start"), a.get("title") or "")
     except (A.AppError, sb.ComputerError) as e: raise ToolError(str(e))
     A.prune_member(ctx.key, keep=m["tok"])

@@ -23,9 +23,21 @@ def status(u=Depends(R("mbang"))):
            "limits": {"daily_tasks": cfg["agentpc_daily_tasks"], "daily_compute_min": cfg["agentpc_daily_compute_min"], "disk_mb": cfg["agentpc_disk_mb"],
                       "mem_mb": cfg["agentpc_mem_mb"], "cpu": cfg["agentpc_cpu"], "task_steps": cfg["agentpc_task_steps"], "task_minutes": cfg["agentpc_task_minutes"],
                       "max_concurrent": cfg["agentpc_max_concurrent"]},
-           "disk_used_mb": round(sb.usage_bytes(k) / 1048576, 2), "running_now": sb.running()}
+           "disk_used_mb": round(sb.usage_bytes(k) / 1048576, 2), "running_now": sb.running(), "capabilities": sb.capabilities()}
     if u["role"] == "owner" and not tenancy.is_client(): out["box"] = sb.box_stats()
     return out
+
+@router.get(P + "/capabilities")
+def capabilities(u=Depends(R("mbang"))):
+    """Package 39: honest per-host flags (available / unsupported / access_blocked / unverified) for the caller's own computer.
+    Native desktop is always unsupported: a read-only headless browser is never dressed up as one."""
+    return {"capabilities": sb.capabilities(), "states": list(sb.STATES), "available": sb.available(), "platform": sb.platform_name()}
+
+@router.post(P + "/tasks/cancel")
+def cancel(u=Depends(R("mbang"))):
+    """Stop the caller's own running task (the next step is refused and a sandbox job in flight is killed). Only their own key."""
+    k = _key(u); sb.request_cancel(k)
+    return {"ok": True, "cancel_requested": True}
 
 @router.get(P + "/files")
 def files(u=Depends(R("mbang"))): return {"items": sb.list_files(_key(u))}

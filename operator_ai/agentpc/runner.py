@@ -35,6 +35,7 @@ class Ctx:
         """One visible step on the computer. reserve=True: the one extra step kept back for the app safety net."""
         if self.n >= self.cfg["agentpc_task_steps"] + (1 if reserve else 0): raise T.ToolError(f"Step limit for one task reached ({self.cfg['agentpc_task_steps']}).")
         if time.time() > self.t_end + (90 if reserve else 0): raise T.ToolError("Time limit for one task reached.")
+        if sb.cancel_requested(self.key): raise sb.Cancelled("Stopped: you cancelled this task.")   # package 39: checked before EVERY step
         self.n += 1; sid = f"{self.sid}.{self.n}"
         lab = label or T.LABEL.get(tool, tool)
         self.turn.step(sid, label=lab, tool="computer", status="running", detail=_detail(tool, args))
@@ -50,6 +51,8 @@ class Ctx:
             self.turn.step(sid, status="done" if ok else "error", detail=_first(obs))
         except T.ToolError as e:
             obs = f"ERROR: {e}"; self.turn.step(sid, status="error", detail=str(e)[:200])
+        except sb.Cancelled as e:
+            self.turn.step(sid, status="error", detail=str(e)[:200]); raise   # a cancel ends the task, it is not a step result
         except sb.ComputerError as e:
             obs = f"ERROR: {e}"; self.turn.step(sid, status="error", detail=str(e)[:200])
         from . import guard as G
@@ -355,6 +358,7 @@ def run(turn, sid, user, text, atts=None, cfg=None):
     cfg = cfg or sb.settings()
     ctx = Ctx(turn, sid, user, cfg, text)
     sb.check_quota(ctx.key, cfg)
+    sb.clear_cancel(ctx.key)   # a stale cancel from an earlier task never stops this one
     ctx.task_id = sb.task_open(ctx.key, ctx.tenant, ctx.username, text)
     status, summary = "done", ""
     try:
@@ -401,6 +405,10 @@ def run(turn, sid, user, text, atts=None, cfg=None):
         status, summary = "quota", str(e)
     except sb.Busy as e:
         status, summary = "busy", str(e)
+    except sb.Cancelled as e:
+        status, summary = "cancelled", f"{e} What was done before the stop is saved."
+    except sb.Unsupported as e:
+        status, summary = "unsupported", str(e)
     except sb.ComputerError as e:
         status, summary = "error", str(e)
     except T.ToolError as e:
@@ -409,6 +417,7 @@ def run(turn, sid, user, text, atts=None, cfg=None):
         if type(e).__name__ == "Stopped": raise
         traceback.print_exc(); status, summary = "error", "A step on your computer failed on my side. Your files are safe; ask again and I'll pick it up."
     finally:
+        sb.clear_cancel(ctx.key)
         files = [f for f in sb.list_files(ctx.key) if f["path"] in ctx.files]
         sb.task_close(ctx.task_id, status, ctx.n, [f["path"] for f in files], summary)
     turn.emit({"t": "card", "kind": "computer", "task": ctx.task_id, "status": status, "steps": ctx.n, "secs": round(time.time() - ctx.t0, 1),
