@@ -135,22 +135,30 @@ def page_html(m, page, act, sandbox_bar=True):
         h = re.sub(r"(<body[^>]*>)", lambda x: x.group(1) + SANDBOX_BAR.format(d=m["domain_funnel"]["domain"]), h, count=1)
     return h
 
-def bundle(m, app_base):
-    """Deployable static bundle: index.html (= first page) + one .html per page, forms POST to the app's lead capture."""
+def bundle(m, app_base, publish_gate=None):
+    """Deployable static bundle: index.html (= first page) + one .html per page, forms POST to the app's lead capture.
+    Package 55: robots / canonical / sitemap only agree on 'index' behind the publishing gate (publish_gate=True, or the site already
+    published through its approval path). Until then the pages keep their noindex meta, robots.txt disallows and there is no sitemap:
+    a sitemap that lists noindex pages is a contradiction crawlers resolve against you, and a sandbox domain is not a live site."""
     d = (m.get("domain_funnel") or {}).get("domain") or m["slug"]; buf = io.BytesIO(); app_base = app_base.rstrip("/")
+    gate = bool(m.get("published")) if publish_gate is None else bool(publish_gate)
+    from . import local_seo
+    paths = [f"/{p}.html" for p in m["pages"]]
+    pol = local_seo.production_policy(d, paths, gate)
     act = lambda p: f"{app_base}/s/{m['slug']}/submit" if p == "submit" else f"{p}.html"
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for i, p in enumerate(m["pages"]):
-            h = page_html(m, p, act, sandbox_bar=False)
+            h = local_seo.apply_indexability(page_html(m, p, act, sandbox_bar=False), pol["canonical"].get(f"/{p}.html"), gate)
             z.writestr(f"{p}.html", h)
             if i == 0: z.writestr("index.html", h)
-        z.writestr("robots.txt", "User-agent: *\nAllow: /\n")
-        z.writestr("sitemap.xml", '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-                   "".join(f"<url><loc>https://{d}/{p}.html</loc></url>" for p in m["pages"]) + "</urlset>")
+        z.writestr("robots.txt", pol["robots"])
+        if pol["sitemap"]: z.writestr("sitemap.xml", pol["sitemap"])
         z.writestr("netlify.toml", '[build]\n  publish = "."\n\n[[headers]]\n  for = "/*"\n  [headers.values]\n    X-Frame-Options = "DENY"\n')
         z.writestr("README.txt", f"Funnel for {d} ({m['kind']}). Pages drafted with AI; review every line before going live.\n"
                    f"Forms POST to {app_base}/s/{m['slug']}/submit (your workspace lead pipeline).\n"
                    "The proof block is a placeholder: add only real, verified results.\n"
+                   + ("Indexing: pages are noindex, robots.txt disallows and there is no sitemap until you approve publishing (then all three switch together).\n" if not gate else
+                      "Indexing: approved for publishing; pages carry index + canonical, robots.txt allows and sitemap.xml lists the same URLs.\n")
                    + ("SANDBOX domain: not registered for real. Buy it (approval card) or use your own before deploying.\n" if (m.get('domain_funnel') or {}).get('sandbox') else ""))
     return buf.getvalue()
 

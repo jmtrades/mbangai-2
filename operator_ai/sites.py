@@ -126,24 +126,90 @@ def copy_for(kind, md, prof, lock, title, ask="", instruction="", current=None, 
     except Exception: pass
     if (lock or {}).get("brand"): out["brand"] = _clean(str(lock["brand"]), 60) or out["brand"]   # domains-v1: a named brand always wins over guesses
     out["brand"] = out["brand"][:1].upper() + out["brand"][1:]
-    _money = re.compile(r"[£$€]\s?\d|\d\s?(?:k|K)\b|\b\d[\d,]*\s?(?:pounds|dollars|euros)\b")
-    def _nomoney(t): return " ".join(x for x in re.split(r"(?<=[.!?])\s+", t) if not _money.search(x)).strip()
-    for k, v in list(out.items()):   # pages carry no prices or money figures; those belong on the call
-        if isinstance(v, str) and k != "brand": out[k] = _nomoney(v) or (_clean(rb[k], 240) if isinstance(rb.get(k), str) and not _money.search(rb[k]) else "")
-        elif isinstance(v, list) and k != "faq": out[k] = [x for x in v if not _money.search(x)] or [_clean(x, 160) for x in rb.get(k, [])]
-        elif k == "faq": out[k] = [x for x in v if not _money.search(x["q"] + " " + x["a"])] or rb["faq"]
+    member = member_money(prof, lock, instruction)   # Package 27/55: the member's own price / terms / refund / qualifier sentences stay; AI money goes
+    _apply_money(out, rb, member)
     if kind == "vsl" and re.search(r"regist|seat|spot", out.get("cta", ""), re.I): out["cta"] = "Apply for a call"
     if kind == "webinar" and not re.search(r"seat|regist|save|join|reserve|spot|attend", out.get("cta", ""), re.I): out["cta"] = "Save my free seat"   # a free event: never "Get the system"
     want_cta = _asked_cta(instruction)   # fix3 #3: "change the button to Book my calm consult" was overwritten by the webinar seat rule above
     if want_cta and not _money.search(want_cta): out["cta"] = want_cta
-    for k in ("bullets", "for_who", "steps", "questions", "how"):
-        if len(out.get(k) or []) < 2: out[k] = [_clean(x, 160) for x in _rules_copy(kind, md, prof, lock, title)[k]]
+    for k in ("bullets", "for_who", "steps", "questions", "how"):   # a thin list refills from the rules copy, through the same money policy (never a raw money line back in)
+        if len(out.get(k) or []) < 2: out[k] = _money_list([_clean(x, 160) for x in rb[k]], member) or [_clean(x, 160) for x in _rules_copy(kind, "", prof, lock, title)[k]]
     _niche = _clean(str(prof.get("niche") or ""), 60)
     for k, fb in (("headline", (f"Free live training for {_niche}" if _niche else "Free live training") if kind == "webinar" else (f"A clear plan for {_niche}" if _niche else "A clear plan, step by step")),
                   ("eyebrow", "Free live training" if kind == "webinar" else "Watch the short video"), ("sub", "")):
         if not (out.get(k) or "").strip() or "[" in (out.get(k) or ""):   # fix5: a scrubbed headline left the published page with an empty <h1>
             out[k] = fb or out.get(k) or ""
+    _apply_money(out, rb, member)   # every fallback above went through the same policy; this is the belt to those braces
     return out, used_ai
+
+# ---------------- money on a page (Package 27/55) ----------------
+# Pages used to drop EVERY sentence that carried a money figure (`_nomoney`). That deleted required price, budget, refund and
+# qualifier sentences the member had written ("Refunds within 14 days unless you attended the first session, which costs £500").
+# Policy now, per sentence:
+#   * member-supplied money stays as written: a field the member filled (profile price / offer / deliverables / proof, a locked value,
+#     their own instruction text) or an explicit keep_money flag on the lock or profile;
+#   * an AI-written sentence that carries a condition, negation or refund/qualifier term is KEPT with the figure redacted to "[price]"
+#     (the condition is the meaning; the number belongs on the call);
+#   * any other AI-written money sentence (a bare price or an income figure aimed at the prospect) is dropped.
+# Preview pages stay noindex regardless; nothing here publishes.
+_money = re.compile(r"[£$€]\s?\d[\d,]*(?:\.\d+)?(?:\s?[kKmM])?\b|\b\d[\d,]*(?:\.\d+)?\s?[kK]\b|\b\d[\d,]*(?:\.\d+)?\s?(?:pounds|dollars|euros|quid)\b")
+_MONEY_COND = re.compile(r"\b(?:unless|only\s+(?:if|when|for|after|once)|if|when|whenever|until|once|never|not|no|without|except|excluding|refund\w*|"
+                         r"non[- ]?refundable|deposit|cancel\w*|minimum|maximum|terms|conditions?|eligib\w+|qualif\w+|provided|before|after)\b|n[’']t\b", re.I)
+PRICE_PH = "[price]"
+def _amounts(text):
+    """Money figures in `text` as plain integers: '£3,000' -> 3000, '$10k' -> 10000, '1.5k' -> 1500."""
+    out = set()
+    for m in _money.finditer(str(text or "")):
+        raw = m.group(0); num = re.search(r"\d[\d,]*(?:\.\d+)?", raw)
+        if not num: continue
+        try: v = float(num.group(0).replace(",", ""))
+        except ValueError: continue
+        tail = raw[num.end():].strip().lower()
+        if tail.startswith("k"): v *= 1000
+        elif tail.startswith("m"): v *= 1_000_000
+        out.add(int(round(v)))
+    return out
+def _msent_norm(s): return re.sub(r"[^a-z0-9£$€]+", " ", str(s or "").lower()).strip()
+def member_money(prof, lock, instruction=""):
+    """What the member wrote themselves: {keep: keep_money flag, amounts: the money figures they stated, sentences: their own money sentences (normalised)}."""
+    prof = prof or {}; lock = lock or {}
+    keep = bool(lock.get("keep_money") or prof.get("keep_money"))
+    amounts, sents = set(), set()
+    pr = prof.get("price")
+    if pr not in (None, "", 0):
+        try: amounts.add(int(round(float(str(pr).replace(",", "").replace("$", "").replace("£", "").replace("€", "")))))
+        except ValueError: amounts |= _amounts(pr)
+    srcs = [instruction or ""] + [v for v in lock.values() if isinstance(v, str)] + [prof.get(k) for k in ("offer", "deliverables", "proof", "terms", "refund_policy") if isinstance(prof.get(k), str)]
+    for src in srcs:
+        amounts |= _amounts(src)
+        for x in re.split(r"(?<=[.!?])\s+|\n+", src):
+            if _money.search(x): sents.add(_msent_norm(x))
+    return {"keep": keep, "amounts": amounts, "sentences": sents}
+def money_policy(text, member=None, member_filled=False):
+    """Apply the money policy above to one page field (a sentence or a few). Returns the text to show (may be empty)."""
+    member = member or {"keep": False, "amounts": set(), "sentences": set()}
+    out = []
+    for x in re.split(r"(?<=[.!?])\s+", str(text or "")):
+        if not x.strip(): continue
+        if not _money.search(x): out.append(x); continue
+        own = _amounts(x)
+        if member_filled or member["keep"] or (own and own <= member["amounts"]) or _msent_norm(x) in member["sentences"]:
+            out.append(x); continue   # the member's own price / terms sentence, as written
+        if _MONEY_COND.search(x):
+            out.append(re.sub(r"\s+", " ", _money.sub(PRICE_PH, x)).strip()); continue   # the condition is kept; the figure belongs on the call
+        # an AI-written bare price / money claim aimed at the prospect: dropped
+    return " ".join(out).strip()
+def _money_list(items, member):
+    return [y for y in (money_policy(x, member) for x in (items or [])) if y]
+def _apply_money(out, rb, member):
+    """Run money_policy over every copy field in place; a field it empties falls back to the policy-filtered rules copy."""
+    for k, v in list(out.items()):
+        if k == "brand": continue
+        if isinstance(v, str): out[k] = money_policy(v, member) or (money_policy(_clean(rb[k], 240), member) if isinstance(rb.get(k), str) else "")
+        elif k == "faq":
+            fq = [{"q": money_policy(x["q"], member), "a": money_policy(x["a"], member)} for x in v if isinstance(x, dict)]
+            out[k] = [x for x in fq if x["q"] and x["a"]] or [x for x in ({"q": money_policy(y["q"], member), "a": money_policy(y["a"], member)} for y in rb["faq"]) if x["q"] and x["a"]]
+        elif isinstance(v, list): out[k] = _money_list(v, member) or _money_list([_clean(x, 160) for x in rb.get(k, [])], member)
 
 # ---------------- design ----------------
 CSS = """
