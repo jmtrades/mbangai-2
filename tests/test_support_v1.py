@@ -79,6 +79,30 @@ def test_known_issue_banner_and_matching_reply(app, boss):
     assert boss.post("/api/owner/support/issues", json={"id": iid, "status": "resolved"}).status_code == 200
     assert not any(i["id"] == iid for i in c.get("/api/support/status").json()["issues"])
 
+def test_typed_ticket_carries_honest_sla_scope_and_escalation(app, boss, monkeypatch):
+    """Package 56: category/severity/scope on a ticket; with no staffed hours the member gets an honest 'no promise', the owner queue
+    shows it as unavailable_staffing escalated to the owner; a member can't raise event-customer tickets; bad types are rejected."""
+    c, tid = owner(app)
+    assert c.post("/api/support/ticket", json={"kind": "human", "text": "refund please", "category": "money"}).status_code == 400
+    assert c.post("/api/support/ticket", json={"kind": "human", "text": "refund please", "severity": "asap"}).status_code == 400
+    ev = c.post("/api/support/ticket", json={"kind": "human", "text": "an event customer asks for a refund", "scope": "customer_event", "category": "refund"})
+    assert ev.status_code == 200 and ev.json()["scope"] == "customer_event"                                 # the workspace owner's team raises these
+    assert all(m["id"] != ev.json()["id"] for m in c.get("/api/support/mine").json()["items"])             # and they never appear in the member-scope list
+    monkeypatch.setattr(S, "hours_from_settings", lambda: S.Hours(staffed=False))
+    r = c.post("/api/support/ticket", json={"kind": "human", "text": "I was charged twice for the challenge", "category": "billing", "severity": "urgent"})
+    assert r.status_code == 200, r.text; t = r.json()
+    assert t["category"] == "billing" and t["severity"] == "urgent" and t["scope"] == "platform_member"
+    assert t["sla"]["state"] == "unavailable_staffing" and t["sla"]["due_at"] is None and "won't promise a time" in t["message"]
+    it = next(x for x in _fresh(boss)["items"] if x["key"] == f"{tid}:t:{t['id']}")
+    assert it["sla"] == "unavailable_staffing" and it["escalation"] == "owner" and it["category"] == "billing" and it["severity"] == "urgent"
+    monkeypatch.setattr(S, "hours_from_settings", lambda: S.Hours(days=(0, 1, 2, 3, 4, 5, 6), open_h=0, close_h=24, roster={"technical": "ops"}))
+    t2 = c.post("/api/support/ticket", json={"kind": "bug", "text": "the workbook download link is broken", "severity": "emergency"}).json()
+    assert t2["category"] == "technical" and t2["sla"]["assigned_to"] == "ops" and t2["sla"]["escalate_to"] == "owner" and t2["sla"]["target_minutes"] == 0
+    it2 = next(x for x in _fresh(boss)["items"] if x["key"] == f"{tid}:t:{t2['id']}")
+    assert it2["escalation"] == "owner" and it2["assigned_to"] == "ops"
+    mine = c.get("/api/support/mine").json()["items"]
+    assert {m["id"] for m in mine} >= {t["id"], t2["id"]} and all(m["category"] for m in mine if m["id"] in (t["id"], t2["id"]))
+
 def test_sla_order_and_states():
     now = 1_000_000.0
     assert S._sla(now, "human", now)[1] == "ok"

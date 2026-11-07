@@ -12,8 +12,15 @@ Owner side (platform owner only, /api/owner/support, never on the client allowli
   GET/POST /api/owner/support/issues   known issues for the banner.
 Nothing here sends anything outside the app: a reply is a row in the member's own workspace, and a nudge is a pending
 approval-queue item that still needs the owner's tap on the Approval queue screen. Suggested replies are rules-only (no AI spend).
-Cross-workspace reads use read-only sqlite connections (owner_command._ro), so the queue never takes a workspace's db lock."""
-import contextlib, json, re, sqlite3, time
+Cross-workspace reads use read-only sqlite connections (owner_command._ro), so the queue never takes a workspace's db lock.
+
+Package 56 (customer service, billing/refund triage): tickets carry a typed category (billing, refund, cancel, access, technical, content,
+coaching, other), a severity (emergency..low), a scope (platform_member = a member of this programme; customer_event = a member's own event
+customer; the two never read each other), an assigned human owner and an escalation target. The SLA is business-hours and timezone aware
+(Hours + sla_for): outside staffed hours it says when someone is next on duty, and with no staffing it says so instead of promising a time.
+Refund eligibility, proposals, approvals, receipts and reconciliation live in refund_triage.py (this module never refunds anything)."""
+import contextlib, datetime as dt, json, re, sqlite3, time
+from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException
 from . import auth, tenancy, db
 from . import owner_command as OC
@@ -29,14 +36,130 @@ MAX_TEXT = 2000
 _MEMO = {"at": 0.0, "out": None}
 MEMO_S = 15
 
+# ---- Package 56: typed request category / severity / scope, business-hours SLA, assignment and escalation
+# First-response targets in STAFFED minutes (SOP response-time standards: billing 1h, technical 2h, email/general 4h; urgent 30 min;
+# emergency = immediate while someone is on duty). They are targets for people, so they only count while people are on duty.
+CATEGORY_MIN = {"billing": 60, "refund": 60, "cancel": 60, "access": 120, "technical": 120, "content": 240, "coaching": 240, "other": 240}
+SEVERITY_MIN = {"emergency": 0, "urgent": 30, "high": None, "normal": None, "low": None}   # None = the category target applies
+SEVERITIES = tuple(SEVERITY_MIN)
+SCOPES = ("platform_member", "customer_event")
+KIND_CATEGORY = {"human": "other", "bug": "technical", "stuck": "other", "error": "technical", "flag": "other", "thumbs_down": "content", "checkin": "coaching", "quiet": "coaching"}
+ESCALATION = ["assigned", "owner"]   # the ladder: the assigned person first, then the workspace owner. Nothing beyond the owner exists to promise.
+
+class Hours:
+    """Staffed support hours. days: weekday numbers (Mon=0); open/close: local wall-clock hours; tz: IANA zone (DST-safe through zoneinfo);
+    staffed: False when nobody is on duty at all (holiday, no team) -> the SLA says so instead of inventing a time.
+    roster maps a category to the human who owns it; anything unmapped goes to the owner."""
+    def __init__(self, tz="Europe/London", days=(0, 1, 2, 3, 4), open_h=9, close_h=17, staffed=True, roster=None, owner="owner"):
+        self.tz, self.days, self.open_h, self.close_h, self.staffed, self.roster, self.owner = ZoneInfo(tz), tuple(days), open_h, close_h, bool(staffed), dict(roster or {}), owner
+    def _local(self, ts): return dt.datetime.fromtimestamp(ts, self.tz)
+    def is_open(self, ts):
+        d = self._local(ts)
+        return self.staffed and d.weekday() in self.days and self.open_h <= d.hour + d.minute / 60 < self.close_h
+    def next_open(self, ts):
+        """The first staffed instant at or after ts (None when unstaffed or no staffed days)."""
+        if not self.staffed or not self.days: return None
+        if self.is_open(ts): return ts
+        d = self._local(ts)
+        for i in range(0, 15):
+            day = (d + dt.timedelta(days=i)).date()
+            if day.weekday() not in self.days: continue
+            o = dt.datetime.combine(day, dt.time(self.open_h, 0), tzinfo=self.tz)   # zoneinfo resolves the local wall time on that day (DST safe)
+            if o.timestamp() > ts or (i == 0 and d.hour + d.minute / 60 < self.open_h): return o.timestamp()
+        return None
+    def add_minutes(self, ts, minutes):
+        """ts + `minutes` of STAFFED time (walks across closed evenings and weekends)."""
+        start = self.next_open(ts)
+        if start is None: return None
+        left, cur = float(minutes), start
+        while True:
+            d = self._local(cur)
+            close = dt.datetime.combine(d.date(), dt.time(self.close_h, 0), tzinfo=self.tz).timestamp()
+            room = (close - cur) / 60
+            if left <= room: return cur + left * 60
+            left -= room
+            cur = self.next_open(close + 1)
+            if cur is None: return None
+    def assignee(self, category): return self.roster.get(category) or self.owner
+
+def target_minutes(category, severity):
+    s = SEVERITY_MIN.get(severity)
+    return s if s is not None else CATEGORY_MIN.get(category, CATEGORY_MIN["other"])
+
+def sla_for(category, severity, at, hours=None, now=None):
+    """An honest first-response commitment. Returns {target_minutes, due_at, state, assigned_to, escalate_to, says}.
+    state: committed (due inside staffed time) | next_business_open (nobody on duty now; due counted from when they are) |
+    unavailable_staffing (nobody rostered: no time is promised) | emergency_unstaffed (emergency, nobody on duty: owner paged, no time promised).
+    The old flat SLA_H hours (no business hours configured) stay the default for the owner queue so nothing that worked changes."""
+    now = now or time.time()
+    category = category if category in CATEGORY_MIN else "other"
+    severity = severity if severity in SEVERITY_MIN else "normal"
+    tm = target_minutes(category, severity)
+    if hours is None:
+        due = at + tm * 60
+        return {"target_minutes": tm, "due_at": due, "state": "committed", "assigned_to": "owner", "escalate_to": "owner" if severity == "emergency" else None,
+                "says": f"A person will reply within {_mins(tm)}." if tm else "A person is being paged now."}
+    who = hours.assignee(category)
+    esc = hours.owner if severity == "emergency" or who == hours.owner else None
+    if not hours.staffed:
+        return {"target_minutes": tm, "due_at": None, "state": "emergency_unstaffed" if severity == "emergency" else "unavailable_staffing", "assigned_to": who,
+                "escalate_to": hours.owner, "says": "Nobody is on support duty right now, so I won't promise a time. Your request is logged and the owner has been flagged."
+                + (" It's marked as an emergency." if severity == "emergency" else "")}
+    if severity == "emergency":
+        if hours.is_open(at):
+            return {"target_minutes": 0, "due_at": at, "state": "committed", "assigned_to": who, "escalate_to": hours.owner, "says": "Marked as an emergency: the owner is being paged now."}
+        nxt = hours.next_open(at)
+        return {"target_minutes": 0, "due_at": nxt, "state": "emergency_unstaffed", "assigned_to": who, "escalate_to": hours.owner,
+                "says": "Marked as an emergency. Nobody is on duty right now; the owner has been flagged and support reopens " + _when(nxt, hours) + "."}
+    due = hours.add_minutes(at, tm)
+    if due is None:
+        return {"target_minutes": tm, "due_at": None, "state": "unavailable_staffing", "assigned_to": who, "escalate_to": hours.owner,
+                "says": "No staffed hours are set, so I won't promise a time. Your request is logged for the owner."}
+    if hours.is_open(at):
+        return {"target_minutes": tm, "due_at": due, "state": "committed", "assigned_to": who, "escalate_to": esc, "says": f"A person will reply within {_mins(tm)} (by {_when(due, hours)})."}
+    return {"target_minutes": tm, "due_at": due, "state": "next_business_open", "assigned_to": who, "escalate_to": esc,
+            "says": f"Support is closed right now; it reopens {_when(hours.next_open(at), hours)}, and a person will reply within {_mins(tm)} of that (by {_when(due, hours)})."}
+
+def _mins(m): return f"{m // 60} hour{'s' if m // 60 != 1 else ''}" if m and m % 60 == 0 else f"{m} minutes"
+def _when(ts, hours):
+    d = dt.datetime.fromtimestamp(ts, hours.tz)
+    return d.strftime("%a %d %b %H:%M %Z")
+
+def escalation_for(sla, now=None):
+    """Where the item stands on the ladder: nowhere while on time, the owner once breached or whenever it is an emergency."""
+    now = now or time.time()
+    if sla.get("state") in ("unavailable_staffing", "emergency_unstaffed"): return {"level": "owner", "why": "nobody on duty"}
+    if sla.get("escalate_to") and sla.get("target_minutes") == 0: return {"level": "owner", "why": "emergency"}
+    if sla.get("due_at") and now > sla["due_at"]: return {"level": "owner", "why": "first response overdue"}
+    return {"level": "assigned", "why": None}
+
+def hours_from_settings():
+    """The workspace's staffed hours, if the owner set them (settings support_hours = {tz, days, open, close, staffed, roster}); else None
+    (the flat SLA_H default). Fails closed to None, never to an invented roster."""
+    try:
+        from . import settings
+        h = settings.get("support_hours", None)
+        if not isinstance(h, dict): return None
+        return Hours(h.get("tz") or "Europe/London", h.get("days") or (0, 1, 2, 3, 4), int(h.get("open", 9)), int(h.get("close", 17)),
+                     h.get("staffed", True), h.get("roster") or {}, h.get("owner") or "owner")
+    except Exception:
+        return None
+
 TICKETS_SQL = """CREATE TABLE IF NOT EXISTS support_tickets(id INTEGER PRIMARY KEY, at REAL, username TEXT, kind TEXT, text TEXT,
   context TEXT, status TEXT DEFAULT 'open', reply TEXT, reply_at REAL, seen INTEGER DEFAULT 0)"""
+TICKET_COLS = ["category TEXT", "severity TEXT", "scope TEXT DEFAULT 'platform_member'", "assigned_to TEXT", "escalate_to TEXT", "sla_state TEXT", "sla_due REAL"]
 OWNER_SQL = ["""CREATE TABLE IF NOT EXISTS support_state(key TEXT PRIMARY KEY, status TEXT, note TEXT, at REAL, by TEXT)""",
              """CREATE TABLE IF NOT EXISTS known_issues(id INTEGER PRIMARY KEY, title TEXT, body TEXT, status TEXT DEFAULT 'active',
                 created REAL, resolved REAL)"""]
 
 def _ensure_member():
     db.x(TICKETS_SQL)
+    cols = {r["name"] for r in db.q("PRAGMA table_info(support_tickets)")}
+    for c in TICKET_COLS:
+        if c.split()[0] in cols: continue
+        try: db.x(f"ALTER TABLE support_tickets ADD COLUMN {c}")
+        except sqlite3.OperationalError as e:
+            if "duplicate column" not in str(e).lower(): raise
 
 def _ensure_owner():
     for s in OWNER_SQL: db.x(s)
@@ -51,19 +174,31 @@ def ticket(p: dict, u=Depends(R("support"))):
     text = _clip(p.get("text"))
     if len(text) < 3: raise HTTPException(400, "Tell us in a few words what's happening")
     ctx = {k: _clip(p.get(k), 200) for k in ("page", "thread_id", "message_id") if p.get(k) not in (None, "")}
+    category = (p.get("category") or KIND_CATEGORY[kind]).lower()
+    if category not in CATEGORY_MIN: raise HTTPException(400, f"category must be one of {', '.join(CATEGORY_MIN)}")
+    severity = (p.get("severity") or "normal").lower()
+    if severity not in SEVERITY_MIN: raise HTTPException(400, f"severity must be one of {', '.join(SEVERITY_MIN)}")
+    scope = p.get("scope") or "platform_member"
+    if scope not in SCOPES: raise HTTPException(400, f"scope must be one of {', '.join(SCOPES)}")
+    if scope == "customer_event" and u["role"] == "student": raise HTTPException(403, "Event-customer tickets are raised by the member's team, not by members")
+    now = time.time()
+    hours = hours_from_settings()
+    sla = sla_for(category, severity, now, hours, now)
     _ensure_member()
-    tid = db.x("INSERT INTO support_tickets(at,username,kind,text,context,status) VALUES(?,?,?,?,?,'open')",
-               (time.time(), u["username"], kind, text, json.dumps(ctx)))
-    db.audit(u["username"], "support_ticket", f"support:{tid}", kind)
+    tid = db.x("INSERT INTO support_tickets(at,username,kind,text,context,status,category,severity,scope,assigned_to,escalate_to,sla_state,sla_due) VALUES(?,?,?,?,?,'open',?,?,?,?,?,?,?)",
+               (now, u["username"], kind, text, json.dumps(ctx), category, severity, scope, sla["assigned_to"], sla["escalate_to"], sla["state"], sla["due_at"]))
+    db.audit(u["username"], "support_ticket", f"support:{tid}", f"{kind}/{category}/{severity}/{scope}")
     _MEMO["at"] = 0.0
-    return {"id": tid, "kind": kind, "status": "open", "sla_hours": SLA_H[kind],
-            "message": "Got it. A person on the team will reply here" + (" within a few hours." if kind == "human" else " soon.")}
+    msg = ("Got it. A person on the team will reply here" + (" within a few hours." if kind == "human" else " soon.")) if hours is None and severity not in ("emergency", "urgent") \
+          else "Got it. " + sla["says"]
+    return {"id": tid, "kind": kind, "status": "open", "sla_hours": SLA_H[kind], "category": category, "severity": severity, "scope": scope,
+            "sla": {k: sla[k] for k in ("target_minutes", "due_at", "state", "assigned_to", "escalate_to", "says")}, "message": msg}
 
 @router.get("/api/support/mine")
 def mine(u=Depends(R("support"))):
     _ensure_member()
-    rows = db.q("SELECT id, at, kind, text, status, reply, reply_at, seen FROM support_tickets WHERE username=? ORDER BY id DESC LIMIT 30",
-                (u["username"],))
+    rows = db.q("""SELECT id, at, kind, text, status, reply, reply_at, seen, category, severity, sla_state, sla_due FROM support_tickets
+                   WHERE username=? AND COALESCE(scope,'platform_member')='platform_member' ORDER BY id DESC LIMIT 30""", (u["username"],))   # a member sees their own platform tickets only; event-customer tickets are another scope
     unseen = sum(1 for r in rows if r["reply"] and not r["seen"])
     return {"items": [{**r, "label": KIND_LABEL.get(r["kind"], r["kind"])} for r in rows], "unseen": unseen}
 
@@ -117,9 +252,11 @@ def _scan_tenant(t, now, issues):
     try: c = OC._ro(db.path() if t.get("kind") == "owner" else OC._path(t))   # owner: the database this owner request is bound to (demo stays demo)
     except (sqlite3.Error, tenancy.TenantError): return out
     with c:
-        for r in OC._q(c, "SELECT id, at, username, kind, text, context FROM support_tickets WHERE status='open' ORDER BY id LIMIT 200"):
+        for r in OC._q(c, "SELECT * FROM support_tickets WHERE status='open' ORDER BY id LIMIT 200"):
             out.append({"key": f"{tid}:t:{r['id']}", "kind": r["kind"], "at": r["at"], "member": r["username"], "summary": r["text"],
-                        "context": json.loads(r["context"] or "{}")})
+                        "context": json.loads(r["context"] or "{}"), "category": r.get("category") or KIND_CATEGORY.get(r["kind"], "other"),
+                        "severity": r.get("severity") or "normal", "scope": r.get("scope") or "platform_member", "assigned_to": r.get("assigned_to") or "owner",
+                        "sla_state": r.get("sla_state"), "sla_due_hours": r.get("sla_due")})
         for r in OC._q(c, """SELECT m.id, m.thread_id, m.text, m.meta, m.created, t.username FROM messages m LEFT JOIN threads t ON t.id=m.thread_id
                               WHERE m.role='assistant' AND m.created>? AND (m.meta LIKE '%"rating": -1%' OR m.meta LIKE '%"status": "error"%')
                               ORDER BY m.id DESC LIMIT 100""", (since,)):
@@ -201,6 +338,14 @@ def build(now=None, use_memo=True):
     for x in items:
         if x["key"] in done: continue
         x["sla_due"], x["sla"] = _sla(x["at"], x["kind"], now)
+        x.setdefault("category", KIND_CATEGORY.get(x["kind"], "other")); x.setdefault("severity", "normal"); x.setdefault("scope", "platform_member")
+        x.setdefault("assigned_to", "owner")
+        # Package 56: a typed ticket keeps the honest business-hours commitment it was given; "unavailable_staffing" never becomes "ok"
+        st = x.pop("sla_state", None); hd = x.pop("sla_due_hours", None)
+        if st in ("unavailable_staffing", "emergency_unstaffed"): x["sla"] = st
+        elif hd: x["sla_due"] = hd; x["sla"] = "breached" if now > hd else "due_soon" if hd - now < 2 * H else "ok"
+        if x["severity"] == "emergency": x["sla_due"] = min(x["sla_due"], x["at"] or now)
+        x["escalation"] = "owner" if (x["sla"] in ("breached", "unavailable_staffing", "emergency_unstaffed") or x["severity"] == "emergency") else x["assigned_to"]
         x["age_h"] = round(max(0, now - (x["at"] or now)) / H, 1)
         open_items.append(x)
     open_items.sort(key=lambda x: (x["sla_due"], x["key"]))
