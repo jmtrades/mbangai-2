@@ -45,7 +45,7 @@ STATUSES = ("needs_input", "executing", "awaiting_approval", "waiting", "paused"
 FINAL = ("completed", "cancelled", "expired", "failed")
 _WORK = {"executing", "awaiting_approval", "waiting", "needs_input"}
 TRANSITIONS = {
-    None: {"needs_input", "executing"},
+    None: {"needs_input", "executing", "incomplete"},   # incomplete: no strategy fits the resources at intake (say so, don't raise)
     "needs_input": {"needs_input", "executing", "paused", "cancelled", "expired"},
     "executing": _WORK | {"paused", "completed", "incomplete", "partial", "cancelled", "expired", "failed"},
     "awaiting_approval": _WORK | {"paused", "completed", "incomplete", "partial", "cancelled", "expired", "failed"},
@@ -1135,6 +1135,11 @@ def _save_lead(g, email, **kw):
     cur = _lead(g, email); cur.update(kw); cur["email_hash"] = _subject(g["id"], email).split(":")[-1]
     _put(g["id"], "lead:" + _subject(g["id"], email), "lead", cur); return cur
 
+def _withdraw_offer(g, email, why):
+    """An opt-out or a "not ready" closes any drafted offer still waiting for approval, so a later tap can't approve it."""
+    q = _lead(g, email).get("offer_queue")
+    if q: db.decide(q, "rejected", by="goal_engine", note=why)
+
 def _qualify(g, plan, a, email, text, run, first_name=None):
     from . import journey as J
     from .agents import sales as Q
@@ -1150,6 +1155,7 @@ def _qualify(g, plan, a, email, text, run, first_name=None):
         return _offer(g, plan, a, email, run, first_name)
     if intent in ("negative", "opt_out"):
         if J.state_of(subj) in ("application_received", "qualified"): J.transition(subj, "not_qualified", {"reply": intent}, actor="goal_engine", business=g["id"])
+        _withdraw_offer(g, email, f"lead replied: {intent}")
         _save_lead(g, email, state="opted_out" if intent == "opt_out" else "not_qualified", suppressed=intent == "opt_out")
         return "opted out: stopped and suppressed" if intent == "opt_out" else "not ready: ruled out for now"
     _save_lead(g, email, state="person", intent=intent); return f"{intent}: handed to a person"
@@ -1187,7 +1193,12 @@ def _apply_a(g, plan, a, kind, d, e, run):
     c = d.get("contact") or {}; email = str(c.get("email") or d.get("email") or "").strip().lower()
     if not email: return "ignored: no email"
     subj = _subject(g["id"], email)
+    if kind == "opt_out":
+        if J.state_of(subj) in ("application_received", "qualified"): J.transition(subj, "not_qualified", {"reply": "opt_out"}, actor="goal_engine", business=g["id"])
+        _withdraw_offer(g, email, "opt-out event"); _save_lead(g, email, state="opted_out", suppressed=True)
+        return "opted out: stopped and suppressed"
     if kind == "enquiry":
+        if _lead(g, email).get("state") in ("opted_out", "booked"): return "ignored: already opted out or booked"   # a late or repeated form never reopens them
         if str(c.get("consent_marketing") or "").lower() not in ("yes", "true", "1"):
             _save_lead(g, email, state="no_consent"); return "no consent: not processed"
         if J.state_of(subj) is None: J.transition(subj, "application_received", {"by": "form"}, actor="goal_engine", business=g["id"])
@@ -1197,7 +1208,7 @@ def _apply_a(g, plan, a, kind, d, e, run):
         return _qualify(g, plan, a, email, ans.get("ready"), run, c.get("first_name"))
     if kind == "reply":
         ld = _lead(g, email)
-        if not ld or ld.get("state") in ("no_consent", "opted_out"): return "ignored: not an open enquiry"
+        if not ld or ld.get("state") in ("no_consent", "opted_out", "booked"): return "ignored: not an open enquiry"
         return _qualify(g, plan, a, email, d.get("text"), run, ld.get("first_name"))
     if kind == "booking":
         sig = d.get("signal")
@@ -1206,10 +1217,21 @@ def _apply_a(g, plan, a, kind, d, e, run):
         b = plan["binding"]["calendar"]
         if d.get("account") != b.get("account") or d.get("generation") != b.get("generation"):
             return "booking update for a different calendar account: refused, not counted"
+        if str(d.get("status") or "").lower() in ("cancelled", "canceled"):   # a signed cancellation is never read as a confirmation
+            old = next((r for r in B.list_bookings(attendee=email) if r.get("provider_event_id") == str(d.get("event_id"))), None)
+            if not old: return "cancellation for a booking not held here: nothing recorded"
+            B.cancel(old["id"], "calendar provider's signed update", by="goal_engine")
+            if J.state_of(subj) == "booking_confirmed": J.transition(subj, "canceled", {"signal": "webhook_signature", "event_id": str(d.get("event_id"))}, actor="goal_engine", business=g["id"])
+            _save_lead(g, email, state="cancelled"); return "provider-reported cancellation recorded"
         rec = B.confirm_from_provider(kind="webhook_signature", verified=True, provider="calendar", event_id=str(d.get("event_id")),
                                       readback={"id": str(d.get("event_id")), "status": "confirmed", "start": d.get("start")}, attendee=email,
                                       start=d.get("start"), minutes=int(d.get("minutes") or 45), tz=d.get("tz") or "Europe/London", title="Assessment",
                                       account_id=b["account"], generation=b["generation"])
+        if d.get("start") and B.iso_utc(B.parse_start(d["start"], rec.get("tz"))) != rec["start_utc"]:   # the same provider event at a new time is a move, not a replay
+            rec = B.reschedule(rec["id"], d["start"], minutes=d.get("minutes"), readback={"id": str(d.get("event_id")), "status": "confirmed", "start": d["start"], "_signal": "webhook_signature"},
+                               account_id=rec.get("calendar_account"), generation=rec.get("conn_generation"), by="goal_engine")
+        if J.state_of(subj) in (None, "application_received", "not_qualified"):   # out of order: the provider's booking arrived before (or over) the qualification
+            J.transition(subj, "qualified", {"by": "provider_booking", "reply": "booked before qualifying"}, actor="goal_engine", business=g["id"])
         if J.state_of(subj) != "booking_confirmed":
             J.transition(subj, "booking_confirmed", {"signal": "webhook_signature", "verified": True, "event_id": str(d.get("event_id"))}, actor="goal_engine", business=g["id"])
         _save_lead(g, email, state="booked", booking_id=rec["id"])
