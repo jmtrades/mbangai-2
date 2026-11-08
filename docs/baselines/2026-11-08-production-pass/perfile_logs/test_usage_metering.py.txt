@@ -1,0 +1,45 @@
+........                                                                 [100%]
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_fe04\snap\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_usage_metering.py::test_record_is_per_workspace_and_user
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_fe04\snap\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_usage_metering.py::test_record_is_per_workspace_and_user
+tests/test_usage_metering.py::test_record_is_per_workspace_and_user
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_fe04\snap\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_usage_metering.py::test_record_is_per_workspace_and_user
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_fe04\snap\operator_ai\api_flows.py:153: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+tests/test_usage_metering.py::test_record_is_per_workspace_and_user
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_fe04\snap\operator_ai\app.py:1226: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+8 passed, 6 warnings in 42.79s

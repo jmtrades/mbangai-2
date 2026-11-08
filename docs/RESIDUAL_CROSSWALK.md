@@ -949,3 +949,8 @@ Places where the code found differs from a matrix or audit statement (listed, no
 Nothing in this document raises any row's level. Every live-acceptance dimension is "not done"; every platform dimension that needs
 the Linux host or a real device is open; every release dimension is open until the gates in `docs/RELEASE_RUNBOOK.md` are passed
 under Builder's and Junior's authority.
+
+## Changes after this crosswalk was written (2026-11-08, up to fe04f19d)
+
+Rows above describe HEAD ce9851ce. Closed since: P14 cleaner functions now have routes (no screen); P19 onboarding screen renders the roadmap; s17 F-18/F-19 marked fixed in the audit; chat phrases reach `goal_engine.intake`; flow cards dispatch at decision time (the code already had a poll path, which is what the crosswalk's grep found mid-edit); P28 hosting interface; P38 real adapters; P40 Linux adapter. No row's level changed. docs/BUILD_EVIDENCE_MATRIX.md "Production-completion pass results" is current.
+

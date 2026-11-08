@@ -1,0 +1,5 @@
+sss                                                                      [100%]
+=========================== short test summary info ===========================
+SKIPPED [2] tests\test_ui_headless.py:31: no Chrome/Chromium on this machine
+SKIPPED [1] tests\test_ui_headless.py:38: no Chrome/Chromium on this machine
+3 skipped in 1.41s

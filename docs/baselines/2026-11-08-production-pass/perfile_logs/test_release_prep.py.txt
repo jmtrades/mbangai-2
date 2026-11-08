@@ -1,0 +1,18 @@
+..........F.............s...s.                                           [100%]
+================================== FAILURES ===================================
+____________________ test_real_store_is_hydrated_read_only ____________________
+
+    @pytest.mark.skipif(not (ksh.store_root() / "ledger" / "ledger.jsonl").is_file(), reason="no real knowledge store here")
+    def test_real_store_is_hydrated_read_only():
+        """Read-only: the committed store has its 8 LFS payloads hydrated with matching sha256 and a complete view."""
+        rep = ksh.check(None, lfs_hash=True)
+>       assert rep["lfs"]["found"] == 8, rep["lfs"]
+E       AssertionError: {'source': 'store is outside the repository and OPERATOR_KS_LFS_LIST is not set (no committed LFS list applies)', 'expected': 8, 'found': 0, 'files': []}
+E       assert 0 == 8
+
+tests\test_release_prep.py:199: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_release_prep.py::test_real_store_is_hydrated_read_only - As...
+SKIPPED [1] tests\test_release_prep.py:391: POSIX bash wrappers (Linux deploy target)
+SKIPPED [1] tests\test_release_prep.py:470: git history with base 0bda87a0 not available
+1 failed, 27 passed, 2 skipped in 47.11s

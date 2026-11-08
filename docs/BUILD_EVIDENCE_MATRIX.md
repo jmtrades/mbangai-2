@@ -175,7 +175,7 @@ Cross-cutting (addendum): automation flows (s11) CONTROLLED; production isolatio
 procedure ledger (s5) CONTROLLED with unconfirmed fields; closed-loop goals (s19) CONTROLLED.
 
 ### Open internal engineering (class W, owned by Claude Code, not Builder)
-1. Procedure-ledger fields: semantic confirmation of trigger/inputs/decisions per procedure (currently keyword rules, marked unconfirmed). STILL OPEN: 3,097 fields read `unconfirmed` across 969 procedures (trigger 838, success evidence 790, decisions 755, member inputs 714); confirming them means reading 3.86 MB of primary text, so it waits for the user's go-ahead on the cost.
+1. PARTLY DONE 2026-11-08: every procedure reviewed (see Production-completion pass results); linking procedures to code and acceptance is open. Earlier wording: 3,097 fields read `unconfirmed` across 969 procedures (trigger 838, success evidence 790, decisions 755, member inputs 714); confirming them means reading 3.86 MB of primary text, so it waits for the user's go-ahead on the cost.
 2. DONE 2026-11-08. General, quick and wrap-up clean-ups run per segment through the stream `post=` hook, before text is shown. Two whole-text passes remain in `_wrap`, for text from earlier steps of the same turn only (bare links, member wording). A dropped mechanism or video-limit line is now said after the wrap-up instead of being rewritten into it.
 3. DONE 2026-11-08. `advice_math` and `scaling_plan` work in Decimal; JSON field types are unchanged.
 4. DONE 2026-11-08. An owner-set time reads "Time arranged"; only a calendar confirmation reads "Booked", whatever the dropdown sends. Older rows are shown truthfully and not rewritten. Follow-ups still stop for an arranged time.
@@ -193,6 +193,35 @@ Gmail; SMS/WhatsApp (A2P); Telegram/Slack replies; Calendly/Google Calendar avai
 writes and migration; Stripe payment links/invoices/readback; Google Sheets export; Meta/Google/TikTok ad objects, audiences,
 uploads and activation; social publishing; site/VSL/webinar public hosting, DNS and TLS; Zoom/YouTube (currently unsupported);
 Linux member desktop runtime; real-microphone voice; 700-member representative load; mirror/replica restore drill.
+
+## Production-completion pass results (candidate fe04f19df01161a0f7fc86b4a52ee225f00046c3, 2026-11-08)
+
+Junior's Prompt A only; Prompts B and C were not run. No level below changes and **no row is REAL VERIFIED**. Reconciliation of every package: docs/RESIDUAL_CROSSWALK.md. State before edits: docs/STATE_RECORD_2026-11-08.md. Raw logs: docs/baselines/2026-11-08-production-pass/.
+
+| Measure | Per file (8 parallel) | Integrated (4 shards, files share a process) |
+|---|---|---|
+| Test files | 308 | 308 |
+| Passed | 4,856 | see integrated_shards_summary.txt |
+| Failed + errors | 22 + 2 | 92 distinct ids |
+| Skipped | 35 | |
+| Deselected / timed out | 0 / 0 | 0 / 0 |
+| `npm run build` / `check` | exit 0 / exit 0 | |
+
+Per-file failures are the set classified one by one in docs/TEST_RUN_CLASSIFICATION_fdb1e55a.md, minus the fixed hardening3 race; no new id. New skip: the POSIX-only process-group kill in test_voice_linux_adapter.
+**The integrated run is not clean:** 68 ids fail only when files share a process (shared module state and demo DB; an earlier shard run at d796f5ce listed 107 lines, a different shard count, so this isn't comparable like for like). They were not classified individually, and interoperability across the whole app is therefore not established by these totals. No Linux run exists.
+Store after the last change: ledger chain ok, 16,622 lines, head 01ece7ae, 11,751 blobs with 0 mismatches, 8 LFS payloads ok, no committed store change since base.
+
+Changes by package in this pass (levels unchanged):
+- P02/s5 W1: 129 sources, 969 procedures read against the bodies; 4,542 explicit (quote re-verified), 2,179 inferred, 95 contradictory, 20 degraded, 78 unavailable, 2,037 not applicable, 1,708 unknown; 29 procedures have no body support; 967 refused tactics. Model review, not independent. **No procedure is linked to code or an acceptance test yet.** See docs/procedure_ledger/REVIEW_FINDINGS.md.
+- P01: `mastering_vsls` has no byline in the body (line 29's name is an example); marked unconfirmed, owner decision open.
+- P14 cleaner routes; P19 roadmap rendered on the onboarding screen (neither viewed in a browser); P48 webinar registration fires CompleteRegistration through the gate; P47 consent banner screenshots actually viewed at 375 px, light theme only (no keyboard or screen-reader pass).
+- P38/s19: chat outcome requests reach `goal_engine.intake`; SystemAdapter reads Google freeBusy and GHL through connection stamps, one approved CRM write. Fake-transport tests only.
+- s11: flow cards apply at decision time through `db.decide`. Node executors against real adapters were not audited.
+- P28: template/variant on create; Zoom and YouTube provider interface behind all gates; still reports unsupported, nothing created.
+- P40: Linux adapter exercised against stand-ins only. P39: W7 unchanged; desktop still not under the sandbox launcher.
+- P43: backup coverage, vault key refusal plus readiness reason, weekly DR units (disabled), archive encryption, multi-process units, redacted request log, counters, config digest. Never run on Linux. Migration still NOT RUN; real databases inventoried read-only (every target table empty).
+- P42: ledger HELD and unchanged; docs/BUDGET_RECONCILIATION.md. `ai_ledger.hold()` found to be informational; doc corrected, gate unchanged, decision open.
+- Tests: 28 weak assertions replaced, 0 product defects from them. 11 /workspace hard-coded paths remain listed in docs/ASSERTION_AND_PATH_REVIEW.md, 3 fixed.
 
 ## Wiring-pass results (candidate fdb1e55a10440364d11e3273a4a58aef47af6d48, 2026-11-08)
 

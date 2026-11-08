@@ -1,0 +1,9 @@
+.........                                                                [100%]
+============================== warnings summary ===============================
+tests/test_entry_points_wiring.py::test_webinar_create_takes_explicit_template_and_variant_and_refuses_unknown_ones
+tests/test_entry_points_wiring.py::test_webinar_create_takes_explicit_template_and_variant_and_refuses_unknown_ones
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_fe04\snap\operator_ai\webinar_system.py:179: DeprecationWarning: 'maxsplit' is passed as positional argument
+    _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+9 passed, 2 warnings in 16.77s

@@ -1,0 +1,25 @@
+F.                                                                       [100%]
+================================== FAILURES ===================================
+____________________ test_scanned_pdf_is_read_with_vision _____________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1271/test_scanned_pdf_is_read_with_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000023E8A39E650>
+
+    def test_scanned_pdf_is_read_with_vision(tmp_path, monkeypatch):
+        from operator_ai import uploads, llm
+        b = _scan_pdf(tmp_path / "s.pdf")
+>       assert len(uploads._pdf(b).split()) == 0 and len(uploads._pdf_pages(b)) == 1
+E       AssertionError: assert (0 == 0 and 0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <built-in method split of str object at 0x00007FFF7711AFF0>()
+E        +      where <built-in method split of str object at 0x00007FFF7711AFF0> = '\x0c'.split
+E        +        where '\x0c' = <function _pdf at 0x0000023E8C343740>(b'%PDF-1.4\n% created by Pillow PDF driver\n4 0 obj<<\n/Type /Catalog\n/Pages 5 0 R\n>>endobj\n5 0 obj<<\n/Type /Pages...n0000000087 00000 n \n0000010810 00000 n \ntrailer\n<<\n/Root 4 0 R\n/Size 7\n/Info 6 0 R\n>>\nstartxref\n10906\n%%EOF')
+E        +          where <function _pdf at 0x0000023E8C343740> = <module 'operator_ai.uploads' from 'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b257-d55b772df381\\scratchpad\\final_fe04\\snap\\operator_ai\\uploads.py'>._pdf
+E        +  and   0 = len([])
+E        +    where [] = <function _pdf_pages at 0x0000023E8C3437E0>(b'%PDF-1.4\n% created by Pillow PDF driver\n4 0 obj<<\n/Type /Catalog\n/Pages 5 0 R\n>>endobj\n5 0 obj<<\n/Type /Pages...n0000000087 00000 n \n0000010810 00000 n \ntrailer\n<<\n/Root 4 0 R\n/Size 7\n/Info 6 0 R\n>>\nstartxref\n10906\n%%EOF')
+E        +      where <function _pdf_pages at 0x0000023E8C3437E0> = <module 'operator_ai.uploads' from 'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b257-d55b772df381\\scratchpad\\final_fe04\\snap\\operator_ai\\uploads.py'>._pdf_pages
+
+tests\test_uploads_scan.py:13: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_uploads_scan.py::test_scanned_pdf_is_read_with_vision - Ass...
+1 failed, 1 passed in 3.23s
