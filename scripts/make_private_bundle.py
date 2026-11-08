@@ -48,7 +48,7 @@ def main():
     files = {str(p.relative_to(out)).replace("\\", "/"): sha(p) for p in sorted(out.rglob("*")) if p.is_file() and p.name != "MANIFEST.json"}
     man = {"base": base, "head": head, "branch": branch, "commits": int(git("rev-list", "--count", f"{base}..{head}")),
            "changed_files": len(rows) - 1, "secret_scan": "clean", "store_changes_committed": git("diff", "--name-only", f"{base}..{head}", "--", "data/knowledge_store").split(),
-           "excluded_untracked_inputs": ["CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md", "MBank_AI_FULL_VISION_CLAUDE_FOLLOWUP_2026-11-08.txt", "C/ (stray test artifact)"],
+           "excluded_untracked_inputs": ["CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md", "Junior's follow-up addendum (.txt in the repo root, never committed)", "C/ (stray test artifact)"],
            "verify": "git bundle verify <bundle> (in a clone that has the base commit)", "files": files}
     (out / "MANIFEST.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
     print(json.dumps({k: man[k] for k in ("base", "head", "branch", "commits", "changed_files", "secret_scan")}, indent=1)); print("written:", out)

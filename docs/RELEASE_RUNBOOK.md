@@ -47,6 +47,7 @@ request that touches a module migrates that database. Found with
 | `goal_steps` | ADD `claim_key` TEXT, `plan_hash` TEXT | goals.py | 38 |
 | `member_memory` | ADD `version` INTEGER DEFAULT 1, `lineage` INTEGER, `superseded_by` INTEGER, `superseded_at` REAL, `prov` TEXT | member_memory.py | 20 |
 | `oauth_states` | ADD `tenant` TEXT, `conn` TEXT, `scopes` TEXT | oauth_connect.py | 46 |
+| `browser_sessions` | ADD `worker_url` TEXT (the internal address of the web process holding a live session) | agentpc/browser_session.py | 39 |
 | `w5_prospects` | ADD `identity` TEXT, `evidence` TEXT, `fetched_at` TEXT, `source_limitation` TEXT | prospect_finder.py | 08 |
 | `support_tickets` | ADD `category`, `severity`, `scope` DEFAULT 'platform_member', `assigned_to`, `escalate_to`, `sla_state` TEXT, `sla_due` REAL | support.py | 56 |
 | `voice_consents` | ADD `person` TEXT, `revoke_request_id` TEXT, `provider_deletion` TEXT | voice_clone.py | 40 |

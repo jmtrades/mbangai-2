@@ -159,6 +159,8 @@ def test_hydra_form_first_never_rejects_a_non_watcher(client):
         m = _mk(ANS_A, flow="form_first"); slug = m["slug"]
         assert m["copy"]["flow"] == "form_first"
         V.settings_(slug, OWNER, {"pixel": "123456789012345"}); V.request_publish(slug, OWNER)
+        _m = V.sites._meta(slug); _m["published"] = {"url": "https://example.test/demo"}; V._save(_m)
+    client.cookies.set(V.tracking_cookie(slug), "1")   # this visitor opted in to ad tracking
     r = client.get(f"/s/{slug}/watch?utm_source=fb", follow_redirects=False)
     assert r.status_code == 303 and "/apply" in r.headers["location"]   # the application comes first
     tok, loc = _apply(client, slug, GOOD, email="demo.nowatch@example.com")

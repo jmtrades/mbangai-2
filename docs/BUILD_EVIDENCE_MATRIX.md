@@ -175,13 +175,13 @@ Cross-cutting (addendum): automation flows (s11) CONTROLLED; production isolatio
 procedure ledger (s5) CONTROLLED with unconfirmed fields; closed-loop goals (s19) CONTROLLED.
 
 ### Open internal engineering (class W, owned by Claude Code, not Builder)
-1. Procedure-ledger fields: semantic confirmation of trigger/inputs/decisions per procedure (currently keyword rules, marked unconfirmed).
-2. `_wrap` structural rewrites and agent_general/agent_plus post-stream redaction: move into the stream `post=` hook.
-3. `advice_math` / `scaling_plan` display arithmetic to Decimal.
-4. Lead-inbox status label "Booked" for owner-reported times.
-5. Ad/pixel senders to call `journey.tracking_decision` before firing.
-6. `db.py` `demo` column `DEFAULT 1` on students/checkins/leads/clients: reviewed migration (no automatic relabelling).
-7. Sticky routing (or a shared runtime registry) for multi-worker live browser sessions.
+1. Procedure-ledger fields: semantic confirmation of trigger/inputs/decisions per procedure (currently keyword rules, marked unconfirmed). STILL OPEN: 3,097 fields read `unconfirmed` across 969 procedures (trigger 838, success evidence 790, decisions 755, member inputs 714); confirming them means reading 3.86 MB of primary text, so it waits for the user's go-ahead on the cost.
+2. DONE 2026-11-08. General, quick and wrap-up clean-ups run per segment through the stream `post=` hook, before text is shown. Two whole-text passes remain in `_wrap`, for text from earlier steps of the same turn only (bare links, member wording). A dropped mechanism or video-limit line is now said after the wrap-up instead of being rewritten into it.
+3. DONE 2026-11-08. `advice_math` and `scaling_plan` work in Decimal; JSON field types are unchanged.
+4. DONE 2026-11-08. An owner-set time reads "Time arranged"; only a calendar confirmation reads "Booked", whatever the dropdown sends. Older rows are shown truthfully and not rewritten. Follow-ups still stop for an arranged time.
+5. DONE 2026-11-08 for the only ad sender in the repo (funnel `<img>` pixel). Tags need the visitor's opt-in (cookie, off by default, revocable), a published page and the bound pixel; Lead and Schedule pass `journey.tracking_decision`. A call booking no longer fires CompleteRegistration. Webinar registration still fires no conversion of its own. No server-side conversions sender exists yet; a future one must call the same gate.
+6. DONE 2026-11-08 for new databases. Existing ones: `scripts/migrate_demo_default.py`, not run. Adapter fixture tables (`ac_*`, `cf_*`, `crm_*`, `ghl_*`, `hs_*`, `ad*`, `call_review`, `outreach_loop`, `users`) keep DEFAULT 1 and were not reviewed in this item.
+7. DONE 2026-11-08 in code, unverified on a real multi-process host. With `OPERATOR_WORKER_URL` set per process, a request for a session another live process holds is forwarded there; otherwise an honest 503. Sessions cannot be moved between hosts.
 Optional: chat phrases to `goal_engine.intake`; `webinar_system.create(template, variant)`; `db.decide` dispatch for flow cards.
 
 ### Live acceptance matrix (REAL VERIFIED stays blocked until these exist under separate permission)

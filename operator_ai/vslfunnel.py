@@ -622,6 +622,7 @@ def tracked_events(m, ctx, events):
         if d["fire"]: out.append(ev); eids[ev] = eid
     return out, eids
 
+_TRK_BTN = "flex:1 1 120px;min-height:44px;padding:8px 14px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer"   # the same look for both answers
 def _tracking_controls(m, ctx):
     """The visitor's own choice, off until they allow it; both answers are equally easy, and it can be changed from any page later."""
     c = m["copy"]
@@ -629,13 +630,13 @@ def _tracking_controls(m, ctx):
     act = f"/s/{e(m['slug'])}/tracking-consent"; nxt = f'<input type="hidden" name="next" value="{e(ctx.get("here") or "")}">'
     choice = ctx.get("tracking_consent")
     if choice is None:
-        return (f'<form method="post" action="{act}" class="wrap" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;font-size:14px">{nxt}'
-                f'<span style="flex:1 1 260px">{e(c["brand"])} would like to use a Meta pixel to measure its ads. It stays off unless you allow it.</span>'
-                '<button class="btn" name="choice" value="allow" type="submit">Allow</button>'
-                '<button class="btn" name="choice" value="decline" type="submit">No thanks</button></form>'), ""
+        return (f'<form method="post" action="{act}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:720px;margin:0 auto;padding:10px 16px;font-size:14px">{nxt}'
+                f'<span style="flex:1 1 100%">{e(c["brand"])} would like to use a Meta pixel to measure its ads. It stays off unless you allow it.</span>'
+                f'<button name="choice" value="allow" type="submit" style="{_TRK_BTN}">Allow</button>'
+                f'<button name="choice" value="decline" type="submit" style="{_TRK_BTN}">No thanks</button></form>'), ""
     label, val = ("Turn off ad tracking", "decline") if choice else ("Allow ad tracking", "allow")
     return "", (f'<form method="post" action="{act}" style="display:inline">{nxt}<button name="choice" value="{val}" type="submit" '
-                f'style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">{label}</button></form>')
+                f'style="background:none;border:0;padding:0;min-height:44px;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">{label}</button></form>')
 
 async def tracking_choice(m, request):
     """POST /s/<slug>/tracking-consent: store the visitor's choice in a first-party cookie, then back to the page they were on."""
