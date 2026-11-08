@@ -1,0 +1,219 @@
+FILES: tests\test_goal_scenarios.py tests\test_ad_strategies.py tests\test_voice_audio.py tests\test_release_prep.py tests\test_voice_linux_adapter.py tests\test_outgoing_binding.py tests\test_refund_triage.py tests\test_convo_audit_fidelity.py tests\test_connection_lifecycle.py tests\test_parity_v3.py tests\test_spend_guard.py tests\test_ecommerce.py tests\test_lead_qualification.py tests\test_ai_ledger.py tests\test_agent.py tests\test_ads_analysis_evidence.py tests\test_content_policy.py tests\test_entry_points_wiring.py tests\test_observability.py tests\test_fix5_routes.py tests\test_buyer_isolation.py tests\test_safety_tierA.py tests\test_agentic_fixes.py tests\test_credits.py tests\test_followup_lifecycle.py tests\test_sop_ledger.py tests\test_procedure_ledger.py tests\test_youtube_mac.py tests\test_meaning_stream.py tests\test_vslfunnel.py tests\test_demo_split.py tests\test_grokparity.py tests\test_client_memory.py tests\test_mbang_ai.py tests\test_reporting_truth.py tests\test_agent_meta.py tests\test_attribution_v1.py tests\test_accountability_dedupe.py tests\test_journey_states.py tests\test_hardening2_crash.py tests\test_member_memory_context.py tests\test_cohort_economics.py tests\test_readiness.py tests\test_mbang_method.py tests\test_exec_google_ads.py tests\test_parity_v4.py tests\test_media_review_truth.py tests\test_customise_ai.py tests\test_edge_cases.py tests\test_deep_review.py tests\test_coaching.py tests\test_webinar_chain.py tests\test_funnel_live.py tests\test_viktor_office.py tests\test_studio.py tests\test_builder.py tests\test_launch_signup.py tests\test_webinar_task_unique.py tests\test_agentichard_safety.py tests\test_exec_social.py tests\test_calendar_live.py tests\test_exec_stripe.py tests\test_topnames_layer.py tests\test_realify.py tests\test_ad_design.py tests\test_domains_agent.py tests\test_creative_cut.py tests\test_perfect_inputs.py tests\test_connect_security.py tests\test_hiring.py tests\test_objection_drills.py tests\test_exec_sheets.py tests\test_office_chat.py tests\test_honesty1.py tests\test_exec_write_retry.py tests\test_fix1.py tests\test_egress_dns.py tests\test_ux1_auth.py tests\test_wiring_money_and_stream.py tests\test_api_exec.py tests\test_creative_gate.py tests\test_member_office_cards.py tests\test_migrate_demo_default.py tests\test_ads_library_layer.py tests\test_agent_ops.py tests\test_index_compact.py tests\test_video_ads_live.py tests\test_webinar_registration_tracking.py tests\test_launch_polish.py tests\test_api_ops_cleaner.py tests\test_fix5q_dates.py tests\test_db_conn_cache.py tests\test_call_json_harden.py tests\test_fix5q_ads.py tests\test_browser_watchdog.py tests\test_fix5q_domain_gbp.py tests\test_fix3_brand.py tests\test_personalise_unique.py tests\test_fix3_coach.py tests\test_win_fcntl_shim.py tests\test_inhouse_ad.py tests\test_ten_pass.py tests\test_funnelpro_crm.py tests\test_coach_accuracy.py tests\test_agentichard_publish.py tests\test_fix5q_lead.py
+........................................................................ [  3%]
+.........................s............................................s. [  6%]
+........................................................................ [  9%]
+........................................................................ [ 12%]
+........................................................................ [ 15%]
+........................................................................ [ 18%]
+......................s................................................. [ 21%]
+........................................................................ [ 24%]
+........................................................................ [ 27%]
+........................................................................ [ 30%]
+........................................................................ [ 33%]
+........................................................................ [ 36%]
+........................................................................ [ 39%]
+........................................................................ [ 42%]
+........................................................................ [ 45%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 60%]
+........................................................................ [ 63%]
+........................................................................ [ 66%]
+........................................................................ [ 69%]
+........................................................................ [ 72%]
+........F............................................................... [ 75%]
+..................F...........F......................................... [ 78%]
+........................................................................ [ 81%]
+.................ss..................................................... [ 84%]
+.................................F.....s................................ [ 87%]
+........................................................................ [ 90%]
+........................................................................ [ 93%]
+........................................................................ [ 96%]
+..................................................F..F.....s............ [ 99%]
+....................                                                     [100%]
+================================== FAILURES ===================================
+______________ test_background_threads_keep_the_member_workspace ______________
+
+    def test_background_threads_keep_the_member_workspace():
+        import contextvars
+        from operator_ai import ad_research, db
+        seen = {}
+        with db.use("/tmp/opai-ctx-test.db"):
+            ad_research._timed(lambda: seen.setdefault("p", str(db.path())), 5)
+>       assert seen["p"] == "/tmp/opai-ctx-test.db"
+E       AssertionError: assert '\\tmp\\opai-ctx-test.db' == '/tmp/opai-ctx-test.db'
+E         
+E         - /tmp/opai-ctx-test.db
+E         ? ^   ^
+E         + \tmp\opai-ctx-test.db
+E         ? ^   ^
+
+tests\test_agentic_fixes.py:238: AssertionError
+___________ test_vault_stores_keys_encrypted_and_never_returns_them ___________
+
+env = {'app': <fastapi.applications.FastAPI object at 0x0000021DC2911400>, 'owner': <starlette.testclient.TestClient object ...ject at 0x0000021DF12F5370>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1369/live0')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000021DBD9FC590>
+
+    def test_vault_stores_keys_encrypted_and_never_returns_them(env, monkeypatch):
+        from operator_ai import connections, config
+        o = env["owner"]; secret = "xoxb-test-only-" + "9" * 20
+        r = o.post("/api/owner/connections/slack", json={"values": {"bot_token": secret, "signing_secret": "sig-test-only"}})
+        assert r.status_code == 200 and secret not in r.text and r.json()["ready"]
+        for p in ("/api/owner/connections", "/api/audit", "/api/settings", "/api/integrations"):
+            assert secret not in o.get(p).text, p
+        d = Path(config.DATA_DIR) / "secrets"
+>       assert stat.S_IMODE(d.stat().st_mode) == 0o700 and stat.S_IMODE((d / "vault.bin").stat().st_mode) == 0o600 and stat.S_IMODE((d / "vault.key").stat().st_mode) == 0o600
+E       AssertionError: assert (511 == 448)
+E        +  where 511 = <built-in function S_IMODE>(16895)
+E        +    where <built-in function S_IMODE> = stat.S_IMODE
+E        +    and   16895 = os.stat_result(st_mode=16895, st_ino=1125899908578116, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=0, st_atime=1794172855, st_mtime=1794172855, st_ctime=1794172845).st_mode
+E        +      where os.stat_result(st_mode=16895, st_ino=1125899908578116, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=0, st_atime=1794172855, st_mtime=1794172855, st_ctime=1794172845) = stat()
+E        +        where stat = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_23rjs5j3/file31/secrets').stat
+
+tests\test_demo_split.py:134: AssertionError
+_______________________ test_publish_preview_and_serve ________________________
+
+base = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1369/test_publish_preview_and_serve0')
+
+    def test_publish_preview_and_serve(base):
+        k = "e" * 32; d = sb.store(k) / "site"; d.mkdir(parents=True)
+        (d / "index.html").write_text("<h1>hi</h1>"); (d / "app.js").write_text("1"); (d / ".env").write_text("SECRET")
+>       os.symlink("/etc/passwd", d / "pw.css")
+E       OSError: [WinError 1314] A required privilege is not held by the client: '/etc/passwd' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1369\\test_publish_preview_and_serve0\\members\\eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\\files\\site\\pw.css'
+
+tests\test_grokparity.py:101: OSError
+______________ test_api_roles_demo_labels_and_no_internal_names _______________
+
+    def test_api_roles_demo_labels_and_no_internal_names():
+        for role in ("student", "coach", "owner"):
+            c = client(role)
+            d = c.get("/api/coaching/demo"); assert d.status_code == 200
+            dj = d.json(); assert "DEMO" in dj["label"] and all(e["label"].startswith("DEMO") for e in dj["examples"])
+            r = c.post("/api/coaching", json={"text": dj["examples"][0]["text"], "kind": "auto", "demo": True}); assert r.status_code == 200
+            body = r.text
+            assert not re.search(r"haynes|fladlien|devin|junior", body, re.I), role   # outside authors / old persona: never named
+            # attribution-v1 (operator_ai/attribution.py, 2026-11-04): the owner workspace and programme members speak as "MBang AI" and
+            # label MBang's own material "MBang programme"; any OTHER mention of MBang (a person, "MBang's", a folder) is still a leak.
+            # Buyer/white-label tenants never see either form (tests/test_attribution_v1.py, test_fix7_member_cites.py).
+            _b = re.sub(r"MBang (?:AI|programme)", "", body); _m = re.search(r"mbang", _b, re.I)
+>           assert not _m, (role, _b[max(0, _m.start() - 300):_m.end() + 100])
+E           AssertionError: ('coach', 'yes."},{"key":"not_selfish","label":"No selfish asks (\'quick call?\', \'15 min free?\')","weight":25,"pass...angai\\\\operator-ai\\\\data\\\\knowledge_store\\\\views\\\\current\\\\sops\\\\show_rate_sales_guide.txt"},"fix":"Lea')
+E           assert not <re.Match object; span=(777, 782), match='mbang'>
+
+tests\test_coaching.py:93: AssertionError
+________________________ test_reuse_and_replaced_file _________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1369/test_reuse_and_replaced_file0')
+
+    def test_reuse_and_replaced_file(tmp_path):
+        a = tmp_path / "a.db"
+        with db.use(a):
+            db.x("CREATE TABLE t(v)"); db.x("INSERT INTO t VALUES(1)")
+            c1 = db._cached(); assert db._cached() is c1                       # reused
+            assert db.q("SELECT v FROM t") == [{"v": 1}]
+            # another process/connection writes: visible
+            o = sqlite3.connect(a); o.execute("INSERT INTO t VALUES(2)"); o.commit(); o.close()
+            assert len(db.q("SELECT v FROM t")) == 2
+            # file replaced (restore) -> new data, not the old inode
+            b = tmp_path / "b.db"; s = sqlite3.connect(b); s.execute("CREATE TABLE t(v)"); s.execute("INSERT INTO t VALUES(9)"); s.commit(); s.close()
+>           os.replace(b, a)
+E           PermissionError: [WinError 5] Access is denied: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1369\\test_reuse_and_replaced_file0\\b.db' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1369\\test_reuse_and_replaced_file0\\a.db'
+
+tests\test_db_conn_cache.py:16: PermissionError
+__________________ test_settings_init_once_and_after_replace __________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1369/test_settings_init_once_and_af0')
+
+    def test_settings_init_once_and_after_replace(tmp_path):
+        p = tmp_path / "s.db"
+        with db.use(p):
+            assert settings.get("nope", 5) == 5
+>           os.remove(p)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1369\\test_settings_init_once_and_af0\\s.db'
+
+tests\test_db_conn_cache.py:51: PermissionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_goal_scenarios.py::test_scenario_a_physio_inbound_qualification_end_to_end
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_goal_scenarios.py::test_scenario_a_physio_inbound_qualification_end_to_end
+tests/test_goal_scenarios.py::test_scenario_a_physio_inbound_qualification_end_to_end
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_goal_scenarios.py::test_scenario_a_physio_inbound_qualification_end_to_end
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\api_flows.py:153: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+tests/test_goal_scenarios.py::test_scenario_a_physio_inbound_qualification_end_to_end
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:1231: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_goal_scenarios.py: 8 warnings
+tests/test_entry_points_wiring.py: 2 warnings
+tests/test_fix5_routes.py: 3 warnings
+tests/test_webinar_task_unique.py: 1 warning
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\webinar_system.py:179: DeprecationWarning: 'maxsplit' is passed as positional argument
+    _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+68.90s call     tests/test_media_review_truth.py::test_render_that_does_not_open_is_failed_not_done
+40.28s setup    tests/test_goal_scenarios.py::test_http_goal_routes_roles_scoping_and_signed_events
+36.72s call     tests/test_webinar_chain.py::test_owner_only_notes_never_reach_students
+34.28s call     tests/test_release_prep.py::test_real_store_is_hydrated_read_only
+23.65s call     tests/test_procedure_ledger.py::test_generator_is_deterministic_matches_committed_and_never_touches_the_store
+17.66s call     tests/test_member_office_cards.py::test_member_ad_image_is_made_in_house_and_viewable
+15.73s call     tests/test_ad_design.py::test_every_layout_and_size_fits_long_copy
+14.15s call     tests/test_webinar_task_unique.py::test_processes_racing_to_draft_the_same_reminder_create_one_draft
+14.00s call     tests/test_webinar_task_unique.py::test_processes_racing_to_claim_the_same_task_get_exactly_one_winner
+13.96s call     tests/test_content_policy.py::test_segments_gone_from_live_index_and_retrieval
+10.97s call     tests/test_buyer_isolation.py::test_get_crawl_has_no_leaks
+10.10s call     tests/test_webinar_task_unique.py::test_restart_finds_the_existing_task_instead_of_drafting_again
+7.66s call     tests/test_voice_audio.py::test_windows_sapi_full_session_loop
+6.98s call     tests/test_creative_cut.py::test_render_stitches_mocked_shots_with_hook_captions_and_voice
+6.86s call     tests/test_goal_scenarios.py::test_unknown_write_outcome_is_held_never_repeated_then_settled_by_the_owner
+=========================== short test summary info ===========================
+FAILED tests/test_agentic_fixes.py::test_background_threads_keep_the_member_workspace
+FAILED tests/test_demo_split.py::test_vault_stores_keys_encrypted_and_never_returns_them
+FAILED tests/test_grokparity.py::test_publish_preview_and_serve - OSError: [W...
+FAILED tests/test_coaching.py::test_api_roles_demo_labels_and_no_internal_names
+FAILED tests/test_db_conn_cache.py::test_reuse_and_replaced_file - Permission...
+FAILED tests/test_db_conn_cache.py::test_settings_init_once_and_after_replace
+SKIPPED [1] tests\test_release_prep.py:391: POSIX bash wrappers (Linux deploy target)
+SKIPPED [1] tests\test_voice_linux_adapter.py:319: process-group kill is POSIX-only; on Windows the adapter kills the direct child only
+SKIPPED [1] tests\test_content_policy.py:211: FINAL_SUMMARY.md not on this machine
+SKIPPED [1] tests\test_mbang_method.py:25: course files not on this box
+SKIPPED [1] tests\test_mbang_method.py:38: course files not on this box
+SKIPPED [1] tests\test_webinar_chain.py:55: owner sources not on this box
+SKIPPED [1] tests\test_browser_watchdog.py:8: no Chrome on this machine
+6 failed, 2383 passed, 7 skipped, 20 warnings in 1154.21s (0:19:14)
+
+EXIT 1 after 2336s

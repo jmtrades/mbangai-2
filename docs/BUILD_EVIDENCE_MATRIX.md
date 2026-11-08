@@ -203,6 +203,16 @@ Controlled tests only; levels unchanged and no row is REAL VERIFIED. Focused run
 
 Second batch, same limits. P43: store paths follow the checkout and a blank setting means unset instead of the current directory; other /workspace defaults are source-sync or optional features, listed in deploy/.env.template, not moved. P25/P37-adjacent ops: cancelled lifecycle steps stay readable over HTTP (the assertion that pinned the 404 was replaced by stronger ones). Observability: errors.jsonl and the owner's error page drop server paths, keys, addresses and long tokens, including lines already on disk. Procedure ledger: committed ledger.json was one line behind its generator; regenerated, no procedure changed.
 
+## Provider gaps integrated run (389f3894)
+
+Integrated run at `389f3894`, 3 shards, 39 minutes: 5,024 passed, 25 failed, 1 error, 31 skipped (logs: docs/baselines/2026-11-09-provider-gaps). Previous run at `7ee81236`: 4,866 passed, 25 failed, 2 errors, 35 skipped. Levels unchanged; nothing is REAL VERIFIED and no Linux run was done.
+
+- Six tests from the previous list no longer fail. Nineteen failing tests carry over and weren't re-examined here.
+- Two OpsMigration screen tests were a regression from the community routes: a trailing comment hid `/community/post` from the test's route parser. Fixed after the run; the file and its neighbours passed in a focused run, not a full one.
+- `test_coaching::test_api_roles_demo_labels_and_no_internal_names` is a real, open finding and reproduces alone: `/api/coaching` sends logged-in users each citation's absolute server path (`app._with_paths`), which `/api/source` then accepts. The helper is old; citations matching on this box follows the store path commit `a69cf2a6`, which is inferred and not bisected. Not fixed.
+- `test_signup_nocode::test_logout_ends_the_server_side_session` failed once with an expired-link 403. It passed alone and with the three files before it in its shard. It ran before the new provider tests in that shard. Cause unknown; not dismissed.
+- `test_reliability` cron and venv tests were errors before and now fail too, with WinError 193 (a shell script started directly on Windows). Windows-specific by that error; needs the Linux run to confirm.
+
 ## Isolation, hold and journey update (2026-11-09)
 
 Integrated run at `7ee81236`, 3 shards: 4,866 passed, 25 failed, 2 errors, 35 skipped, 0 deselected, 0 timeouts (logs: docs/baselines/2026-11-08-production-pass is the earlier pin; this one is docs/baselines/2026-11-09-isolation). Shared-only failures fell from 68 to 3; those were fixed afterwards in tests only and rerun in a small group, not in a full run. No per-file full run since `fe04f19d`. Levels unchanged; no row is REAL VERIFIED. P18: public signup was blocked at the door, fixed. P38: one goal walked through the UI to the adapter boundary with nothing connected, and through real adapter code with fake providers (docs/MEMBER_JOURNEY_2026-11-09.md). P42: hold now denies spending.

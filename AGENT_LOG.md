@@ -156,3 +156,12 @@ Tests/results: CONTROLLED against fakes. New: test_exec_write_retry. Three exist
 What's next: User's choice on large-usage items.
 Blockers: A held post, ad create or message now needs a person to check the provider, because most of these areas have no readback op. Held scheduled posts show status unknown, and that screen hasn't been viewed.
 ```
+
+```text
+Date/time: 2026-11-08 21:54 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Full integrated run at 389f3894 and comparison with 7ee81236. Fixed one regression of mine: a trailing comment hid the new community post route from the screen tests' route parser.
+Tests/results: 3 shards, 39 minutes: 5,024 passed, 25 failed, 1 error, 31 skipped. Six previously failing tests now pass; 19 carry over, not re-examined. Six failure ids are new to the list: two OpsMigration screen tests (fixed, focused rerun passed, 137 with neighbours), test_coaching (real, open), the logout test (not reproduced, cause unknown), two test_reliability tests (previously errors, WinError 193). No full rerun after the fix. No Linux run. Nothing REAL VERIFIED.
+What's next: User's decision on the citation path finding.
+Blockers: /api/coaching sends logged-in users absolute server paths in citations. Not fixed.
+```
