@@ -91,6 +91,31 @@ def rep_eod(b: dict = Depends(J), u=Depends(LEAD)): return run(F.rep_eod, u, b)
 @router.post(P + "/reporting/eod/config")
 def rep_eod_cfg(b: dict = Depends(J), u=Depends(LEAD)): return pub(run(F.rep_eod_config, u, b))
 
+# ------------------------------------------------------------------ cleaner role (P14): neglected leads move to a named cleaner by a recorded transfer;
+# reactivation drafts go to the approval queue only; progress is measured against the transfer. These functions had no caller before 2026-11-08.
+@router.post(P + "/cleaner/assign")
+def cleaner_assign(b: dict = Depends(J), u=Depends(OWNER)):
+    from . import growth_systems as GS
+    days = b.get("older_than_days", GS.CLEANER_AFTER_DAYS)
+    if not isinstance(days, int) or isinstance(days, bool) or not 1 <= days <= 365: raise HTTPException(400, "older_than_days must be a whole number of days, 1 to 365")
+    return run(GS.assign_cleaner, str(b.get("cleaner") or ""), days, None, u["username"], (str(b["reason"])[:200] if b.get("reason") else None))
+@router.post(P + "/cleaner/{cleaner}/sweep")
+def cleaner_sweep(cleaner: str, u=Depends(OWNER)):
+    from . import growth_systems as GS
+    return run(GS.reactivation_sweep, cleaner[:60])   # drafts only: every item lands in the approval queue, nothing is sent
+@router.get(P + "/cleaner/{cleaner}")
+def cleaner_progress(cleaner: str, u=Depends(LEAD)):
+    from . import growth_systems as GS
+    return run(GS.cleaner_progress, cleaner[:60])
+@router.get(P + "/cleaner-transfers")
+def cleaner_transfers(cleaner: str = None, lead_id: int = None, u=Depends(LEAD)):
+    from . import growth_systems as GS
+    return {"items": [dict(r) for r in run(GS.transfers, cleaner, lead_id)]}
+@router.post(P + "/cleaner/leads/{lid}/outcome")
+def cleaner_outcome(lid: int, b: dict = Depends(J), u=Depends(LEAD)):
+    from . import growth_systems as GS
+    return run(GS.record_lead_outcome, lid, str(b.get("outcome") or ""), u["username"])
+
 # ------------------------------------------------------------------ retention (evidence: owner + coach, each their own; sequence: everyone)
 @router.put(P + "/retention/clients/{cid}/evidence")
 def ret_record(cid: str, b: dict = Depends(J), u=Depends(LEAD)): return run(F.ret_record, u, cid, b)

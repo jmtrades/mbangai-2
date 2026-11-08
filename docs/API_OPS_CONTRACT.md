@@ -386,3 +386,17 @@ same way the api_* modules extend `auth.ACCESS`). To make it explicit in app.py:
 
 Note for the integrator: `/api/browser` (api_browser.py, another stream) is not on `CLIENT_ALLOW` either, so member-workspace sessions get
 `403 Not available in your workspace` there until it is added (`/api/voice/audio` is already covered by the `/api/voice` entry).
+
+## 12. Cleaner role (Package 14, `growth_systems.py`) - added 2026-11-08
+
+These functions existed with no caller; the routes make the taught cleaner role reachable. Transfers are recorded rows; drafts go to the approval queue only.
+
+| Route | Role | Body / result |
+|---|---|---|
+| `POST /api/ops/cleaner/assign` | `ops_owner` | `{cleaner, older_than_days?=21 (1-365), reason?}` -> `{assigned:[lead ids], transfers:[...], skipped:{why: n}}`; one `lead_owner_transfers` row per lead, lifecycle `cleaner` |
+| `POST /api/ops/cleaner/{cleaner}/sweep` | `ops_owner` | reactivation drafts for that cleaner's leads -> `{checked, drafted, queue_ids, held}`; nothing sent |
+| `GET /api/ops/cleaner/{cleaner}` | `ops_lead` | `{assigned, drafted, re_engaged, booked, open, transfers}` measured against the transfer |
+| `GET /api/ops/cleaner-transfers?cleaner=&lead_id=` | `ops_lead` | `{items:[transfer rows]}` |
+| `POST /api/ops/cleaner/leads/{lid}/outcome` | `ops_lead` | `{outcome: replied\|booked\|opted_out}`; anything else 400 |
+
+Tests: tests/test_api_ops_cleaner.py.

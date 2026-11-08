@@ -6,7 +6,10 @@ import { SkoolOnboarding } from "@/components/liveops";
 import { OnboardingSteps } from "@/components/media";
 import { AiOffNote, EvidenceList, Inline, Md, Pre, RunButton, RunLabel, Section, plain, useLatestRun, useStart, type Evidence } from "@/components/agent";
 
-interface Plan { summary: string; days_30: string[]; days_60: string[]; days_90: string[]; weekly_kpis: string[]; welcome_message: string }
+interface Phase { id: string; title: string; owner: string; status: string; tasks: string[]; missing?: string[]; unknown?: string[]; blocked_reason?: string | null; after?: string | null }
+interface Roadmap { phases: Phase[]; first_phase: string | null; first_owner: string | null; blocked: { phase: string; reason: string }[] }
+interface Plan { summary: string; days_30: string[]; days_60: string[]; days_90: string[]; weekly_kpis: string[]; welcome_message: string; roadmap?: Roadmap }
+const STATUS: Record<string, string> = { done: "Done", ready: "Ready", needs_input: "Needs input", blocked: "Blocked" };
 interface OnbOut { student_id: number; gaps: string[]; assignment: { coach: string; tasks: number }; plan: Plan; queued: number[]; evidence: Evidence[] }
 const FIELDS: [string, string][] = [["name", "Name"], ["email", "Email"], ["niche", "Niche"], ["offer", "Offer"], ["goal", "Goal"], ["experience", "Experience"], ["hours_per_week", "Hours a week"]];
 const DEMO_INTAKE: Record<string, string> = { name: "Noah Grant (DEMO)", email: "noah.demo@example.invalid", niche: "online fitness coaches", offer: "webinar-to-call funnel",
@@ -50,6 +53,22 @@ export default function Onboarding({ go, me }: { me: Me; go: (k: string) => void
                 <Md text={o.plan.summary} className="mt-3" />
                 {o.gaps?.length ? <p className="mt-3 text-[12.5px] text-muted-foreground">Gaps the plan focuses on: {o.gaps.join(", ")}</p> : null}
               </Card>
+              {o.plan.roadmap?.phases?.length ? (
+                <Card data-testid="onboarding-roadmap">
+                  <CardHeader title="Roadmap by phase" subtitle={`No dates are invented: a phase finishes when its owner finishes it.${o.plan.roadmap.first_phase ? ` Start with “${o.plan.roadmap.phases.find((p) => p.id === o.plan.roadmap!.first_phase)?.title ?? o.plan.roadmap.first_phase}” (${o.plan.roadmap.first_owner}).` : ""}`} />
+                  <ol className="grid gap-2 text-[13px]">
+                    {o.plan.roadmap.phases.map((ph) => (
+                      <li key={ph.id} className="rounded-[10px] border border-border/70 px-3 py-2">
+                        <div className="flex flex-wrap items-center gap-2"><span className="font-semibold">{ph.title}</span><Badge>{STATUS[ph.status] ?? ph.status}</Badge><span className="text-muted-foreground">Owner: {ph.owner}</span></div>
+                        {ph.status === "blocked" && ph.blocked_reason ? <p className="mt-1 text-[12.5px] text-amber-800">Blocked: {ph.blocked_reason}</p> : null}
+                        {ph.missing?.length ? <p className="mt-1 text-[12.5px] text-muted-foreground">Missing from the intake: {ph.missing.join(", ")}</p> : null}
+                        <ul className="mt-1 grid list-disc gap-0.5 pl-5 marker:text-muted-foreground">{ph.tasks.map((t, i) => <li key={i}><Inline text={neutral(t)} /></li>)}</ul>
+                        {ph.unknown?.length ? <p className="mt-1 text-[12px] text-muted-foreground">Not given yet: {ph.unknown.join(", ")}</p> : null}
+                      </li>
+                    ))}
+                  </ol>
+                </Card>
+              ) : null}
               <div className="grid gap-4 lg:grid-cols-3">
                 {([["First 30 days", o.plan.days_30], ["Days 31-60", o.plan.days_60], ["Days 61-90", o.plan.days_90]] as [string, string[]][]).map(([t, items]) => (
                   <Card key={t}>
