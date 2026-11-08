@@ -16,6 +16,7 @@ def on():
     try:
         with db.use(db.DB):
             if int(settings.get("ai_token_budget", 0) or 0) <= 0 or not llm.real_available(): return False
+            if llm.spend_block_reason(): return False   # Package 42: no DEMO AI pass while paid spend is blocked (reason: llm.status())
     except Exception:
         return False
     day = time.strftime("%Y-%m-%d")

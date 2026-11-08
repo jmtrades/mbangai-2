@@ -186,6 +186,10 @@ def run(jid):
     except M.NoKey:
         if j.get("fallback"): return run_inhouse(jid, "needs_key")
         _set(jid, status="needs_key", stage="Higgsfield key missing", message=FRIENDLY["needs_key"]); return
+    except M.SpendBlocked as e:              # Package 42: say plainly that paid generation is blocked and why
+        _set(jid, spend_blocked=str(e)[:300])
+        if j.get("fallback"): return run_inhouse(jid, "spend_blocked")
+        _set(jid, status="spend_blocked", stage="AI spend blocked", progress=100, message=str(e)[:300]); return
     except Exception as e:                       # never a blank page: always a final, friendly state
         if j.get("fallback"): return run_inhouse(jid, "failed")
         _set(jid, status="failed", stage="Stopped", message=FRIENDLY["failed"], error=f"{type(e).__name__}"[:80]); return
@@ -211,6 +215,8 @@ def run_xai(jid):
         out = M.xai_image(j["brief"] + C.SAFE, C.FILES / f"{jid}_1.png", aspect=aspect if aspect in M.XAI_ASPECTS else "1:1", member=j.get("tenant"))
     except M.XaiCap:
         return run_inhouse(jid, "xai_cap")
+    except M.SpendBlocked as e:              # Package 42: the in-house fallback is labelled with the plain reason
+        _set(jid, spend_blocked=str(e)[:300]); return run_inhouse(jid, "spend_blocked")
     except Exception as e:
         _set(jid, error=f"xai:{type(e).__name__}"[:80]); return run_inhouse(jid, "xai_failed")
     _set(jid, status="done", stage="Ready", progress=100, file=Path(out["path"]).name, source="xai",

@@ -85,7 +85,20 @@ def test_api_roles_demo_labels_and_no_internal_names():
         dj = d.json(); assert "DEMO" in dj["label"] and all(e["label"].startswith("DEMO") for e in dj["examples"])
         r = c.post("/api/coaching", json={"text": dj["examples"][0]["text"], "kind": "auto", "demo": True}); assert r.status_code == 200
         body = r.text
-        assert not re.search(r"haynes|fladlien|devin|mbang|junior", body, re.I), role
+        assert not re.search(r"haynes|fladlien|devin|junior", body, re.I), role   # outside authors / old persona: never named
+        # attribution-v1 (operator_ai/attribution.py, 2026-11-04): the owner workspace and programme members speak as "MBang AI" and
+        # label MBang's own material "MBang programme"; any OTHER mention of MBang (a person, "MBang's", a folder) is still a leak.
+        # Buyer/white-label tenants never see either form (tests/test_attribution_v1.py, test_fix7_member_cites.py).
+        _b = re.sub(r"MBang (?:AI|programme)", "", body); _m = re.search(r"mbang", _b, re.I)
+        assert not _m, (role, _b[max(0, _m.start() - 300):_m.end() + 100])
+        from operator_ai import attribution as AT
+        def _groups(x):
+            if isinstance(x, dict): return ({x["source"]["group"]} if isinstance(x.get("source"), dict) and x["source"].get("group") else set()) | set().union(*map(_groups, x.values()))
+            if isinstance(x, list): return set().union(*map(_groups, x)) if x else set()
+            return set()
+        if role == "student":   # member-facing: every cited rule carries one honest attribution label (staff keep the raw source)
+            groups = _groups(r.json())
+            assert groups and groups <= {AT.PROGRAMME, AT.LIB_ADS, AT.LIB_REF, AT.OWN_DOCS, AT.HOUSE}, groups
         j = r.json(); assert j["line_fixes"] and j["rewrite"]["status"] == "off"
     for role in ("setter", "closer"):
         assert client(role).post("/api/coaching", json={"text": "Hey there, quick call?"}).status_code == 403

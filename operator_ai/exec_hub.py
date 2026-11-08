@@ -133,6 +133,50 @@ def generation(cid):
     acct = ((v.get("_oauth") or {}).get(cid) or {}).get("account")
     return hashlib.sha256(json.dumps([cur, acct], sort_keys=True, default=str).encode()).hexdigest()[:16]
 
+# ------------------------------------------------------------------ execution-time connection re-check (Package 41 x 46)
+# An approval is for one account. Every executor step (exec_hub._run, every live Http call inside it, the scheduled social posts, the
+# email-sequence worker, reconcile read-backs) re-checks, at the moment it would act, that the connection is still the same grant:
+#   - not revoked / disconnected, not refresh_failed, not an expired grant with no refresh token;
+#   - the vault's integer generation (connections.generation: +1 on every save/clear) is the one stamped at approval;
+#   - the account id read back at connect time is the one stamped at approval (stored as a short hash, never the address itself).
+# Any mismatch blocks the step with the reason; it is never executed and never silently re-bound to the new grant.
+def _acct_fp(acct):
+    return hashlib.sha256(str(acct).encode()).hexdigest()[:16] if acct else None
+
+def conn_stamp(cid):
+    """{gen, account} for one connection right now: integer generation + a hash of the account id (OAuth readback or verified
+    identity). No values, no tokens."""
+    try: v = connections._load()
+    except Exception: return {"gen": None, "account": None}
+    ident = (v.get(connections.IDENT_KEY) or {}).get(cid) or {}
+    acct = ((v.get("_oauth") or {}).get(cid) or {}).get("account") or (ident.get("account") if ident.get("verified") else None)
+    return {"gen": int((v.get(connections.GEN_KEY) or {}).get(cid) or 0), "account": _acct_fp(acct)}
+
+def conn_block(cid, stamp, mode="live", now=None):
+    """None when a step may still act through connection `cid`, else the plain reason it may not. Only live steps touch an account;
+    practice runs answer from the simulator (a reconnect there still moves the binding hash, see _binding_violation)."""
+    if mode != "live": return None
+    lab = (connections.CONN.get(cid) or {}).get("label") or cid
+    try: v = connections._load()
+    except Exception: return f"the {lab} connection could not be read"
+    flag = ((v.get(connections.STATE_KEY) or {}).get(cid) or {}).get("state")
+    if flag == "revoked": return f"the {lab} connection was revoked or disconnected after it was approved"
+    if flag == "refresh_failed": return f"the {lab} sign-in expired after it was approved (the token refresh failed)"
+    m = (v.get("_oauth") or {}).get(cid) or {}
+    try: exp = float(m.get("expires_at") or 0)
+    except (TypeError, ValueError): exp = 0
+    if exp and not m.get("refresh_token") and exp <= (now or time.time()): return f"the {lab} sign-in has expired"
+    if not stamp: return None   # proposed before stamps existed: the revocation/expiry checks above still apply
+    cur = conn_stamp(cid)
+    if stamp.get("gen") is not None and cur["gen"] != stamp.get("gen"):
+        return f"the {lab} connection changed after it was approved (it was disconnected or reconnected)"
+    if stamp.get("account") and cur["account"] != stamp.get("account"):
+        return f"the {lab} account changed after it was approved (the connection now points at a different account)"
+    return None
+
+def _blocked_err(why):
+    return ExError(f"Not run: {why}, so nothing was sent or changed.", "Reconnect the right account if needed, then ask again for a fresh card to approve.", "binding", 409)
+
 def _tenant_id():
     from . import tenancy
     t = tenancy.current()
@@ -161,6 +205,10 @@ def _session_live(by, sh):
 
 def _binding_violation(r):
     """None when the action is still exactly what was proposed, else the plain reason it may not run."""
+    s = json.loads(r["summary"] or "{}")
+    if s.get("tenant") is not None and s["tenant"] != _tenant_id(): return "it belongs to a different workspace"
+    why = conn_block(AREAS[r["area"]]["conn"], s.get("conn"), r["mode"])   # revoked / expired / reconnected / different account
+    if why: return why
     if not r.get("binding"): return None   # proposed before bindings existed (migrated row): the old checks still apply
     now = binding(r["area"], r["op"], r["payload"], r["by"], r.get("session"))
     if now != r["binding"]:
@@ -207,8 +255,9 @@ def _not_sent(e):
 class Http:
     """Live: real HTTPS with retries on 429/5xx and error mapping. Practice: the area simulator answers; nothing leaves the box.
     Both record each call (method, url, no headers) for the audit trail and the card."""
-    def __init__(self, aid, m, action=None, read_only=False):
+    def __init__(self, aid, m, action=None, read_only=False, bound=None):
         self.aid, self.mode, self.calls, self.action, self.read_only = aid, m, [], action, read_only
+        self.bound = bound   # the approval's conn_stamp: every live call re-checks it (a disconnect mid-action stops the next call)
         self.last = {"status": None, "headers": {}}   # the provider's last answer (status + headers): where a receipt id comes from, never invented
     def header(self, name):
         """A response header from the last live call, case-insensitively; None in practice mode or when the provider sent none."""
@@ -221,6 +270,9 @@ class Http:
         if self.read_only and method.upper() not in ("GET", "HEAD", "OPTIONS"):
             raise ExError("Reconciling only reads back; it never sends again.", "Check the provider's dashboard before asking again.", "read_only")
         if self.mode == "setup": raise SetupNeeded(self.aid)
+        if self.mode == "live" and self.bound is not None:
+            why = conn_block(AREAS[self.aid]["conn"], self.bound or None, "live")
+            if why: raise _blocked_err(why)
         if self.aid in AD_AREAS and method.upper() not in ("GET", "HEAD", "OPTIONS") and not _AD_READ.search(url):
             SG.require(f"{self.aid}:{method} {url.split('?')[0][-80:]}")   # no approved ticket -> nothing reaches the ad platform (or the simulator)
         if self.mode != "live":
@@ -309,7 +361,8 @@ def propose(aid, op, payload, user, thread_id=None):
     except _um.UsageLimit as e: raise ExError(str(e), "Wait for tomorrow (UTC) or ask the workspace owner to raise the limit.", "limit", 429) from None
     money = o.get("money", lambda p: None)(payload)
     summ = {"text": o["describe"](payload), "money": money, "gate": o.get("gate"), "area_label": a["label"],
-            "mode_label": mode_label(aid, m), "practice": m == "practice", "tenant": _tenant_id(), "conn_gen": generation(a["conn"])}
+            "mode_label": mode_label(aid, m), "practice": m == "practice", "tenant": _tenant_id(), "conn_gen": generation(a["conn"]),
+            "conn": conn_stamp(a["conn"])}   # integer generation + account hash this approval is for (re-checked at every execution step)
     sess = _session_hash(user)
     def _refuse(err, audit_as):
         xid = "ex_" + secrets.token_hex(5)
@@ -498,15 +551,17 @@ def _run(xid):
     load_areas()
     r = db.q("SELECT * FROM ex_actions WHERE id=?", (xid,), one=True); aid, op = r["area"], r["op"]
     if r["status"] != "running": return   # only a claimed ('running') action runs; a repeat approval, a held 'unknown' or a closed one never re-sends
-    h = Http(aid, r["mode"], xid)
+    stamp = (json.loads(r["summary"] or "{}") or {}).get("conn") or {}
+    h = Http(aid, r["mode"], xid, bound=stamp)
     try:
         why = _binding_violation(r)
-        if why: raise ExError(f"Not run: {why}, so nothing was sent or changed.", "Ask again and I'll show you a fresh card to approve.", "binding", 409)
+        if why:   # re-checked here too: a worker restarted on a stale 'running' row re-checks before anything goes out
+            _refuse_bound(r, why); return
         if not _workspace_active():
             raise ExError("This workspace was suspended after the action was approved, so nothing was sent.", "Ask the account owner to resume the workspace.", "gate")
         if r["mode"] == "live" and mode(aid) != "live":
             raise ExError("This area was switched off (or disconnected) after it was proposed, so nothing was sent.", "Switch it back on and ask again.", "gate")
-        ctx = {"conn": _live_conn(aid) if r["mode"] == "live" else {}, "mode": r["mode"], "action": xid}
+        ctx = {"conn": _live_conn(aid) if r["mode"] == "live" else {}, "mode": r["mode"], "action": xid, "conn_stamp": stamp or conn_stamp(AREAS[aid]["conn"])}
         from . import usage as _um
         try:
             with _um.hold("send", 1, f"{aid}.{op} {r['mode']}"):   # credits reserved before the send, spent only if it succeeds
@@ -569,8 +624,13 @@ def tick(now=None):
         except Exception as e: db.audit("exec_hub", "tick_failed", getattr(f, "__module__", "?"), f"{type(e).__name__}")
     return n
 
-def ctx_for(aid, m):
-    return {"conn": _live_conn(aid) if m == "live" else {}, "mode": m, "action": None}
+def ctx_for(aid, m, stamp=None):
+    """Context for a step run outside _run (scheduled posts, sequence steps). With the approval's `stamp`, a live step re-checks the
+    connection first and raises a 'binding' ExError instead of acting on a revoked / expired / re-connected / different account."""
+    if m == "live" and stamp is not None:
+        why = conn_block(AREAS[aid]["conn"], stamp or None, m)
+        if why: raise _blocked_err(why)
+    return {"conn": _live_conn(aid) if m == "live" else {}, "mode": m, "action": None, "conn_stamp": stamp}
 
 def reconcile(xid, user=None):
     """For an action held as 'unknown': ask the provider what it has (GET only) through the area's `readback` op, if it offers one.
@@ -584,6 +644,10 @@ def reconcile(xid, user=None):
     aid, op = r["area"], r["op"]; rb = AREAS[aid]["ops"].get(op, {}).get("readback")
     if not rb:
         db.audit(_who(user), "ex_reconcile_no_readback", xid, f"{aid}.{op}"); return {**public(xid), "readback": "none"}
+    why = conn_block(AREAS[aid]["conn"], (json.loads(r["summary"] or "{}") or {}).get("conn"), r["mode"])
+    if why:   # reading back from another account (or a revoked grant) could never prove what the approved one did
+        db.audit(_who(user), "ex_reconcile_blocked", xid, f"{aid}.{op}: {why}")
+        return {**public(xid), "readback": "blocked", "readback_error": _blocked_err(why).public()}
     h = Http(aid, r["mode"], xid, read_only=True)
     try:
         ctx = {"conn": _live_conn(aid) if r["mode"] == "live" else {}, "mode": r["mode"], "action": xid}

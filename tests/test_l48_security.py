@@ -19,7 +19,7 @@ def test_file_exists_only_sees_own_member_store(monkeypatch, tmp_path):
         assert not agent._file_exists("victim-report.pdf"), "no user -> no cross-member glob"
     with tenancy.use(b):
         assert agent._file_exists("victim-report.pdf", "l48fb-u")
-        assert not agent._file_exists("../victim-report.pdf*", "l48fb-u") or True   # basename + glob-escaped: no wildcard match
+        assert not agent._file_exists("../victim-report.pdf*", "l48fb-u")   # basename + glob-escaped: no wildcard match
         assert not agent._file_exists("*.pdf", "l48fb-u")
 
 def test_unbacked_claim_not_rescued_by_another_members_file(monkeypatch, tmp_path):

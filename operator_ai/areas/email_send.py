@@ -140,7 +140,8 @@ def run_send(h, p, ctx):
 def _seq_init():
     db.x("""CREATE TABLE IF NOT EXISTS ex_email_seq(id INTEGER PRIMARY KEY AUTOINCREMENT, xid TEXT, mode TEXT, recipient TEXT, step INTEGER, due REAL,
             subject TEXT, body TEXT, status TEXT, payload TEXT, sent_at REAL, error TEXT)""")
-    hub.add_columns("ex_email_seq", ("claimed_by TEXT", "claimed_at REAL", "cancelled INTEGER DEFAULT 0", "message_id TEXT", "receipt TEXT"))
+    hub.add_columns("ex_email_seq", ("claimed_by TEXT", "claimed_at REAL", "cancelled INTEGER DEFAULT 0", "message_id TEXT", "receipt TEXT",
+                                     "conn_gen INTEGER", "conn_account TEXT"))   # Package 41x46: the connection generation + account hash the sequence was approved on
 
 def run_sequence(h, p, ctx):
     steps = p.get("steps") or []; errs = validate(p, steps) or ([] if steps else ["A sequence needs at least one email."])
@@ -148,10 +149,12 @@ def run_sequence(h, p, ctx):
     first = steps[0]; sent, skipped = _send_batch(h, p, ctx, first["subject"], first["body"])
     _seq_init(); now = time.time(); queued = 0
     keep = {k: p.get(k) for k in ("from_name", "postal_address")}
+    stamp = ctx.get("conn_stamp") or (hub.conn_stamp(hub.AREAS["email_send"]["conn"]) if ctx.get("mode") == "live" else {})
     for s in sent:
         for i, st in enumerate(steps[1:], 1):
-            db.x("INSERT INTO ex_email_seq(xid, mode, recipient, step, due, subject, body, status, payload) VALUES(?,?,?,?,?,?,?,?,?)",
-                 (ctx["action"], ctx["mode"], s["to"], i, _due_for(s["to"], now + float(st.get("day", i * 2)) * 86400, st), st["subject"], st["body"], "queued", json.dumps(keep))); queued += 1
+            db.x("INSERT INTO ex_email_seq(xid, mode, recipient, step, due, subject, body, status, payload, conn_gen, conn_account) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                 (ctx["action"], ctx["mode"], s["to"], i, _due_for(s["to"], now + float(st.get("day", i * 2)) * 86400, st), st["subject"], st["body"], "queued", json.dumps(keep),
+                  stamp.get("gen"), stamp.get("account"))); queued += 1
     return {"sent_now": len(sent), "skipped_unsubscribed": len(skipped), "queued_later": queued, "steps": len(steps)}
 
 SKIP_HOOKS = []   # other modules may append fn(recipient_email) -> reason|None (e.g. "purchased", "booked"): checked before EVERY step
@@ -201,6 +204,11 @@ def stuck(now=None):
     _seq_init(); now = now or time.time()
     return db.q("SELECT id, xid, recipient, step, claimed_by, claimed_at FROM ex_email_seq WHERE status='sending' AND claimed_at<? ORDER BY claimed_at", (now - STUCK_AFTER,))
 
+def seq_stamp(r):
+    """The {gen, account} a queued step was approved on ({} for rows queued before stamps existed: revocation/expiry still apply)."""
+    if r.get("conn_gen") is None and not r.get("conn_account"): return {}
+    return {"gen": int(r["conn_gen"]) if r.get("conn_gen") is not None else None, "account": r.get("conn_account")}
+
 def tick(now):
     """Send due sequence steps (already approved). Each step is CLAIMED atomically (queued -> sending, one worker wins) before anything
     is sent, then re-checked: unsubscribed / never-contact / hook reasons / cancelled sequence / parent action closed / live switched off.
@@ -217,8 +225,13 @@ def tick(now):
         if parent and parent["status"] not in ("done",):   # the approved action was failed/expired/cancelled since: its later steps die with it
             db.x("UPDATE ex_email_seq SET status='stopped', error=? WHERE id=?", (f"action {parent['status']}", r["id"])); continue
         if r["mode"] == "live" and hub.mode("email_send") != "live": db.x("UPDATE ex_email_seq SET status='stopped' WHERE id=?", (r["id"],)); continue
-        h = hub.Http("email_send", r["mode"]); ctx = hub.ctx_for("email_send", r["mode"])
+        stamp = seq_stamp(r)
+        block = hub.conn_block(hub.AREAS["email_send"]["conn"], stamp or None, r["mode"])   # revoked / expired / reconnected / other account since approval
+        if block:   # held with the reason; never sent and never re-bound to the new grant (a restarted worker lands here too)
+            db.x("UPDATE ex_email_seq SET status='blocked', error=? WHERE id=? AND status='sending'", (block[:200], r["id"]))
+            db.audit("exec_hub", "email_seq_blocked", "email_send", f"step {r['id']}: {block[:120]}"); continue
         try:
+            h = hub.Http("email_send", r["mode"], bound=stamp); ctx = hub.ctx_for("email_send", r["mode"], stamp)
             mid = send_one(h, ctx["conn"], r["mode"], r["recipient"], r["subject"], r["body"] + footer(ctx["conn"], json.loads(r["payload"] or "{}")))
             db.x("UPDATE ex_email_seq SET status='sent', sent_at=?, message_id=?, receipt=? WHERE id=? AND status='sending'", (now, mid, _receipt(mid), r["id"])); n += 1
         except hub.ExError as e:

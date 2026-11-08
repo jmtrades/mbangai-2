@@ -135,7 +135,9 @@ def test_two_members_get_different_valid_manifests(env):
     assert ma.fingerprint() != mb.fingerprint() and len(ma.stages[0].creatives) == 3 and len(mb.stages[0].creatives) == 2
     pa, pb = AS.compile(ma, acc, a), AS.compile(mb, acc, b)
     assert {x["params"]["daily_budget"] for x in ops(pa, "create_adset")} == {2000} and {x["params"]["daily_budget"] for x in ops(pb, "create_adset")} == {10000}
-    assert not any(c["ref"] for c in b["creatives"] if c["ref"] not in {c2["ref"] for c2 in a["creatives"]}) or True   # distinct asset sets allowed either way
+    # each manifest is built from its own member's creatives only (the members may share asset refs; no cross-member leak either way)
+    assert set(ma.stages[0].creatives) == {c["ref"] for c in a["creatives"]} and set(mb.stages[0].creatives) == {c["ref"] for c in b["creatives"]}
+    assert {c.ref for c in ma.creatives} == {c["ref"] for c in a["creatives"]} and {c.ref for c in mb.creatives} == {c["ref"] for c in b["creatives"]}
 
 # ---------------------------------------------------------------- 24 Thunder Dome
 def test_thunderdome_payload_abo_one_creative_per_adset_paired_exclusions(env):

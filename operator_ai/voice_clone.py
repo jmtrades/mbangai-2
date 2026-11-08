@@ -113,6 +113,8 @@ def submit(user, data: bytes, filename, own_voice: bool, statement: str, person:
 def _stored_sample():
     return next(_dir().glob("owner_sample.*"), None)
 
+VOICE_ADD_MODEL = "elevenlabs-voices-add"   # pricing-table key (ai_pricing.json) for one provider voice creation
+
 def create_on_provider(user, cid, sample_sha256: str = None):
     """Owner-only; runs only with the box switch ON + key. Sends the owner's own consented sample to ElevenLabs, and ONLY the exact
     sample the consent was given for: the stored file is re-hashed and compared with the consent row (and with `sample_sha256` when
@@ -134,10 +136,27 @@ def create_on_provider(user, cid, sample_sha256: str = None):
         db.audit(user["username"], "voice_clone_refused", f"voice_consent:{cid}", "stored sample hash does not match the consent")
         raise ValueError("consent hash mismatch: the stored sample is not the one this consent was given for; record consent again for this sample")
     import httpx
-    with httpx.Client(transport=net._TRANSPORT, timeout=60) as c:
-        resp = c.post("https://api.elevenlabs.io/v1/voices/add", headers={"xi-api-key": connections.get("voice", "api_key")},
-                      data={"name": "Workspace owner (consented)", "description": f"Owner consent #{cid} sha256:{row['sha256'][:12]}"}, files={"files": (f.name, data)})
-    if resp.status_code >= 400: raise ValueError(f"provider said HTTP {resp.status_code}")
+    from . import ai_ledger
+    # Package 42: creating a provider voice is a paid provider action, so it goes through the mandatory spend gate (verified
+    # pricing for 'elevenlabs-voices-add', an approval binding this tenant/member/purpose, room under the caps) or not at all.
+    try:
+        with ai_ledger.charge("elevenlabs", VOICE_ADD_MODEL, "call", 1, purpose="voice_clone", member=user["username"],
+                              meta={"consent_id": cid}) as ch:
+            with httpx.Client(transport=net._TRANSPORT, timeout=60) as c:
+                ch.sent()
+                try:
+                    resp = c.post("https://api.elevenlabs.io/v1/voices/add", headers={"xi-api-key": connections.get("voice", "api_key")},
+                                  data={"name": "Workspace owner (consented)", "description": f"Owner consent #{cid} sha256:{row['sha256'][:12]}"}, files={"files": (f.name, data)})
+                except (httpx.ConnectError, httpx.ConnectTimeout) as e:
+                    ch.not_billed(f"connection never established ({type(e).__name__})"); raise
+            if resp.status_code >= 400:
+                if resp.status_code < 500: ch.not_billed(f"HTTP {resp.status_code}: refused")
+                else: ch.outcome_unknown(f"HTTP {resp.status_code}: outcome unknown")
+                raise ValueError(f"provider said HTTP {resp.status_code}")
+            ch.settle(None, {"calls": 1})
+    except ai_ledger.LedgerHeld as e:
+        db.audit(user["username"], "voice_clone_spend_blocked", f"voice_consent:{cid}", getattr(e, "code", "held"))
+        raise ValueError(ai_ledger.blocked_message(e)) from None
     vid = resp.json().get("voice_id")
     db.x("UPDATE voice_consents SET provider_voice_id=?, status='live voice created' WHERE id=?", (vid, cid))
     db.audit(user["username"], "voice_clone_created", f"voice_consent:{cid}", "provider voice created"); return {"ok": True, "status": "live voice created", "sha256": row["sha256"]}

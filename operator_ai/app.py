@@ -48,6 +48,7 @@ def _start():
         if __import__("os").environ.get("OPERATOR_AGENT_SCHEDULES", "1") != "0":
             from . import agent_schedules; agent_schedules.start()   # chat-made schedules: in-app delivery only, never email/SMS
             from . import goals as _goals; _goals.start_ticker()     # goal runs / swarms: resumable, approval-gated, nothing sends
+            _start_ops_worker()   # api_ops: lifecycle drafts, EOD completeness, retention checks (drafts/approval queue only, never sends)
         api_v3.start_scheduler()   # §12 parity build: channels, chat, workers/triggers, connectors, MCP, owner console
         _leader.start_heartbeat(jobs.alive)   # audit fix: followers read the leader's job-worker count (metrics.system alert)
     from . import leader as _leader
@@ -100,7 +101,8 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
                 "/api/settings", "/api/source", "/api/students", "/api/studio", "/api/threads", "/api/uploads", "/api/webinar", "/api/workers",
                 "/api/skills", "/api/memories", "/api/voice", "/api/prefill", "/api/crm", "/api/ads", "/api/corpus", "/api/owner/personality",
                 "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage", "/api/credits", "/api/office")
-CLIENT_DENY = ("/api/coaching/demo", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser")   # member workspaces: their own ops data and their own embedded browser
+CLIENT_DENY = ("/api/ops/errors", "/api/coaching/demo", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
 _re_ch = _re0.compile(r"/api/channels/(telegram|slack|email|sms|whatsapp)/(messages|link)")
@@ -181,6 +183,20 @@ async def _meter(request: Request, call_next):
         return resp
     finally: _um.end(tok)
 
+import re as _re_mod
+_re_browser_input = _re_mod.compile(r"^/api/browser/sessions/[^/]+/input/?$")
+
+def _start_ops_worker(every=300):
+    """Leader-only ops_worker loop (api_ops): at most every 5 minutes; drafts and approval-queue rows only."""
+    import threading, time as _t, traceback as _tb
+    def loop():
+        while True:
+            _t.sleep(every)
+            try:
+                from . import ops_worker; ops_worker.tick()
+            except Exception: _tb.print_exc()
+    threading.Thread(target=loop, daemon=True, name="ops-worker").start()
+
 @app.middleware("http")
 async def _idem_mw(request: Request, call_next):
     """agentichard-v1: Idempotency-Key on every mutating /api/ and /t/ request. Registered after _meter, so it runs OUTSIDE metering
@@ -188,6 +204,8 @@ async def _idem_mw(request: Request, call_next):
     First request runs; a repeat with the same key + body gets the stored answer (Idempotent-Replay: true); a repeat while the first is
     still running gets 409 in_progress; the same key with a different body gets 422. 5xx answers are not stored (a retry runs again)."""
     key = request.headers.get("idempotency-key") or ""
+    if key and _re_browser_input.match(request.url.path):   # typed browser input can carry a password: never hash/store its body
+        return JSONResponse({"detail": "Idempotency-Key is not accepted on browser input.", "code": "idempotency_not_allowed"}, status_code=400)
     if not key or request.method not in ("POST", "PUT", "PATCH", "DELETE") or not request.url.path.startswith(("/api/", "/t/")):
         return await call_next(request)
     from . import action_safety as _AS
@@ -437,6 +455,10 @@ from . import webinarrun as _webinarrun
 app.include_router(_webinarrun.router)   # webrun: done-for-you webinar (registration, confirmation, room, replay, reminder drafts, attendance, QA gate)
 from . import api_office as _office_api
 app.include_router(_office_api.router)   # Today, pulse, plan my day, suggestions, usage, playbooks, rules, pipeline, finance, exports (office.py)
+from . import api_browser as _browser_api, api_audio as _audio_api, api_ops as _ops_api
+app.include_router(_browser_api.router)   # embedded member browser with takeover/hand-back (api_browser.py)
+app.include_router(_audio_api.router)   # voice audio sessions (api_audio.py)
+app.include_router(_ops_api.router)   # routes for previously unrouted build modules (api_ops.py)
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):
@@ -452,9 +474,15 @@ def _clean_saved_answer(r):
     from . import voice_style, tenancy
     o = r.get("output")
     if r.get("agent") in ("coach", "chat", "voice") and isinstance(o, dict) and isinstance(o.get("answer"), str) and o["answer"]:
-        a = voice_style.human(o["answer"])
+        a0 = o["answer"]
+        a = voice_style.human(a0)
         if not re.sub(r"(?:\[S?\d+\]|\s|[.,;:])+", "", a):   # nothing left but citation refs
             a = voice_style.NEUTRAL_NO_ANSWER if tenancy.is_client() else voice_style.NO_ANSWER
+        else:   # Package 03: the read-time clean-up never drops a negation, opt-out, condition, price or retention rule of the saved answer
+            try:
+                from . import meaning_guard
+                a = meaning_guard.preserve_final(a0, a, hold="soften", rescrub=voice_style.human)
+            except Exception: pass
         o["answer"] = re.sub(r"^\s*(?:\[S?\d+\])+\s*", "", a)
     return r
 
@@ -1166,8 +1194,8 @@ def preview(path: str = ""):
     f = (WEB_DIST / path).resolve() if path else WEB_DIST / "index.html"
     if not str(f).startswith(str(WEB_DIST.resolve())) or not f.is_file(): f = WEB_DIST / "index.html"   # SPA fallback, no traversal
     h = dict(_PREVIEW_HEADERS)
-    if "/assets/" in str(f): h["Cache-Control"] = "public, max-age=31536000, immutable"
-    elif "/media/" in str(f): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)
+    if "/assets/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif "/media/" in Path(f).as_posix(): h["Cache-Control"] = "public, max-age=604800"   # Higgsfield stills/loops (docs/MEDIA.md)
     return FileResponse(f, headers=h)
 
 # Neutral alias: the web UI calls /api/assistant/... so no buyer ever sees the owner's name in a URL (network tab, image links).

@@ -710,6 +710,8 @@ def tool_booking(run, step):
         out["queue"].append(qid)
         if t["lead_id"]: db.x("UPDATE leads SET status='booking_offered' WHERE id=? AND status IN ('replied','new')", (t["lead_id"],))
         post(run["id"], "setter", "booking_offers", out["offered"])
+        # the report may already have been written (it doesn't wait for replies): re-run it so it lists this booking offer
+        db.x("UPDATE goal_steps SET status='queued', output=NULL, finished=NULL, not_before=0 WHERE run_id=? AND tool='report' AND status='done'", (run["id"],))
     pend = [q for q in out["queue"] if (db.q("SELECT status FROM queue WHERE id=?", (q,), one=True) or {}).get("status") in ("pending", "blocked_guardrail")]
     if time.time() < out["until"] or pend: raise Wait(out, time.time() + 60)
     return {**out, "replies": len(out["offered"])}
@@ -724,7 +726,9 @@ def book(rid, lead_or_name, email, start, user, minutes=30):
     offered = ((st or {}).get("output") or {}).get("offered") or {}
     name = next((n for n, o in offered.items() if str(o.get("lead_id")) == str(lead_or_name) or n == lead_or_name), None)
     if not name: raise ValueError("Offer them slots first: this prospect has no booking offer on this goal.")
-    a = exec_hub.propose("booking", "book", {"email": email, "start": start, "minutes": int(minutes or 30), "title": f"Call with {name}"[:80]}, user, g.get("thread_id"))
+    from .areas import booking as _BK   # binds the request to the calendar account + generation it is proposed on (refused at run time if either moved)
+    exec_hub.load_areas()
+    a = _BK.propose_book({"email": email, "start": start, "minutes": int(minutes or 30), "title": f"Call with {name}"[:80]}, user, g.get("thread_id"))
     post(rid, "setter", "booking_invites", (board(rid, "booking_invites") or []) + [{"name": name, "start": start, "action": a.get("id"), "status": a.get("status")}])
     db.audit(user.get("username") or "owner", "goal_book_proposed", rid, f"{name[:60]} {start}")
     return a

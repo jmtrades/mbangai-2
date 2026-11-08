@@ -12,12 +12,22 @@ FORBIDDEN = re.compile(r"grok-imagine|grok-\d[\w.-]*-image|/images/generations|/
                        r"dall-?e|\bsora\b|api\.stability\.ai|replicate\.run|api\.replicate|fal\.ai|fal_client|runwayml|api\.ideogram|"
                        r"leonardo\.ai|lumalabs|pika\.art|imagen-|veo-\d|diffusers|StableDiffusion|ImageDraw", re.I)
 ALLOWED = {"operator_ai/media_providers.py", "operator_ai/media_video.py"}   # both gated by guard_url + an owner flag
+# Package 44 (docs/BUILD_EVIDENCE_MATRIX.md row 44): grok_parity.py is an honest capability INVENTORY. It names the owner-gated xAI
+# image/video endpoints and the files that call them, so it may mention them, but it must never be able to call anything itself:
+# its only imports may be these non-network modules (checked below), so a generation call added there still fails this test.
+INVENTORY = {"operator_ai/grok_parity.py": {"re", "pathlib", "json"}}
 
 def test_no_other_generation_path_in_source():
+    import ast
     hits = []
     for base in ("operator_ai", "scripts"):
         for p in (ROOT / base).rglob("*"):
-            rel = str(p.relative_to(ROOT))
+            rel = p.relative_to(ROOT).as_posix()   # "/" separators on every OS, so ALLOWED/INVENTORY match on Windows too
+            if rel in INVENTORY:
+                mods = {(a.name if isinstance(n, ast.Import) else (n.module or "")).split(".")[0] or "." for n in ast.walk(ast.parse(p.read_text(encoding="utf-8")))
+                        if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
+                if not mods <= INVENTORY[rel]: hits.append(f"{rel}: inventory module imports {sorted(mods - INVENTORY[rel])} (it must not be able to call a provider)")
+                continue
             if p.suffix not in (".py", ".sh", ".js", ".ts", ".tsx") or rel in ALLOWED or "/static/" in rel or "node_modules" in rel: continue
             for i, line in enumerate(p.read_text(errors="ignore").splitlines(), 1):
                 if FORBIDDEN.search(line): hits.append(f"{rel}:{i}: {line.strip()[:120]}")

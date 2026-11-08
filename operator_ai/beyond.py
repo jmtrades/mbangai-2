@@ -10,7 +10,6 @@ from .runtime import scrub
 AI = "needs AI budget"
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS roast_docs(id INTEGER PRIMARY KEY, title TEXT, version INTEGER, text_sha TEXT, kind TEXT, score INTEGER, issues TEXT, created REAL, by TEXT);
-CREATE TABLE IF NOT EXISTS drill_cards(id INTEGER PRIMARY KEY, member TEXT NOT NULL DEFAULT 'owner', objection TEXT, prompt TEXT, answer_rules TEXT, source TEXT, box INTEGER DEFAULT 0, due REAL, last REAL, reps INTEGER DEFAULT 0, streak INTEGER DEFAULT 0, mastered_at REAL, UNIQUE(member, objection, prompt));
 CREATE TABLE IF NOT EXISTS rehearsals(id INTEGER PRIMARY KEY, title TEXT, minutes REAL, wpm REAL, score INTEGER, report TEXT, created REAL, by TEXT);
 """
 def init():
@@ -18,13 +17,25 @@ def init():
     _ensure_drills()
 
 _DRILLS_OK = set()
+DRILL_COLS = ("id INTEGER PRIMARY KEY, tenant TEXT NOT NULL DEFAULT 'owner', member TEXT NOT NULL DEFAULT 'owner', objection TEXT, prompt TEXT, answer_rules TEXT, "
+              "source TEXT, box INTEGER DEFAULT 0, due REAL, last REAL, reps INTEGER DEFAULT 0, streak INTEGER DEFAULT 0, mastered_at REAL, "
+              "UNIQUE(tenant, member, objection, prompt)")
+DRILL_BACKUP = "drill_cards_bak_member_key"   # rollback copy kept by the tenant+member migration (docs/RELEASE_RUNBOOK.md, migrations)
+def _drill_tenant():
+    """The workspace a drill card belongs to: the bound tenant id, or 'owner' for the owner's own (legacy) database."""
+    from . import tenancy
+    t = tenancy.current()
+    return str(t["id"]) if t and not t.get("legacy") else "owner"
 def _ensure_drills():
-    """Package 35: older drill_cards tables had no member column (one shared deck). Migrate once per database file: cards become
-    the owner's, and the unique key becomes (member, objection, prompt) so two members never share or overwrite a card."""
+    """Drill state is per TENANT + MEMBER (Package 32/35). Two migrations, each once per database file, both keeping every value:
+      1. no member column (one shared deck): cards become the 'owner' sentinel's (Package 35);
+      2. no tenant column: a copy of the table is kept as drill_cards_bak_member_key (rollback), the table is rebuilt with
+         tenant = this database's workspace and UNIQUE(tenant, member, objection, prompt). Rows keyed to the shared 'owner' sentinel
+         stay there until the workspace OWNER next opens their drills, when claim_legacy() moves them onto the owner's own username;
+         no other member ever sees or inherits them."""
     p = str(db.path())
     if p in _DRILLS_OK: return
-    db.x("CREATE TABLE IF NOT EXISTS drill_cards(id INTEGER PRIMARY KEY, member TEXT NOT NULL DEFAULT 'owner', objection TEXT, prompt TEXT, answer_rules TEXT, source TEXT, "
-         "box INTEGER DEFAULT 0, due REAL, last REAL, reps INTEGER DEFAULT 0, streak INTEGER DEFAULT 0, mastered_at REAL, UNIQUE(member, objection, prompt))")
+    db.x(f"CREATE TABLE IF NOT EXISTS drill_cards({DRILL_COLS})")
     cols = {r["name"] for r in db.q("PRAGMA table_info(drill_cards)")}
     if "member" not in cols:
         db.x("ALTER TABLE drill_cards RENAME TO drill_cards_legacy")
@@ -32,7 +43,34 @@ def _ensure_drills():
              "box INTEGER DEFAULT 0, due REAL, last REAL, reps INTEGER DEFAULT 0, streak INTEGER DEFAULT 0, mastered_at REAL, UNIQUE(member, objection, prompt))")
         db.x("INSERT INTO drill_cards(id,member,objection,prompt,answer_rules,source,box,due,last,reps) SELECT id,'owner',objection,prompt,answer_rules,source,box,due,last,reps FROM drill_cards_legacy")
         db.x("DROP TABLE drill_cards_legacy")
+        cols = {r["name"] for r in db.q("PRAGMA table_info(drill_cards)")}
+    if "tenant" not in cols:
+        t = _drill_tenant(); keep = ",".join(c for c in ("id", "member", "objection", "prompt", "answer_rules", "source", "box", "due", "last", "reps", "streak", "mastered_at") if c in cols)
+        db.x(f"DROP TABLE IF EXISTS {DRILL_BACKUP}")
+        db.x(f"CREATE TABLE {DRILL_BACKUP} AS SELECT * FROM drill_cards")          # rollback copy, untouched by the rebuild
+        db.x("ALTER TABLE drill_cards RENAME TO drill_cards_pre_tenant")
+        db.x(f"CREATE TABLE drill_cards({DRILL_COLS})")
+        db.x(f"INSERT INTO drill_cards(tenant,{keep}) SELECT ?,{keep} FROM drill_cards_pre_tenant", (t,))
+        n_old = db.q("SELECT COUNT(*) n FROM drill_cards_pre_tenant", one=True)["n"]; n_new = db.q("SELECT COUNT(*) n FROM drill_cards", one=True)["n"]
+        if n_old != n_new: raise RuntimeError(f"drill_cards migration copied {n_new} of {n_old} rows; the original is kept as {DRILL_BACKUP}")
+        db.x("DROP TABLE drill_cards_pre_tenant")
+        db.audit("migration", "drill_cards_tenant_member", p[-60:], f"{n_new} cards keyed by tenant {t}; backup {DRILL_BACKUP}")
     _DRILLS_OK.add(p)
+
+def member_key(user):
+    """The member a drill deck belongs to: the signed-in user's own username (never the shared 'owner' sentinel for a member)."""
+    u = user or {}
+    return str(u.get("username") or u.get("email") or "").strip()[:120] or "owner"
+
+def claim_legacy(user):
+    """Cards from before per-member decks were keyed to the shared 'owner' sentinel. They belong to the workspace OWNER: when the owner
+    opens their drills they move onto the owner's own username (progress kept). A coach/member never inherits them. A card the owner
+    already has under their username keeps the newer one; the sentinel copy stays (hidden) for rollback."""
+    if (user or {}).get("role") != "owner": return 0
+    m = member_key(user)
+    if m == "owner": return 0
+    _ensure_drills()
+    return db.xn("UPDATE OR IGNORE drill_cards SET member=? WHERE tenant=? AND member='owner'", (m, _drill_tenant()))
 
 def _guard(text, prospect=False, client_asset=False):
     g = guardrails.check(text or "", prospect=prospect, client_asset=client_asset)
@@ -313,27 +351,28 @@ def drills_sync(member="owner", now=None):
     _ensure_drills()
     from .workers import OBJECTIONS
     from . import call_review
-    n = 0; m = str(member or "owner"); now = now or time.time()
+    n = 0; m = str(member or "owner"); now = now or time.time(); t = _drill_tenant()
     for key, obj in OBJECTIONS:
         for prompt in (f"Prospect: \"{obj}\". Your first line?", f"Prospect says '{obj}' after you've shown the plan. Isolate it."):
-            n += db.x("INSERT OR IGNORE INTO drill_cards(member,objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?,?)",
-                      (m, obj, prompt, json.dumps(["Acknowledge without agreeing", "Ask one question that isolates it", "No price in writing; no guarantee", "End with a clear next step"]), "objection library (course)", now)) or 0
+            n += db.x("INSERT OR IGNORE INTO drill_cards(tenant,member,objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?,?,?)",
+                      (t, m, obj, prompt, json.dumps(["Acknowledge without agreeing", "Ask one question that isolates it", "No price in writing; no guarantee", "End with a clear next step"]), "objection library (course)", now)) or 0
     from . import sales_line   # role-play drills graded on the sales-call method principles (sales_line.py)
     for key, prompt in sales_line.DRILLS:
-        n += db.x("INSERT OR IGNORE INTO drill_cards(member,objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?,?)",
-                  (m, key, prompt, json.dumps(sales_line.RULES), sales_line.SOURCE, now)) or 0
+        n += db.x("INSERT OR IGNORE INTO drill_cards(tenant,member,objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?,?,?)",
+                  (t, m, key, prompt, json.dumps(sales_line.RULES), sales_line.SOURCE, now)) or 0
     try:
         for d in call_review.list_drills(rep=None if m == "owner" else m):   # a member only ever gets drills from their OWN reviewed calls
-            db.x("INSERT OR IGNORE INTO drill_cards(member,objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?,?)",
-                 (m, d["objection"][:120], (d.get("practice") or d["drill"])[:300], json.dumps([d.get("target") or "Hit the target from the call review"]), "your reviewed calls", now))
+            db.x("INSERT OR IGNORE INTO drill_cards(tenant,member,objection,prompt,answer_rules,source,due) VALUES(?,?,?,?,?,?,?)",
+                 (t, m, d["objection"][:120], (d.get("practice") or d["drill"])[:300], json.dumps([d.get("target") or "Hit the target from the call review"]), "your reviewed calls", now))
     except Exception: pass
     return n
 def drills_due(limit=10, member="owner", now=None):
     m = str(member or "owner"); now = now or time.time()
     drills_sync(m, now)
-    rows = db.q("SELECT * FROM drill_cards WHERE member=? AND due<=? ORDER BY due LIMIT ?", (m, now, limit))
+    t = _drill_tenant()
+    rows = db.q("SELECT * FROM drill_cards WHERE tenant=? AND member=? AND due<=? ORDER BY due LIMIT ?", (t, m, now, limit))
     for r in rows: r["answer_rules"] = json.loads(r["answer_rules"] or "[]")
-    tot = db.q("SELECT COUNT(*) n, SUM(mastered_at IS NOT NULL) mastered FROM drill_cards WHERE member=?", (m,), one=True)
+    tot = db.q("SELECT COUNT(*) n, SUM(mastered_at IS NOT NULL) mastered FROM drill_cards WHERE tenant=? AND member=?", (t, m), one=True)
     ms = _model_state()
     return {"due": rows, "total": tot["n"], "mastered": tot["mastered"] or 0, "member": m,
             "scoring": "You grade yourself (again / good / easy); spacing 0-1-3-7-14-30 days.",
@@ -343,7 +382,8 @@ def drill_grade(cid, grade, answer="", by="owner", member=None, now=None):
     """Grade ONE card of ONE member. A card that belongs to another member is 'no such card' (no existence leak). A correct grade only
     counts as a spaced recall when the card was due; grading early is practice and moves nothing (no fake mastery)."""
     _ensure_drills(); m = str(member or "owner"); now = now or time.time()
-    c = db.q("SELECT * FROM drill_cards WHERE id=? AND member=?", (cid, m), one=True)
+    t = _drill_tenant()
+    c = db.q("SELECT * FROM drill_cards WHERE id=? AND tenant=? AND member=?", (cid, t, m), one=True)
     if not c: raise ValueError("no such card")
     if grade not in ("again", "good", "easy"): raise ValueError("grade must be again, good or easy")
     g = _guard(answer, prospect=True) if answer else None
@@ -358,16 +398,23 @@ def drill_grade(cid, grade, answer="", by="owner", member=None, now=None):
     else:
         box = min(len(INTERVALS) - 1, c["box"] + (2 if grade == "easy" else 1)); streak = (c["streak"] or 0) + 1
         mastered = c["mastered_at"] or (now if (streak >= MASTERY_RECALLS and box >= 3) else None); due = now + INTERVALS[box] * 86400
-    db.x("UPDATE drill_cards SET box=?, due=?, last=?, reps=reps+1, streak=?, mastered_at=? WHERE id=? AND member=?", (box, due, now, streak, mastered, cid, m))
+    db.x("UPDATE drill_cards SET box=?, due=?, last=?, reps=reps+1, streak=?, mastered_at=? WHERE id=? AND tenant=? AND member=?", (box, due, now, streak, mastered, cid, t, m))
     return {"id": cid, "member": m, "box": box, "next_in_days": INTERVALS[box] if (correct and due_ok) or not correct else max(0, round((due - now) / 86400, 1)),
             "streak": streak, "mastered": mastered is not None, "counted_as_recall": bool(correct and due_ok),
             **({} if due_ok else {"note": "graded before the card was due: counts as practice, not as a spaced recall"}),
             "guard": g, **({"rubric": rub} if rub else {})}
+def drills_for(user, limit=10, now=None):
+    """Route entry: the signed-in user's OWN deck in the bound workspace (the owner first claims pre-migration 'owner' cards)."""
+    claim_legacy(user); return drills_due(limit, member=member_key(user), now=now)
+def grade_for(user, cid, grade, answer="", now=None):
+    return drill_grade(cid, grade, answer, by=member_key(user), member=member_key(user), now=now)
+def roleplay_for(user, cid, opt_in=False):
+    return drill_roleplay(cid, member=member_key(user), opt_in=opt_in)
 def drill_roleplay(cid, member="owner", opt_in=False):
     """Conversational role-play is separately gated: the member must opt in for the session AND a model must really be available.
     Without both it says so; it never invents a prospect's reply."""
     _ensure_drills(); m = str(member or "owner")
-    c = db.q("SELECT id, objection, prompt FROM drill_cards WHERE id=? AND member=?", (cid, m), one=True)
+    c = db.q("SELECT id, objection, prompt FROM drill_cards WHERE id=? AND tenant=? AND member=?", (cid, _drill_tenant(), m), one=True)
     if not c: raise ValueError("no such card")
     ms = _model_state()
     if not opt_in: return {"id": cid, "member": m, "status": "gated", "reason": "opt in to typed role-play for this session first", "prospect_reply": None, **{k: v for k, v in ms.items() if k == "available"}}

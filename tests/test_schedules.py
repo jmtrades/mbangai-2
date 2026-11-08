@@ -40,7 +40,7 @@ def test_schedule_from_chat_runs_in_app(monkeypatch):
     with db.use(db.DB): assert db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] == q0   # nothing outward was drafted or sent
     # pause, run now, delete
     assert o.patch(f"/api/mbang/agent/schedules/{sid}", json={"active": False}).json()["schedule"]["next_run"] is None
-    assert AS.tick(now=time.time() + 30 * 86400) == 0 or True
+    assert AS.tick(now=time.time() + 30 * 86400) == 0
     assert o.delete(f"/api/mbang/agent/schedules/{sid}").json()["deleted"] == sid
     assert o.get("/api/mbang/agent/schedules").json()["items"] == []
 

@@ -123,13 +123,22 @@ def test_one_off_reminders():
     s["runs"] = [{"at": now}]; assert S.next_run(s, now) is None
 
 
-def test_video_guard_follows_owner_flag(monkeypatch):
-    from operator_ai import media_providers as M
+def test_video_guard_follows_owner_flag(monkeypatch, tmp_path):
+    """Owner flag off: refused. Flag on: polling is allowed, but (Package 42) the billed START is refused unless it runs inside
+    an open ai_ledger.charge (verified pricing + bound approval), here via the controlled spend fixture (tests/_spend_fixture.py)."""
+    from operator_ai import media_providers as M, ai_ledger
+    from tests import _spend_fixture as F
     u = "https://api.x.ai/v1/videos/generations"
     monkeypatch.setattr(M, "xai_video_on", lambda: False)
     with pytest.raises(M.BlockedProvider): M.guard_url(u)
     monkeypatch.setattr(M, "xai_video_on", lambda: True)
-    M.guard_url(u); M.guard_url("https://api.x.ai/v1/videos/req_abc123")
+    M.guard_url("https://api.x.ai/v1/videos/req_abc123")
+    with pytest.raises(M.SpendBlocked, match="AI spend blocked"): M.guard_url(u)
+    F.setup(tmp_path, monkeypatch, approvals=F.default_approvals() + [{"id": "apr-v", "tenant": "*", "member": "*", "purpose": "video",
+            "provider": "xai", "model": "grok-imagine-video-1.5-lite@480p", "max_cost_usd": 1.0, "max_total_usd": 1.0}])
+    F.verified_supplier(monkeypatch)
+    with ai_ledger.charge("xai", "grok-imagine-video-1.5-lite@480p", "video_second", 2, purpose="video") as ch:
+        M.guard_url(u); ch.sent(); ch.settle()
     with pytest.raises(M.BlockedProvider): M.guard_url("https://api.openai.com/v1/videos")
 
 

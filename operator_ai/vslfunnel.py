@@ -254,7 +254,8 @@ def _ensure():
          "answers TEXT, route TEXT, score INTEGER, partial INTEGER DEFAULT 1, step INTEGER DEFAULT 0, utm TEXT, status TEXT DEFAULT 'New', booked INTEGER DEFAULT 0, "
          "booked_at TEXT, windows TEXT, survey TEXT, created REAL, updated REAL, contacted_at REAL, demo INTEGER DEFAULT 0, px TEXT DEFAULT '', drafts TEXT DEFAULT '')")
     db.x("CREATE INDEX IF NOT EXISTS vsl_leads_slug ON vsl_leads(slug, created)")
-    _add_cols("vsl_leads", ("booking_id TEXT", "personal_video TEXT", "opted_out INTEGER DEFAULT 0", "qual TEXT DEFAULT ''", "watched REAL DEFAULT 0"))   # Package 27: normalised qualification (asked / unanswered); Hydra watch-page-opened time (info only)
+    _add_cols("vsl_leads", ("booking_id TEXT", "personal_video TEXT", "opted_out INTEGER DEFAULT 0", "qual TEXT DEFAULT ''", "watched REAL DEFAULT 0",
+                            "self_reported REAL DEFAULT 0"))   # self_reported: when the lead SAID they booked on the embed (a pending signal, never a confirmation)   # Package 27: normalised qualification (asked / unanswered); Hydra watch-page-opened time (info only)
 
 def _add_cols(table, defs):
     """Idempotent ALTER TABLE ... ADD COLUMN (Package 13 columns: linked booking, consented personal video, opt-out flag)."""
@@ -597,13 +598,16 @@ def pixel_events(page, route, state, px=None):
     return evs
 
 TRUTH_LABEL = {"requested": "call requested, not yet confirmed", "confirmed": "call confirmed", "rescheduled": "call confirmed (moved)",
-               "cancelled": "call cancelled", "unknown": "booking outcome unknown, being checked", "none": ""}
+               "cancelled": "call cancelled", "unknown": "booking outcome unknown, being checked", "none": "",
+               "self_reported": "lead says they booked on your calendar: pending until the calendar confirms it"}
 def booking_truth(lead, rec=None):
     """The ONE place that says what is true about a funnel lead's call. Reads the linked Package 12 booking record when there is one
     (lead['booking_id'] -> operator_ai.booking_state: requested / confirmed / rescheduled / cancelled / unknown); otherwise:
-    the lead clicked 'I've booked' on the member's own calendar embed, or the owner set a time -> 'confirmed'; ticked request-a-time
-    windows -> 'requested' (nothing is on a calendar, nobody was invited); else 'none'. `booked` is True only for a confirmed booking,
-    so a request never reads as booked anywhere (page, drafts, ICS, pixel, CRM note)."""
+    the owner set the time themselves -> 'confirmed' (source owner_set); the lead clicked 'I've booked' on the calendar embed, came back
+    through the calendar's redirect / a ?booked=1 link / the thank-you page -> still PENDING ('requested', source self_reported): only an
+    authenticated provider signal (signed webhook or authenticated API read-back, booking_state.AUTH_SIGNALS) links a confirmed booking
+    record; ticked request-a-time windows -> 'requested' (nothing is on a calendar, nobody was invited); else 'none'. `booked` is True
+    only for a confirmed booking, so a request never reads as booked anywhere (page, drafts, ICS, pixel, CRM note, reminders)."""
     lead = lead or {}
     if rec is None and lead.get("booking_id"):
         try: rec = booking_state.get(lead["booking_id"])
@@ -614,11 +618,16 @@ def booking_truth(lead, rec=None):
         return {**base, "state": st, "booked": bool(w["booked"]) and booking_state.is_confirmed(rec), "requested": st in ("requested", "unknown"), "cancelled": st == "cancelled",
                 "guest_line": w["guest_line"], "headline": w["headline"], "when": w["when"], "tz": rec.get("tz") or "Europe/London", "start_utc": rec["start_utc"],
                 "source": "booking_state", "reminders": booking_state.reminders_allowed(rec), "label": TRUTH_LABEL[st]}
-    if lead.get("booked") or lead.get("booked_at"):
+    if (lead.get("booked") or lead.get("self_reported")) and not lead.get("booked_at"):
+        # a self-reported click (or a legacy row from the old embed click: booked=1 with no time and no booking record) is a CLAIM, not a booking
+        return {**base, "state": "requested", "booked": False, "requested": True, "cancelled": False, "when": None, "tz": "Europe/London", "start_utc": None,
+                "guest_line": "Thanks: we've noted that you picked a time. It shows as confirmed once our calendar confirms it, so look out for the calendar invite.",
+                "source": "self_reported", "label": TRUTH_LABEL["self_reported"]}
+    if lead.get("booked_at"):
         at = _parse_at(lead.get("booked_at")); when = sites.when_label(dt.datetime.fromtimestamp(at, sites.UK)).replace(" UK time", " (UK time)") if at else None
         return {**base, "state": "confirmed", "booked": True, "requested": False, "cancelled": False, "when": when, "tz": "Europe/London",
                 "guest_line": f"Your call is booked for {when}." if when else "Your call is booked.", "start_utc": booking_state.iso_utc(dt.datetime.fromtimestamp(at, dt.timezone.utc)) if at else None,
-                "source": "owner_set" if lead.get("booked_at") else "calendar_embed", "reminders": bool(at), "label": TRUTH_LABEL["confirmed"]}
+                "source": "owner_set", "reminders": bool(at), "label": TRUTH_LABEL["confirmed"]}
     if lead.get("windows"):
         ws = "; ".join(lead.get("windows") or [])
         return {**base, "state": "requested", "booked": False, "requested": True, "cancelled": False, "when": ws + " (UK time)", "tz": "Europe/London", "start_utc": None,
@@ -851,7 +860,8 @@ def _confirm_page(m, ctx):
     c = m["copy"]; cf = c.get("confirm") or {}; lead = ctx.get("lead") or {}
     truth = booking_truth(lead) if lead else booking_truth({})
     requested = truth["requested"]; cancelled = truth["cancelled"]
-    if requested: head = "Request received: we'll confirm your time by " + ("text or " if lead.get("consent") else "") + "email"
+    if requested and truth.get("source") == "self_reported": head = "Thanks: we're confirming your booking"
+    elif requested: head = "Request received: we'll confirm your time by " + ("text or " if lead.get("consent") else "") + "email"
     elif cancelled: head = "Your call has been cancelled"
     else: head = cf.get("headline") or "Your call is booked: 2 quick steps before we speak"
     vid = _player(m, "confirm", ctx)
@@ -1065,7 +1075,16 @@ def _queue_finish(m, lead, truth=None):
     key = "finish_request" if truth["requested"] else "finish"
     if done.get(key): return
     ids = []; nm = _first(lead); ch, to = _ch(lead); stop = " Reply STOP to opt out." if ch == "sms" else ""
-    if truth["requested"]:
+    if truth["requested"] and truth.get("source") == "self_reported":
+        body = (f"Hi {nm}, it's {_sig(c)}. Thanks for picking a time for your call. It isn't confirmed on our side yet: you'll get the calendar invite once our "
+                f"calendar shows the booking, and if it doesn't arrive we'll get in touch by {'text or ' if lead.get('consent') else ''}email. Meanwhile your prep page "
+                f"has quick answers to the questions people ask most: {{confirm_link}}" + stop)
+        ids.append(_q(m, lead, "vsl-request-received", ch, to, "We're confirming your call", body, "request-received"))
+        ids.append(_q(m, lead, "vsl-booking-reported", "internal", m["username"], f"{nm} says they booked: not confirmed yet",
+                      f"{lead.get('name')} ({lead.get('email')}) clicked 'I've booked' on your calendar page. That is their word, not your calendar's: it stays "
+                      f"PENDING (no 'booked' status, no reminders, no Schedule pixel) until a signed calendar webhook or an authenticated read-back of your calendar "
+                      f"confirms it, or you set the time yourself in the lead inbox.", "booking-reported", internal=True))
+    elif truth["requested"]:
         body = (f"Hi {nm}, it's {_sig(c)}. Thanks for asking for a call; you picked {truth['when']}. Nothing is booked yet: we'll confirm one of those times by "
                 f"{'text or ' if lead.get('consent') else ''}email and you'll get a calendar invite then. Meanwhile your prep page has quick answers to the questions people ask most: "
                 f"{{confirm_link}}" + stop)
@@ -1186,8 +1205,8 @@ async def submit(m, request):
             return _go(m, "received", utm, t=tok)
         if page == "book":
             if not lead.get("route") or not sees_calendar(c, lead["route"]): return _go(m, "received", utm, t=tok)
-            if form.get("booked") == "1":
-                _upd(tok, booked=1, status="Booked")
+            if form.get("booked") == "1":   # the lead's own click: recorded as a pending claim, never as a booking (no status/pixel/reminders)
+                if not lead.get("self_reported"): _upd(tok, self_reported=time.time())
             else:
                 ws = [w for w in wl if w in windows(c)][:3]
                 if not ws: return _go(m, "book", utm, t=tok, e="pick")
@@ -1481,7 +1500,7 @@ def todo(m):
 def state(m, u=None):
     c = m["copy"]; s = m["slug"]; qa = qa_score(m)
     try:
-        _ensure(); n = db.q("SELECT COUNT(*) n, SUM(CASE WHEN route='Q' THEN 1 ELSE 0 END) q, SUM(booked) b FROM vsl_leads WHERE slug=?", (s,), one=True) or {}
+        _ensure(); n = db.q("SELECT COUNT(*) n, SUM(CASE WHEN route='Q' THEN 1 ELSE 0 END) q, SUM(CASE WHEN booked=1 AND COALESCE(booked_at,'')!='' THEN 1 ELSE 0 END) b FROM vsl_leads WHERE slug=?", (s,), one=True) or {}
     except Exception: n = {}
     try: views = json.loads((sites.root() / s / "views.json").read_text())
     except Exception: views = {}
@@ -1699,7 +1718,7 @@ def leads_csv(slug, u):
     for r in rows:
         a = r.get("answers") or {}; ut = r.get("utm") or {}
         w.writerow([r["when"], r["name"], r["email"], r["phone"], "yes" if r["consent"] else "no", r["route_label"], r.get("score") or 0, r["status"], "no" if r["partial"] else "yes",
-                    "yes" if r.get("booked") else "no", r.get("booked_at") or "", "; ".join(r.get("windows") or []), a.get("q2", ""), a.get("q3", ""), a.get("q4", ""), a.get("q5", ""), a.get("q6", ""),
+                    "yes" if (r.get("booking") or {}).get("booked") else "no", r.get("booked_at") or "", "; ".join(r.get("windows") or []), a.get("q2", ""), a.get("q3", ""), a.get("q4", ""), a.get("q5", ""), a.get("q6", ""),
                     " | ".join(r.get("survey") or []), ut.get("utm_source", ""), ut.get("utm_medium", ""), ut.get("utm_campaign", ""), ut.get("utm_content", ""), r["wait_mins"]])
     return buf.getvalue()
 
@@ -1816,6 +1835,90 @@ def _build_turn(turn, tid, user, a):
     _say_built(turn, m, qa)
     return True
 
+# ---------------------------------------------------------------- authenticated booking confirmation (Package 12/13) ------------------------
+def _lead_for(m, token=None, email=None):
+    """The funnel lead a provider signal is about: its own token when the calendar carried it back, else the newest lead with that email."""
+    if token and TOK_RX.match(str(token)):
+        ld = _lead(m, str(token))
+        if ld: return ld
+    if not email: return None
+    _ensure(); r = db.q("SELECT token FROM vsl_leads WHERE slug=? AND lower(email)=lower(?) ORDER BY created DESC LIMIT 1", (m["slug"], str(email).strip()), one=True)
+    return _lead(m, r["token"]) if r else None
+
+def provider_confirmed(m, lead, *, kind, verified, provider, event_id, start, minutes=30, tz="Europe/London", readback=None, account_id, generation):
+    """An AUTHENTICATED provider signal (booking_state.AUTH_SIGNALS) moves this lead's call to confirmed: a confirmed booking_state record
+    is linked, CRM status, finish drafts, reminders and the Schedule pixel all follow it. Anything else raises NotConfirmed (stays pending)."""
+    rec = booking_state.confirm_from_provider(kind=kind, verified=verified, provider=provider, event_id=event_id, readback=readback or {},
+                                              attendee=lead.get("email") or "", start=start, minutes=minutes, tz=tz, title=f"Call with {m['copy'].get('brand') or 'us'}",
+                                              account_id=account_id, generation=generation, booking_id=lead.get("booking_id"))
+    _upd(lead["token"], booking_id=rec["id"], booked=1, booked_at=booking_state.local_start(rec).astimezone(sites.UK).isoformat(timespec="minutes"), status="Booked")
+    lead = _lead(m, lead["token"]); truth = booking_truth(lead)
+    _queue_finish(m, lead, truth); lead = _lead(m, lead["token"]); _queue_reminders(m, lead); _sync_leads_row(lead)
+    db.audit(provider, "vsl_booking_confirmed", f"vsl:{m['slug']}", f"{kind}; booking {rec['id']}")
+    return rec
+
+def _calendly_account():
+    from . import exec_hub as hub
+    st = hub.conn_stamp("calendly")
+    return (st.get("account") or "calendly"), str(st.get("gen"))
+
+def calendly_webhook(m, raw: bytes, signature: str, now=None):
+    """POST from Calendly. Verified against the member's own signing key (vault: Calendly -> webhook_signing_key) BEFORE anything is read.
+    invitee.created -> confirmed; invitee.canceled -> cancelled. Unsigned / bad signature / stale timestamp -> 401, nothing changes."""
+    from . import connections
+    with _T(m):
+        key = connections.get("calendly", "webhook_signing_key") if "calendly" in connections.CONN else None
+        if not booking_state.verify_calendly_signature(raw, signature or "", key or "", now=now):
+            db.audit("calendly-webhook", "webhook_signature_rejected", f"vsl:{m['slug']}", f"{len(raw or b'')} bytes; key {'set' if key else 'missing'}")
+            raise HTTPException(401, "signature not verified")
+        try: j = json.loads(raw or b"{}")
+        except ValueError: raise HTTPException(400, "bad payload")
+        pl = j.get("payload") or {}; ev = pl.get("scheduled_event") or {}
+        email = pl.get("email"); tok = ((pl.get("tracking") or {}).get("utm_content") or "")
+        lead = _lead_for(m, tok, email)
+        if not lead: return {"ok": True, "matched": False}
+        if j.get("event") == "invitee.canceled":
+            if lead.get("booking_id") and booking_state.get(lead["booking_id"]):
+                booking_state.cancel(lead["booking_id"], "cancelled in Calendly", by="calendly-webhook", provider_readback=True)
+            _upd(lead["token"], booked=0, status="Cancelled")
+            from . import reminder_ladder as RL
+            RL.stop_ladder(m, _lead(m, lead["token"]), "booking cancelled", by="calendly-webhook")
+            return {"ok": True, "matched": True, "state": "cancelled"}
+        if j.get("event") != "invitee.created": return {"ok": True, "matched": True, "ignored": j.get("event")}
+        st, en = ev.get("start_time"), ev.get("end_time")
+        if not (ev.get("uri") and st): raise HTTPException(400, "no scheduled event in payload")
+        try: mins = max(5, int((dt.datetime.fromisoformat(en.replace("Z", "+00:00")) - dt.datetime.fromisoformat(st.replace("Z", "+00:00"))).total_seconds() // 60)) if en else 30
+        except ValueError: mins = 30
+        acct, gen = _calendly_account()
+        rec = provider_confirmed(m, lead, kind="webhook_signature", verified=True, provider="calendly", event_id=ev["uri"], start=st, minutes=mins,
+                                 tz=pl.get("timezone") or "Europe/London", readback={"event": ev.get("uri"), "start_time": st, "end_time": en, "status": ev.get("status")},
+                                 account_id=acct, generation=gen)
+        return {"ok": True, "matched": True, "state": rec["state"], "booking_id": rec["id"]}
+
+def readback_booking(slug, tok, u):
+    """Owner asks: 'check the calendar for this lead'. One authenticated GET through the member's LIVE Calendly connection; only a live
+    answer listing an active event for the lead's email confirms. Practice / not connected / nothing found -> stays pending, says why."""
+    from . import exec_hub as hub
+    m = own(slug, u); lead = _lead(m, tok)
+    if not lead: raise HTTPException(404, "not found")
+    hub.load_areas()
+    a = hub.propose("calendly", "find_booking", {"email": lead.get("email") or ""}, u)
+    res = a.get("result") or {}
+    if a.get("status") != "done" or a.get("mode") != "live" or not res.get("authenticated"):
+        err = a.get("error") if isinstance(a.get("error"), dict) else {}
+        why = ("Not checked against a live calendar (Calendly isn't connected live), so the booking stays pending."
+               if a.get("mode") != "live" else (err.get("message") or "The read-back didn't complete, so the booking stays pending."))
+        return {"state": booking_truth(lead)["state"], "confirmed": False, "why": why}
+    evs = res.get("events") or []
+    if not evs: return {"state": booking_truth(lead)["state"], "confirmed": False, "why": "Your calendar shows no active booking for this email, so it stays pending."}
+    ev = sorted(evs, key=lambda x: x.get("start_time") or "")[0]
+    try: mins = max(5, int((dt.datetime.fromisoformat(ev["end_time"].replace("Z", "+00:00")) - dt.datetime.fromisoformat(ev["start_time"].replace("Z", "+00:00"))).total_seconds() // 60))
+    except Exception: mins = 30
+    acct, gen = _calendly_account()
+    rec = provider_confirmed(m, lead, kind="api_readback", verified=True, provider="calendly", event_id=ev["uri"], start=ev["start_time"], minutes=mins,
+                             readback=ev, account_id=acct, generation=gen)
+    return {"state": rec["state"], "confirmed": booking_state.is_confirmed(rec), "booking_id": rec["id"]}
+
 # ---------------------------------------------------------------- API ---------------------------------------------------------------------------
 P = "/api/mbang/vslfunnel"
 @router.get(P)
@@ -1844,6 +1947,12 @@ async def api_video(slug: str, request: Request, which: str = "watch", name: str
 def api_leads(slug: str, u=Depends(R("mbang"))): return {"leads": leads(slug, u), "statuses": STATUSES, "note": "Stored in your workspace. Follow-ups are drafts in your approval queue."}
 @router.post(P + "/{slug}/leads/{tok}")
 def api_lead(slug: str, tok: str, p: dict = Body(...), u=Depends(R("mbang"))): return set_lead(slug, tok, u, p)
+@router.post(P + "/{slug}/leads/{tok}/readback")
+def api_lead_readback(slug: str, tok: str, u=Depends(R("mbang"))): return readback_booking(slug, tok, u)
+@router.post("/api/webhooks/vslfunnel/{slug}/calendly")
+async def api_calendly_webhook(slug: str, request: Request):
+    raw = await request.body()
+    return calendly_webhook(load(slug), raw, request.headers.get("Calendly-Webhook-Signature", ""))
 @router.get(P + "/{slug}/leads.csv")
 def api_csv(slug: str, u=Depends(R("mbang"))):
     return Response(leads_csv(slug, u), media_type="text/csv", headers={"Content-Disposition": 'attachment; filename="funnel-leads.csv"', "Cache-Control": "no-store"})

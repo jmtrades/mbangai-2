@@ -92,9 +92,13 @@ def test_pixel_only_on_qualified_confirm(client):
         f, _ = _build(903); slug = f["slug"]
         V.settings_(slug, OWNER, {"pixel": "123456789012345"}); V.request_publish(slug, OWNER)
         m = sites._meta(slug)
-        h_conf = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booked": 1}, "utm": {}})
+        # a CONFIRMED qualified booking (owner-set time here) fires Schedule; the lead's own 'I've booked' click (booked=1, no time, no
+        # provider-confirmed booking record) is only a claim: Packages 12/13 keep it pending, so no Schedule/CompleteRegistration
+        h_conf = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booked": 1, "booked_at": "2031-03-04T15:00"}, "utm": {}})
+        h_claim = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booked": 1}, "utm": {}})
         h_rec = V.render_page(m, "received", {"lead": {"route": "H", "px": {}, "token": "t" * 16, "answers": {}}, "utm": {}})
     assert "ev=Schedule" in h_conf and "ev=CompleteRegistration" in h_conf
+    assert "ev=Lead" in h_claim and "ev=Schedule" not in h_claim and "ev=CompleteRegistration" not in h_claim
     assert "ev=Schedule" not in h_rec and "ev=CompleteRegistration" not in h_rec
 
 

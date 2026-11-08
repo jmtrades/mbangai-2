@@ -1,34 +1,61 @@
-"""Authoritative ledger for PAID AI evaluation spend (Package 42).
+"""Authoritative ledger and MANDATORY spend gate for every chargeable provider call (Package 42).
 
 One append-only, hash-chained JSONL ledger per data dir:  <OPERATOR_DATA_DIR>/ai_ledger/ledger.jsonl
-with a fixed identity written once to ledger_id.json. Every line carries (seq, prev, h) exactly like
-knowledge_store's ledger; rewriting any line breaks the chain and verify() reports it, after which the
-module refuses to append (fails closed) until a human inspects the file.
+with a fixed identity written once to ledger_id.json and a head pointer (last seq + hash) in ledger_head.json. Every line
+carries (seq, prev, h); rewriting, deleting or truncating lines breaks verify(), after which every chargeable call is denied
+(fail closed) until a human inspects the files.
 
-Money rules (from the execution contract, CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md):
-  * TOTAL_CAP_USD = 40.00 is the ceiling for the whole paid evaluation.
-  * SMOKE_CAP_USD = 15.00 is the ceiling for the smoke slice and it is INCLUDED IN the 40.00, not added to it:
-    smoke $15 + everything else $25 = $40, never $55.
-  * A cap is a CEILING, NOT activation permission. Nothing here can spend until a human writes the activation
-    record (OPERATOR_AI_LEDGER_ACTIVATION) binding approver, candidate commit, model, provider, pricing table
-    version, rubric id and cap. Absent or mismatched => state HELD, allowed() is False, reserve() raises.
-  * Outstanding reservations and UNKNOWN outcomes (request sent, result unclear) count against the cap until
-    a human reconciles them with evidence. There is deliberately no API to reset, delete, top up or clear.
-  * The only entry kinds are: identity, reserve, commit, release, unknown, reconcile, hold, note.
+The gate is ALWAYS ON. There is no environment switch that lets a paid call run unmetered: OPERATOR_AI_LEDGER is ignored
+(it used to switch enforcement on; absence of it no longer means anything). A chargeable call (xAI chat/stream/vision/probe,
+xAI images/video/speech, Higgsfield jobs, ElevenLabs voice creation, the evaluation runner) may go out only when ALL hold:
+  1. the ledger exists and is healthy: identity + chain + head pointer verify (missing/lost/truncated/hash mismatch => deny);
+  2. a human-written activation record (OPERATOR_AI_LEDGER_ACTIVATION) binds approver, candidate commit, primary model,
+     provider, pricing table version AND sha256, rubric id, cap and THIS ledger's id, and carries at least one approval;
+  3. the pricing entry for the exact model and unit is VERIFIED (verified_by / verified_at / source filled in by a human);
+     placeholder or unverified pricing => deny with reason "pricing not verified";
+  4. an approval in that record binds the call: tenant, member, purpose, provider, model, per-call max cost, approval total;
+  5. a reservation for the worst-case estimate fits under the per-call max, the approval total, the $40 TOTAL cap and, for
+     smoke purposes, the $15 smoke cap. Reserved + committed + UNKNOWN all count;
+  6. (xAI only) a key is present and verified by a real call since the last failure (the 'probe' purpose is the exception).
 
-Supplier/verifier: supplier() reports where the key comes from (env/file/none) and a sha256 fingerprint
-prefix only - the key itself is never read back out of here, logged or stored.
+Money rules (CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md Package 42):
+  * TOTAL_CAP_USD = 40.00 is the ceiling for the whole paid evaluation; SMOKE_CAP_USD = 15.00 is INCLUDED in it, never added.
+  * A cap is a CEILING, NOT activation permission. Nothing can spend until a human writes the activation record.
+  * Outstanding reservations and UNKNOWN outcomes (request sent, result unclear) count against the caps until a human
+    reconciles them with evidence. Reservations left open by a process that ended (restart/crash) become UNKNOWN on recover(),
+    never free. There is deliberately no API to reset, delete, top up or clear.
+  * Entry kinds: identity, reserve, commit, release, unknown, reconcile, hold, note.
+
+Concurrency: every read-check-append runs under a process-local RLock AND an exclusive file lock on ai_ledger/.lock
+(fcntl.flock; on Windows the venv's fcntl shim maps it onto msvcrt byte-range locks), so parallel reservations from threads
+or worker processes can never jointly exceed a cap. Each process holds ai_ledger/owners/<token>.lock while alive; recover()
+uses that to tell a live process's in-flight reservation from one orphaned by a restart.
+
+The ledger is never created implicitly: a human runs `python -m operator_ai.ai_ledger init` once. Supplier/verifier: supplier()
+reports where the key comes from (env/file/none) and a sha256 fingerprint prefix only - the key is never stored or logged.
 """
+import contextlib
+import contextvars
 import datetime as _dt
 import hashlib
 import json
 import os
 import subprocess
 import threading
+import time
 import uuid
 from pathlib import Path
 
 from . import config
+
+try:
+    import fcntl as _fcntl
+except ImportError:          # Windows without the venv shim
+    _fcntl = None
+try:
+    import msvcrt as _msvcrt
+except ImportError:
+    _msvcrt = None
 
 TOTAL_CAP_USD = 40.00          # ceiling for the whole paid evaluation
 SMOKE_CAP_USD = 15.00          # ceiling for the smoke slice; INCLUDED in TOTAL_CAP_USD (not additive)
@@ -37,21 +64,57 @@ PROVIDER = "xai"
 PRICING_FILE = Path(__file__).resolve().parent / "ai_pricing.json"
 GENESIS = "0" * 64
 ENTRY_OPS = ("identity", "reserve", "commit", "release", "unknown", "reconcile", "hold", "note")
-ACTIVATION_FIELDS = ("approver", "candidate_commit", "model", "provider", "pricing_version", "rubric_id", "cap_usd")
+ACTIVATION_FIELDS = ("approver", "candidate_commit", "model", "provider", "pricing_version", "pricing_sha256", "rubric_id",
+                     "cap_usd", "ledger_id")
+APPROVAL_FIELDS = ("id", "tenant", "member", "purpose", "provider", "model", "max_cost_usd", "max_total_usd")
+UNITS = ("tokens", "image", "image_input", "video_second", "audio_second", "tts_kchar", "job", "call")
+PROBE_PURPOSE = "probe"   # llm._probe_bg's 1-token check: the only purpose allowed while the xAI supplier is unverified,
+                          # because that check IS how the supplier becomes verified. It still needs every other condition.
+NEVER_BILLED_HTTP = (401, 402, 403, 404, 429)   # provider rejections that are not processed/billed -> release
 
 _lock = threading.RLock()
+_depth = [0]
+_lfh = [None]
+_BIND = contextvars.ContextVar("opai_spend_binding", default=None)
+_CHARGE = contextvars.ContextVar("opai_spend_charge", default=None)
 
 
-class LedgerError(Exception): pass
-class LedgerHeld(LedgerError): pass           # activation missing/mismatched, supplier unverified, chain broken
-class LedgerExists(LedgerError): pass         # a second ledger/identity may never be created
-class LedgerOverCap(LedgerHeld): pass
+class LedgerError(Exception):
+    pass
+
+
+class LedgerHeld(LedgerError):
+    """A chargeable call is denied. .code is a stable machine code, .reason the plain sentence shown to people."""
+    code = "held"
+
+    def __init__(self, reason, code=None):
+        super().__init__(reason)
+        self.reason = str(reason)
+        if code:
+            self.code = code
+
+
+class LedgerExists(LedgerError):
+    pass
+
+
+class LedgerOverCap(LedgerHeld):
+    code = "over_cap"
+
+
+SpendDenied = LedgerHeld   # the name callers outside this module use
+
+
+def blocked_message(e) -> str:
+    """The one sentence the UI/chat shows when spend is denied: plainly 'AI spend is blocked' and why."""
+    return f"AI spend blocked: {getattr(e, 'reason', str(e))}"
 
 
 # ---------------------------------------------------------------- paths / helpers
 def _dir() -> Path: return Path(config.DATA_DIR) / "ai_ledger"
 def _ledger_path() -> Path: return _dir() / "ledger.jsonl"
 def _id_path() -> Path: return _dir() / "ledger_id.json"
+def _head_path() -> Path: return _dir() / "ledger_head.json"
 def _now() -> str: return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
 def _canon(d) -> str: return json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 def _h(e) -> str: return hashlib.sha256(_canon({k: v for k, v in e.items() if k != "h"}).encode()).hexdigest()
@@ -59,59 +122,254 @@ def _usd(x) -> float: return round(float(x), 6)
 
 
 def enforce() -> bool:
-    """Ledger enforcement in llm.chat/stream is OFF unless OPERATOR_AI_LEDGER=1 (existing behaviour unchanged)."""
-    return os.environ.get("OPERATOR_AI_LEDGER", "").strip() == "1"
+    """Always True. The gate is mandatory; OPERATOR_AI_LEDGER no longer switches anything (it can never make the gate looser)."""
+    return True
+
+
+def _flock(fh, nonblocking=False):
+    if _fcntl is not None:
+        _fcntl.flock(fh, _fcntl.LOCK_EX | (_fcntl.LOCK_NB if nonblocking else 0))
+        return
+    if _msvcrt is None:
+        raise LedgerHeld("no file-lock primitive on this platform: refusing to write the spend ledger", "no_lock")
+    fd = fh.fileno()
+    while True:
+        try:
+            os.lseek(fd, 0, os.SEEK_SET)
+            _msvcrt.locking(fd, _msvcrt.LK_NBLCK, 1)
+            return
+        except OSError:
+            if nonblocking:
+                raise BlockingIOError("locked by another process")
+            time.sleep(0.05)
+
+
+def _funlock(fh):
+    try:
+        if _fcntl is not None:
+            _fcntl.flock(fh, _fcntl.LOCK_UN)
+        elif _msvcrt is not None:
+            os.lseek(fh.fileno(), 0, os.SEEK_SET)
+            _msvcrt.locking(fh.fileno(), _msvcrt.LK_UNLCK, 1)
+    except OSError:
+        pass
+
+
+@contextlib.contextmanager
+def _locked():
+    """Process-local RLock + cross-process exclusive file lock (only when the ledger dir exists; it is never created here)."""
+    with _lock:
+        top = _depth[0] == 0
+        if top:
+            fh = None
+            if _dir().is_dir():
+                fh = open(_dir() / ".lock", "a+b")
+                _flock(fh)
+            _lfh[0] = fh
+        _depth[0] += 1
+        try:
+            yield
+        finally:
+            _depth[0] -= 1
+            if top:
+                fh, _lfh[0] = _lfh[0], None
+                if fh is not None:
+                    _funlock(fh)
+                    fh.close()
+
+
+# ---------------------------------------------------------------- process liveness (restart recovery)
+_OWN = {"pid": None, "token": None, "fh": {}}
+
+
+def _token() -> str:
+    if _OWN["pid"] != os.getpid():   # new process (spawn or fork): new identity, never inherit the parent's
+        _OWN.update(pid=os.getpid(), token="p-" + uuid.uuid4().hex[:16], fh={})
+    return _OWN["token"]
+
+
+def _ensure_owner():
+    tok = _token()
+    key = str(_dir())
+    if key in _OWN["fh"]:
+        return tok
+    od = _dir() / "owners"
+    od.mkdir(exist_ok=True)
+    fh = open(od / f"{tok}.lock", "a+b")
+    _flock(fh, nonblocking=True)
+    _OWN["fh"][key] = fh
+    return tok
+
+
+def _owner_alive(tok) -> bool:
+    if not tok:
+        return False
+    if tok == _token():
+        return True
+    p = _dir() / "owners" / f"{tok}.lock"
+    if not p.exists():
+        return False
+    try:
+        fh = open(p, "a+b")
+    except OSError:
+        return True
+    try:
+        _flock(fh, nonblocking=True)
+    except OSError:
+        fh.close()
+        return True
+    _funlock(fh)
+    fh.close()
+    try:
+        p.unlink()
+    except OSError:
+        pass
+    return False
 
 
 # ---------------------------------------------------------------- pricing
+def _pricing_path() -> Path:
+    p = os.environ.get("OPERATOR_AI_PRICING_FILE", "").strip()
+    return Path(p) if p else PRICING_FILE
+
+
 def pricing() -> dict:
     try:
-        return json.loads(PRICING_FILE.read_text(encoding="utf-8"))
+        return json.loads(_pricing_path().read_text(encoding="utf-8"))
     except Exception:
         return {"version": None, "models": {}}
+
 
 def pricing_version():
     return pricing().get("version")
 
+
+def pricing_sha256():
+    try:
+        return hashlib.sha256(_pricing_path().read_bytes()).hexdigest()
+    except Exception:
+        return None
+
+
+def _row(model):
+    return (pricing().get("models") or {}).get(str(model or ""))
+
+
+def price_problem(model, unit=None):
+    """None when the entry for this exact model (and unit, if given) is present and VERIFIED; else (code, plain reason)."""
+    row = _row(model)
+    if not row:
+        return "pricing_missing", f"no pricing entry for model {model!r} in pricing table {pricing_version()!r}"
+    if unit and row.get("unit", "tokens") != unit:
+        return "pricing_unit_mismatch", f"pricing entry for {model!r} is per {row.get('unit', 'tokens')!r}, the call is per {unit!r}"
+    v = row.get("verification") or {}
+    if not (v.get("verified") is True and str(v.get("verified_by") or "").strip() and str(v.get("verified_at") or "").strip()
+            and str(v.get("source") or "").strip()):
+        return "pricing_unverified", f"pricing not verified for {model!r} ({row.get('unit', 'tokens')}): placeholder price, no verified_by/verified_at/source"
+    if row.get("unit", "tokens") == "tokens":
+        if not all(isinstance(row.get(k), (int, float)) and row[k] >= 0 for k in ("prompt", "completion")):
+            return "pricing_invalid", f"pricing entry for {model!r} has no usable token prices"
+    elif not (isinstance(row.get("per_unit"), (int, float)) and row["per_unit"] >= 0):
+        return "pricing_invalid", f"pricing entry for {model!r} has no usable per-unit price"
+    return None
+
+
+def pricing_verified(model, unit=None) -> bool:
+    return price_problem(model, unit) is None
+
+
 def estimate(model, prompt_tokens, completion_tokens):
-    """USD for the given token counts under the pricing table, or None when the model is unknown (=> HELD)."""
-    row = (pricing().get("models") or {}).get(str(model or ""))
-    if not row: return None
+    """USD for the given token counts under the pricing table (verified or not), or None when the model is unknown."""
+    row = _row(model)
+    if not row or row.get("unit", "tokens") != "tokens":
+        return None
     try:
         return _usd((float(prompt_tokens or 0) / 1000.0) * float(row["prompt"]) + (float(completion_tokens or 0) / 1000.0) * float(row["completion"]))
     except Exception:
         return None
 
-def estimate_request(model, messages, max_tokens):
-    """Pre-call worst-case estimate: prompt chars/4 (rounded up) + the full max_tokens completion."""
-    chars = sum(len(str((m or {}).get("content", ""))) for m in (messages or []))
-    return estimate(model, (chars + 3) // 4 + 16, int(max_tokens or 0))
+
+def estimate_units(model, units):
+    """USD for `units` of a per-unit priced model (images, seconds, kchars, jobs, calls), or None when it cannot be priced."""
+    row = _row(model)
+    if not row or row.get("unit", "tokens") == "tokens":
+        return None
+    try:
+        return _usd(float(row["per_unit"]) * float(units))
+    except Exception:
+        return None
+
+
+IMAGE_INPUT_TOKENS = 2000   # worst-case prompt-token allowance per image sent as vision input (pre-call estimate only)
+
+
+def estimate_request(model, messages, max_tokens, images=0):
+    """Pre-call worst-case estimate: prompt chars/4 (rounded up) + an allowance per input image + the full max_tokens completion."""
+    chars = 0
+    for m in (messages or []):
+        c = (m or {}).get("content", "")
+        if isinstance(c, list):
+            chars += sum(len(str(p.get("text", ""))) for p in c if isinstance(p, dict))
+        else:
+            chars += len(str(c))
+    return estimate(model, (chars + 3) // 4 + 16 + int(images or 0) * IMAGE_INPUT_TOKENS, int(max_tokens or 0))
+
 
 def cost_from_usage(model, usage):
     """Actual cost from an API usage block: a provider-reported cost wins, else the pricing table."""
     u = usage or {}
     for k in ("cost", "cost_usd", "total_cost"):
-        if isinstance(u.get(k), (int, float)): return _usd(u[k])
+        if isinstance(u.get(k), (int, float)):
+            return _usd(u[k])
+    if "prompt_tokens" not in u and "completion_tokens" not in u:
+        return None
     return estimate(model, u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
 
 
-# ---------------------------------------------------------------- identity and chain
+# ---------------------------------------------------------------- identity, chain, head
 def _read_entries():
     p = _ledger_path()
-    if not p.exists(): return []
+    if not p.exists():
+        return []
     out = []
     with open(p, "r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
-            if not line: continue
-            try: out.append(json.loads(line))
-            except Exception: out.append({"_corrupt": line})
+            if not line:
+                continue
+            try:
+                out.append(json.loads(line))
+            except Exception:
+                out.append({"_corrupt": line})
     return out
 
+
+def _read_head():
+    try:
+        return json.loads(_head_path().read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    except Exception:
+        return {"_corrupt": True}
+
+
+def _write_head(e):
+    p = _head_path()
+    tmp = p.with_name(f".head.{os.getpid()}.tmp")
+    tmp.write_text(_canon({"seq": e["seq"], "h": e["h"]}) + "\n", encoding="utf-8")
+    for i in range(20):
+        try:
+            os.replace(tmp, p)
+            return
+        except PermissionError:   # Windows: a reader in another process briefly holds it
+            time.sleep(0.05)
+    os.replace(tmp, p)
+
+
 def verify() -> dict:
-    """Walk the chain. ok only if every line parses, seq is contiguous from 1, prev links, h recomputes and the
-    identity line matches ledger_id.json. Never repairs anything."""
-    with _lock:
+    """Walk the chain. ok only if every line parses, seq is contiguous from 1, prev links, h recomputes, the identity line
+    matches ledger_id.json and the head pointer matches (so a truncated ledger is caught). Never repairs anything."""
+    with _locked():
         entries = _read_entries()
         idf = _id_path()
         rep = {"ok": True, "entries": len(entries), "broken_at": None, "reason": None}
@@ -130,33 +388,68 @@ def verify() -> dict:
             except Exception: rep.update(ok=False, broken_at=1, reason="ledger_id.json unreadable"); return rep
             if idd.get("ledger_id") != entries[0].get("ledger_id") or idd.get("h") != entries[0].get("h"):
                 rep.update(ok=False, broken_at=1, reason="identity file does not match the ledger's identity line"); return rep
+            head = _read_head()
+            if head is None: rep.update(ok=False, broken_at=len(entries), reason="head pointer missing (ledger state unknown)"); return rep
+            if head.get("_corrupt"): rep.update(ok=False, broken_at=len(entries), reason="head pointer unreadable"); return rep
+            hs = int(head.get("seq") or 0)
+            if len(entries) < hs:
+                rep.update(ok=False, broken_at=len(entries) + 1, reason=f"ledger truncated: head says {hs} entries, file has {len(entries)}"); return rep
+            if len(entries) > hs + 1:
+                rep.update(ok=False, broken_at=hs + 2, reason=f"entries beyond the head pointer ({len(entries)} > {hs}+1)"); return rep
+            if hs and entries[hs - 1].get("h") != head.get("h"):
+                rep.update(ok=False, broken_at=hs, reason="head hash mismatch (ledger replaced or rewritten)"); return rep
         elif idf.exists():
             rep.update(ok=False, broken_at=0, reason="identity file exists but the ledger is empty (ledger removed?)")
+        elif _head_path().exists():
+            rep.update(ok=False, broken_at=0, reason="head pointer exists but the ledger is gone (ledger removed?)")
         return rep
 
+
+def health() -> dict:
+    """{'ok', 'code', 'reason'}: ledger_missing (never initialised), ledger_lost (files missing/truncated) or ledger_corrupt."""
+    with _locked():
+        idp, lp, hp = _id_path(), _ledger_path(), _head_path()
+        if not (idp.exists() or lp.exists() or hp.exists()):
+            return {"ok": False, "code": "ledger_missing",
+                    "reason": "the spend ledger is not set up (a human must initialise it once: python -m operator_ai.ai_ledger init)"}
+        v = verify()
+        if v["ok"]:
+            if not lp.exists() or v["entries"] == 0:
+                return {"ok": False, "code": "ledger_lost", "reason": "the spend ledger is missing its entries (ledger lost)"}
+            return {"ok": True, "code": "ok", "reason": None, "entries": v["entries"]}
+        lost = any(t in (v["reason"] or "") for t in ("truncated", "missing", "removed", "gone", "empty"))
+        return {"ok": False, "code": "ledger_lost" if lost else "ledger_corrupt",
+                "reason": f"the spend ledger failed its integrity check (chain broken at {v['broken_at']}: {v['reason']})"}
+
+
 def _append(entry: dict) -> dict:
-    """Append one chained line. Refuses when the existing chain does not verify (fail closed)."""
-    with _lock:
+    """Append one chained line + move the head pointer. Refuses when the existing chain does not verify (fail closed)."""
+    with _locked():
         entries = _read_entries()
-        if entries or _id_path().exists():
+        if entries or _id_path().exists() or _head_path().exists():
             v = verify()
-            if not v["ok"]: raise LedgerHeld(f"ledger chain broken at {v['broken_at']}: {v['reason']}; refusing to append")
+            if not v["ok"]:
+                raise LedgerHeld(f"the spend ledger failed its integrity check (chain broken at {v['broken_at']}: {v['reason']}); refusing to append",
+                                 "ledger_corrupt")
         seq = len(entries) + 1
         prev = entries[-1]["h"] if entries else GENESIS
         e = dict(entry, seq=seq, ts=_now(), prev=prev)
         e["h"] = _h(e)
-        _dir().mkdir(parents=True, exist_ok=True)
         with open(_ledger_path(), "a", encoding="utf-8") as f:
-            f.write(_canon(e) + "\n"); f.flush()
+            f.write(_canon(e) + "\n")
+            f.flush()
             try: os.fsync(f.fileno())
             except Exception: pass
+        _write_head(e)
         return e
 
+
 def init_ledger() -> dict:
-    """Create THE ledger for this data dir. Raises LedgerExists if any identity or ledger already exists:
-    a second ledger/identity can never be created here, which is what makes 'reset by new ledger' impossible."""
-    with _lock:
-        if _id_path().exists() or _ledger_path().exists():
+    """Create THE ledger for this data dir (a deliberate human step). Raises LedgerExists if any identity, ledger or head
+    already exists: a second ledger/identity can never be created here, which is what makes 'reset by new ledger' impossible."""
+    _dir().mkdir(parents=True, exist_ok=True)
+    with _locked():
+        if _id_path().exists() or _ledger_path().exists() or _head_path().exists():
             raise LedgerExists("an AI ledger already exists in this data dir; a second one may not be created")
         lid = "ldg-" + uuid.uuid4().hex
         e = _append({"op": "identity", "ledger_id": lid, "total_cap_usd": TOTAL_CAP_USD, "smoke_cap_usd": SMOKE_CAP_USD,
@@ -164,53 +457,89 @@ def init_ledger() -> dict:
         _id_path().write_text(_canon({"ledger_id": lid, "created": e["ts"], "h": e["h"]}) + "\n", encoding="utf-8")
         return {"ledger_id": lid, "created": e["ts"], "h": e["h"]}
 
+
 def identity() -> dict:
-    """The fixed identity record. Created once on first use; afterwards always the same, cross-checked against the chain."""
-    with _lock:
-        if not _id_path().exists():
-            if _ledger_path().exists(): raise LedgerHeld("ledger.jsonl exists without ledger_id.json; refusing to invent a new identity")
-            return init_ledger()
-        try: idd = json.loads(_id_path().read_text(encoding="utf-8"))
-        except Exception as ex: raise LedgerHeld(f"ledger_id.json unreadable: {type(ex).__name__}")
-        v = verify()
-        if not v["ok"]: raise LedgerHeld(f"ledger chain broken at {v['broken_at']}: {v['reason']}")
+    """The fixed identity record, cross-checked against the chain. Never creates one (see init_ledger)."""
+    with _locked():
+        h = health()
+        if not h["ok"]:
+            raise LedgerHeld(h["reason"], h["code"])
+        idd = json.loads(_id_path().read_text(encoding="utf-8"))
         return {"ledger_id": idd.get("ledger_id"), "created": idd.get("created"), "h": idd.get("h")}
+
+
+def _ledger_id_on_disk():
+    try:
+        return json.loads(_id_path().read_text(encoding="utf-8")).get("ledger_id")
+    except Exception:
+        return None
 
 
 # ---------------------------------------------------------------- supplier / verifier
 def supplier() -> dict:
-    """Where the key comes from and whether the provider has answered it since the last failure. Never returns the key."""
+    """Where the xAI key comes from and whether the provider has answered it since the last failure. Never returns the key."""
     from . import llm
     key = ""
     try: key = llm._load_key() or ""
     except Exception: key = ""
     src = getattr(llm, "KEY_SOURCE", "none")
-    if key and src == "none": src = "env"      # a key is present but _load_key did not run here: env is the only other source
+    if key and src == "none": src = "env"
     if not key: src = "none"
     fp = hashlib.sha256(key.encode()).hexdigest()[:8] if key else None
     st = dict(llm._ST)
     verified = bool(key) and bool(st.get("last_ok")) and (not st.get("last_err_at") or st["last_ok"] > st["last_err_at"])
     return {"source": src, "fingerprint": fp, "verified": verified}
 
+
+_CAND = {"at": 0.0, "val": None}
+
+
 def current_candidate():
-    """The candidate commit this process runs: OPERATOR_AI_CANDIDATE_COMMIT, else git HEAD of the repo, else None."""
+    """The candidate commit this process runs: OPERATOR_AI_CANDIDATE_COMMIT, else git HEAD of the repo (cached 30 s), else None."""
     c = os.environ.get("OPERATOR_AI_CANDIDATE_COMMIT", "").strip()
     if c: return c
+    if time.time() - _CAND["at"] < 30: return _CAND["val"]
+    val = None
     try:
         r = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(config.ROOT), capture_output=True, text=True, timeout=5)
-        if r.returncode == 0 and r.stdout.strip(): return r.stdout.strip()
+        if r.returncode == 0 and r.stdout.strip(): val = r.stdout.strip()
     except Exception:
         pass
-    return None
+    _CAND.update(at=time.time(), val=val)
+    return val
+
 
 def _read_activation():
     p = os.environ.get("OPERATOR_AI_LEDGER_ACTIVATION", "").strip()
-    if not p: return None, "no activation file configured (OPERATOR_AI_LEDGER_ACTIVATION unset)"
+    if not p: return None, "no activation record (OPERATOR_AI_LEDGER_ACTIVATION unset)"
     try: rec = json.loads(Path(p).read_text(encoding="utf-8"))
     except FileNotFoundError: return None, "activation file absent"
     except Exception as ex: return None, f"activation file unreadable: {type(ex).__name__}"
     if not isinstance(rec, dict): return None, "activation file is not a JSON object"
     return rec, None
+
+
+def _approval_problems(rec) -> list:
+    aps = rec.get("approvals")
+    if not isinstance(aps, list) or not aps:
+        return ["activation has no approvals (each paid call must be bound to tenant, member, purpose, model and max cost)"]
+    out, seen = [], set()
+    for i, a in enumerate(aps):
+        if not isinstance(a, dict): out.append(f"approval #{i + 1} is not an object"); continue
+        miss = [f for f in APPROVAL_FIELDS if a.get(f) in (None, "")]
+        if miss: out.append(f"approval #{i + 1} missing: {', '.join(miss)}"); continue
+        if a["id"] in seen: out.append(f"approval id {a['id']!r} repeated")
+        seen.add(a["id"])
+        if a["model"] == "*" or a["purpose"] == "*" or a["provider"] == "*":
+            out.append(f"approval {a['id']!r}: provider, model and purpose must be named, not '*'")
+        try:
+            mc, mt = float(a["max_cost_usd"]), float(a["max_total_usd"])
+            if mc <= 0 or mt <= 0 or mc > mt: out.append(f"approval {a['id']!r}: max_cost_usd/max_total_usd must be positive and per-call <= total")
+            if mt > float(rec.get("cap_usd") or 0) + 1e-9: out.append(f"approval {a['id']!r}: max_total_usd exceeds the activation cap")
+        except Exception:
+            out.append(f"approval {a['id']!r}: max_cost_usd/max_total_usd not numbers")
+    return out
+
 
 def verify_requirements(candidate_commit, model, provider, pricing_version_, rubric_id) -> list:
     """Compare the caller's binding against the human-written activation record. Returns a list of mismatch strings (empty = bound)."""
@@ -230,18 +559,28 @@ def verify_requirements(candidate_commit, model, provider, pricing_version_, rub
         out.append("cap_usd: not a number")
     return out
 
+
 def activation() -> dict:
-    """ACTIVE only when a human-written activation record binds exactly this process: candidate commit, model
-    (config.LLM_MODEL, which must also be priceable), provider, pricing table version and rubric. Otherwise HELD."""
+    """ACTIVE only when a human-written activation record binds exactly this process and this ledger: candidate commit, primary
+    model (config.LLM_MODEL, which must be priceable), provider, pricing table version + sha256, rubric, ledger id, and carries
+    well-formed approvals. Otherwise HELD with the reasons."""
     rec, err = _read_activation()
-    if err: return {"state": "HELD", "reasons": [err], "record": None, "cap_usd": 0.0}
+    if err: return {"state": "HELD", "reasons": [err], "record": None, "cap_usd": 0.0, "approvals": []}
     model = config.LLM_MODEL
     reasons = verify_requirements(current_candidate(), model, PROVIDER, pricing_version(), rec.get("rubric_id"))
+    if not any(r.startswith("activation missing field") for r in reasons):
+        if str(rec.get("pricing_sha256")) != str(pricing_sha256()):
+            reasons.append("pricing_sha256: the pricing table changed since activation (or the record names another table)")
+        lid = _ledger_id_on_disk()
+        if lid is None: reasons.append("ledger_id: no spend ledger in this data dir")
+        elif str(rec.get("ledger_id")) != lid: reasons.append(f"ledger_id: activation={rec.get('ledger_id')!r} ledger={lid!r} (a different or re-created ledger)")
+        reasons += _approval_problems(rec)
     if estimate(model, 1, 1) is None: reasons.append(f"model {model!r} not in pricing table {pricing_version()!r}: cannot estimate")
     if current_candidate() is None: reasons.append("candidate commit unknown (set OPERATOR_AI_CANDIDATE_COMMIT or run inside the repo)")
     shown = {k: rec.get(k) for k in ACTIVATION_FIELDS}
-    if reasons: return {"state": "HELD", "reasons": reasons, "record": shown, "cap_usd": 0.0}
-    return {"state": "ACTIVE", "reasons": [], "record": shown, "cap_usd": min(TOTAL_CAP_USD, float(rec["cap_usd"]))}
+    if reasons: return {"state": "HELD", "reasons": reasons, "record": shown, "cap_usd": 0.0, "approvals": []}
+    return {"state": "ACTIVE", "reasons": [], "record": shown, "cap_usd": min(TOTAL_CAP_USD, float(rec["cap_usd"])),
+            "approvals": [dict(a) for a in rec["approvals"]]}
 
 
 # ---------------------------------------------------------------- state derived from the chain
@@ -251,83 +590,229 @@ def _state():
     for e in _read_entries():
         op = e.get("op"); rid = e.get("rid")
         if op == "reserve":
-            res[rid] = {"rid": rid, "purpose": e.get("purpose", ""), "est_usd": float(e.get("est_usd", 0)), "state": "open", "actual_usd": None, "meta": e.get("meta") or {}}
+            b = e.get("binding") or {}
+            res[rid] = {"rid": rid, "purpose": e.get("purpose", ""), "est_usd": float(e.get("est_usd", 0)), "state": "open",
+                        "actual_usd": None, "meta": e.get("meta") or {}, "owner": e.get("owner"), "approval_id": b.get("approval_id"),
+                        "tenant": b.get("tenant"), "member": b.get("member"), "provider": b.get("provider"), "model": b.get("model"),
+                        "unit": b.get("unit"), "ts": e.get("ts")}
         elif op == "commit" and rid in res:
             res[rid].update(state="committed", actual_usd=float(e.get("actual_usd", 0)))
         elif op == "release" and rid in res:
             res[rid].update(state="released", actual_usd=0.0)
         elif op == "unknown" and rid in res:
-            res[rid].update(state="unknown")
+            res[rid].update(state="unknown", why=e.get("why"))
         elif op == "reconcile" and rid in res:
             res[rid].update(state="reconciled", actual_usd=float(e.get("actual_usd", 0)))
     return res
 
+
 def _counted(r):
-    """What a reservation costs against the cap right now."""
-    if r["state"] == "open": return r["est_usd"]
-    if r["state"] == "unknown": return r["est_usd"]           # stays counted until a human reconciles with evidence
+    """What a reservation costs against the caps right now."""
+    if r["state"] in ("open", "unknown"): return r["est_usd"]   # unknown stays counted until a human reconciles with evidence
     if r["state"] in ("committed", "reconciled"): return r["actual_usd"] or 0.0
     return 0.0
 
+
 def _is_smoke(purpose): return str(purpose or "").lower().startswith(SMOKE_PURPOSE_PREFIX)
 
+
 def summary() -> dict:
-    res = _state()
+    with _locked():
+        h = health()
+        res = _state() if h["ok"] else {}
+        act = activation()
     reserved = sum(r["est_usd"] for r in res.values() if r["state"] == "open")
     committed = sum(r["actual_usd"] or 0.0 for r in res.values() if r["state"] in ("committed", "reconciled"))
-    unknown = sum(r["est_usd"] for r in res.values() if r["state"] == "unknown")
+    unknown_ = sum(r["est_usd"] for r in res.values() if r["state"] == "unknown")
     smoke_used = sum(_counted(r) for r in res.values() if _is_smoke(r["purpose"]))
-    act = activation()
     cap = act["cap_usd"] if act["state"] == "ACTIVE" else TOTAL_CAP_USD
-    used = reserved + committed + unknown
-    try: ident = identity() if (_id_path().exists() or _ledger_path().exists()) else None
-    except LedgerError as ex: ident = {"error": str(ex)}
-    return {"identity": ident, "activation": act["state"], "activation_reasons": act["reasons"],
-            "cap_usd": _usd(cap), "total_cap_usd": TOTAL_CAP_USD, "smoke_cap_usd": SMOKE_CAP_USD, "smoke_included_in_total": True,
-            "reserved_usd": _usd(reserved), "committed_usd": _usd(committed), "unknown_usd": _usd(unknown),
+    used = reserved + committed + unknown_
+    by_ap = {}
+    for r in res.values():
+        if r.get("approval_id"): by_ap[r["approval_id"]] = by_ap.get(r["approval_id"], 0.0) + _counted(r)
+    ident = None
+    if h["ok"]:
+        try: ident = identity()
+        except LedgerError as ex: ident = {"error": str(ex)}
+    return {"identity": ident, "health": h["code"], "health_reason": h["reason"], "activation": act["state"],
+            "activation_reasons": act["reasons"], "cap_usd": _usd(cap), "total_cap_usd": TOTAL_CAP_USD, "smoke_cap_usd": SMOKE_CAP_USD,
+            "smoke_included_in_total": True, "reserved_usd": _usd(reserved), "committed_usd": _usd(committed), "unknown_usd": _usd(unknown_),
             "smoke_used_usd": _usd(smoke_used), "remaining_usd": _usd(max(0.0, cap - used)),
+            "by_approval_usd": {k: _usd(v) for k, v in by_ap.items()},
             "open": [r["rid"] for r in res.values() if r["state"] == "open"],
             "unknown": [r["rid"] for r in res.values() if r["state"] == "unknown"], "chain": verify()}
 
-def allowed(cost_estimate, purpose="eval") -> bool:
-    """True only when ACTIVE, the chain verifies, the supplier is verified and the estimate fits under every applicable cap
-    (total 40 including everything outstanding or unknown; smoke 15 for smoke purposes)."""
-    try: _why_not(cost_estimate, purpose); return True
-    except LedgerError: return False
 
-PROBE_PURPOSE = "probe"   # llm._probe_bg's 1-token check: the only purpose allowed while the supplier is still unverified,
-                          # because that check IS how the supplier becomes verified. It still needs ACTIVE and fits under the caps.
+# ---------------------------------------------------------------- binding (tenant, member, purpose)
+@contextlib.contextmanager
+def binding(**kw):
+    """Bind the chargeable calls made inside this block: tenant=, member=, purpose= (the eval runner uses purpose 'smoke-...' /
+    'eval-...'). Values not given here come from the request context (tenancy.current / usage.user)."""
+    cur = dict(_BIND.get() or {})
+    cur.update({k: v for k, v in kw.items() if v is not None})
+    tok = _BIND.set(cur)
+    try:
+        yield cur
+    finally:
+        _BIND.reset(tok)
 
-def _why_not(cost_estimate, purpose):
-    if cost_estimate is None: raise LedgerHeld("cannot estimate cost (unknown model/pricing)")
-    est = float(cost_estimate)
-    if est < 0: raise LedgerHeld("negative estimate")
-    act = activation()
-    if act["state"] != "ACTIVE": raise LedgerHeld("HELD: " + "; ".join(act["reasons"]))
-    v = verify()
-    if not v["ok"]: raise LedgerHeld(f"HELD: ledger chain broken at {v['broken_at']}: {v['reason']}")
-    sup = supplier()
-    if sup["source"] == "none": raise LedgerHeld("HELD: no supplier (no key source)")
-    if not sup["verified"] and str(purpose) != PROBE_PURPOSE: raise LedgerHeld(f"HELD: supplier unverified (source={sup['source']})")
-    s = summary()
-    if est > s["remaining_usd"] + 1e-9:
-        raise LedgerOverCap(f"over cap: estimate {est:.4f} > remaining {s['remaining_usd']:.4f} of {s['cap_usd']:.2f} (reserved+committed+unknown count)")
-    if _is_smoke(purpose) and s["smoke_used_usd"] + est > SMOKE_CAP_USD + 1e-9:
-        raise LedgerOverCap(f"over smoke cap: {s['smoke_used_usd']:.4f}+{est:.4f} > {SMOKE_CAP_USD:.2f} (smoke is included in the {TOTAL_CAP_USD:.2f} total)")
+
+def current_binding(purpose_default="chat", tenant=None, member=None, purpose=None) -> dict:
+    b = _BIND.get() or {}
+    t = tenant or b.get("tenant")
+    if not t:
+        try:
+            from . import tenancy
+            cur = tenancy.current() or {}
+            t = cur.get("id") or "owner"
+        except Exception:
+            t = "owner"
+    m = member or b.get("member")
+    if not m:
+        try:
+            from . import usage as _um
+            m = _um.user()
+        except Exception:
+            m = "system"
+    p = purpose or (purpose_default if purpose_default == PROBE_PURPOSE else (b.get("purpose") or purpose_default))
+    return {"tenant": str(t), "member": str(m), "purpose": str(p)}
+
+
+def _match(pat, val) -> bool:
+    pat, val = str(pat), str(val)
+    if pat == "*": return True
+    if pat.endswith("*"): return val.startswith(pat[:-1])
+    return pat == val
+
+
+def _find_approval(approvals, tenant, member, purpose, provider, model):
+    for a in approvals:
+        if (_match(a["tenant"], tenant) and _match(a["member"], member) and _match(a["purpose"], purpose)
+                and str(a["provider"]) == str(provider) and str(a["model"]) == str(model)):
+            return a
+    return None
+
+
+# ---------------------------------------------------------------- the gate
+def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant=None, member=None, parts=None) -> dict:
+    """Raise LedgerHeld (with .code / .reason) unless every condition in the module docstring holds for this call. Returns
+    the matching approval. parts: extra (model, unit) pairs priced into the same call (e.g. an image-edit input)."""
+    model = model or config.LLM_MODEL
+    with _locked():
+        h = health()
+        if not h["ok"]: raise LedgerHeld(h["reason"], h["code"])
+        act = activation()
+        if act["state"] != "ACTIVE":
+            raise LedgerHeld("spend ledger HELD (not activated): " + "; ".join(act["reasons"]), "not_activated")
+        for m_, u_ in [(model, unit)] + list(parts or []):
+            pp = price_problem(m_, u_)
+            if pp: raise LedgerHeld(pp[1], pp[0])
+        if est_usd is None: raise LedgerHeld(f"cannot estimate the cost of this {model!r} call", "no_estimate")
+        est = float(est_usd)
+        if est < 0: raise LedgerHeld("negative estimate", "no_estimate")
+        ap = _find_approval(act["approvals"], tenant, member, purpose, provider, model)
+        if not ap:
+            raise LedgerHeld(f"no approval binds this call (tenant={tenant}, member={member}, purpose={purpose}, provider={provider}, model={model})",
+                             "no_approval")
+        if est > float(ap["max_cost_usd"]) + 1e-9:
+            raise LedgerOverCap(f"estimate ${est:.4f} exceeds approval {ap['id']}'s per-call max ${float(ap['max_cost_usd']):.4f}", "over_call_max")
+        res = _state()
+        used = sum(_counted(r) for r in res.values())
+        ap_used = sum(_counted(r) for r in res.values() if r.get("approval_id") == ap["id"])
+        if ap_used + est > float(ap["max_total_usd"]) + 1e-9:
+            raise LedgerOverCap(f"over approval {ap['id']} budget: {ap_used:.4f}+{est:.4f} > {float(ap['max_total_usd']):.2f}", "over_approval")
+        cap = act["cap_usd"]
+        if used + est > cap + 1e-9:
+            raise LedgerOverCap(f"over cap: estimate {est:.4f} > remaining {max(0.0, cap - used):.4f} of {cap:.2f} (reserved+committed+unknown count)", "over_cap")
+        if _is_smoke(purpose):
+            smoke = sum(_counted(r) for r in res.values() if _is_smoke(r["purpose"]))
+            if smoke + est > SMOKE_CAP_USD + 1e-9:
+                raise LedgerOverCap(f"over smoke cap: {smoke:.4f}+{est:.4f} > {SMOKE_CAP_USD:.2f} (smoke is included in the {TOTAL_CAP_USD:.2f} total)", "over_smoke_cap")
+        if provider == PROVIDER:
+            sup = supplier()
+            if sup["source"] == "none": raise LedgerHeld("no xAI key source (supplier missing)", "no_supplier")
+            if not sup["verified"] and str(purpose) != PROBE_PURPOSE:
+                raise LedgerHeld(f"supplier unverified (source={sup['source']}): no real call has succeeded since the last failure", "supplier_unverified")
+        return ap
+
+
+def allowed(cost_estimate, purpose="eval", **kw) -> bool:
+    b = current_binding(purpose, kw.pop("tenant", None), kw.pop("member", None))
+    try:
+        check(cost_estimate, b["purpose"], tenant=b["tenant"], member=b["member"], **kw)
+        return True
+    except LedgerError:
+        return False
+
+
+def block_reason(provider=PROVIDER, model=None, unit="tokens", purpose="chat", tenant=None, member=None):
+    """None when a call like this could be reserved right now (ignoring the per-call amount and the xAI supplier probe);
+    otherwise the plain reason it is blocked. Read-only: never writes to the ledger."""
+    b = current_binding(purpose, tenant, member)
+    model = model or config.LLM_MODEL
+    try:
+        with _locked():
+            h = health()
+            if not h["ok"]: return h["reason"]
+            act = activation()
+            if act["state"] != "ACTIVE": return "spend ledger HELD (not activated): " + "; ".join(act["reasons"])
+            pp = price_problem(model, unit)
+            if pp: return pp[1]
+            ap = _find_approval(act["approvals"], b["tenant"], b["member"], b["purpose"], provider, model)
+            if not ap: return f"no approval binds {b['purpose']} calls for tenant={b['tenant']}, member={b['member']}, model={model}"
+            s = summary()
+            if s["remaining_usd"] <= 0: return f"the ${s['cap_usd']:.2f} cap is used up (reserved+committed+unknown)"
+            if s["by_approval_usd"].get(ap["id"], 0.0) >= float(ap["max_total_usd"]) - 1e-9: return f"approval {ap['id']} budget is used up"
+            if provider == PROVIDER and supplier()["source"] == "none": return "no xAI key source (supplier missing)"
+        return None
+    except LedgerError as e:
+        return getattr(e, "reason", str(e))
+
+
+def chat_real_ok():
+    """(ok, reason) for the readiness scorecard: the live chat path is REAL only when spend could be reserved now AND the supplier
+    has been verified by a real (not stubbed, not cached) call. Model availability, mocks or placeholder pricing never count."""
+    if os.environ.get("OPERATOR_LLM_STUB") == "1": return False, "load-test stub is on (no real model)"
+    if os.environ.get("OPERATOR_LLM_CACHE_ONLY") == "1": return False, "cache-only replay mode (no real model)"
+    why = block_reason(purpose="chat", tenant="owner", member="owner")
+    if why: return False, why
+    if not supplier()["verified"]: return False, "supplier unverified: no real xAI call has succeeded since the last failure"
+    return True, None
+
+
+# ---------------------------------------------------------------- recovery
+def recover() -> list:
+    """Restart recovery: every OPEN reservation whose owning process is gone becomes UNKNOWN (held against the caps until a
+    human reconciles it with evidence). Never frees anything. Returns the rids it moved."""
+    moved = []
+    with _locked():
+        if not health()["ok"]: return moved
+        for r in _state().values():
+            if r["state"] == "open" and not _owner_alive(r.get("owner")):
+                _append({"op": "unknown", "rid": r["rid"], "why": "process ended with this reservation open (restart/crash): outcome unknown, held until reconciled"})
+                moved.append(r["rid"])
+    return moved
 
 
 # ---------------------------------------------------------------- entries (the only ways to write)
-def reserve(purpose, est_usd, meta=None) -> str:
-    """Hold est_usd against the cap before a paid call. Fails closed (raises LedgerHeld/LedgerOverCap) when HELD,
-    over cap including outstanding reservations and unknowns, or the supplier is unverified."""
-    with _lock:
-        identity()
-        _why_not(est_usd, purpose)
+def reserve(purpose, est_usd, meta=None, *, provider=PROVIDER, model=None, unit="tokens", tenant=None, member=None, parts=None) -> str:
+    """Hold est_usd against the caps before a chargeable call. Fails closed (LedgerHeld/LedgerOverCap, with .code and .reason)
+    unless the full gate passes. Binding (tenant, member, purpose) defaults to the request context."""
+    model = model or config.LLM_MODEL
+    b = current_binding(purpose, tenant, member)
+    with _locked():
+        h = health()
+        if not h["ok"]: raise LedgerHeld(h["reason"], h["code"])
+        recover()
+        ap = check(est_usd, b["purpose"], provider=provider, model=model, unit=unit, tenant=b["tenant"], member=b["member"], parts=parts)
+        owner = _ensure_owner()
         rid = "r-" + uuid.uuid4().hex[:16]
         act = activation()
-        _append({"op": "reserve", "rid": rid, "purpose": str(purpose), "est_usd": _usd(est_usd), "meta": _public_meta(meta),
-                 "binding": act["record"]})
+        _append({"op": "reserve", "rid": rid, "purpose": b["purpose"], "est_usd": _usd(est_usd), "meta": _public_meta(meta), "owner": owner,
+                 "binding": {"approval_id": ap["id"], "tenant": b["tenant"], "member": b["member"], "provider": provider, "model": model,
+                             "unit": unit, "max_cost_usd": float(ap["max_cost_usd"]), "activation": act["record"]}})
         return rid
+
 
 def _public_meta(meta):
     """Never let a key or bearer token into the ledger."""
@@ -338,50 +823,125 @@ def _public_meta(meta):
         out[str(k)] = v if isinstance(v, (int, float, bool, type(None))) else str(v)[:300]
     return out
 
+
 def _open_or_unknown(rid, allow=("open",)):
     r = _state().get(rid)
     if not r: raise LedgerError(f"unknown reservation {rid}")
     if r["state"] not in allow: raise LedgerError(f"reservation {rid} is {r['state']}, expected one of {allow}")
     return r
 
+
 def commit(rid, actual_usd, usage=None) -> dict:
-    with _lock:
+    with _locked():
         _open_or_unknown(rid)
         return _append({"op": "commit", "rid": rid, "actual_usd": _usd(actual_usd), "usage": _public_meta(usage)})
 
+
 def release(rid, why) -> dict:
-    """Only for a reservation whose request was NEVER sent or was rejected before processing. Never for an unknown outcome."""
-    with _lock:
+    """Only for a reservation whose request was NEVER sent or was rejected unbilled. Never for an unknown outcome."""
+    with _locked():
         _open_or_unknown(rid)
         return _append({"op": "release", "rid": rid, "why": str(why)[:300]})
 
+
 def unknown(rid, why) -> dict:
-    """Request sent, outcome unclear: the reservation keeps counting against the cap until reconcile()."""
-    with _lock:
+    """Request sent, outcome unclear: the reservation keeps counting against the caps until reconcile(). No blind retry."""
+    with _locked():
         _open_or_unknown(rid)
         return _append({"op": "unknown", "rid": rid, "why": str(why)[:300]})
 
+
 def reconcile(rid, actual_usd, evidence) -> dict:
-    """Human closes an unknown outcome with evidence (invoice line, console screenshot id, provider usage export)."""
+    """A human closes an UNKNOWN outcome with evidence (invoice line, provider usage export id). The reconciled amount replaces
+    the held estimate. This is the reconciliation API (CLI: python -m operator_ai.ai_ledger reconcile RID USD EVIDENCE)."""
     if not str(evidence or "").strip() or len(str(evidence).strip()) < 8: raise LedgerError("reconcile needs evidence (>= 8 chars describing the source)")
-    with _lock:
+    if float(actual_usd) < 0: raise LedgerError("reconcile amount cannot be negative")
+    with _locked():
         _open_or_unknown(rid, allow=("unknown",))
         return _append({"op": "reconcile", "rid": rid, "actual_usd": _usd(actual_usd), "evidence": str(evidence)[:600]})
 
+
+def pending_reconciliation() -> list:
+    """UNKNOWN charges waiting for a human, with what is held for each."""
+    with _locked():
+        if not health()["ok"]: return []
+        return [{k: r.get(k) for k in ("rid", "purpose", "est_usd", "provider", "model", "tenant", "member", "approval_id", "why", "ts")}
+                for r in _state().values() if r["state"] == "unknown"]
+
+
 def hold(reason) -> dict:
     """Record that a human (or the guard) placed/observed a hold. Informational; HELD state itself comes from activation()."""
-    with _lock: identity(); return _append({"op": "hold", "reason": str(reason)[:300]})
+    with _locked(): identity(); return _append({"op": "hold", "reason": str(reason)[:300]})
+
 
 def note(text) -> dict:
-    with _lock: identity(); return _append({"op": "note", "text": str(text)[:600]})
+    with _locked(): identity(); return _append({"op": "note", "text": str(text)[:600]})
 
 
-# ---------------------------------------------------------------- llm.py hooks (called only when enforce() is on)
-def begin(body, purpose="chat") -> str:
-    """Pre-call gate for llm.chat/stream: estimate, require allowed(), reserve. Raises LedgerHeld before any network I/O."""
-    est = estimate_request(body.get("model"), body.get("messages"), body.get("max_tokens"))
-    _why_not(est, purpose)
-    return reserve(purpose, est, {"model": body.get("model"), "max_tokens": body.get("max_tokens")})
+# ---------------------------------------------------------------- generic charge (media / voice / eval adapters)
+class Charge:
+    """One reserved chargeable call. Call .sent() immediately before the request leaves the box; then exactly one of
+    .settle(usd, usage) (provider answered and billed), .not_billed(why) (provider refused unbilled, e.g. 4xx) or
+    .outcome_unknown(why) (sent, outcome unknown). Leaving the block without settling: exception or not, a sent call is UNKNOWN
+    and an unsent one is released."""
+
+    def __init__(self, rid, est_usd, provider, model, unit):
+        self.rid, self.est_usd, self.provider, self.model, self.unit = rid, est_usd, provider, model, unit
+        self.was_sent, self.state = False, "open"
+
+    def sent(self): self.was_sent = True
+
+    def settle(self, usd=None, usage=None):
+        commit(self.rid, self.est_usd if usd is None else usd, usage); self.state = "committed"
+
+    def not_billed(self, why):
+        release(self.rid, why); self.state = "released"
+
+    def outcome_unknown(self, why):
+        unknown(self.rid, why); self.state = "unknown"
+
+
+@contextlib.contextmanager
+def charge(provider, model, unit, units=1, purpose="media", tenant=None, member=None, parts=None, meta=None):
+    """Reserve, run the block, settle. parts: extra (model, unit, units) priced into the same call, all must be verified.
+    Raises LedgerHeld BEFORE the block runs when the gate denies."""
+    est = estimate_units(model, units)
+    extra = []
+    for pm, pu, pn in (parts or []):
+        e2 = estimate_units(pm, pn)
+        extra.append((pm, pu))
+        est = None if (est is None or e2 is None) else _usd(est + e2)
+    rid = reserve(purpose, est, dict(meta or {}, units=units), provider=provider, model=model, unit=unit, tenant=tenant, member=member, parts=extra)
+    ch = Charge(rid, est, provider, model, unit)
+    tok = _CHARGE.set(ch)
+    try:
+        yield ch
+    except BaseException as e:
+        if ch.state == "open":
+            if ch.was_sent: ch.outcome_unknown(f"{type(e).__name__} after the request was sent")
+            else: ch.not_billed(f"{type(e).__name__} before the request was sent")
+        raise
+    else:
+        if ch.state == "open":
+            if ch.was_sent: ch.outcome_unknown("block ended without a recorded settlement")
+            else: ch.not_billed("request never sent")
+    finally:
+        _CHARGE.reset(tok)
+
+
+def in_charge(provider, unit=None) -> bool:
+    """True inside an open charge() block for this provider (and unit): media_providers.guard_url requires it for paid starts."""
+    ch = _CHARGE.get()
+    return bool(ch) and ch.state == "open" and ch.provider == provider and (unit is None or ch.unit == unit)
+
+
+# ---------------------------------------------------------------- llm.py hooks (always on)
+def begin(body, purpose="chat", images=0) -> str:
+    """Pre-call gate for llm.chat/stream/vision: estimate, full gate, reserve. Raises LedgerHeld before any network I/O."""
+    model = body.get("model")
+    est = estimate_request(model, body.get("messages"), body.get("max_tokens"), images=images)
+    return reserve(purpose, est, {"model": model, "max_tokens": body.get("max_tokens")}, provider=PROVIDER, model=model, unit="tokens")
+
 
 def finish(rid, body, usage) -> dict:
     """Post-call: commit with the actual usage; if the usage cannot be priced the request stays UNKNOWN (never released)."""
@@ -389,19 +949,45 @@ def finish(rid, body, usage) -> dict:
     if cost is None: return unknown(rid, "response usage could not be priced")
     return commit(rid, cost, usage)
 
-def failed(rid, http_status=None, error=None) -> dict:
-    """Post-send failure. Provider rejections that are never billed (401/402/403/404/429) release; anything else
-    (5xx, timeouts, connection errors after send, malformed replies) is UNKNOWN and keeps counting until reconciled."""
-    if http_status in (401, 402, 403, 404, 429):
+
+def failed(rid, http_status=None, error=None, sent=True) -> dict:
+    """Post-send failure. Never-billed provider rejections (401/402/403/404/429) and requests that never left the box release;
+    anything else (5xx, timeouts or connection drops after send, malformed replies) is UNKNOWN and keeps counting."""
+    if not sent:
+        return release(rid, f"request never sent ({str(error)[:120] or 'connect failed'})")
+    if http_status in NEVER_BILLED_HTTP:
         return release(rid, f"HTTP {http_status}: rejected before processing, not billed")
     why = f"HTTP {http_status}" if http_status else (str(error)[:200] if error else "unknown failure")
     return unknown(rid, why)
 
+
 def ledger_status() -> dict:
-    """Compact block for llm.status()."""
+    """Compact block for llm.status() and the owner UI."""
     try:
         s = summary()
-        return {"state": s["activation"], "remaining_usd": s["remaining_usd"], "cap_usd": s["cap_usd"], "unknown_usd": s["unknown_usd"],
-                "chain_ok": s["chain"]["ok"], "ledger_id": (s["identity"] or {}).get("ledger_id"), "supplier": supplier()}
+        return {"state": s["activation"], "health": s["health"], "blocked_reason": block_reason(), "remaining_usd": s["remaining_usd"],
+                "cap_usd": s["cap_usd"], "unknown_usd": s["unknown_usd"], "chain_ok": s["chain"]["ok"],
+                "ledger_id": (s["identity"] or {}).get("ledger_id"), "pending_reconciliation": len(s["unknown"]), "supplier": supplier()}
     except Exception as ex:
-        return {"state": "HELD", "error": type(ex).__name__}
+        return {"state": "HELD", "error": type(ex).__name__, "blocked_reason": "spend ledger status unavailable"}
+
+
+# ---------------------------------------------------------------- CLI (human operations; never resets anything)
+def _cli(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(prog="python -m operator_ai.ai_ledger", description="Authoritative AI spend ledger (no reset/top-up exists).")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("status"); sub.add_parser("verify"); sub.add_parser("init"); sub.add_parser("recover"); sub.add_parser("pending")
+    r = sub.add_parser("reconcile"); r.add_argument("rid"); r.add_argument("usd", type=float); r.add_argument("evidence")
+    a = ap.parse_args(argv)
+    if a.cmd == "status": out = summary()
+    elif a.cmd == "verify": out = {"health": health(), "chain": verify()}
+    elif a.cmd == "init": out = init_ledger()
+    elif a.cmd == "recover": out = {"moved_to_unknown": recover()}
+    elif a.cmd == "pending": out = pending_reconciliation()
+    else: out = reconcile(a.rid, a.usd, a.evidence)
+    print(json.dumps(out, indent=1, default=str))
+
+
+if __name__ == "__main__":
+    _cli()

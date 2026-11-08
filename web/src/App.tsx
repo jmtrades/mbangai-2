@@ -91,6 +91,13 @@ const Watch = lazyR(() => import("@/views/Watch"));
 const Goals = lazyR(() => import("@/views/Goals"));
 const Computer = lazyR(() => import("@/views/Computer"));
 const AgentScreen = lazyR(() => import("@/views/Agent"));
+// api_ops screens (docs/API_OPS_CONTRACT.md): each calls only /api/ops routes; tests/test_web_ops_screens.py checks them against api_ops.py
+const OpsMoney = lazyR(() => import("@/views/OpsMoney"));
+const OpsTeam = lazyR(() => import("@/views/OpsTeam"));
+const OpsClients = lazyR(() => import("@/views/OpsClients"));
+const OpsGrowth = lazyR(() => import("@/views/OpsGrowth"));
+const OpsMine = lazyR(() => import("@/views/OpsMine"));
+const OpsMigration = lazyR(() => import("@/views/OpsMigration"));
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
 import { OAuthReturn } from "@/components/OAuthReturn";
@@ -123,6 +130,8 @@ export const SCREENS: Screen[] = [
   { key: "goals", label: "Goals and swarms", feature: "ads", group: "Overview", el: Goals },
   { key: "profile", label: "Business profile", feature: "profile", group: "Strategy", el: ProfileView },
   { key: "workers", label: "Skills and workers", feature: "workers", group: "Strategy", el: Workers },
+  { key: "my-practice", label: "My practice", feature: "ops_member", group: "Strategy", el: OpsMine },
+  { key: "team-ops", label: "Hiring and team", feature: "ops_lead", group: "Strategy", el: OpsTeam },
   { key: "leads", label: "Leads", feature: "leads", group: "Get clients", el: Leads },
   { key: "sales", label: "Sales", feature: "sales", group: "Get clients", el: Sales },
   { key: "voice", label: "AI voice agent", feature: "voice_agent", group: "Get clients", el: VoiceAgent },
@@ -138,6 +147,7 @@ export const SCREENS: Screen[] = [
   { key: "webinar", label: "Webinar ops", feature: "webinar", group: "Marketing", el: WebinarOps },
   { key: "chain", label: "Webinar chain", feature: "chain", group: "Marketing", el: ChainView },
   { key: "reviewer", label: "Work reviewer", feature: "review", group: "Marketing", el: Reviewer },
+  { key: "growth-kit", label: "Leads, referrals, content", feature: "ops_member", group: "Marketing", el: OpsGrowth },
   { key: "chat", label: "Chat", feature: "chat", group: "Deliver", el: Chat },
   { key: "onboarding", label: "Onboarding", feature: "onboarding", group: "Deliver", el: Onboarding },
   { key: "fulfilment", label: "Client fulfilment", feature: "fulfilment", group: "Deliver", el: Fulfilment },
@@ -145,8 +155,11 @@ export const SCREENS: Screen[] = [
   { key: "coaching", label: "Coaching", feature: "coaching", group: "Deliver", el: Coaching },
   { key: "accountability", label: "Accountability", feature: "accountability", group: "Deliver", el: Accountability },
   { key: "checkin", label: "Weekly check-in", feature: "checkin", group: "Deliver", el: Checkin },
+  { key: "client-ops", label: "Client operations", feature: "ops_lead", group: "Deliver", el: OpsClients },
   { key: "rules", label: "Approval rules", feature: "office_admin", group: "Control", el: ApprovalRules },
   { key: "queue", label: "Approval queue", feature: "queue", group: "Control", el: Queue },
+  { key: "money-ops", label: "Revenue and refunds", feature: "ops_lead", group: "Control", el: OpsMoney },
+  { key: "migration", label: "Migration and community", feature: "ops_owner", group: "Control", el: OpsMigration },
   { key: "inbox", label: "Inbox", feature: "inbox", group: "Control", el: Inbox },
   { key: "channels", label: "Channels", feature: "channels", group: "Control", el: Channels },
   { key: "actions", label: "Actions", feature: "actions", group: "Control", el: Actions },
@@ -332,7 +345,9 @@ const ALIASES: Record<string, string[]> = {
   funnels: ["agent?lib"], funnel: ["agent?lib"], "my-funnels": ["agent?lib"], pages: ["agent?lib"], "landing-pages": ["agent?lib"], landing: ["agent?lib"],
   sites: ["agent?lib"], site: ["agent?lib"], library: ["agent?lib"], builds: ["agent?lib"],
   emails: ["deliverables"], email: ["deliverables"], scripts: ["deliverables"], vsl: ["deliverables"], docs: ["deliverables"], documents: ["deliverables"],
-  approvals: ["queue"], approval: ["queue"], dashboard: ["start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
+  approvals: ["queue"], approval: ["queue"], "practice-plan": ["my-practice"], "thinking-time": ["my-practice"], refunds: ["money-ops", "my-practice"],
+  "rev-share": ["money-ops"], experiments: ["money-ops"], ecommerce: ["money-ops"], hiring: ["team-ops"], "lead-magnets": ["growth-kit"], referrals: ["growth-kit"],
+  "content-calendar": ["growth-kit"], retention: ["client-ops"], lifecycle: ["client-ops"], reporting: ["client-ops"], dashboard: ["start"], tools: ["tools", "start"], home: ["today", "start"], scorecard: ["setup", "settings"],
   domains: ["settings"], domain: ["settings"], integrations: ["settings"], connections: ["settings"], account: ["settings"],
   terms: ["help"], privacy: ["help"], signup: ["start"], login: ["start"], chats: ["agent"], new: ["agent"], ads_ops: ["ads"], webinars: ["webinar"],
   memory: ["settings"], plan: ["billing"], pricing: ["billing"], kb: ["knowledge"], kbimport: ["knowledge"], students: ["accountability"],

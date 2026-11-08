@@ -216,6 +216,8 @@ def ai_status():
     except Exception:
         return {"on": False, "why": "AI unavailable"}
     if not ok: return {"on": False, "why": "AI budget is 0 or the model is unreachable: agents run on their rules drafts"}
+    blk = llm.spend_block_reason()   # Package 42: the mandatory spend gate, said plainly instead of a silent rules draft
+    if blk: return {"on": False, "why": f"AI spend blocked: {blk}. Agents run on their rules drafts (labelled, not AI)."}
     day = time.strftime("%Y-%m-%d")
     used = _calls["n"] if _calls["day"] == day else 0
     if used >= BUILDER_DAILY_CALLS: return {"on": False, "why": f"builder's daily cap of {BUILDER_DAILY_CALLS} AI calls reached"}

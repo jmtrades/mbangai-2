@@ -28,8 +28,12 @@ This module is the publisher-side check that runs AFTER a transform and compares
   strip_pointers(text)       -> the pointer removal on its own (used by the coach for the default source-free member answer).
   preserve_final(original, transformed, **kw) -> text only: run ONCE on the completed text.
 
-Streaming: deltas are NOT individually guarded (a half-sentence has no clause to check); the final publish is. Callers that stream
-collect the text and run preserve_final on the completed answer before it is saved or shown as final.
+Streaming (StreamGuard below): a delta is never shown raw. Text is buffered to the next SEGMENT boundary (paragraph, line, or sentence end
+outside lists / tables / code), and only the guarded segment (transform -> preserve -> member constraints) is emitted. Segment boundaries
+depend only on the text, never on how it was chunked, so guard_text(whole) == concatenation of the streamed output, whatever the token
+splits ("do" + " not", "$1," + "500", "un" + "less"). A clause is therefore never shown before the scrub that could have cut it has run.
+Member constraints (opt-outs / limits the member saved in memory) are protected too: honour() replaces an output sentence that
+recommends what the member ruled out with a note that repeats their rule, so the opt-out survives every planner, stream and publisher.
 Code blocks (``` fences) and headings (# ...) are never changed or inserted into.
 Deterministic: the same inputs give the same output, and preserve_final(o, preserve_final(o, t)) == preserve_final(o, t).
 """
@@ -86,7 +90,10 @@ _BUDGET = r"\b(?:budgets?|spend(?:ing)?|capped|caps?|max(?:imum)?|minimum|at\s+m
 _RETAIN = r"\b(?:retain\w*|retention|keep\s+(?:it|them|records?|data|the\s+\w+)\s+(?:for|until)|delete\w*|erase\w*|purge\w*|privacy|data\s+protection|unsubscribe\s+link|archive\w*|refund\w*|cancel\w*)\b"
 _ATTR = (r"\b(?:the\s+)?(?:client|customer|prospect|rep|lead|member|owner|coach|caller|buyer|student|they|he|she|team)\s+(?:said|says|told\s+(?:me|us|you)|asked|wrote|replied|mentioned|insisted|confirmed|declined|agreed|refused)\b"
          r"|^\s*(?:client|customer|rep|prospect|lead|owner|coach|caller|setter|closer|buyer|student|team)\s*:")
-KINDS = [("negation", re.compile(_NEG, re.I)), ("opt_out", re.compile(_OPT, re.I)), ("condition", re.compile(_COND, re.I)), ("warning", re.compile(_WARN, re.I)),
+# A restricting condition ('unless they consent', 'only if', 'as long as') is HARD: losing it changes who/when the advice applies to.
+# A bare 'if / when / after' stays a soft condition (PLAIN_TERMS rewrites 'after the structure' -> 'afterwards' on purpose).
+_STRICT = r"\b(?:unless|provided\s+(?:that|they|you)|providing|as\s+long\s+as|so\s+long\s+as|on\s+condition|only\s+(?:if|when|after|once))\b"
+KINDS = [("negation", re.compile(_NEG, re.I)), ("opt_out", re.compile(_OPT, re.I)), ("strict_condition", re.compile(_STRICT, re.I)), ("condition", re.compile(_COND, re.I)), ("warning", re.compile(_WARN, re.I)),
          ("number", re.compile(_NUM, re.I)), ("budget", re.compile(_BUDGET, re.I)), ("retention", re.compile(_RETAIN, re.I)), ("attribution", re.compile(_ATTR, re.I | re.M))]
 _CONTR = [("won't", "will not"), ("can't", "cannot"), ("shan't", "shall not"), ("n't", " not"), ("'ll", " will"), ("'re", " are"), ("'ve", " have"), ("'d", " would"), ("'m", " am"),
           ("it's", "it is"), ("that's", "that is"), ("there's", "there is"), ("here's", "here is"), ("what's", "what is"), ("let's", "let us")]
@@ -106,7 +113,7 @@ def _norm(s):
 def _tokens(s): return set(_norm(s).split())
 def _content(s): return {t for t in _tokens(s) if t not in _STOP and t != "[]"}
 
-HARD = {"negation", "opt_out", "number", "budget", "retention", "warning", "attribution"}   # a lost one of these is a meaning loss; a bare condition word ('after' -> 'afterwards') is not
+HARD = {"negation", "opt_out", "strict_condition", "number", "budget", "retention", "warning", "attribution"}   # a lost one of these is a meaning loss; a bare condition word ('after' -> 'afterwards') is not
 
 def _triggers(clause, sentence=None):
     """(kinds, trigger tokens, required tokens) for one clause. `required` = the HARD trigger tokens that lie outside any banned fragment of
@@ -154,7 +161,7 @@ def protected(text):
 INCOME_PH, GUAR_PH, CLAIM_PH, OUTCOME_PH, PROOF_PH, URGENCY_PH = "[rewrite: no income claim]", "[rewrite: no guarantee]", "[rewrite: no unverified claim]", "[rewrite: no outcome claim]", "[add proof: a real, verifiable number]", "[rewrite: no false urgency]"
 _EXTEND = re.compile(r"[\d,.]*\s?[kKmM]?(?:\s*(?:/|per|a|an)\s*(?:month|mo|year|yr|week|wk|day))?")
 _CLAUSE_BREAK = re.compile(r"[;:]|,?\s+\b(?:unless|if|but|and|when|whenever|until|except|because|so|while|after|before|only)\b", re.I)   # a bare comma is not a break: 'only 3 spots left, closes tonight' is one urgency line; a semicolon is
-_DISCUSSED = re.compile(r"\b(?:never|don'?t|do\s+not|avoid|stop|not|no|without|drop|remove|cut|delete|replace|swap|instead\s+of|banned|forbidden|can'?t|cannot|mustn'?t|shouldn'?t)\b[^.!?\n]{0,50}$|[\"'“‘][^\"'”’\n]{0,60}$", re.I)
+_DISCUSSED = re.compile(r"\b(?:never|don'?t|do\s+not|avoid|stop|not|no|without|drop|remove|cut|delete|replace|swap|instead\s+of|banned|forbidden|can'?t|cannot|mustn'?t|shouldn'?t)\b[^.!?\n]{0,50}$|(?<![A-Za-z])[\"'“‘][^\"'”’\n]{0,60}$", re.I)   # an apostrophe inside a word ("you'll") is not a quote
 def _discussed(s, start): return bool(_DISCUSSED.search(s[max(0, start - 70):start]))
 
 def _spans(s, exclusion=False):
@@ -275,13 +282,21 @@ def _sent_tokens(text):
             out.append(_tokens(body))
     return out
 
+_LABEL = re.compile(r"^\s*(?:[-*]\s+|\d{1,2}[.)]\s+)?\*\*([^*\n]{1,40}?):?\*\*:?")
+def _label(line):
+    m = _LABEL.match(line or "")
+    return m.group(1).strip().lower() if m else None
+
 def _best_line(o_line, t_lines, used):
     """Index of the transformed line most like the original line (token overlap >= 0.4 of the smaller set), or None."""
     ot = _content(o_line)
     if not ot: return None
     best, score = None, 0.0
+    olab = _label(o_line)
     for i, tl in enumerate(t_lines):
         if tl.strip().startswith("#") or tl.strip().startswith("```") or not tl.strip(): continue
+        tlab = _label(tl)
+        if olab and tlab and olab != tlab: continue   # '**Primary text:**' never lands inside the '**Hook:**' line
         tt = _content(tl)
         if not tt: continue
         sc = len(ot & tt) / min(len(ot), len(tt))
@@ -289,13 +304,14 @@ def _best_line(o_line, t_lines, used):
     return best if score >= 0.4 else None
 
 # ---------------------------------------------------------------- preserve
-def preserve(original, transformed, *, hold=True, rescrub=None):
+def preserve(original, transformed, *, hold=True, rescrub=None, only=None):
     """See the module docstring. hold=True: a banned fragment in a restored sentence becomes its placeholder; hold="soften": it is removed
     with no bracket (chat replies); hold=False: restored verbatim (owner views). Returns (text, report);
     report = {"restored": [...], "held": bool, "missing": [...], "dropped_deceptive": [...]}."""
     report = {"restored": [], "held": False, "missing": [], "dropped_deceptive": []}
     original, transformed = original or "", transformed or ""
     units = _units(original)
+    if only is not None: units = [u for u in units if only(u)]   # a publisher with its own deliberate deletions restores only these units
     if not units or original == transformed: return transformed, report
     o_lines, out = original.split("\n"), (transformed.split("\n") if transformed.strip() else [])
     t_norm, t_sents = _norm(transformed), _sent_tokens(transformed)
@@ -344,7 +360,7 @@ def preserve(original, transformed, *, hold=True, rescrub=None):
             for k, T in enumerate(sents):   # the cut-down sentence ("Review follow-up.") is replaced by its restored form, not doubled
                 tt = _tokens(T)
                 if tt and len(tt - rt) <= max(1, len(tt) // 4): sents[k] = R; replaced = True; break
-            if not replaced: sents.append(R)
+            if not replaced: sents.insert(_slot(u, o_line, sents), R)   # back where it stood in the original line, not tacked on the end
             out[ti] = tlead + " ".join(x.strip() for x in sents)
         else:
             pos = _insert_pos(li, mapping, out)
@@ -356,6 +372,23 @@ def preserve(original, transformed, *, hold=True, rescrub=None):
     r_norm, r_sents = _norm(result), _sent_tokens(result)
     report["missing"] = list(dict.fromkeys(u["clause"] for u in units if not _present(u, _forms(u), r_norm, r_sents) and u["sentence"] not in report["dropped_deceptive"]))
     return result, report
+
+def _slot(u, o_line, sents):
+    """Index in the transformed line's sentences at which restored sentence u goes: before the first kept sentence that came after it
+    in the original line (sentence order is meaning: 'Hi X, ... reply STOP to opt out. Talk soon.')."""
+    try:
+        body = o_line[len(_LEAD.match(o_line).group(0)):]
+        orig = [x for x in _SENT.split(body) if x.strip()]
+        k = next((i for i, x in enumerate(orig) if x.strip() == u["sentence"]), None)
+        if k is None: return len(sents)
+        for j, T in enumerate(sents):
+            tt = _content(T)
+            if not tt: continue
+            best = max(range(len(orig)), key=lambda i: len(tt & _content(orig[i])))
+            if len(tt & _content(orig[best])) and best > k: return j
+    except Exception:
+        pass
+    return len(sents)
 
 def _renumber(lines):
     """A restored numbered item must not leave the list 1, 2, 2: top-level '1. / 2) ' items are renumbered in order; a paragraph ends the list."""
@@ -380,3 +413,215 @@ def _shift(mapping, pos):
 def preserve_final(original, transformed, **kw):
     """Text-only form for publishers: run once on the COMPLETED text (streamed deltas are not guarded one by one). Idempotent."""
     return preserve(original, transformed, **kw)[0]
+
+
+# ================================================================ streaming guard (Package 03, incremental)
+_ABBR = re.compile(r"(?:\b(?:mr|mrs|ms|dr|st|vs|etc|e\.g|i\.e|approx|no|fig|jr|sr|inc|ltd|co|vol|pp)|(?<![\w.])[A-Za-z])$", re.I)
+_LISTISH = re.compile(r"^\s*(?:\d{1,2}[.)]\s|[-*•+]\s|\|)")
+_LIST_PREFIX = re.compile(r"^\s*(?:\d{1,2}[.)]?|[-*•+])$")
+_SENT_NEXT = re.compile(r"[A-Z\[\"'(£$€\d“‘*_]")
+
+def _fence_lines(text):
+    return sum(1 for l in (text or "").split("\n") if l.lstrip().startswith("```"))
+
+def _next_cut(buf, fence=False):
+    """End (exclusive) of the FIRST complete segment of `buf`, or None while that is not yet decidable. A boundary is a whitespace run:
+    a blank line; a line break (unless both lines are items of the same list / table); or a sentence end inside an ordinary prose line.
+    Every decision needs the first character after the run, and the first undecided candidate stops the search, so a boundary found in a
+    prefix is the same boundary in every continuation: the segmentation never depends on how the text was chunked."""
+    for m in re.finditer(r"\s+", buf):
+        a, b = m.start(), m.end()
+        if a == 0: continue
+        if b >= len(buf): return None   # what follows the gap decides it: wait for it
+        if (fence + _fence_lines(buf[:a])) % 2: continue   # inside a code block: only the line break after its closing fence ends it
+        nl = m.group(0).count("\n")
+        prev = buf[:a].rsplit("\n", 1)[-1]
+        if nl >= 2: return b
+        if nl == 1:
+            nxt = buf[b:].split("\n", 1)[0]
+            if _LIST_PREFIX.match(nxt) and "\n" not in buf[b:] and len(nxt) < 4: return None   # '1' or '-' could still become a list marker
+            if _LISTISH.match(prev) and _LISTISH.match(buf[b:]): continue   # a list / table stays one segment (renumbering, cell restore)
+            return b
+        cur = buf[:b].rsplit("\n", 1)[-1]
+        if _LISTISH.match(cur) or cur.lstrip().startswith(("#", ">")): continue   # sentence cuts only inside prose lines
+        head = prev.rstrip("\"'”’)]*_")
+        if not head or head[-1] not in ".!?": continue
+        if head.endswith("..") and not head.endswith("..."): continue
+        if head[-1] == "." and _ABBR.search(head[:-1]): continue
+        if not _SENT_NEXT.match(buf[b]): continue
+        return b
+    return None
+
+def segments(text, fence=False):
+    """The segmentation StreamGuard applies, for a whole text: a list of segment strings that concatenate back to `text`."""
+    out, buf = [], text or ""
+    while buf:
+        c = _next_cut(buf, fence)
+        if c is None: out.append(buf); break
+        seg, buf = buf[:c], buf[c:]
+        out.append(seg); fence = bool((fence + _fence_lines(seg)) % 2)
+    return out
+
+def _split_ws(seg):
+    core = seg.strip()
+    if not core: return seg, "", ""
+    i = seg.find(core)
+    return seg[:i], core, seg[i + len(core):]
+
+class StreamGuard:
+    """Incremental meaning guard for one streamed answer. feed(piece) -> the guarded text that may be shown now ('' while a segment is
+    incomplete); flush() -> the rest. Per segment: transform (the caller's whole clean-up: scrubs, rewrites, planner fix-ups) ->
+    preserve() against the RAW segment (every protected clause the transform dropped or altered comes back) -> honour() against the
+    member's saved constraints. facts: text whose protected clauses must be in the final answer (a wrap-up's 'FACTS YOU MUST KEEP',
+    the same on a retry or regeneration); any the stream no longer carries is added at flush. The concatenation of everything emitted
+    equals self.out and equals guard_text(raw, same arguments), whatever the chunking."""
+    def __init__(self, transform=None, *, hold="soften", rescrub=None, constraints=None, facts=None):
+        self.transform = transform or (lambda s: s)
+        self.hold, self.rescrub = hold, (rescrub if rescrub is not None else self.transform)
+        self.constraints = [c for c in (constraints or []) if c]
+        self.facts = facts or ""
+        self.buf = self.raw = self.out = ""
+        self.fence = False
+        self.restored, self.honoured, self.added = [], [], []
+
+    def _guard(self, seg):
+        lead, core, trail = _split_ws(seg)
+        if not core: return seg if self.out else ""   # whitespace after the last segment; never a leading gap
+        try: t = self.transform(core)
+        except Exception: t = core
+        t, rep = preserve(core, t or "", hold=self.hold, rescrub=self.rescrub)
+        self.restored += rep.get("restored") or []
+        t, hits = honour(t, self.constraints); self.honoured += hits
+        g = (t or "").strip()
+        if not g: return ""
+        return (lead if self.out else "") + g + trail
+
+    def _emit(self, seg):
+        g = self._guard(seg)
+        self.fence = bool((self.fence + _fence_lines(seg)) % 2)
+        self.out += g
+        return g
+
+    def feed(self, piece):
+        if not piece: return ""
+        self.buf += piece; self.raw += piece
+        out = []
+        while True:
+            c = _next_cut(self.buf, self.fence)
+            if c is None: break
+            seg, self.buf = self.buf[:c], self.buf[c:]
+            out.append(self._emit(seg))
+        return "".join(out)
+
+    def flush(self):
+        """End of this answer: guard what is left, then add back any required fact the text no longer carries."""
+        seg, self.buf = self.buf, ""
+        s = self._emit(seg) if seg else ""
+        miss = missing_facts(self.facts, self.out)
+        if miss:
+            add = ("\n\n" if self.out.strip() else "") + " ".join(miss)
+            self.added += miss; self.out += add; s += add
+        return s
+
+def guard_text(text, transform=None, **kw):
+    """Non-streaming form of StreamGuard: exactly the text a stream of `text` (any chunking) shows."""
+    g = StreamGuard(transform, **kw)
+    return g.feed(text or "") + g.flush()
+
+_FACT_KINDS = {"negation", "opt_out", "strict_condition", "budget", "retention", "warning"}
+_MONEYISH = re.compile(r"[£$€]\s?\d|\d\s?(?:%|percent)", re.I)
+def missing_facts(facts, text):
+    """Sentences of `facts` carrying a protected restriction (negation, opt-out, strict condition, budget, retention, warning, or a money /
+    percentage figure) that `text` no longer carries; pointer-stripped and softened, in order. Plain counts are not forced back."""
+    if not facts or not str(facts).strip(): return []
+    units = [u for u in _units(facts) if u.get("required") and (set(u["kinds"]) & _FACT_KINDS or _MONEYISH.search(u["clause"]))]
+    if not units: return []
+    t_norm, t_sents = _norm(text), _sent_tokens(text)
+    out = []
+    for u in units:
+        if _present(u, _forms(u), t_norm, t_sents) or _deceptive(u["sentence"]): continue
+        s = _hold(strip_pointers(u["sentence"]), "soften")[0].strip()
+        if s and s not in out: out.append(s if s[-1] in ".!?" else s + ".")
+    return out
+
+# ---------------------------------------------------------------- member constraints (memory opt-outs / limits)
+_CNEG = re.compile(r"\b(?:never|don'?t|do\s+not|doesn'?t|does\s+not|no|not|stop|avoid|hate|dislike|without|exclude|refuse|opt(?:ed|s)?[- ]?out|unsubscrib\w*|asked\s+not\s+to)\b", re.I)
+_CAP = re.compile(r"\b(?:max(?:imum)?|at\s+most|no\s+more\s+than|cap(?:ped)?(?:\s+at)?|limit(?:ed)?(?:\s+to)?|budget|up\s+to|ceiling)\b", re.I)
+_MONEY_PER = re.compile(r"([£$€])\s?(\d[\d,]*(?:\.\d+)?)\s?(k)?\s*(?:/|per|a|an|each)\s*(day|week|month|year)\b", re.I)
+_CSTOP = _STOP | {"never", "dont", "don't", "do", "does", "doesn't", "not", "no", "stop", "avoid", "hate", "dislike", "want", "like", "use", "using", "please",
+                  "ever", "always", "me", "my", "we", "us", "our", "any", "anyone", "anything", "will", "would", "should", "can", "again", "ok", "okay",
+                  "ask", "asked", "prefer", "without", "exclude", "refuse", "who", "which", "have", "has", "had", "been", "being", "was", "were", "am",
+                  "from", "into", "about", "just", "only", "also", "more", "than", "all", "every", "wants", "need", "needs", "make", "get", "people",
+                  "anybody", "everyone", "thing", "things", "way", "time", "times"}
+_SYNC = {"texting": "sms", "texts": "sms", "sms": "sms", "smses": "sms", "whatsapps": "whatsapp", "emails": "email", "emailing": "email", "e-mail": "email",
+         "calls": "call", "calling": "call", "phoning": "call", "phone": "call", "leads": "lead", "clients": "client", "customers": "client",
+         "dms": "dm", "messaging": "message", "messages": "message", "ads": "ad", "adverts": "ad", "advert": "ad", "discounts": "discount", "discounting": "discount"}
+def _stem(w):
+    w = w.lower().replace("’", "'")
+    if w in _SYNC: return _SYNC[w]
+    if len(w) > 5 and w.endswith("ing"): w = w[:-3]
+    elif len(w) > 4 and w.endswith("s") and not w.endswith("ss"): w = w[:-1]
+    return _SYNC.get(w, w)
+_CSTOP_STEMS = {_stem(x) for x in _CSTOP}
+def _cwords(s):
+    s = re.sub(r"\btext\s+messages?\b", "sms", s or "", flags=re.I)
+    return {_stem(w) for w in re.findall(r"[A-Za-z][A-Za-z'’-]+|\d+(?:pm|am)\b", s) if w.lower() not in _CSTOP and len(w) > 1} - _CSTOP_STEMS
+
+def is_constraint(text):
+    """A saved memory line that limits what may be suggested: an opt-out / negation ('never text leads', 'I don't do cold calls') or a
+    money cap ('max ad budget £50/day')."""
+    t = (text or "").strip()
+    if not t or t.endswith("?"): return False
+    if _CNEG.search(t) and _cwords(t): return True
+    return bool(_CAP.search(t) and _MONEY_PER.search(t))
+
+def _per_day(m):
+    v = float(m.group(2).replace(",", "")) * (1000 if m.group(3) else 1)
+    return v / {"day": 1, "week": 7, "month": 30, "year": 365}[m.group(4).lower()], m.group(1)
+
+HONOUR_LEAD = "Left out on purpose:"
+def _conflicts(sentence, c):
+    """Does an output sentence recommend what constraint `c` rules out? A negated sentence never conflicts (it already agrees)."""
+    s = (sentence or "").strip()
+    if not s or s.startswith(HONOUR_LEAD) or _CNEG.search(s): return False
+    cap = _MONEY_PER.search(c) if _CAP.search(c) else None
+    if cap:
+        lim, cur = _per_day(cap)
+        if any(cu == cur and v > lim * 1.0001 for v, cu in (_per_day(m) for m in _MONEY_PER.finditer(s))): return True
+    if not _CNEG.search(c): return False
+    obj = _cwords(c)
+    if not obj: return False
+    need = 1 if len(obj) == 1 else max(2, -(-len(obj) * 6 // 10))
+    return len(obj & _cwords(s)) >= need
+
+def honour(text, constraints):
+    """(text, hits): every sentence (or list item / table row) that recommends something the member ruled out is replaced with a note
+    repeating their own rule, so a member opt-out / limit is never contradicted. Code blocks and headings are left alone."""
+    cs = [c.strip() for c in (constraints or []) if c and str(c).strip()]
+    if not cs or not text: return text, []
+    hits, out, code = [], [], False
+    for line in text.split("\n"):
+        if line.strip().startswith("```"): code = not code; out.append(line); continue
+        if code or line.lstrip().startswith("#") or not line.strip(): out.append(line); continue
+        lead = _LEAD.match(line).group(0); body = line[len(lead):]
+        sents = [body] if line.lstrip().startswith("|") else _SENT.split(body)
+        new, changed = [], False
+        for s in sents:
+            c = next((c for c in cs if _conflicts(s, c)), None)
+            if not c: new.append(s); continue
+            changed = True; hits.append({"sentence": s.strip(), "constraint": c})
+            note = f"{HONOUR_LEAD} that step goes against your saved rule \"{c.rstrip('.')}\"."
+            if note not in new: new.append(note)
+        out.append(lead + " ".join(x.strip() for x in new if x.strip()) if changed else line)
+    return "\n".join(out), hits
+
+def title_guard(original, short):
+    """capmap.public_name: a shortened member-facing title keeps every hard protected term (negation, opt-out, strict condition, number) of
+    the original's own words (a trailing ' — source label' and source pointers excluded). If the short form lost one, the pointer-stripped
+    original wording is returned instead of the cut."""
+    base = re.sub(r"\s+—\s+.*$", "", original or "")
+    base = _tidy(strip_pointers(re.sub(r"\s*\([^)]*\)\s*$", "", base)))
+    need = set()
+    for u in _units(base): need |= u.get("required") or set()
+    if not need or need <= _tokens(short): return short
+    return base

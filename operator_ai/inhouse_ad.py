@@ -15,7 +15,8 @@ from pathlib import Path
 
 from . import creatives as C
 
-CHROME = "/usr/bin/google-chrome"
+from .chrome_bin import path as _chrome_path
+CHROME = _chrome_path()   # /usr/bin/google-chrome on Linux (unchanged); Chrome/Edge install path on Windows
 SIZES = {"1:1": (1080, 1080), "4:5": (1080, 1350), "9:16": (1080, 1920)}
 from . import ad_design as D
 LEGACY_LAYOUTS = ("bold", "editorial", "checklist", "hook")   # v1 text cards, kept renderable for old jobs

@@ -83,9 +83,19 @@ def _reply(chat, frm, user, text, run_id=None, kind="reply", coaching=False):
     ch = CH.get()
     qid = db.enqueue(run_id, ch, f"{ch} {kind}", f"{ch} (MOCK transport)", (user or {}).get("display") or f"{ch}:{frm.get('id')}",
                      f"{LABEL[ch]} reply to {(user or {}).get('display') or 'unlinked user'}", text,
-                     {"channel_message": mid, "chat_id": chat.get("id"), "transport": "mock", "go_live": GO_LIVE[ch], "prospect_facing": False, "coaching": coaching}, True)
+                     {"channel_message": mid, "chat_id": chat.get("id"), "transport": "mock", "go_live": GO_LIVE[ch], "prospect_facing": False, "coaching": coaching,
+                      "conn_stamp": _conn_stamp(ch)}, True)
     db.x("UPDATE channel_messages SET queue_id=? WHERE id=?", (qid, mid))
     return {"message_id": mid, "queue_id": qid, "text": text, "status": "pending_approval"}
+
+CONN_ID = {"sms": "twilio"}   # channel -> connection id when they differ
+
+def _conn_stamp(ch):
+    """Connection generation + account fingerprint at queue time, re-checked before a live send (exec_hub.conn_block)."""
+    try:
+        from . import exec_hub
+        return exec_hub.conn_stamp(CONN_ID.get(ch, ch))
+    except Exception: return None
 
 HELP = ("Commands: /ask <question> - ask the coach (cited) · /checkin outreach=50 booked=4 shown=3 clients=1 revenue=3000 - log your week · "
         "/profile - your business profile · /help. In a group, start with /ask or mention me.")

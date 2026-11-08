@@ -80,7 +80,8 @@ OK_2XX = re.compile(r"^(/api/auth/logout|/|/preview/?|/preview/door\.html|/api/d
 def _routes():
     from operator_ai.app import app
     seen = {}
-    for r in app.routes:
+    from tests._routes import all_routes
+    for r in all_routes(app):
         p = getattr(r, "path", None)
         if p: seen.setdefault(p, set()).update(getattr(r, "methods", None) or {"GET"})
     inv = Path(os.environ.get("UX1_INVENTORY", "/workspace/launch-e2e/INVENTORY.json"))

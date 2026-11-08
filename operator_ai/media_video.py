@@ -117,14 +117,27 @@ def generate(prompt, dest, seconds=6, aspect="16:9", image_data_url=None, wait_s
     mem = _reserve(member, est)
     body = {"model": m, "prompt": str(prompt)[:3800], "duration": seconds, "resolution": res, "aspect_ratio": aspect if aspect in ASPECTS else "16:9"}
     if image_data_url: body["image"] = {"url": image_data_url}
+    from . import ai_ledger
     try:
         try: from . import usage as _um; _um.record("media_render", 1, "xai video", enforce=True)
         except ImportError: pass
-        d = _call("POST", API + "/generations", body)
-        rid = d.get("request_id")
-        if not rid: raise RuntimeError("xAI didn't return a request id")
+        # Package 42: the start is the billed step. Reserve it in the authoritative ledger (verified per-second pricing for this
+        # model@resolution, an approval binding tenant/member/purpose, room under the caps); guard_url refuses the start otherwise.
+        with ai_ledger.charge("xai", f"{m}@{res}", "video_second", seconds, purpose="video", member=mem,
+                              meta={"seconds": seconds, "resolution": res}) as ch:
+            ch.sent()
+            try: d = _call("POST", API + "/generations", body)
+            except RuntimeError as e:
+                code = str(e).split("returned ", 1)[-1][:3]
+                if code.isdigit() and int(code) < 500: ch.not_billed(f"HTTP {code}: refused before start")
+                raise
+            rid = d.get("request_id")
+            if not rid: ch.outcome_unknown("no request id returned"); raise RuntimeError("xAI didn't return a request id")
+            ch.settle(est, {"seconds": seconds})
+    except ai_ledger.LedgerHeld as e:
+        _release(mem, est); raise M.SpendBlocked(ai_ledger.blocked_message(e), getattr(e, "code", "held")) from None
     except BaseException:
-        _release(mem, est); raise   # never started: not billed
+        _release(mem, est); raise   # daily counter only; the ledger keeps a sent-but-unclear start as UNKNOWN
     _log_call({"at": time.time(), "model": m, "res": res, "seconds": seconds, "usd": est, "request_id": rid, "member": mem})   # billed once started
     t = time.time() + wait_s; st = {}
     while time.time() < t:

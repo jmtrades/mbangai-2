@@ -121,21 +121,23 @@ def direct(user, text):
 def context_for(user, text, k=4, tid=None, limit=1600):
     """Profile-to-generator interface (pkg20): {'block': <exactly what block() returns>, 'ids': [member_memory row ids + 'client:...' ids used]}
     so a generator can log which memories shaped an answer. Deleted / superseded rows never appear (member_memory.list_ returns live rows only)."""
-    cb, ids = "", []
+    cb, ids, cons, prov = "", [], [], []
     try:
         from . import client_memory
         cx = client_memory.context_for(user, text); cb = cx["block"]; ids += cx["ids"]
     except Exception: cb = ""
     try:
         from . import member_memory
-        mx = member_memory.context_for(user, text, tid, limit); mb = mx["block"]; ids += mx["ids"]   # past chats, coaching, deliverables, goals, preferences (bounded)
+        mx = member_memory.context_for(user, text, tid, limit); mb = mx["block"]; ids += mx["ids"]   # rules, past chats, coaching, deliverables, goals, preferences (bounded)
+        cons, prov = list(mx.get("constraints") or []), list(mx.get("provenance") or [])
     except Exception: mb = ""
     if mb: cb = (cb + "\n" if cb else "") + mb
-    rel = relevant(user, text, k=k)
-    if not rel: return {"block": cb, "ids": ids}
+    rel = [r for r in relevant(user, text, k=k) if r["fact"] not in cons]   # a rule already listed under MEMBER RULES is not repeated
+    if not rel: return {"block": cb, "ids": ids, **({"constraints": cons, "provenance": prov} if (cons or prov) else {})}
     ids += [r["id"] for r in rel if r.get("id") is not None and r["id"] not in ids]
+    prov += [{"id": r.get("id"), "kind": "fact", **{x: (r.get("provenance") or {}).get(x) for x in ("source", "timestamp", "version", "thread")}} for r in rel if r.get("id") is not None]
     return {"block": (cb + "\n" if cb else "") + "SAVED BUSINESS INFO (the user told you this earlier; it's true for their business; when you use it, say 'from your saved business info', no [S] ref): " +
-            " | ".join(r["fact"] for r in rel), "ids": ids}
+            " | ".join(r["fact"] for r in rel), "ids": ids, "constraints": cons, "provenance": prov}
 
 def block(user, text, k=4):
     """Prompt block for LLM calls: the saved facts relevant to this message (empty string if none), plus the profile of any client

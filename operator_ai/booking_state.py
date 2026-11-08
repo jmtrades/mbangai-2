@@ -14,7 +14,7 @@ Other packages (13 pre-call stack, 27 confirmation page) should call: get, list_
 confirmed_ics, local_start. They must not call confirm() themselves: only the calendar adapter (areas/booking.py) does, with
 the provider's event id and readback in hand."""
 from __future__ import annotations
-import datetime as dt, hashlib, json, secrets, time
+import datetime as dt, hashlib, hmac, json, secrets, time
 from zoneinfo import ZoneInfo
 from . import db
 
@@ -207,6 +207,50 @@ def reschedule(bid, new_start, minutes=None, tz=None, *, readback=None, account_
         check_account(rec, account_id, generation)
         fields.update(state="rescheduled", readback=readback, reminders_active=1)
     return _set(bid, **fields, history=_hist(rec, "rescheduled", start=iso_utc(s), by=by))
+
+# ------------------------------------------------------------------ provider confirmation signals (Package 12/13)
+# What may move a booking to CONFIRMED. Only an authenticated provider answer counts:
+#   webhook_signature -> a provider webhook whose signature verified against the member's own signing key
+#   api_readback      -> an authenticated API read (the member's live connection) that returned the event
+# Everything a browser can produce on its own stays PENDING: the lead's "I've booked" click (self_reported), the calendar's redirect
+# back to our page (redirect), a ?booked=1 query string (query_string) and a visit to the thank-you page (thank_you_page).
+AUTH_SIGNALS = ("webhook_signature", "api_readback")
+PENDING_SIGNALS = ("self_reported", "redirect", "query_string", "thank_you_page")
+
+def signal_confirms(kind, verified=False) -> bool:
+    """True only for an authenticated provider signal that actually verified."""
+    return kind in AUTH_SIGNALS and verified is True
+
+def verify_calendly_signature(raw: bytes, header: str, key: str, now=None, tolerance=180) -> bool:
+    """Calendly-Webhook-Signature: 't=<unix>,v1=<hex hmac-sha256(key, f"{t}.{body}")>'. False on a missing key/header, a bad MAC
+    or a timestamp outside the tolerance (replay)."""
+    if not key or not header or raw is None: return False
+    parts = dict(x.split("=", 1) for x in str(header).split(",") if "=" in x)
+    t, sig = parts.get("t", "").strip(), parts.get("v1", "").strip()
+    if not t.isdigit() or not sig: return False
+    if abs((now or time.time()) - int(t)) > tolerance: return False
+    body = raw if isinstance(raw, bytes) else str(raw).encode()
+    want = hmac.new(str(key).encode(), t.encode() + b"." + body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(want, sig)
+
+def confirm_from_provider(*, kind, verified, provider, event_id, readback, attendee, start, minutes=30, tz="Europe/London", title="Call",
+                          account_id, generation, booking_id=None, action_id=None):
+    """requested -> confirmed from an authenticated provider signal (see AUTH_SIGNALS). Any other signal raises NotConfirmed and the
+    booking stays pending. Reuses `booking_id` when given (same account), else records the provider's event as a new booking."""
+    if not signal_confirms(kind, verified):
+        raise NotConfirmed(f"A '{kind}' signal is not an authenticated provider confirmation, so this stays pending.",
+                           "Wait for the calendar's signed webhook or an authenticated read-back of the event.")
+    if not event_id: raise NotConfirmed("The provider signal carried no event id, so this stays pending.", "Check the calendar.")
+    _init()
+    rec = get(booking_id) if booking_id else None
+    if rec is None:
+        rec = next((r for r in list_bookings(attendee=attendee) if r.get("provider_event_id") == str(event_id)), None)
+    if rec is None:
+        rec = request_window(attendee, start, minutes, tz, title, account_id=account_id, generation=generation, mode="live",
+                             action_id=action_id, provider=provider, check_collision=False, note=f"recorded from {provider} {kind}")
+    if rec["state"] in LIVE and rec.get("provider_event_id") == str(event_id): return rec   # replayed webhook / second read-back: no change
+    rb = dict(readback or {}); rb["id"] = str(event_id); rb["_signal"] = kind
+    return confirm(rec["id"], str(event_id), rb, account_id=account_id, generation=generation, action_id=action_id)
 
 # ------------------------------------------------------------------ hooks for other packages
 def reminders_allowed(bid_or_rec) -> bool:

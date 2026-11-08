@@ -322,9 +322,11 @@ JS_METRICS = r"""() => {
    lowcontrast: low.slice(0,12), h1_px: h1? parseFloat(getComputedStyle(h1).fontSize):0, body_px: parseFloat(getComputedStyle(document.body).fontSize), height: de.scrollHeight};
 }"""
 
-def render_shots(items, out_dir, chrome="/usr/bin/google-chrome"):
+def render_shots(items, out_dir, chrome=None):
     """items: [(name, html, role)]. Writes <name>-mobile.png / <name>-desktop.png; returns {name: {'mobile': metrics, 'desktop': metrics, ...}}.
     One browser, one page at a time (keeps memory low). Caller runs this under capped.sh."""
+    from .chrome_bin import path as _chrome_path
+    chrome = chrome or _chrome_path()   # /usr/bin/google-chrome on Linux (unchanged)
     from pathlib import Path
     from playwright.sync_api import sync_playwright
     out = {}; d = Path(out_dir); d.mkdir(parents=True, exist_ok=True)

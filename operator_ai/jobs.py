@@ -15,8 +15,8 @@ HANDLERS = {}
 EFFECTS = "CREATE TABLE IF NOT EXISTS job_effects(key TEXT PRIMARY KEY, job_id INTEGER, claim TEXT, at REAL)"
 _CUR = contextvars.ContextVar("job_claim", default=None)
 def _pstart(pid):
-    try: return open(f"/proc/{int(pid)}/stat").read().rsplit(")", 1)[1].split()[19]
-    except Exception: return None
+    from .proc_start import pstart   # /proc on Linux (unchanged); GetProcessTimes on Windows, where /proc does not exist
+    return pstart(pid)
 PROC = f"{os.getpid()}:{_pstart(os.getpid())}"
 def _proc_gone(claim):
     """The process that took this claim is gone (pid reused -> different start time). Same box, so /proc answers at once."""

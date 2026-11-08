@@ -105,6 +105,13 @@ def _xai_bump(kind, model, usd, member=None):
 class XaiCap(RuntimeError):
     pass
 
+class SpendBlocked(BlockedProvider):
+    """The mandatory spend gate (ai_ledger) denied a paid media call. str(e) starts with 'AI spend blocked:' and says why."""
+    def __init__(self, msg, code="held"):
+        super().__init__(msg); self.code = code
+
+XAI_EDIT_INPUT_MODEL = "grok-imagine-image:edit-input"   # pricing-table key for the per-input-image charge on edits
+
 def xai_image(prompt, dest, aspect="1:1", image_bytes=None, image_mime="image/png", member=None):
     """One image from xAI (generate, or edit when image_bytes is given). Writes dest, returns {"path","model","usd"}. The key is read
     from env/secrets here only and never logged, returned or put in an error."""
@@ -119,17 +126,35 @@ def xai_image(prompt, dest, aspect="1:1", image_bytes=None, image_mime="image/pn
         body["aspect_ratio"] = aspect if aspect in XAI_ASPECTS else "1:1"
     try: from . import usage as _um; _um.record("media_render", 1, f"xai image {'edit' if image_bytes else 'generate'}", enforce=True)
     except ImportError: pass
+    from . import ai_ledger
     member = _xai_reserve(member)
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method="POST",
                                  headers={"Authorization": "Bearer " + _secret("XAI_API_KEY"), "Content-Type": "application/json"})
+    # Package 42: mandatory spend gate. Verified per-image pricing (and edit-input pricing for edits), an approval binding this
+    # tenant/member/purpose/model, and room under every cap are required BEFORE the request; a denial says why, plainly.
+    parts = [(XAI_EDIT_INPUT_MODEL, "image_input", 1)] if image_bytes else None
     try:
-        with urllib.request.urlopen(req, timeout=180) as r: d = json.loads(r.read())
-    except urllib.error.HTTPError as e:
-        try: msg = json.loads(e.read()).get("error") or ""
-        except Exception: msg = ""
-        if e.code < 500: _xai_release(member)   # refused before render: not billed, give the slot back
-        raise RuntimeError(f"xAI image API returned {e.code} {str(msg)[:160]}") from None
-    usd = XAI_PRICE.get(model, 0.02) + (XAI_EDIT_INPUT if image_bytes else 0.0)
+        with ai_ledger.charge("xai", model, "image", 1, purpose="image_edit" if image_bytes else "image", member=member, parts=parts,
+                              meta={"kind": "edit" if image_bytes else "generate"}) as ch:
+            ch.sent()
+            try:
+                with urllib.request.urlopen(req, timeout=180) as r: d = json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                try: msg = json.loads(e.read()).get("error") or ""
+                except Exception: msg = ""
+                if e.code < 500:   # refused before render: not billed, give the slot back
+                    ch.not_billed(f"HTTP {e.code}: refused before render"); _xai_release(member)
+                else: ch.outcome_unknown(f"HTTP {e.code}: outcome unknown")
+                raise RuntimeError(f"xAI image API returned {e.code} {str(msg)[:160]}") from None
+            except urllib.error.URLError as e:
+                if isinstance(getattr(e, "reason", None), (ConnectionRefusedError, __import__("socket").gaierror)):
+                    ch.not_billed(f"connection never established ({type(e.reason).__name__})"); _xai_release(member)
+                raise
+            usd = ch.est_usd
+            ch.settle(usd, {"images": 1, "edit_inputs": 1 if image_bytes else 0})
+    except ai_ledger.LedgerHeld as e:
+        _xai_release(member)
+        raise SpendBlocked(ai_ledger.blocked_message(e), getattr(e, "code", "held")) from None
     _xai_bump("edit" if image_bytes else "generate", model, usd, member)
     item = (d.get("data") or [{}])[0]
     if item.get("b64_json"): data = base64.b64decode(item["b64_json"])
@@ -146,8 +171,19 @@ def xai_image(prompt, dest, aspect="1:1", image_bytes=None, image_mime="image/pn
 def xai_video_on():
     return _flag("OPERATOR_VIDEO_PROVIDER").lower() == "xai" and bool(_secret("XAI_API_KEY"))
 
+_XAI_VID_START = re.compile(r"^https://api\.x\.ai/v1/videos/generations$")
+
 def guard_url(url):
-    if url and _XAI_VID_URL.match(re.sub(r"[?#].*", "", str(url))) and xai_video_on(): return   # owner-enabled xAI video only
+    bare = re.sub(r"[?#].*", "", str(url or ""))
+    if url and _XAI_VID_URL.match(bare) and xai_video_on():   # owner-enabled xAI video only
+        if _XAI_VID_START.match(bare):
+            # Package 42: starting a clip is the billed step. It must run inside an open ai_ledger.charge("xai", <model@res>,
+            # "video_second", ...) block (verified pricing, bound approval, room under the caps). Polls stay free.
+            from . import ai_ledger
+            if not ai_ledger.in_charge("xai", "video_second"):
+                raise SpendBlocked("AI spend blocked: this xAI video start is not reserved in the authoritative spend ledger "
+                                   "(it must run inside ai_ledger.charge with verified pricing and a bound approval)", "not_reserved")
+        return
     if url and _XAI_IMG_URL.match(re.sub(r"[?#].*", "", str(url))) and xai_image_on(): return   # owner-enabled xAI images only
     if url and _URL.search(str(url)):
         raise BlockedProvider(MSG.format(what=f"Endpoint {re.sub(r'[?#].*', '', str(url))[:80]}"))
@@ -218,13 +254,24 @@ def body_for(kind, locked, prompt):
     return ENDPOINTS[("video", locked["mode"])], {"prompt": prompt, "duration": int(locked["duration"]),
            "aspect_ratio": locked["aspect_ratio"], "sound": locked["sound"]}
 
-def submit(kind, locked, prompt, idem):
+def submit(kind, locked, prompt, idem, member=None):
+    """Submit one Higgsfield job. Package 42: the job is a paid provider call, so it is reserved in the authoritative ledger
+    first (verified per-job pricing for this exact endpoint, a bound approval, room under the caps) and fails closed otherwise."""
     from .live import net
+    from . import ai_ledger
     from . import usage as _um; _um.record("media_render", 1, f"higgsfield {kind}", enforce=True)
     path, body = body_for(kind, locked, prompt)
-    r = net.request("POST", API + path, json=body, headers=_hdr({"Idempotency-Key": idem}), timeout=60, idempotent=True, rate=1.0)
-    d = r.json()
-    if not d.get("request_id"): raise RuntimeError("Higgsfield did not return a request id")
+    hdr = _hdr({"Idempotency-Key": idem})   # NoKey before anything is reserved or sent
+    try:
+        with ai_ledger.charge("higgsfield", "higgsfield:" + path, "job", 1, purpose=kind, member=member, meta={"idem": idem}) as ch:
+            ch.sent()
+            r = net.request("POST", API + path, json=body, headers=hdr, timeout=60, idempotent=True, rate=1.0)
+            d = r.json()
+            if not d.get("request_id"):
+                ch.outcome_unknown("no request id returned"); raise RuntimeError("Higgsfield did not return a request id")
+            ch.settle(None, {"jobs": 1, "request_id": str(d.get("request_id"))[:80]})
+    except ai_ledger.LedgerHeld as e:
+        raise SpendBlocked(ai_ledger.blocked_message(e), getattr(e, "code", "held")) from None
     return d
 
 def status(request_id):

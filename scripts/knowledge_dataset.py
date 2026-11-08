@@ -86,7 +86,7 @@ def _collect():
         if not src.is_dir(): raise SystemExit(f"source missing: {name} ({src})")
         for p in sorted(src.rglob("*")):
             if p.is_file() and not p.is_symlink() and TEXT_EXT.search(p.name) and not any(x.startswith(".") for x in p.relative_to(src).parts):
-                out.append((name, f"{name}/{p.relative_to(src)}", p))
+                out.append((name, f"{name}/{p.relative_to(src).as_posix()}", p))   # "/" on every OS (Windows: no "\\" in listed paths)
     m = SOURCES["method"]
     if not m.is_file(): raise SystemExit(f"source missing: method ({m})")
     out.append(("method", "method/mbang_method.json", m))
@@ -237,7 +237,7 @@ def _verify_dir(base):
             if not p.is_file(): res["ok"] = False; res["problems"].append(f"{v.name}: missing {rel}"); continue
             if sha(p) != h: res["ok"] = False; res["problems"].append(f"{v.name}: checksum mismatch {rel}")
             res["files"] += 1; res["bytes"] += p.stat().st_size
-        extra = {str(p.relative_to(v)) for p in v.rglob("*") if p.is_file()} - listed - {"SHA256SUMS", "MANIFEST.json"}
+        extra = {p.relative_to(v).as_posix() for p in v.rglob("*") if p.is_file()} - listed - {"SHA256SUMS", "MANIFEST.json"}
         if extra: res["ok"] = False; res["problems"].append(f"{v.name}: {len(extra)} unlisted file(s)")
     res["current"] = cur
     return res

@@ -380,6 +380,6 @@ def test_story_guard_v9_residuals_from_live():
 
 def test_carry_on_with_no_new_work_does_not_offer_to_make_existing_files(monkeypatch):
     from operator_ai import agent
-    monkeypatch.setattr(agent, "_file_exists", lambda n: n == "booking_api.zip")
+    monkeypatch.setattr(agent, "_file_exists", lambda n, user=None: n == "booking_api.zip")   # l48: _file_exists is member-scoped (name, user)
     out = agent.unbacked_claims("Here is the full fixed project. Download booking_api.zip below.", [])
     assert "say the word" not in out and "still in your files" in out

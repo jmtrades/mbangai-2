@@ -21,6 +21,7 @@ import { CallDeep, type CallDeepT } from "@/components/DeepReview";
 import { AdResearchCard } from "@/components/AdResearchCard";
 import { DayPlanCard, FilesCard, PlaybookCard, PulseCard } from "@/components/OfficeCards";
 import { cn } from "@/lib/utils";
+import { BrowserPane, BrowserToggle, useBrowserSession } from "@/components/BrowserPane";
 import { useDialog } from "@/lib/a11y";
 import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
 import { WebinarIntakeCard, WebinarRunCard } from "@/components/WebinarRunCard";
@@ -133,6 +134,12 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   const submitRef = React.useRef<(t: string) => void>(() => undefined);
   const mic = useMic(React.useCallback((t: string, auto: boolean) => { if (auto) submitRef.current(t); else setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t)); }, []));
   const mine = React.useRef(new Set<number>());   // turns started in this tab: only these get read aloud
+  // P39: the member's own browser beside the chat (opened from its toggle, a "#/agent?browser=" notification link, or a sign-in request)
+  const [browserOpen, setBrowserOpen] = React.useState(() => location.hash.includes("browser="));
+  const browser = useBrowserSession(browserOpen);
+  React.useEffect(() => { const on = () => { if (location.hash.includes("browser=")) setBrowserOpen(true); }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
+  const askedFor = React.useRef("");
+  React.useEffect(() => { const b = browser.session; if (b?.state === "login_required" && askedFor.current !== b.id) { askedFor.current = b.id; setBrowserOpen(true); } }, [browser.session]);
   const neutralWs = React.useContext(NeutralContext);
   const brand = hello?.brand ?? brandFor(neutralWs);
   const qRef = React.useRef({ q: "", folder: "" }); qRef.current = { q, folder };
@@ -270,7 +277,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   );
 
   return (
-    <div className="h-dvh overflow-hidden bg-background lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
+    <div className={cn("h-dvh overflow-hidden bg-background lg:grid", browserOpen ? "lg:grid-cols-[272px_minmax(0,1fr)_minmax(380px,42%)]" : "lg:grid-cols-[272px_minmax(0,1fr)]")}>
       <aside className="dark-surface hidden bg-sidebar text-sidebar-foreground lg:block">{rail}</aside>
       {drawer && <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal aria-label="Chats" ref={drawerRef} tabIndex={-1}>
         <button type="button" aria-label="Close chats" className="absolute inset-0 h-full w-full cursor-default bg-black/45 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
@@ -283,6 +290,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
           <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={hello?.disclosure}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>
           {shareNote && <span className="hidden max-w-[320px] truncate text-[11.5px] text-ok md:inline" role="status">{shareNote}</span>}
           {cur && !showLib && !share && <button onClick={shareCur} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground" title="Copy a read-only link for people in this workspace"><ExternalLink size={14} /> <span className="hidden sm:inline">Share</span></button>}
+          <BrowserToggle session={browser.session} open={browserOpen} onToggle={() => setBrowserOpen((o) => !o)} />
           <NotificationBell />
           <SpeakerToggle on={speakOn} set={setSpeakOn} />
           <a href="#/start" className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground"><LayoutGrid size={14} /> <span className="hidden sm:inline">All tools</span></a>
@@ -310,6 +318,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
           </div>
         )}
       </section>
+      <BrowserPane open={browserOpen} onClose={() => setBrowserOpen(false)} bs={browser} />
     </div>
   );
 }

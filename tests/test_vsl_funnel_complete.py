@@ -166,9 +166,11 @@ def test_hydra_form_first_never_rejects_a_non_watcher(client):
     # never opens the VSL, books anyway: not rejected, still qualified
     r = client.post(f"/s/{slug}/submit", data={"_page": "book", "t": tok, "booked": "1"}, follow_redirects=False)
     assert "/confirm" in r.headers["location"]
-    c = client.get(r.headers["location"]); assert c.status_code == 200 and "ev=Schedule" in c.text
+    # still qualified (Lead fires); the 'I've booked' click is the lead's own claim, so it stays pending until the calendar confirms it
+    # (Packages 12/13: no Schedule event and no 'booked' flag from a self-report; tests/test_booking_pending.py covers the confirmation)
+    c = client.get(r.headers["location"]); assert c.status_code == 200 and "ev=Lead" in c.text and "ev=Schedule" not in c.text
     with tenancy.use(t):
-        L = V._lead(V.load(slug), tok); assert L["route"] == "Q" and L["booked"] and not L["watched"]
+        L = V._lead(V.load(slug), tok); assert L["route"] == "Q" and L["self_reported"] and not L["booked"] and not L["watched"]
     # a second applicant does open the VSL: the one CTA goes to booking, watching is recorded (info only), pixel is PageView only
     tok2, loc2 = _apply(client, slug, GOOD, email="demo.watch@example.com")
     w = client.get(loc2); assert w.status_code == 200

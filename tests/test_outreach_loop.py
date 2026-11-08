@@ -55,7 +55,7 @@ def test_start_queues_opener_and_followups_nothing_sent(env):
     r = d.post("/api/outreach/start", json={"brief": {"prospect_id": "practice-0142"}, "queue_followups": True})
     assert r.status_code == 200, r.text
     j = r.json()
-    assert j["stage"] == "opener_queued" and j["sent"] if False else True
+    assert j["stage"] == "opener_queued" and j["summary"]["delivered_mock"] == 0   # queued for approval, nothing sent
     assert j["summary"]["pending_approval"] >= 1
     assert any(s["step"] == "opener" for s in j["steps"])
     assert sum(1 for s in j["steps"] if s["step"] == "followup") >= 1
@@ -134,7 +134,8 @@ def test_rescue_dms_never_queue_email(env):
     assert j["sent"] == 0 and len(j["queued"]) >= 1
     for q in j["queued"]:
         assert "@" not in q["body"] and "Subject:" not in q["body"]
-        assert RANGE not in q["body"] or True  # rescue drafts are value-only, may omit range
+        # rescue drafts are value-only: they may omit the range, but never carry any other dollar figure or a banned name
+        assert q["body"].strip() and "$" not in q["body"].replace(RANGE, "") and not BANNED.search(q["body"])
     from operator_ai import db
     with db.use(db.DEMO_DB):
         for q in j["queued"]:
@@ -147,7 +148,10 @@ def test_rescue_dms_never_queue_email(env):
 def test_status_and_prospects_endpoints(env):
     d = env["d"]
     st = d.get("/api/outreach").json()
-    assert "go_live" in st and st["practice_prospects"] >= 3 and st["sent"] if False else True
+    assert "go_live" in st and st["practice_prospects"] >= 3 and st["loops"] >= 1 and st["pending_in_queue"] >= 1
+    from operator_ai import db
+    with db.use(db.DEMO_DB):   # the status count is the real number of practice deliveries: nothing went out behind it
+        assert st["mock_delivered"] == db.q("SELECT COUNT(*) n FROM channel_messages WHERE status='delivered_mock'", one=True)["n"]
     assert "Meta" in st["go_live"] or "Instagram" in st["go_live"]
     ps = d.get("/api/outreach/prospects").json()
     assert len(ps["prospects"]) >= 3

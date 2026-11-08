@@ -133,6 +133,11 @@ def capabilities(p: dict | None = None) -> dict:
     out["browser_interactive"] = _flag("unsupported", "by design: no form posts, logins, typing or captcha bypass; a login wall is reported, never crossed")
     out["native_desktop"] = _flag("unsupported", "there is no desktop here: a read-only headless browser is never presented as a native computer")
     out["symlink_creation"] = _flag("available" if p["symlink_create"] else "unsupported", "only matters for tests that plant links; the escape check does not need it")
+    try:   # Package 39: the member's supervised browser with human takeover (separate from the read-only reader above)
+        from . import browser_session as _bsn
+        mb = _bsn.capabilities()["member_browser"]; out["member_browser"] = _flag(mb["state"], mb["why"] + "; logins, codes and CAPTCHAs are handed to the member, never done by the agent")
+    except Exception as e:
+        out["member_browser"] = _flag("unsupported", f"member browser module unavailable: {type(e).__name__}")
     return out
 
 def available() -> bool:

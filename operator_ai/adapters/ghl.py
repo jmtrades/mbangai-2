@@ -70,14 +70,17 @@ class MockGHL:
         r = db.q("SELECT * FROM ghl_contacts c WHERE id=?" + self._real_only(), (cid,), one=True)
         if not r: raise KeyError(cid)
         return {**self._ct(r), "notes": db.q("SELECT body, created FROM ghl_notes WHERE contact_id=? ORDER BY id DESC", (cid,))}
-    def pipelines(self): return [{**PIPE, "name": "Sales pipeline (local, GHL not connected)"} if self.real else PIPE]
+    LOCAL_PIPE_ID = "pipe_local_sales"   # the real owner's own local pipeline: never presented with a demo id
+    def pipelines(self): return [{**PIPE, "id": self.LOCAL_PIPE_ID, "name": "Sales pipeline (local, GHL not connected)"} if self.real else PIPE]
     def opportunities(self, pipeline_id=None):
         rows = db.q("SELECT o.*, c.first, c.last FROM ghl_opps o LEFT JOIN ghl_contacts c ON c.id=o.contact_id WHERE o.pipeline_id=?"
-                    + (" AND c.id IS NOT NULL AND coalesce(c.demo,0)=0" if self.real else "") + " ORDER BY o.updated DESC", (pipeline_id or PIPE["id"],))
+                    + (" AND c.id IS NOT NULL AND coalesce(c.demo,0)=0" if self.real else "") + " ORDER BY o.updated DESC",
+                    (PIPE["id"] if pipeline_id in (None, "", self.LOCAL_PIPE_ID) else pipeline_id,))
         names = {s["id"]: s["name"] for s in PIPE["stages"]}
         return [{"id": r["id"], "name": r["name"], "contactId": r["contact_id"], "pipelineStageId": r["stage_id"], "stage": names.get(r["stage_id"], r["stage_id"]), "status": r["status"]} for r in rows]
-    def calendars(self): return [{**CAL, "name": "Strategy call (30 min, local)"} if self.real else CAL]
+    def calendars(self): return [] if self.real else [CAL]   # no connected calendar -> no calendar offered (never an invented one)
     def free_slots(self, n=2, calendar_id=None):
+        if self.real: return []   # availability must come from a connected, account-bound calendar; none is connected here
         from ..live import gcal
         cal = gcal.LocalCalendar()
         return [{**s, "calendarId": calendar_id or CAL["id"]} for s in gcal.offer_slots(cal, n=n)]

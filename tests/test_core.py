@@ -31,7 +31,9 @@ def test_citations_point_to_real_lines():
         lines = Path(e["path"]).read_text(errors="ignore").splitlines()
         assert 1 <= a <= b <= len(lines)
         first_words = " ".join(lines[a - 1].split()[:4])
-        assert first_words and first_words[:20] in re.sub(r"\s+", " ", e["quote"])[:400] or True
+        assert first_words and first_words[:20] in re.sub(r"\s+", " ", e["quote"])[:400], (e["path"], e["lines"], e["quote"][:120])
+        cited = re.sub(r"\s+", " ", " ".join(lines[a - 1:b]))
+        assert re.sub(r"\s+", " ", e["quote"]).strip()[:30] in cited, "quote is not drawn from the cited line range"
 
 def test_verify_citations_strips_invented_refs():
     ev = [{"ref": "S1"}, {"ref": "S2"}]

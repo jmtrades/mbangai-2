@@ -58,6 +58,57 @@ def save(ev):
     d = root() / ev["id"]; d.mkdir(parents=True, exist_ok=True)
     tmp = d / "event.json.tmp"; tmp.write_text(json.dumps(ev)); tmp.replace(d / "event.json")
     _NS["at"] = 0.0   # the no-show index is rebuilt on the next tick
+# ---- durable task uniqueness (Package 28): one row per webinar task key in the workspace DB, claimed with INSERT OR IGNORE
+# (atomic across threads, worker processes and restarts; not an in-memory set). A claim whose creator crashed before finishing is
+# taken over only when stale, by compare-and-set, after checking the approval queue for a draft that creator may already have made.
+TASK_STALE = 300
+def _task_init():
+    from . import db
+    db.x("CREATE TABLE IF NOT EXISTS webinar_tasks(key TEXT PRIMARY KEY, qid INTEGER, claimed_by TEXT, claimed_at REAL, done_at REAL)")
+
+def _me(): return f"{os.getpid()}:{threading.get_ident()}"
+
+def claim_task(key, now=None):
+    """('new', None): THIS caller owns `key` and must create the task, then finish_task()/release_task(). ('exists', qid): already
+    created (by anyone, any process, before a restart). ('busy', None): another live worker is creating it right now."""
+    from . import db
+    _task_init(); now = now or time.time()
+    if db.xn("INSERT OR IGNORE INTO webinar_tasks(key, claimed_by, claimed_at) VALUES(?,?,?)", (key, _me(), now)) == 1: return "new", None
+    r = db.q("SELECT * FROM webinar_tasks WHERE key=?", (key,), one=True)
+    if not r: return claim_task(key, now)   # released between the insert and the read: try once more
+    if r["done_at"]: return "exists", r["qid"]
+    if now - float(r["claimed_at"] or 0) > TASK_STALE:
+        prior = task_in_queue(key)
+        if prior: finish_task(key, prior); return "exists", prior   # the crashed creator did enqueue: adopt it, never a second draft
+        if db.xn("UPDATE webinar_tasks SET claimed_by=?, claimed_at=? WHERE key=? AND done_at IS NULL AND claimed_at=?", (_me(), now, key, r["claimed_at"])) == 1:
+            return "new", None
+    return "busy", None
+
+def task_in_queue(key):
+    from . import db
+    try:
+        r = db.q("SELECT id FROM queue WHERE meta LIKE ? ORDER BY id LIMIT 1", (f'%"task_key": {json.dumps(key)}%',), one=True)
+        return r["id"] if r else None
+    except Exception: return None
+
+def finish_task(key, qid):
+    from . import db
+    db.x("UPDATE webinar_tasks SET qid=?, done_at=? WHERE key=?", (qid, time.time(), key))
+
+def release_task(key):
+    """Creating the task failed: drop our claim so a later run can try (a finished task is never released)."""
+    from . import db
+    db.x("DELETE FROM webinar_tasks WHERE key=? AND done_at IS NULL AND claimed_by=?", (key, _me()))
+
+def once(key, create):
+    """Run create() -> qid at most once per key across processes and restarts. Returns the qid (new or existing) or None."""
+    st, qid = claim_task(key)
+    if st != "new": return qid
+    try: qid = create()
+    except Exception: release_task(key); raise
+    if qid is None: release_task(key); return None
+    finish_task(key, qid); return qid
+
 def people(eid):
     f = root() / eid / "people.json"
     try: return json.loads(f.read_text())
@@ -491,17 +542,25 @@ def rollover(sid, now=None, user=None, force_first=False):
         occ = next_occurrence(sr["series"], now)
         if not occ: sr["blocked"] = "no next occurrence found"; _series_save(sr); return sr
         version = int(sr.get("version") or 0) + 1
-        ev = _event_for(sr, version, occ, user)
-        if cur:
-            try:
-                old = load(cur["id"]); old["status"] = "superseded"; old["next_event"] = ev["id"]; save(old)   # registrants, room, timing untouched
-            except Exception: pass
-            sr["history"].append({**cur, "status": "superseded", "superseded_at": now, "next_event": ev["id"]})
-        sr["current"] = {"id": ev["id"], "starts": ev["when"]["starts"], "label": ev["when"]["label"], "version": version,
-                         "ambiguous": ev["when"].get("ambiguous"), "nonexistent": ev["when"].get("nonexistent")}
-        sr["version"] = version; sr["rolled_at"] = now
-        _series_save(sr)
-        return sr
+        tkey = f"webinar_series:{sid}:v{version}"
+        st, _q = claim_task(tkey, now=time.time())
+        if st != "new": return series_load(sid) or sr   # another worker process (or a pre-restart run) owns this rollover
+        try: return _roll(sr, sid, version, occ, cur, now, user, tkey)
+        except Exception: release_task(tkey); raise   # crashed mid-rollover: the deterministic event id lets the retry reuse the same event
+
+def _roll(sr, sid, version, occ, cur, now, user, tkey):
+    """One rollover step, under the claim taken in rollover(): create/reuse the next event, supersede the old one, save the manifest."""
+    ev = _event_for(sr, version, occ, user)
+    if cur:
+        try:
+            old = load(cur["id"]); old["status"] = "superseded"; old["next_event"] = ev["id"]; save(old)   # registrants, room, timing untouched
+        except Exception: pass
+        sr["history"].append({**cur, "status": "superseded", "superseded_at": now, "next_event": ev["id"]})
+    sr["current"] = {"id": ev["id"], "starts": ev["when"]["starts"], "label": ev["when"]["label"], "version": version,
+                     "ambiguous": ev["when"].get("ambiguous"), "nonexistent": ev["when"].get("nonexistent")}
+    sr["version"] = version; sr["rolled_at"] = now
+    _series_save(sr); finish_task(tkey, 0)
+    return sr
 
 def series_tick(now=None):
     """Scheduler: every series whose current event has started gets its next event prepared (the 'update the funnel the moment the webinar starts' rule)."""
@@ -661,9 +720,14 @@ def queue_person(eid, r, base=None):
             to = r["email"] if st["ch"] == "email" else r.get("phone")
             if not to: continue
             send_at = ev["when"]["starts"] + 3600 * st.get("offset_h", 0) if st.get("offset_h") is not None and st.get("when") != "confirm" else time.time()
-            db.enqueue(None, "webinar_system", f"webinar reminder {st['ch']}", st["ch"], to, _fill(st.get("subject") or st["when"], ev, r, base), _fill(st["body"], ev, r, base),
-                       {"prospect_facing": True, "opener": False, "prior_contact": "registered on the webinar page", "webinar": eid, "when": st["when"], "send_at": send_at})
-            n += 1
+            key = f"webinar_system:{eid}:reminder:{r.get('token') or r['email']}:{st['when']}:{st['ch']}"
+            st_, _qid = claim_task(key)
+            if st_ != "new": continue   # already drafted (a retried registration, a second worker, a restart): never twice
+            try:
+                qid = db.enqueue(None, "webinar_system", f"webinar reminder {st['ch']}", st["ch"], to, _fill(st.get("subject") or st["when"], ev, r, base), _fill(st["body"], ev, r, base),
+                                 {"prospect_facing": True, "opener": False, "prior_contact": "registered on the webinar page", "webinar": eid, "when": st["when"], "send_at": send_at, "task_key": key})
+            except Exception: release_task(key); raise
+            finish_task(key, qid); n += 1
         return n
     cur = tenancy.current(); tid = ev.get("tenant") or "main"
     if (cur and cur.get("id") == tid) or (tid == "main" and not cur): return go()
@@ -687,10 +751,15 @@ def queue_noshows(eid, base=None, now=None):
             for st in ev["plan"]["sequence"]["followup"]["no_show"]:
                 to = r["email"] if st["ch"] == "email" else r.get("phone")
                 if not to: continue
-                db.enqueue(None, "webinar_system", f"webinar no-show {st['ch']}", st["ch"], to, _fill(st.get("subject") or st["when"], ev, r, base), _fill(st["body"], ev, r, base),
-                           {"prospect_facing": True, "opener": False, "prior_contact": "registered on the webinar page", "webinar": eid, "when": st["when"],
-                            "send_at": ev["when"]["starts"] + 3600 * st.get("offset_h", 0)})
-                n += 1
+                key = f"webinar_system:{eid}:noshow:{r.get('token') or r['email']}:{st['when']}:{st['ch']}"
+                st_, _qid = claim_task(key)
+                if st_ != "new": continue   # another worker / an earlier run before a restart already drafted it
+                try:
+                    qid = db.enqueue(None, "webinar_system", f"webinar no-show {st['ch']}", st["ch"], to, _fill(st.get("subject") or st["when"], ev, r, base), _fill(st["body"], ev, r, base),
+                                     {"prospect_facing": True, "opener": False, "prior_contact": "registered on the webinar page", "webinar": eid, "when": st["when"],
+                                      "send_at": ev["when"]["starts"] + 3600 * st.get("offset_h", 0), "task_key": key})
+                except Exception: release_task(key); raise
+                finish_task(key, qid); n += 1
         return n
     cur = tenancy.current(); tid = ev.get("tenant") or "main"
     n = go() if ((cur and cur.get("id") == tid) or (tid == "main" and not cur)) else None

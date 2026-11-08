@@ -60,14 +60,23 @@ def test_ask_makes_no_ai_call_when_budget_is_zero(ai_reachable):
     assert out["status"] == "done" and "AI budget is 0" in out["output"]["budget_note"]
     assert out["llm"] in (None, [])
 
-def test_positive_control_budget_above_zero_would_reach_the_ai(ai_reachable):
-    """Proves the fixture really catches calls: with a budget set, the same ask attempts the (faked) xAI request."""
+def test_positive_control_budget_above_zero_would_reach_the_ai(ai_reachable, tmp_path, monkeypatch):
+    """Proves the fixture really catches calls. Package 42: a budget > 0 is no longer enough on its own: without an activated
+    spend ledger + verified pricing + a bound approval the ask makes NO xAI attempt (spend blocked before any I/O). With the
+    controlled spend fixture (temp ledger, verified-in-test pricing copy, fake supplier) the same ask attempts the faked request."""
+    from tests import _spend_fixture as F
     settings.put("ai_token_budget", 1000, "test")
     try:
         s = client("student")
         r = s.post("/api/coach", json={"question": "How many reminder emails should go out before a webinar q8?"}).json()
+        _wait(s, r["run_id"])
+        assert ai_reachable == [], "spend gate closed: no xAI attempt may be made even with a budget"
+        F.setup(tmp_path, monkeypatch); F.verified_supplier(monkeypatch)
+        r = s.post("/api/coach", json={"question": "How many reminder emails should go out before a webinar q9?"}).json()
         assert r["ai"] == "on"; _wait(s, r["run_id"])
         assert ai_reachable, "positive control: expected an attempted (faked) xAI call"
+        from operator_ai import ai_ledger
+        assert ai_ledger.summary()["unknown_usd"] > 0, "the faked call failed after send: held as UNKNOWN, not free"
     finally:
         settings.put("ai_token_budget", 0, "test")
 

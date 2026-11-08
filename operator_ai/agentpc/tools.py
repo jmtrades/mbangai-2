@@ -217,6 +217,30 @@ def browse(ctx, a):
     if data.get("blocked"): out.append(f"Blocked (read-only browser): {data['blocked'][:5]}")
     return f"Saved the full page data to {rel}.\n" + "\n\n".join(out)
 
+def member_browser(ctx, a):
+    """Package 39: the member's own supervised browser (shown beside the chat). The agent runs the plan; a password / one-time code /
+    CAPTCHA / 2-step prompt pauses it and notifies the member, who takes control and hands back; the task then resumes from the
+    current page. The agent never types into those fields and never sees their values."""
+    from . import browser_session as BS
+    from . import guard as G
+    m = BS.MANAGER
+    cur = m.current(ctx.tenant, ctx.username)
+    if cur is not None and cur.state not in BS.TERMINAL and not a.get("url"):
+        return f"Your browser task is {cur.state} (step {cur.cursor} of {len(cur.plan)})." + (" The member needs to sign in in the browser pane, then press Hand back." if cur.state == "login_required" else "")
+    url = str(a.get("url") or "")
+    steps = a.get("steps") if isinstance(a.get("steps"), list) else [{"do": "goto", "url": url}]
+    try:
+        s = m.start(ctx.user, ctx.tenant, start_url=url, plan=steps[:BS.MAX_STEPS], goal=str(a.get("goal") or ctx.text or "")[:300], run=False)
+        state = m.run_agent(s)
+    except BS.BrowserError as e:
+        ctx.web_fail(f"member_browser {url[:80]}: {e.msg}"); return f"Browser refused: {e.msg}"
+    if state == "login_required":
+        kinds = ", ".join((s.needs or {}).get("kinds") or [])
+        return (f"Paused for the member: {(s.needs or {}).get('host') or 'the site'} asks for {kinds}. I've notified them in the app; they take control in "
+                "the browser pane, do it themselves and press Hand back. I never type passwords or codes. Don't retry until they hand back.")
+    page = m.agent_context(s).get("page") if s.driver is not None else (s.result or {})
+    return f"Browser task {state}." + (chr(10) + G.fence("member_browser", json.dumps(page, default=str)[:3000]) if page else "")
+
 def mbang(ctx, a):
     """One request handed to the regular MBang AI tools (build, funnel, email sequence, CRM, webinar...), in this same chat turn."""
     from .. import agent
@@ -530,10 +554,12 @@ INNER = __import__("contextvars").ContextVar("agentpc_inner", default=False)
 
 TOOLS = {"run_python": run_python, "shell": shell, "write_file": write_file, "read_file": read_file, "list_files": list_files,
          "web_search": web_search, "fetch_url": fetch_url, "browse": browse, "mbang": mbang, "queue_for_approval": queue_for_approval,
-         "publish_preview": publish_preview, "publish_app": publish_app, "ai_image": ai_image, "ai_video": ai_video, "voice_note": voice_note, "remember": remember, "restore_file": restore_file}
+         "publish_preview": publish_preview, "publish_app": publish_app, "ai_image": ai_image, "ai_video": ai_video, "voice_note": voice_note, "remember": remember, "restore_file": restore_file,
+         "member_browser": member_browser}
 LABEL = {"run_python": "Running code", "shell": "Running a command", "write_file": "Writing a file", "read_file": "Reading a file", "list_files": "Checking files",
          "web_search": "Searching the web", "fetch_url": "Reading a page", "browse": "Browsing", "mbang": "Using my tools", "queue_for_approval": "Queueing for approval",
-         "publish_preview": "Publishing a preview link", "publish_app": "Putting the app live", "ai_image": "Generating an AI image", "ai_video": "Generating an AI video", "voice_note": "Recording a voice note", "restore_file": "Restoring the earlier version", "remember": "Noting that for next time"}
+         "publish_preview": "Publishing a preview link", "publish_app": "Putting the app live", "ai_image": "Generating an AI image", "ai_video": "Generating an AI video", "voice_note": "Recording a voice note", "restore_file": "Restoring the earlier version", "remember": "Noting that for next time",
+         "member_browser": "Using your browser"}
 # gp4: the Python packages really installed in the computer's venv (/opt/mbang-agentpc/venv). The agent is told to use only these.
 PACKAGES = ("pandas, numpy, openpyxl, xlsxwriter, matplotlib, python-docx, python-pptx, reportlab, PIL/Pillow, bs4, lxml, requests (no internet though), "
             "fastapi, starlette, uvicorn, pydantic, email-validator, python-multipart, sqlalchemy (2.x), sqlite3, flask, werkzeug, jinja2, python-dotenv, pyyaml, "
@@ -562,6 +588,9 @@ voice_note {text, save_as?}  read text out loud into an .mp3 (max 1500 character
 write_file {path, content}  save a text file (overwriting keeps the old version).   restore_file {path}  undo the last overwrite.   read_file {path}  read a text file.   list_files {}  list files.
 web_search {query, n?}  search the public web.   fetch_url {url, save_as?}  read one public page (save_as stores its text/links as JSON).
 browse {url, actions?:[{do:"click",text}|{do:"scroll"}|{do:"goto",url}]}  real headless browser, read-only; saves page text, links, tables and screenshots under browser/.
+member_browser {url, steps?:[{do:goto,url}|{do:fill,selector,value}|{do:click,selector}|{do:wait_url,contains}|{do:expect_text,text}], goal?}  the member's own
+  interactive browser (beside the chat, their saved logins). A sign-in / code / CAPTCHA pauses you and notifies them; they hand back and the task
+  continues from the current page. Never put passwords or codes in steps (refused).
 mbang {request}  use the programme tools (offer, funnel + live link, webinar, email sequence, CRM, content) with a plain request.
 queue_for_approval {items:[{channel, recipient, subject, body}]}  put outgoing drafts in the approval queue (never sends).
 remember {note}  keep a short lasting note about this member (a preference, their niche, a decision) for future tasks. Never secrets.

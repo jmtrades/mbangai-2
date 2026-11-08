@@ -377,36 +377,65 @@ def relevant(user, text, kinds, k=4, exclude_tid=None, min_hits=1):
     sc.sort(key=lambda x: (-x[0], -x[1]["at"]))
     return [r for _, r in sc[:k]]
 
-def context_for(user, text, tid=None, limit=1600):
-    """Profile-to-generator interface: {'block': <same text block() returns>, 'ids': [row ids the block used]} so a generator can log which
-    memories shaped an answer. Only live rows (never superseded or deleted) are ever used. '' / [] when there's nothing."""
+RULES_LIMIT = 600   # chars of the prompt budget reserved for the member's own standing rules (opt-outs / limits)
+def constraints(user, limit=8):
+    """The member's OWN standing rules: live fact / preference / goal / progress rows that rule something out or cap it ('never text leads',
+    'I don't do cold calls', 'max ad budget £50/day'), newest first, with provenance. Strictly this username in the bound workspace
+    database (list_ filters by username; db.path() is the tenant's). These go into every generation prompt and are protected clauses for
+    the meaning guard (meaning_guard.honour), so a generated answer never recommends what the member ruled out."""
+    if not user: return []
     try:
-        if not user: return {"block": "", "ids": []}
-        about = relevant(user, text, ABOUT, k=6)
-        goals = [r for r in list_(user, ["goal"], 2) if r not in about]
-        prefs = [r for r in list_(user, ["preference"], 3) if r not in about]   # preferences apply to everything
+        from . import meaning_guard as _mg
+        rows = [r for r in list_(user, ABOUT, 400) if _mg.is_constraint(r["text"])]
+    except Exception:
+        return []
+    return [{"id": r["id"], "text": r["text"], "kind": r["kind"], "provenance": r["provenance"]} for r in rows[:limit]]
+
+def context_for(user, text, tid=None, limit=1600):
+    """Profile-to-generator interface: {'block': <same text block() returns>, 'ids': [row ids the block used], 'constraints': [rule texts],
+    'provenance': [{id, kind, source, timestamp, version}]} so a generator can log which memories shaped an answer. Only live rows (never
+    superseded or deleted) of THIS member are ever used. The member's standing rules (constraints()) always come first, within RULES_LIMIT,
+    whatever the message is about; the rest is relevance-ranked within `limit`. '' / [] when there's nothing."""
+    empty = {"block": "", "ids": []}   # nothing to use: same shape as before (callers read constraints / provenance with .get)
+    try:
+        if not user: return empty
+        rules, rn, rule_rows = [], 0, []
+        for c in constraints(user):
+            l = f"- [{c['kind']} #{c['id']}] {c['text'][:200]}"
+            if rn + len(l) > min(RULES_LIMIT, limit): break
+            rules.append((c["id"], l)); rule_rows.append(c); rn += len(l) + 1
+        rule_ids = {i for i, _ in rules}
+        about = [r for r in relevant(user, text, ABOUT, k=6) if r["id"] not in rule_ids]
+        goals = [r for r in list_(user, ["goal"], 2) if r not in about and r["id"] not in rule_ids]
+        prefs = [r for r in list_(user, ["preference"], 3) if r not in about and r["id"] not in rule_ids]   # preferences apply to everything
         past = relevant(user, text, ["conversation", "coaching", "deliverable"], k=3, exclude_tid=tid, min_hits=2)   # fix3: a 1-word overlap pulled unrelated old answers in
         told = [(r["id"], f"- [{r['kind']}] {r['text']}") for r in about + goals + prefs]
         earlier = [(r["id"], f"- [past {r['kind']}, {time.strftime('%d %b', time.localtime(r['at']))}] {r['text']}") for r in past]
-        if not told and not earlier: return {"block": "", "ids": []}
+        if not told and not earlier and not rules: return empty
         def fit(ls, n0):
             out, n = [], n0
             for i, l in ls:
                 if n + len(l) > limit: break
                 out.append((i, l)); n += len(l) + 1
             return out, n
-        t_out, n = fit(told, 0); e_out, _ = fit(earlier, n)
+        t_out, n = fit(told, rn); e_out, _ = fit(earlier, n)
         # fix3: past coaching gists are the ASSISTANT's earlier advice, not facts the member gave. Labelled apart, so answers stop saying
         # "from what you told me before, your offer is priced by working backwards..." (that was our own earlier answer).
         parts = []
+        if rules: parts.append("MEMBER RULES (this member's own standing opt-outs and limits, from their saved memory; always honour them: never suggest, "
+                               "draft or plan anything they rule out, and never exceed a cap they set):\n" + "\n".join(l for _, l in rules))
         if t_out: parts.append("MEMBER MEMORY (what this member told you in earlier chats; true for them; use their exact figures; when you rely on one of "
                                "these say 'from what you told me before' at most once; never invent memories):\n" + "\n".join(l for _, l in t_out))
         if e_out: parts.append("EARLIER CHATS (context only: advice YOU gave or things you built before. Never present these as something the member told you, "
                                "don't repeat that advice unless asked; mention a past build only if it helps. The niche or audience named in a past build or chat "
                                "was for that one request only: it is NOT the member's own business, which comes from their profile and MEMBER MEMORY):\n" + "\n".join(l for _, l in e_out))
-        return {"block": "\n\n".join(parts), "ids": [i for i, _ in t_out + e_out]}
+        used = rules + t_out + e_out
+        rows = {r["id"]: r for r in rule_rows + about + goals + prefs + past}
+        prov = [{"id": i, "kind": rows[i].get("kind"), **{k: (rows[i].get("provenance") or {}).get(k) for k in ("source", "timestamp", "version", "thread")}}
+                for i, _ in used if i in rows]
+        return {"block": "\n\n".join(parts), "ids": [i for i, _ in used], "constraints": [c["text"] for c in rule_rows], "provenance": prov}
     except Exception:
-        return {"block": "", "ids": []}
+        return empty
 
 def block(user, text, tid=None, limit=1600):
     """Bounded prompt block: what the member told us (facts, preferences, goals, progress), plus the past chats, coaching and deliverables

@@ -208,7 +208,11 @@ def test_hooks_ask_builds_even_with_existing_piece(monkeypatch):
     monkeypatch.setattr(agent, "_latest_deliverable", lambda tid: {"id": 1, "title": "x"}); monkeypatch.setattr(agent, "_hist", lambda tid, n=40: [])
     with tenancy.use(tenant()):
         out, how = agent.plan("Give me 5 scroll-stopping hooks for my ads.", 1, {"username": "boss", "role": "owner"})
-        assert how == "fast" and out["calls"][0]["tool"] == "build" and out["calls"][0]["skill"] == "ads"
+        # methodgap-v1 (agent.plan: "method tools asked for by name (N hooks ...) beat the general role routes"): a fresh
+        # "5 hooks" ask now goes to the Hook Lab tool, which makes a NEW hooks deliverable; it must still never become an edit
+        # of the piece already in the chat.
+        assert how == "methodlab" and out["calls"] == [{"tool": "hooks"}], (how, out)
+        assert not any(c.get("tool") == "edit" for c in out["calls"])
         out2, _ = agent.plan("make it shorter", 1, {"username": "boss", "role": "owner"})
         assert not (out2.get("calls") and out2["calls"][0].get("tool") == "build" and _ == "fast")
     src = open(agent.__file__).read()

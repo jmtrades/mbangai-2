@@ -2,7 +2,8 @@
 Owner only. The status is the honest one: REAL_OK (works on real data now: live key verified, live model on, or no outside key needed),
 PRACTICE_OK (honesty1: works on the mock/local/practice path only; the live key is not saved or has never passed its test),
 NEEDS_LOGIN (flow built on a mock; the only missing piece is the key), NEEDS_AI_BUDGET (rules/replay path works; remaining gap needs a model and AI budget).
-AI rows 1/23/26/34 promote to REAL_OK only when ai_token_budget > 0 and the model is available (live E2E verified 23 Oct).
+AI rows 1/23/26/34 promote to REAL_OK only when ai_token_budget > 0, the model is available AND the mandatory spend gate would let a
+paid call through (healthy active ledger, verified pricing, bound approval, supplier verified by a real call); see _ai_gate.
 Login rows are PRACTICE_OK on the practice/mock/local path and REAL_OK only once the live key passes its connection test: Drive local inbox, hosting local preview,
 Gmail/Stripe MCP already-connected where honest, otherwise mock adapters with 'live still needs key' notes.
 Never names the reference system's people; no secrets (connection status only says which fields are set)."""
@@ -124,21 +125,23 @@ def _ref(t):
     test_demo_split.py doesn't read as a demo-data marker in the owner audit). tests/test_readiness.py maps it back."""
     return t.replace("tests/test_", "tests/", 1)
 
-def _ai_live():
-    """True only when the live model path is usable AND paid use is authorised: budget > 0, provider available, and (when the
-    authoritative ledger is enforced, OPERATOR_AI_LEDGER=1) an ACTIVE activation record with an intact ledger. Model availability
-    alone is never REAL_OK (Package 42/43)."""
+def _ai_gate():
+    """(live, reason). live only when the live model path is usable AND paid use is authorised by the mandatory spend gate:
+    budget > 0, provider reachable, a healthy ACTIVE ledger, VERIFIED pricing for the configured model, an approval binding
+    owner chat calls with room left, and a supplier verified by a real call (not a stub, not a replay cache). Model availability,
+    mocks or placeholder pricing alone are never REAL_OK (Package 42/43). Independent of OPERATOR_AI_LEDGER."""
     try:
-        from . import settings, llm
+        from . import settings, llm, ai_ledger
         bud = int(settings.get("ai_token_budget", 0) or 0)
-        if not (bud > 0 and not llm.budget_zero() and llm.available()): return False
-        import os as _os
-        if _os.environ.get("OPERATOR_AI_LEDGER", "") == "1":
-            from . import ai_ledger
-            return ai_ledger.activation().get("state") == "ACTIVE" and bool(ai_ledger.verify().get("ok"))
-        return True
-    except Exception:
-        return False
+        if not (bud > 0 and not llm.budget_zero()): return False, "AI budget is 0"
+        if not llm.real_available(): return False, "the model is unavailable (offline or no key)"
+        ok, why = ai_ledger.chat_real_ok()
+        return (True, None) if ok else (False, f"AI spend blocked: {why}")
+    except Exception as e:
+        return False, f"AI status unavailable ({type(e).__name__})"
+
+def _ai_live():
+    return _ai_gate()[0]
 
 TEST_FRESH_S = 24 * 3600
 def _test_verified(c, lt):
@@ -184,7 +187,7 @@ def scorecard():
     """honesty1: every row says whether it is REAL (live key verified by a passed connection test, live model on, or no outside
     key needed) or PRACTICE (mock / sandbox / local path, live key not verified). A practice-path row is PRACTICE_OK, never REAL_OK."""
     st = {c["id"]: c for c in connections.status()}
-    ai_ok = _ai_live(); bud = _budget()
+    ai_ok, ai_why = _ai_gate(); bud = _budget()
     rows = []
     for n, name, status, how_gap, how_ok, test, cid in ROWS:
         c = st.get(cid) if cid else None
@@ -221,13 +224,13 @@ def scorecard():
     for r in rows:
         if r.get("key"):
             logins.setdefault(r["key"]["connection"], {**{k: r["key"][k] for k in ("label", "login", "how", "fields", "state")}, "rows": []})["rows"].append(r["row"])
-    ai_note = (("AI budget is %s tokens. Rows 1/23/26/34 promoted after live model E2E." % bud) if ai_ok else
-               "AI budget is 0 or the model is unavailable. These rows run on rules, replay and local models; the remaining gap is marked 'needs AI budget'.")
+    ai_note = (("AI budget is %s tokens and the spend ledger is active with verified pricing. Rows 1/23/26/34 promoted after live model E2E." % bud) if ai_ok else
+               f"Not live: {ai_why}. These rows run on rules, replay and local models (labelled, not AI answers); the remaining gap is marked 'needs AI budget'.")
     headline = (f"{split['REAL']} of {len(rows)} rows REAL (live key verified, live model, or no outside key needed); "
                 f"{split['PRACTICE']} PRACTICE (mock / sandbox / local, live key not verified); {split['RULES']} rules only (no model).")
     return {"rows": rows, "totals": tot, "split": split, "headline": headline,
             "beyond": [{"feature": a, "what": b, "test": _ref(c)} for a, b, c in BEYOND],
             "logins": [{"connection": k, **v} for k, v in logins.items()],
-            "ai_budget": {"budget": bud, "live": ai_ok,
+            "ai_budget": {"budget": bud, "live": ai_ok, "blocked_reason": ai_why,
                           "rows": [r["row"] for r in rows if r["status"] == "NEEDS_AI_BUDGET"],
                           "note": ai_note}}

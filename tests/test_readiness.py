@@ -1,5 +1,6 @@
 """Go-live scorecard: all 38 rows end as REAL_OK, PRACTICE_OK, NEEDS_LOGIN or NEEDS_AI_BUDGET, each with mode REAL/PRACTICE/RULES.
-AI rows 1/23/26/34 promote to REAL_OK when ai_token_budget > 0 and the model is available (live E2E).
+AI rows 1/23/26/34 promote to REAL_OK only when ai_token_budget > 0, the model is available AND the mandatory spend gate is open
+(healthy active ledger, verified pricing, bound approval, supplier verified by a real call) - Package 42.
 honesty1: login rows 14/15/16/17/18/20/21/25/27/29/33 are PRACTICE_OK on the practice/mock/local path and REAL_OK only once the
 live key is saved AND its connection test passed. Row 20 states whether Meta writes are off (read-only / kill switch).
 Every evidence test file exists; owner only; no secret is ever returned. ai_budget.budget reads live settings (not hardcoded 0)."""
@@ -125,13 +126,28 @@ def test_stale_mock_or_rekeyed_connection_test_is_not_real(env, monkeypatch):
         drive = {r["row"]: r for r in readiness.scorecard()["rows"]}[connections.CONN["drive"]["rows"][0]]
         assert (drive["status"], drive["mode"]) == ("PRACTICE_OK", "PRACTICE"), name
 
-def test_ai_rows_need_an_active_ledger_when_enforced(env, monkeypatch):
-    """Package 42/43: with the authoritative ledger enforced, model availability alone is not REAL_OK."""
+def test_ai_rows_need_the_full_spend_gate_whatever_the_env_says(env, monkeypatch, tmp_path):
+    """Package 42/43 (replaces the old 'only when OPERATOR_AI_LEDGER=1' version): model availability and budget alone are never
+    REAL_OK, with or without the env var; a faked ACTIVE activation without verified pricing is not enough either. Only the
+    controlled fixture (temp ledger + verified-in-test pricing + approval + verified fake supplier) opens it."""
     from operator_ai import readiness, settings, llm, ai_ledger
-    monkeypatch.setattr(llm, "budget_zero", lambda: False); monkeypatch.setattr(llm, "available", lambda: True)
+    from tests import _spend_fixture as F
+    monkeypatch.setattr(llm, "budget_zero", lambda: False); monkeypatch.setattr(llm, "real_available", lambda: True)
     monkeypatch.setattr(settings, "get", lambda k, d=None: 1000 if k == "ai_token_budget" else d)
-    monkeypatch.setenv("OPERATOR_AI_LEDGER", "1")
-    monkeypatch.setattr(ai_ledger, "activation", lambda: {"state": "HELD", "reasons": ["no activation record"]})
-    assert readiness._ai_live() is False
-    monkeypatch.setattr(ai_ledger, "activation", lambda: {"state": "ACTIVE"}); monkeypatch.setattr(ai_ledger, "verify", lambda: {"ok": True})
-    assert readiness._ai_live() is True
+    for v in (None, "0", "1"):
+        if v is None: monkeypatch.delenv("OPERATOR_AI_LEDGER", raising=False)
+        else: monkeypatch.setenv("OPERATOR_AI_LEDGER", v)
+        assert readiness._ai_live() is False
+    live, why = readiness._ai_gate()
+    assert why.startswith("AI spend blocked:")
+    # patched ACTIVE + chain ok, but the shipped pricing is a placeholder: still not REAL_OK
+    monkeypatch.setattr(ai_ledger, "activation", lambda: {"state": "ACTIVE", "reasons": [], "approvals": [], "cap_usd": 40.0, "record": {}})
+    monkeypatch.setattr(ai_ledger, "health", lambda: {"ok": True, "code": "ok", "reason": None})
+    assert readiness._ai_live() is False and "pricing not verified" in readiness._ai_gate()[1]
+    monkeypatch.undo()
+    monkeypatch.setattr(llm, "budget_zero", lambda: False); monkeypatch.setattr(llm, "real_available", lambda: True)
+    monkeypatch.setattr(settings, "get", lambda k, d=None: 1000 if k == "ai_token_budget" else d)
+    F.setup(tmp_path, monkeypatch); F.verified_supplier(monkeypatch)
+    assert readiness._ai_gate() == (True, None)
+    rows = {r["row"]: r for r in readiness.scorecard()["rows"]}
+    assert all(rows[n]["status"] == "REAL_OK" for n in AI_ROWS)

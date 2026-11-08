@@ -636,16 +636,21 @@ def _q(m, r, kind, channel, to, subject, body, template, send_at=None):
     """One draft into the approval queue. Idempotent per (registrant, template): a crash between enqueue and the drafts flag, a retry or a second worker
     finds the existing row instead of drafting twice. Suppressed webinars and opted-out registrants get nothing."""
     if suppressed(m) or r.get("opted_out"): return None
-    with _QLOCK:   # check-then-insert is one step for every worker thread in this process (cross-process workers share the same per-registrant/template key check)
-        try:
-            old = db.q("SELECT id FROM queue WHERE agent='webinar_run' AND kind=? AND status IN ('pending','approved','blocked_guardrail') AND meta LIKE ?",
-                       (kind, f'%"registrant": "{r["token"]}", "template": "{template}"%'), one=True)
-            if old: return old["id"]
-        except Exception: pass
-        meta = {"prospect_facing": True, "prior_contact": "registered for your webinar", "webinar_run": m["slug"], "registrant": r["token"], "template": template,
-                "send_at": send_at, "note": "Draft only: approving marks it ready to send. Nothing is sent automatically."}
-        try: return db.enqueue(None, "webinar_run", kind, channel, to, subject, body, meta=meta, demo=bool(m.get("demo") or r.get("demo")))
-        except Exception as ex: print("webinarrun enqueue failed:", type(ex).__name__, str(ex)[:120]); return None
+    from . import webinar_system as W
+    key = f"webinar_run:{m['slug']}:{r['token']}:{template}"
+    st, qid = W.claim_task(key)   # durable, atomic claim in the workspace DB: one draft per (webinar, registrant, template) across processes and restarts
+    if st != "new": return qid
+    try:   # drafts made before the claim table existed still count (legacy rows carry no task_key)
+        old = db.q("SELECT id FROM queue WHERE agent='webinar_run' AND kind=? AND status IN ('pending','approved','blocked_guardrail') AND meta LIKE ?",
+                   (kind, f'%"registrant": "{r["token"]}", "template": "{template}"%'), one=True)
+        if old: W.finish_task(key, old["id"]); return old["id"]
+    except Exception: pass
+    meta = {"prospect_facing": True, "prior_contact": "registered for your webinar", "webinar_run": m["slug"], "registrant": r["token"], "template": template,
+            "send_at": send_at, "note": "Draft only: approving marks it ready to send. Nothing is sent automatically.", "task_key": key}
+    try: qid = db.enqueue(None, "webinar_run", kind, channel, to, subject, body, meta=meta, demo=bool(m.get("demo") or r.get("demo")))
+    except Exception as ex:
+        W.release_task(key); print("webinarrun enqueue failed:", type(ex).__name__, str(ex)[:120]); return None
+    W.finish_task(key, qid); return qid
 
 def opt_out(m, r, by="registrant"):
     """STOP / unsubscribe: no further drafts for this registrant; pending ones are withdrawn. Never reset by a re-registration."""

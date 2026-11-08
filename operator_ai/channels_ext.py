@@ -179,6 +179,9 @@ def deliver(queue_row):
     if guardrails.check(body, coaching=bool(meta.get("coaching")) and not meta.get("prospect_facing")).get("blocked"): raise ValueError("guardrails blocked the edited reply: not sent")
     to = str(meta.get("chat_id") or "")
     tenant = (tenancy.current() or {"id": "owner"})["id"]
+    from . import exec_hub   # the approved reply may only go out through the same connection/account it was queued against
+    why = exec_hub.conn_block(channels.CONN_ID.get(ch, ch), meta.get("conn_stamp"), "live")
+    if why: raise ValueError(f"not sent: {why}")
     if ch == "telegram":
         net.request("POST", f"https://api.telegram.org/bot{connections.get('telegram', 'bot_token')}/sendMessage", tenant=tenant, json={"chat_id": to, "text": body})
     elif ch == "slack":

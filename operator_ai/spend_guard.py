@@ -342,8 +342,8 @@ def close(system, ref, why="expired"):
 # ------------------------------------------------------------------ execution ticket
 _TICKET = contextvars.ContextVar("spend_guard_ticket", default=None)
 def _me():
-    try: st = Path(f"/proc/{os.getpid()}/stat").read_text().rsplit(")", 1)[1].split()[19]
-    except Exception: st = "0"
+    from .proc_start import pstart   # /proc on Linux (unchanged); GetProcessTimes on Windows
+    st = pstart(os.getpid()) or "0"
     return f"{os.getpid()}:{st}"
 
 @contextlib.contextmanager
@@ -443,8 +443,9 @@ SYSTEM_ROWS = {"meta": ("meta_actions", "running"), "ex": ("ex_actions", "runnin
 def _alive(owner):
     try:
         pid, st = owner.split(":"); pid = int(pid)
-        cur = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[19]
-        return cur == st
+        from .proc_start import pstart
+        cur = pstart(pid)
+        return cur is not None and cur == st
     except Exception: return False
 
 def sweep(now=None):

@@ -103,7 +103,8 @@ def test_personality_and_settings_are_neutral(two):
 
 def test_get_crawl_has_no_leaks(env, two):
     a = two["a"]
-    paths = sorted({r.path for r in env["app"].routes if getattr(r, "methods", None) and "GET" in r.methods and "{" not in r.path and r.path.startswith("/api/")})
+    from tests._routes import all_routes
+    paths = sorted({r.path for r in all_routes(env["app"]) if getattr(r, "methods", None) and "GET" in r.methods and "{" not in r.path and r.path.startswith("/api/")})
     bad = []
     for p in paths:
         if p.startswith(("/api/auth/", "/api/live/export")): continue

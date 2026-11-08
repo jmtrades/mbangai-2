@@ -123,9 +123,25 @@ def xai_words(mp3_path):
     from . import llm, voice
     if not voice.available(): raise VideoError("Speech-to-text isn't connected right now.", "I'll cut on pauses instead; captions need it back on.", "stt_off")
     if voice._usage().get("stt_s", 0) >= voice.STT_DAILY_S: raise VideoError("Today's speech-to-text allowance is used up.", "Try again tomorrow, or I can cut on pauses only.", "stt_cap")
-    with open(mp3_path, "rb") as f:
-        r = httpx.post(f"{voice.BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=600,
-                       data={"model": "grok-voice-transcribe-2.0", "language": "en", "filler_words": "true"}, files={"file": ("audio.mp3", f, "audio/mpeg")})
+    from . import ai_ledger
+    try:   # Package 42: paid speech-to-text behind the mandatory spend gate (worst case from the mp3 size, actual seconds committed)
+        with ai_ledger.charge("xai", voice.STT_MODEL, "audio_second", max(1.0, Path(mp3_path).stat().st_size / 2000.0), purpose="stt") as ch:
+            with open(mp3_path, "rb") as f:
+                ch.sent()
+                try:
+                    r = httpx.post(f"{voice.BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=600,
+                                   data={"model": voice.STT_MODEL, "language": "en", "filler_words": "true"}, files={"file": ("audio.mp3", f, "audio/mpeg")})
+                except (httpx.ConnectError, httpx.ConnectTimeout) as ex:
+                    ch.not_billed(f"connection never established ({type(ex).__name__})"); raise
+            if r.status_code >= 500: ch.outcome_unknown(f"HTTP {r.status_code}")
+            elif r.status_code >= 400: ch.not_billed(f"HTTP {r.status_code}: refused")
+            else:
+                try: secs = float(r.json().get("duration") or 0)
+                except Exception: secs = 0.0
+                if secs > 0: ch.settle(ai_ledger.estimate_units(voice.STT_MODEL, secs), {"seconds": secs})
+                else: ch.outcome_unknown("no duration in the reply: cannot price")
+    except ai_ledger.LedgerHeld as e:
+        raise VideoError(ai_ledger.blocked_message(e) + ".", "I'll cut on pauses instead; captions need speech-to-text.", "stt_spend_blocked") from None
     if r.status_code >= 400: raise VideoError("Speech-to-text hit a snag.", "Try again in a minute.", "stt_failed")
     j = r.json(); voice._bump(stt_s=float(j.get("duration") or 0), stt_n=1)
     words = [{"w": str(w.get("text") or w.get("word") or "").strip(), "s": float(w.get("start") or 0), "e": float(w.get("end") or 0)}

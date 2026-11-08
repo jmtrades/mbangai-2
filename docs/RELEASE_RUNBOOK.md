@@ -35,6 +35,11 @@ request that touches a module migrates that database. Found with
 |---|---|---|---|
 | `coach_tasks` | ADD `signal_key` TEXT, `window_start` TEXT, `note` TEXT, `closed_ts` REAL (+ unique signal_key index) | agents/accountability.py | 45 |
 | `drill_cards` | if the old shape (no `member`): RENAME to `drill_cards_legacy`, CREATE the member-bound table, copy rows as member `owner`, DROP the legacy table | beyond.py | 32/35 |
+| `drill_cards` | if no `tenant` column: copy the table to `drill_cards_bak_member_key` (rollback copy), RENAME to `drill_cards_pre_tenant`, CREATE with `tenant` TEXT NOT NULL and `UNIQUE(tenant, member, objection, prompt)`, copy every row with tenant = this database's workspace (`owner` for the owner DB), verify the row counts match (raises and keeps the backup if not), DROP `drill_cards_pre_tenant`; audited as `drill_cards_tenant_member`. Rows still keyed to the shared `owner` sentinel move to the workspace owner's own username the first time the OWNER opens their drills (`beyond.claim_legacy`); members and coaches never inherit them | beyond.py | 32/35 |
+| `ex_email_seq` | ADD `conn_gen` INTEGER, `conn_account` TEXT (connection generation + account hash the sequence was approved on; NULL on older rows = only revocation/expiry are re-checked) | areas/email_send.py | 41/46 |
+| `ex_social_queue` | ADD `conn_account` TEXT (account hash the plan was approved on) | areas/social_schedule.py | 36/41/46 |
+| `vsl_leads` | ADD `self_reported` REAL DEFAULT 0 (when the lead SAID they booked; a pending signal only) | vslfunnel.py | 12/13 |
+| `webinar_tasks` | NEW table `webinar_tasks(key TEXT PRIMARY KEY, qid, claimed_by, claimed_at, done_at)`: durable one-per-key claim for webinar drafts / series rollovers | webinar_system.py, webinarrun.py | 28 |
 | `call_consents` | ADD `tenant` TEXT | call_review.py | 34 |
 | `ex_actions` | ADD `binding` TEXT, `session` TEXT | exec_hub.py | 41 |
 | `ex_email_seq` | ADD `claimed_by` TEXT, `claimed_at` REAL, `cancelled` INTEGER DEFAULT 0, `message_id` TEXT, `receipt` TEXT (via `exec_hub.add_columns`) | areas/email_send.py | 41/14 |
@@ -69,6 +74,12 @@ data loss, sustained error rate above the pilot threshold, an unmetered or unexp
    Because every migration above is additive, older code ignores the extra columns; it does **not** need a schema rollback.
    The one exception is `drill_cards`: older code expects the table without `member`; on a code rollback past Packages
    32/35 restore the pre-release archive (step 3) instead of running old code on the new table.
+   The per-tenant+member drill migration keeps its own rollback copy in every database it touched: with the service stopped,
+   per database `sqlite3 <db> "DROP TABLE drill_cards; ALTER TABLE drill_cards_bak_member_key RENAME TO drill_cards;"` restores
+   the exact pre-migration table (same ids, member keys and progress; grades made after the migration are lost, so export
+   `SELECT * FROM drill_cards` first if they matter). Rehearsed in tests/test_drill_per_member.py. Once the release is accepted,
+   `DROP TABLE drill_cards_bak_member_key` per database (the migration never reads it again).
+   `webinar_tasks`, `vsl_leads.self_reported` and the `conn_gen`/`conn_account` columns are additive: older code ignores them.
 3. **Data**, only when data is wrong (not for a pure code defect): `scripts/restore.sh <pre-release archive> --check`, then
    `scripts/restore.sh <pre-release archive>`. It refuses a partial, tampered or legacy archive, a target holding databases the
    archive does not know (`--keep-extra` only after a decision), and a knowledge store that does not contain the archive's

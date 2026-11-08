@@ -35,6 +35,12 @@ class SignatureError(Exception): pass
 
 def init():
     c = db.conn(); c.executescript(SCHEMA); c.commit(); c.close()
+    from . import exec_hub as _hub
+    _hub.add_columns("chain_bookings", ("conn_gen INTEGER", "conn_account TEXT"))   # Package 41x46: the calendar grant the invite was proposed on
+
+def _cal_stamp():
+    from . import exec_hub as _hub
+    return _hub.conn_stamp("google_calendar")
 
 def _ev(lead_id, step, status, detail=""):
     db.x("INSERT INTO chain_events(lead_id,step,status,detail,ts) VALUES(?,?,?,?,?)",
@@ -223,8 +229,9 @@ def propose_booking(lead_id, start_iso, attendee, minutes=None, by="setter"):
     cal = gcal.for_tenant()
     if not gcal.is_free(cal, start, end): raise gcal.SlotTaken("that slot is no longer free")
     tz = settings.get("calendar_timezone", "Europe/London")
-    bid = db.x("INSERT INTO chain_bookings(lead_id,start,end,tz,attendee,mode,status,created,updated) VALUES(?,?,?,?,?,?,?,?,?)",
-               (lead_id, gcal._iso(start), gcal._iso(end), tz, email, cal.mode, "proposed", time.time(), time.time()))
+    init(); st = _cal_stamp() if cal.mode == "google" else {}
+    bid = db.x("INSERT INTO chain_bookings(lead_id,start,end,tz,attendee,mode,status,created,updated,conn_gen,conn_account) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+               (lead_id, gcal._iso(start), gcal._iso(end), tz, email, cal.mode, "proposed", time.time(), time.time(), st.get("gen"), st.get("account")))
     eid = gcal.event_id(_tid(), f"booking-{bid}")
     db.x("UPDATE chain_bookings SET event_id=? WHERE id=?", (eid, bid))
     brand = settings.get("brand") or "our team"
@@ -267,6 +274,14 @@ def execute_booking(booking_id, by="owner", queue_id=None):
     if cal.mode != b["mode"]:
         db.x("UPDATE chain_bookings SET status='failed', error=?, updated=? WHERE id=?", (f"calendar changed from {b['mode']} to {cal.mode} since proposal: re-propose", time.time(), booking_id))
         _ev(b["lead_id"], "invite", "failed", "calendar mode changed; re-propose"); return db.q("SELECT * FROM chain_bookings WHERE id=?", (booking_id,), one=True)
+    if cal.mode == "google":   # re-check the calendar grant the owner approved: revoked / expired / reconnected / another account -> held, never sent
+        from . import exec_hub as _hub
+        stamp = {"gen": b.get("conn_gen"), "account": b.get("conn_account")} if (b.get("conn_gen") is not None or b.get("conn_account")) else None
+        why = _hub.conn_block("google_calendar", stamp, "live")
+        if why:
+            db.x("UPDATE chain_bookings SET status='failed', error=?, updated=? WHERE id=?", (f"Not sent: {why}; re-propose on the current calendar"[:300], time.time(), booking_id))
+            _ev(b["lead_id"], "invite", "blocked", why); db.audit(by, "calendar_invite_blocked", f"booking:{booking_id}", why[:200])
+            return db.q("SELECT * FROM chain_bookings WHERE id=?", (booking_id,), one=True)
     brand = settings.get("brand") or "our team"
     try:
         res = cal.create_event(b["event_id"], f"Call with {brand}", item["body"], gcal._parse(b["start"]), gcal._parse(b["end"]), b["tz"], email,
@@ -274,6 +289,12 @@ def execute_booking(booking_id, by="owner", queue_id=None):
     except net.LiveError as e:
         db.x("UPDATE chain_bookings SET status='failed', error=?, updated=? WHERE id=?", (str(e)[:300], time.time(), booking_id))
         _ev(b["lead_id"], "invite", "failed", str(e)[:300]); db.audit(by, "calendar_invite_failed", f"booking:{booking_id}", str(e)[:300])
+        return db.q("SELECT * FROM chain_bookings WHERE id=?", (booking_id,), one=True)
+    if not res.get("id") or str(res.get("id")) != str(b["event_id"]) or res.get("status") == "cancelled":
+        # Packages 12/13: 'booked' needs the calendar's own authenticated answer naming THIS event. No id / a different id / a cancelled
+        # event is held as unknown (still a request): no booked stage, no show-up ladder, no outcome marking.
+        db.x("UPDATE chain_bookings SET status='unknown', error=?, updated=? WHERE id=?", ("the calendar did not confirm this event; check it before anything else", time.time(), booking_id))
+        _ev(b["lead_id"], "invite", "unknown", {"mode": cal.mode}); db.audit(by, "calendar_invite_unconfirmed", f"booking:{booking_id}", f"{cal.mode} calendar returned no matching event")
         return db.q("SELECT * FROM chain_bookings WHERE id=?", (booking_id,), one=True)
     db.x("UPDATE chain_bookings SET status='created', html_link=?, error=NULL, updated=? WHERE id=?", (res.get("html_link"), time.time(), booking_id))
     db.audit(by, "calendar_invite_sent" if res.get("invite_sent") else "calendar_event_created", f"booking:{booking_id}",

@@ -8,7 +8,8 @@ from . import config, settings, workspace
 
 _SEM = threading.Semaphore(max(1, int(os.environ.get("OPERATOR_BROWSERS", "3"))))
 HARD_LIMIT_S = 90   # a single page read is killed after this (a hung renderer must not hold the slot)
-CHROME = "/usr/bin/google-chrome"
+from .chrome_bin import path as _chrome_path
+CHROME = _chrome_path()   # /usr/bin/google-chrome on Linux (unchanged); Chrome/Edge install path on Windows
 MAX_TEXT = 20000
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 MBangAI-reader/1.0 (read-only)"
 _HOST_OK = {}

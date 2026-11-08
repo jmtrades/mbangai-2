@@ -43,11 +43,17 @@ def public_name(title):
     t = re.sub(r"^(?:Use the framework|Apply|Run the rule|Track)\s*:\s*", "", title or "", flags=re.I)
     # a short quoted term ("state of release") is the play's name: keep the words, drop the marks. A longer quote is someone's words: drop it.
     t = re.sub(r"[\"“]([^\"”]{0,200})[\"”]?", lambda m: m.group(1) if len(m.group(1).split()) <= 4 and m.group(0)[-1] in "\"”" else "", t)
+    t1 = t
     t = re.sub(r"\s*\([^)]*\)\s*$", "", t)
     t = re.sub(r"\s+—\s+.*$", "", t)   # inventory v2 appends the source SOP's name ("— Hammer Them Ad Strategy"): course labels stay owner-only
     t = re.sub(r"\s*[:–—-]\s*$", "", re.sub(r"\s+", " ", t)).strip(" .,;:…")
     t = name_scrub.scrub(re.sub(r"\bM[\s-]?Bang(?:'s)?\b", "the", t))
     if len(t) > 90: t = t[:89].rsplit(" ", 1)[0] + "…"
+    try:   # Package 03: the short name never cuts a negation / opt-out / condition / number out of the play's own words
+        from . import meaning_guard as _mg
+        g = _mg.title_guard(t1, t)
+        if g != t: t = name_scrub.scrub(re.sub(r"\bM[\s-]?Bang(?:'s)?\b", "the", g)).strip(" .,;:…")
+    except Exception: pass
     return (t[:1].upper() + t[1:]) or "This play"
 
 def seed(items, emb=None, version=1):

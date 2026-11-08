@@ -175,7 +175,11 @@ def end(sid, user):
 def coach_brain(text, lang="en", form="voice"):
     from . import tools, index, llm, console, voice_style
     if voice_style.is_identity_question(text):   # disclosure: fixed answer, no retrieval, no model call
-        return {"answer": voice_style.identity_answer(console.personality().get("assistant_name")), "covered": "yes", "citations": [], "label": "AI assistant disclosure"}
+        ans = voice_style.identity_answer(console.personality().get("assistant_name"))
+        from .voice import disclosed
+        if form == "voice" and not disclosed(ans):   # Package 40: on a call the answer to "are you a person?" says so in plain words first
+            ans = "No, I'm an AI assistant, not a person. " + ans
+        return {"answer": ans, "covered": "yes", "citations": [], "label": "AI assistant disclosure"}
     q = text
     demo_ai = (not llm.available()) and _demo_ai_on(); ai = llm.available() or demo_ai
     if lang != "en":

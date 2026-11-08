@@ -5,7 +5,13 @@ never attributed to a named person. Citations are verified INTERNALLY and kept i
 the member-facing text carries no [S#] refs or 'the lesson says' pointers unless the member asks where something comes from (_SRC_Q)
 or OPERATOR_MEMBER_CITES=1 forces them (visible_refs). An uncited answer is no longer downgraded. Every drop/strip transform on the
 way out is followed by meaning_guard.preserve_final, so removing a pointer never removes a negation, opt-out, condition, number,
-budget, duration or retention rule."""
+budget, duration or retention rule.
+
+Package 20 (member memory in generation): when the run is for a member (`student` = their username), the CURRENT member's own memory
+(agent_memory.context_for: their standing rules first, then relevant facts / preferences / goals, bounded, with row ids) goes into the
+grounded prompt as context (never as a source), the rules-only answer (AI off) adds the member's relevant saved facts and rules, and
+their opt-outs / limits are protected clauses: meaning_guard.honour replaces any sentence that recommends what they ruled out.
+Another member's memory is never read (rows are keyed by username in the bound workspace database)."""
 from .. import mbang_method as _mm
 import os, re, time
 from .. import llm, tools, guardrails, db, meaning_guard as _mg
@@ -34,6 +40,36 @@ def run(question, history=None, student=None, _started=None, no_budget=False, de
             return _run(q, history, student, _started, note=(BUDGET_NOTE.replace("course passages", "passages from this workspace's material") if _ten.is_client() else BUDGET_NOTE), lang=li, src_lang=lang)
     return _run(q, history, student, _started, lang=li, src_lang=lang)
 
+def member_context(student, question, history=None):
+    """{'block', 'rules', 'ids', 'facts'} for THIS member only. block: the memory block t_coach already put first in history, else this
+    member's own memory (agent_memory.context_for). rules: their standing opt-outs / limits. facts: saved facts relevant to the question
+    (for the rules-only answer). Empty when there is no member (public mini, channels, evaluation)."""
+    out = {"block": "", "rules": [], "ids": [], "facts": []}
+    if not student: return out
+    try:
+        from .. import agent_memory
+        cx = agent_memory.context_for(student, question)
+        out["rules"], out["ids"] = list(cx.get("constraints") or []), list(cx.get("ids") or [])
+        hb = _member_memory(history)
+        out["block"] = hb.strip() if hb else cx.get("block") or ""
+        out["facts"] = [c for r in agent_memory.relevant(student, question, k=3) for c in r["clauses"][:1] if c not in out["rules"]][:3]
+    except Exception:
+        pass
+    return out
+
+def _memory_addendum(mem, question):
+    """Rules-only answers (AI off) still use the member's memory: their relevant saved facts and the rules that bear on the question."""
+    try:
+        from .. import agent_memory
+        lines = []
+        if mem.get("facts"): lines.append("From what you told me before: " + "; ".join(agent_memory.as_you(f).rstrip(".") for f in mem["facts"]) + ".")
+        q = set(_mg._cwords(question))
+        rel = [r for r in mem.get("rules") or [] if q & _mg._cwords(r)] or (mem.get("rules") or [])[:1]
+        if rel: lines.append("Your saved rule" + ("s" if len(rel) > 1 else "") + ", which this keeps to: " + "; ".join(f'"{r.rstrip(".")}"' for r in rel[:3]) + ".")
+        return "\n\n".join(lines)
+    except Exception:
+        return ""
+
 def _run(question, history=None, student=None, _started=None, note=None, lang=None, src_lang="en", demo_ai=False):
     from .. import voice_style, console
     if voice_style.is_identity_question(question):   # disclosure (VOICE_PROFILE.md): fixed answer, no retrieval, no model call
@@ -51,7 +87,8 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             r.note("Not a business question: answered plainly, no lessons searched, no citations.")
             return r.finish({**(lang or {}), "answer": plain, "covered": "no", "best_practice": True, "coverage_signal": "off_topic", "provenance": "general",
                              "citations": [], "related": [], "queries": [], "excluded": [], **({"budget_note": note} if note else {})})
-    r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student, **({"ai": "DEMO pass on the owner's budget"} if demo_ai else {"ai": "off: budget 0"} if note else {}), **({"original_question": lang["language"]["original_question"]} if lang else {})}, subject=student or "")
+    mem = member_context(student, question, history)   # Package 20: this member's own memory only
+    r = Run("coach", f"Coach: {question[:80]}", {"question": question, "student": student, **({"memory": True} if (mem["block"] or mem["rules"]) else {}), **({"ai": "DEMO pass on the owner's budget"} if demo_ai else {"ai": "off: budget 0"} if note else {}), **({"original_question": lang["language"]["original_question"]} if lang else {})}, subject=student or "")
     if note: r.note(note)
     if lang: r.note(f"Asked in {lang['language']['detected']}; searched with the English programme terms ({', '.join(t['to'] for t in lang['language']['terms']) or 'no glossary match'}).")
     if _started: _started(r.id)
@@ -98,6 +135,9 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     coverage = r.tool("judge_coverage", {"top_score": top, "threshold": tools_threshold(), "term_coverage": cov}, lambda: (
         "none" if not res or top < WEAK_SCORE * 0.6 or cov < 0.34 else "weak" if top < WEAK_SCORE or cov < 0.5 or not usable else "ok"), plan_idx=3)
     answer, covered, used, gap_ex, rules_mode, raw = None, None, [], [], False, None   # raw: the model's answer before the drop/strip transforms (meaning guard input)
+    if mem["block"] or mem["rules"]: r.note(f"Member memory: {len(mem['ids'])} saved item(s) of yours used as context" + (f", {len(mem['rules'])} standing rule(s) honoured." if mem["rules"] else "."))
+    mtx = (f"\n\nMEMBER CONTEXT (about the person asking; NOT a source: never cite it or quote it as the course; use it only to fit the answer to their business, "
+           f"and never suggest anything their MEMBER RULES rule out):\n{mem['block'][:1600]}") if mem["block"] else ""
     if coverage == "none":
         covered = "no"
         from .. import tenancy as _ten
@@ -121,7 +161,7 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
                 "(shown separately, labelled as not from the lessons; no money figures, client counts or deadlines in them). "
                 "Return JSON: {\"covered\": \"yes|partial|no\", \"answer\": \"markdown with [S#] refs\", \"gap_examples\": []}") + (layers.PROMPT if any(e.get("layer") == "enrichment" for e in ev) else "")
             out, secs = r.tool("llm.grounded_answer", {"model_sources": [e["ref"] for e in ev], "coverage_hint": coverage}, lambda: llm.chat(
-                sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in your first sentence; a labelled note is added separately. Do NOT repeat or re-summarise your earlier answer: answer only what the new question adds, in 1-3 short sentences if the sources give nothing new):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}", json_mode=True, max_tokens=1000), plan_idx=4,
+                sysmsg, (f"CONVERSATION SO FAR (context only: it tells you what the new QUESTION refers to. It is NOT a source: anything the SOURCES don't give, e.g. new examples, is a gap you name in your first sentence; a labelled note is added separately. Do NOT repeat or re-summarise your earlier answer: answer only what the new question adds, in 1-3 short sentences if the sources give nothing new):\nStudent: {prev_q}\nYou: {prev_a[:900]}\n\n" if follow else "") + f"QUESTION: {question}\nPARTS TO ANSWER SEPARATELY: {[p['sub'] for p in parts]}\n\nSOURCES:\n{tools.fmt_evidence(ev)}{mtx}", json_mode=True, max_tokens=1000), plan_idx=4,
                 summarize=lambda o: {"covered": o[0].get("covered"), "seconds": o[1]})
             r.llm_used.append("answer")
             covered = out.get("covered", "partial"); answer = out.get("answer", "")
@@ -131,18 +171,26 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
             answer, _cut = layers.cap_quotes(answer, ev)   # quotes from the enrichment layer stay <= 15 words
             if _cut: r.note(f"{_cut} long verbatim run(s) from the reference library shortened to 15 words.")
             raw = answer
-        except llm.LLMError:
+        except llm.LLMError as _llm_e:
+            if isinstance(_llm_e, llm.SpendBlocked): r.note(llm.friendly(_llm_e))   # Package 42: say why, plainly; not an AI answer
             from ..runtime import replay, _norm
-            rep = replay("coach", "answer", lambda inp: _norm(inp.get("question")) == _norm(question))
+            # Package 20: an answer generated with one member's memory in the prompt is replayed only to that member
+            rep = replay("coach", "answer", lambda inp: _norm(inp.get("question")) == _norm(question) and (not inp.get("memory") or (inp.get("student") or None) == (student or None)))
             if rep:   # AI offline: show the last real AI answer to this exact question, clearly labelled as a replay
                 rid, ts, prev = rep
                 prev = dict(prev); prev["citations"], ex2 = guardrails.screen_cites(prev.get("citations")); prev["related"], ex3 = guardrails.screen_cites(prev.get("related"))
                 prev["answer"], red = guardrails.redact_deceptive(prev.get("answer") or "")
+                _hh = []
+                if mem["rules"] and prev["answer"]: prev["answer"], _hh = _mg.honour(prev["answer"], mem["rules"])   # today's rules, even on a replay
+                if (mem["facts"] or mem["rules"]) and prev["answer"]:
+                    add = _memory_addendum(mem, question)
+                    if add and add not in prev["answer"]: prev["answer"] = prev["answer"].rstrip() + "\n\n" + add
                 excluded = excluded + ex2 + ex3
                 r.note(f"AI offline: replaying the AI answer from run #{rid} (same question).")
                 for i in (len(r.trace["plan"]) - 2, len(r.trace["plan"]) - 1): r.mark(i, "replayed")
                 when = time.strftime("%d %b %H:%M", time.localtime(ts or time.time()))
                 return r.finish({**(lang or {}), **{k: prev.get(k) for k in ("answer", "covered", "coverage_signal", "citations", "related", "queries")}, "excluded": excluded,
+                                 **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(_hh)}} if (mem["ids"] or mem["rules"]) else {}),
                                  **({"budget_note": note} if note else {}), "replayed": {"run_id": rid, "at": when, "label": (f"Saved answer (run #{rid}, {when}) shown again: AI budget is 0, no new AI call" if note and not demo_ai else f"Replayed AI answer (run #{rid}, {when}): the AI is offline right now")}})
             covered = "partial" if coverage == "ok" else "weak"
             if coverage == "weak": r.note("Weak match: the material may not cover this; check the passages.")
@@ -225,7 +273,15 @@ def _run(question, history=None, student=None, _started=None, note=None, lang=No
     if raw and answer and not translated and answer not in (voice_style.NO_ANSWER, voice_style.NEUTRAL_NO_ANSWER):
         answer, _rep = guard_final(raw, answer, _known)   # Package 03: the final publish keeps every protected clause of the model's answer
         if _rep.get("restored"): r.note(f"Meaning guard: {len(_rep['restored'])} clause(s) a clean-up had dropped were put back" + (" (a banned fragment held as a placeholder)." if _rep.get("held") else "."))
+    if answer and (mem["facts"] or mem["rules"]) and not llm.available() and not translated:   # Package 20: rules-only answers use the member's memory too
+        add = _memory_addendum(mem, question)
+        if add and add not in answer: answer = answer.rstrip() + "\n\n" + add
+    honoured = []
+    if answer and mem["rules"]:   # Package 03 x 20: the member's own opt-outs / limits are protected clauses
+        answer, honoured = _mg.honour(answer, mem["rules"])
+        if honoured: r.note(f"Member rules: {len(honoured)} sentence(s) that went against a rule you saved were left out.")
     return r.finish({**(lang or {}), "answer": answer, **({"mode": "rules"} if rules_mode else {}), "covered": covered, "coverage_signal": coverage, "citations": cites,
+                     **({"memory": {"ids": mem["ids"][:40], "rules": len(mem["rules"]), "honoured": len(honoured)}} if (mem["ids"] or mem["rules"]) else {}),
                      "provenance": prov, **bp_flags,
                      "related": [e for e in ev if e["ref"] not in used][:5], "queries": queries, "excluded": excluded, **({"budget_note": note} if note else {})})
 

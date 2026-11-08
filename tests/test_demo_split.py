@@ -50,7 +50,8 @@ def _wait(c, rid, s=60):
     raise AssertionError("run did not finish")
 
 def owner_gets(app):
-    return sorted({r.path for r in app.routes if getattr(r, "methods", None) and "GET" in r.methods and r.path.startswith("/api/") and "{" not in r.path
+    from tests._routes import all_routes
+    return sorted({r.path for r in all_routes(app) if getattr(r, "methods", None) and "GET" in r.methods and r.path.startswith("/api/") and "{" not in r.path
                    and not r.path.startswith(SKIP) and "stream" not in r.path})
 
 def test_startup_seed_writes_only_the_demo_db(env):

@@ -388,6 +388,10 @@ def finish(m, h):
         try:
             from . import funnel_design as FD
             h = FD.apply(h, design)   # design layer wins over sites.CSS; fonts from /fx/fonts
+            # a colour the member asked for after the build ("make it green") wins over the design's own accent: it was being
+            # recorded as "main colour -> green" but never reached the page
+            if c.get("accent") and str(c["accent"]).lower() != str(design.get("accent") or "").lower():
+                h = h.replace("</head>", f"<style>:root{{--acc:{c['accent']};--soft:{_soft(c['accent'])}}}</style></head>", 1)
         except Exception:
             if c.get("accent"): h = h.replace("</head>", f"<style>:root{{--acc:{c['accent']};--soft:{_soft(c['accent'])}}}</style></head>", 1)
     elif c.get("accent"):

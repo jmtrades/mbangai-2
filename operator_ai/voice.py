@@ -7,6 +7,8 @@ from pathlib import Path
 from . import config, llm
 
 BASE = "https://api.x.ai/v1"
+STT_MODEL = "grok-voice-transcribe-2.0"   # pricing-table keys (operator_ai/ai_pricing.json)
+TTS_MODEL = "xai-tts-stock-voice"
 STOCK_VOICES = ("eve", "ara", "rex", "sal", "leo")   # xAI stock voices only. /v1/custom-voices is never used.
 VOICE = os.environ.get("AGENT_TTS_VOICE", "eve") if os.environ.get("AGENT_TTS_VOICE", "eve") in STOCK_VOICES else "eve"
 MAX_AUDIO = 15 * 1024 * 1024
@@ -66,17 +68,35 @@ def stt(data: bytes, content_type: str = "audio/webm"):
         data, ext, ct = _to_mp3(data, ext), "mp3", "audio/mpeg"
     except VoiceError:
         if ext not in ("mp3", "wav", "ogg", "webm"): raise
-    def call(blob, e, c):
-        return httpx.post(f"{BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=120,
-                          data={"model": "grok-voice-transcribe-2.0", "language": "en", "prompt": STT_PROMPT},
-                          files={"file": (f"voice.{e}", blob, c)})
+    def call(blob, e, c, prompt=True):
+        # Package 42: every speech-to-text request is a paid provider call behind the mandatory spend gate. Worst case is
+        # reserved from the upload size (>= 2 kB per second of any supported audio); the actual seconds are committed.
+        from . import ai_ledger
+        with ai_ledger.charge("xai", STT_MODEL, "audio_second", max(1.0, len(blob) / 2000.0), purpose="stt") as ch:
+            ch.sent()
+            try:
+                r = httpx.post(f"{BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=120,
+                               data={"model": STT_MODEL, "language": "en", **({"prompt": STT_PROMPT} if prompt else {})},
+                               files={"file": (f"voice.{e}", blob, c)})
+            except (httpx.ConnectError, httpx.ConnectTimeout) as ex:
+                ch.not_billed(f"connection never established ({type(ex).__name__})"); raise
+            if r.status_code >= 500: ch.outcome_unknown(f"HTTP {r.status_code}")
+            elif r.status_code >= 400: ch.not_billed(f"HTTP {r.status_code}: refused")
+            else:
+                try: secs = float(r.json().get("duration") or 0)
+                except Exception: secs = 0.0
+                if secs > 0: ch.settle(ai_ledger.estimate_units(STT_MODEL, secs), {"seconds": secs})
+                else: ch.outcome_unknown("no duration in the reply: cannot price")
+            return r
     try:
         r = call(data, ext, ct)
-        if r.status_code >= 400 and "prompt" in (r.text or "").lower():   # older API without prompt: retry plain
-            r = httpx.post(f"{BASE}/stt", headers={"Authorization": f"Bearer {llm._load_key()}"}, timeout=120,
-                           data={"model": "grok-voice-transcribe-2.0", "language": "en"}, files={"file": (f"voice.{ext}", data, ct)})
+        if 400 <= r.status_code < 500 and "prompt" in (r.text or "").lower():   # older API without prompt: refused (not billed), retry plain
+            r = call(data, ext, ct, prompt=False)
     except VoiceError: raise
-    except Exception as e: raise VoiceError("Voice typing hit a snag. Try again, or type it.") from e
+    except Exception as e:
+        from . import ai_ledger
+        if isinstance(e, ai_ledger.LedgerHeld): raise VoiceError(ai_ledger.blocked_message(e) + ". Type it instead.") from None
+        raise VoiceError("Voice typing hit a snag. Try again, or type it.") from e
     if r.status_code >= 400: raise VoiceError("Voice typing hit a snag. Try again, or type it.")
     j = r.json(); text = (j.get("text") or "").strip()
     # Drop pure noise / filler-only transcripts so the chat doesn't send garbage
@@ -101,9 +121,20 @@ def tts(text: str):
     if not t: raise VoiceError("Nothing to read out.")
     if not available(): raise VoiceError("offline")
     if _usage().get("tts_chars", 0) + len(t) > TTS_DAILY: raise VoiceError("cap")
+    from . import ai_ledger
     try:
-        r = httpx.post(f"{BASE}/tts", headers={"Authorization": f"Bearer {llm._load_key()}", "Content-Type": "application/json"}, timeout=90,
-                       json={"text": t, "voice_id": VOICE, "language": "en"})
+        # Package 42: paid text-to-speech behind the mandatory spend gate (priced per 1,000 characters).
+        with ai_ledger.charge("xai", TTS_MODEL, "tts_kchar", len(t) / 1000.0, purpose="tts") as ch:
+            ch.sent()
+            try:
+                r = httpx.post(f"{BASE}/tts", headers={"Authorization": f"Bearer {llm._load_key()}", "Content-Type": "application/json"}, timeout=90,
+                               json={"text": t, "voice_id": VOICE, "language": "en"})
+            except (httpx.ConnectError, httpx.ConnectTimeout) as ex:
+                ch.not_billed(f"connection never established ({type(ex).__name__})"); raise
+            if r.status_code >= 500: ch.outcome_unknown(f"HTTP {r.status_code}")
+            elif r.status_code >= 400: ch.not_billed(f"HTTP {r.status_code}: refused")
+            else: ch.settle(None, {"chars": len(t)})
+    except ai_ledger.LedgerHeld as e: raise VoiceError(ai_ledger.blocked_message(e)) from None
     except Exception as e: raise VoiceError("snag") from e
     if r.status_code >= 400 or not r.content or len(r.content) < 100: raise VoiceError("snag")
     _bump(tts_chars=len(t), tts_n=1)
@@ -118,6 +149,12 @@ def tts(text: str):
 #   audio_in/out  unverified  - the transport exists in code (voice_agent.STT / provider TTS) but no provider is wired here and no
 #                               Builder has verified real audio; 'unsupported' while the live switch is OFF or no key is in the vault.
 #   realtime_call unsupported - there is no live/real-time call path in this build; nothing may describe one as working.
+#   local audio   (voice_audio.py) push-to-talk audio sessions over HTTP segments, three evidence levels kept apart:
+#                 audio_controlled_test controlled_tested - the full loop (WAV in -> transcript -> agent reply -> WAV out, interruption,
+#                                    cancel, quota, format checks) runs against a labelled FIXTURE adapter in tests/test_voice_audio.py;
+#                 audio_local_engine available on Windows when System.Speech (SAPI, offline, stock system voices) is detected,
+#                                    'unsupported' elsewhere (no Linux/mac adapter exists in this build);
+#                 audio_real_device  not_verified - no human has spoken into a real microphone through the browser UI yet.
 # Every spoken line goes through spoken(): the caller never hears a [S#] ref or a 'the lesson says' pointer, and the meaning guard
 # puts back any negation / opt-out / number a pointer removal would have taken with it (Package 03's strip_pointers + preserve_final).
 # The minutes quota is a durable per-(tenant, member, month) ledger row; a start reserves its slice with ONE conditional UPDATE, so
@@ -126,7 +163,8 @@ def tts(text: str):
 import hashlib as _hashlib
 
 CAP_AVAILABLE, CAP_UNVERIFIED, CAP_UNSUPPORTED = "available", "unverified", "unsupported"
-TRANSPORTS = ("typed", "audio")
+TRANSPORTS = ("typed", "audio", "local_audio")   # local_audio = voice_audio.py push-to-talk sessions on a local engine
+CAP_CONTROLLED, CAP_NOT_VERIFIED = "controlled_tested", "not_verified"
 RESERVE_S = int(os.environ.get("OPERATOR_VOICE_RESERVE_S", "300"))          # one start reserves this many seconds of the monthly quota
 CALL_CONSENT = "I agree that this call is transcribed, saved as a transcript and answered by an AI assistant, not a person."
 _FORBIDDEN_CAP_TEXT = re.compile(r"\blive\s+call\b|\breal[- ]time\s+call\b|\bphone\s+call\s+(?:is\s+)?(?:live|working|available)\b", re.I)
@@ -190,14 +228,36 @@ def capabilities():
                                    CAP_UNVERIFIED: "A speech provider is wired but spoken replies have not been verified by the Builder.",
                                    CAP_UNSUPPORTED: "Spoken replies are not wired in this workspace: replies are text."}[audio],
                      "realtime_call": "No real-time or phone call runs from this build."}}
+    eng = _local_engine_info()
+    caps.update({"audio_controlled_test": CAP_CONTROLLED, "audio_local_engine": CAP_AVAILABLE if eng else CAP_UNSUPPORTED,
+                 "audio_real_device": CAP_NOT_VERIFIED, "grok_voice_embedding": CAP_UNSUPPORTED, "local_engine": eng})
+    caps["text"].update({
+        "audio_controlled_test": "Push-to-talk audio sessions are tested end to end against a labelled synthetic-audio test double (controlled evidence, not a real voice).",
+        "audio_local_engine": (f"Local speech engine detected on this server: {eng['label']}. Offline, stock system voices only; recognition accuracy is "
+                               "the engine's own and it can mishear words." if eng else
+                               "No local speech engine on this server (only Windows System.Speech has an adapter in this build): type instead."),
+        "audio_real_device": "Not yet verified with a real microphone in a browser: a person with a mic still has to try it.",
+        "grok_voice_embedding": "No Grok voice product is embedded and no voice-embedding rights are claimed."})
     for v in caps["text"].values():
         if _FORBIDDEN_CAP_TEXT.search(v): raise CapabilityError("capability text must never claim a live call")
     return caps
+
+def _local_engine_info():
+    """{'name','label','voices'} for the detected local engine, or None. Detection is cached in voice_audio (one probe per process)."""
+    try:
+        from . import voice_audio
+        e = voice_audio.local_engine()
+        return {"name": e.name, "label": e.label, "voices": list(e.voices())} if e else None
+    except Exception:
+        return None
 
 def transport_allowed(transport):
     """'typed' always; 'audio' only when both audio flags are 'available' (Builder-verified)."""
     if transport not in TRANSPORTS: raise CapabilityError(f"unknown transport {transport!r}")
     if transport == "typed": return True
+    if transport == "local_audio":
+        from . import voice_audio
+        return voice_audio.engine() is not None
     c = capabilities()
     return c["audio_in"] == CAP_AVAILABLE and c["audio_out"] == CAP_AVAILABLE
 
@@ -222,6 +282,23 @@ def spoken(answer, question=None):
     out = voice_agent.speakable(t)
     if not show and has_pointers(out): raise VoiceError("spoken text still carried a source pointer")
     return out
+
+# Secrets a caller might read out or paste (keys, bearer tokens, card numbers, "my password is ...") never reach a stored transcript.
+_SECRET_PATTERNS = [
+    (re.compile(r"\b(?:sk|xai|pk|rk|ghp|gho|glpat|AKIA|EAA)[-_A-Za-z0-9]{12,}\b"), "[secret removed]"),
+    (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._\-]{8,}"), "bearer [secret removed]"),
+    (re.compile(r"\b\d(?:[ -]?\d){12,18}\b"), "[number removed]"),
+    (re.compile(r"(?i)\b(password|passcode|passphrase|pin|api key|secret key|token)(\s+(?:is|was|=|:)\s*)\S+"), r"\1\2[secret removed]"),
+]
+def scrub_secrets(text):
+    t = text or ""
+    for rx, rep_ in _SECRET_PATTERNS: t = rx.sub(rep_, t)
+    try:
+        from .live import net
+        t = net.redact(t)
+    except Exception:
+        pass
+    return t
 
 def disclosed(text):
     """The AI disclosure a greeting must carry before anything else is said."""
@@ -298,6 +375,7 @@ def start_call(user, consent_id, mode="coach", transport="typed", reserve_s=None
     if not st["exists"] or not st["voice_allowed"]: raise PermissionError("Your account can't start a call in this workspace.")
     if mode == "setter" and st["role"] not in ("owner", "setter", "closer", "coach"): raise PermissionError("setter mode is for the sales team")
     if not transport_allowed(transport):
+        if transport == "local_audio": raise CapabilityError("No local speech engine on this server: type instead.")
         raise CapabilityError(f"audio transport is {capabilities()['audio_in']} here: typed turns only until the Builder verifies real audio")
     c = _consent_row(user, consent_id)
     took = reserve(user, RESERVE_S if reserve_s is None else reserve_s)
@@ -326,20 +404,32 @@ def _setter_state(tr):
     st = next((t.get("state") for t in reversed(tr) if t.get("who") == "state"), None)
     return st or {"stage": 0, "fields": {}, "slots": [], "booked": None, "done": False}
 
+class Interrupted(VoiceError): pass
+
 def typed_turn(sid, user, text):
-    """One TYPED caller turn (the only transport this build can exercise). The answer comes from voice_agent.coach_brain / setter_brain,
-    passes the spoken guardrail groups, and reaches `speak` source-free with its negations and numbers intact."""
+    """One TYPED caller turn. The answer comes from voice_agent.coach_brain / setter_brain, passes the spoken guardrail groups, and
+    reaches `speak` source-free with its negations and numbers intact."""
+    return _turn(sid, user, text, "typed")
+
+def audio_turn(sid, user, text, audio_s, abort=None):
+    """One caller turn that arrived as AUDIO on a local_audio call (voice_audio.py recognised it). Same brain, guardrails, spoken-text
+    policy and quota ledger as a typed turn; the minutes charged are the caller's audio length plus the spoken reply. `abort()` returning
+    True after the brain ran (barge-in / interrupt) records the caller's line, drops the reply and raises Interrupted."""
+    return _turn(sid, user, text, "speech", audio_s=float(audio_s or 0), abort=abort)
+
+def _turn(sid, user, text, source, audio_s=0.0, abort=None):
     from . import voice_agent, guardrails, voice_style, translate
     from .runtime import scrub
     db = _db(); r = _call(sid, user)
     if r["status"] != "live": raise ValueError("call has ended")
-    if r["transport"] != "typed": raise CapabilityError("this call is not a typed-turn call")
+    want = "typed" if source == "typed" else "local_audio"
+    if r["transport"] != want: raise CapabilityError("this call is not a typed-turn call" if want == "typed" else "this call is not an audio call")
     c = db.q("SELECT revoked FROM voice_call_consents WHERE id=?", (r["consent_id"],), one=True)
     if not c or c["revoked"]: _close(sid, "consent revoked"); raise ConsentError("Consent was revoked: the call has ended.")
-    text = scrub((text or "").strip())[:2000]
+    text = scrub(scrub_secrets((text or "").strip()))[:2000]
     if not text: raise ValueError("I didn't catch anything: try again.")
     lang = translate.detect(text)
-    tr = json.loads(r["transcript"] or "[]"); tr.append({"who": "caller", "text": text, "source": "typed", "lang": lang, "t": time.time()})
+    tr = json.loads(r["transcript"] or "[]"); tr.append({"who": "caller", "text": text, "source": source, "lang": lang, "t": time.time()})
     if r["mode"] == "setter":
         state = _setter_state(tr)
         out = voice_agent.setter_brain(state, text, lang, user)
@@ -350,7 +440,11 @@ def typed_turn(sid, user, text):
     if flags:
         out["answer"] = "I'd rather not answer that one on a call. I'll pass it to the team and they'll come back to you."; out["citations"] = []; out["label"] = "held by guardrails"
     out["speak"] = spoken(out["answer"], text)
-    secs = (len(text.split()) + len(out["speak"].split())) / 2.5
+    if abort and abort():      # barge-in / interrupt while the brain ran: bill the caller's audio, keep their line, drop the reply
+        tr[-1]["interrupted"] = True
+        db.x("UPDATE voice_calls SET used_s=MIN(reserved_s, used_s+?), transcript=? WHERE id=?", (audio_s, json.dumps(tr, default=str), sid))
+        raise Interrupted("interrupted before the reply was spoken")
+    secs = (audio_s + len(out["speak"].split()) / 2.5) if source != "typed" else (len(text.split()) + len(out["speak"].split())) / 2.5
     used = (r["used_s"] or 0) + secs
     if used > (r["reserved_s"] or 0):      # the slice is spent: take another or end the call honestly
         try: more = reserve(user, RESERVE_S)
@@ -360,7 +454,7 @@ def typed_turn(sid, user, text):
         db.x("UPDATE voice_calls SET reserved_s=reserved_s+? WHERE id=?", (more, sid))
     tr.append({"who": "coach", "text": out["answer"], "speak": out["speak"], "citations": out.get("citations", [])[:4], "label": out.get("label", ""), "t": time.time()})
     db.x("UPDATE voice_calls SET used_s=?, transcript=? WHERE id=?", (used, json.dumps(tr, default=str), sid))
-    return {**out, "heard": text, "source": "typed", "lang": lang, "quota": quota(user), "capabilities": capabilities()}
+    return {**out, "heard": text, "source": source, "lang": lang, "quota": quota(user), "capabilities": capabilities()}
 
 def end_call(sid, user):
     _call(sid, user)

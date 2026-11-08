@@ -79,6 +79,7 @@ def test_typed_turn_ai_disclosure_in_greeting_and_identity_answer():
     assert V.disclosed(s["greeting"]) and V.disclosed(s["speak"]) and "an AI" in s["speak"]
     t = V.typed_turn(s["call_id"], u, "Are you a real person?")
     assert t["label"] == "AI assistant disclosure" and t["citations"] == [] and not V.has_pointers(t["speak"])
+    assert V.disclosed(t["speak"]) and "not a person" in t["speak"]      # the spoken answer says it is an AI, in plain words
     assert V.disclosed(voice_agent.greeting("setter"))
 
 def test_typed_turn_genuine_uncertainty_holds_instead_of_inventing():
@@ -211,7 +212,23 @@ def clone_live(monkeypatch, tmp_path):
         if req.method == "DELETE": return httpx.Response(state["delete_status"])
         return httpx.Response(state["get_status"], json={"voice_id": "DEMO-voice-1"})
     monkeypatch.setattr(net, "_TRANSPORT", httpx.MockTransport(handler))
+    # Package 42: creating a provider voice is a paid provider action behind the mandatory spend gate. Controlled spend fixture:
+    # temp ledger + verified-in-test pricing COPY + an approval for this purpose (tests/_spend_fixture.py). Never the real ledger.
+    from tests import _spend_fixture as F
+    F.setup(tmp_path / "spend", monkeypatch, approvals=F.default_approvals() + [
+        {"id": "apr-voice", "tenant": "*", "member": "owner", "purpose": "voice_clone", "provider": "elevenlabs",
+         "model": VC.VOICE_ADD_MODEL, "max_cost_usd": 1.0, "max_total_usd": 5.0}])
     return NS(calls=calls, state=state, dir=tmp_path, owner={"username": "owner", "role": "owner", "display": "Workspace Owner"})
+
+def test_clone_refused_before_any_byte_leaves_when_spend_gate_closed(clone_live, monkeypatch):
+    """Package 42: no activation (or unverified pricing) -> the provider is never contacted and the refusal says why."""
+    o = clone_live.owner
+    r = VC.submit(o, SYNTHETIC_A, "me.wav", True, VC.STATEMENT)
+    monkeypatch.delenv("OPERATOR_AI_LEDGER_ACTIVATION")
+    with pytest.raises(ValueError, match="AI spend blocked"): VC.create_on_provider(o, r["id"], sample_sha256=r["sha256"])
+    monkeypatch.delenv("OPERATOR_AI_PRICING_FILE")    # the shipped table: elevenlabs pricing is an unverified placeholder
+    with pytest.raises(ValueError, match="AI spend blocked"): VC.create_on_provider(o, r["id"], sample_sha256=r["sha256"])
+    assert clone_live.calls == []
 
 def test_clone_consent_bound_to_exact_sample_hash_mismatch_refused(clone_live):
     o = clone_live.owner

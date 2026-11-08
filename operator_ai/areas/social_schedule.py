@@ -12,7 +12,7 @@ NUM = {w: i for i, w in enumerate("zero one two three four five six seven eight 
 def _init():
     db.x("""CREATE TABLE IF NOT EXISTS ex_social_queue(id INTEGER PRIMARY KEY AUTOINCREMENT, xid TEXT, mode TEXT, network TEXT, caption TEXT, image_url TEXT,
             at REAL, status TEXT DEFAULT 'queued', result TEXT, error TEXT, posted_at REAL, conn_gen TEXT)""")
-    hub.add_columns("ex_social_queue", ["conn_gen TEXT"])   # Package 36/46: the connection generation the plan was approved against
+    hub.add_columns("ex_social_queue", ["conn_gen TEXT", "conn_account TEXT"])   # Package 36/46: the connection generation (+ account hash, Package 41x46) the plan was approved against
 
 def _when(ts): return dt.datetime.fromtimestamp(ts, Z).strftime("%a %d %b %H:%M")
 
@@ -24,16 +24,30 @@ def _gen():
     try: return str(connections.generation(_conn_id()))
     except Exception: return "unreadable"
 
-def publish_block(r, now):
-    """Why a due queue row may NOT fire, or None. Checked in tick() before any provider call: cancelled/stopped rows, a revoked or
-    re-connected grant (generation moved), the area switched off, and a row that is too stale."""
+def row_stamp(r):
+    """The {gen, account} this queued post was approved on (None for rows queued before stamps existed)."""
+    g = r.get("conn_gen")
+    if g is None and not r.get("conn_account"): return None
+    try: g = int(g) if g is not None else None
+    except (TypeError, ValueError): g = -1   # unreadable stamp: never matches, so the post is held rather than re-bound
+    return {"gen": g, "account": r.get("conn_account")}
+
+def block_reason(r, now):
+    """(status, reason) for a due queue row that may NOT fire, or (None, None). Checked in tick() before any provider call."""
     from .. import connections
-    if r["status"] != "queued": return r["status"]
-    if now - r["at"] > LATE: return "missed"
-    if r["mode"] == "live" and hub.mode("social_schedule") != "live": return "stopped"
-    if r["mode"] == "live" and not connections.has(_conn_id()): return "stopped"          # revoked grant never counts as connected
-    if r.get("conn_gen") is not None and str(r["conn_gen"]) != _gen(): return "stopped"   # disconnected/reconnected since the plan was approved
-    return None
+    if r["status"] != "queued": return r["status"], None
+    if now - r["at"] > LATE: return "missed", "Not posted: it was more than 12 hours late."
+    if r["mode"] == "live" and hub.mode("social_schedule") != "live": return "stopped", "Not posted: the Instagram + Facebook area was switched off after the plan was approved."
+    if r["mode"] == "live" and not connections.has(_conn_id()): return "stopped", "Not posted: the Instagram + Facebook connection was disconnected or revoked after the plan was approved."
+    if r.get("conn_gen") is not None and str(r["conn_gen"]) != _gen(): return "stopped", "Not posted: the Instagram + Facebook connection changed after the plan was approved."
+    why = hub.conn_block(_conn_id(), row_stamp(r), r["mode"])   # revoked / expired / reconnected / a different account
+    if why: return "stopped", f"Not posted: {why}."
+    return None, None
+
+def publish_block(r, now):
+    """Why a due queue row may NOT fire, or None: cancelled/stopped rows, a revoked, expired or re-connected grant (generation moved),
+    a different account than the one approved, the area switched off, and a row that is too stale."""
+    return block_reason(r, now)[0]
 
 def run_plan(h, p, ctx):
     posts = p.get("posts") or []; now = time.time()
@@ -47,10 +61,11 @@ def run_plan(h, p, ctx):
         if e: errs.append(f"Post {i}: " + " ".join(e))
     if errs: raise hub.ExError(" ".join(errs)[:600], "Fix it and ask again; nothing was scheduled.", "invalid")
     _init()
-    gen = _gen()
+    gen = _gen(); st = ctx.get("conn_stamp") or hub.conn_stamp(_conn_id())
+    if st.get("gen") is not None: gen = str(st["gen"])   # the generation the owner approved, not whatever it is by the time this runs
     for x in posts:
-        db.x("INSERT INTO ex_social_queue(xid,mode,network,caption,image_url,at,conn_gen) VALUES(?,?,?,?,?,?,?)",
-             (ctx["action"], ctx["mode"], x["network"], x["caption"], x.get("image_url"), float(x["at"]), gen))
+        db.x("INSERT INTO ex_social_queue(xid,mode,network,caption,image_url,at,conn_gen,conn_account) VALUES(?,?,?,?,?,?,?,?)",
+             (ctx["action"], ctx["mode"], x["network"], x["caption"], x.get("image_url"), float(x["at"]), gen, st.get("account")))
     ats = sorted(float(x["at"]) for x in posts)
     return {"queued": len(posts), "first": _when(ats[0]), "last": _when(ats[-1]), "note": "Each post publishes automatically when due. Say 'cancel my scheduled posts' to stop the rest."}
 
@@ -67,15 +82,14 @@ def run_cancel(h, p, ctx):
 def tick(now):
     _init(); n = 0
     for r in db.q("SELECT * FROM ex_social_queue WHERE status='queued' AND at<=? ORDER BY at LIMIT 50", (now,)):
-        why = publish_block(r, now)
+        why, reason = block_reason(r, now)
         if why:
             if why in ("missed", "stopped"):
-                db.x("UPDATE ex_social_queue SET status=?, error=? WHERE id=? AND status='queued'",
-                     (why, json.dumps({"message": "Not posted: the Instagram + Facebook connection changed or was switched off after the plan was approved." if why == "stopped"
-                                       else "Not posted: it was more than 12 hours late."}), r["id"]))
+                db.x("UPDATE ex_social_queue SET status=?, error=? WHERE id=? AND status='queued'", (why, json.dumps({"message": reason}), r["id"]))
             continue
-        h = hub.Http("social_schedule", r["mode"]); ctx = hub.ctx_for("social_schedule", r["mode"])
+        stamp = row_stamp(r)
         try:
+            h = hub.Http("social_schedule", r["mode"], bound=stamp); ctx = hub.ctx_for("social_schedule", r["mode"], stamp)
             res = social_meta.run_post(h, {"network": r["network"], "caption": r["caption"], **({"image_url": r["image_url"]} if r["image_url"] else {})}, ctx)
             db.x("UPDATE ex_social_queue SET status='posted', result=?, posted_at=? WHERE id=?", (json.dumps(res), now, r["id"])); n += 1
         except hub.ExError as e:

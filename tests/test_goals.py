@@ -320,14 +320,17 @@ def test_booking_offered_after_a_reply_and_invite_is_gated(monkeypatch):
         assert row["status"] == "pending" and "Tue 3 Nov 10:00" in row["body"]
         assert db.q("SELECT COUNT(*) n FROM queue WHERE status='sent'", one=True)["n"] == 0
         a = goals.book(r["id"], "Coach 0", "coach0@example.org", "2026-11-03T10:00:00+00:00", OWNER)
-        assert a["status"] == "awaiting" and proposed == [("booking", "book", {"email": "coach0@example.org", "start": "2026-11-03T10:00:00+00:00", "minutes": 30, "title": "Call with Coach 0"})]
+        # the request is bound to the calendar account + generation it was proposed on (here the labelled practice calendar), so a
+        # calendar swapped before the owner's tap is refused at run time instead of booking on the wrong account
+        assert a["status"] == "awaiting" and proposed == [("booking", "book", {"email": "coach0@example.org", "start": "2026-11-03T10:00:00+00:00", "minutes": 30, "title": "Call with Coach 0",
+                                                                               "account": "practice", "conn_gen": "practice"})]
         with pytest.raises(PermissionError): goals.book(r["id"], "Coach 0", "x@y.co", "2026-11-03T10:00:00+00:00", {"role": "coach", "username": "c"})
         db.decide(offers["Coach 0"]["qid"], "approved", "boss")
         b = [s for s in goals.get(r["id"])["steps"] if s["tool"] == "booking"][0]
         db.x("UPDATE goal_steps SET output=?, not_before=0 WHERE id=?", (json.dumps({**b["output"], "until": time.time() - 1}), b["id"]))
         r = goals.drive(r["id"])
         assert _st(r)["booking"] == "done"
-        assert "Replies and booking offers" in (goals.get(r["id"])["report"] or {}).get("markdown", "") or True
+        assert "Replies and booking offers" in (goals.get(r["id"])["report"] or {}).get("markdown", "")
 
 
 def test_goal_runner_phrasing_routes_to_goal_not_ad_launch():

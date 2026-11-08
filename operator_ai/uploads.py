@@ -30,17 +30,20 @@ def _docx(b):
     with zipfile.ZipFile(io.BytesIO(b)) as z: x = z.read("word/document.xml").decode("utf-8", "replace")
     x = re.sub(r"</w:p>", "\n", x); return re.sub(r"<[^>]+>", "", x)
 
+_NICE = ["nice", "-n", "10"] if __import__("shutil").which("nice") else []   # Windows without Git tools has no `nice`: run plain rather than fail
+
 def _pdf(b):
-    with tempfile.NamedTemporaryFile(suffix=".pdf") as f:
-        f.write(b); f.flush()
-        r = subprocess.run(["nice", "-n", "10", "pdftotext", "-layout", "-l", "60", f.name, "-"], capture_output=True, timeout=90)
+    # a closed file in a temp dir, not an open NamedTemporaryFile: Windows will not let pdftotext open a file this process holds open
+    with tempfile.TemporaryDirectory() as d:
+        src = os.path.join(d, "in.pdf"); open(src, "wb").write(b)
+        r = subprocess.run(_NICE + ["pdftotext", "-layout", "-l", "60", src, "-"], capture_output=True, timeout=90)
     return r.stdout.decode("utf-8", "replace")
 
 def _pdf_pages(b, n=3):
     """PNG bytes of the first n pages (for scanned PDFs with no text layer)."""
     with tempfile.TemporaryDirectory() as d:
         src = os.path.join(d, "in.pdf"); open(src, "wb").write(b)
-        try: subprocess.run(["nice", "-n", "10", "pdftoppm", "-png", "-r", "110", "-f", "1", "-l", str(n), src, os.path.join(d, "p")], capture_output=True, timeout=90)
+        try: subprocess.run(_NICE + ["pdftoppm", "-png", "-r", "110", "-f", "1", "-l", str(n), src, os.path.join(d, "p")], capture_output=True, timeout=90)
         except Exception: return []
         return [open(os.path.join(d, f), "rb").read() for f in sorted(os.listdir(d)) if f.endswith(".png")]
 

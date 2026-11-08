@@ -41,17 +41,30 @@ def status(probe=True):
     """Live AI status for the header: checking | connected | degraded | out_of_credits | disabled.
     Never says 'connected' until a real call has succeeded more recently than the last failure.
     probe=False (used by /ready, which the watchdog polls) reports the last known state without making a 1-token check call.
-    Package 42: when OPERATOR_AI_LEDGER=1 a "ledger" block (HELD/ACTIVE, remaining USD) is added; otherwise unchanged."""
+    Package 42: the authoritative spend gate is mandatory. A "ledger" block (ACTIVE/HELD, health, remaining USD, blocked reason)
+    is always included, and while spend is blocked the state is "spend_blocked" with the plain reason in the label."""
     out = _status_core(probe)
-    if _ledger_on():
-        from . import ai_ledger
-        out["ledger"] = ai_ledger.ledger_status()
+    from . import ai_ledger
+    out["ledger"] = ai_ledger.ledger_status()
     return out
+
+def spend_block_reason(purpose="chat"):
+    """Plain reason paid AI calls are blocked right now (ledger missing/corrupt, not activated, pricing not verified, no approval,
+    cap used up), or None. Read-only. The load-test stub spends nothing and is never blocked."""
+    if _stub_on(): return None
+    try:
+        from . import ai_ledger
+        return ai_ledger.block_reason(purpose=purpose)
+    except Exception as e:
+        return f"spend ledger status unavailable ({type(e).__name__})"
 
 def _status_core(probe):
     _probe = _probe_bg if probe else (lambda: None)
     if config.DISABLE_LLM or not _load_key(): return {"state": "disabled", "label": "AI offline · saved AI runs replayed"}
     if budget_zero(): return {"state": "disabled", "label": "AI off (budget 0) · saved answers replayed, rules-only otherwise"}
+    why = spend_block_reason()
+    if why: return {"state": "spend_blocked", "reason": why,
+                    "label": f"AI spend blocked: {why}. Saved answers replayed, rules-only otherwise (labelled, not AI answers)."}
     with _stl: st = dict(_ST)
     err_newer = st["last_err_at"] and (not st["last_ok"] or st["last_err_at"] > st["last_ok"])
     if not st["last_ok"] and not st["last_err_at"]:
@@ -123,10 +136,14 @@ def real_available(): return (not _off()) and bool(_load_key())
 
 def friendly(e):
     f = _friendly(e)
-    return f if f.startswith(("AI offline", "AI busy")) else f + f" [detail: {redact(e)[:160]}]"
+    return f if f.startswith(("AI offline", "AI busy", "AI spend blocked")) else f + f" [detail: {redact(e)[:160]}]"
+
+SPEND_BLOCKED_NOTE = "AI spend blocked: {reason}. This is not an AI answer: showing rules-only / saved output, labelled."
 
 def _friendly(e):
+    if isinstance(e, SpendBlocked): return SPEND_BLOCKED_NOTE.format(reason=e.reason)
     m = redact(e); low = m.lower()
+    if m.startswith("AI spend blocked:"): return SPEND_BLOCKED_NOTE.format(reason=m[len("AI spend blocked:"):].strip())
     if m.startswith("AI busy"): return m if "today's AI capacity" in m else BUSY
     if "402" in m or "credit" in low or "spending" in low: return "AI unavailable: xAI credits / spending limit reached. Showing retrieval-only output."
     if "401" in m or "403" in m: return "AI unavailable: xAI key rejected. Showing retrieval-only output."
@@ -156,27 +173,35 @@ def _cache_put(body, text):
     os.makedirs(d, exist_ok=True)
     with open(os.path.join(d, _cache_key(body) + ".txt"), "w", encoding="utf-8") as fh: fh.write(text)
 
-# ---- Package 42: authoritative paid-evaluation ledger (operator_ai/ai_ledger.py). OFF unless OPERATOR_AI_LEDGER=1, in which case
-# every real network call must first be reserved (HELD / over cap / unverified supplier -> LLMError BEFORE any I/O), is committed
-# with the actual usage afterwards, and is marked UNKNOWN (never released) when the request went out but the outcome is unclear.
-def _ledger_on():
-    try:
-        from . import ai_ledger; return ai_ledger.enforce()
-    except Exception: return False
-def _ledger_begin(body, purpose):
-    if not _ledger_on(): return None
+# ---- Package 42: authoritative spend ledger + MANDATORY gate (operator_ai/ai_ledger.py). Every real network call is first
+# reserved against an activated ledger, verified pricing and a bound approval (anything missing -> SpendBlocked BEFORE any I/O,
+# whatever the environment says), committed with the actual usage afterwards, and marked UNKNOWN (never released, never blindly
+# retried) when the request went out but the outcome is unclear. Only calls that provably never left the box, or were refused
+# unbilled (401/402/403/404/429), are released, and only those may be retried.
+class SpendBlocked(LLMError):
+    """The spend gate denied the call. .code is stable (ledger_missing, pricing_unverified, no_approval, over_cap, ...),
+    .reason is the plain sentence the chat/UI shows. Callers' rules-only/replay fallbacks stay labelled as not-AI."""
+    def __init__(self, code, reason):
+        self.code, self.reason = code, reason
+        super().__init__(f"AI spend blocked: {reason}")
+def _ledger_on(): return True   # kept for callers/tests that ask; the gate cannot be switched off
+def _ledger_begin(body, purpose, images=0):
     from . import ai_ledger
-    try: return ai_ledger.begin(body, purpose)
-    except ai_ledger.LedgerError as e: raise LLMError(f"AI ledger: {e}") from None
-def _ledger_end(rid, body, usage=None, status=None, error=None):
-    """status 200 with usage -> commit; otherwise failed() decides release (never-billed rejections) vs unknown. A ledger write
-    failure after a sent request is itself an LLMError: spend must never happen unrecorded."""
+    try: return ai_ledger.begin(body, purpose, images=images)
+    except ai_ledger.LedgerError as e: raise SpendBlocked(getattr(e, "code", "held"), getattr(e, "reason", str(e))) from None
+def _ledger_end(rid, body, usage=None, status=None, error=None, sent=True):
+    """status 200 with usage -> commit; otherwise failed() decides release (never sent / never-billed rejection) vs unknown.
+    A ledger write failure after a sent request is itself an LLMError: spend must never happen unrecorded."""
     if rid is None: return
     from . import ai_ledger
     try:
         if status == 200 and usage is not None: ai_ledger.finish(rid, body, usage)
-        else: ai_ledger.failed(rid, status, error)
+        else: ai_ledger.failed(rid, status, error, sent=sent)
     except ai_ledger.LedgerError as e: raise LLMError(f"AI ledger: {e}") from None
+def _never_sent(e):
+    """True only for errors raised before a single request byte could reach the provider (connection never established)."""
+    return isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout, httpx.UnsupportedProtocol, httpx.InvalidURL))
+UNKNOWN_NOTE = " (outcome unknown: the request may have been processed; it is held against the AI budget until reconciled and was not retried)"
 
 USAGE = {"calls": 0}; _ul = threading.Lock()
 def _add_usage(u):
@@ -267,21 +292,23 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     if json_mode: body["response_format"] = {"type": "json_object"}
     t = time.time()
+    purpose = "probe" if _probe else "chat"
     with _slot():
-      _rid = _ledger_begin(body, "probe" if _probe else "chat")   # ledger off -> None, no behaviour change
-      for attempt in range(2):  # one retry on transient errors
+      for attempt in range(2):  # one retry, and ONLY after an unbilled outcome (never sent, or 429): never after an unknown one
+        _rid = _ledger_begin(body, purpose)   # mandatory gate: SpendBlocked before any I/O
         try:
             r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=config.LLM_TIMEOUT)
         except Exception as e:
-            _ledger_end(_rid, body, error=type(e).__name__)   # may have been sent -> UNKNOWN, kept against the cap
-            if attempt == 0: time.sleep(2); _rid = _ledger_begin(body, "probe" if _probe else "chat"); continue
-            _record(False, f"{type(e).__name__}: {e}"); raise LLMError(redact(f"{type(e).__name__}: {e}")) from None
-        if r.status_code in (429, 500, 502, 503, 504) and attempt == 0:
-            _ledger_end(_rid, body, status=r.status_code); time.sleep(3); _rid = _ledger_begin(body, "probe" if _probe else "chat"); continue
+            sent = not _never_sent(e)
+            _ledger_end(_rid, body, error=type(e).__name__, sent=sent)   # sent -> UNKNOWN, kept against the cap
+            if not sent and attempt == 0: time.sleep(2); continue
+            _record(False, f"{type(e).__name__}: {e}"); raise LLMError(redact(f"{type(e).__name__}: {e}") + (UNKNOWN_NOTE if sent else "")) from None
+        if r.status_code != 200:
+            _ledger_end(_rid, body, status=r.status_code)   # 401/402/403/404/429 released; 5xx and others UNKNOWN
+            if r.status_code == 429 and attempt == 0: time.sleep(3); continue
+            unk = r.status_code not in (401, 402, 403, 404, 429)
+            _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}") + (UNKNOWN_NOTE if unk else ""))
         break
-    if r.status_code != 200:
-        _ledger_end(_rid, body, status=r.status_code)
-        _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
     _record(True)
     _usage = {}
     try: _usage = r.json().get("usage") or {}; _add_usage(_usage)
@@ -321,17 +348,18 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
             "stream_options": {"include_usage": True},
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     got = False
-    for attempt in range(STREAM_TRIES):   # ent-v1: retry with backoff on 429/5xx/connection errors, only before the first token
-      _rid = None; _usage = None
+    for attempt in range(STREAM_TRIES):   # ent-v1 retry with backoff, before the first token AND only after an unbilled outcome
+      _rid = None; _usage = None           # (429 or never sent); a 5xx or a drop after send is UNKNOWN and is not retried
       try:
         with _slot():
-          _rid = _ledger_begin(body, "stream")   # ledger off -> None, no behaviour change
+          _rid = _ledger_begin(body, "stream")   # mandatory gate: SpendBlocked before any I/O
           with httpx.stream("POST", BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=config.LLM_TIMEOUT) as r:
             if r.status_code != 200:
                 r.read()
                 _ledger_end(_rid, body, status=r.status_code); _rid = None
-                if r.status_code in (429, 500, 502, 503, 504) and attempt + 1 < STREAM_TRIES: raise _Retry()
-                _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
+                if r.status_code == 429 and attempt + 1 < STREAM_TRIES: raise _Retry()
+                unk = r.status_code not in (401, 402, 403, 404, 429)
+                _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}") + (UNKNOWN_NOTE if unk else ""))
             t_end = time.time() + max(120, 3 * config.LLM_TIMEOUT)   # hardening2: a slow-drip stream can't hold a reply (or a slot) forever
             for line in r.iter_lines():
                 if time.time() > t_end:
@@ -354,21 +382,26 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
         return
       except _Retry:
         time.sleep(STREAM_BACKOFF_S * (2 ** attempt)); continue
+      except GeneratorExit:   # the reader stopped early: the request was sent, settle with what arrived (no usage -> UNKNOWN)
+        _ledger_end(_rid, body, usage=_usage, status=200 if _usage is not None else None)
+        raise
       except LLMError:
         _ledger_end(_rid, body, error="LLMError")
         if got: return
         raise
       except Exception as e:
-        _ledger_end(_rid, body, error=type(e).__name__)
+        sent = not _never_sent(e)
+        _ledger_end(_rid, body, error=type(e).__name__, sent=sent)
         if got: return
-        if attempt + 1 < STREAM_TRIES and isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout, httpx.RemoteProtocolError, httpx.ReadError)):
+        if attempt + 1 < STREAM_TRIES and not sent:
             time.sleep(STREAM_BACKOFF_S * (2 ** attempt)); continue
-        raise LLMError(redact(f"{type(e).__name__}: {e}")) from None
+        raise LLMError(redact(f"{type(e).__name__}: {e}") + (UNKNOWN_NOTE if sent else "")) from None
 
 
 def vision(system, prompt, images, max_tokens=900, temperature=0.2):
     """Read images (screenshots / uploaded ad creatives) with the text model's image input. Analysis only, never generation.
-    images: list of (bytes, mime). Same gates as chat(): offline, budget 0, credits cooldown."""
+    images: list of (bytes, mime). Same gates as chat(): offline, budget 0, and the mandatory spend gate (reserve -> commit /
+    UNKNOWN; worst-case estimate includes an allowance per input image)."""
     import base64
     if _proxied() or _off(): raise LLMError("LLM disabled")
     key = _load_key()
@@ -377,13 +410,20 @@ def vision(system, prompt, images, max_tokens=900, temperature=0.2):
     content.append({"type": "text", "text": prompt})
     body = {"model": os.environ.get("OPERATOR_VISION_MODEL", config.LLM_MODEL), "temperature": temperature, "max_tokens": max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}]}
-    try:
-        with _slot(): r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=max(60, config.LLM_TIMEOUT))
-    except LLMError: raise
-    except Exception as e: raise LLMError(redact(f"{type(e).__name__}: {e}")) from None
-    if r.status_code != 200: _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
+    with _slot():
+        _rid = _ledger_begin(body, "vision", images=len(images[:4]))   # mandatory gate: SpendBlocked before any I/O
+        try: r = httpx.post(BASE + "/chat/completions", json=body, headers={"Authorization": f"Bearer {key}"}, timeout=max(60, config.LLM_TIMEOUT))
+        except Exception as e:
+            sent = not _never_sent(e)
+            _ledger_end(_rid, body, error=type(e).__name__, sent=sent)
+            raise LLMError(redact(f"{type(e).__name__}: {e}") + (UNKNOWN_NOTE if sent else "")) from None
+    if r.status_code != 200:
+        _ledger_end(_rid, body, status=r.status_code)
+        _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}"))
     _record(True)
-    try: _add_usage(r.json().get("usage") or {})
+    _usage = {}
+    try: _usage = r.json().get("usage") or {}; _add_usage(_usage)
     except Exception: pass
+    _ledger_end(_rid, body, usage=_usage, status=200)
     try: return r.json()["choices"][0]["message"]["content"].strip()
     except Exception: raise LLMError("malformed response") from None

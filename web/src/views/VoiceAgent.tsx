@@ -4,6 +4,7 @@ import { api, type Me } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Stat, useAsync } from "@/components/ui";
 import { Field, GoLive, Input, Tabs, TextArea } from "@/components/form";
 import { cn } from "@/lib/utils";
+import VoiceAudio from "@/components/VoiceAudio";
 
 interface Cite { ref: string; title: string; lines?: string; kind?: string }
 interface Pct { p50: number | null; p95: number | null; n: number }
@@ -36,9 +37,9 @@ const b64 = (blob: Blob) => new Promise<string>((ok, bad) => { const r = new Fil
 
 export default function VoiceAgent({ me, go }: { me: Me; go: (k: string) => void }) {
   const home = useAsync(() => api<Home>("/api/voice/agent"), []);
-  const [tab, setTab] = React.useState<"talk" | "phone" | "clone">("talk");
+  const [tab, setTab] = React.useState<"talk" | "audio" | "phone" | "clone">("talk");
   const owner = me.user.role === "owner" && !me.tenant;   // voice cloning is the operator's own consent flow; not offered in client workspaces
-  const items: [string, string][] = [["talk", "Talk to it (browser)"], ["phone", "Phone line (Twilio)"], ...(owner ? [["clone", "Owner voice (consent)"] as [string, string]] : [])];
+  const items: [string, string][] = [["talk", "Talk to it (browser)"], ["audio", "Audio call (push-to-talk)"], ["phone", "Phone line (Twilio)"], ...(owner ? [["clone", "Owner voice (consent)"] as [string, string]] : [])];
   const h = home.data;
   return (
     <>
@@ -47,6 +48,7 @@ export default function VoiceAgent({ me, go }: { me: Me; go: (k: string) => void
       <Tabs className="mb-4" value={tab} onChange={(v) => setTab(v as typeof tab)} items={items} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         {tab === "talk" && <Talk modes={h?.modes ?? { coach: "Student coach" }} onTurn={home.reload} />}
+        {tab === "audio" && <VoiceAudio modes={h?.modes ?? { coach: "Student coach" }} />}
         {tab === "phone" && <PhoneLine gates={h?.phone.gates ?? []} demo={!!h?.demo} />}
         {tab === "clone" && owner && <Clone />}
         <Card>

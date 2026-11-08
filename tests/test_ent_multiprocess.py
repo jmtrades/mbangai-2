@@ -103,26 +103,33 @@ def test_proxy_healthz_counts_workers_without_detail():
     finally: pp.client = old
     assert r.status_code == 200 and r.json() == {"ok": True, "workers": 1, "workers_ok": 1}
 
-def test_ai_stream_retries_a_transient_503_then_streams(monkeypatch):
+def test_ai_stream_retries_only_unbilled_failures(monkeypatch, tmp_path):
+    """ent-v1 retry, narrowed by Package 42: a 429 (refused, never billed: released in the ledger) is retried and then streams;
+    a 503 after the request was sent is an UNKNOWN charge, held against the budget and NOT retried (no blind retry). Uses the
+    controlled spend fixture (temp ledger + verified-in-test pricing copy + fake supplier); the provider is a fake stream."""
     import contextlib
     from operator_ai import llm, media_providers
-    calls = []
+    from tests import _spend_fixture as F
+    calls, first = [], {"code": 429}
     class R:
         def __init__(self, code): self.status_code, self.text = code, "busy"
         def read(self): pass
-        def iter_lines(self): return iter(['data: {"choices":[{"delta":{"content":"hello"}}]}', "data: [DONE]"])
+        def iter_lines(self): return iter(['data: {"choices":[{"delta":{"content":"hello"}}],"usage":{"prompt_tokens":5,"completion_tokens":1}}', "data: [DONE]"])
     @contextlib.contextmanager
     def fake_stream(*a, **k):
-        calls.append(1); yield R(503 if len(calls) == 1 else 200)
+        calls.append(1); yield R(first["code"] if len(calls) == 1 else 200)
+    d = F.setup(tmp_path, monkeypatch); F.verified_supplier(monkeypatch)
     for n, v in (("_proxied", lambda: False), ("_off", lambda: False), ("_stub_on", lambda: False), ("_load_key", lambda: "k")):
         monkeypatch.setattr(llm, n, v)
     monkeypatch.setattr(media_providers, "guard_model", lambda m: None)
     monkeypatch.setattr(llm.httpx, "stream", fake_stream)
     monkeypatch.setattr(llm, "STREAM_BACKOFF_S", 0.01)
     assert "".join(llm.stream("s", "u")) == "hello" and len(calls) == 2
-    calls.clear(); monkeypatch.setattr(llm, "STREAM_TRIES", 1)
+    assert F.ops(d) == ["identity", "reserve", "release", "reserve", "commit"]
+    calls.clear(); first["code"] = 503; F.verified_supplier(monkeypatch)
     try: list(llm.stream("s", "u")); assert False
-    except llm.LLMError as e: assert "503" in str(e) and len(calls) == 1   # no retry left -> clean error, the turn shows its fallback
+    except llm.LLMError as e: assert "503" in str(e) and "outcome unknown" in str(e) and len(calls) == 1
+    assert F.ops(d)[-2:] == ["reserve", "unknown"]
 
 def test_proxy_rejects_oversized_or_malformed_json_writes():
     import asyncio, httpx, json as _j

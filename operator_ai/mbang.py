@@ -14,6 +14,34 @@ import re
 import time
 from . import db, llm, tools, index, guardrails, tenancy, voice_style, showwork, full_build
 from .runtime import Run, scrub
+import contextvars, functools
+
+# Package 03 x 20: the member's own standing rules (opt-outs / limits from THEIR memory) for the run in progress. Set per call by
+# @_member_rules (ask / revise) and reset afterwards, so a worker thread never carries one member's rules into another's run.
+_RULES = contextvars.ContextVar("mbang_member_rules", default=())
+def member_rules(username):
+    try:
+        from . import member_memory
+        return tuple(member_memory.constraints(username))
+    except Exception:
+        return ()
+def _member_rules(fn):
+    @functools.wraps(fn)
+    def run_with_rules(*a, **k):
+        user = k.get("user") if "user" in k else next((x for x in a if isinstance(x, dict) and "username" in x), None)
+        tok = _RULES.set(member_rules((user or {}).get("username")))
+        try: return fn(*a, **k)
+        finally: _RULES.reset(tok)
+    return run_with_rules
+def rules():
+    """The current member's rule texts (empty outside a member run)."""
+    return [r["text"] for r in _RULES.get()]
+def honour(t):
+    """Member opt-outs / limits are protected clauses: a sentence that recommends what the member ruled out is replaced by their rule."""
+    rs = rules()
+    if not rs or not t: return t
+    from . import meaning_guard
+    return meaning_guard.honour(t, rs)[0]
 
 BP = "Extra plays"   # provenance (not cited from the lessons) is metadata, never a disclaimer in the text (03:11 order)
 
@@ -260,6 +288,11 @@ def _context(subject):
         from . import agent_memory
         mem = agent_memory.context(subject, 500)
     except Exception: mem = ""
+    try:   # Package 20: the member's own standing opt-outs / limits, always (not relevance-gated), bounded
+        from . import member_memory
+        _rs = [r["text"][:160] for r in member_memory.constraints(subject, 6)]
+        if _rs: mem = (mem + "; " if mem else "") + "their standing rules (never break these; never suggest anything they rule out): " + " | ".join(_rs)
+    except Exception: pass
     try:   # fix5i: the cost-per-client worked out in chat is the one number every later piece uses (no re-derived £332 vs £300)
         from . import advice_math as _am
         _fm = _am._recall(subject, "funnel_math")
@@ -688,12 +721,43 @@ def _clean(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     so any negation, opt-out, condition, number, budget, duration or retention clause they removed is put back with only its source
     pointers gone (a banned fragment inside it becomes a [rewrite: ...] placeholder instead of vanishing)."""
     t = _clean_core(text, ev, allow_refs, ads, allow_guarantee)
-    if ads: return t   # ad copy: _ad_safe's compliance deletions (guarantees, results-in-N-days, scarcity) stand; Package 27 owns ad/site money-sentence policy
+    if ads: return ad_guard(text, t, allow_guarantee)
     try:
         from . import meaning_guard
-        return meaning_guard.preserve_final(text or "", t, rescrub=lambda x: _clean_core(x, ev, allow_refs, ads, allow_guarantee))
+        return honour(meaning_guard.preserve_final(text or "", t, rescrub=lambda x: _clean_core(x, ev, allow_refs, ads, allow_guarantee)))
     except Exception:
-        return t
+        return honour(t)
+
+AD_KEEP = {"opt_out", "strict_condition", "warning", "retention"}
+_AD_PROHIBIT = re.compile(r"\b(?:not\s+(?:for|suitable|recommended|available)|never|do\s+not|don'?t|cannot|can'?t|must\s+not|mustn'?t|without\s+(?:consent|permission))\b", re.I)
+def ad_guard(original, cleaned, allow_guarantee=False):
+    """Package 03 for ad copy (the MBang ad path and full_build's ads.json): _ad_safe's compliance deletions stand (money amounts, income,
+    testimonials, results-in-N-days, scarcity, guarantees the business never made; Package 27 owns that policy), but a sentence it dropped
+    never takes a safety restriction with it: opt-outs, strict conditions ('unless', 'only if'), warnings / consent, retention / cancellation
+    terms and explicit prohibitions ('not for children', 'do not use if...') come back, with any money claim in them held as a fill-in.
+    Then the member's own rules (honour)."""
+    try:
+        from . import meaning_guard as _mg
+        from .inhouse_ad import _CLAIMS
+        def only(u):   # the restriction itself (comma part) must not be the guarantee / refund promise the policy cuts
+            keep = [p for p in re.split(r",\s*|\s+-\s+", u["clause"]) if p.strip() and ((set(_mg._triggers(p)[0]) & AD_KEEP) or _AD_PROHIBIT.search(p))]
+            promise = lambda p: AD_GUAR.search(p) and not re.search(r"\b(?:no|non|not|never)[- ]\w*\s*refund|non-refundable", p, re.I)   # 'no refunds after 14 days' is a restriction
+            return bool(keep) and (allow_guarantee or not all(promise(p) for p in keep))
+        _GW = re.compile(r"money[- ]back|guarantee|risk[- ]free", re.I)
+        def hold_claims(x):   # a restored sentence: each comma part that carries a claim the ad policy cuts becomes one fill-in note
+            note = "[cut: a claim you can't back up]"
+            parts = re.split(r"(,\s+)", x)
+            for i in range(0, len(parts), 2):
+                bare = re.sub(r"\[[^\]\n]*\]", "", parts[i])
+                if _CLAIMS.search(bare) or (not allow_guarantee and _GW.search(bare)) or (re.search(r"\[rewrite:", parts[i]) and not ((set(_mg._triggers(bare)[0]) & AD_KEEP) or _AD_PROHIBIT.search(bare))):
+                    lab = re.match(r"\s*(?:[-*]\s+|\d{1,2}[.)]\s+)?(?:\*\*[^*\n]{1,40}:\*\*\s*)?", parts[i]).group(0)   # '**Primary text:**' stays
+                    parts[i] = lab + note + ("." if parts[i].rstrip().endswith(".") else "")
+            out = "".join(parts)
+            return re.sub(r"(?:\[cut: a claim you can't back up\],\s+)+(?=\[cut)", "", out)
+        out = _mg.preserve_final(original or "", cleaned or "", hold=True, rescrub=hold_claims, only=only)
+        return honour(out)
+    except Exception:
+        return honour(cleaned)
 
 def _clean_core(text, ev, allow_refs=True, ads=False, allow_guarantee=False):
     from . import voice_style
@@ -819,6 +883,16 @@ def render(skill, d, ev, ai, allow_guarantee=False):
     return body, used
 
 def _outbound_clean(t):
+    """Publisher path (approval queue drafts). Package 03: the claim scrubs drop sentences; every opt-out / negation / condition / price /
+    retention clause they took comes back (banned fragment held as a fill-in), then the member's own rules (honour)."""
+    o = t
+    t = _outbound_core(t)
+    try:
+        from . import meaning_guard
+        t = meaning_guard.preserve_final(o or "", t, rescrub=_outbound_core)
+    except Exception: pass
+    return honour(t)
+def _outbound_core(t):
     from . import voice_style
     t, _ = guardrails.redact_deceptive(_declaim(_deurge(t)))
     return voice_style.human(_scrub_claims(t))
@@ -881,6 +955,7 @@ def save(owner, skill, title, request, md, used, meta, run_id, demo):
 
 # ---------------- orchestrator ----------------
 @_mm.applies(kind='coaching', text=0, kind_arg='skills')
+@_member_rules
 def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, build_real=True):
     text = scrub((text or "").strip())[:2000]
     if not text: raise ValueError(f"Type what you want {_brand()} to do")
@@ -902,6 +977,7 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
     r.trace["plan"] = [{"step": p, "status": "done" if i == 0 else "todo"} for i, p in enumerate(plan)]; r._save()
     ctx_line = _context(user.get("username", ""))
     if ctx_line: r.note("Using your business profile for context.")
+    if _RULES.get(): r.note(f"Member rules: {len(_RULES.get())} standing rule(s) from your memory are kept in everything this writes.")
     pb = None
     if playbook:   # capmap-v1: the course playbook this request names (agent.t_build / capmap.route)
         from . import capmap
@@ -994,6 +1070,8 @@ def ask(text, user, skills=None, _started=None, playbook=None, pb_score=None, bu
                 if member_method.copied(md, capmap.notes_for(pb)): meta["playbook"]["copied"] = True
             if not d.get("title") or str(d.get("title")).strip() == sk["title"]: d["title"] = f"{sk['title']}: {capmap.name_for(pb)}"[:150]
             if pb.get("needs_keys") and k != "media_buying": meta["queued"] = list(meta.get("queued") or []) + capmap.practice_actions(pb, r.id, demo)
+        if _RULES.get():   # Package 03 x 20: the finished piece never contradicts the member's own opt-outs / limits
+            md = honour(md); meta["memory"] = {"rules": [x["id"] for x in _RULES.get()]}
         results.append((sk, d, md, used, meta))
         if sk.get("outbound") and not OWN_REPORT.match(text or ""):   # fix6: the member's OWN weekly report is for them; it never drafts an email to a client
             meta["queued"] = list(meta.get("queued") or []) + r.tool("approval_queue.add", {"items": len(d.get("outbound") or [])}, lambda: _queue_outbound(sk, d, r.id, demo), plan_idx=i,
@@ -1216,6 +1294,7 @@ def _edit_doc(d, instr):
             new = new.replace(f, r_, 1); changes.append({"before": f[:400], "after": r_[:400]})
     return new, changes, str((out or {}).get("summary") or "")[:300] if isinstance(out, dict) else ""
 
+@_member_rules
 def revise(did, instruction, user, mode="edit", _started=None):
     """Customise one piece with AI. edit = targeted changes; rewrite = a fresh full version that follows the instruction; method = rebuilt
     step by step on the programme's method from the sources (cited for the owner; buyer workspaces get the method unnamed). Every result is a

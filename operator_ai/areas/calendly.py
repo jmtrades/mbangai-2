@@ -16,7 +16,8 @@ def _t(c):
 connections.CONN.setdefault("calendly", dict(
     label="Calendly (booking links)", rows=[], login="Your Calendly account",
     how="Calendly → Integrations & apps → API and webhooks → Personal access tokens → Generate new token. Paste it here.",
-    fields=[F("token", "Personal access token")], test=_t))
+    fields=[F("token", "Personal access token"),
+            F("webhook_signing_key", "Webhook signing key (optional: lets a signed Calendly webhook confirm funnel bookings)", required=False)], test=_t))
 
 def _me(h, ctx):
     r = (h.req("GET", f"{API}/users/me", headers=_H(ctx)) or {}).get("resource") or {}
@@ -52,11 +53,23 @@ def run_link(h, p, ctx):
     if not url: raise hub.ExError("Calendly didn't return a booking link.", "Try again in a minute.", "provider")
     return {"event": e["name"], "minutes": e["minutes"], "link": url, "single_use": True}
 
+def run_find(h, p, ctx):
+    """Authenticated read-back (GET only) of a guest's active scheduled events on THIS Calendly account. Funnel bookings move to
+    confirmed only from a live answer here (or a signed webhook); a practice answer never confirms anything."""
+    email = str(p.get("email") or "").strip().lower()
+    if "@" not in email: raise hub.ExError("I need the guest's email to look up their booking.", "Add it and ask again.", "invalid")
+    me = _me(h, ctx)
+    j = h.req("GET", f"{API}/scheduled_events", headers=_H(ctx), params={"user": me["uri"], "invitee_email": email, "status": "active", "count": 20}) or {}
+    rows = [{"uri": ev.get("uri"), "start_time": ev.get("start_time"), "end_time": ev.get("end_time"), "name": ev.get("name"), "status": ev.get("status")}
+            for ev in j.get("collection") or [] if ev.get("uri") and ev.get("status", "active") == "active"]
+    return {"events": rows, "account": me.get("uri"), "authenticated": ctx["mode"] == "live" and h.mode == "live", "email": email}
+
 def practice(method, url, body):
     if url.endswith("/users/me"): return {"resource": {"uri": "https://api.calendly.com/users/PRACTICE", "name": "Practice account", "scheduling_url": "https://calendly.com/practice-only"}}
     if "/event_types" in url:
         return {"collection": [{"name": n, "duration": d, "active": True, "uri": f"https://api.calendly.com/event_types/P{i}", "scheduling_url": f"https://calendly.com/practice-only/{s}"}
                                for i, (n, d, s) in enumerate([("Strategy Call", 30, "strategy-call"), ("Discovery Call", 15, "discovery-call"), ("Onboarding Session", 60, "onboarding")])]}
+    if url.endswith("/scheduled_events"): return {"collection": []}   # the simulator never invents a guest's booking
     if url.endswith("/scheduling_links"): return {"resource": {"booking_url": "https://calendly.com/d/practice-single-use", "owner_type": "EventType"}}
     return {}
 
@@ -64,6 +77,7 @@ hub.area("calendly", "Calendly", "calendly", {
     "event_types": {"gate": None, "run": run_types, "describe": lambda p: "Read your active Calendly event types and their booking links"},
     "link": {"gate": None, "run": run_link,
              "describe": lambda p: f"Get {'a single-use' if p.get('single_use') else 'the'} Calendly booking link" + (f" for '{p['event']}'" if p.get("event") else "")},
+    "find_booking": {"gate": None, "run": run_find, "describe": lambda p: f"Read back {p.get('email') or 'a guest'}'s scheduled Calendly events (read only)"},
 }, practice, live_note="Only reads your event types and makes booking links; nothing is sent to anyone.", test=_t)
 
 # ------------------------------------------------------------------ chat

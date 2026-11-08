@@ -437,8 +437,17 @@ class Store:
 
     def _point_current(self, cid):
         link = self.views / "current"; tmp = self.views / ".current.tmp"
-        if tmp.is_symlink() or tmp.exists(): tmp.unlink()
-        os.symlink(cid, tmp); os.replace(tmp, link)
+        if tmp.is_symlink() or tmp.is_junction() or tmp.exists(): tmp.unlink()
+        if os.name != "nt":
+            os.symlink(cid, tmp); os.replace(tmp, link); return
+        # Windows: creating a symlink needs SeCreateSymbolicLinkPrivilege (WinError 1314 for a normal account); a directory
+        # junction is the unprivileged equivalent (absolute target). MoveFileEx cannot replace an existing directory link, so
+        # the old link (never its target) is removed first; readers retry on the brief gap.
+        try: os.symlink(cid, tmp, target_is_directory=True)
+        except OSError:
+            import _winapi; _winapi.CreateJunction(str((self.views / cid).resolve()), str(tmp))
+        if link.is_symlink() or link.is_junction(): link.unlink()
+        os.replace(tmp, link)
 
     def prune_views(self, keep=3):
         """Views are disposable caches (the ledger + blobs are the truth): keep the newest few for running readers."""
@@ -963,7 +972,7 @@ def view_root(): return ROOT / "views" / "current"
 
 def display_path(p):
     """Citation path for a read-view file: 'course/transcripts/x.txt' rather than the store's internal location."""
-    s = str(p); marker = "/views/current/"
+    s = str(p).replace(os.sep, "/") if os.sep != "/" else str(p); marker = "/views/current/"   # Windows: '\' separators
     if marker in s: return s.split(marker, 1)[1]
     m = re.search(r"/views/c\d+/(.*)$", s)
     return m.group(1) if m else s.replace("/workspace/", "")

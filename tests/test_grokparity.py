@@ -16,9 +16,12 @@ def xoff(monkeypatch):
 
 @pytest.fixture()
 def xon(monkeypatch, tmp_path):
+    """Owner switched xAI images on. Package 42: a paid image also needs the mandatory spend gate open, so this uses the
+    controlled spend fixture (temp ledger + verified-in-test pricing COPY + approval + fake supplier; tests/_spend_fixture.py)."""
+    from tests import _spend_fixture as F
     monkeypatch.setenv("OPERATOR_IMAGE_PROVIDER", "xai"); monkeypatch.setenv("OPERATOR_XAI_IMAGE_DAILY", "3")
     monkeypatch.setattr(M, "_secret", lambda n: "test-key" if n == "XAI_API_KEY" else "")
-    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    F.setup(tmp_path, monkeypatch); F.verified_supplier(monkeypatch)
     calls = []
     class R:
         def __init__(s, b): s.b = b
@@ -194,6 +197,12 @@ def test_per_member_cap_and_owner_status(xon, monkeypatch, tmp_path):
     assert s["on"] and s["today"] == 3 and s["cap_global"] == 10 and s["cap_member"] == 2
     assert {r["member"]: r["n"] for r in s["by_member"]} == {"t-a": 2, "t-b": 1}
     assert "test-key" not in json.dumps(s)
+
+def test_image_refused_when_spend_gate_closed(xon, monkeypatch, tmp_path):
+    """Package 42: with the activation record gone the same call is refused before any request, the slot is returned."""
+    monkeypatch.delenv("OPERATOR_AI_LEDGER_ACTIVATION")
+    with pytest.raises(M.SpendBlocked, match="AI spend blocked"): M.xai_image("x", tmp_path / "n.png", member="t-a")
+    assert xon == [] and M.xai_usage()["n"] == 0
 
 def test_caps_default_and_refused_call_not_counted(xon, monkeypatch, tmp_path):
     monkeypatch.delenv("OPERATOR_XAI_IMAGE_DAILY"); assert M.xai_caps() == {"global": 50, "member": 20}

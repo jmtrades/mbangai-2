@@ -263,28 +263,87 @@ class Turn:
         evs = [e for e in self.events if e.get("t") != "delta"]
         db.x("UPDATE messages SET text=?, meta=? WHERE id=?", (self.text[:20000], json.dumps({"agent": 1, "status": status, "events": evs,
              "deliverables": self.deliverables, "ms": int((time.time() - self.t0) * 1000),
-             "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "w": WORKER_ID, **({"assistant": self.assistant} if getattr(self, "assistant", None) else {})}, default=str)[:400000], self.mid))
+             "first_ms": getattr(self, "first_ms", None), "sources": self.n_sources(), "w": WORKER_ID, **({"assistant": self.assistant} if getattr(self, "assistant", None) else {}),
+             **({"memory": self.memory_meta()} if self.__dict__.get("memory_rule_ids") or self.__dict__.get("memory_ids") else {})}, default=str)[:400000], self.mid))
 
-    def say(self, text, pace=True):
-        """Show a short line as a stream (pacing only; the words are already final)."""
-        if not text: return
+    def memory_meta(self):
+        """Provenance of the member memory that shaped this reply (ids only, never the text)."""
+        return {"rules": list(self.__dict__.get("memory_rule_ids") or []), "used": list(self.__dict__.get("memory_ids") or [])[:40],
+                "honoured": sum(len(g.honoured) for g in self.__dict__.get("_guards") or []), "restored": sum(len(g.restored) for g in self.__dict__.get("_guards") or [])}
+
+    # ---- Package 03: incremental meaning guard. Nothing reaches the stream raw: text is held to the next sentence / line / paragraph
+    # boundary, cleaned with the same scrubs as the final publish (safe + signature de-dupe + the caller's post-processing), checked
+    # against the raw words (meaning_guard.preserve: no negation, opt-out, condition, price, unit or safety rule lost) and against the
+    # member's own saved opt-outs / limits (meaning_guard.honour), and only then emitted. finish() re-checks the whole text; it only
+    # emits final_text when that check changes something (counted in self.stream_fixups).
+    def constraints(self):
+        """The member's standing rules from their own memory (this username, this workspace), loaded once per turn."""
+        if not hasattr(self, "_constraints"):
+            self._constraints, self.memory_rule_ids = [], []
+            try:
+                from . import member_memory
+                u = getattr(self, "user", None)
+                rows = member_memory.constraints(u.get("username") if isinstance(u, dict) else None)
+                self._constraints = [r["text"] for r in rows]; self.memory_rule_ids = [r["id"] for r in rows]
+            except Exception: pass
+        return self._constraints
+
+    def _prior(self):
+        if not hasattr(self, "_prior_text"):
+            try: self._prior_text = "\n".join(r["text"] or "" for r in db.q("SELECT text FROM messages WHERE thread_id=? AND role='assistant' AND id<? ORDER BY id DESC LIMIT 12", (self.tid, self.mid)))
+            except Exception: self._prior_text = ""
+        return self._prior_text
+
+    def guard(self, facts="", post=None):
+        """A meaning_guard.StreamGuard for one say()/stream() of this turn."""
+        from . import meaning_guard as _mg
+        def clean(s):
+            t = safe(s)
+            if post:
+                try: t = post(t) or t
+                except Exception: pass
+            try: t = voice_style.dedupe_signatures(t, Turn._prior(self) + "\n" + (getattr(self, "text", "") or ""))
+            except Exception: pass
+            return t
+        g = _mg.StreamGuard(clean, hold="soften", rescrub=_safe_all, constraints=Turn.constraints(self), facts=facts)
+        self.__dict__.setdefault("_guards", []).append(g)
+        return g
+
+    def _put(self, g, out, save=True):
+        """Emit guarded text; the first piece of a new say()/stream() starts a new paragraph."""
+        if not getattr(g, "_started", False):
+            g._started = True
+            if getattr(self, "text", "") and not self.text.endswith("\n\n"): self.emit({"t": "delta", "text": "\n" if self.text.endswith("\n") else "\n\n"}, save=False)
+        self.emit({"t": "delta", "text": out}, save=save)
+
+    def say(self, text, pace=True, facts="", post=None):
+        """Show a line as a stream (pacing only). Every segment passes the meaning guard before it is emitted. -> the text shown."""
+        if not text: return ""
         text = re.sub(r"\n[ \t]*\n(?:[ \t]*\n)+", "\n\n", text)   # fix5k: a dropped claim sentence never leaves a double gap
-        if self.text and not self.text.endswith("\n\n"): self.emit({"t": "delta", "text": "\n\n"}, save=False)
+        g = Turn.guard(self, facts, post)   # class-level calls: lightweight turn stand-ins (tests, voice) work too
         parts = re.findall(r"\S+\s*", text)
         for i in range(0, len(parts), 3):
-            self.emit({"t": "delta", "text": "".join(parts[i:i + 3])}, save=False)
-            if pace: time.sleep(0.018)
+            out = g.feed("".join(parts[i:i + 3]))
+            if out: Turn._put(self, g, out, False)
+            if pace and out: time.sleep(0.018)
+        out = g.flush()
+        if out: Turn._put(self, g, out, False)
         self.persist()
+        return g.out
 
-    def stream(self, system, user, fallback, max_tokens=500, model=None):
-        if self.text and not self.text.endswith("\n\n"): self.emit({"t": "delta", "text": "\n\n"}, save=False)
-        got = ""
+    def stream(self, system, user, fallback, max_tokens=500, model=None, post=None):
+        """Stream a model answer through the meaning guard. `fallback` doubles as the facts the answer must keep (its opt-outs, 'nothing
+        was sent', budgets, prices): a stream or a retry that drops one gets it back at the end. -> the text shown (guarded)."""
+        g = Turn.guard(self, fallback, post)
         try:
             for piece in llm.stream(system, user, max_tokens=max_tokens, **({"model": model} if model else {})):
-                got += piece; self.emit({"t": "delta", "text": piece})
+                out = g.feed(piece)
+                if out: Turn._put(self, g, out)
         except llm.LLMError:
-            if not got: self.say(fallback); return fallback
-        return got
+            if not g.raw.strip(): return Turn.say(self, fallback, post=post)
+        out = g.flush()
+        if out: Turn._put(self, g, out)
+        return g.out
 
     def n_sources(self):
         return sum(len(e.get("items") or []) for e in self.events if e.get("t") == "card" and e.get("kind") == "sources")
@@ -294,12 +353,18 @@ class Turn:
             u = ((ev.get("site") or {}).get("published") or {}).get("url") if ev.get("t") == "card" and ev.get("kind") == "site" else None
             if u and status == "done" and u not in (self.text or ""): self.say(f"Live link: {u}", pace=False)
         start = self.text
-        self.text = safe(self.text)
-        try:   # stock coach phrases: once per reply, never the same phrasing twice in one chat
-            prior = "\n".join(r["text"] or "" for r in db.q("SELECT text FROM messages WHERE thread_id=? AND role='assistant' AND id<? ORDER BY id DESC LIMIT 12", (self.tid, self.mid)))
-            self.text = voice_style.dedupe_signatures(self.text, prior)
+        self.text = safe(self.text)   # whole-text re-check (the stream was already guarded segment by segment)
+        if not self.__dict__.get("_guards"):   # nothing was streamed through a guard: the old whole-reply signature pass
+            try:   # stock coach phrases: once per reply, never the same phrasing twice in one chat
+                self.text = voice_style.dedupe_signatures(self.text, self._prior())
+            except Exception: pass
+        try:
+            from . import meaning_guard as _mg
+            self.text, _h = _mg.honour(self.text, Turn.constraints(self))
         except Exception: pass
-        if self.text != start: self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
+        if self.text != start:
+            self.stream_fixups = getattr(self, "stream_fixups", 0) + 1
+            self.emit({"t": "final_text", "text": self.text, "orig": len(start)})
         if status == "done":   # t214: a finished reply never leaves a step spinning ('Clients' stuck on running)
             for _sid, _st in list((self.__dict__.get("_step_status") or {}).items()):
                 if _st == "running": self.step(_sid, status="done")
@@ -349,7 +414,14 @@ def tool_doc(owner):
 {"- find_leads: rank the saved list of verified public prospects (DEMO data, never contacted) for a niche. args: query" if owner else ""}
 - run_playbook: build any other growth-op capability the programme teaches when no build skill fits (an execution plan with dated tasks, a follow-up or email/SMS
   sequence (drafts for approval), a KPI tracker sheet, a system/SOP/template, a scaling or accountability plan). args: capability (what to build, in their words)
-{_ops_doc()}{_ops_doc_methodlab()}"""
+{_ops_doc()}{_ops_doc_methodlab()}
+{_ops_doc_api_ops(owner)}"""
+
+def _ops_doc_api_ops(owner):
+    try:
+        from . import chat_ops_tools
+        return chat_ops_tools.doc(owner)
+    except ImportError: return ""
 
 def _ops_doc():
     try:
@@ -702,6 +774,11 @@ def plan(text, tid, user):
     except ImportError: pass
     gr = _goals.route_chat(text, tid, user)       # "hire me a VA" / "find me 10 prospects and draft openers" / "launch a VSL funnel and ads": a team goal
     if gr: return gr
+    try:   # api_ops wiring: explicit asks for the ops views/drafts ("show my practice plan", "thinking time questions", ...)
+        from . import chat_ops_tools as _cot
+        cr = _cot.route(text, tid, user)
+        if cr: return cr
+    except ImportError: pass
     try:
         from . import agent_methodlab   # methodgap-v1: hooks, headlines, ad compliance, persona, market stage, DM audit, SOP, prompt library
         ml = agent_methodlab.fast(text, tid, user)
@@ -1202,7 +1279,8 @@ def t_coach(turn, sid, c, user):
     from .agents import coach
     q = scrub(str(c.get("question") or turn.user_text))[:1500]
     from . import agent_memory
-    _mem = agent_memory.block(user["username"], q)
+    _mx = agent_memory.context_for(user["username"], q, tid=turn.tid); _mem = _mx["block"]
+    _mi = getattr(turn, "memory_ids", None); turn.memory_ids = list(dict.fromkeys((_mi if isinstance(_mi, list) else []) + list(_mx.get("ids") or [])))
     from . import advice_math as _AM, tenancy as _tn0
     _am, _plan = _AM.block(user["username"], q, turn.tid) if _tn0.is_client() else ("", None)   # fix4: worked, repeatable money/metric figures
     if _tn0.is_client() and not _am: _am = _AM.numbers_block(user["username"])   # fix4 hunt: real goal/pace/rates for every coaching answer
@@ -1784,6 +1862,10 @@ def _register_plus():
         from . import roles   # roles-v1: growth team (media buyer, copywriter, ad designer, ideation, editor, gap tasks)
         roles.register()
     except ImportError: pass
+    try:
+        from . import chat_ops_tools   # api_ops wiring: practice plan, thinking time, positioning, referrals, rev share, ...
+        chat_ops_tools.register()
+    except ImportError: pass
 
 def _question(self, text, options):
     self.say(text); self.emit({"t": "question", "text": safe(text), "options": [safe(o)[:60] for o in options][:4]})
@@ -2284,9 +2366,26 @@ def _wrap(turn, results, locked=None):
         sysmsg += ("\nFor web research or a page you opened: answer the user's actual question from the TOOL RESULTS in up to 8 short lines, cite the source "
                    "site names in brackets, say plainly when the sources don't cover something. For a page: what it is, what's working, the biggest fix, in the programme's terms.")
     from . import agent_memory
-    _mem = agent_memory.block(turn.user.get("username", "") if isinstance(getattr(turn, "user", None), dict) else "", turn.user_text)
+    _mx = agent_memory.context_for(turn.user.get("username", "") if isinstance(getattr(turn, "user", None), dict) else "", turn.user_text, tid=getattr(turn, "tid", None))
+    _mem = _mx["block"]; _mi = getattr(turn, "memory_ids", None); turn.memory_ids = list(dict.fromkeys((_mi if isinstance(_mi, list) else []) + list(_mx.get("ids") or [])))
     if _mem: sysmsg += "\n" + _mem
-    got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k not in ("ids", "inline")} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650)
+    _uname = (turn.user or {}).get("username") if isinstance(getattr(turn, "user", None), dict) else None
+    _inv0 = next((r for r in results if r.get("tool") == "creative" and r.get("source") == "inhouse" and r.get("kind") == "video"), None)
+    _cl0 = client()
+    try:
+        from . import oauth_connect as _oc0
+        _base0 = (_oc0.public_base(None) or "").rstrip("/")
+    except Exception: _base0 = ""
+    def _post(x):   # Package 03: the wrap-up's own fix-ups run per segment BEFORE it is shown (they used to rewrite already-streamed text)
+        x = unbacked_claims(x, results, _uname) if _CLAIM.search(x or "") or _TESTS_GREEN.search(x or "") else x
+        if _inv0: x = no_fake_footage(x)
+        if _base0.startswith("http") and BARE_PATH.search(x or ""): x = BARE_PATH.sub(lambda m: _base0 + m.group(0), x)
+        if _cl0:   # same member-workspace wording rules as the whole-text pass below
+            from .agents import coach as _co0
+            x = _co0.no_num_proof(re.sub(r"\b(?:pain[- ]?free|painless)\b", "gentle", x, flags=re.I))
+            x = re.sub(r"\bthe programme\b", "the proven structure", re.sub(r"(?:(?<=[.?!:\"] )|^)The programme\b", "Our approach", x, flags=re.M))
+        return x
+    got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k not in ("ids", "inline")} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650, post=_post)
     if got and got.strip():   # gp4: no "ready" claim for a file nothing made
         _ub = unbacked_claims(got, results, (turn.user or {}).get("username") if isinstance(getattr(turn, "user", None), dict) else None)
         if _ub != got:
@@ -2451,9 +2550,9 @@ TURN_MAX_S = float(os.environ.get("OPERATOR_TURN_MAX_S", "1800"))
 ORPHAN_NOTE = "This reply was cut off when the app restarted. Ask again and I'll pick it straight back up."
 
 def _pstart(pid):
-    """Process start time (clock ticks since boot) from /proc: a pid reused by a new process gets a different value."""
-    try: return open(f"/proc/{int(pid)}/stat").read().rsplit(")", 1)[1].split()[19]
-    except Exception: return None
+    """Process start time: a pid reused by a new process gets a different value (Linux /proc; Windows GetProcessTimes)."""
+    from .proc_start import pstart
+    return pstart(pid)
 WORKER_ID = f"{os.getpid()}:{_pstart(os.getpid())}"
 def _owner_gone(m):
     """hardening2: the worker process that ran this turn is gone (crashed / killed / restarted). Same box, so /proc tells us at once."""
