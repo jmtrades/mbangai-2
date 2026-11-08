@@ -1,5 +1,5 @@
 """Google Sheets reporting (Sheets API v4, OAuth refresh token with the spreadsheets scope).
-Ungated: it only writes to the owner's own spreadsheet. Creates 'Operator AI report' on first run (two tabs) and remembers its id;
+Ungated: it only writes to the owner's own spreadsheet. Creates 'MBang AI report' on first run (two tabs) and remembers its id;
 later runs append rows. Agent actions are exported incrementally (only rows newer than the last export)."""
 import datetime as dt, re
 from .. import connections, exec_hub as hub, settings
@@ -23,7 +23,7 @@ def _t(c):
 connections.CONN.setdefault("sheets", dict(
     label="Google Sheets (reporting)", rows=[], login="Google account that should own the report sheet",
     how="Google Cloud project > enable Sheets API > OAuth client (Web) > consent once with the spreadsheets scope to get a refresh token. "
-        "Leave the spreadsheet id empty and I'll create 'Operator AI report' in that Drive.",
+        "Leave the spreadsheet id empty and I'll create 'MBang AI report' in that Drive.",
     fields=[F("client_id", "OAuth client id", False), F("client_secret", "OAuth client secret"), F("refresh_token", "OAuth refresh token (spreadsheets scope)"),
             F("spreadsheet_id", "Existing spreadsheet id (optional)", False, False)], test=_t))
 
@@ -32,7 +32,7 @@ def _key(ctx): return f"ex_sheets_id_{ctx['mode']}"
 def run_report(h, p, ctx):
     hd = _tok(h, ctx["conn"]); sid = (ctx["conn"].get("spreadsheet_id") if ctx["mode"] == "live" else None) or settings.get(_key(ctx)); created = False
     if not sid:
-        j = h.req("POST", B, headers=hd, json_body={"properties": {"title": p.get("title") or "Operator AI report"}, "sheets": [{"properties": {"title": t}} for t in TABS]})
+        j = h.req("POST", B, headers=hd, json_body={"properties": {"title": p.get("title") or "MBang AI report"}, "sheets": [{"properties": {"title": t}} for t in TABS]})
         sid = j.get("spreadsheetId"); settings.put(_key(ctx), sid, "exec_hub"); created = True
     added = {}
     for tab, rows in (p.get("tabs") or {}).items():

@@ -89,11 +89,17 @@ def page_html(m, p, live=False):
     return h
 
 # ---------------- docs ----------------
+def _platform():
+    from . import config
+    return config.PRODUCT_BRAND   # platform name for kit chrome (README); the pages keep the member's own business name
+
 def _brand_label():
     try:
         from . import office
         return office._brand()
-    except Exception: return "Operator AI"
+    except Exception:
+        from . import config
+        return config.PRODUCT_BRAND   # addendum section 1: the product name, never a stale one
 
 def _deliverable(m):
     did = m.get("deliverable_id")
@@ -294,7 +300,7 @@ def files(m):
         out += [(f"docs/{n}.docx", doc_bytes(m, n, "docx")), (f"docs/{n}.pdf", doc_bytes(m, n, "pdf"))]
     lab = {p: sites.page_label(m, p) for p in m["pages"]}
     readme = [f"# {m['title']}", "", ("**TEMPLATE FALLBACK:** AI writing was off when this was built, so the copy comes from templates. Edit it anytime, before or after it goes live.\n" if _fallback(m) else ""),
-              "Built in your workspace. Nothing here has been published, emailed or sent anywhere.", "", "## Pages", ""]
+              f"Built with {_platform()} in your workspace. The pages carry your business name, not ours. Nothing here has been published, emailed or sent anywhere.", "", "## Pages", ""]
     readme += [f"- `{nm[p]}`: {lab[p]}" for p in m["pages"]]
     readme += ["", "## Use it", "", "1. Open `index.html` in a browser to click through every page (works offline).",
                "2. Forms: paste your form endpoint (Zapier / Make / CRM webhook) into `assets/config.js`. Until then entries stay in the visitor's browser and they move to the next page.",

@@ -223,12 +223,13 @@ def save(cid, values, by, platform=False, bump=True):
         if any(isinstance(x, str) and x.startswith(PLATFORM_PREFIX) for x in cur.values()):
             pinned = [k for k in PINNED_WITH_PLATFORM.get(cid, ()) if k in (values or {}) and (values[k] or "").strip() != cur.get(k)]
             if pinned: raise ConnValueError("This account was connected with one-click sign-in; disconnect and connect again to change it.")
+    before = dict(cur)   # an identical re-save is not a new grant: the generation only moves when a stored value changes
     for k, val in (values or {}).items():
         if k in ids and isinstance(val, str):
             if val.strip(): cur[k] = val.strip()
             else: cur.pop(k, None)
     v.setdefault("_tests", {}).pop(cid, None)
-    if bump: _bump(v, cid)
+    if bump and cur != before: _bump(v, cid)
     v.setdefault(STATE_KEY, {}).pop(cid, None); _save(v)
     db.audit(by, "connection_saved", f"connection:{cid}", f"fields set: {sorted(k for k in cur)}; generation {(v.get(GEN_KEY) or {}).get(cid, 0)}")   # names only, never values
     return status(cid)[0]

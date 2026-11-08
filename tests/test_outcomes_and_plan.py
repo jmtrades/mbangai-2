@@ -51,21 +51,26 @@ def test_reviewer_drops_weight_loss_promises():
     assert deep_review._bad("You'll lose 10kg in 8 weeks with us.")
     assert "weight-loss" in deep_review.RULES
 
-def test_owner_disclosure_names_mbangs_method():
-    assert deep_review.OWNER_DISCLOSURE == "Written by MBang AI, on MBang's method." and "Not MBang" not in deep_review.OWNER_DISCLOSURE   # t217u: no caveat line
+def test_owner_disclosure_is_honest_product_line():
+    # addendum s.1 replaces t217u's "Written by MBang AI, on MBang's method." (no caveat): the honest product line, same in every workspace
+    assert deep_review.OWNER_DISCLOSURE == "Written by MBang AI, an AI assistant. Not a person." == deep_review.CLIENT_DISCLOSURE
+    assert "MBang's method" not in deep_review.OWNER_DISCLOSURE and "Operator" not in deep_review.CLIENT_DISCLOSURE
 
 def test_frontend_byline_owner_vs_buyer(tmp_path):
-    """web/src/lib/scrub.ts neutralFor: owner instance keeps 'MBang AI ... MBang's method'; buyer tenants scrub every name."""
-    import shutil, subprocess, pathlib, pytest, json
-    web = pathlib.Path(__file__).resolve().parents[1] / "web"; esb = web / "node_modules/.bin/esbuild"
+    """web/src/lib/scrub.ts neutralFor: owner instance keeps 'MBang AI ... MBang's method'; buyer tenants scrub every mention of the
+    person. Addendum section 1 (8 Nov 2026): the product name "MBang AI" is platform branding and now stays for buyers too."""
+    import shutil, subprocess, pathlib, pytest, json, re
+    import sys as _sys
+    web = pathlib.Path(__file__).resolve().parents[1] / "web"
+    esb = web / ("node_modules/.bin/esbuild.cmd" if _sys.platform == "win32" else "node_modules/.bin/esbuild")   # Windows: npm writes a .cmd shim
     if not esb.exists() or not shutil.which("node"): pytest.skip("no esbuild/node")
     out = tmp_path / "scrub.mjs"
     subprocess.run([str(esb), str(web / "src/lib/scrub.ts"), "--format=esm", f"--outfile={out}", "--log-level=error"], check=True)
     b = "_Delivery · built by MBang AI, an AI assistant built on MBang's method_ Ask MBang."
-    js = f"import * as s from {json.dumps(str(out))}; const b={json.dumps(b)}; console.log(JSON.stringify([s.neutralFor(b,true), s.neutralFor(b,false)]));"
+    js = f"import * as s from {json.dumps(out.as_uri())}; const b={json.dumps(b)}; console.log(JSON.stringify([s.neutralFor(b,true), s.neutralFor(b,false)]));"
     own, buy = json.loads(subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, check=True).stdout)
     assert "built by MBang AI, an AI assistant built on MBang's method" in own and "Ask the programme." in own
-    assert "MBang" not in buy
+    assert "built by MBang AI" in buy and not re.search(r"MBang(?! AI)", buy) and "MBang's method" not in buy, buy
 
 def test_image_brief_rows_and_proof_tags_lose_before_after():
     row = ('- **Ad 2** · Static · Visual: Split image: tired overweight dad on couch vs same dad 12 weeks later looking strong doing pull-ups on home bar. '
@@ -92,13 +97,15 @@ def test_milestones_follow_the_computed_numbers():
     assert "[leads from the table] leads" in b
 
 def test_run_output_keeps_owner_persona_but_scrubs_names(monkeypatch):
+    import re
     from operator_ai import runtime, tenancy
     s = "Written by MBang AI, an AI assistant built on MBang's method. Not MBang. MBang says hi."
     monkeypatch.setattr(tenancy, "is_client", lambda: False)
     o = runtime.scrub_persona(s)
     assert o.startswith("Written by MBang AI, an AI assistant built on MBang's method. Not MBang.") and "MBang says" not in o
     monkeypatch.setattr(tenancy, "is_client", lambda: True)
-    assert "MBang" not in runtime.scrub_persona(s)
+    b = runtime.scrub_persona(s)   # addendum s.1: buyers keep the product name "MBang AI"; every other mention of the person goes
+    assert "MBang AI" in b and not re.search(r"MBang(?! AI\b)", b) and "MBang says" not in b, b
 
 def test_rubric_rewrites_lose_body_promises():
     t = ("Busy dad stuck with stubborn dad bod fat? This at-home programme gets you lean and confident again in 12 weeks. "

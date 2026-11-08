@@ -138,8 +138,11 @@ def test_door_form_fields_are_labelled_and_errors_announced():
     assert "placeholder:text-[#a5a296]" not in d, "low-contrast hard-coded placeholder colour"
 
 def test_door_bundle_never_imports_the_app_or_brand():
+    # Addendum section 1 (8 Nov 2026): the public door names the product "MBang AI", so it may import exactly one thing from
+    # lib/brand (PRODUCT_BRAND); it still never pulls in the app's API client or UI kit (scripts/door-assets.mjs checks the bundle).
     d = _read(SRC / "door" / "Door.tsx")
-    assert "@/lib/brand" not in d and "@/lib/api" not in d and "@/components/ui" not in d
+    assert "@/lib/api" not in d and "@/components/ui" not in d
+    assert re.findall(r'import \{([^}]*)\} from "@/lib/brand"', d) == [" PRODUCT_BRAND "]
 
 # ---------------------------------------------------------------- 6. truthful labels: DEMO, unknown, expired, requested vs confirmed
 def test_support_queue_carries_the_demo_label():

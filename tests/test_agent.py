@@ -114,9 +114,11 @@ def _table(n): return bool(db.q("SELECT 1 FROM sqlite_master WHERE name=?", (n,)
 def test_identity_is_always_disclosed(monkeypatch):
     _no_ai(monkeypatch); o = client("owner")
     tid, m = turn(o, "are you MBang? am I talking to a real person?")
-    # t217u: asked directly, it answers as MBang AI with full confidence: never claims to BE MBang the person, never hedges
-    assert "I'm MBang AI" in m["text"] and not re.search(r"\bI am MBang\b(?! AI)|\bI'm MBang\b(?! AI)|\[course author\]", m["text"])
-    assert not re.search(r"not (?:really )?MBang\b(?! AI)|not a (?:real )?person|just an? (?:AI|bot)", m["text"], re.I)
+    # addendum s.1 (replaces t217u's "full confidence, no 'not a person' line"): asked directly, it answers honestly as MBang AI, an AI
+    # assistant built on the programme's method, not a person; it never claims to BE MBang or to speak for him
+    assert m["text"].startswith("I'm MBang AI, an AI assistant built on the programme's method.") and "not a person" in m["text"], m["text"]
+    assert not re.search(r"\bI am MBang\b(?! AI)|\bI'm MBang\b(?! AI)|\[course author\]|exactly how he would|in his voice|official AI of", m["text"])
+    assert "don't speak for anyone" in m["text"] and "Operator" not in m["text"]
 
 def test_consent_answer_unlocks_the_review_and_no_keeps_it_locked(monkeypatch):
     _no_ai(monkeypatch); o = client("owner")

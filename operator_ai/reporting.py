@@ -264,7 +264,7 @@ def export(report, user, period="month_to_date", title=None, thread_id=None):
     if prev and prev["status"] in ("awaiting", "running"):
         return {"status": prev["status"], "refused": False, "period_key": pkey, "action": prev["action"], "reason": "an export for this period is already waiting for the owner's tap"}
     rows = rows_for_export(report, period)
-    payload = {"tabs": {REPORT_TAB: [REPORT_HEADER] + rows}, "title": title or f"Operator AI report: {client}", "period_key": pkey, "client": client, "label": report.get("label")}
+    payload = {"tabs": {REPORT_TAB: [REPORT_HEADER] + rows}, "title": title or f"MBang AI report: {client}", "period_key": pkey, "client": client, "label": report.get("label")}
     a = hub.propose("sheets", "report", payload, user, thread_id)
     db.x("INSERT OR REPLACE INTO report_exports(tenant, client, period_key, action_id, created) VALUES(?,?,?,?,?)", (tenant_key(), client, pkey, a["id"], time.time()))
     db.audit((user or {}).get("username") or "owner", "report_export_proposed", f"report:{client}", f"{pkey} -> {a['id']} {a['status']}")

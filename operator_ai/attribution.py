@@ -49,7 +49,7 @@ def group_name(origin):
 
 def group_note(origin):
     n = GROUP_NOTE.get(ORIGINS.get(origin, LIB_REF), "")
-    return n if _branded() else n.replace("MBang programme", "Programme").replace("MBang AI", "the assistant")
+    return n if _branded() else n.replace("MBang programme", "Programme")   # addendum s.1: the product name "MBang AI" stays for buyers too
 
 # ---------------- classification (internal) ----------------
 def _corpora():

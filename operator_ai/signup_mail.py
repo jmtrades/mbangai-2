@@ -51,6 +51,24 @@ def link_for(kind, token, request=None):
     path = f"/?token={token}#/verify"
     return (base + path) if base.startswith("https://") else path
 
+def compose(kind, link):
+    """The authorised message text for a sign-up or reset link (addendum section 1: platform mail names the product exactly "MBang AI";
+    it never uses a member's business name or a person's name as the sender, and never claims delivery). Plain text, no tracking."""
+    if kind not in KINDS: raise ValueError("kind must be signup or reset")
+    b = config.PRODUCT_BRAND
+    if kind == "signup":
+        subject = f"Finish creating your {b} account"
+        lines = [f"Hi,", "", f"Someone (hopefully you) started creating an {b} account with this email address.",
+                 "Open this link to finish. It works once and expires soon:", "", str(link), "",
+                 "If this wasn't you, ignore this email and no account will be created.", "", f"{b}",
+                 f"{b} is an AI assistant for coaching businesses. It drafts; nothing is sent from your account without your approval."]
+    else:
+        subject = f"Reset your {b} password"
+        lines = [f"Hi,", "", f"Someone asked to reset the password for the {b} account linked to this email address.",
+                 "Open this link to choose a new password. It works once and expires soon:", "", str(link), "",
+                 "If this wasn't you, ignore this email: your password stays the same.", "", f"{b}"]
+    return {"subject": subject, "text": chr(10).join(lines), "from_name": b}
+
 def send(kind, to, token_or_link, tenant_hint=""):
     """Hand a single-use token (or the link carrying it) to the configured transport. Returns a truthful delivery dict."""
     if kind not in KINDS: raise ValueError("kind must be signup or reset")
@@ -60,7 +78,9 @@ def send(kind, to, token_or_link, tenant_hint=""):
         return {"transport": "off", "delivered": False, "reason": "mail not configured"}
     if tr == "dev":
         if is_production(): return {"transport": "off", "delivered": False, "reason": "dev transport refused in production"}
-        line = {"label": "DEV ONLY - not delivered", "kind": kind, "to": to, "token_or_link": token_or_link, "tenant_hint": str(tenant_hint or "")[:80], "at": time.time()}
+        msg = compose(kind, token_or_link)
+        line = {"label": "DEV ONLY - not delivered", "kind": kind, "to": to, "token_or_link": token_or_link, "tenant_hint": str(tenant_hint or "")[:80], "at": time.time(),
+                "subject": msg["subject"], "from_name": msg["from_name"], "text": msg["text"]}
         with open(outbox_path(), "a", encoding="utf-8") as f: f.write(json.dumps(line) + "\n")
         return {"transport": "dev", "delivered": False, "outbox": str(outbox_path())}
     fn = _PROVIDER["fn"]

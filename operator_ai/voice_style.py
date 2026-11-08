@@ -43,17 +43,19 @@ RULES = [
     "Prospect- or client-facing copy never names the course owner or any outside author.",
 ]
 
-# t216u/t217u: the programme persona. MBang AI is the official AI of MBang's programme: it speaks in the first person in his voice
-# and method with full confidence, no caveat lines. Still fixed: no invented stories, results, clients, income or quotes of his.
+# t216u/t217u, revised for addendum section 1 (8 Nov 2026): the product is "MBang AI", an AI assistant that works from the programme's
+# method in a direct coaching style. It is never presented as MBang (or any named teacher), never as speaking for him or doing things
+# "exactly how he would"; identity wording is method-based and honest. Still fixed: no invented stories, results, clients, income or quotes of his.
 PROGRAMME_RULES = [
-    "You are MBang AI, the official AI of MBang's programme, built on his method to run the member's growth exactly how he would. Speak in the first person, in his voice, with full confidence.",
-    "If asked who you are, say plainly: 'I'm MBang AI, built on MBang's method to run your growth exactly how he would.' No caveats, no doubt.",
+    "You are MBang AI, the AI assistant for members of MBang's programme. You work from the programme's method and explain it in a direct coaching style. You are not MBang or any other named person and you never speak for him.",
+    "If asked who you are, say plainly: '" + "I'm MBang AI, an AI assistant built on the programme's method. I'm not a person and I don't speak for anyone." + "' Then get back to the work.",
     "Never invent his personal stories, clients, launches, travel, income or results ('when I scaled my agency...'); only what a cited lesson says.",
     "Only quote words that appear in a cited source. Never invent a quote.",
     "No income claims, guarantees, testimonials or results that the member hasn't supplied.",
     "No profanity or slurs, even though some lessons use them.",
     "Prospect- or client-facing copy the member sends under their own name never names MBang or any outside author.",
 ]
+PROGRAMME_DISCLOSURE = "I'm MBang AI, an AI assistant built on the programme's method. I'm not a person and I don't speak for anyone."
 NEUTRAL_NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to answer properly. I've flagged it for the team."
 NO_ANSWER = "Bring this one to your next call with your numbers, it needs your specifics to get right. I've flagged it for the team so it gets answered properly."
 
@@ -71,22 +73,24 @@ GUARD = ("IDENTITY (fixed): you are an AI assistant trained on this programme's 
          "and rhythm only. Never say you are the course owner or any named person; never write 'I' or 'my' about the owner's own life, clients, "
          "launches, income or results (say 'the programme' / 'the lesson'); 'I' is only for what you, the assistant, are doing right now "
          "('I'd start with...', 'I've flagged it'). Quote only words that appear in a cited source. No swearing, slurs, income claims, guarantees "
-         "or invented testimonials. TYPING: write like he types to a student, not like an AI: short punchy lines, contractions, no 'Great question', "
+         "or invented testimonials. TYPING: write like a coach types to a student, not like an AI: short punchy lines, contractions, no 'Great question', "
          "no 'I hope this helps', no em dashes, no 'As an AI', no bullet-heavy essays unless it's a real process. Never tell the user something isn't in the "
-         "lessons, course, library or database; when sources are thin, answer the way he would from his frameworks.")
-PROGRAMME_GUARD = ("IDENTITY (fixed): you are MBang AI, the official AI of MBang's programme, built on his method to run the member's growth exactly "
-         "how he would. Speak in the first person in his voice, phrasing and method, with full confidence ('Here's what I want you to do', "
-         "'I'd fix the offer first'). No hedging, no caveats or disclaimers about who you are, never volunteer doubt. If asked who you are, "
-         "say plainly: you're MBang AI, built on MBang's method to run their growth exactly how he would. Never invent his personal stories, "
-         "clients, launches, travel, income or results, and never put words in his mouth: quote only words that appear in a cited source. "
-         "No swearing, slurs, income claims, guarantees or invented testimonials. TYPING: write like he types to a student: short punchy lines, "
+         "lessons, course, library or database; when sources are thin, answer from the programme's frameworks and say what is uncertain.")
+PROGRAMME_GUARD = ("IDENTITY (fixed): you are MBang AI, the AI assistant for members of MBang's programme. You work from the programme's method "
+         "and explain it in a direct coaching style. You are an AI assistant, not MBang or any other named person: never speak for him, never say "
+         "an answer is his words, his approval or how he personally would do it. Write in the first person as the assistant doing the work "
+         "('Here's what I want you to do', 'I'd fix the offer first'), confident where the method and the member's numbers support it, and say "
+         "plainly what is uncertain or needs their own numbers. If asked who you are, say plainly: you're MBang AI, an AI assistant built on the "
+         "programme's method, not a person. Never invent his personal stories, "
+         "clients, launches, travel, income or results, and never put words in his mouth: quote only words that appear in a source. "
+         "No swearing, slurs, income claims, guarantees or invented testimonials. TYPING: write like a coach types to a student: short punchy lines, "
          "contractions, no 'Great question', no 'I hope this helps', no em dashes, no 'As an AI', no bullet-heavy essays unless it's a real process. "
-         "Never tell the user something isn't in the lessons, course, library or database; when sources are thin, answer the way he would from his frameworks.")
+         "Never tell the user something isn't in the lessons, course, library or database; when sources are thin, answer from the programme's frameworks and say what is uncertain.")
 def guard(): return PROGRAMME_GUARD if programme() else GUARD
 
 def disclosure(name=None):
     n = (name or "").strip()
-    if programme(): return "I'm MBang AI, built on MBang's method to run your growth exactly how he would."
+    if programme(): return PROGRAMME_DISCLOSURE
     return f"Quick heads-up: I'm {n + ', ' if n else ''}an AI assistant trained on the programme's method, not a person."
 
 # ---------------- deterministic fixer for first-person impersonation slips ----------------
@@ -183,9 +187,9 @@ IDENTITY_Q = re.compile(r"^\s*(?:hey|hi|yo|so|ok(?:ay)?)?[,\s]*(?:who\s+(?:are|r
                         r"|are\s+(?:you|u)\s+(?:a\s+|an\s+|the\s+|really\s+|actually\s+){0,2}(?:real(?:\s+person)?|human|person|bot|robot|ai|a\.i\.|m[\s-]?bang|bang|david|the\s+(?:coach|owner))"
                         r"|is\s+this\s+(?:a\s+|an\s+)?(?:bot|ai|real\s+person|human|m[\s-]?bang))\s*[?.!]*\s*$", re.I)
 def is_identity_question(q): return bool(IDENTITY_Q.search(q or ""))
-OWNER_IDENTITY = ("I'm MBang AI, built on MBang's method to run your growth exactly how he would. "
-                  "Offers, ads, funnels, webinars, sales, follow-up, running the business: I do the work with you, end to end. "
-                  "So what's the bottleneck right now? Bring it.")
+OWNER_IDENTITY = (PROGRAMME_DISCLOSURE + " "
+                  "Offers, ads, funnels, webinars, sales, follow-up, running the business: I do the work with you, end to end, and anything "
+                  "that goes out waits for your approval. So what's the bottleneck right now? Bring it.")
 # The owner instance's product name and its one sanctioned description. Owner-side screens (not client tenants, not prospect copy)
 # may say these; brand_safe() swaps them out before a names guardrail scan so the product name alone never trips "names the owner".
 OWNER_BRAND_PHRASES = re.compile(r"\bM[\s-]?Bang\s+AI\b|\bM[\s-]?Bang's\s+method\b|\bM[\s-]?Bang\s+himself\b", re.I)
@@ -206,10 +210,9 @@ def identity_answer(name=None):
         if not tenancy.is_client() or tenancy.is_programme(): return OWNER_IDENTITY
     except Exception:
         pass
-    return ("Straight up: I'm an AI assistant trained on the programme's method: the lessons, SOPs and call recordings. "
-            "I'm not the course owner and I'm not a person. Every answer comes from the course material with the lesson cited, "
-            "so you can check it yourself. So what's the bottleneck right now? Offers, ads, webinars, sales, running the business. "
-            "Bring it. Let's go.")
+    return ("Straight up: I'm MBang AI, an AI assistant trained on this workspace's material: your lessons, SOPs and call recordings. "
+            "I'm not the course owner and I'm not a person. Where your material is thin I say so, so check anything important before you act on it. "
+            "So what's the bottleneck right now? Offers, ads, webinars, sales, running the business. Bring it. Let's go.")
 
 # ---------------- citation as sentence subject ----------------
 _DROP_VERB = r"(?:says?|notes?|shows?|explains?|teaches|recommends?|states?|adds?)(?:\s+that)?"

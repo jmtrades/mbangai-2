@@ -13,7 +13,7 @@ FORBIDDEN = re.compile(r"embedded grok|grok bot inside|same as grok|full grok pa
 def test_status_shape_and_flags():
     s = G.status()
     assert s["product_embedded"] is False
-    assert s["native_equivalent"] == "Operator AI assistant powered by the xAI API"
+    assert s["native_equivalent"] == "MBang AI assistant powered by the xAI API"
     assert tuple(s["states"]) == ("available", "unsupported", "access_blocked", "unverified")
     assert s["items"] and all(it["state"] in s["states"] for it in s["items"])
     assert all(it["kind"] in ("have", "embedding") for it in s["items"])

@@ -114,3 +114,12 @@ def test_hosted_publication_records_lifecycle_but_never_claims_public():
     import pytest as _pt
     with _pt.raises(journey.MissingEvidence):
         journey.page_transition(m, "submitted_deployment", {}, by="boss")
+
+def test_connection_generation_moves_only_when_a_stored_value_changes():
+    from operator_ai import connections
+    connections.save("telegram", {"bot_token": "123:AAA-test-token"}, "test")
+    g1 = connections.generation("telegram")
+    connections.save("telegram", {"bot_token": "123:AAA-test-token"}, "test")      # identical re-save: same grant
+    assert connections.generation("telegram") == g1
+    connections.save("telegram", {"bot_token": "456:BBB-other-token"}, "test")     # a different credential: new generation
+    assert connections.generation("telegram") == g1 + 1

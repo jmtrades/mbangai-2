@@ -9,7 +9,7 @@ Facts this module encodes (each with its evidence source; "no evidence in repo" 
     product. Using the xAI API under our own key is NOT the same thing as a right to embed that product.
 
 status() is the single source of truth for capability flags (available / unsupported / access_blocked / unverified) and the
-member-facing capability statement. The statement names the native equivalent ("Operator AI assistant powered by the xAI API"),
+member-facing capability statement. The statement names the native equivalent ("MBang AI assistant powered by the xAI API"),
 never says a third-party chatbot product is embedded, and never invents an endpoint: every endpoint it lists is read from the
 source files that actually call it (endpoints_in_use()).
 
@@ -23,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 STATES = ("available", "unsupported", "access_blocked", "unverified")
-NATIVE_NAME = "Operator AI assistant powered by the xAI API"
+NATIVE_NAME = "MBang AI assistant powered by the xAI API"
 THIRD_PARTY_PRODUCT = "Grok Bot product"          # Builder-facing label only; never put in a member-facing string
 NO_EVIDENCE = "no evidence in repo"
 

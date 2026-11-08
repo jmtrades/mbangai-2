@@ -1,6 +1,7 @@
 /* Mirrors operator_ai/runtime.py NAME_SCRUB + SOURCE_SCRUB: a last line of defence so student-facing views never show the
    programme owner's or third-party source names, even if a stored answer slipped through. */
-const NAME = /\b(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b/gi;
+/* Addendum section 1: the product name "MBang AI" is platform branding, not a person, so the name scrub leaves it intact. */
+const NAME = /\b(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b(?!\s+AI\b)/gi;
 /* Mirrors operator_ai/provenance.py: no "Presented by ..." byline and no ownership claim on methods MBang hasn't confirmed as his own. */
 const BYLINE = /\bpresented\s+by\s+(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:ambang|m\s?-?\s?bang)\b\s*/gi;
 const UNCONF = String.raw`hammer[\s-]?(?:them|dam)|thunder[\s-]?dome|venus\s*fly\s*trap|if\s+this\s+then\s+that|mastermind\s+(?:program(?:me)?|model)`;
@@ -31,8 +32,8 @@ export const neutral = (s?: string | null) => scrub((s ?? "")
   .replace(/\bHis material\b/g, "Your material").replace(/\bhis material\b/g, "your material")
   .replace(/\bHis only\b/g, "The only").replace(/\bhis only\b/g, "the only")
   .replace(/\b(?:from )?his SOPs\b/g, (m) => m.replace("his", "the")).replace(/\bHis SOPs\b/g, "The SOPs"));
-/** Owner instance only: the persona line "MBang AI, an AI assistant built on MBang's method" is the owner's own brand and stays as written.
-    Buyer tenants (owner=false) keep the full scrub; their backend already says "Operator". */
+/** Owner instance only: "MBang's method" stays as written there. The product name "MBang AI" survives the scrub in every workspace
+    (NAME above), so buyer tenants also read the product name; every other mention of the person is still scrubbed. */
 const KEEP: [RegExp, string][] = [[/\bMBang AI(?![A-Za-z0-9])/g, "\u0001A\u0001"], [/\bMBang['’]s method(?![A-Za-z0-9])/g, "\u0001M\u0001"]];
 export const neutralFor = (s: string | undefined | null, owner: boolean) => {
   if (!owner) return neutral(s);

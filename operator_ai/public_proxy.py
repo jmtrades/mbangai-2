@@ -223,7 +223,7 @@ async def app(scope, receive, send):
     if path == "/robots.txt": return await _send(send, 200, "User-agent: *\nDisallow: /\n", b"text/plain")
     if path == "/api/door":   # tells the sign-in page it is on the locked public door (hides the pitch-demo panel and the classic link)
         own = PUBLIC_BRAND == "owner"   # the door bundle carries no brand name of its own; it shows this one
-        return await _send(send, 200, {"public": True, "brand": "owner" if own else "neutral", "name": "MBang AI" if own else "Operator"})
+        return await _send(send, 200, {"public": True, "brand": "owner" if own else "neutral", "name": "MBang AI"})   # addendum s.1: one product name on every door
     if path in ("/healthz", "/readyz"):   # ent-v1: every app worker, without exposing any detail beyond up/ready counts
         async def _one(c):
             try: return (await c.get(path, timeout=5)).status_code == 200

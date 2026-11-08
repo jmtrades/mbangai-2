@@ -31,6 +31,18 @@ def default_approvals(model=None):
              "max_cost_usd": 1.0, "max_total_usd": 5.0},
             {"id": "apr-fake", "tenant": "t1", "member": "m1", "purpose": "conc", "provider": FAKE_PROVIDER, "model": FAKE_MODEL,
              "max_cost_usd": 1.0, "max_total_usd": 5.0}]
+    # video and Higgsfield jobs: one exact-model approval per priced model (the ledger binds approvals to the exact model)
+    try:
+        tab = json.loads(L.PRICING_FILE.read_text(encoding="utf-8"))["models"]
+    except Exception: tab = {}
+    for n, (k, row) in enumerate(sorted(tab.items())):
+        if row.get("provider") == "xai" and row.get("unit") == "video_second":
+            aps.append({"id": f"fx-video-{n}", "tenant": "*", "member": "*", "purpose": "video", "provider": "xai", "model": k,
+                        "max_cost_usd": 2.0, "max_total_usd": 5.0})
+        elif row.get("provider") == "higgsfield":
+            for kind in ("image", "video"):
+                aps.append({"id": f"fx-hf-{kind}-{n}", "tenant": "*", "member": "*", "purpose": kind, "provider": "higgsfield", "model": k,
+                            "max_cost_usd": 1.0, "max_total_usd": 5.0})
     return aps
 
 

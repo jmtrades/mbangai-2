@@ -19,7 +19,12 @@ from the artifacts the first attempt left behind (queue rows carrying run_id/ste
 is neither an artifact nor a completion marker, marks the step 'unknown'. Unknown steps are never auto-replayed; the report
 lists them and the owner resolves each one explicitly (control(rid, "resolve_unknown", user, step_id, "done"|"retry")).
 Every step checks the run is still live right before its side effect, so cancel/pause stops it; cancelling a run expires its
-pending approval items. Runs are bound to actor, tenant and plan hash; a tenant mismatch or an edited payload is refused."""
+pending approval items. Runs are bound to actor, tenant and plan hash; a tenant mismatch or an edited payload is refused.
+
+Closed-loop goals (goal_engine.py, addendum 19) reuse this orchestrator: each persisted plan version runs as one run (kind 'engine',
+goal_id set, start_planned) with ge_* tools. Those tools may raise Blocked (a genuine dependency / failed acceptance check: the branch
+stops, independent steps continue, the run ends 'partial'), register a RECONCILER (read-back after a crash instead of 'unknown' when
+the effect is observable) and are superseded (supersede) when a newer plan version takes over. tick() also runs goal_engine.tick()."""
 from __future__ import annotations
 import contextvars, hashlib, json, re, threading, time, traceback, uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -39,7 +44,7 @@ SCHEMA = [
     "CREATE INDEX IF NOT EXISTS goal_claims_step ON goal_claims(step_id)",
 ]
 # columns added after the first release (ALTER TABLE when an older workspace database lacks them)
-MIGRATIONS = [("goal_runs", "actor", "TEXT"), ("goal_runs", "tenant", "TEXT"), ("goal_runs", "plan_hash", "TEXT"),
+MIGRATIONS = [("goal_runs", "actor", "TEXT"), ("goal_runs", "tenant", "TEXT"), ("goal_runs", "plan_hash", "TEXT"), ("goal_runs", "goal_id", "TEXT"),
               ("goal_steps", "claim_key", "TEXT"), ("goal_steps", "plan_hash", "TEXT")]
 
 # pkg38: what each tool does to the world. side_effects=False -> pure computation/reads: any exception retries with backoff.
@@ -66,6 +71,12 @@ UNKNOWN_TOOL_META = {"side_effects": True, "idempotent": False}   # an unregiste
 ARTIFACT_BOARD = {"build_funnel": "funnel", "role_media_plan": "media_plan", "role_copy": "ad_copy", "role_ideas": "ideas", "role_design": "creatives"}
 QUEUE_TOOLS = ("queue_openers", "followups", "queue_listing", "booking")   # artifact = approval-queue rows -> reconciled as waiting_approval
 LIVE = ("queued", "running", "waiting_approval")   # run statuses in which a step may still act
+# goal engine (operator_ai/goal_engine.py, addendum 19): each plan version runs as one goal run; its tools register here at import time.
+# SETTLE_TOOLS run once every dependency has settled (done / skipped / failed / unknown / blocked), like the reporter.
+SETTLE_TOOLS = {"report"}
+# tool -> fn(run, step) -> output dict | None: how a side-effecting plug-in tool's earlier attempt is found after a crash/restart
+# (read-only observation of what it left behind). None means "nothing found": the step becomes 'unknown' and is never replayed.
+RECONCILERS: dict = {}
 
 def tool_meta(tool): return TOOL_META.get(tool) or UNKNOWN_TOOL_META
 ROLES = {"strategist": "Strategist", "researcher": "Researcher", "prospector": "Prospector", "reviewer": "Reviewer",
@@ -73,6 +84,7 @@ ROLES = {"strategist": "Strategist", "researcher": "Researcher", "prospector": "
 DEFAULT_BUDGET = {"max_secs": 3600 * 24 * 7, "active_secs": 900, "max_steps": 40, "browser_secs": 300, "ai_tokens": 0, "prospects": 10,
                   "followup_after_h": 48, "approval_ttl_h": 72, "reply_window_h": 120}
 ACTIVE = ("queued", "running", "waiting_approval", "paused")
+FINAL_RUN = ("done", "failed", "cancelled", "partial", "superseded")   # partial: a genuine dependency blocked a branch; superseded: a newer plan version took over
 _LOCK = threading.Lock()
 _POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="goal")
 BACKOFF = lambda tries: min(300, 5 * 2 ** tries)
@@ -82,8 +94,8 @@ def _ev(rid, kind, summary, key, run=None, **kw):
     """Typed chat progress (operator_ai/task_events): emission only, never part of the run's logic; failures are swallowed."""
     try:
         from . import task_events as te
-        r = run or db.q("SELECT id, goal, actor, username FROM goal_runs WHERE id=?", (rid,), one=True) or {}
-        return te.safe_emit(kind, task_id=f"goal:{rid}", member=r.get("actor") or r.get("username") or "owner", summary=summary, source="goal",
+        r = run or db.q("SELECT id, goal, actor, username, goal_id FROM goal_runs WHERE id=?", (rid,), one=True) or {}
+        return te.safe_emit(kind, task_id=f"goal:{r.get('goal_id') or rid}", member=r.get("actor") or r.get("username") or "owner", summary=summary, source="goal",
                             title=(r.get("goal") or "")[:120] or None, dedupe=f"goal:{rid}:{key}", **kw)
     except Exception: return None
 _USED = threading.Lock()
@@ -99,7 +111,7 @@ def init():
     for table, col, typ in MIGRATIONS:
         if col not in {r["name"] for r in db.q(f"PRAGMA table_info({table})")}: db.x(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
 def _ensure():
-    try: db.q("SELECT claim_key, plan_hash FROM goal_steps LIMIT 1"); db.q("SELECT tenant FROM goal_runs LIMIT 1"); db.q("SELECT 1 FROM goal_claims LIMIT 1")
+    try: db.q("SELECT claim_key, plan_hash FROM goal_steps LIMIT 1"); db.q("SELECT tenant, goal_id FROM goal_runs LIMIT 1"); db.q("SELECT 1 FROM goal_claims LIMIT 1")
     except Exception: init()
 
 def _tenant_id():
@@ -266,6 +278,7 @@ def _plugins():
     try:
         from . import agent as _agent, roles as _roles  # noqa: F401  (agent's import side effect registers every plug-in tool)
         _roles.register()
+        from . import goal_engine as _ge  # noqa: F401  (registers the closed-loop goal engine's step tools)
     except Exception as e: print("goal plug-ins:", type(e).__name__, e)
 
 def start(user, goal, thread_id=None, budget=None, test=False):
@@ -273,7 +286,7 @@ def start(user, goal, thread_id=None, budget=None, test=False):
     goal = re.sub(r"\s+", " ", goal or "").strip()[:500]
     if not goal: raise ValueError("Give me the goal in one sentence.")
     if user.get("role") not in ("owner", "coach"): raise PermissionError("Goal runs act for the whole workspace, so they're for the owner (or a coach).")
-    act = db.q("SELECT COUNT(*) n FROM goal_runs WHERE status IN ('queued','running','waiting_approval')", one=True)["n"]
+    act = db.q("SELECT COUNT(*) n FROM goal_runs WHERE status IN ('queued','running','waiting_approval') AND goal_id IS NULL", one=True)["n"]
     if act >= max_active_runs(): raise OverflowError(f"{act} goal runs are already active (cap {max_active_runs()}). Pause or cancel one first.")
     kind = classify(goal)
     b = {**DEFAULT_BUDGET, **{k: v for k, v in (budget or {}).items() if k in DEFAULT_BUDGET}}
@@ -298,6 +311,39 @@ def start(user, goal, thread_id=None, budget=None, test=False):
     db.audit(actor, "goal_started", rid, f"{kind} ({planner} plan): {goal[:200]}")
     _ev(rid, "action_started", f"Goal started: \"{goal[:140]}\" ({len(steps_)} steps planned)", "start", phase="preparing")
     return get(rid)
+
+def start_planned(user, title, steps, *, goal_id, plan_hash_=None, budget=None, thread_id=None, args=None):
+    """A run whose plan was made by the goal engine (a persisted, versioned plan). steps: [(role, tool, label, deps)] as plan();
+    args: one dict per step (engine step id + plan version), part of every claim key. Nothing runs here: the orchestrator
+    (step_run / tick) executes it with the same claims, unknown-outcome holds, pause/cancel and budgets as every other run."""
+    _ensure(); _plugins()
+    if (user or {}).get("role") not in ("owner", "coach"): raise PermissionError("Goal runs are for the owner (or a coach).")
+    for _, tool, _, _ in steps:
+        if tool not in TOOLS: raise ValueError(f"unknown goal tool {tool!r}")
+    b = {**DEFAULT_BUDGET, **{k: v for k, v in (budget or {}).items() if k in DEFAULT_BUDGET}}
+    rid = "g_" + uuid.uuid4().hex[:10]; now = time.time(); ph = plan_hash_ or plan_hash(steps); actor = user.get("username") or "owner"
+    db.x("INSERT INTO goal_runs(id,username,goal,kind,status,thread_id,budget,used,created,updated,test,actor,tenant,plan_hash,goal_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+         (rid, actor, re.sub(r"\s+", " ", title or "")[:500], "engine", "queued", thread_id, json.dumps(b),
+          json.dumps({"steps": 0, "browser_secs": 0, "ai_tokens": 0, "active_secs": 0, "planner": "goal_engine", "planner_note": "versioned plan"}),
+          now, now, 0, actor, _tenant_id(), ph, goal_id))
+    ids = []
+    for i, (role, tool, label, deps) in enumerate(steps):
+        sid = f"{rid}_{i}"; ids.append(sid)
+        db.x("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
+             (sid, rid, i, role, tool, label, json.dumps((args or [{}] * len(steps))[i] or {}, sort_keys=True), json.dumps([ids[d] for d in deps]), "queued", ph))
+    db.audit(actor, "goal_started", rid, f"engine plan for goal {goal_id}: {(title or '')[:200]}")
+    return get(rid)
+
+def supersede(rid, by="goal_engine", why="a newer plan version replaced this one"):
+    """A newer plan version took over: queued/waiting steps stop (never run), approval items this run created expire. Steps that
+    already acted keep their results and claims (the goal engine carries their effects into the new version)."""
+    _ensure(); now = time.time()
+    n = db.xn("UPDATE goal_runs SET status='superseded', updated=?, finished=? WHERE id=? AND status IN ('queued','running','waiting_approval','paused')", (now, now, rid))
+    if n:
+        db.x("UPDATE goal_steps SET status='skipped', error=? WHERE run_id=? AND status IN ('queued','waiting_approval')", (f"superseded: {why}"[:200], rid))
+        db.xn("UPDATE queue SET status='rejected', decided=?, decided_by=?, note='plan superseded' WHERE agent=? AND status IN ('pending','blocked_guardrail')", (now, by, f"goal:{rid}"))
+        db.audit(by, "goal_superseded", rid, why[:200])
+    return n == 1
 
 def get(rid):
     _ensure()
@@ -336,7 +382,7 @@ def approvals(run):
 def list_runs(limit=20):
     _ensure()
     return [{**r, "progress": db.q("SELECT SUM(status IN ('done','skipped')) d, COUNT(*) n FROM goal_steps WHERE run_id=?", (r["id"],), one=True)}
-            for r in db.q("SELECT id,goal,kind,status,created,updated,finished,thread_id,username FROM goal_runs ORDER BY created DESC LIMIT ?", (limit,))]
+            for r in db.q("SELECT id,goal,kind,status,created,updated,finished,thread_id,username FROM goal_runs WHERE goal_id IS NULL ORDER BY created DESC LIMIT ?", (limit,))]
 
 def control(rid, action, user, step_id=None, resolution=None):
     """pause / resume / cancel a run; resolve_unknown(step_id, 'done'|'retry') is the owner's explicit decision about a
@@ -388,6 +434,12 @@ def board(rid, key=None):
 # ---------------- role tools ----------------
 class Wait(Exception):
     def __init__(self, output, not_before=0): super().__init__("wait"); self.output, self.not_before = output, not_before
+
+class Blocked(Exception):
+    """A genuine dependency / prerequisite / verification failure: this step cannot meet its acceptance contract now. Raised before
+    any side effect (or after a verified no-effect). The step becomes 'blocked' with its findings, steps that need it are skipped,
+    independent steps carry on, and the run ends 'partial' (never 'done')."""
+    def __init__(self, output, reason): super().__init__(reason); self.output, self.reason = output, reason
 
 class Cancelled(Exception):
     """The run was cancelled/paused while this step was in flight; raised BEFORE any side effect, so nothing happened."""
@@ -813,14 +865,17 @@ TOOLS = {"brief": tool_brief, "research": tool_research, "prospects": tool_prosp
 def _finish_if_done(rid):
     rows = db.q("SELECT status FROM goal_steps WHERE run_id=?", (rid,))
     st = {r["status"] for r in rows}; now = time.time()
+    if st <= {"done", "skipped", "blocked"} and "blocked" in st:
+        db.x("UPDATE goal_runs SET status='partial', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled','superseded')", (now, now, rid))
+        return "partial"
     if st <= {"done", "skipped"}:
-        db.x("UPDATE goal_runs SET status='done', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled')", (now, now, rid))
+        db.x("UPDATE goal_runs SET status='done', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled','superseded')", (now, now, rid))
         nd = sum(1 for r in rows if r["status"] == "done")
         _ev(rid, "outcome_verified", f"Goal run reached its end: {nd} of {len(rows)} steps produced results. Anything outward stays in your approval queue.",
             "end", evidence={"run": rid, "steps_done": nd, "steps": len(rows)}, final=True)
         return "done"
     if "failed" in st and not (st & {"queued", "running", "waiting_approval", "unknown"}):
-        db.x("UPDATE goal_runs SET status='failed', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled')", (now, now, rid))
+        db.x("UPDATE goal_runs SET status='failed', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled','superseded')", (now, now, rid))
         _ev(rid, "failed", "Goal run stopped: a step failed and nothing else can run. The report lists what happened.", "failed")
         return "failed"
     # an 'unknown' step waits for the owner exactly like an approval does (nothing in the run can finish it on its own)
@@ -860,6 +915,9 @@ def _queue_artifacts(rid, sid):
 def _artifacts(run, step):
     """What a side-effecting step left behind, or None when nothing can be found. Read-only."""
     rid, sid, tool = run["id"], step["id"], step["tool"]
+    if tool in RECONCILERS:
+        out = RECONCILERS[tool](run, step)
+        return {"kind": "engine", "output": out} if out else None
     if tool in QUEUE_TOOLS or tool not in TOOL_META:
         rows = _queue_artifacts(rid, sid)
         if rows: return {"kind": "queue", "rows": rows}
@@ -919,6 +977,11 @@ def _reconcile(rid, sid, run, step, claim):
         out = {"found": len(saved), "snapshot": "recovered from saved leads", "note": "Public business info only. Nobody contacted.", "reconciled": True}
         db.x("UPDATE goal_steps SET status='done', output=?, error=NULL, finished=? WHERE id=?", (json.dumps(out, default=str), now, sid))
         _claim_state(claim["key"], "done", out); st = "done"
+    elif art["kind"] == "engine":   # the plug-in read back what the earlier attempt left; a 'waiting' output keeps waiting
+        out = {**art["output"], "reconciled": True}
+        st = "waiting_approval" if out.get("waiting") else "done"
+        db.x("UPDATE goal_steps SET status=?, output=?, error=NULL, not_before=0, finished=? WHERE id=?", (st, json.dumps(out, default=str), now if st == "done" else None, sid))
+        _claim_state(claim["key"], "done" if st == "done" else "waiting", out)
     elif art["kind"] == "output":
         out = {**art["output"], "reconciled": True}
         db.x("UPDATE goal_steps SET status='waiting_approval', output=?, error=NULL, not_before=0 WHERE id=?", (json.dumps(out, default=str), sid))
@@ -968,6 +1031,10 @@ def _exec_step(rid, sid):
         if fresh: db.x("DELETE FROM goal_claims WHERE key=?", (key,))   # nothing happened under this claim
         if str(c) == "paused": db.x("UPDATE goal_steps SET status='queued', not_before=0 WHERE id=?", (sid,))
         else: db.x("UPDATE goal_steps SET status='skipped', error='run cancelled' WHERE id=?", (sid,))
+    except Blocked as b:
+        if fresh: db.x("DELETE FROM goal_claims WHERE key=?", (key,))   # blocked before acting: nothing happened under this claim
+        db.x("UPDATE goal_steps SET status='blocked', output=?, error=?, finished=? WHERE id=?", (json.dumps(b.output, default=str), str(b.reason)[:300], time.time(), sid))
+        _skip_dependants(rid, sid, f"waiting on a blocked step ({str(b.reason)[:120]})")
     except Wait as w:
         db.x("UPDATE goal_steps SET status='waiting_approval', output=?, not_before=? WHERE id=?", (json.dumps(w.output, default=str), w.not_before, sid))
         if key: _claim_state(key, "waiting", w.output)
@@ -995,16 +1062,16 @@ def _exec_step(rid, sid):
         _bump(rid, steps=1, active_secs=time.time() - t0)
         with _LOCK: _INFLIGHT.pop(sid, None)
 
-def _skip_dependants(rid, sid):
+def _skip_dependants(rid, sid, why="an earlier step failed"):
     rows = db.q("SELECT id,tool,depends_on,status FROM goal_steps WHERE run_id=?", (rid,))
     dead = {sid}; changed = True
     while changed:
         changed = False
         for r in rows:
-            if r["id"] in dead or r["tool"] == "report" or r["status"] not in ("queued",): continue
+            if r["id"] in dead or r["tool"] in SETTLE_TOOLS or r["status"] not in ("queued",): continue
             if set(_j(r["depends_on"], [])) & dead:
                 dead.add(r["id"]); changed = True
-                db.x("UPDATE goal_steps SET status='skipped', error=? WHERE id=?", ("an earlier step failed", r["id"]))
+                db.x("UPDATE goal_steps SET status='skipped', error=? WHERE id=?", (why, r["id"]))
 
 def ready_steps(rid, now=None):
     now = now or time.time()
@@ -1020,7 +1087,7 @@ def ready_steps(rid, now=None):
     for r in rows:
         if r["status"] not in ("queued", "waiting_approval") or (r["not_before"] or 0) > now: continue
         deps = _j(r["depends_on"], [])
-        ok = all(st.get(d) in ("done", "skipped", "failed", "unknown") or held.get(d) for d in deps) if r["tool"] == "report" else all(st.get(d) == "done" for d in deps)
+        ok = all(st.get(d) in ("done", "skipped", "failed", "unknown", "blocked") or held.get(d) for d in deps) if r["tool"] in SETTLE_TOOLS else all(st.get(d) == "done" for d in deps)
         if ok: out.append(r)
     return out
 
@@ -1082,6 +1149,10 @@ def tick(now=None):
         try:
             cm = db.use(c) if kind == "db" else __import__("operator_ai.tenancy", fromlist=["use"]).use(c)
             with cm:
+                try:
+                    from . import goal_engine
+                    goal_engine.tick(now)   # closed-loop goals: expiry, approval expiry, due checks (never replays an effect)
+                except Exception: traceback.print_exc()
                 try: rows = db.q("SELECT id FROM goal_runs WHERE status IN ('queued','running','waiting_approval')")
                 except Exception: continue
                 for r in rows:

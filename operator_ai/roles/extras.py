@@ -8,7 +8,7 @@ def offer(f, req):
             core.table([("Core programme", "The weekly process", "main"), ("Templates + scripts", "Saves setup time", "bonus"), ("Weekly Q&A", "Unblocks fast", "bonus"),
                         ("Onboarding call", "Plan in week 1", "bonus")], ["Component", "Why it matters", "Type"]) +
             "\n\n## Pricing options\n- Pay in full\n- 3 instalments\n- Paid diagnostic credited to the programme\n\n## Risk reversal\nOnly what you'll honour in writing. [Add your real terms]\n\n## Name ideas\n" +
-            "\n".join(f"- {x}" for x in [f"The {f['niche'].split()[0].title()} Growth Sprint", "Operator 30", "The Booked Calendar Programme"]))
+            "\n".join(f"- {x}" for x in [f"The {f['niche'].split()[0].title()} Growth Sprint", "Booked in 30 (DEMO sample name)", "The Booked Calendar Programme"]))
 
 def icp(f, req):
     return (f"# Avatar / ICP: {f['avatar']}\n\n" + core.table([("Situation", f"{f['niche']}, already selling, inconsistent leads"), ("Pains", "feast/famine, no follow-up, unclear numbers"),

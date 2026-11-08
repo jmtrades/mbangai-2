@@ -309,7 +309,7 @@ def _brand():
         from .config import brand
         return brand()
     except Exception:
-        return "Operator AI"
+        return "MBang AI"   # config.PRODUCT_BRAND (addendum s.1); literal only because the import itself failed
 
 
 CORRECTION_LABEL = f"{_brand()} arithmetic correction; the source text is unchanged and the correction is not attributed to its author"

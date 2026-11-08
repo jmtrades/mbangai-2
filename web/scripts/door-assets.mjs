@@ -23,7 +23,9 @@ const appEntry = Object.keys(mf).find((k) => k.endsWith("index.html"));
 const appOnly = mf[appEntry]?.file?.slice(7);
 if (appOnly && files.has(appOnly)) { console.error("door-assets: the app entry leaked into the door closure"); process.exit(1); }
 // the public door is neutral until the proxy says otherwise (/api/door): no owner name may be baked into a public file
-const owner = /MBang|Haynes/;
+// Addendum section 1 (8 Nov 2026): the product name "MBang AI" IS the public brand and may appear; any other mention of the
+// programme owner as a person ("MBang's ...") or an outside author, or the "MBank" misspelling, still fails the build.
+const owner = /Haynes|MBank|M-?Bang(?! AI\b)/;
 const leak = [...files].filter((f) => /\.(js|css|html)$/.test(f) && owner.test(readFileSync(join(dist, "assets", f), "utf8")));
 if (leak.length) { console.error(`door-assets: owner name inside public door files: ${leak.join(", ")}`); process.exit(1); }
 writeFileSync(join(dist, "door-assets.json"), JSON.stringify({ entry: mf[entry].file, assets: [...files].sort() }, null, 1));

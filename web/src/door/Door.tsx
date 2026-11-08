@@ -3,7 +3,7 @@
    catalogue. After a successful sign-in the page reloads "/" and the proxy then serves the real app bundle. */
 import * as React from "react";
 import { AiCoachCall } from "@/components/media";
-const NEUTRAL_BRAND = "Operator";   // kept local: importing lib/brand would pull the owner name into the public bundle
+import { PRODUCT_BRAND } from "@/lib/brand";   // addendum section 1: the public door names the product exactly "MBang AI"
 import { PRIVACY_DRAFT, TERMS_DRAFT } from "@/lib/docs";
 
 type View = "home" | "signin" | "signup" | "join" | "reset" | "verify" | "request" | "terms" | "privacy";
@@ -109,12 +109,9 @@ function Mark({ brand }: { brand: string }) {
 /* ------------------------------------------------------------------ door */
 export function Door() {
   const [{ view, params }, setRoute] = React.useState(parseHash);
-  const [brand, setBrand] = React.useState(NEUTRAL_BRAND);
+  const brand = PRODUCT_BRAND;   // platform chrome: never a stale name from a proxy or a member's business name
   React.useEffect(() => {
     const on = () => setRoute(parseHash()); window.addEventListener("hashchange", on); return () => window.removeEventListener("hashchange", on);
-  }, []);
-  React.useEffect(() => {
-    fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : {})).then((d: any) => { if (d && typeof d.name === "string" && /^[\w .&'-]{2,40}$/.test(d.name)) setBrand(d.name); }).catch(() => undefined);
   }, []);
   React.useEffect(() => {
     document.title = { home: brand, signin: "Sign in", signup: "Create your account", join: "Join your team", reset: "Reset your password", verify: "Finish with your link", request: "Join the waitlist", terms: "Terms", privacy: "Privacy" }[view] + (view === "home" ? "" : ` · ${brand}`);
@@ -154,7 +151,7 @@ function Landing({ brand }: { brand: string }) {
         <div>
           <p className="text-[13px] font-medium uppercase tracking-[0.12em] text-[var(--muted-foreground)]">Early access</p>
           <h1 className="mt-4 font-display text-[44px] leading-[1.02] tracking-[-0.02em] sm:text-[64px]">
-            Your coaching business,<br className="hidden sm:block" /> with an <em className="text-[var(--signal)]">operator</em> behind it.
+            Your coaching business,<br className="hidden sm:block" /> with <em className="text-[var(--signal)]">{brand}</em> behind it.
           </h1>
           <p className="mt-5 max-w-[34rem] text-[17px] leading-relaxed text-[#3d3b33]">
             Tell {brand} about your offer once. It drafts your ads, funnels, webinar and follow-ups in your own voice,

@@ -1,4 +1,4 @@
-import { ov, ASK_API, brandFor } from "@/lib/brand";
+import { ov, ASK_API, brandFor, AI_LINE } from "@/lib/brand";
 /* MBang AI chat: the chat-first main screen. One composer; the agent picks the tools, streams its steps and hands back finished work inline.
    Threads are private to the signed-in user. Nothing here sends anything: outreach lands in the approval queue as drafts. */
 import * as React from "react";
@@ -143,7 +143,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   const askedFor = React.useRef("");
   React.useEffect(() => { const b = browser.session; if (b?.state === "login_required" && askedFor.current !== b.id) { askedFor.current = b.id; setBrowserOpen(true); } }, [browser.session]);
   const neutralWs = React.useContext(NeutralContext);
-  const brand = hello?.brand ?? brandFor(neutralWs);
+  const brand = brandFor(neutralWs);   // platform chrome: always the product name (addendum section 1)
   const qRef = React.useRef({ q: "", folder: "" }); qRef.current = { q, folder };
   const refresh = React.useCallback(() => {
     const p = new URLSearchParams(); if (qRef.current.q.trim()) p.set("q", qRef.current.q.trim()); if (qRef.current.folder) p.set("project", qRef.current.folder);
@@ -289,7 +289,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
         <header className="flex h-14 shrink-0 items-center gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur lg:px-8">
           <button className="-ml-1 rounded-md p-1.5 hover:bg-muted lg:hidden" onClick={() => setDrawer(true)} aria-label="Open chats"><Menu size={19} /></button>
           <p className="min-w-0 flex-1 truncate text-[13.5px] font-medium">{share ? "Shared chat" : showLib ? "Everything I've made" : cur ? threads?.find((t) => t.id === cur)?.title ?? "Chat" : <span className="text-muted-foreground">New chat</span>}</p>
-          <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={hello?.disclosure}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>
+          <span className="hidden items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[11.5px] text-muted-foreground sm:inline-flex" title={AI_LINE}><ShieldCheck size={13} className="text-ok" /> Drafts only · nothing is sent</span>
           {shareNote && <span className="hidden max-w-[320px] truncate text-[11.5px] text-ok md:inline" role="status">{shareNote}</span>}
           {cur && !showLib && !share && <button onClick={shareCur} className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12.5px] text-muted-foreground hover:bg-muted hover:text-foreground" title="Copy a read-only link for people in this workspace"><ExternalLink size={14} /> <span className="hidden sm:inline">Share</span></button>}
           <BrowserToggle session={browser.session} open={browserOpen} onToggle={() => setBrowserOpen((o) => !o)} />
@@ -317,7 +317,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
             <div className="mx-auto w-full max-w-[780px]">
               {note && <p className="mb-2 text-[12.5px] text-warn">{note}</p>}
               {composerFor(false)}
-              <p className="mt-2 text-center text-[11px] text-muted-foreground">{hello?.disclosure ?? ""} Outreach is drafted into your approval queue; nothing is sent.</p>
+              <p className="mt-2 text-center text-[11px] text-muted-foreground">{AI_LINE} Outreach is drafted into your approval queue; nothing is sent.</p>
             </div>
           </div>
         )}
@@ -359,7 +359,7 @@ function Welcome({ hello, brand, onPick, composer, note }: { hello: Hello | null
             </button>
           ))}
         </div>
-        <p className="mt-10 text-[11.5px] leading-[1.5] text-muted-foreground">{hello?.disclosure} {ov("No made-up results, ever. Anything going out waits in your approval queue until you say go.", "It never claims results it can't show, and anything outgoing waits in your approval queue.")}</p>
+        <p className="mt-10 text-[11.5px] leading-[1.5] text-muted-foreground">{AI_LINE} {ov("No made-up results, ever. Anything going out waits in your approval queue until you say go.", "It never claims results it can't show, and anything outgoing waits in your approval queue.")}</p>
       </div>
     </div>
   );

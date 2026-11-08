@@ -121,7 +121,7 @@ def chat(X):
         if not X._owner_or_coach(turn, sid, user, "Changing the CRM"): return {"tool": "ghl_add", "final": True}
         cs = _contacts(turn.user_text)
         if not cs: turn.say("Who should I add? e.g. 'add sam@example.com to GHL tagged lead'."); return {"tool": "ghl_add", "final": True}
-        out = [hub.propose("ghl_full", "upsert_contact", {**ct, "source": "Operator AI"}, user, turn.tid) for ct in cs]
+        out = [hub.propose("ghl_full", "upsert_contact", {**ct, "source": "MBang AI"}, user, turn.tid) for ct in cs]
         for a in out: X.action_card(turn, a, user)
         ok = [a for a in out if a["status"] == "done"]
         turn.step(sid, label=f"Added {len(ok)} contact(s) to GoHighLevel", status="done" if len(ok) == len(out) else "blocked")
@@ -142,7 +142,7 @@ def chat(X):
         if not (m and cs): turn.say("Say who and which workflow, e.g. 'add sam@example.com to the new lead nurture workflow in GHL'."); return {"tool": "ghl_enroll", "final": True}
         ids = []
         for ct in cs:
-            a = hub.propose("ghl_full", "upsert_contact", {**ct, "source": "Operator AI"}, user, turn.tid)
+            a = hub.propose("ghl_full", "upsert_contact", {**ct, "source": "MBang AI"}, user, turn.tid)
             if a["status"] == "done": ids.append(a["result"]["contact_id"])
         a = X.propose_and_report(turn, sid, user, "ghl_full", "enroll", {"contact_ids": ids, "workflow_name": m.group(1).strip()}, "GHL workflow",
                                  lambda a: f"Enrolled under your standing permission. {X.mode_line('ghl_full')}")

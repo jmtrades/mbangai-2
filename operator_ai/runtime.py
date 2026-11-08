@@ -3,7 +3,8 @@ import contextvars, json, re, threading, time, traceback
 from . import db, config, llm
 
 # Bylines use several orders ("Joël Daniel Mbang", "Daniel Joël Mbang", "Daniël Joël Mbang"): take every given name with it.
-NAME_SCRUB = re.compile(r"\b(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b", re.I)
+NAME_SCRUB = re.compile(r"\b(?:(?:david|dani[eë]l|jo[eë]l|juel)\s+){0,3}(?:ambang|m\s?-?\s?bang)(?:'s)?\b(?!\s+AI\b)", re.I)
+# ^ addendum s.1: the product name "MBang AI" is platform branding and passes; the person ("MBang", "MBang's", full bylines) is still scrubbed.
 # Third-party method sources: never shown to students (SPEC_MBANG_v2.md section 5). Owner view keeps the real name in method_internal.
 SOURCE_SCRUB = re.compile(r"\b(?:jeremy\s+haynes|haynes|jeremy\s+ai|jason\s+fladlien|fladlien|rapid\s+crush|devin)(?:'s)?\b"
                           r"|\bmegalodon(?:\s+marketing)?\b|\bjeremyhaynes\.com\b"
@@ -23,7 +24,7 @@ def scrub_ref(s, licence_status="owner"):
 PERSONA = (("MBang AI", "\u0001PA\u0001"), ("MBang's method", "\u0001PM\u0001"), ("MBang's programme", "\u0001PP\u0001"), ("Not MBang.", "\u0001PN\u0001"))
 def scrub_persona(s):
     """Owner instance: the assistant's own byline ('MBang AI, an AI assistant built on MBang's method. Not MBang.') survives the name scrub.
-    Buyer tenants scrub everything (their outputs say 'Operator' anyway)."""
+    Buyer tenants scrub every mention of the person; the product name "MBang AI" passes NAME_SCRUB in every workspace."""
     try:
         from . import tenancy
         client = tenancy.is_neutral()   # t216u: programme members keep the MBang AI byline and name; buyers scrub everything

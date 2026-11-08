@@ -413,7 +413,7 @@ def ics(ev, base=""):
     st = dt.datetime.fromtimestamp(ev["when"]["starts"], dt.timezone.utc); en = st + dt.timedelta(minutes=ev["plan"]["total_min"])
     f = lambda d: d.strftime("%Y%m%dT%H%M%SZ")
     esc = lambda s: re.sub(r"([,;\\])", r"\\\1", str(s)).replace("\n", "\\n")
-    return "\r\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Operator AI//Webinar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
+    return "\r\n".join(["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//MBang AI//Webinar//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "BEGIN:VEVENT",
                         f"UID:{ev['id']}@operator-ai", f"DTSTAMP:{f(dt.datetime.now(dt.timezone.utc))}", f"DTSTART:{f(st)}", f"DTEND:{f(en)}",
                         f"SUMMARY:{esc(ev['plan']['title'])}", f"DESCRIPTION:{esc(ev['plan']['promise'] + ' Watch: ' + base + '/w/' + ev['id'] + '/room')}",
                         f"URL:{base}/w/{ev['id']}/room", "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:Webinar in 1 hour", "END:VALARM",

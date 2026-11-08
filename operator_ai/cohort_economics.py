@@ -160,7 +160,7 @@ def flag_source_inconsistency():
     """The Ad Scaling SOP's worked example states 133,333 revenue / 2.67x ROAS for 100k expenses + 50k ads at 25% margin.
     That figure covers the non-ad expenses only: at 133,333 revenue the business would lose 16,667 once the 50,000 ad spend is
     paid, not make 25%. The correct requirement is 200,000 / 4.0x. Reported as a labelled note; the corpus file is not changed
-    and the correction is Operator AI's, not the author's."""
+    and the correction is MBang AI's, not the author's."""
     stated = {"required_revenue": 133_333, "minimum_roas": 2.67}
     correct = minimum_roas(100_000, 50_000, 0.25)
     at_stated = stated["required_revenue"] - 100_000 - 50_000
@@ -172,7 +172,7 @@ def flag_source_inconsistency():
                        "method": "(100,000 non-ad expenses + 50,000 ad spend) / (1 - 0.25) = 200,000, then 200,000 / 50,000 = 4.0x"},
         "why": f"the stated figure omits the ad spend from the cost base: at 133,333 revenue, profit = 133,333 - 100,000 - 50,000 = {at_stated:,} "
                "(a loss), not a 25% margin",
-        "label": "Operator AI correction of the source's arithmetic; the source text is unchanged and the correction is not attributed to its author",
+        "label": "MBang AI correction of the source's arithmetic; the source text is unchanged and the correction is not attributed to its author",
         "corpus_modified": False,
     }
 

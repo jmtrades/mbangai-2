@@ -155,7 +155,13 @@ def test_email_executor_sequence_due_moves_into_recipient_window(net):
         assert abs(rows["jo@example.org"] - (time.time() + 3 * 86400)) < 120   # unknown timezone: unchanged
         # lifecycle state also gates the executor's own approved steps at claim time
         LC.record_event("jo@example.org", "purchased", detail="DEMO")
-        assert EM.tick(rows["jo@example.org"] + 1) == 0 and db.q("SELECT error FROM ex_email_seq WHERE recipient='jo@example.org'", one=True)["error"] == "purchased"
+        sent = EM.tick(rows["jo@example.org"] + 1)
+        jo = db.q("SELECT status, error, sent_at FROM ex_email_seq WHERE recipient='jo@example.org'", one=True)
+        assert jo["error"] == "purchased" and jo["status"] != "sent" and not jo["sent_at"]      # the buyer's step is held, never sent
+        sam = db.q("SELECT status FROM ex_email_seq WHERE recipient='sam@example.com'", one=True)
+        # sam's step was moved into Tokyo's daytime window, which may fall before or after jo's due time depending on the clock:
+        # it is sent only if it was due, and it is the only email the tick may have sent
+        assert sent == (1 if rows["sam@example.com"] <= rows["jo@example.org"] + 1 else 0) and (sam["status"] == "sent") == bool(sent)
 
 # ---------------------------------------------------------------- transactional exception + preferences
 def test_transactional_bypasses_frequency_cap_but_not_suppression():

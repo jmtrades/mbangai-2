@@ -70,7 +70,7 @@ function ContactCard({ id, stages, opp, slots, propose }: { id: string; stages: 
         <div className="grid content-start gap-2"><Field label="Add a note"><TextArea rows={2} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <div><Button size="sm" disabled={!note.trim()} onClick={() => { propose("add_note", { contact_id: x.id, body: note }, `Note from ${brand}`); setNote(""); }}><StickyNote size={13} />Propose note</Button></div></div>
         <div className="grid content-start gap-2"><Field label="Book a call"><Select value={slot} onChange={(e) => setSlot(e.target.value)}>{slots.map((s) => <option key={s.start} value={s.start}>{s.label}</option>)}</Select></Field>
-          <div><Button size="sm" variant="primary" disabled={!slot} onClick={() => { const s = slots.find((y) => y.start === slot)!; propose("book", { calendar_id: s.calendarId, contact_id: x.id, start: s.start, end: s.end, title: `Strategy call: ${x.firstName} ${x.lastName}` }, "Booking from Operator"); }}><CalendarPlus size={13} />Propose booking</Button></div></div>
+          <div><Button size="sm" variant="primary" disabled={!slot} onClick={() => { const s = slots.find((y) => y.start === slot)!; propose("book", { calendar_id: s.calendarId, contact_id: x.id, start: s.start, end: s.end, title: `Strategy call: ${x.firstName} ${x.lastName}` }, `Booking from ${brand}`); }}><CalendarPlus size={13} />Propose booking</Button></div></div>
         {!!x.notes?.length && <ul className="grid gap-1 text-[12px] text-muted-foreground md:col-span-3">{x.notes.map((n, i) => <li key={i}>{when(n.created)} · {n.body}</li>)}</ul>}
       </div>}
     </Card>

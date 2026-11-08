@@ -1,4 +1,5 @@
 """Deep reviews: shape, guardrail screening of rewritten lines, citation verification, personalisation context."""
+import re
 from operator_ai import deep_review, llm, call_review
 
 T = "\n".join(["Closer: Thanks for jumping on. What made you book the call today?", "Prospect: My show rate is bad, about a third turn up.",
@@ -28,7 +29,7 @@ def test_call_deep(monkeypatch):
     assert len(d["moments"]) == 1 and "guarantee" not in d["moments"][0]["better"]          # guarantee line screened out
     assert "[S9]" not in d["verdict"] and "[S1]" in d["verdict"]                             # unknown refs stripped
     assert [s["ref"] for s in d["sources"]] == ["S1"] and d["follow_up"]["note"].startswith("Draft only")
-    assert d["disclosure"] == "Written by MBang AI, on MBang's method." and "Not MBang" not in d["disclosure"] and "Acme Coaching" in fake.last[1]
+    assert d["disclosure"] == "Written by MBang AI, an AI assistant. Not a person." and "MBang's method" not in d["disclosure"] and "Acme Coaching" in fake.last[1]   # addendum s.1: honest identity line
 
 def test_work_deep(monkeypatch):
     monkeypatch.setattr(llm, "available", lambda: True)
@@ -64,9 +65,11 @@ def test_outcome_promises_social_proof_and_stray_tags_are_screened():
 def test_swearing_dropped_and_disclosure_is_brand_aware(monkeypatch):
     from operator_ai import deep_review as d
     assert d._clean("Tap the link. No more bullshit. See if you qualify.", [])[0] == "Tap the link. See if you qualify."
-    assert "MBang" in d._disclosure() and "MBang" in d._style()
+    # addendum s.1: the product name "MBang AI" is in every workspace; buyers never see the person (MBang without " AI")
+    assert "MBang AI" in d._disclosure() and "MBang AI" in d._style() and "never speak for him" in d._style()
     monkeypatch.setattr(d, "_client", lambda: True)
-    assert "MBang" not in d._disclosure() and "MBang" not in d._style()
+    assert d._disclosure() == "Written by MBang AI, an AI assistant. Not a person." and "Operator" not in d._style()
+    assert "MBang AI" in d._style() and not re.search(r"MBang(?! AI\b)", d._style()), d._style()
 
 
 def test_ads_scarcity_and_invented_proof_are_scrubbed():

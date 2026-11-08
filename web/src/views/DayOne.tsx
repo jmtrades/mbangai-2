@@ -1,7 +1,7 @@
 import * as React from "react";
 import { api, type Me } from "@/lib/api";
 import { n } from "@/lib/format";
-import { neutral } from "@/lib/scrub";
+import { PRODUCT_BRAND } from "@/lib/brand";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, PageHeader, Skeleton, useAsync } from "@/components/ui";
 import { Tour } from "@/components/media";
 
@@ -40,10 +40,10 @@ export default function DayOne({ me, go }: { me: Me; go: (k: string) => void }) 
   const can = (f: string) => me.features.includes(f);
   if (error !== undefined) return <><PageHeader title="Day one" /><ErrorBox error={error} /></>;
   if (loading || !d) return <><PageHeader title="Day one" /><Card><Skeleton className="mb-3 h-6 w-64" /><Skeleton className="h-24" /></Card></>;
-  const B = neutral(d.brand); const dm = me.user.demo ? "demo " : ""; const dt = me.user.demo ? " (demo)" : "";
+  const B = PRODUCT_BRAND; /* platform name (addendum section 1): the stored brand setting can be the member's own business name */ const dm = me.user.demo ? "demo " : ""; const dt = me.user.demo ? " (demo)" : "";
   return (
     <>
-      <PageHeader title={`Day one with ${B}`} subtitle="From the first day, the operator works through your follow-through: students, leads, onboarding, check-ins and ad tests, using your own course and SOPs. Everything it writes waits for your approval." actions={<Demo title="Counts from the fictional demo workspace" />} />
+      <PageHeader title={`Day one with ${B}`} subtitle={`From the first day, ${B} works through your follow-through: students, leads, onboarding, check-ins and ad tests, using your own course and SOPs. Everything it writes waits for your approval.`} actions={<Demo title="Counts from the fictional demo workspace" />} />
       <Card className="mb-4">
         <div className="flex flex-wrap gap-1.5">
           <Badge tone="ok" className="h-auto py-0.5 whitespace-normal">Your library: {n(d.library.lessons)} lessons and {n(d.library.sops)} SOPs ({n(d.library.passages)} passages), searchable with line citations</Badge>

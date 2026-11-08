@@ -1,26 +1,33 @@
-// Product branding. The ONLY UI file allowed to name the owner (scripts/check.mjs exempts it, like lib/scrub.ts).
-// Owner instance + pitch demo: "MBang AI". Buyer workspaces and the public front door: the neutral name, never the owner's.
-export const OWNER_BRAND = "MBang AI";
-export const NEUTRAL_BRAND = "Operator";
-/** Product name for this session: the neutral name inside any buyer workspace, the owner brand only on the owner instance. */
-export const brandFor = (workspace: unknown) => (workspace ? NEUTRAL_BRAND : OWNER_BRAND);
+// Product branding. The ONLY UI file allowed to spell the product name (scripts/check.mjs exempts it, like lib/scrub.ts).
+// Addendum section 1 (8 Nov 2026): the customer-facing product is exactly "MBang AI" on every surface: owner instance, programme
+// members, buyer workspaces and the public front door. A member's OWN business name (tenant name, white-label pages they publish)
+// is theirs and is shown as theirs; platform chrome always says PRODUCT_BRAND. No line here may imply that a named teacher owns,
+// endorses, personally operates or speaks through the product.
+export const PRODUCT_BRAND = "MBang AI";
+/** Kept as aliases so existing screens keep compiling: every workspace now shows the one product name. */
+export const OWNER_BRAND = PRODUCT_BRAND;
+export const NEUTRAL_BRAND = PRODUCT_BRAND;
+/** Product name for this session: the same product name in every workspace. */
+export const brandFor = (_workspace?: unknown) => PRODUCT_BRAND;
 /** Fixed AI disclosure line under reviews (never model text). */
-export const disclosureFor = (workspace: unknown) => (workspace ? "Written by Operator, an AI assistant. Not a person." : "Written by MBang AI, on MBang's method.");
+export const disclosureFor = (_workspace?: unknown) => `Written by ${PRODUCT_BRAND}, an AI assistant. Not a person.`;
+/** Fixed product disclosure for chat chrome (the UI's own line, not the server's, so every workspace reads the same product name). */
+export const AI_LINE = `${PRODUCT_BRAND} is an AI assistant, not a person.`;
 export const OWNER_DOOR = {
-  kicker: "MBang AI · built on MBang's method",
-  lead: "Ask it like you'd ask",
-  accent: "him.",
-  tail: "Get the method, cited.",
-  foot: "Answers in his voice, from his lessons, with the lesson named. Drafts, never sends.",
+  kicker: `${PRODUCT_BRAND} · AI for coaching businesses`,
+  lead: "Ask it what you'd ask",
+  accent: "your coach.",
+  tail: "Get a straight answer.",
+  foot: "Answers from the programme's material in a direct coaching style. It's an AI assistant, not a person. Drafts, never sends.",
 };
-// Ask-anything orchestrator (operator_ai/api_mbang.py): API root and feature key live here so screens never spell the owner's name.
+// Ask-anything orchestrator (operator_ai/api_mbang.py): API root and feature key live here so screens never spell internal ids.
 export const ASK_API = "/api/assistant";   // neutral alias of /api/mbang (operator_ai/app.py _assist_alias)
 export const ASK_FEATURE = "mbang";
 
-// Owner-voice copy: the owner instance and programme members get MBang AI's direct style; buyer workspaces get the neutral line.
+// Owner-voice copy: the owner instance and programme members get the direct coaching style; buyer workspaces get the plain line.
 // App sets this once from /api/me before rendering screens.
 let ownerVoice = true;
 export const setOwnerVoice = (b: boolean) => { ownerVoice = b; };
 export const ov = (owner: string, neutral: string) => (ownerVoice ? owner : neutral);
-/** Method labels for the customise/ask controls: owner sees the source named, buyers get the neutral label. */
-export const METHOD_LABEL = { ownerShort: "MBang's method", ownerRebuild: "Rebuild on MBang's method (cited)", ownerAsk: " Build it on MBang's method, step by step, with citations." };
+/** Method labels for the customise/ask controls (visible citations are no longer promised, so none of these say "cited"). */
+export const METHOD_LABEL = { ownerShort: "The programme's method", ownerRebuild: "Rebuild on the programme's method", ownerAsk: " Build it on the programme's method, step by step." };

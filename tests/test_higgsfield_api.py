@@ -31,8 +31,10 @@ class Fake:
         raise AssertionError("unexpected network call " + u)
 
 @pytest.fixture(autouse=True)
-def env(monkeypatch):
+def env(monkeypatch, tmp_path):
     monkeypatch.setenv("HIGGSFIELD_API_KEY", "kid:ksecret")
+    from tests import _spend_fixture as F   # Package 42: Higgsfield jobs are chargeable; the controlled fixture opens the gate
+    F.setup(tmp_path, monkeypatch); F.verified_supplier(monkeypatch)
     monkeypatch.setattr(J, "_SLEEP", lambda s: None); monkeypatch.setattr(net, "_SLEEP", lambda s: None)
     if J.JOBS.exists(): J.JOBS.unlink()
     yield

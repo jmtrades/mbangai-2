@@ -1,4 +1,4 @@
-"""Operator AI web app (FastAPI). Own port (8850), own data dir. No sends: messages are drafts; external-system writes go through
+"""MBang AI web app (FastAPI; internal package name operator_ai). Own port (8850), own data dir. No sends: messages are drafts; external-system writes go through
 the action gate (mock adapters by default; real Meta mode is hard-off and allowlist-empty)."""
 import asyncio, json, os, threading, time
 from pathlib import Path
@@ -128,7 +128,7 @@ import re as _re
 _NAME_NET = [(_re.compile(r"(?<=/api/)mbang(?=[/?#\"]|$)"), "assistant"),   # links inside JSON keep working via the neutral /api/assistant alias
              (_re.compile(r'(?<=")mbang(?=")'), "assistant"),               # the AI-chat feature key in /api/me (web maps it back to ASK_FEATURE)
              (_re.compile(r"\bm[\s-]?bang(?=_)", _re.I), "programme"),   # internal ids like mbang_ai (no word break before "_")
-             (_re.compile(r"\bM[\s-]?Bang(?:'s)?\b", _re.I), "the programme"), (_re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", _re.I), "the author"),
+             (_re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)", _re.I), "the programme"), (_re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", _re.I), "the author"),   # addendum s.1: the product name "MBang AI" passes
              (_re.compile(r"\b(?:course/transcripts|sops)/[\w.-]+\.(?:txt|md)\b"), "built-in guide"),
              (_re.compile(r"\bJunior's\b"), "the workspace owner's"), (_re.compile(r"\bJunior\b"), "the workspace owner")]
 _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")
@@ -492,7 +492,7 @@ def _clean_saved_answer(r):
         o["answer"] = re.sub(r"^\s*(?:\[S?\d+\])+\s*", "", a)
     return r
 
-def _classic(): return (STATIC / "index.html").read_text().replace("{{BRAND}}", settings.get("brand"))
+def _classic(): return (STATIC / "index.html").read_text(encoding="utf-8").replace("{{BRAND}}", config.brand())   # platform chrome: the product name (addendum s.1), not the editable business-brand setting
 @app.get("/", include_in_schema=False)
 def home():
     """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.

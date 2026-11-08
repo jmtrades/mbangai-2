@@ -77,7 +77,8 @@ def test_checkin_and_settings():
     assert r["ok"] and r["risk"]["level"] in ("medium", "high") and any("outreach" in f for f in r["risk"]["flags"])
     o = client("owner")
     assert o.post("/api/settings", json={"brand": "Acme Ops"}).json()["brand"] == "Acme Ops"
-    assert "Acme Ops" in o.get("/classic/").text
+    cl = o.get("/classic/").text   # addendum s.1: classic chrome names the product; the brand setting is the business name, kept in settings
+    assert "<title>MBang AI</title>" in cl and "Acme Ops" not in cl.split("</title>")[0] and o.get("/api/settings").json()["brand"] == "Acme Ops"
     assert o.post("/api/settings", json={"brand": "setup fee club"}).status_code == 400
     assert o.post("/api/settings", json={"nope": 1}).status_code == 400
     o.post("/api/settings", json={"brand": settings.DEFAULTS["brand"]})

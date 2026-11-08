@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{BRAND}}</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%236b95ff%27/%3E%3Cpath d=%27M9 22V10h5a5 5 0 010 10h-2%27 stroke=%27white%27 stroke-width=%273%27 fill=%27none%27/%3E%3C/svg%3E">
-<style>/* ===== Operator AI design system =====
+<style>/* ===== MBang AI design system (classic interface) =====
    Tokens: type scale, spacing (4px base), radii, colour roles, elevation. Every component below uses tokens only. */
 :root{
   --fs-xs:12px;--fs-sm:13px;--fs-base:14.5px;--fs-md:16px;--fs-lg:20px;--fs-xl:26px;--fs-2xl:32px;
@@ -439,7 +439,7 @@ function adsRun(mode){runAgent("/api/ads/run",{mode,brief:$("#abrief").value},$(
 async function rb(id){try{await api(`/api/actions/${id}/rollback`,{});VIEWS.actions()}catch(e){alert(e.message)}}
 function qual(id){runAgent("/api/sales/qualify",{lead_id:id},$("#tr"),salesDone)}
 function qualNew(){const a={};CFG.lead_questions.forEach(q=>a[q.key]=$("#a_"+q.key).value);runAgent("/api/sales/qualify",{name:$("#ln").value,email:$("#le").value,source:"manual",answers:a},$("#tr"),salesDone)}
-async function boot(){CFG=await api("/api/config");document.title=CFG.brand;$("#brand").textContent=CFG.brand;aiPoll();
+async function boot(){CFG=await api("/api/config");/* title and header keep the server-filled product name (addendum s.1); CFG.brand is the business-brand setting */aiPoll();
  const m=await api("/api/me");if(!m.user){showLogin();return}ME=m;$("#who").textContent=m.user.display;
  $("#roleSw").style.display=m.demo_mode?"":"none";$("#roleSw").innerHTML=m.roles.map(r=>`<option value="${r}" ${r==m.user.role?'selected':''}>View as ${title(r)}</option>`).join("");$("#roleSw").onchange=e=>demoAs(e.target.value);
  TABS=ALL_TABS.filter(t=>m.features.includes(t[2]));cur=TABS.find(t=>t[0]==cur)?cur:TABS[0][0];nav();go(cur)}

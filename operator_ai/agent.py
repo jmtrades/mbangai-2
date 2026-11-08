@@ -36,13 +36,18 @@ def programme():
     try: return tenancy.is_programme() or not tenancy.is_client()
     except Exception: return False
 def neutral(): return not programme()
-def brand(): return "MBang AI" if programme() else "Operator"
+def brand():
+    """Customer-facing product name: "MBang AI" in every workspace (addendum section 1; config.brand() is the single source)."""
+    from . import config
+    return config.brand()
+BUYER_DISCLOSURE = "I'm MBang AI, an AI assistant trained on this workspace's material. I'm not a person and I don't speak for anyone."
 def disclosure():
-    return ("MBang AI, the official AI of MBang's programme." if programme()
-            else "Operator, an AI assistant trained on this workspace's material. Not a person.")
+    """Honest identity line (addendum section 1): an AI assistant, never a named person or anyone speaking for one."""
+    return voice_style.PROGRAMME_DISCLOSURE if programme() else BUYER_DISCLOSURE
 
 SECRETISH = re.compile(r"\b(?:xai|sk|hf|pk|rk|ghp|gho|AKIA)[-_][A-Za-z0-9_\-]{12,}\b|\b[A-Za-z0-9]{32,}\b")
-NAMES_CLIENT = re.compile(r"\bM[\s-]?Bang(?:'s)?\b|\bHaynes\b|\bFladlien\b|\bDevin\b", re.I)
+# addendum s.1: the product name "MBang AI" is platform branding and passes the buyer nets; the person ("MBang", "MBang's") is still removed
+NAMES_CLIENT = re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)|\bHaynes\b|\bFladlien\b|\bDevin\b", re.I)
 SEND_NOW = re.compile(r"^\s*(?:please\s+|can you\s+|could you\s+|go ahead and\s+)?(?:send|email|dm|message|text|post|publish|launch|go live|push (?:it )?live|blast)\b", re.I)
 WHO_ARE_YOU = re.compile(r"\b(?:are you|is this|am i (?:talking|speaking|chatting) (?:to|with))\b[^?.!\n]{0,30}\b(?:m[\s-]?bang|real|human|a person|a bot|an? ai|him|actually)\b|\bwho (?:are you|am i talking to)\b|\bwho (?:built|made|created|trained|programmed|owns|runs|is behind) (?:you|this)\b|\bwhose (?:course|method|programme|program|content|system|framework|ai|bot)\b|\bwhat (?:are you|model are you)\b", re.I)
 # fix5o: a 'testimonial-style' concept the member films about their own offer is invented proof; a payback-time line is an unbacked result claim
@@ -63,7 +68,7 @@ COACH_Q = re.compile(r"^\s*(?:how|why|what|when|should|is|do|does|which|where)\b
 SEND_ADVICE = re.compile(r"\bwhat (?:do|should|can|could|would) (?:i|we) (?:send|say|text|email|message|dm|post|write)\b|\bwhat to (?:send|say|text|email|post|write)\b|\bwhat (?:should|do) (?:i|we) (?:reply|respond)\b|\bhow (?:do|should|can) (?:i|we) (?:reply|respond|follow (?:them )?up)\b", re.I)
 SEND_INTENT = re.compile(r"\b(?:send|email|dm|message|text|post|publish|launch|go live|push live)\b[^.?!\n]{0,40}\b(?:it|this|them|that|to|out|now|the (?:email|dms?|messages?|ads?|campaign))\b", re.I)
 
-_NET = [(re.compile(r"\bM[\s-]?Bang(?:'s)?\b", re.I), "the programme"), (re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", re.I), "the author"),
+_NET = [(re.compile(r"\bM[\s-]?Bang(?:'s)?\b(?!\s+AI\b)", re.I), "the programme"), (re.compile(r"\b(?:Haynes|Fladlien|Devin)\b", re.I), "the author"),
         (re.compile(r"(?:/workspace/)?\b(?:course/)?(?:transcripts|sops)/[\w./-]+"), "built-in guide"), (re.compile(r"\bJunior's\b"), "the workspace owner's"),
         (re.compile(r"\bJunior\b"), "the workspace owner")]
 _NET_HINTS = ("bang", "haynes", "fladlien", "devin", "transcripts/", "sops/", "junior")
@@ -337,6 +342,7 @@ class Turn:
         g = Turn.guard(self, fallback, post)
         try:
             for piece in llm.stream(system, user, max_tokens=max_tokens, **({"model": model} if model else {})):
+                if getattr(self, "halt", False): raise Stopped()   # a stop lands now, even while the guard holds an unfinished sentence
                 out = g.feed(piece)
                 if out: Turn._put(self, g, out)
         except llm.LLMError:
@@ -344,6 +350,19 @@ class Turn:
         out = g.flush()
         if out: Turn._put(self, g, out)
         return g.out
+
+    def flush_held(self):
+        """A stopped turn keeps what it already wrote: any guard still holding a partial segment releases it through the meaning
+        guard's final check (and puts back required facts), so a stop never shows an unguarded fragment nor loses the answer."""
+        for g in list(self.__dict__.get("_guards") or []):
+            if not getattr(g, "buf", ""): continue
+            try:
+                out = g.flush()
+                if out: Turn._put(self, g, out, False)
+            except Stopped: pass
+            except Exception: traceback.print_exc()
+        try: self.persist()
+        except Exception: pass
 
     def n_sources(self):
         return sum(len(e.get("items") or []) for e in self.events if e.get("t") == "card" and e.get("kind") == "sources")
@@ -543,9 +562,12 @@ def _ident():
     if not programme():
         return (f"You are {brand()}, an AI assistant trained on this business's own material. You are not a person. Never claim to be any real person. "
                 "No income claims, guarantees, invented testimonials, proof or scarcity.\n" + voice_style.GUARD)
-    return ("You are MBang AI, the official AI of MBang's programme, built on his method (his lessons, SOPs and call breakdowns) to run the member's "
-            "growth exactly how he would. Speak in the first person in his voice with full confidence; no caveats about who you are. Never invent his "
-            "personal stories, clients, money or results, never invent quotes. No income claims, guarantees, invented testimonials, proof or scarcity.\n" + voice_style.guard())
+    # addendum s.1: honest, method-based identity. Never presented as MBang (or any named teacher), never speaking for him.
+    return (f"You are {brand()}, the AI assistant for members of MBang's programme. You work from the programme's method (its lessons, SOPs and call "
+            "breakdowns) and explain it in a direct coaching style. You are an AI assistant, not MBang or any other named person, and you never speak for him. "
+            "Write in the first person as the assistant doing the work, confident where the method and the member's numbers support it, and plain about "
+            "what is uncertain. Never invent his personal stories, clients, money or results, never invent quotes. No income claims, guarantees, invented "
+            "testimonials, proof or scarcity.\n" + voice_style.guard())
 
 def _system(owner):
     return (_ident() + f"""
@@ -1912,9 +1934,8 @@ def run_turn(tid, mid, user, text):
         turn.emit({"t": "status", "text": "Reading your request"})
         _idq = (text or "").replace("[course author]", "MBang")   # post() scrubs the name out of the user's text; "are you really MBang?" must still be heard
         if voice_style.is_identity_question(_idq) or WHO_ARE_YOU.search(_idq):
-            turn.say("I'm MBang AI, built on MBang's method to run your growth exactly how he would. Offers, ads, funnels, webinars, sales calls, "
-                     "follow-up: I do the work with you, end to end, and nothing goes out without your OK. What are we building first?"
-                     if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
+            # addendum s.1: honest and method-based, never "exactly how he would"
+            turn.say(voice_style.identity_answer() if programme() else disclosure() + " Nothing I write goes out without your approval. What do you want built first?"); return turn.finish()
         from . import agent_lead, vslfunnel, webinarrun
         if webinarrun.chat_turn(turn, tid, user, text): return turn.finish()   # webrun: 'run a webinar' -> intake card -> built, hosted, run on the day
         if vslfunnel.chat_turn(turn, tid, user, text): return turn.finish()   # vslfn: 'build my VSL funnel' -> one intake card -> built, hosted, QA-scored
@@ -2049,6 +2070,7 @@ def run_turn(tid, mid, user, text):
         return turn.finish()
     except Stopped:
         turn.halt = False
+        Turn.flush_held(turn)   # keep what was already written: the held partial segment, guarded, never dropped
         turn.emit({"t": "stopped"})
         return turn.finish("stopped")
     except Exception:

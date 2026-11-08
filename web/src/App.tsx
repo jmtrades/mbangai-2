@@ -99,6 +99,7 @@ const OpsGrowth = lazyR(() => import("@/views/OpsGrowth"));
 const OpsMine = lazyR(() => import("@/views/OpsMine"));
 const OpsMigration = lazyR(() => import("@/views/OpsMigration"));
 const Flows = lazyR(() => import("@/views/Flows"));   // automation flows (operator_ai/api_flows.py)
+const GoalRuns = lazyR(() => import("@/views/GoalRuns"));   // closed-loop goals (operator_ai/goal_engine.py)
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
 import { OAuthReturn } from "@/components/OAuthReturn";
@@ -123,6 +124,7 @@ export const SCREENS: Screen[] = [
   { key: "diagnostic", label: "Bottleneck diagnostic", feature: "diagnostic", group: "Ask", el: Diagnostic },
   { key: "home", label: "My week", feature: "home", group: "Overview", el: Home },
   { key: "command", label: "Command centre", feature: "dashboard", group: "Overview", el: CommandCentre },
+  { key: "goal-engine", label: "Goals", feature: "goals", group: "Overview", el: GoalRuns },
   { key: "live", label: "Live (owner)", feature: "live", group: "Overview", el: Live },
   { key: "dayone", label: "Day one", feature: "handover", group: "Overview", el: DayOne },
   { key: "lab", label: "Growth lab", feature: "beyond", group: "Overview", el: Beyond },
@@ -229,7 +231,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
   const [door, setDoor] = React.useState<"public" | "local" | undefined>(undefined);
   React.useEffect(() => { fetch("/api/door", { credentials: "same-origin" }).then((r) => (r.ok ? r.json() : null)).then((j) => setDoor(j && j.public ? "public" : "local"), () => setDoor("local")); }, []);
   const pick = async (role: string) => { try { await api("/api/auth/demo", { role }); onDone(); } catch (e) { setErr(e); } };
-  React.useEffect(() => { if (door) document.title = door === "local" ? `Sign in · ${OWNER_BRAND}` : "Sign in"; }, [door]);
+  React.useEffect(() => { if (door) document.title = `Sign in · ${OWNER_BRAND}`; }, [door]);
   const hash = useHash();
   const DOOR_TABS: DoorTab[] = ["signin", "signup", "join", "request", "sample", "reset"];
   const tab: DoorTab = (DOOR_TABS as string[]).includes(hash) ? (hash as DoorTab) : (new URLSearchParams(location.search).get("invite") && !hash ? "signup" : "signin");
@@ -240,7 +242,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
       <DoorPanel owner={door === "local"} />
       <div className="flex flex-col justify-center px-6 py-12 sm:px-14 lg:px-20">
         <div className="page-enter w-full max-w-[400px]">
-          <p className="flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.02em]"><BrandMark size={28} letter={door === "local" ? "M" : "O"} />{door === "local" ? OWNER_BRAND : NEUTRAL_BRAND}</p>
+          <p className="flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.02em]"><BrandMark size={28} letter="M" />{OWNER_BRAND}</p>
           <h1 className="mt-12 font-display text-[52px] leading-[1]">{tab === "signup" ? "Create your workspace" : tab === "join" ? "Join your team" : tab === "request" ? "Request access" : tab === "sample" ? "Explore a sample" : tab === "reset" ? "Reset password" : "Sign in"}</h1>
           <p className="mt-3 text-[15px] leading-[1.45] text-muted-foreground">{door === "local" ? "Owner account: opens your workspace on your real data." : "Sign in to your workspace. Owners, coaches, setters and students all sign in here."}</p>
           {door === "public" ? <BuyerDoor onDone={onDone} tab={tab} setTab={setTab} /> : null}
@@ -273,7 +275,7 @@ function SignIn({ onDone }: { onDone: () => void }) {
 function DoorPanel({ owner }: { owner: boolean }) {
   const lines = owner
     ? { kicker: OWNER_DOOR.kicker, big: <>{OWNER_DOOR.lead} <em className="text-signal">{OWNER_DOOR.accent}</em><br />{OWNER_DOOR.tail}</>, foot: OWNER_DOOR.foot }
-    : { kicker: "Operator · AI for coaching businesses", big: <>Run the whole programme from <em className="text-signal">one quiet</em> screen.</>, foot: "Answers from your own material, with the source named. Drafts, never sends." };
+    : { kicker: `${NEUTRAL_BRAND} · AI for coaching businesses`, big: <>Run the whole programme from <em className="text-signal">one quiet</em> screen.</>, foot: "Answers from your own material. It's an AI assistant, not a person. Drafts, never sends." };
   return (
     <div aria-hidden className="relative overflow-hidden bg-sidebar text-sidebar-foreground">
       <div className="pointer-events-none absolute -right-24 -bottom-40 h-[520px] w-[520px] rounded-full border border-white/[0.06]" />
@@ -376,7 +378,7 @@ function Shell({ me, allowed, cur, go, logout }: { me: Me; allowed: Screen[]; cu
   const [find, setFind] = React.useState(false);
   useFinderHotkey(setFind);
   useTheme();
-  const brand = me.tenant && !me.tenant.programme ? NEUTRAL_BRAND : OWNER_BRAND;
+  const brand = me.tenant && !me.tenant.programme ? NEUTRAL_BRAND : OWNER_BRAND;   // both are the product name, "MBang AI" (lib/brand.ts)
   const metered = !!me.tenant && !me.tenant.sample && me.features.includes("usage");
   const cr = useCredits(metered);
   React.useEffect(() => { document.title = cur ? `${cur.label} · ${brand}` : brand; window.scrollTo({ top: 0 }); }, [cur, brand]);

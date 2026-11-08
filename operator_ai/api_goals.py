@@ -1,10 +1,24 @@
-"""Goal runs (E) + swarm team board (G): start, list, live progress, pause/resume/cancel. Owner/coach only; nothing here sends."""
-from fastapi import APIRouter, Body, Depends, HTTPException
-from . import auth, goals
+"""Goal runs (E) + swarm team board (G): start, list, live progress, pause/resume/cancel. Owner/coach only; nothing here sends.
 
+Closed-loop goal engine (goal_engine.py, addendum 19) under /api/mbang/goals/engine:
+  goals  (owner + coach)  intake, list, view (plan version, dependency state, approvals needed, progress, evaluation), plan versions,
+                          answer the one open question, pause / resume / cancel, ask for a fresh plan, run safe steps now, summary.
+                          A coach sees and steers only the goals they made; the owner sees the whole workspace.
+  owner only (checked in goal_engine): approve a plan version, settle an unknown external change.
+  events (signed, no session): POST /api/mbang/goals/engine/events/{tenant}/{goal}: HMAC over '<ts>.<body>' with the goal's secret,
+                          5-minute replay window, event id deduplicated. Unknown tenant / goal -> 404 (never says which).
+Every read and write is scoped to the bound workspace and, for non-owners, to the member who made the goal."""
+import json
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse
+from . import auth, goals, goal_engine as GE
+
+auth.ACCESS.setdefault("goals", {"owner", "coach"})
 router = APIRouter()
 R = auth.require
 P = "/api/mbang/goals"
+E = P + "/engine"
+GOALS = R("goals")
 
 def _err(e):
     if isinstance(e, PermissionError): raise HTTPException(403, str(e))
@@ -13,6 +27,87 @@ def _err(e):
     if isinstance(e, ValueError): raise HTTPException(400, str(e))
     raise e
 
+def _ge(fn, *a, **k):
+    try: return fn(*a, **k)
+    except HTTPException: raise
+    except GE.NotFound: raise HTTPException(404, "Not found") from None
+    except PermissionError as e: raise HTTPException(403, str(e) or "Not allowed") from None
+    except GE.TransitionError as e: raise HTTPException(409, str(e)) from None
+    except OverflowError as e: raise HTTPException(429, str(e)) from None
+    except (GE.GoalError, ValueError, TypeError, KeyError) as e: raise HTTPException(400, str(e)[:400] or "Bad request") from None
+
+async def J(request: Request) -> dict:
+    raw = await request.body()
+    if not raw or not raw.strip(): return {}
+    if len(raw) > 200_000: raise HTTPException(413, "Body too large")
+    try: v = json.loads(raw)
+    except (ValueError, UnicodeDecodeError): raise HTTPException(400, "Body must be JSON") from None
+    if not isinstance(v, dict): raise HTTPException(400, "Body must be a JSON object")
+    return v
+
+# ---------------------------------------------------------------- closed-loop goal engine (declared first: more specific paths)
+@router.post(E + "/events/{tenant}/{gid}")
+async def ge_events(tenant: str, gid: str, request: Request):
+    raw = await request.body(); headers = dict(request.headers)
+    def go():
+        from . import tenancy
+        if tenant == "owner": return GE.ingest(gid, raw, headers)
+        t = tenancy.get(tenant)
+        if not t or t.get("kind") != "client" or t.get("status") != "active": return 404, {"detail": "Not found"}
+        with tenancy.use(t): return GE.ingest(gid, raw, headers)
+    import asyncio
+    code, body = await asyncio.to_thread(go)
+    return JSONResponse(body, status_code=code)
+
+@router.get(E)
+def ge_list(u=Depends(GOALS)): return {"goals": _ge(GE.list_goals, u)}
+
+@router.post(E)
+def ge_intake(b: dict = Depends(J), u=Depends(GOALS)): return _ge(GE.intake, u, b)
+
+@router.get(E + "/{gid}")
+def ge_view(gid: str, u=Depends(GOALS)): return _ge(GE.view, u, gid)
+
+@router.get(E + "/{gid}/summary")
+def ge_summary(gid: str, u=Depends(GOALS)): return _ge(GE.summary, u, gid)
+
+@router.get(E + "/{gid}/evaluation")
+def ge_evaluation(gid: str, u=Depends(GOALS)):
+    v = _ge(GE.view, u, gid); return {"status": v["status"], "evaluation": v["evaluation"]}
+
+@router.get(E + "/{gid}/plans/{version}")
+def ge_plan(gid: str, version: int, u=Depends(GOALS)): return _ge(GE.plan_version, u, gid, version)
+
+@router.post(E + "/{gid}/answer")
+def ge_answer(gid: str, b: dict = Depends(J), u=Depends(GOALS)):
+    return _ge(GE.answer, u, gid, str(b.get("question") or ""), b.get("choice"), b.get("text"))
+
+@router.post(E + "/{gid}/approve")
+def ge_approve(gid: str, b: dict = Depends(J), u=Depends(GOALS)):
+    v = b.get("version")
+    if isinstance(v, bool) or not isinstance(v, int): raise HTTPException(400, "version must be a whole number")
+    return _ge(GE.approve_plan, u, gid, v)
+
+@router.post(E + "/{gid}/replan")
+def ge_replan(gid: str, b: dict = Depends(J), u=Depends(GOALS)): return _ge(GE.replan, u, gid, str(b.get("reason") or "owner asked for a fresh plan"))
+
+@router.post(E + "/{gid}/effects/resolve")
+def ge_resolve(gid: str, b: dict = Depends(J), u=Depends(GOALS)):
+    return _ge(GE.resolve_effect, u, gid, str(b.get("key") or ""), str(b.get("resolution") or ""))
+
+@router.post(E + "/{gid}/run")
+def ge_run(gid: str, u=Depends(GOALS)):
+    """Run the safe, ready steps now (the background ticker does the same on its own)."""
+    _ge(GE.view, u, gid)                      # scoping check first
+    GE.drive(gid)
+    return _ge(GE.view, u, gid)
+
+@router.post(E + "/{gid}/{action}")
+def ge_control(gid: str, action: str, u=Depends(GOALS)):
+    if action not in ("pause", "resume", "cancel"): raise HTTPException(404, "Not found")
+    return _ge(GE.control, u, gid, action)
+
+# ---------------------------------------------------------------- goal runs / swarm (Package 38)
 @router.get(P)
 def list_(u=Depends(R("ads"))): return {"runs": goals.list_runs(), "cap": goals.cap(), "max_active": goals.max_active_runs()}
 

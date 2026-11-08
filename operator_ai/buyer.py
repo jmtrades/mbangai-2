@@ -1,4 +1,4 @@
-"""Buyer accounts: what a coaching / course business sees when it buys the product (neutral "Operator" branding in their workspace).
+"""Buyer accounts: what a coaching / course business sees when it buys the product (platform chrome says "MBang AI"; their own business name brands their workspace and the pages they publish).
 
 Public (no session):
   POST /api/signup/request   ask for access (stored for the owner to review; nothing is sent anywhere)

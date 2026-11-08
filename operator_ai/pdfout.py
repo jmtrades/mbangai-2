@@ -1,6 +1,6 @@
 """Minimal dependency-free PDF writer for finished reports (pulse, ad analysis, client report, usage). Standard Helvetica fonts,
 WinAnsi text, A4, automatic page breaks, headings, paragraphs, bullets, metric tiles and simple tables. Output is plain PDF 1.4."""
-import time, zlib
+import re, time, zlib
 
 W, H, M = 595.0, 842.0, 48.0
 ACCENT = (0.80, 0.62, 0.25)      # warm gold signal accent (premium look, not anyone else's brand)
@@ -40,7 +40,10 @@ class Doc:
         self.title, self.subtitle, self.label = str(title), str(subtitle), str(label)
         try:   # buyer workspaces never see the course owner's brand, not even in a PDF footer
             from . import tenancy
-            if tenancy.is_client() and "mbang" in self.label.lower().replace(" ", ""): self.label = "Operator AI"
+            # addendum s.1: the product name "MBang AI" is fine; any other mention of the person becomes the product name
+            if tenancy.is_client() and "mbang" in re.sub(r"(?i)\bM[\s-]?Bang\s+AI\b", "", self.label).lower().replace(" ", ""):
+                from . import config
+                self.label = config.brand()
         except Exception: pass
         self.pages, self.ops, self.y = [], None, 0.0
         self._new_page(first=True)
@@ -135,5 +138,5 @@ class Doc:
             offs.append(len(out)); out += b"%d 0 obj\n" % i + objs[i] + b"\nendobj\n"
         xref = len(out)
         out += b"xref\n0 %d\n0000000000 65535 f \n" % len(objs) + b"".join(b"%010d 00000 n \n" % o for o in offs[1:])
-        out += b"trailer\n<< /Size %d /Root 1 0 R /Info << /Producer (Operator AI) >> >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs), xref)
+        out += b"trailer\n<< /Size %d /Root 1 0 R /Info << /Producer (MBang AI) >> >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs), xref)
         return bytes(out)

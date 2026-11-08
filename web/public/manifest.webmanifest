@@ -1,7 +1,7 @@
 {
-  "name": "Operator coach (DEMO)",
-  "short_name": "Coach",
-  "description": "The programme's AI coach, accountability and approvals. Demo build.",
+  "name": "MBang AI",
+  "short_name": "MBang AI",
+  "description": "MBang AI: the AI assistant for coaching businesses. Coaching answers, accountability and approvals; it drafts, you approve.",
   "start_url": "/preview/",
   "scope": "/preview/",
   "display": "standalone",

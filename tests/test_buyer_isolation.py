@@ -5,7 +5,9 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 PW = "buyer-test-password-1"
-LEAK = re.compile(r"m-?bang|haynes|fladlien|devin\b|junior|jmtrades|/workspace/course|transcripts/|OWNERONLY-MARK", re.I)
+# Addendum section 1 (8 Nov 2026): the product name "MBang AI" is platform branding shown in every workspace, so it is not a leak;
+# the person (MBang / MBang's), outside authors, paths and owner-only marks still are.
+LEAK = re.compile(r"m-?bang(?!\s+AI\b)|haynes|fladlien|devin\b|junior|jmtrades|/workspace/course|transcripts/|OWNERONLY-MARK", re.I)
 
 @pytest.fixture(scope="module")
 def env(tmp_path_factory):

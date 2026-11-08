@@ -92,7 +92,8 @@ def test_video_cost_math():
 def test_video_on_generates_with_cap(base, monkeypatch, tmp_path):
     monkeypatch.setenv("OPERATOR_VIDEO_PROVIDER", "xai"); monkeypatch.setenv("OPERATOR_XAI_VIDEO_DAILY_USD", "0.2")
     monkeypatch.setattr(M, "_secret", lambda n: "test-key" if n == "XAI_API_KEY" else "")
-    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    from tests import _spend_fixture as F   # Package 42: the mandatory spend gate is opened only by the controlled fixture
+    F.setup(tmp_path, monkeypatch); F.verified_supplier(monkeypatch)
     calls = []
     def fake(method, url, body=None, timeout=60):
         calls.append((method, url, body))
@@ -235,7 +236,8 @@ def _video_env(monkeypatch, tmp_path, usd="1", member="3"):
     monkeypatch.setenv("OPERATOR_VIDEO_PROVIDER", "xai"); monkeypatch.setenv("OPERATOR_XAI_VIDEO_DAILY_USD", usd)
     monkeypatch.setenv("OPERATOR_XAI_VIDEO_MEMBER_DAILY", member)
     monkeypatch.setattr(M, "_secret", lambda n: "test-key" if n == "XAI_API_KEY" else "")
-    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    from tests import _spend_fixture as F   # Package 42: a paid clip needs the mandatory spend gate open (controlled fixture)
+    F.setup(tmp_path, monkeypatch); F.verified_supplier(monkeypatch)
     def fake(method, url, body=None, timeout=60):
         if method == "POST": return {"request_id": "r1"}
         return {"status": "done", "video": {"url": "https://vidgen.x.ai/x.mp4"}}

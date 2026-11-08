@@ -11,13 +11,17 @@ def _env(name, default):
 
 DATA_DIR = Path(_env("OPERATOR_DATA_DIR", ROOT / "data"))
 BACKUP_DIR = Path(_env("OPERATOR_BACKUP_DIR", ROOT / "backups"))
-BRAND = _env("OPERATOR_BRAND", "MBang AI")   # owner instance product name; buyer workspaces use NEUTRAL_BRAND
-NEUTRAL_BRAND = "Operator"
+# Addendum section 1 (8 Nov 2026): the customer-facing product is exactly "MBang AI" on every surface (owner instance, programme
+# members, buyer workspaces, public door). A member's own business name lives in their workspace settings ("brand") and on the
+# white-label pages they publish; it never replaces the platform name, and the platform name never replaces their legal identity.
+PRODUCT_BRAND = "MBang AI"
+BRAND = _env("OPERATOR_BRAND", PRODUCT_BRAND)   # owner-instance override hook; defaults to the product name
+NEUTRAL_BRAND = PRODUCT_BRAND   # kept for callers: buyer workspaces now show the same product name
 def brand():
-    """Product name for the current request: BRAND on the owner instance, NEUTRAL_BRAND in buyer workspaces (they never see the owner's name)."""
+    """Product name for the current request: "MBang AI" in every workspace (BRAND on the owner instance, NEUTRAL_BRAND elsewhere)."""
     try:
         from . import tenancy
-        return NEUTRAL_BRAND if tenancy.is_neutral() else BRAND   # t216u: programme members see MBang AI
+        return NEUTRAL_BRAND if tenancy.is_neutral() else BRAND
     except Exception: return NEUTRAL_BRAND
 PORT = int(_env("OPERATOR_PORT", "8850"))
 SECRETS_FILE = Path(_env("OPERATOR_SECRETS_FILE", "/home/box/.config/growthops/secrets.env"))
