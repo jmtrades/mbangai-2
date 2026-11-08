@@ -174,3 +174,12 @@ Tests/results: CONTROLLED. New test_source_refs. With coaching, diagnostic, core
 What's next: User's choice on large-usage items.
 Blockers: Remaining path exposure not audited route by route. vslfunnel.py:503 still returns path in owner-only grounding.
 ```
+
+```text
+Date/time: 2026-11-08 22:20 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Removed the absolute path from owner funnel grounding, on the user's instruction. The source was autofunnel.ground, which also fed the domain funnel response. Owners now see a store-relative name or the file name. Saved manifests not rewritten: 1 saved site manifests on this box checked, 0 hold an old absolute path.
+Tests/results: CONTROLLED. test_source_refs, test_domains_polish, test_domains_agent, test_vslfunnel, test_vsl_funnel_complete: 46 passed. No full rerun, no Linux run.
+What's next: User's choice on large-usage items.
+Blockers: Other routes that can return citations were still not audited route by route.
+```

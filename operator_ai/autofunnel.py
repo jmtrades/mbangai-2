@@ -45,6 +45,13 @@ def rank_score(bm25, g):
     q = 0.6 if g("quality") == "garbled" else 0.85 if g("quality") == "partial" else 1.0
     return float(bm25 or 0) * SOURCE_WEIGHT.get(source_of(g("path")), 0.8) * q * (1 - 0.6 * noise(g("text")))
 
+def _cite_path(p):
+    """The name an owner citation shows: store-relative, or just the file name when the file is outside the store view. Never a server path."""
+    from pathlib import Path
+    from . import knowledge_store
+    shown = knowledge_store.display_path(p)
+    return Path(shown).name if Path(shown).is_absolute() else shown
+
 def ground(kind, owner=True, k=4):
     """Course KB + SOP grounding for the funnel. Owner view: cited (title, path:lines). Member view: neutral 'built-in guide' labels, names scrubbed."""
     out, seen = [], set()
@@ -72,7 +79,7 @@ def ground(kind, owner=True, k=4):
             seen.add(g("id")); per += 1
             txt = re.sub(r"\s+", " ", g("text") or "")[:260]
             row = {"query": q, "kind": g("kind"), "source": source_of(g("path")), "excerpt": txt}
-            if owner: row.update(title=g("title"), path=g("path"), lines=f"{g('line_start')}-{g('line_end')}")
+            if owner: row.update(title=g("title"), path=_cite_path(g("path")), lines=f"{g('line_start')}-{g('line_end')}")
             else:
                 from . import agent
                 row.update(title=name_scrub.scrub(g("method_label") or "Built-in guide"), excerpt=name_scrub.scrub(agent.client_net(agent.safe(txt))))

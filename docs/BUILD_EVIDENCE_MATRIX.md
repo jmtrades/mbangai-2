@@ -221,7 +221,9 @@ Replaces the "Not fixed" note on `test_coaching` in the section above. CONTROLLE
 - `GET /api/runs/{id}` removes `path` and `_path` from citations on read, so runs saved earlier are covered. Evidence keeps its path inside the process because `attribution.origin_of` classifies by it.
 - The classic screen opens citations by `doc_id`. The new React interface has no `/api/source` call. The classic screen was not opened in a browser.
 - Focused run: `test_source_refs` (new) with coaching, diagnostic, core, buyer isolation, public proxy, webinar chain and attribution files: 122 passed, 1 skipped. `test_coaching::test_api_roles_demo_labels_and_no_internal_names` passes, unchanged. No full rerun.
-- Not covered: other places a citation can leave the process were not audited route by route. Known remaining: `vslfunnel.py:503` returns `path` in owner-only grounding. Owner screens such as live data and store status also show paths; they aren't citations and were left alone.
+- Not covered: other places a citation can leave the process were not audited route by route. Funnel grounding was fixed afterwards (below). Owner screens such as live data and store status also show paths; they aren't citations and were left alone.
+
+- Funnel grounding: `autofunnel.ground` gave owners the absolute path, which reached the VSL funnel manifest and the domain funnel response. Owner citations now show a store-relative name, or the file name for a file outside the store view. CONTROLLED: `test_source_refs`, domains and VSL funnel files, 46 passed. Saved manifests are not rewritten: 1 saved site manifests on this box checked, 0 hold an old absolute path.
 
 ## Isolation, hold and journey update (2026-11-09)
 

@@ -92,3 +92,26 @@ def test_a_saved_run_loses_its_paths_on_read_and_keeps_the_document_id():
     rid = db.q("SELECT MAX(id) id FROM runs WHERE title='path test'", one=True)["id"]
     r = client("owner").get(f"/api/runs/{rid}")
     assert r.status_code == 200 and secret not in r.text and r.json()["output"]["evidence"][0]["doc_id"] == "sop:a"
+
+
+def _fake_index(monkeypatch, path):
+    from operator_ai import index
+    chunk = {"id": "c1", "path": str(path), "text": "Show the offer clearly and ask for the booking.", "kind": "sop", "title": "Guide", "line_start": 1, "line_end": 2, "quality": "ok"}
+    class Ix:
+        def search(self, q, k=40): return [{"chunk": chunk, "score": 1.0}]
+    monkeypatch.setattr(index, "get_index", lambda *a, **k: Ix())
+
+
+def test_owner_funnel_grounding_cites_a_name_and_not_a_server_path(monkeypatch):
+    from operator_ai import autofunnel as F
+    src = Path(config.SOPS_DIR) / "guide.txt"
+    _fake_index(monkeypatch, src)
+    rows, _ = F.ground("vsl", owner=True)
+    assert rows and rows[0]["lines"] == "1-2" and rows[0]["path"].endswith("guide.txt")
+    assert not Path(rows[0]["path"]).is_absolute() and str(src) not in json.dumps(rows) and json.dumps(str(src))[1:-1] not in json.dumps(rows)
+
+
+def test_cite_path_for_files_inside_and_outside_the_store_view(tmp_path):
+    from operator_ai import autofunnel as F
+    assert F._cite_path(tmp_path / "views" / "current" / "sops" / "x.txt") == "sops/x.txt"
+    assert F._cite_path(tmp_path / "elsewhere" / "y.txt") == "y.txt"
