@@ -33,6 +33,7 @@ const FILTERS = [
 const ORDER = ["sales", "onboarding", "webinar_ops", "webinar_chain", "accountability", "fulfilment", "actions"];
 const isOpen = (i: Item) => i.status === "pending" || i.status === "blocked_guardrail";
 const isChange = (i: Item) => i.kind.endsWith("-change");
+const isGoalChange = (i: Item) => i.kind === "goal-external-change";   // a real connected account, never the practice adapter
 const ts = (x: number | string | null) => Number(x) || 0;
 /** "show-up email/sms sequence" -> "Show-up email/SMS sequence" (sentence case, like the rest of the UI). */
 const kindLabel = (k: string) => { const s = k.replace(/_/g, " ").replace(/\bsms\b/gi, "SMS"); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -150,7 +151,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
       const r = await api<Decided>(`/api/queue/${item.id}/decide`, { decision, note: note || undefined, ...(edited && !isChange(item) ? { body } : {}) });
       if (r.status === "blocked_guardrail") setResult({ tone: "bad", text: "Still held: the copy rules flagged the edited text. Change the highlighted wording and try again." });
       else if (decision === "rejected") setResult({ tone: "neutral", text: "Rejected. The draft stays here for the record." });
-      else setResult({ tone: "ok", text: isChange(item) ? "Approved. The change ran on the practice account and can be reverted from Actions." : "Approved. Nothing was sent: the message is ready to send by hand." });
+      else setResult({ tone: "ok", text: isGoalChange(item) ? "Approved. The goal carries out exactly this change and reads it back; see Goals for the result." : isChange(item) ? "Approved. The change ran on the practice account and can be reverted from Actions." : "Approved. Nothing was sent: the message is ready to send by hand." });
       onDone();
     } catch (e) { setErr(e instanceof ApiError && e.status === 403 ? new Error("Only the owner can approve changes to an ad account.") : e); }
     finally { setBusy(false); }
@@ -197,7 +198,7 @@ function Detail({ item, role, onDone }: { item: Item; role: string; onDone: () =
         ) : null}
         {isChange(item) && (
           <p className="border-l-2 border-rule pl-4 py-3 text-[12.5px] text-muted-foreground">
-            This is a change to an ad account, not a message. Approving runs it on the <span className="font-medium text-foreground">practice (mock) account</span> only, and it can be reverted. {ownerOnly && "Only the owner can approve it."}
+            {isGoalChange(item) ? <>This is a change to a connected account, not a message. Approving allows exactly the change below on that account and nothing else; the goal then reads it back.</> : <>This is a change to an ad account, not a message. Approving runs it on the <span className="font-medium text-foreground">practice (mock) account</span> only, and it can be reverted. {ownerOnly && "Only the owner can approve it."}</>}
           </p>
         )}
 

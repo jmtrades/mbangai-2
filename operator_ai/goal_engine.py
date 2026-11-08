@@ -198,7 +198,7 @@ SYM = {"GBP": "£", "USD": "$", "EUR": "€"}
 R_NO_SMS = re.compile(r"\b(?:never|don'?t|do not|no)\b[^.\n]{0,20}\b(?:text|sms|texting)\b", re.I)
 R_NO_ADS = re.compile(r"\b(?:no|never|don'?t|do not|not)\b[^.\n]{0,20}\b(?:paid ads?|ads|advertising|ad spend)\b", re.I)
 R_QUIET = re.compile(r"\b(?:after|past)\s+(\d{1,2})\s*(pm|am)?\b", re.I)
-R_QUAL = re.compile(r"\b(?:qualif\w*|enquir\w*|inquir\w*|appointments?|assessments?|consultations?|bookings?|book(?:ed)? (?:in|calls?|sessions?)|crm|inbound leads?)\b", re.I)
+R_QUAL = re.compile(r"\b(?:qualif\w*|enquir\w*|inquir\w*|appointments?|assessments?|consultations?|bookings?|book(?:ed)? (?:in|(?:\w+ ){0,2}(?:calls?|sessions?))|(?:discovery|sales|intro) calls?|crm|inbound leads?)\b", re.I)
 R_WEB = re.compile(r"\b(?:webinars?|workshops?|masterclass(?:es)?|online class(?:es)?|live class(?:es)?|info(?:rmation)? sessions?)\b", re.I)
 R_VAGUE = re.compile(r"^\s*(?:grow|more|better|increase|improve|get more|boost|scale)\b", re.I)
 
@@ -904,6 +904,11 @@ def h_crm_field(ctx):
                      f"unk:{f}", effect="unknown")
             raise goals.Blocked({"unknown": f, "effect": key}, f"unknown outcome for CRM field {f}: held, not repeated")
         pend.append((f, key))
+    st = ctx.a.crm_status() if pend and hasattr(ctx.a, "crm_status") else None
+    if st and st.get("state") != "available":   # a missing connection or switch is not a change to approve: say so instead of raising a card that can't run
+        why = f"this CRM change can't run yet: {st.get('why') or 'no CRM connected'}. Nothing was written and nothing was asked of you to approve."
+        ctx.emit("blocker", why[0].upper() + why[1:], "crm_unavailable", phase="blocked")
+        raise goals.Blocked({"blocked": "crm_unavailable", "missing": sorted(missing), "why": st.get("why")}, why)
     if pend:
         _item_approval(ctx, "crm_fields", f"create CRM field(s) {', '.join(sorted(missing))}",
                        f"The qualification flow needs these fields in your CRM ({acct}): {', '.join(sorted(missing))}. Approving creates exactly these fields on this account; nothing else changes.",
@@ -924,6 +929,9 @@ def h_crm_field(ctx):
         except Exception as e:
             _effect_settle(key, "unknown", evidence={"error": f"{type(e).__name__}"})
             raise goals.Blocked({"unknown": f, "effect": key}, f"CRM change for {f} failed or is unclear ({type(e).__name__}); held")
+        if r.get("state") == "proposed":   # the adapter wrote nothing: never recorded as accepted
+            _effect_settle(key, "absent", evidence={"proposal": r.get("proposal"), "why": str(r.get("why"))[:160]})
+            raise goals.Blocked({"proposal": r.get("proposal"), "field": f}, f"CRM field {f} was not created: {r.get('why') or 'no live CRM'}")
         if ctx.a.crm_field_exists(f): _effect_settle(key, "completed", ref=r.get("id"), evidence={"readback": "field present"}); res[f] = "created (read back)"
         else: _effect_settle(key, "accepted", ref=r.get("id"), evidence={"readback": "not yet visible"}); res[f] = "accepted, not yet visible"
     ctx.emit("milestone", "CRM fields checked by read-back: " + ", ".join(f"{k}: {v}" for k, v in res.items()) + ".", "fields")
@@ -1877,7 +1885,7 @@ def view(user, gid, secret=False):
     out = {"id": gid, "title": g["title"], "status": g["status"], "why": g.get("why"), "outcome": g["outcome"], "member": g["member"],
            "intake": _j(g["intake"]), "facts": _j(g["facts"], []), "questions": _j(g["questions"], []), "decisions": {k: v for k, v in _j(g["decisions"]).items() if k != "log"},
            "version": g["version"], "approval": ap, "approvals_needed": needs, "deadline": g["deadline"], "expires": g["expires"], "limits": _j(g["limits"]),
-           "evaluation": _j(g["evaluation"], None), "adapter": GA.describe(GA.get(g["adapter"])) if g["adapter"] else None,
+           "evaluation": _j(g["evaluation"], None) or None, "adapter": GA.describe(GA.get(g["adapter"])) if g["adapter"] else None,
            "plans": [dict(p) for p in plans], "plan": ({**cur["plan"], "version": cur["version"], "state": cur["state"], "plan_hash": cur["plan_hash"], "scope_hash": cur["scope_hash"],
                                                        "steps": _steps_view(cur["run_id"], cur["plan"])} if cur else None),
            "effects": [{k: e[k] for k in ("key", "kind", "target", "state", "version", "ref")} for e in effects(gid)],

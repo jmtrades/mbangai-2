@@ -959,7 +959,8 @@ def _run_delivery(r, by):
     from . import action_safety as _AS
     label, fn = _delivery_fn(r)
     if fn is None:
-        r["delivery"] = "Executed on the MOCK adapter (revertible in Actions)." if r["kind"].endswith("-change") else "NOT SENT: messages are never sent by this app; approved items are ready for manual sending."
+        r["delivery"] = ("Approved. The goal carries out exactly this change and reads it back; see Goals for the result." if r["kind"] == "goal-external-change"
+                         else "Executed on the MOCK adapter (revertible in Actions).") if r["kind"].endswith("-change") else "NOT SENT: messages are never sent by this app; approved items are ready for manual sending."
         r["delivery_ok"] = True; return r
     if not _AS.once(f"deliver:queue:{r['id']}:{(r.get('meta') or {}).get('delivery_failed', {}).get('attempts', 0)}", by):   # each attempt runs once, even across workers
         r["delivery"] = "Already delivered from your first tap; not sent again."; r["delivery_ok"] = True; return r

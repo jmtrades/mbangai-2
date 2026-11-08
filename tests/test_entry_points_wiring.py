@@ -226,3 +226,21 @@ def test_flow_action_card_decision_makes_the_waiting_enrolment_due_now(ws):
     assert e2["next_due"] <= dt.datetime.now().timestamp() + 1 and e2["state"] == "awaiting_approval"   # due now; the worker advances it with its re-checks
     assert db.q("SELECT status FROM queue WHERE id=?", (card["id"],), one=True)["status"] == "approved"
     assert db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] == 3                            # publish, activate, one message: nothing else was created
+
+
+def test_a_booked_calls_goal_needs_no_pointless_outcome_question():
+    """Found in the UI journey: "booked discovery calls" fell outside the pattern, so the engine asked which result the member wanted right after they said it."""
+    assert GE._classify("Get me 12 booked discovery calls a month for my physio clinic by 31 March") == ("inbound_qualification", None)
+    assert GE._classify("Book 4 sales calls a week") == ("inbound_qualification", None) and GE._classify("12 intro calls by March")[0] == "inbound_qualification"
+    assert GE._classify("Run a webinar") == ("webinar_funnel", None)
+    assert GE._classify("Make me famous") == (None, "none")                     # a vague ask still gets the question
+    assert GE._classify("book a webinar and booked calls") == (None, "both")    # two results still ask which comes first
+
+
+def test_an_unevaluated_goal_has_no_evaluation_object():
+    """Found in the UI journey: `evaluation: {}` made the Goals screen crash on every goal that hadn't finished. It must be null until there is one."""
+    db.init(); u = {"username": "pat", "role": "owner"}
+    v = GE.intake(u, {"outcome": "Get me 12 booked discovery calls a month", "success_criteria": ["12 booked discovery calls a month"]})
+    assert v["evaluation"] is None
+    assert GE.view(u, v["id"])["evaluation"] is None
+

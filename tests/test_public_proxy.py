@@ -76,7 +76,7 @@ def test_buyer_workspace_sessions_and_public_buyer_doors():
         assert (await c.get("/api/students", headers={"x-session": "T.other-9z9z.r1"})).status_code == 401      # tenant id must match
         assert (await c.post("/api/auth/login", json={"username": "owner-live", "password": "fake-owner"})).status_code == 401  # owner name -> never a tenant
         assert (await c.post("/api/auth/login", json={"username": "sample-owner", "password": "buyer-pw"})).status_code == 401
-        for p in ("/api/signup", "/api/signup/request", "/api/join", "/api/auth/reset"):
+        for p in ("/api/signup", "/api/signup/request", "/api/signup/start", "/api/signup/verify", "/api/join", "/api/auth/reset", "/api/auth/reset/start", "/api/auth/reset/verify"):
             assert (await c.post(p, json={})).status_code == 200, p                                           # reaches the app (which validates)
         assert (await c.post("/api/auth/sample", json={})).status_code == 404                                # ux1: no sample look-inside on the public door
         for p in ("/t/acme-1a2b/api/me", "/docs", "/mcp"):

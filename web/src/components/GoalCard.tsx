@@ -89,21 +89,22 @@ export function GoalCard({ c }: { c: Any }) {
 /** Closed-loop goal recorded from chat (goal_engine.intake): the record itself, the one open question, and what still needs approval.
  *  Intake records a goal and its first plan version only; nothing is sent, published or spent from this card. */
 export function GoalEngineCard({ c }: { c: Any }) {
-  const q = c.question as { text?: string; key?: string } | string | null | undefined;
+  const q = c.question as { text?: string; key?: string; options?: { id: string; label: string }[] } | string | null | undefined;
   const qText = typeof q === "string" ? q : q?.text;
+  const qOptions = typeof q === "object" && q ? q.options ?? [] : [];
   const approvals = (c.approvals_needed as string[] | undefined) ?? [];
   const intake = (c.intake as { success_criteria?: string[]; scope?: string[]; deadline?: number | string | null } | undefined) ?? {};
   const deadline = c.deadline ? new Date(Number(c.deadline) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "no deadline yet";
   return (
     <div className={shell} data-testid="goal-engine-card">
       <div className="flex items-center justify-between gap-3">
-        <p className={eyebrow}>Goal · {nice(String(c.status ?? "recorded"))}</p>
+        <p className={eyebrow}>Goal · {String(c.status ?? "recorded").replace(/_/g, " ")}</p>
         <a className={btn} href={String(c.href ?? "#/goal-engine")}>Open in Goals</a>
       </div>
       <p className="mt-2 text-[14px] font-semibold">{String(c.title ?? c.outcome ?? "Goal")}</p>
       <p className="mt-1 text-[12.5px] text-muted-foreground">Deadline: {deadline}{c.version ? ` · plan v${String(c.version)}` : ""}{typeof c.steps === "number" ? ` · ${String(c.steps)} planned steps` : ""}</p>
       {intake.success_criteria?.length ? <p className="mt-1 text-[12.5px]">Success means: {intake.success_criteria.join("; ")}</p> : null}
-      {qText ? <p className="mt-2 rounded-[10px] bg-muted px-3 py-2 text-[12.5px]">Needs your answer: {qText}</p> : null}
+      {qText ? <p className="mt-2 rounded-[10px] bg-muted px-3 py-2 text-[12.5px]">Needs your answer: {qText}{qOptions.length ? ` Options: ${qOptions.map((o) => o.label).join("; ")}.` : ""}</p> : null}
       {approvals.length ? <p className="mt-2 text-[12.5px] text-muted-foreground">Waits for your approval before anything acts: {approvals.join(", ")}</p> : null}
       <p className="mt-2 text-[11.5px] text-muted-foreground">Recorded only. Nothing is sent, published or spent until you approve it in Goals.</p>
     </div>
