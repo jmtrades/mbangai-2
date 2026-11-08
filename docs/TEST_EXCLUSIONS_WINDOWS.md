@@ -16,6 +16,32 @@ Command used for every reproduction (repo root, Git Bash):
 Verifier for every entry: the Linux CI / staging run of the same test id (Ubuntu, ext4, the production `/workspace/operator-ai`
 layout, cron, util-linux, poppler-utils). An entry is closed only by that run passing.
 
+## Status at fdb1e55a (wiring-pass pin, per-file run on a frozen snapshot, 2026-11-08; HEAD ce9851ce)
+
+Latest full run: 298 files, 4,673 passed, 23 failed, 2 errors, 34 skipped, 0 deselected, 0 timeouts
+(`docs/baselines/2026-11-08-wiring-pass/perfile_summary_fdb1e55a.json`, logs in `perfile_logs/`). Every one of the 25 failed/error
+ids and the 34 skipped ids is classified individually, with the exact log text, class, Linux equivalent, launch relevance and
+platform scope, in **`docs/TEST_RUN_CLASSIFICATION_fdb1e55a.md`**. Summary of that document:
+
+- 25 failed/error ids: Windows platform limit 14, missing Linux host 7, missing local tool 1 (`pdftoppm`), snapshot-only 2,
+  test-isolation race 1, **product defects 0**. The two snapshot-only ids (`test_grok_parity_honesty::test_every_evidence_pointer_exists_in_repo`,
+  `test_release_prep::test_real_store_is_hydrated_read_only`) were re-run in this repository at ce9851ce and pass (10 passed; 29 passed + 1 skipped).
+- 34 skipped ids: missing local tool 14 (Chrome/Chromium 13, caddy 1), missing Linux host 13, snapshot-only 4 (all re-run in the
+  repository and passing: `test_procedure_ledger.py` 14 passed, `test_readiness_candidate.py` 13 passed, `test_release_prep.py` 29 passed),
+  Windows platform limit 2, missing credentials 1 (`AI budget off`).
+- New since 8e058a6d: `test_hardening3.py::test_reaped_jobs_late_result_is_dropped_and_effects_run_once` failed in the snapshot run
+  (`'running' == 'queued'`): a leftover job worker from an earlier test in the same file claimed the requeued job first. Fixed after
+  the pin, test-only, in commit ce9851ce (the test pauses leftover workers; assertions unchanged); `test_hardening3.py` passes in the
+  repository at ce9851ce (16 passed; run 06:53-06:55 PST in the shared working tree, before the uncommitted product edits now
+  present there from another stream, earliest mtime 06:58:35). **No full rerun (per-file or integrated) has happened since that
+  fix**, and no Linux run of any entry in this file has been produced on this machine.
+- The two `test_reliability.py` errors now surface as the module fixture's `git clone` of a non-git snapshot (exit 128) rather than
+  the Linux-only exec failures recorded in section A; the subject (cron, POSIX venv, `pkill`) is unchanged and Linux-only.
+- `test_coaching.py::test_api_roles_demo_labels_and_no_internal_names` passed in the snapshot (section C's folder-name effect only
+  applies to the `C:\Users\ramse\mbangai` checkout path).
+
+Sections A-D below remain the entry-by-entry rationale and Windows evidence for the ids that were already failing at 8e058a6d.
+
 ## Final-pin status (candidate 8e058a6d, per-file run on a frozen snapshot, 2026-11-08)
 
 25 failing ids (23 failed + 2 errors) out of 294 files. Every one is listed in sections A-D below, or is a snapshot-only effect
