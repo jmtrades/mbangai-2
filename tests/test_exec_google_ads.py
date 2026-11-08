@@ -57,12 +57,20 @@ def test_bad_copy_fails_before_any_call(net):
 
 def test_errors_map_and_retry_with_backoff(net):
     net.on("POST", "oauth2.googleapis.com/token", {"access_token": "ya29.x"})
-    net.on("POST", "campaignBudgets:mutate", Resp(503, {}), Resp(429, {}, {"Retry-After": "1"}), Resp(403, {"error": {"message": "USER_PERMISSION_DENIED"}}))
+    net.on("POST", "campaignBudgets:mutate", Resp(429, {}, {"Retry-After": "1"}), Resp(429, {}), Resp(403, {"error": {"message": "USER_PERMISSION_DENIED"}}))
     t = tenant("google_ads", CONN, live=True)
     with tenancy.use(t):
         r = hub.decide(hub.propose("google_ads", "launch", LAUNCH, OWNER)["id"], "approved", OWNER)
     assert r["status"] == "failed" and r["error"]["kind"] == "permission" and "USER_PERMISSION_DENIED" in r["error"]["message"]
     assert len([c for c in net.calls if "campaignBudgets" in c["url"]]) == 3 and "ya29" not in str(r)
+
+def test_a_5xx_on_a_mutate_is_held_and_not_repeated(net):
+    net.on("POST", "oauth2.googleapis.com/token", {"access_token": "ya29.x"})
+    net.on("POST", "campaignBudgets:mutate", Resp(503, {}), {"results": [{"resourceName": "customers/1/campaignBudgets/2"}]})
+    t = tenant("google_ads", CONN, live=True)
+    with tenancy.use(t):
+        r = hub.decide(hub.propose("google_ads", "launch", LAUNCH, OWNER)["id"], "approved", OWNER)
+    assert r["status"] == "unknown" and r["error"]["code"] == 503 and len([c for c in net.calls if "campaignBudgets" in c["url"]]) == 1
 
 def test_401_says_reconnect(net):
     net.on("POST", "oauth2.googleapis.com/token", {"access_token": "ya29.x"}); net.on("POST", "googleAds:searchStream", Resp(401, {"error": {"message": "x"}}))

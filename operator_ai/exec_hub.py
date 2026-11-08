@@ -310,6 +310,11 @@ class Http:
             try: j = r.json()
             except ValueError: pass
             if r.status_code == 429: _count_429()
+            if r.status_code >= 500 and method.upper() == "POST" and "Idempotency-Key" not in headers and not _SAFE_POST.search(url.split("?")[0]):
+                # The provider may have acted before it failed, and nothing would stop a repeat: hold it for a readback, as with a timeout.
+                lab = AREAS[self.aid]["label"]
+                raise ExError(f"{lab} answered with a server error (HTTP {r.status_code}) after the request went out, so it's unknown whether this went through.",
+                              f"Check {lab} before trying again, so nothing is sent or charged twice.", "unknown", r.status_code)
             if r.status_code == 429 or r.status_code >= 500:
                 last = ExError(f"{AREAS[self.aid]['label']} is busy (HTTP {r.status_code}).", "It retried with backoff; try again shortly.", "rate_limit" if r.status_code == 429 else "provider", r.status_code, True)
                 ra = r.headers.get("Retry-After"); SLEEP(min(float(ra), 30) if (ra or "").isdigit() else 2 ** i); continue
@@ -438,6 +443,8 @@ def propose(aid, op, payload, user, thread_id=None):
 
 _AD_READ = re.compile(r"(oauth2\.googleapis\.com/token|googleAds:searchStream$|:listAccessibleCustomers$|/oauth2/access_token/?$)")
 AD_AREAS = {"google_ads", "tiktok_ads", "adsfix_meta", "adsfix_google", "adsfix_tiktok"}
+# POSTs that read, sign in or overwrite the same record, so a repeat after a 5xx changes nothing extra. Every other POST without an Idempotency-Key is held instead.
+_SAFE_POST = re.compile(r"(/token|/access_token/?|googleAds:searchStream|:listAccessibleCustomers|/freeBusy|/auth\.test|/ping|/contacts/upsert)$")
 def _guarded(aid, op):
     """Every gated op in an ad-platform area (launch, budget, scale, hook test, pause, duplicate) goes through spend_guard."""
     return aid in AD_AREAS and bool((AREAS.get(aid, {}).get("ops", {}).get(op) or {}).get("gate"))

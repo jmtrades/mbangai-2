@@ -93,7 +93,7 @@ def tick(now):
             res = social_meta.run_post(h, {"network": r["network"], "caption": r["caption"], **({"image_url": r["image_url"]} if r["image_url"] else {})}, ctx)
             db.x("UPDATE ex_social_queue SET status='posted', result=?, posted_at=? WHERE id=?", (json.dumps(res), now, r["id"])); n += 1
         except hub.ExError as e:
-            db.x("UPDATE ex_social_queue SET status=?, error=? WHERE id=?", ("queued" if e.retry else "failed", json.dumps(e.public()), r["id"]))
+            db.x("UPDATE ex_social_queue SET status=?, error=? WHERE id=?", ("unknown" if e.kind == "unknown" else "queued" if e.retry else "failed", json.dumps(e.public()), r["id"]))   # unknown may have posted: never requeued
     if n: db.audit("exec_hub", "social_posts_published", "social_schedule", f"{n} scheduled posts")
     return n
 

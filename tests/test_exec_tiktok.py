@@ -56,13 +56,20 @@ def test_code_errors_rate_retry_then_auth(net):
     assert d["status"] == "failed" and d["error"]["kind"] == "auth" and "fresh token" in d["error"]["fix"]
     assert len(net.calls) == 2 and "ttok-secret" not in json.dumps(d)
 
-def test_http_5xx_retried_then_provider_error(net):
-    net.on("POST", "campaign/create/", Resp(503, {}), {"code": 40002, "message": "x"})
+def test_http_429_retried_then_provider_error(net):
+    net.on("POST", "campaign/create/", Resp(429, {}), {"code": 40002, "message": "x"})
     net.calls.clear(); t = tenant("tiktok_ads", CONN, live=True)
-    net.routes[0][2] = [Resp(503, {}), {"code": 40700, "message": "Budget too low"}]
+    net.routes[0][2] = [Resp(429, {}), {"code": 40700, "message": "Budget too low"}]
     with tenancy.use(t):
         d = hub.decide(hub.propose("tiktok_ads", "launch", LAUNCH, OWNER)["id"], "approved", OWNER)
     assert d["status"] == "failed" and d["error"]["kind"] == "provider" and "Budget too low" in d["error"]["message"] and len(net.calls) == 2
+
+def test_http_5xx_on_a_create_is_held_and_not_repeated(net):
+    net.on("POST", "campaign/create/", Resp(503, {}), {"code": 0, "data": {"campaign_id": "C1"}})
+    net.calls.clear(); t = tenant("tiktok_ads", CONN, live=True)
+    with tenancy.use(t):
+        d = hub.decide(hub.propose("tiktok_ads", "launch", LAUNCH, OWNER)["id"], "approved", OWNER)
+    assert d["status"] == "unknown" and d["error"]["code"] == 503 and len(net.calls) == 1
 
 def test_perf_report_params_and_verdicts(net):
     rep = ok({"list": [{"dimensions": {"campaign_id": "C1"}, "metrics": {"campaign_name": "A", "spend": "100", "clicks": "80", "conversion": "5", "ctr": "1.2", "impressions": "9000"}},

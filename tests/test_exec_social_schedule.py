@@ -37,7 +37,9 @@ def test_missed_and_stopped_and_retry(net):
         db.x("UPDATE ex_social_queue SET at=? WHERE caption='A'", (now - 13 * 3600,))
         hub.tick(now + 650)
         st = {r["caption"]: r["status"] for r in db.q("SELECT caption,status FROM ex_social_queue")}
-        assert st["A"] == "missed" and st["B"] == "posted"   # 500 retried with backoff inside Http, then ok
+        assert st["A"] == "missed" and st["B"] == "unknown"   # a 500 may have posted: held, not repeated
+        hub.tick(now + 700)
+        assert len(net.urls("POST")) == 1 and db.q("SELECT status FROM ex_social_queue WHERE caption='B'", one=True)["status"] == "unknown"   # nor on a later tick
         hub.set_live("social_schedule", False, OWNER); hub.tick(now + 1000)
         assert db.q("SELECT status FROM ex_social_queue WHERE caption='C'", one=True)["status"] == "stopped"
 

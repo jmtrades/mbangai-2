@@ -147,3 +147,12 @@ Tests/results: All CONTROLLED against fakes at the network boundary. New: test_s
 What's next: User's choice on large-usage items.
 Blockers: Every adapter still needs an authorised real or sandbox account to reach live acceptance. Known limit: the executor hub retries a POST after a 5xx, so a Telegram or Slack post could repeat if the platform failed after accepting it; Stripe is protected by its key. Mail, refund and community screens not viewed in a browser.
 ```
+
+```text
+Date/time: 2026-11-08 21:06 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Closed the post-retry risk logged in the previous entry. In exec_hub, a POST that gets a 5xx is now held as unknown and not repeated, unless it carries an Idempotency-Key or only reads, signs in or upserts (listed in _SAFE_POST). 429 retries stay, as do retries of GET, PUT and DELETE. The social scheduler now records such a post as unknown and doesn't requeue it; before, the 5xx error carried retry=True and could re-post on a later tick. No send, paid call, real account or push.
+Tests/results: CONTROLLED against fakes. New: test_exec_write_retry. Three existing tests asserted the old repeat on a real write and were changed to assert the hold, with 429 retry coverage kept: test_exec_google_ads, test_exec_tiktok, test_exec_social_schedule. Executor run across 19 files: 224 passed; webinar and ads-fix files run separately, see the commit message. Full integrated run not repeated. No Linux run.
+What's next: User's choice on large-usage items.
+Blockers: A held post, ad create or message now needs a person to check the provider, because most of these areas have no readback op. Held scheduled posts show status unknown, and that screen hasn't been viewed.
+```
