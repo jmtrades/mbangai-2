@@ -11,6 +11,8 @@ Group=operator
 WorkingDirectory=/srv/operator-ai/app
 EnvironmentFile=/srv/operator-ai/app/deploy/.env
 ExecStartPre=/srv/operator-ai/app/scripts/ensure_venv.sh
+# refuse to start on an unhydrated knowledge store (missing view, LFS pointers instead of payloads, wrong counts)
+ExecStartPre=/srv/operator-ai/app/.venv/bin/python /srv/operator-ai/app/scripts/ks_hydration_check.py
 ExecStart=/srv/operator-ai/app/.venv/bin/uvicorn operator_ai.app:app --host 127.0.0.1 --port ${OPERATOR_PORT} --proxy-headers --forwarded-allow-ips 127.0.0.1
 Restart=always
 RestartSec=5
@@ -25,7 +27,8 @@ ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/srv/operator-ai/data /srv/operator-ai/backups /srv/operator-ai/app
 Environment=OPERATOR_LOG_DIR=/srv/operator-ai/data/logs
-ReadOnlyPaths=/srv/operator-ai/course /srv/operator-ai/sops
+# the knowledge store lives in the app checkout (OPERATOR_KNOWLEDGE_STORE in deploy/.env); the app only reads it
+ReadOnlyPaths=-/srv/operator-ai/app/data/knowledge_store
 UMask=0077
 
 [Install]

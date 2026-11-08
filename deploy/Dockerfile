@@ -10,7 +10,7 @@ RUN npm run build
 FROM python:3.13-slim-bookworm
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     OPERATOR_DATA_DIR=/data OPERATOR_EMB_DIR=/data OPERATOR_BACKUP_DIR=/backups OPERATOR_PORT=8850 \
-    OPERATOR_TRANSCRIPTS=/course/transcripts OPERATOR_SOPS=/sops OPERATOR_COURSE_DIR=/course \
+    OPERATOR_KNOWLEDGE_STORE=/knowledge_store OPERATOR_KS_EXPECT_LFS=8 OPERATOR_KS_LFS_LIST=/app/.gitattributes \
     FORWARDED_ALLOW_IPS=*
 RUN apt-get update && apt-get install -y --no-install-recommends curl tesseract-ocr && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --home /app operator
@@ -20,6 +20,8 @@ RUN python -m venv .venv && .venv/bin/pip install --no-cache-dir -q --upgrade pi
  && sha256sum requirements.lock | cut -d' ' -f1 > .venv/.lock.sha256
 COPY operator_ai/ operator_ai/
 COPY scripts/ scripts/
+# the LFS payload list for the hydration check (no git inside the image; the store is content-addressed)
+COPY .gitattributes ./
 COPY deploy/healthcheck.sh deploy/offsite_backup.sh deploy/
 COPY --from=web /web/dist web/dist
 RUN mkdir -p /data /backups && chown -R operator /data /backups
@@ -28,4 +30,5 @@ VOLUME ["/data", "/backups"]
 EXPOSE 8850
 HEALTHCHECK --interval=30s --timeout=20s --start-period=600s --retries=4 CMD ["/app/deploy/healthcheck.sh"]
 # only Caddy (same compose network) can reach this port; proxy headers carry the real client IP for sign-in throttling
-CMD ["sh", "-c", "exec .venv/bin/uvicorn operator_ai.app:app --host 0.0.0.0 --port ${OPERATOR_PORT} --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS}\""]
+# the knowledge store is mounted read-only at $OPERATOR_KNOWLEDGE_STORE (compose); the app refuses to start unless it is hydrated
+CMD ["sh", "-c", ".venv/bin/python scripts/ks_hydration_check.py && exec .venv/bin/uvicorn operator_ai.app:app --host 0.0.0.0 --port ${OPERATOR_PORT} --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS}\""]

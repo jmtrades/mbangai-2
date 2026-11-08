@@ -248,7 +248,8 @@ def test(cid, by):
     if not has(cid): return {"ok": False, "ran": False, "message": needs(cid)}
     try: ok, msg = CONN[cid]["test"](get(cid))
     except Exception as e: ok, msg = False, f"{type(e).__name__}"      # never echo request details (they can carry the key)
-    v = _load(); v.setdefault("_tests", {})[cid] = {"ok": bool(ok), "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "message": msg}; _save(v)
+    v = _load(); v.setdefault("_tests", {})[cid] = {"ok": bool(ok), "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "ts": time.time(), "message": msg,
+                                                   "gen": int((v.get(GEN_KEY) or {}).get(cid) or 0)}; _save(v)   # readiness binds a pass to this time and generation
     db.audit(by, "connection_test", f"connection:{cid}", "ok" if ok else "failed")
     return {"ok": bool(ok), "ran": True, "message": msg}
 

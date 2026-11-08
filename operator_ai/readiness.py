@@ -125,13 +125,34 @@ def _ref(t):
     return t.replace("tests/test_", "tests/", 1)
 
 def _ai_live():
-    """True when the live model path is usable (budget > 0 and provider available)."""
+    """True only when the live model path is usable AND paid use is authorised: budget > 0, provider available, and (when the
+    authoritative ledger is enforced, OPERATOR_AI_LEDGER=1) an ACTIVE activation record with an intact ledger. Model availability
+    alone is never REAL_OK (Package 42/43)."""
     try:
         from . import settings, llm
         bud = int(settings.get("ai_token_budget", 0) or 0)
-        return bud > 0 and not llm.budget_zero() and llm.available()
+        if not (bud > 0 and not llm.budget_zero() and llm.available()): return False
+        import os as _os
+        if _os.environ.get("OPERATOR_AI_LEDGER", "") == "1":
+            from . import ai_ledger
+            return ai_ledger.activation().get("state") == "ACTIVE" and bool(ai_ledger.verify().get("ok"))
+        return True
     except Exception:
         return False
+
+TEST_FRESH_S = 24 * 3600
+def _test_verified(c, lt):
+    """A saved connection test counts only if it passed, is a real (not mock) test, is fresh, and was run against the current
+    connection generation. Older records without a timestamp/generation are not trusted (Package 43: no REAL_OK from a stale check)."""
+    import time as _t
+    if not (c and c.get("ready") and lt.get("ok")) or lt.get("mock"): return False
+    ts = lt.get("ts")
+    if not isinstance(ts, (int, float)) or _t.time() - ts > TEST_FRESH_S: return False
+    try:
+        cur = connections.generation(c["id"])
+        if "gen" in lt and int(lt["gen"]) != int(cur): return False
+    except Exception: pass
+    return True
 
 def _budget():
     try:
@@ -168,7 +189,7 @@ def scorecard():
     for n, name, status, how_gap, how_ok, test, cid in ROWS:
         c = st.get(cid) if cid else None
         lt = (c or {}).get("last_test") or {}
-        verified = bool(c and c["ready"] and lt.get("ok"))
+        verified = _test_verified(c, lt)
         if n in AI_ROWS:
             if ai_ok: status, mode, how = "REAL_OK", "REAL", (how_ok or how_gap)
             else: status, mode, how = "NEEDS_AI_BUDGET", "RULES", how_gap
@@ -184,6 +205,7 @@ def scorecard():
         r = {"row": n, "feature": name, "status": status, "mode": mode, "how": how, "test": _ref(test)}
         if cid:
             if verified: key_state = "key saved, test passed"
+            elif c["ready"] and lt.get("ok"): key_state = "key saved, test passed earlier (stale or before a reconnect; re-test)"
             elif c["ready"]: key_state = "key saved, not tested"
             elif n in LOGIN_PRACTICE: key_state = "practice only; no live key"
             else: key_state = "waiting for the key"

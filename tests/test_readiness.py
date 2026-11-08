@@ -52,7 +52,7 @@ def test_practice_rows_flip_to_real_only_when_the_key_test_passed(env, monkeypat
     def fake(cid=None):
         out = real(cid)
         for c in out:
-            if c["id"] == "drive": c["ready"] = True; c["last_test"] = {"ok": True, "at": 1}
+            if c["id"] == "drive": c["ready"] = True; c["last_test"] = {"ok": True, "at": 1, "ts": __import__("time").time()}
             if c["id"] == "slack": c["ready"] = True; c["last_test"] = {"ok": False, "at": 1}
             if c["id"] == "stripe": c["ready"] = True; c["last_test"] = None
         return out
@@ -106,3 +106,32 @@ def test_ai_budget_reads_live_settings(env):
     from operator_ai import settings
     j = env["o"].get("/api/owner/scorecard").json()
     assert j["ai_budget"]["budget"] == int(settings.get("ai_token_budget", 0) or 0)
+
+
+def test_stale_mock_or_rekeyed_connection_test_is_not_real(env, monkeypatch):
+    """Package 43: a saved pass that is old, from a mock, or from before a reconnect never makes a row REAL_OK."""
+    import time as _t
+    from operator_ai import connections, readiness
+    real = connections.status
+    cases = {"old": {"ok": True, "ts": _t.time() - 3 * 86400}, "mock": {"ok": True, "ts": _t.time(), "mock": True},
+             "rekeyed": {"ok": True, "ts": _t.time(), "gen": 999999}, "no_ts": {"ok": True, "at": 1}}
+    for name, lt in cases.items():
+        def fake(cid=None, lt=lt):
+            out = real(cid)
+            for c in out:
+                if c["id"] == "drive": c["ready"] = True; c["last_test"] = lt
+            return out
+        monkeypatch.setattr(connections, "status", fake)
+        drive = {r["row"]: r for r in readiness.scorecard()["rows"]}[connections.CONN["drive"]["rows"][0]]
+        assert (drive["status"], drive["mode"]) == ("PRACTICE_OK", "PRACTICE"), name
+
+def test_ai_rows_need_an_active_ledger_when_enforced(env, monkeypatch):
+    """Package 42/43: with the authoritative ledger enforced, model availability alone is not REAL_OK."""
+    from operator_ai import readiness, settings, llm, ai_ledger
+    monkeypatch.setattr(llm, "budget_zero", lambda: False); monkeypatch.setattr(llm, "available", lambda: True)
+    monkeypatch.setattr(settings, "get", lambda k, d=None: 1000 if k == "ai_token_budget" else d)
+    monkeypatch.setenv("OPERATOR_AI_LEDGER", "1")
+    monkeypatch.setattr(ai_ledger, "activation", lambda: {"state": "HELD", "reasons": ["no activation record"]})
+    assert readiness._ai_live() is False
+    monkeypatch.setattr(ai_ledger, "activation", lambda: {"state": "ACTIVE"}); monkeypatch.setattr(ai_ledger, "verify", lambda: {"ok": True})
+    assert readiness._ai_live() is True
