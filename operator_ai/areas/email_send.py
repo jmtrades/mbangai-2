@@ -367,10 +367,11 @@ def chat(X):
         return (good or base)[:n] if n > 1 else (good or base)[:1]
 
     def _to(text): return list(dict.fromkeys(re.findall(r"[^@\s,;<>()]+@[^@\s,;<>()]+\.[a-z]{2,}", text or "", re.I)))
+    def _asked(turn): return getattr(turn, "raw_text", None) or turn.user_text   # recipients come from what the person typed, never from an attached file's text
 
     def t_send(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Sending email"): return {"tool": "email_send", "final": True}
-        e = _draft(user, turn.user_text)[0]; p = {"to": _to(turn.user_text), "subject": e["subject"], "body": e["body"]}
+        e = _draft(user, turn.user_text)[0]; p = {"to": _to(_asked(turn)), "subject": e["subject"], "body": e["body"]}
         errs = validate(p)
         if errs: turn.step(sid, label="Email needs a fix first", status="blocked", detail=errs[0]); turn.say(" ".join(errs)); return {"tool": "email_send", "final": True}
         a = X.propose_and_report(turn, sid, user, "email_send", "send", p, "Email", lambda a: f"Sent under your standing permission: {a['summary']['text']}. {X.mode_line('email_send')}")
@@ -378,7 +379,7 @@ def chat(X):
 
     def t_seq(turn, sid, c, user):
         if not X._owner_or_coach(turn, sid, user, "Starting an email sequence"): return {"tool": "email_sequence", "final": True}
-        if not _to(turn.user_text):   # "write me a 3-email sequence" with nobody named: write it as a piece they can review and customise; nothing is sent
+        if not _to(_asked(turn)):   # "write me a 3-email sequence" with nobody named: write it as a piece they can review and customise; nothing is sent
             # t214: this used to call the page builder and produced two landing-page funnels. Write the actual emails as one saved draft.
             from ..roles import core as _core
             turn.step(sid, label="No recipients named, so writing the sequence as a draft", status="running", detail="Nothing is sent. Name addresses later to queue it for approval.")
@@ -392,7 +393,7 @@ def chat(X):
                      + "\n\nTo queue it, tell me who it goes to, e.g. 'start this sequence for sam@example.com, jo@example.com'. Starting it waits for your one tap in the approval queue, "
                      "then email 1 goes now and the rest follow on their days. Anyone who replies 'unsubscribe' is taken off automatically. Want any email changed first? Just say which and how.")
             return {"tool": "email_sequence", "ids": [did], "final": True}
-        steps = _draft(user, turn.user_text, 3); p = {"to": _to(turn.user_text), "steps": steps}
+        steps = _draft(user, turn.user_text, 3); p = {"to": _to(_asked(turn)), "steps": steps}
         errs = validate(p, steps)
         if errs:
             turn.step(sid, label="Sequence needs a fix first", status="blocked", detail=errs[0])
@@ -401,9 +402,9 @@ def chat(X):
         return {"tool": "email_sequence", "status": a["status"], "final": True}
 
     def t_unsub(turn, sid, c, user):
-        a = hub.propose("email_send", "suppress", {"emails": _to(turn.user_text)}, user, turn.tid)
+        a = hub.propose("email_send", "suppress", {"emails": _to(_asked(turn))}, user, turn.tid)
         turn.step(sid, label="Added to the do-not-email list", status="done"); X.action_card(turn, a, user)
-        turn.say(f"Done: {', '.join(_to(turn.user_text))} won't get any more emails, including queued sequence steps."); return {"tool": "email_unsubscribe", "final": True}
+        turn.say(f"Done: {', '.join(_to(_asked(turn)))} won't get any more emails, including queued sequence steps."); return {"tool": "email_unsubscribe", "final": True}
 
     def fast(t, tid, user):
         go = lambda tool: ({"action": "tools", "say": "", "calls": [{"tool": tool}]}, "fast")

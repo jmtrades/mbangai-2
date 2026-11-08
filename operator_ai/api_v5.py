@@ -92,7 +92,7 @@ async def tw_sms(request: Request):
     form = await _tw(request)
     from . import live_ops
     if live_ops.real() and not twilio.gates("sms")["ok"]: return Response(twilio.twiml(), media_type="application/xml")
-    channels.sms_inbound({"From": form.get("From"), "Body": form.get("Body")})
+    channels.sms_inbound({"From": form.get("From"), "Body": form.get("Body"), "MessageSid": form.get("MessageSid")})
     return Response(twilio.twiml(), media_type="application/xml")   # replies are approval-queue drafts, never auto-sent
 @router.post("/api/voice/phone/simulate")
 def tw_simulate(p: dict = Body(default={}), request: Request = None, u=Depends(R("voice_agent"))):

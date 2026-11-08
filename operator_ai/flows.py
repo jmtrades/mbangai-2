@@ -1385,7 +1385,7 @@ def poll_sources(now=None):
     last, mx = _cursor("channel_messages", "channel_messages")
     if last is not None and mx > last:
         for m in db.q("SELECT id, channel, chat_id, external_user, text FROM channel_messages WHERE direction='in' AND id>? AND id<=? ORDER BY id", (last, mx)):
-            on_inbound(m["channel"], m["chat_id"] or m["external_user"], m["text"], f"row{m['id']}", now=now); n += 1
+            on_inbound(m["channel"], m["chat_id"] or m["external_user"], re.sub(r"^/ask\s+", "", m["text"] or ""), f"row{m['id']}", now=now); n += 1   # the channel adapters log a plain message as "/ask ..."; a STOP must read as a STOP
         _advance_cursor("channel_messages", last, mx)
     last, mx = _cursor("lc_events", "lc_events")
     if last is not None and mx > last:

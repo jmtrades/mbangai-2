@@ -58,6 +58,7 @@ def wa_inbound(payload):
             v = ch.get("value") or {}
             for m in (v.get("messages") or [])[:20]:
                 if m.get("type") != "text": out.append({"ignored": f"{m.get('type')} message"}); continue
+                if not channels._as("whatsapp", channels._first_delivery, m.get("id")): out.append({"ignored": "duplicate delivery"}); continue
                 n = _wa_number(m.get("from")); text = str((m.get("text") or {}).get("body") or "").strip()[:4000]
                 if text and not text.startswith("/") and not re.match(r"^start\s+[A-F0-9]{6}$", text, re.I): text = "/ask " + text
                 text = re.sub(r"^start\s+", "/start ", text, flags=re.I)

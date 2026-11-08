@@ -100,8 +100,15 @@ def _conn_stamp(ch):
 HELP = ("Commands: /ask <question> - ask the coach (cited) · /checkin outreach=50 booked=4 shown=3 clients=1 revenue=3000 - log your week · "
         "/profile - your business profile · /help. In a group, start with /ask or mention me.")
 
+def _first_delivery(event_id):
+    """Providers retry and signed events can be re-posted: one provider event makes one draft. No id from the provider means no dedupe."""
+    if event_id in (None, ""): return True
+    db.x("CREATE TABLE IF NOT EXISTS channel_seen (key TEXT PRIMARY KEY, at REAL)")
+    return db.xn("INSERT OR IGNORE INTO channel_seen (key, at) VALUES (?,?)", (f"{CH.get()}:{event_id}", time.time())) == 1
+
 def handle_update(update, bot_username=None):
     """Process one Telegram Update dict. Returns what happened (the simulator shows it)."""
+    if not _first_delivery(update.get("update_id")): return {"ignored": "duplicate delivery"}
     bot_username = bot_username or settings.get("telegram_bot_username", "coach_bot")
     msg = update.get("message") or update.get("edited_message") or {}
     text = str(msg.get("text") or msg.get("caption") or "").strip(); chat = msg.get("chat") or {}; frm = msg.get("from") or {}
@@ -249,6 +256,7 @@ def slack_verify(ts, body: bytes, sig):
 def slack_event(payload):
     """Slack Events API payload (url_verification, event_callback with message / app_mention)."""
     if payload.get("type") == "url_verification": return {"challenge": payload.get("challenge")}
+    if not _as("slack", _first_delivery, payload.get("event_id")): return {"ignored": "duplicate delivery"}
     ev = payload.get("event") or {}
     if not isinstance(ev, dict): return {"ignored": "malformed event"}
     if ev.get("bot_id") or ev.get("subtype"): return {"ignored": "bot message or edit"}
@@ -288,6 +296,7 @@ def _number(n):
 def sms_inbound(form):
     """Twilio-shaped inbound SMS (From, Body). Links, commands and questions work as on Telegram; replies are queued drafts."""
     n = _number(form.get("From")); text = (form.get("Body") or "").strip()
+    if not _as("sms", _first_delivery, form.get("MessageSid")): return {"ignored": "duplicate delivery"}
     if text and not text.startswith("/") and not re.match(r"^start\s+[A-F0-9]{6}$", text, re.I): text = "/ask " + text
     text = re.sub(r"^start\s+", "/start ", text, flags=re.I)
     upd = {"message": {"text": text[:1600], "chat": {"id": n, "type": "private"}, "from": {"id": n}}}
