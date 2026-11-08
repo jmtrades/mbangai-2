@@ -427,6 +427,10 @@ def co_perm(b: dict = Depends(J), u=Depends(OWNER)): return run(F.co_permission,
 def co_opt(b: dict = Depends(J), u=Depends(OWNER)): return run(F.co_opt_out, u, b)
 @router.post(P + "/community/drafts")
 def co_draft(b: dict = Depends(J), u=Depends(OWNER)): return run(F.co_draft, u, b)
+@router.post(P + "/community/probe")
+def co_probe(b: dict = Depends(J), u=Depends(OWNER)): return run(F.co_probe, u, b)
+@router.post(P + "/community/post")   # puts the post on the owner's approval card; nothing is sent by this call
+def co_post(b: dict = Depends(J), u=Depends(OWNER)): return run(F.co_post, u, b)
 @router.post(P + "/community/moderation-preview")
 def co_mod(b: dict = Depends(J), u=Depends(OWNER)): return run(F.co_moderation, u, b)
 

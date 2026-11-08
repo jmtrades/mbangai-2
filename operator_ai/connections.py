@@ -129,6 +129,9 @@ def _t_ghl(c):
 def _t_whatsapp(c):
     code, _ = _http("GET", f"https://graph.facebook.com/{GRAPH_VERSION}/{c['phone_number_id']}", {"Authorization": f"Bearer {c['access_token']}"})
     return code == 200, "phone number readable" if code == 200 else f"HTTP {code}"
+def _t_hubspot(c):
+    code, j = _http("GET", "https://api.hubapi.com/account-info/v3/details", {"Authorization": f"Bearer {c['token']}"})
+    return code == 200, f"token valid (account {j.get('portalId')})" if code == 200 else f"HTTP {code}"
 def _t_telegram(c):
     code, j = _http("GET", f"https://api.telegram.org/bot{c['bot_token']}/getMe")
     return code == 200 and j.get("ok"), "bot token valid" if code == 200 else f"HTTP {code}"
@@ -185,6 +188,10 @@ CONN = {
                  "(read-only scopes are enough until you want approved writes). Writes only ever run after an owner approval tap.",
              fields=[F("private_token", "Private Integration token"), F("location_id", "Location id", False),
                      F("calendar_id", "Booking calendar id (optional)", False, False), F("pipeline_id", "Sales pipeline id (optional)", False, False)], test=_t_ghl),
+ "hubspot": dict(label="HubSpot (read-only export for migration)", rows=[], login="HubSpot super admin login",
+                 how="Settings > Integrations > Private Apps > new app with READ scopes only: crm.objects.contacts.read, crm.objects.deals.read, crm.schemas.contacts.read, forms. "
+                     "This workspace only ever reads from HubSpot, and only after the owner's box switch is on.",
+                 fields=[F("token", "Private app access token")], test=_t_hubspot),
  "whatsapp": dict(label="WhatsApp (Cloud API)", rows=[16], login="Meta Business Manager admin login (WhatsApp Manager)",
                   how="Meta for Developers > your app > WhatsApp > API setup: phone number id + a permanent system-user token; "
                       "Webhooks: callback URL + a verify token you choose; app secret signs the webhook. A business number is a paid item: Junior's OK.",

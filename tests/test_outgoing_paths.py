@@ -13,6 +13,7 @@ from tests.exec_fakes import net, tenant, OWNER  # noqa: F401
 
 # Reviewed: ungated ops only read, or write inside the workspace / the owner's own store, and never message a person or touch spend.
 INTERNAL_OK = {
+    ("community_live", "probe"),   # GET-only read of what the bot may do in the connected group; posting is the separate gated op
     ("google_ads", "perf"), ("tiktok_ads", "perf"), ("email_send", "suppressions"), ("social_meta", "inbox"), ("social_meta", "insights"),
     ("ghl_full", "upsert_contact"), ("ghl_full", "pipeline"), ("ghl_full", "opportunity"), ("ghl_full", "contacts"), ("ghl_full", "slots"),
     ("booking", "slots"), ("calendly", "event_types"), ("calendly", "link"), ("calendly", "find_booking"),   # find_booking: authenticated read-only GET readback that confirms a booking; sends/changes nothing

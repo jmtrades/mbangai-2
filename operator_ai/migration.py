@@ -402,6 +402,7 @@ def dry_run(plan: dict, snapshot: dict, target_snapshot: dict | None = None, now
     items = list(snapshot.get("items") or [])
     dups = _duplicates(items)
     if dups: blocked.append("duplicate source ids: " + ", ".join(f"{k}:{i}" for k, i in dups))
+    if snapshot.get("truncated"): blocked.append("the source export was cut short at its row limit (" + ", ".join(map(str, snapshot["truncated"])) + "): a partial export can't be planned from")
     blocked += find_secret_like({"snapshot_meta": {k: v for k, v in snapshot.items() if k != "items"}}, "snapshot")
 
     report = {"ok": False, "status": "refused" if blocked else "ok", "blocked": blocked, "plan_id": plan.get("plan_id"), "mapping_version": mapping_version(plan),
@@ -414,7 +415,9 @@ def dry_run(plan: dict, snapshot: dict, target_snapshot: dict | None = None, now
                          "destination_writes_in_dry_run": 0, "credentials": "Builder-held references only; none in this plan", "requires": list(REQUIRES),
                          "outgoing_actions_in_dry_run": 0},
               "counts": {}, "items": [], "unsupported": [], "skipped": [], "unsupported_form_fields": [], "diff": {"create": 0, "update": 0, "noop": 0, "by_kind": {}},
-              "dependencies": [], "disabled_by_default": [], "suppressed_contacts": [], "old_links": [], "warnings": [], "no_silent_loss": False}
+              "dependencies": [], "disabled_by_default": [], "suppressed_contacts": [], "old_links": [], "no_silent_loss": False,
+              "not_exported": list(snapshot.get("not_exported") or []),      # kinds the source export didn't read: not in this count, so they can't look migrated
+              "warnings": [f"not read from the source: {x.get('kind')} ({x.get('reason')})" for x in (snapshot.get("not_exported") or [])]}
     if blocked:
         report["counts"] = {"total": len(items), "mapped": 0, "unsupported": 0, "skipped": 0}
         return report

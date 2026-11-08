@@ -730,7 +730,12 @@ def _mig_snap(b, key="snapshot"):
 
 def mig_dry_run(u, mid, b):
     from . import migration as M
-    rec = mig_get(u, mid); snap = _mig_snap(b)
+    rec = mig_get(u, mid)
+    if b.get("source") == "hubspot_live":   # a GET-only read of the connected account the plan names; refused while the owner's box switch is off
+        from .adapters import hubspot_live
+        bind = rec["data"]["plan"]["binding"]
+        snap = hubspot_live.export(bind["tenant_id"], bind["source_account_id"])
+    else: snap = _mig_snap(b)
     tgt = need_dict(b["target_snapshot"], "target_snapshot") if b.get("target_snapshot") is not None else None
     rep = M.dry_run(rec["data"]["plan"], snap, target_snapshot=tgt)
     data = {**rec["data"], "dry_runs": rec["data"]["dry_runs"][-4:] + [_jsonable(rep)], "snapshot": snap}
@@ -1026,6 +1031,15 @@ def co_draft(u, b):
     if conf is not None: need_list(conf, "confirmed")
     return C.draft_post(S.tenant_key(), need_str(b.get("account"), "account", 80), need_str(b.get("channel"), "channel", 80), need_str(b.get("text"), "text", 8000),
                         kind=need_str(b.get("kind") or "community post", "kind", 60), by=who(u), confirmed=conf, queue=True)
+
+def co_probe(u, b):
+    from . import community_ops as C
+    return C.probe(S.tenant_key(), need_str(b.get("account"), "account", 120), need_str(b.get("channel"), "channel", 120), u)
+
+def co_post(u, b):
+    from . import community_ops as C
+    return C.propose_post(S.tenant_key(), need_str(b.get("account"), "account", 120), need_str(b.get("channel"), "channel", 120), need_str(b.get("text"), "text", 3000), u,
+                          confirmed=b.get("confirmed") if isinstance(b.get("confirmed"), dict) else None)
 
 def co_moderation(u, b):
     from . import community_ops as C

@@ -32,6 +32,8 @@ export const PANELS: OpsPanel[] = [
     actions: [
       { id: "co-draft", label: "Draft a post", method: "POST", path: "/api/ops/community/drafts", outgoing: true, fields: [...ACC, { k: "text", label: "Post", t: "long", req: true },
         { k: "kind", label: "Kind" }, { k: "confirmed", label: "Promises you have confirmed (one per line)", t: "list" }] },
+      { id: "co-probe", label: "Check what the bot may do in this group", method: "POST", path: "/api/ops/community/probe", fields: [...ACC] },
+      { id: "co-post", label: "Post to the connected group (needs your approval)", method: "POST", path: "/api/ops/community/post", outgoing: true, fields: [...ACC, { k: "text", label: "Post", t: "long", req: true }] },
       { id: "co-perm", label: "Record a permission", method: "POST", path: "/api/ops/community/permissions", fields: [...ACC, { k: "actor", label: "Who", req: true },
         { k: "capability", label: "Capability", req: true }, { k: "granted", label: "Granted", t: "bool" }] },
       { id: "co-opt", label: "Record an opt-out", method: "POST", path: "/api/ops/community/opt-out", fields: [...ACC, { k: "member_ref", label: "Member", req: true }] },

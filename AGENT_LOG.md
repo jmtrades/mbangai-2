@@ -138,3 +138,12 @@ Tests/results: Focused only, see the commit. Full integrated and per-file runs n
 What's next: User's choice on large-usage items.
 Blockers: docs/PRODUCTION_PASS_HANDOFF.md.
 ```
+
+```text
+Date/time: 2026-11-08 20:49 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Provider gaps. Signup mail: SendGrid and SMTP behind settings, off by default; acceptance is never recorded as delivery. Refund executor: Stripe refund op and refund_executor.py, with a final approval card, preflight, a stable key, settlement only from Stripe's refund object, and practice never a receipt. HubSpot: GET-only export into the migration snapshot, behind a new box switch; the dry run refuses a cut-short export and names kinds not read. Community: probe and approval-gated post for one Telegram or Slack group. CRM create-field: no code change, re-tested. Fixed a real miss: the promise check didn't catch "reply to everyone". No send, paid call, real account or push.
+Tests/results: All CONTROLLED against fakes at the network boundary. New: test_signup_mail_provider 17, test_refund_executor 25, test_hubspot_live_export 16, test_community_live 25. Focused runs of neighbouring files passed, except test_outgoing_paths, which needed the new read-only probe reviewed and added to its list; see the final focused run in the commit message. Full integrated run not repeated. No Linux run. Nothing REAL VERIFIED.
+What's next: User's choice on large-usage items.
+Blockers: Every adapter still needs an authorised real or sandbox account to reach live acceptance. Known limit: the executor hub retries a POST after a 5xx, so a Telegram or Slack post could repeat if the platform failed after accepting it; Stripe is protected by its key. Mail, refund and community screens not viewed in a browser.
+```

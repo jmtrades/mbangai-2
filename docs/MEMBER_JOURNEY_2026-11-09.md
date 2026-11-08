@@ -48,7 +48,7 @@ Goal in the member's words: "Get me 12 booked discovery calls a month for my phy
 | Real mail for signup: the provider adapter raises NotConfigured | Missing implementation plus credentials | Claude Code, then Builder |
 | Google Calendar: OAuth client, refresh token, `live_calendar_enabled` | Credentials and approval; the adapter exists | Junior, Builder |
 | GoHighLevel: token, location id, `live_ghl_enabled` | Credentials and approval; the adapter exists | Junior, Builder |
-| HubSpot as a CRM | Missing implementation (a mock today) | Claude Code |
+| HubSpot as a CRM | Read-only export built and tested against a fake; CRM writes still a mock | Claude Code for writes; real-account check needs authorisation |
 | A real consented lead, booking webhook, reminders, attendance | Approval, and untested beyond fixtures | Junior, Builder |
 | AI-written answers | Ledger HELD; no paid calls authorised | Builder, Junior |
 | Hosting on a public domain | Approval and infrastructure | Builder, Junior |

@@ -1,9 +1,9 @@
 """Package 59: community / group support and moderation as a tenant/account/channel-bound CAPABILITY MANIFEST.
 
-What the app can do today: draft content (approval queue only, nothing posted). Everything that touches a real group (delivery,
-group creation, announcements, membership lists, moderation actions, removals, receipts) is a real-account action: it is listed
-here as UNVERIFIED until the Builder verifies the connector, and even then it needs Builder AND owner approval. Nothing in this
-module executes anything.
+What the app can do: draft content (approval queue only, nothing posted), and post to one connected Telegram or Slack group through
+areas/community_live.py, one owner approval card per post, once a probe shows the bot may post there. Everything else that touches a real group
+(group creation, membership lists, moderation actions, removals, receipts) is a real-account action: it is listed here as UNVERIFIED and has no
+path to run. This module itself sends nothing; propose_post and probe hand over to the executor hub.
 
 Teaching (hq1iux85k9:242-289, 354-359): choose the platform from the client's EXISTING community and communication needs; write the
 rules; a big broadcast list is run differently from a small interactive group; remove people who break written rules. It is not a
@@ -19,6 +19,9 @@ BUILT = {"content_draft": "built: drafts land in the approval queue; nothing is 
 APPROVAL = ["builder verification of the connector", "owner approval per action"]
 DEMO = "[DEMO]"
 
+UNSUPPORTED_PLATFORMS = {"whatsapp_groups": "no adapter: the WhatsApp Cloud API here sends to individual numbers, not groups", "skool": "no adapter: nothing here can post to or read a Skool community",
+                         "facebook_groups": "no adapter", "discord": "no adapter", "circle": "no adapter", "mighty_networks": "no adapter"}
+
 def _init():
     db.x("CREATE TABLE IF NOT EXISTS community_permissions(tenant TEXT, account TEXT, channel TEXT, actor TEXT, capability TEXT, granted INTEGER, by TEXT, at REAL, "
          "PRIMARY KEY(tenant, account, channel, actor, capability))")
@@ -33,14 +36,18 @@ def _bind(tenant, account, channel):
     return t, a, c
 
 # ---------------------------------------------------------------- manifest
-def manifest(tenant, account, channel, verified=None):
+def manifest(tenant, account, channel, verified=None, probe=None):
+    """`probe` is a community_live probe result. It counts only for the group it read, and only when it showed the bot may post."""
     t, a, c = _bind(tenant, account, channel); verified = verified or {}
+    posting = bool(probe and probe.get("can_post") and str(probe.get("account")) == a and str(probe.get("channel")) == c)
     caps = {}
     for k in CAPABILITIES:
         if k in BUILT: caps[k] = {"status": "built", "detail": BUILT[k], "executes": False, "verified_by": None}
         elif verified.get(k): caps[k] = {"status": "verified_by_builder", "detail": str(verified[k])[:200], "executes": False, "requires": APPROVAL}
         else: caps[k] = {"status": "unverified", "detail": "native connector capability not verified: no action is available from this app", "executes": False, "requires": APPROVAL}
-    return {"tenant": t, "account": a, "channel": c, "capabilities": caps, "executes_anything": False,
+    if posting:
+        caps["delivery"] = {"status": "connected", "detail": f"the bot may post in this {probe.get('platform')} group (checked with the platform)", "executes": "owner approval card per post", "requires": ["announcement permission recorded", "owner approval per post"]}
+    return {"tenant": t, "account": a, "channel": c, "capabilities": caps, "executes_anything": posting, "unsupported_platforms": dict(UNSUPPORTED_PLATFORMS),
             "note": "Signup community codes grant no group authority. Group creation, invites, posting, removals and settings changes are outgoing real-account actions."}
 
 def code_grants_group_authority(code=None):
@@ -69,7 +76,7 @@ def choose_platform(ctx):
     return out
 
 # ---------------------------------------------------------------- content promises (reply-to-everyone, live events, new lessons)
-PROMISES = [("reply_everyone", re.compile(r"\b(?:reply|respond|answer)\w*\s+(?:to\s+)?(?:every|each|all)\b", re.I), "owner_replies"),
+PROMISES = [("reply_everyone", re.compile(r"\b(?:reply|respond|answer)\w*\s+(?:to\s+)?(?:every(?:one|body)?|each|all)\b", re.I), "owner_replies"),
             ("live_event", re.compile(r"\blive\b[^.!?\n]{0,40}\b(?:teardown|call|event|session|q&a|workshop|training)s?\b|\b(?:teardown|call|event|session|workshop|training)s?\b[^.!?\n]{0,20}\blive\b", re.I), "live_event"),
             ("new_lesson", re.compile(r"\bnew\s+(?:lesson|module|training|video)\b|\bnew in the classroom\b|\bjust\s+(?:dropped|uploaded|posted|added)\b", re.I), "new_lesson")]
 def promise_check(text, confirmed=None):
@@ -128,6 +135,29 @@ def draft_post(tenant, account, channel, text, kind="community post", by="owner"
                          {"prospect_facing": False, "post_yourself": True, "community": True, "tenant": t, "account": a, "channel": c, "demo": bool(demo)}, bool(demo))
         db.audit(by, "community_post_drafted", f"queue:{qid}", f"{t}/{a}/{c}")
     return {**out, "status": "queued (not posted)" if queue else "draft", "queue_id": qid, "text": text}
+
+# ---------------------------------------------------------------- live posting (through the executor hub; one card per post)
+def probe(tenant, account, channel, user):
+    """What the bot may do in this group, read from the platform. It runs straight away because it only reads."""
+    from . import exec_hub as hub
+    t, a, c = _bind(tenant, account, channel); hub.load_areas()
+    return hub.propose("community_live", "probe", {"tenant": t, "account": a, "channel": c}, user)
+
+def propose_post(tenant, account, channel, text, user, actor=None, confirmed=None, platform=None):
+    """Puts one post on the owner's approval card. Nothing is sent here. Unlike a draft, a live post needs the permission positively on record."""
+    from . import exec_hub as hub
+    _init(); t, a, c = _bind(tenant, account, channel); actor = actor or (user or {}).get("username") or "owner"
+    text = scrub((text or "").strip())
+    if len(text) < 10: raise ValueError("Write the post (10+ characters)")
+    pr = promise_check(text, confirmed); g = guardrails.check(text)
+    out = {"promise": pr, "guard": {"blocked": g["blocked"], "flags": [f["rule"] for f in g["flags"]]}, "action": None}
+    if not can(t, a, c, actor, "announcement_permission"): return {**out, "status": "blocked: no announcement permission on record for this group"}
+    if pr["unconfirmed"]: return {**out, "status": "needs_confirmation: " + ", ".join(pr["unconfirmed"]) + " (confirm the owner's availability or the artifact first)"}
+    if g["blocked"]: return {**out, "status": "blocked_guardrail"}
+    hub.load_areas()
+    payload = {"tenant": t, "account": a, "channel": c, "text": text, "actor": actor, "confirmed": confirmed or {}, **({"platform": platform} if platform else {})}
+    act = hub.propose("community_live", "post", payload, user)
+    return {**out, "action": act, "status": act["status"]}
 
 # ---------------------------------------------------------------- moderation (preview only; deduped; reversible first)
 NOT_VIOLATIONS = ("complaint", "opt_out", "opted out", "left", "asked to leave", "disagreement", "criticism")
