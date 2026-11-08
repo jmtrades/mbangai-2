@@ -91,18 +91,18 @@ def test_pixel_only_on_qualified_confirm(client):
     with tenancy.use(t):
         f, _ = _build(903); slug = f["slug"]
         V.settings_(slug, OWNER, {"pixel": "123456789012345"}); V.request_publish(slug, OWNER)
-        m = sites._meta(slug)
+        m = {**sites._meta(slug), "published": {"url": "https://example.test/demo"}}   # tags only ever go on a published page, for a visitor who opted in
         # a PROVIDER-CONFIRMED qualified booking (signed webhook -> booking_state record) fires Schedule. New policy (addendum 12): an owner-set
         # time is 'owner_reported', not provider-confirmed, so it fires Lead but never Schedule (old assertion: owner-set fired Schedule).
         # The lead's own 'I've booked' click (booked=1, no time, no booking record) is only a claim: no Schedule/CompleteRegistration.
         from operator_ai import booking_state as BS
         rec = BS.confirm_from_provider(kind="webhook_signature", verified=True, provider="calendly", event_id="evt-903", readback={}, attendee="q@example.com",
                                        start="2031-03-04T15:00:00+00:00", account_id="cal-acct", generation="g1")
-        h_conf = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booking_id": rec["id"]}, "utm": {}})
-        h_owner = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booked": 1, "booked_at": "2031-03-04T15:00"}, "utm": {}})
-        h_claim = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booked": 1}, "utm": {}})
-        h_rec = V.render_page(m, "received", {"lead": {"route": "H", "px": {}, "token": "t" * 16, "answers": {}}, "utm": {}})
-    assert "ev=Schedule" in h_conf and "ev=CompleteRegistration" in h_conf
+        h_conf = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booking_id": rec["id"]}, "utm": {}, "tracking_consent": True})
+        h_owner = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booked": 1, "booked_at": "2031-03-04T15:00"}, "utm": {}, "tracking_consent": True})
+        h_claim = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booked": 1}, "utm": {}, "tracking_consent": True})
+        h_rec = V.render_page(m, "received", {"lead": {"route": "H", "px": {}, "token": "t" * 16, "answers": {}}, "utm": {}, "tracking_consent": True})
+    assert "ev=Schedule" in h_conf and "ev=CompleteRegistration" not in h_conf   # a call booking is not a registration: objectives are never mixed (journey.TRACKING_MATRIX)
     assert "ev=Lead" in h_owner and "ev=Schedule" not in h_owner and "ev=CompleteRegistration" not in h_owner and "as arranged with the team" in h_owner
     assert "ev=Lead" in h_claim and "ev=Schedule" not in h_claim and "ev=CompleteRegistration" not in h_claim
     assert "ev=Schedule" not in h_rec and "ev=CompleteRegistration" not in h_rec
@@ -138,7 +138,9 @@ def test_request_windows_never_say_booked_on_the_public_route(client):
     with tenancy.use(t):
         f, _ = _build(904); slug = f["slug"]
         V.settings_(slug, OWNER, {"pixel": "123456789012345", "booking_url": ""}); V.request_publish(slug, OWNER)
+        _m = sites._meta(slug); _m["published"] = {"url": "https://example.test/demo"}; V._save(_m)
         qa = V._questions(sites._meta(slug)["copy"]); ws = V.windows(sites._meta(slug)["copy"])[:2]
+    client.cookies.set(V.tracking_cookie(slug), "1")   # this visitor opted in to ad tracking
     r = client.post(f"/s/{slug}/submit", data={"_page": "apply", "name": "Demo Req", "email": "demo.req@example.com", "phone": ""}, follow_redirects=False)
     loc = r.headers["location"]; tok = re.search(r"[?&]t=([^&]+)", loc).group(1)
     for i, q in enumerate(qa[1:]):

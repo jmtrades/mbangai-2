@@ -11,10 +11,13 @@ Every POST (and the token mint) is refused with 403 unless it carries this app's
 Frames are polled (GET .../frame), rendered in memory and never stored. Progress is polled (GET /api/progress/events?after=<seq>) or
 streamed as Server-Sent Events (GET /api/progress/stream); a reconnecting client passes its last seq and gets only newer events.
 Nothing here sends anything outside the app."""
-import contextvars, json, time
+import contextvars, hashlib, hmac, json, time
+import httpx
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
-from fastapi.responses import Response, StreamingResponse
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from . import auth, task_events as te
+from .journey import is_local_url
 from .agentpc import browser_session as bsn
 from .agentpc import sandbox as sb
 from .agentpc import viewer_auth as va
@@ -49,7 +52,53 @@ def _origin(request: Request):
         raise HTTPException(403, "This request didn't come from this app's own page, so it was refused.", headers={"X-Browser-Error": "origin_denied", "X-Origin-Check": why})
 
 
-def member(request: Request, u=Depends(R("member_browser"))):
+# ------------------------------------------------------------------ several web processes: a request goes to the process holding the session
+FORWARD_HEADER = "x-browser-forwarded"
+_HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade", "content-length", "content-encoding"}
+
+
+class WorkerElsewhere(Exception):
+    def __init__(self, row, body=b""): self.row, self.body = row, body
+
+
+def _forward_mark():
+    return hmac.new(va._key(), b"browser-forward", hashlib.sha256).hexdigest()
+
+
+async def browser_user(request: Request, u=Depends(R("member_browser"))):
+    """The signed-in member; a request for a session another running process holds goes there (WorkerElsewhere -> forward_to_owner).
+    The request is signed in again at the owner: forwarding grants nothing, and the keyed mark stops a forwarding loop."""
+    sid = request.path_params.get("sid"); path = request.url.path
+    if sid is None and not (path == P + "/session" or (path == P + "/sessions" and request.method == "POST")): return u
+    if hmac.compare_digest(request.headers.get(FORWARD_HEADER, ""), _forward_mark()): return u
+    t, name = _who(u)
+    row = await run_in_threadpool(bsn.MANAGER.owner_elsewhere, t, name, sid)
+    if row: raise WorkerElsewhere(row, await request.body())
+    return u
+
+
+def _not_reachable():
+    return JSONResponse({"detail": "This browser session is running on another server process that can't be reached right now. It has not been stopped. Try again in a moment.",
+                         "code": "worker_elsewhere"}, status_code=503, headers={**_NOSTORE, "Retry-After": "3", "X-Browser-Error": "worker_elsewhere"})
+
+
+async def forward_to_owner(request: Request, exc: WorkerElsewhere):
+    url = str(exc.row.get("worker_url") or "")
+    if not url.startswith(("http://", "https://")) or not is_local_url(url): return _not_reachable()   # only ever an internal address: this carries the member's sign-in
+    headers = {k: v for k, v in request.headers.items() if k.lower() not in _HOP}
+    headers[FORWARD_HEADER] = _forward_mark()
+    try:
+        async with httpx.AsyncClient(timeout=20, follow_redirects=False, trust_env=False) as c:
+            r = await c.request(request.method, url + request.url.path + (("?" + request.url.query) if request.url.query else ""), content=exc.body, headers=headers)
+    except httpx.HTTPError: return _not_reachable()
+    return Response(r.content, r.status_code, headers={k: v for k, v in r.headers.items() if k.lower() not in _HOP})
+
+
+def install(app):
+    app.add_exception_handler(WorkerElsewhere, forward_to_owner)
+
+
+def member(request: Request, u=Depends(browser_user)):
     """Signed-in member + same-origin rule (used on every state-changing route)."""
     _origin(request); return u
 
@@ -62,7 +111,7 @@ def capabilities(u=Depends(R("member_browser"))):
 
 
 @router.get(P + "/session")
-def current(u=Depends(R("member_browser"))):
+def current(u=Depends(browser_user)):
     """Reconnect after a reload: the member's live (or latest) session, plus the latest durable record (it survives a restart)."""
     t, name = _who(u)
     s = bsn.MANAGER.current(t, name)
@@ -71,13 +120,13 @@ def current(u=Depends(R("member_browser"))):
 
 
 @router.get(P + "/sessions")
-def list_sessions(u=Depends(R("member_browser"))):
+def list_sessions(u=Depends(browser_user)):
     t, name = _who(u)
     return {"items": bsn.MANAGER.list_records(t, name, 20)}
 
 
 @router.get(P + "/sessions/{sid}")
-def status(sid: str, u=Depends(R("member_browser"))):
+def status(sid: str, u=Depends(browser_user)):
     t, name = _who(u)
     r = bsn.MANAGER.find(sid, t, name)
     if r is None: _err(bsn.BrowserError("not_found", "No such browser session.", 404))
@@ -85,7 +134,7 @@ def status(sid: str, u=Depends(R("member_browser"))):
 
 
 @router.get(P + "/sessions/{sid}/history")
-def history(sid: str, after: int = 0, u=Depends(R("member_browser"))):
+def history(sid: str, after: int = 0, u=Depends(browser_user)):
     t, name = _who(u)
     try: return {"history": bsn.MANAGER.history(sid, t, name, after)}
     except bsn.BrowserError as e: _err(e)
@@ -101,7 +150,7 @@ def viewer_token(sid: str, u=Depends(member)):
 
 
 @router.get(P + "/sessions/{sid}/frame")
-def frame(sid: str, request: Request, vt: str | None = None, u=Depends(R("member_browser"))):
+def frame(sid: str, request: Request, vt: str | None = None, u=Depends(browser_user)):
     if request.headers.get("origin") is not None or request.headers.get("referer"):
         _origin(request)   # a cross-site page can't even load the image
     s = _sess(sid, u)

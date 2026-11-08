@@ -28,8 +28,9 @@ is checked before a new lease is issued) -> student_control, or -> paused after 
 expired, failed; a terminal session may become retained_for_review only by the member's explicit choice (with an end date and a
 deletion path). A VIEWER leaving is not a state change: permitted background work continues without an open pane.
 
-Limits stated honestly: the live browser/desktop lives in the process that started it (the registry is in memory), so a multi-worker
-deploy needs sticky routing for /api/browser/*. A server restart cannot keep a live runtime: on the next lookup the durable record of
+Limits stated honestly: the live browser/desktop lives in the process that started it (the registry is in memory). With several web
+processes, each sets OPERATOR_WORKER_URL to its own internal address and api_browser forwards a request to the process that owns the
+session; an owner that can't be reached gets an honest 503, never a false 404 or a second session (not yet run on a real multi-process host). A server restart cannot keep a live runtime: on the next lookup the durable record of
 an orphaned session is moved to `failed` (reason runtime_lost_restart) and an action that was in flight is reported as outcome
 unknown; it is never claimed to be running and nothing is replayed. Progress for chat goes to operator_ai/task_events.py."""
 from __future__ import annotations
@@ -70,6 +71,7 @@ RETAIN_MAX_DAYS = 30
 ORPHAN_S = float(os.environ.get("OPERATOR_BROWSER_ORPHAN_S", "30"))   # a non-terminal record with no heartbeat for this long, from another boot
 HB_EVERY_S = 10.0
 BOOT = secrets.token_hex(8)   # this process; a durable record from another boot can't have a live runtime here
+WORKER_URL = os.environ.get("OPERATOR_WORKER_URL", "").strip().rstrip("/")   # this process's own internal address, when several web processes run
 VIEWPORT = (1280, 800)
 MAX_STEPS = 60
 MAX_TYPE = 500
@@ -414,7 +416,7 @@ def capabilities(probe: dict | None = None) -> dict:
         "restart_survival": {"state": "unsupported", "why": "a live browser/desktop cannot survive a server restart; its durable history does, and the record is marked failed (runtime_lost_restart), never running"},
         "recordings": {"state": "unsupported", "why": "by design: no video recording; masked agent screenshots are deleted after the artifact window unless the member keeps the session for review"},
         "internal_addresses": {"state": "unsupported", "why": "private, loopback and metadata addresses and browser-internal pages are refused (SSRF guard on every request)"},
-        "multi_worker": {"state": "unsupported", "why": "a live session lives in the process that started it; a multi-worker deploy needs sticky routing for /api/browser"},
+        "multi_worker": {"state": "unverified", "why": "a live session lives in the process that started it; requests are forwarded to that process when each sets OPERATOR_WORKER_URL. Tested against a stand-in process, not yet on a real multi-process host"},
     }
 
 
@@ -434,6 +436,7 @@ def _db_ensure():
     k = str(db.path())
     if k in _DB_READY: return db
     for q in _SCHEMA: db.x(q)
+    if "worker_url" not in {r["name"] for r in db.q("PRAGMA table_info(browser_sessions)")}: db.x("ALTER TABLE browser_sessions ADD COLUMN worker_url TEXT")
     _DB_READY.add(k); return db
 
 def _in_ctx(s, fn):
@@ -671,11 +674,11 @@ class Manager:
     def _persist_row(self, s, db=None):
         db = db or _db_ensure()
         db.x("INSERT OR REPLACE INTO browser_sessions(id,tenant,username,mkey,task_id,runtime,goal,start_host,state,reason,created,updated,expires_at,ended,boot,"
-             "heartbeat,step,steps,inflight,effects,retained_until,artifacts_deleted,last_obs) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+             "heartbeat,step,steps,inflight,effects,retained_until,artifacts_deleted,last_obs,worker_url) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
              (s.id, s.tenant, s.username, s.mkey, s.task_id, s.runtime, s.goal, s.start_host, s.state, s.reason, s.created, time.time(), s.expires_at,
               s.ended, BOOT, time.time(), s.cursor, len(s.plan), json.dumps(s.inflight) if s.inflight else None,
               json.dumps([{k: e[k] for k in ("step", "label", "state")} for e in s.effects]), s.retained_until, int(s.artifacts_deleted),
-              json.dumps(s.last_obs or {})))
+              json.dumps(s.last_obs or {}), WORKER_URL or None))
 
     def _persist(self, s): _in_ctx(s, lambda: self._persist_row(s))
 
@@ -797,6 +800,23 @@ class Manager:
                              source="member_" + (row["runtime"] or "browser"), dedupe=f"bs:{row['id']}:inflight{inf.get('step')}", source_seq=hn)
             n += 1
         return n
+
+    def owner_elsewhere(self, tenant, username, sid=None, now=None):
+        """The member's live session held by ANOTHER running web process: {id, worker_url}, or None. Live = not ended and that process's
+        heartbeat is fresh; a stale one is left to reconcile_restart. Read-only, so this can never fail or duplicate a session."""
+        now = now or time.time()
+        try:
+            db = _db_ensure()
+            sql = ("SELECT id, worker_url FROM browser_sessions WHERE tenant=? AND username=? AND boot<>? AND heartbeat>=? "
+                   "AND state NOT IN ('completed','canceled','expired','failed','retained_for_review')")
+            args = [tenant, username, BOOT, now - ORPHAN_S]
+            if sid is not None: sql += " AND id=?"; args.append(str(sid))
+            for row in db.q(sql + " ORDER BY created DESC", tuple(args)):
+                with self._lock:
+                    if row["id"] in self._s: continue
+                return {"id": row["id"], "worker_url": row["worker_url"]}
+        except Exception: pass
+        return None
 
     # ---- student control
     def take_control(self, s: Session, username) -> str:

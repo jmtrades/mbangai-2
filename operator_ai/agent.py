@@ -305,7 +305,9 @@ class Turn:
         def clean(s):
             t = safe(s)
             if post:
-                try: t = post(t) or t
+                try:
+                    r = post(t)
+                    if r is not None: t = r   # a hook may drop a whole segment (the wrap-up's repeated opener)
                 except Exception: pass
             try: t = voice_style.dedupe_signatures(t, Turn._prior(self) + "\n" + (getattr(self, "text", "") or ""))
             except Exception: pass
@@ -2398,7 +2400,11 @@ def _wrap(turn, results, locked=None):
         from . import oauth_connect as _oc0
         _base0 = (_oc0.public_base(None) or "").rstrip("/")
     except Exception: _base0 = ""
+    _said_before = turn.text or ""; _first_seg = {"open": True}
     def _post(x):   # Package 03: the wrap-up's own fix-ups run per segment BEFORE it is shown (they used to rewrite already-streamed text)
+        if _first_seg["open"]:   # fix4 hunt: the wrap-up must not re-say the opener line the planner already said ("Reviewing your VSL script now.")
+            _first_seg["open"] = False; _f, _nl, _r = (x or "").strip().partition("\n")
+            if _f.strip() and len(_f) < 120 and _f.strip() in _said_before: x = _r.lstrip()
         x = unbacked_claims(x, results, _uname) if _CLAIM.search(x or "") or _TESTS_GREEN.search(x or "") else x
         if _inv0: x = no_fake_footage(x)
         if _base0.startswith("http") and BARE_PATH.search(x or ""): x = BARE_PATH.sub(lambda m: _base0 + m.group(0), x)
@@ -2408,13 +2414,9 @@ def _wrap(turn, results, locked=None):
             x = re.sub(r"\bthe programme\b", "the proven structure", re.sub(r"(?:(?<=[.?!:\"] )|^)The programme\b", "Our approach", x, flags=re.M))
         return x
     got = turn.stream(sysmsg, f"USER ASKED: {turn.user_text[:800]}\nTOOL RESULTS: {json.dumps([{k: v for k, v in r.items() if k not in ("ids", "inline")} for r in results], default=str)[:9000]}\nNever mention internal tool ids (like review_call or build); use plain words.\nFACTS YOU MUST KEEP: {fallback}", fallback, max_tokens=320 if not any(r.get("tool") in ("research", "browse") for r in results) else 650, post=_post)
-    if got and got.strip():   # gp4: no "ready" claim for a file nothing made
-        _ub = unbacked_claims(got, results, (turn.user or {}).get("username") if isinstance(getattr(turn, "user", None), dict) else None)
-        if _ub != got:
-            print(f"[agent] unbacked file claim removed from the wrap-up ({[r.get('tool') for r in results]})", flush=True)
-            turn.text = turn.text.replace(got, _ub, 1) if got in turn.text else _ub; got = _ub
-            turn.emit({"t": "final_text", "text": turn.text})
-    if got and BARE_PATH.search(turn.text or ""):   # fix5: "/s/a65de25195c7/register" is not a link a member can open
+    if not (got or "").strip() and not _first_seg["open"]:   # the whole wrap-up was the repeated opener: there is nothing new to add, and nothing was lost
+        return
+    if got and BARE_PATH.search(_said_before):   # text from an earlier step of this turn (the wrap-up's own text was fixed before it was shown)
         try:
             from . import oauth_connect as _oc
             _b = (_oc.public_base(None) or "").rstrip("/")
@@ -2422,7 +2424,7 @@ def _wrap(turn, results, locked=None):
                 turn.text = BARE_PATH.sub(lambda m: _b + m.group(0), turn.text); got = BARE_PATH.sub(lambda m: _b + m.group(0), got)
                 turn.emit({"t": "final_text", "text": turn.text})
         except Exception: traceback.print_exc()
-    if got and client():   # fix4 hunt 7: no invented track record in a member's wrap-up suggestions
+    if got and client():   # fix4 hunt 7: same safety net for text from an earlier step of this turn; the wrap-up itself already passed _post
         from .agents import coach as _co
         def _mclean(x):   # no 'pain-free' claims, no invented track record, no programme wording in a member's workspace
             x = _co.no_num_proof(re.sub(r"\b(?:pain[- ]?free|painless)\b", "gentle", x, flags=re.I))
@@ -2430,30 +2432,11 @@ def _wrap(turn, results, locked=None):
         _np = _mclean(turn.text)
         if _np != turn.text:
             got = _mclean(got); turn.text = _np; turn.emit({"t": "final_text", "text": turn.text})
-    if got and got.strip():   # fix4 hunt: the wrap-up must not re-say the opener line the planner already said ("Reviewing your VSL script now.")
-        first, _, rest_ = got.strip().partition("\n")
-        i = turn.text.rfind(got.strip()[:60])
-        if i > 0 and len(first) < 120 and first.strip() and first.strip() in turn.text[:i] and rest_.strip():
-            turn.text = turn.text[:i] + rest_.lstrip(); got = rest_.lstrip()
-            turn.emit({"t": "final_text", "text": turn.text})
     _vcap = next((r for r in results if r.get("tool") == "creative" and str(r.get("reason") or "").startswith("xai_video")), None)
     if _vcap and got and not re.search(r"\b(?:limit|budget|didn't come through)\b", got, re.I):   # gp2: the member must hear why it's the in-house ad
-        _line = f"{_why(_vcap)}, so this is the free in-house motion ad instead."
-        turn.text = turn.text.replace(got, _line + " " + got, 1) if got in turn.text else _line + " " + turn.text; got = _line + " " + got
-        turn.emit({"t": "final_text", "text": turn.text})
-    _inv = next((r for r in results if r.get("tool") == "creative" and r.get("source") == "inhouse" and r.get("kind") == "video"), None)
-    if _inv and got:   # polish1: the in-house motion ad is kinetic type on a brand background; it has no filmed footage to describe
-        _nf = no_fake_footage(got)
-        if _nf != got:
-            turn.text = turn.text.replace(got, _nf, 1); got = _nf; turn.emit({"t": "final_text", "text": turn.text})
-    if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower():
-        # the model dropped the mechanism: weave it into the first paragraph of its own wrap-up, never a tacked-on closing line
-        i = turn.text.rfind(got.strip()[:60]) if got.strip() else -1
-        if i >= 0:
-            body = turn.text[i:]; head, sep, rest = body.partition("\n\n")
-            turn.text = turn.text[:i] + head.rstrip() + f" Every piece runs on {_names_said(locked)}." + sep + rest
-            turn.emit({"t": "final_text", "text": turn.text})
-        else: turn.say(f"Every piece runs on {_names_said(locked)}.")
+        turn.say(f"{_why(_vcap)}, so this is the free in-house motion ad instead.")
+    if locked and locked.get("mechanism") and got and locked["mechanism"].lower() not in got.lower():   # the model dropped the mechanism: said after its wrap-up, not rewritten into it
+        turn.say(f"Every piece runs on {_names_said(locked)}.")
 
 _FOOTAGE = re.compile(r"\b(?:the|your|some|a|an)\s+(?:(?!(?:with|and|or|of|over|on|in|from|plus|to|for|as|is|are|was)\b)[\w'-]+\s+){0,3}?(?:footage|b-?roll|stock clips?|filmed shots?)\b", re.I)
 _FOOTAGE2 = re.compile(r"\b(?:(?!(?:with|and|or|of|over|under|behind|on|onto|in|into|from|plus|to|for|as|is|are|was|were|it|its|this|that|their|my|our|uses?|used|using|adds?|added|has|have|had|includes?|included|including|shows?|showing|features?|featuring)\b)[a-z][\w'-]*\s+){0,2}(?:footage|b-?roll|stock clips?)\b", re.I)

@@ -55,10 +55,10 @@ export function VslIntakeCard({ c, onReply }: { c: Any; onReply?: (t: string) =>
 }
 
 interface Qa { score: number; grade: string; can_publish: boolean; hard_fails: { label: string; match: string }[]; fixes: { label: string; fix: string; lost: number }[] }
-interface Lead { token: string; name: string; email: string; phone: string; route: string; route_label: string; status: string; when: string; booked?: number; booked_at?: string; windows?: string[]; partial?: number; wait_mins: number; answers?: Record<string, string> }
+interface Lead { token: string; name: string; email: string; phone: string; route: string; route_label: string; status: string; when: string; booked?: number; booked_at?: string; booking?: { booked?: boolean }; windows?: string[]; partial?: number; wait_mins: number; answers?: Record<string, string> }
 export interface Funnel { slug: string; title: string; brand: string; demo: boolean; preview: string; pages: { key: string; label: string; url: string }[]; published: Any | null; live_url: string;
   qa: Qa; todo: { key: string; label: string }[]; copy: Any; script: { short: { n: number; section: string; say: string }[]; long: { n: number; section: string; say: string }[] } | null;
-  stats: { applications: number; qualified: number; booked: number }; embed: { button: string; link: string; iframe: string | null } | null; download: string; script_txt: string }
+  stats: { applications: number; qualified: number; booked: number; owner_reported?: number }; embed: { button: string; link: string; iframe: string | null } | null; download: string; script_txt: string }
 
 function copyText(t: string, done: () => void) { navigator.clipboard?.writeText(t).then(done).catch(() => null); }
 
@@ -118,7 +118,7 @@ export function VslFunnelCard({ c }: { c: Any }) {
             className="mt-3 inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-2 text-[13.5px] font-medium text-background disabled:opacity-40">
             {busy === "pub" ? <Loader2 size={14} className="animate-spin" /> : <Rocket size={14} />} Approve &amp; go live</button>}
           {!live && <p className="mt-1.5 text-[11.5px] text-muted-foreground">One tap puts all 5 pages live on your link. Emails and texts to leads stay as drafts in your approval queue.</p>}
-          {live && <p className="mt-2 text-[12px] text-muted-foreground">{f.stats.applications} applications · {f.stats.qualified} qualified · {f.stats.booked} booked</p>}
+          {live && <p className="mt-2 text-[12px] text-muted-foreground">{f.stats.applications} applications · {f.stats.qualified} qualified · {f.stats.booked} confirmed by your calendar{f.stats.owner_reported ? ` · ${f.stats.owner_reported} time set by you` : ""}</p>}
           {!!f.todo.length && <div className="mt-3 rounded-[10px] border border-border/70 px-3 py-2"><p className="text-[12px] font-medium">To make it even better (optional)</p>
             <ul className="mt-1 grid gap-0.5 text-[12px] text-muted-foreground">{f.todo.map((t) => <li key={t.key}>• {t.label}</li>)}</ul></div>}
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -193,7 +193,7 @@ function Leads({ slug }: { slug: string }) {
               <span className="text-muted-foreground">{l.when}</span>
               {l.status === "New" && l.route === "Q" && <span className="text-[11px] text-amber-800">Waiting {l.wait_mins} min: call them fast</span>}
               <select aria-label="Lead status" className="ml-auto rounded-[8px] border border-border bg-background px-2 py-1" value={l.status} onChange={(e) => set(l.token, { status: e.target.value })}>{d.statuses.map((s) => <option key={s}>{s}</option>)}</select></div>
-            <p className="mt-1 text-muted-foreground">{[l.email, l.phone].filter(Boolean).join(" · ")}{l.booked_at ? ` · booked ${l.booked_at}` : l.windows?.length ? ` · asked for: ${l.windows.join("; ")}` : ""}</p>
+            <p className="mt-1 text-muted-foreground">{[l.email, l.phone].filter(Boolean).join(" · ")}{l.booked_at ? (l.booking?.booked ? ` · calendar confirmed ${l.booked_at}` : ` · time set by you, not calendar-confirmed: ${l.booked_at}`) : l.windows?.length ? ` · asked for: ${l.windows.join("; ")}` : ""}</p>
             {l.answers && <p className="mt-1">{Object.values(l.answers).filter(Boolean).join(" · ")}</p>}
           </li>))}</ul>}
     </div>

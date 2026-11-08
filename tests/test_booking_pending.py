@@ -24,6 +24,7 @@ def _funnel(t, key=KEY):
     with tenancy.use(t):
         m = _mk(ANS_A); slug = m["slug"]
         V.settings_(slug, OWNER, {"booking_url": CAL, "pixel": "123456789012345"}); V.request_publish(slug, OWNER)
+        _m = sites._meta(slug); _m["published"] = {"url": "https://example.test/demo"}; V._save(_m)
         if key: connections.save("calendly", {"webhook_signing_key": key}, "boss")
     return slug
 
@@ -61,6 +62,7 @@ def test_self_reported_click_stays_pending_everywhere(client):
     tok, loc = _apply(client, slug, GOOD, email="demo.self@example.com")
     r = client.post(f"/s/{slug}/submit", data={"_page": "book", "t": tok, "booked": "1"}, follow_redirects=False)
     assert "/confirm" in r.headers["location"]
+    client.cookies.set(V.tracking_cookie(slug), "1")   # this visitor opted in to ad tracking
     c = client.get(r.headers["location"]); assert "confirming your booking" in c.text and "ev=Lead" in c.text
     L, truth = _assert_pending(t, slug, tok, client)
     assert L["self_reported"] and truth["source"] == "self_reported" and truth["label"].startswith("lead says they booked")
@@ -131,6 +133,7 @@ def test_verified_webhook_confirms_and_everything_follows(client):
     assert tr["booked"] and tr["source"] == "booking_state" and tr["reminders"] and L["status"] == "Booked"
     with tenancy.use(t):
         rec = BS.get(L["booking_id"]); assert rec["state"] == "confirmed" and rec["provider_event_id"] == EV and rec["readback"]["_signal"] == "webhook_signature"
+    client.cookies.set(V.tracking_cookie(slug), "1")   # this visitor opted in to ad tracking
     c = client.get(f"/s/{slug}/confirm?t={tok}"); assert "ev=Schedule" in c.text
     assert "STATUS:CONFIRMED" in client.get(f"/s/{slug}/ics?t={tok}").text
     assert _drafts(t, "vsl-confirmation")

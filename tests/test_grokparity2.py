@@ -319,7 +319,8 @@ def test_wrap_says_video_limit_plainly(monkeypatch):
     agent._wrap(T(), [r]); assert "AI video limit is reached" in said[0] and "free in-house motion ad" in said[0]
     monkeypatch.setattr(agent.llm, "available", lambda: True)
     t = T(); agent._wrap(t, [r])
-    assert t.text.startswith("Today's AI video limit is reached, so this is the free in-house motion ad instead.") and "8-second" in t.text
+    assert "AI video limit is reached" in said[-1] and "free in-house motion ad" in said[-1]   # said as its own line after the wrap-up; text already shown is never rewritten
+    assert t.text == "Your 8-second motion ad is ready with captions."
 
 def test_agentpc_download_serves_clips_inline(base, monkeypatch):
     src = (Path(__file__).resolve().parents[1] / "operator_ai" / "api_agentpc.py").read_text()

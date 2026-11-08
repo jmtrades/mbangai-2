@@ -8,7 +8,9 @@ apart from contracted value, existing installments from new sales, retained MRR/
 from net profit. Anything not given stays "unknown": no benchmark is ever dropped in to fill a hole."""
 import json, math, re, threading, time
 from . import agent_memory
+from decimal import localcontext
 from . import advice_math as _AM
+from . import money as _mn
 from .advice_math import check_source_arithmetic, pct_change, UNKNOWN, PROJECTION_LABEL   # re-exported: the financial model's shared contracts
 
 _L = threading.Lock()
@@ -143,7 +145,17 @@ def _inputs(n):
     clean = lambda v: str(v) if isinstance(v, float) and (math.isnan(v) or math.isinf(v)) else v
     return {k: clean(n.get(k)) for k in [k for k, *_ in FIELDS] + ["currency"] + [k for k, *_ in EXTRA]}
 
+_D = _mn.D; _ZERO = _D(0); _EPS = _D("1e-9"); _HUNDRED = _D(100)
+def _r0(x): return int(_mn.qd(x, 0))                      # whole figures for display, half-even, once at the edge
+def _r(x, places=1): return float(_mn.qd(x, places))      # JSON presentation only: never summed again
+
 def compute(n, currency=None, period="month"):
+    """The plan's exact-Decimal maths, with room for the largest figure validate() lets through."""
+    with localcontext() as ctx:
+        ctx.prec = 60
+        return _compute(n, currency, period)
+
+def _compute(n, currency=None, period="month"):
     """The plan. Valid inputs -> the same maths as before plus the labelled contracts; invalid inputs -> status 'invalid' with
     labelled errors and every figure 'unknown' (never NaN, inf or a negative target). Currency: argument, then the member's
     number set, then the default (said in 'currency_source'). Period is explicit and is the month throughout."""
@@ -151,30 +163,31 @@ def compute(n, currency=None, period="month"):
     cur = currency or n.get("currency") or _AM.DEFAULT_CURRENCY
     errs = validate(n)
     if errs: return _invalid(n, errs, cur, period)
-    rev, price, goal = float(n["revenue"]), float(n["price"]), float(n["goal"])
-    sales = max(rev / price, 0.0)
-    calls = float(n.get("calls") or 0) or None
-    show = float(n.get("show") or 0) or None; close = float(n.get("close") or 0) or None
-    if calls and show and not close: close = min(100.0, 100 * sales / max(calls * show / 100, 1e-9))
-    if calls and close and not show: show = min(100.0, 100 * sales / max(calls * close / 100, 1e-9))
-    calls = calls or (sales / ((show or 60) / 100 * (close or 20) / 100) if sales else 0)
-    show, close = show or 60.0, close or 20.0
+    rev, price, goal = _D(n["revenue"]), _D(n["price"]), _D(n["goal"])
+    sales = max(rev / price, _ZERO)
+    calls = _D(n.get("calls") or 0) or None
+    show = _D(n.get("show") or 0) or None; close = _D(n.get("close") or 0) or None
+    if calls and show and not close: close = min(_HUNDRED, 100 * sales / max(calls * show / 100, _EPS))
+    if calls and close and not show: show = min(_HUNDRED, 100 * sales / max(calls * close / 100, _EPS))
+    calls = calls or (sales / ((show or _D(60)) / 100 * (close or _D(20)) / 100) if sales else _ZERO)
+    show, close = show or _D(60), close or _D(20)
+    t_close, t_show = _D(TARGET["close"]), _D(TARGET["show"])
     def r(calls_=calls, show_=show, close_=close, price_=price):   # scaled to the real revenue, so the uplift is in their own numbers
-        return rev * (calls_ * show_ * close_ * price_) / max(calls * show * close * price, 1e-9) if rev else calls_ * show_ / 100 * close_ / 100 * price_
+        return rev * (calls_ * show_ * close_ * price_) / max(calls * show * close * price, _EPS) if rev else calls_ * show_ / 100 * close_ / 100 * price_
     base = r()
     need_sales = goal / price
     levers = [
-        {"key": "close", "label": "Close rate on calls", "from": round(close, 1), "to": max(round(close, 1), TARGET["close"]), "unit": "%",
-         "uplift": r(close_=max(close, TARGET["close"])) - base, "query": "sales call close rate objection handling closing"},
-        {"key": "show", "label": "Show-up rate", "from": round(show, 1), "to": max(round(show, 1), TARGET["show"]), "unit": "%",
-         "uplift": r(show_=max(show, TARGET["show"])) - base, "query": "show up rate booked calls reminders confirmation"},
-        {"key": "calls", "label": "Booked calls a month", "from": round(calls), "to": _AM.ceil_count(calls * 1.25), "unit": "",
-         "uplift": r(calls_=calls * 1.25) - base, "query": "lead generation booked calls outreach content"},
-        {"key": "price", "label": "Offer price", "from": round(price), "to": round(price * 1.2), "unit": cur,
-         "uplift": r(price_=price * 1.2) - base if close >= TARGET["close"] else 0.0, "query": "pricing offer value premium raise price"},
+        {"key": "close", "label": "Close rate on calls", "from": _r(close), "to": max(_r(close), TARGET["close"]), "unit": "%",
+         "uplift": r(close_=max(close, t_close)) - base, "query": "sales call close rate objection handling closing"},
+        {"key": "show", "label": "Show-up rate", "from": _r(show), "to": max(_r(show), TARGET["show"]), "unit": "%",
+         "uplift": r(show_=max(show, t_show)) - base, "query": "show up rate booked calls reminders confirmation"},
+        {"key": "calls", "label": "Booked calls a month", "from": _r0(calls), "to": _AM.ceil_count(calls * _D("1.25")), "unit": "",
+         "uplift": r(calls_=calls * _D("1.25")) - base, "query": "lead generation booked calls outreach content"},
+        {"key": "price", "label": "Offer price", "from": _r0(price), "to": _r0(price * _D("1.2")), "unit": cur,
+         "uplift": r(price_=price * _D("1.2")) - base if close >= t_close else _ZERO, "query": "pricing offer value premium raise price"},
     ]
     for l in levers:
-        l["uplift"] = round(max(l["uplift"], 0.0)); l["uplift_label"] = f"projected monthly uplift ({cur}/month) if the lever reaches its planning target; not achieved revenue"
+        l["uplift"] = _r0(max(l["uplift"], _ZERO)); l["uplift_label"] = f"projected monthly uplift ({cur}/month) if the lever reaches its planning target; not achieved revenue"
         if l["unit"] == "%":
             ch = pct_change(l["from"], l["to"]); l["change"] = ch["text"]; l["change_points"] = ch["points"]; l["change_relative_pct"] = ch["relative_pct"]
         else:
@@ -183,13 +196,13 @@ def compute(n, currency=None, period="month"):
             l["change_points"] = None; l["change_relative_pct"] = ch["relative_pct"]
     levers.sort(key=lambda l: -l["uplift"])
     con = levers[0]
-    calls_needed_raw = need_sales / (max(show, TARGET["show"] if con["key"] == "show" else show) / 100 * max(close, TARGET["close"] if con["key"] == "close" else close) / 100)
+    calls_needed_raw = need_sales / (max(show, t_show if con["key"] == "show" else show) / 100 * max(close, t_close if con["key"] == "close" else close) / 100)
     return {"status": "ok", "errors": [], "warnings": warnings(n), "inputs": _inputs(n), "currency": cur, "period": period,
             "currency_source": "argument" if currency else "member" if (n or {}).get("currency") else "default", "label": PROJECTION_LABEL,
-            "sales_now": round(sales, 1), "sales_needed": round(need_sales, 1), "sales_needed_int": _AM.ceil_count(need_sales), "gap": round(goal - rev),
+            "sales_now": _r(sales), "sales_needed": _r(need_sales), "sales_needed_int": _AM.ceil_count(need_sales), "gap": _r0(goal - rev),
             "gap_label": f"monthly revenue gap ({cur}/month) between the goal and last month's revenue; revenue, not cash collected",
-            "funnel": {"calls": round(calls), "show": round(show, 1), "close": round(close, 1), "price": round(price)},
-            "calls_needed": _AM.ceil_count(calls_needed_raw), "calls_needed_exact": round(calls_needed_raw, 2), "levers": levers, "constraint": con,
+            "funnel": {"calls": _r0(calls), "show": _r(show), "close": _r(close), "price": _r0(price)},
+            "calls_needed": _AM.ceil_count(calls_needed_raw), "calls_needed_exact": _r(calls_needed_raw, 2), "levers": levers, "constraint": con,
             "weeks": weeks(con, levers, calls, show, close, price), "scenarios": scenarios(r, rev, levers, price, cur), "cash_view": cash_view(n, cur),
             "mistake": MISTAKE[con["key"]], "assumed": [k for k in ("calls", "show", "close") if not n.get(k)] + (["goal (2x today, change it)"] if n.get("goal_assumed") else [])}
 
@@ -199,9 +212,9 @@ def scenarios(r, rev, levers, price, cur):
     def args(ls):
         kw = {}
         for l in ls:
-            if l["key"] == "price": kw["price_"] = float(l["to"])
-            elif l["key"] == "calls": kw["calls_"] = float(l["to"])
-            else: kw[l["key"] + "_"] = float(l["to"])
+            if l["key"] == "price": kw["price_"] = _D(l["to"])
+            elif l["key"] == "calls": kw["calls_"] = _D(l["to"])
+            else: kw[l["key"] + "_"] = _D(l["to"])
         return kw
     rows = [("conservative", "Conservative projection", "today's rates and volume held", {}),
             ("base", "Base projection", f"{levers[0]['label'].lower()} reaches its planning target ({levers[0]['change']})", args(levers[:1])),
@@ -210,7 +223,7 @@ def scenarios(r, rev, levers, price, cur):
     for key, label, assumption, kw in rows:
         v = r(**kw)
         out.append({"key": key, "label": label, "is_projection": True, "kind": "projection", "assumption": assumption, "currency": cur, "period": "month",
-                    "revenue_projected": round(max(v, 0.0)), "sales_projected": round(max(v, 0.0) / price, 1) if price else UNKNOWN,
+                    "revenue_projected": _r0(max(v, _ZERO)), "sales_projected": _r(max(v, _ZERO) / price) if price else UNKNOWN,
                     "note": f"{label}: a projection from the stated assumptions, not achieved revenue and not a promise."})
     return out
 
@@ -218,10 +231,12 @@ def cash_view(n, cur=None):
     """Keeps the money words apart. Every field is the member's own number or 'unknown'; nothing is filled from a benchmark."""
     n = n or {}; cur = cur or n.get("currency") or _AM.DEFAULT_CURRENCY
     bad = cash_problems(n)
-    g = lambda k: _f(n.get(k)) if n.get(k) not in (None, "") and k not in bad else None   # an unusable figure reads 'unknown', never a guess
+    def g(k):   # an unusable figure reads 'unknown', never a guess
+        v = _f(n.get(k)) if n.get(k) not in (None, "") and k not in bad else None
+        return None if v is None else _D(v)
     rev, goal = g("revenue"), g("goal")
     collected, contracted, inst, mrr, churn, costs, owner, tax = (g(k) for k in ("collected", "contracted", "installments", "mrr", "churn", "costs", "owner_pay", "tax"))
-    u = lambda v: UNKNOWN if v is None else round(v, 2)
+    u = lambda v: UNKNOWN if v is None else _r(v, 2)
     out = {"currency": cur, "period": "month",
            "revenue_last_month": u(rev), "collected_cash": u(collected), "contracted_value": u(contracted),
            "contracted_not_yet_collected": u(contracted - collected) if collected is not None and contracted is not None else UNKNOWN,
@@ -230,8 +245,8 @@ def cash_view(n, cur=None):
            "new_revenue_needed": UNKNOWN, "owner_remainder": UNKNOWN, "net_profit": UNKNOWN, "notes": [f"{k}: {v}" for k, v in bad.items()]}
     if goal is not None:
         if inst is not None or mrr is not None:
-            retained = (inst or 0.0) + ((mrr * (1 - churn / 100)) if mrr is not None and churn is not None else (mrr or 0.0))
-            out["new_revenue_needed"] = u(max(goal - retained, 0.0))
+            retained = (inst or _ZERO) + ((mrr * (1 - churn / 100)) if mrr is not None and churn is not None else (mrr or _ZERO))
+            out["new_revenue_needed"] = u(max(goal - retained, _ZERO))
             out["notes"].append(f"New sales must cover the goal minus what existing installments and retained recurring revenue already bring in ({_AM.money(retained, cur)}/month).")
         else:
             out["notes"].append("new_revenue_needed is unknown until you give existing installments and/or retained recurring revenue; the goal is not assumed to be all new sales.")
@@ -259,12 +274,12 @@ def weeks(con, levers, calls, show, close, price):
     out = []
     for w in range(1, 13):
         lev = con if w <= 8 else second
-        lo, hi = float(lev["from"]), float(lev["to"])
-        frac = 0.0 if w <= 2 else min(1.0, (w - 2) / 6) if w <= 8 else min(1.0, (w - 8) / 4)
+        lo, hi = _D(lev["from"]), _D(lev["to"])
+        frac = _ZERO if w <= 2 else min(_D(1), _D(w - 2) / 6) if w <= 8 else min(_D(1), _D(w - 8) / 4)
         tgt = lo + (hi - lo) * frac
         ph = PHASE[lev["key"]][min(3, (w - 1) // 2 if w <= 8 else (w - 9))]
         out.append({"week": w, "focus": "Baseline: measure honestly" if w <= 2 else ph, "kpi": lev["label"], "unit": lev["unit"],
-                    "target": round(tgt, 1) if lev["unit"] == "%" else _AM.ceil_count(tgt), "actual": None, "note": "",
+                    "target": _r(tgt) if lev["unit"] == "%" else _AM.ceil_count(tgt), "actual": None, "note": "",
                     "label": "planning target (editable), not a promise"})
     return out
 

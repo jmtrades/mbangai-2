@@ -284,22 +284,21 @@ def t_quick_answer(turn, sid, c, user):
     src = "\n\n".join(f"[{e['ref']}] {e['title']}\n{(e.get('quote') or '')[:700]}" for e in ev)
     start = len(turn.text)
     mem = agent_memory.block(user["username"], q)
-    got = turn.stream(tools.persona() + QUICK_SYS, f"QUESTION: {q}\n\n" + (mem + "\n\n" if mem else "") + f"SOURCES:\n{src}", "", max_tokens=340, model=config.FAST_MODEL)
+    cited = set()
+    def _post(x):   # runs on each segment BEFORE it is shown, so nothing already on screen is ever rewritten
+        x, _red = guardrails.redact_deceptive(x)
+        x = voice_style.depersonalise(x)
+        try:
+            x, _used, _bad = tools.verify_citations(x, ev); cited.update(_used or [])
+        except Exception: cited.update(e["ref"] for e in ev)
+        return agent._no_invented_deadline(x, q)   # fix7: no made-up day-count window or past close date here either
+    got = turn.stream(tools.persona() + QUICK_SYS, f"QUESTION: {q}\n\n" + (mem + "\n\n" if mem else "") + f"SOURCES:\n{src}", "", max_tokens=340, model=config.FAST_MODEL, post=_post)
     if not (got or "").strip():
         turn.text = turn.text[:start]
         return agent.t_coach(turn, sid, {"question": q}, user)
-    ans, _red = guardrails.redact_deceptive(got)
-    ans = voice_style.depersonalise(ans)
-    try: ans, used, _bad = tools.verify_citations(ans, ev)
-    except Exception: used = [e["ref"] for e in ev]
-    ans = agent._no_invented_deadline(agent.safe(ans).strip(), q)   # fix7: no made-up day-count window or past close date here either
-    if ev and not any(f"[{e['ref']}]" in ans for e in ev):   # model skipped inline markers: tag the first paragraph with the top passages it was given
-        refs = " ".join(f"[{e['ref']}]" for e in ev[:2]); head, sep, rest = ans.partition("\n\n")
-        ans = head.rstrip() + " " + refs + sep + rest
-    if ans != got.strip():
-        turn.text = turn.text[:start] + ans
-        turn.emit({"t": "final_text", "text": turn.text})
-    used = set(used or []) or {e["ref"] for e in ev}
+    if ev and not any(f"[{e['ref']}]" in got for e in ev):   # model skipped inline markers: say which passages it was given, after the answer
+        turn.say("Sources: " + " ".join(f"[{e['ref']}]" for e in ev[:2]), pace=False)
+    used = cited or {e["ref"] for e in ev}
     cites = [{k: e.get(k) for k in ("ref", "title", "file", "lines", "quote", "method", "kind")} for e in ev if e["ref"] in used][:6]
     agent.append_build_offer(turn, q)   # capmap: "how do I set up X?" ends with an offer to build X now
     if cites: turn.emit({"t": "card", "kind": "sources", "items": [{**x, "title": agent.safe(x.get("title") or ""), "quote": agent.safe((x.get("quote") or "")[:400])} for x in cites], "covered": "yes"})

@@ -460,7 +460,7 @@ app.include_router(_webinarrun.router)   # webrun: done-for-you webinar (registr
 from . import api_office as _office_api
 app.include_router(_office_api.router)   # Today, pulse, plan my day, suggestions, usage, playbooks, rules, pipeline, finance, exports (office.py)
 from . import api_browser as _browser_api, api_audio as _audio_api, api_ops as _ops_api
-app.include_router(_browser_api.router)   # embedded member browser with takeover/hand-back (api_browser.py)
+_browser_api.install(app); app.include_router(_browser_api.router)   # embedded member browser with takeover/hand-back (api_browser.py)
 app.include_router(_audio_api.router)   # voice audio sessions (api_audio.py)
 app.include_router(_ops_api.router)   # routes for previously unrouted build modules (api_ops.py)
 from . import api_flows as _flows_api

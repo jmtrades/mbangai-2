@@ -300,8 +300,9 @@ def test_blocked_urls_and_plans(mgr, tmp_path):
 
 def test_capabilities_honest():
     caps = bsn.capabilities({"state": "unsupported", "why": "no browser"})
-    for k in ("agent_password_entry", "captcha_solving", "anti_bot_bypass", "file_downloads", "multi_worker", "restart_survival", "recordings"):
+    for k in ("agent_password_entry", "captcha_solving", "anti_bot_bypass", "file_downloads", "restart_survival", "recordings"):
         assert caps[k]["state"] == "unsupported" and caps[k]["why"], k
+    assert caps["multi_worker"]["state"] == "unverified" and "not yet on a real multi-process host" in caps["multi_worker"]["why"]
     # the desktop runtime is never claimed: unsupported with the exact missing binaries, or at most unverified on a Linux host with them
     nd = caps["native_desktop_apps"]
     assert nd["state"] in ("unsupported", "unverified") and nd["why"]

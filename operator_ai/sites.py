@@ -816,6 +816,13 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
     hd = dict(_HDR)
     if (m.get("copy") or {}).get("video"): hd["Content-Security-Policy"] += f"; frame-src {FRAME_SRC}"
     return HTMLResponse(h, headers=hd)
+@router.post("/s/{slug}/tracking-consent", include_in_schema=False)
+async def site_tracking_consent(slug: str, request: Request):
+    m = _meta(slug)
+    if not m or m.get("kind") not in ("vslf", "webr") or m.get("archived"): raise HTTPException(404, "not found")
+    from . import vslfunnel
+    return await vslfunnel.tracking_choice(m, request)
+
 @router.post("/s/{slug}/submit", include_in_schema=False)
 async def site_submit(slug: str, request: Request):
     m = _meta(slug)

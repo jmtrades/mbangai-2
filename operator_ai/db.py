@@ -54,10 +54,10 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, agent TEXT, title TEXT, status TEXT, input TEXT, trace TEXT, output TEXT, llm TEXT, started REAL, finished REAL, subject TEXT);
 CREATE TABLE IF NOT EXISTS queue(id INTEGER PRIMARY KEY, run_id INTEGER, agent TEXT, kind TEXT, channel TEXT, recipient TEXT, subject TEXT, body TEXT, meta TEXT, status TEXT DEFAULT 'pending', created REAL, decided REAL, decided_by TEXT, note TEXT, demo INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, ts REAL, actor TEXT, action TEXT, target TEXT, detail TEXT);
-CREATE TABLE IF NOT EXISTS students(id INTEGER PRIMARY KEY, name TEXT, email TEXT, niche TEXT, offer TEXT, joined TEXT, stage TEXT, goal TEXT, last_checkin TEXT, demo INTEGER DEFAULT 1, profile TEXT);
-CREATE TABLE IF NOT EXISTS checkins(id INTEGER PRIMARY KEY, student_id INTEGER, week TEXT, outreach INTEGER, calls_booked INTEGER, calls_shown INTEGER, clients INTEGER, revenue REAL, blockers TEXT, mood INTEGER, demo INTEGER DEFAULT 1);
-CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY, name TEXT, email TEXT, source TEXT, message TEXT, answers TEXT, score INTEGER, tier TEXT, status TEXT, created REAL, demo INTEGER DEFAULT 1);
-CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, student_id INTEGER, name TEXT, niche TEXT, offer TEXT, price REAL, monthly_goal REAL, metrics TEXT, demo INTEGER DEFAULT 1);
+CREATE TABLE IF NOT EXISTS students(id INTEGER PRIMARY KEY, name TEXT, email TEXT, niche TEXT, offer TEXT, joined TEXT, stage TEXT, goal TEXT, last_checkin TEXT, demo INTEGER DEFAULT 0, profile TEXT);
+CREATE TABLE IF NOT EXISTS checkins(id INTEGER PRIMARY KEY, student_id INTEGER, week TEXT, outreach INTEGER, calls_booked INTEGER, calls_shown INTEGER, clients INTEGER, revenue REAL, blockers TEXT, mood INTEGER, demo INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS leads(id INTEGER PRIMARY KEY, name TEXT, email TEXT, source TEXT, message TEXT, answers TEXT, score INTEGER, tier TEXT, status TEXT, created REAL, demo INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, student_id INTEGER, name TEXT, niche TEXT, offer TEXT, price REAL, monthly_goal REAL, metrics TEXT, demo INTEGER DEFAULT 0);
 """
 
 def conn():

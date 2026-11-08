@@ -84,15 +84,11 @@ def t_answer(turn, sid, c, user):
     hist = _history(turn.tid)
     try: mem = agent_memory.block(user["username"], q)
     except Exception: mem = ""
-    start = len(turn.text)
-    got = turn.stream(tools.persona() + GENERAL_SYS, (f"EARLIER IN THIS CHAT:\n{hist}\n\n" if hist else "") + (mem + "\n\n" if mem else "") + f"MESSAGE: {q}",
-                      "I couldn't finish that one just now. Ask me again and I'll pick it straight back up.", max_tokens=int(c.get("max_tokens") or 1400))
-    ans, _red = guardrails.redact_deceptive(got or "")
-    ans = agent.safe(voice_style.depersonalise(ans)).strip()
-    ans = agent.unbacked_claims(ans, [{"tool": "answer"}])   # gp5: a general answer makes no file, so it never says one is ready
-    if ans and ans != (got or "").strip():
-        turn.text = turn.text[:start] + ("\n\n" if start and not turn.text[:start].endswith("\n\n") else "") + ans
-        turn.emit({"t": "final_text", "text": turn.text})
+    def _post(x):   # runs on each segment BEFORE it is shown, so nothing already on screen is ever rewritten
+        x, _red = guardrails.redact_deceptive(x)
+        return agent.unbacked_claims(voice_style.depersonalise(x), [{"tool": "answer"}])   # gp5: a general answer makes no file, so it never says one is ready
+    turn.stream(tools.persona() + GENERAL_SYS, (f"EARLIER IN THIS CHAT:\n{hist}\n\n" if hist else "") + (mem + "\n\n" if mem else "") + f"MESSAGE: {q}",
+                "I couldn't finish that one just now. Ask me again and I'll pick it straight back up.", max_tokens=int(c.get("max_tokens") or 1400), post=_post)
     turn.step(sid, status="done", detail="General answer")
     return {"tool": "answer", "answered": True, "final": True}
 

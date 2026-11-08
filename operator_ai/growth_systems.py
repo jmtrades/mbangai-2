@@ -244,7 +244,7 @@ def _stop_reason(e):
         if e.get("lead_id"):
             l = db.q("SELECT * FROM leads WHERE id=?", (e["lead_id"],), one=True)
             if l:
-                if (l.get("status") or "").lower() in ("booked", "won", "lost", "client", "closed", *LF.OPTED): return f"lead status {l.get('status')}"
+                if (l.get("status") or "").lower() in ("booked", "time arranged", "won", "lost", "client", "closed", *LF.OPTED): return f"lead status {l.get('status')}"
                 if LF.suppressed(l): return LF.suppressed(l)
                 if LF.lifecycle(l) in ("replied", "booked", "opted_out"): return f"lifecycle {LF.lifecycle(l)}"
         if e.get("email") and LF.suppressed({"id": e.get("lead_id") or 0, "email": e.get("email"), "status": ""}) in ("never_contact", "unsubscribed"):

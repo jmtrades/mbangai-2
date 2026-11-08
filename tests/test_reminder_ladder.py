@@ -55,7 +55,7 @@ def test_request_never_says_booked_then_confirmed_does():
         tr = V.booking_truth(lead)
         assert tr["state"] == "requested" and tr["booked"] is False and tr["requested"] and "booked until" in tr["guest_line"]
         # public page
-        h = V.render_page(m, "confirm", {"lead": lead, "utm": {}})
+        h = V.render_page({**m, "published": {"url": "https://example.test/demo"}}, "confirm", {"lead": lead, "utm": {}, "tracking_consent": True})
         assert "Request received" in h and not BOOKED.search(h) and "nothing is booked until then" in h.lower()
         assert "ev=Schedule" not in h and "ev=CompleteRegistration" not in h and "ev=Lead" in h and "/ics" not in h
         # every draft
@@ -85,8 +85,8 @@ def test_request_never_says_booked_then_confirmed_does():
         BS.confirm(r["id"], "EV1", {"id": "EV1"}, account_id=ACC["account_id"], generation=ACC["generation"], link="https://meet.example/ev1")
         V.set_lead(slug, lead["token"], OWNER, {"booking_id": r["id"]}); lead = V._lead(m, lead["token"])
         tr = V.booking_truth(lead); assert tr["state"] == "confirmed" and tr["booked"] and tr["tz"] == "America/New_York" and lead["booked"] == 1 and lead["status"] == "Booked"
-        h = V.render_page(m, "confirm", {"lead": lead, "utm": {}})
-        assert "Your call is booked" in h and "Request received" not in h and "ev=Schedule" in h and "ev=CompleteRegistration" in h and "/ics?t=" in h
+        h = V.render_page({**m, "published": {"url": "https://example.test/demo"}}, "confirm", {"lead": lead, "utm": {}, "tracking_consent": True})
+        assert "Your call is booked" in h and "Request received" not in h and "ev=Schedule" in h and "ev=CompleteRegistration" not in h and "/ics?t=" in h
         assert "confirmed for Fri 20 Nov 2026 15:00 EST" in h   # the attendee's own clock
         i = V.ics(m, lead).body.decode(); assert "STATUS:CONFIRMED" in i and "TENTATIVE" not in i and "DTSTART:20261120T200000Z" in i
         kinds = {q["kind"] for q in _queue(tok=lead["token"])}; assert {"vsl-confirmation", "vsl-selfie-prompt", "vsl-reminder"} <= kinds
@@ -96,28 +96,28 @@ def test_request_never_says_booked_then_confirmed_does():
 
 def test_event_matrix_qualified_and_confirmed_only():
     E = V.pixel_events
-    assert E("confirm", "Q", "confirmed") == ["PageView", "Lead", "Schedule", "CompleteRegistration"]
+    assert E("confirm", "Q", "confirmed") == ["PageView", "Lead", "Schedule"]   # CompleteRegistration belongs to the registration objective
     assert E("confirm", "Q", "requested") == ["PageView", "Lead"] and E("confirm", "Q", "unknown") == ["PageView", "Lead"] and E("confirm", "Q", "cancelled") == ["PageView"]
     for route in ("S", "H", ""):
         for st in ("none", "requested", "confirmed", "cancelled"):
             assert E("confirm", route, st) == ["PageView"] and E("received", route, st) == ["PageView"]
     assert E("received", "Q", "confirmed") == ["PageView"] and E("watch", "Q", "confirmed") == ["PageView"]
-    assert E("confirm", "Q", "confirmed", {"lead": 1}) == ["PageView", "Schedule", "CompleteRegistration"]
+    assert E("confirm", "Q", "confirmed", {"lead": 1}) == ["PageView", "Schedule"]
     assert E("confirm", "Q", "confirmed", {"lead": 1, "sched": 1}) == ["PageView"]
     assert set(V.EVENT_MATRIX) == {"watch", "apply", "book", "confirm", "received"}
     t = tenant()
     with tenancy.use(t):
-        m = _funnel(912)
+        m = {**_funnel(912), "published": {"url": "https://example.test/demo"}}
         rec = _confirmed("demo.px@example.com")
         for route, st, want in (("H", "none", False), ("S", "none", False), ("Q", "none", True)):
-            h = V.render_page(m, "received", {"lead": {"route": route, "px": {}, "token": "t" * 16, "answers": {}}, "utm": {}})
+            h = V.render_page(m, "received", {"lead": {"route": route, "px": {}, "token": "t" * 16, "answers": {}}, "utm": {}, "tracking_consent": True})
             assert ("ev=Lead" in h) is False and "ev=Schedule" not in h            # received: PageView only, whatever the route
-        h = V.render_page(m, "confirm", {"lead": {"route": "S", "px": {}, "token": "t" * 16, "answers": {}, "booked": 1}, "utm": {}})
+        h = V.render_page(m, "confirm", {"lead": {"route": "S", "px": {}, "token": "t" * 16, "answers": {}, "booked": 1}, "utm": {}, "tracking_consent": True})
         assert "ev=Lead" not in h and "ev=Schedule" not in h                        # soft fail is not a qualified conversion
-        h = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booking_id": rec["id"]}, "utm": {}})
+        h = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booking_id": rec["id"]}, "utm": {}, "tracking_consent": True})
         assert "ev=Schedule" in h
         x = BS.cancel(rec["id"], "lead asked")
-        h = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booking_id": rec["id"]}, "utm": {}})
+        h = V.render_page(m, "confirm", {"lead": {"route": "Q", "px": {}, "token": "t" * 16, "answers": {}, "booking_id": rec["id"]}, "utm": {}, "tracking_consent": True})
         assert "cancelled" in h.lower() and "ev=Schedule" not in h and "ev=Lead" not in h and not BOOKED.search(h)
 
 

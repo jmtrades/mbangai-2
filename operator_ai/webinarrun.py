@@ -1159,7 +1159,8 @@ def page(m, pg, request):
         if pg in VSL_PAGES: return V.page(m, pg, request)
         if pg not in ("register", "registered", "room", "replay", "plan"): raise HTTPException(404, "not found")
         if pg == "registered" and not r and m.get("published"): return RedirectResponse(f"/s/{s}/register", status_code=303)
-        ctx = {"utm": utm or (r or {}).get("utm") or {}, "reg": r, "base": ""}
+        ctx = {"utm": utm or (r or {}).get("utm") or {}, "reg": r, "base": "", "tracking_consent": V.tracking_consent(m, request),
+               "here": request.url.path + (("?" + request.url.query) if request.url.query else "")}
         if qp.get("e") == "contact": ctx["err"] = "Please add your first name and a valid email."
         pv = qp.get("preview") or ""
         if pv in ("live", "live-offer", "replay", "closed", "open") and not m.get("published"): ctx["force"] = pv

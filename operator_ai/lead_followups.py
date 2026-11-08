@@ -15,7 +15,7 @@ from . import db
 LEADFU = re.compile(r"\bfollow[- ]?ups?\s+(?:up\s+)?(?:with\s+|on\s+)?(?:my\s+|the\s+|all\s+|any\s+)?(?:\w+\s+)?leads?\b[^.?!\n]{0,40}?\b(?:who|that|which)?\s*(?:haven'?t|have not|hasn'?t|didn'?t|did not|don'?t|aren'?t)\s+(?:replied|responded|answered|got back|come back)"
                     r"(?:[^.?!\n]{0,20}?\b(?:in|for|after|within)\s+(?P<n>\d{1,2}|one|two|three|four|five|seven|a)\s+(?P<u>days?|weeks?))?", re.I)
 WORDS = {"one": 1, "a": 1, "two": 2, "three": 3, "four": 4, "five": 5, "seven": 7}
-CLOSED = ("replied", "booked", "won", "lost", "closed", "unsubscribed", "do_not_contact", "member")
+CLOSED = ("replied", "booked", "time arranged", "won", "lost", "closed", "unsubscribed", "do_not_contact", "member")
 # lead.status values that mean "never contact again" in every path (sweep, reactivation, cleaner)
 OPTED = ("unsubscribed", "do_not_contact", "opted_out", "opt_out", "opted-out", "cancelled", "canceled", "stop", "never_contact")
 STATUSES = ("open", "replied", "booked", "opted_out", "cleaner")
@@ -80,7 +80,7 @@ def lifecycle(lead):
         if cur != "opted_out": set_state(lead["id"], "opted_out", note=f"lead status {s}")
         return "opted_out"
     if cur == "opted_out": return "opted_out"
-    if s in ("booked", "won", "member", "client"):
+    if s in ("booked", "time arranged", "won", "member", "client"):
         if cur != "booked": set_state(lead["id"], "booked", note=f"lead status {s}")
         return "booked"
     if s == "replied" and cur not in ("booked",):

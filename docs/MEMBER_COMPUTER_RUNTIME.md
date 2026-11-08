@@ -104,8 +104,10 @@ apt-get install -y google-chrome-stable  # or: playwright install --with-deps ch
 pip: playwright (already in requirements); optional websockets or wsproto for a WebSocket transport
 ```
 Allow-listed desktop apps default to `{"editor": ["mousepad"], "calculator": ["galculator"]}`; override with
-`OPERATOR_DESKTOP_APPS` (JSON). Shells and terminals are refused. Multi-worker deploys need sticky routing for `/api/browser/*`
-(the live runtime lives in the worker that started it).
+`OPERATOR_DESKTOP_APPS` (JSON). Shells and terminals are refused. The live runtime lives in the web process that started it. With several
+web processes, run one per port and set `OPERATOR_WORKER_URL` to each process's own internal address (for example `http://127.0.0.1:8851`):
+a `/api/browser/*` request reaching another process is forwarded to the owner and signed in again there. If the owner can't be reached the
+member gets a 503 (`worker_elsewhere`), never a false "not found" or a second session. Tested against a stand-in process, not yet on a real multi-process host.
 
 ## 8. How Builder verifies on the Linux host
 

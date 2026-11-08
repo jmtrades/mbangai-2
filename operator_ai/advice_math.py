@@ -11,6 +11,7 @@ integer-ceiling counts, labelled validation errors instead of NaN/inf, projectio
 `check_source_arithmetic` so a worked example from the teaching material is corrected openly when its own sum is wrong
 (720 / 50% = 1,440, not 1,040; 7k / 12 = 583.33, not 500; 150,000 of costs at a 25% net margin needs 200,000 of revenue)."""
 import ast, hashlib, json, math, operator, re, time
+from . import money as _mn
 
 CURRENCIES = ("£", "$", "€")
 DEFAULT_CURRENCY = "£"
@@ -27,8 +28,10 @@ def money(x, cur=None):
     """Money with an explicit currency symbol; never mixes currencies (the caller passes the one it carries)."""
     cur = cur or DEFAULT_CURRENCY
     if x is None or x == UNKNOWN: return UNKNOWN
-    x = float(x)
-    return f"{cur}{x:,.0f}" if abs(x - round(x)) < 0.005 or abs(x) >= 100 else f"{cur}{x:,.2f}"
+    try: d = _mn.D(x)
+    except _mn.MoneyError: return UNKNOWN
+    whole = _mn.qd(d, 0)
+    return f"{cur}{whole:,.0f}" if abs(d - whole) < _mn.D("0.005") or abs(d) >= 100 else f"{cur}{_mn.qd(d, 2):,.2f}"
 
 def ceil_count(x):
     """Downstream counts (calls, bookings, clients needed) are whole units you cannot do a fraction of: integer ceiling, not round()."""
@@ -39,12 +42,12 @@ def ceil_count(x):
 
 def pct_change(frm, to):
     """10% -> 15% is +5 percentage POINTS and +50% RELATIVE: both are said, never confused."""
-    try: a, b = float(frm), float(to)
-    except (TypeError, ValueError): return {"points": UNKNOWN, "relative_pct": UNKNOWN, "text": UNKNOWN}
+    try: a, b = _mn.D(frm), _mn.D(to)
+    except _mn.MoneyError: return {"points": UNKNOWN, "relative_pct": UNKNOWN, "text": UNKNOWN}
     pts = b - a
-    rel = (pts / a * 100.0) if a else None
-    txt = f"from {a:g}% to {b:g}% ({pts:+g} percentage points" + (f", {rel:+.0f}% relative)" if rel is not None else ", relative change undefined from 0%)")
-    return {"points": round(pts, 4), "relative_pct": None if rel is None else round(rel, 2), "text": txt}
+    rel = (pts / a * 100) if a else None
+    txt = f"from {float(a):g}% to {float(b):g}% ({float(pts):+g} percentage points" + (f", {_mn.qd(rel, 0):+.0f}% relative)" if rel is not None else ", relative change undefined from 0%)")
+    return {"points": float(_mn.qd(pts, 4)), "relative_pct": None if rel is None else float(_mn.qd(rel, 2)), "text": txt}
 
 def rate_error(key, v, label=None):
     """Labelled validation for a percentage given as 0-100. None when fine; a dict {field, value, problem} when not."""
@@ -212,8 +215,8 @@ def fingerprint(f):
     return hashlib.sha1(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:10]
 
 def _gbp(x, cur=None):
-    cur = cur or DEFAULT_CURRENCY
-    return f"{cur}{x:,.0f}" if x >= 10 else f"{cur}{x:,.2f}".rstrip("0").rstrip(".")
+    cur = cur or DEFAULT_CURRENCY; d = _mn.D(x)
+    return f"{cur}{_mn.qd(d, 0):,.0f}" if d >= 10 else f"{cur}{_mn.qd(d, 2):,.2f}".rstrip("0").rstrip(".")
 
 def ad_budget(f):
     """One specific starting daily budget, the ceiling cost per booking and the cut/scale rules, all from their figures."""
@@ -223,25 +226,25 @@ def ad_budget(f):
     if errs: return {"topic": "ad_budget", "status": "invalid", "errors": errs, "currency": f.get("currency") or DEFAULT_CURRENCY, "daily": None}
     cur = f.get("currency") or DEFAULT_CURRENCY; _m = lambda x: _gbp(x, cur)
     unit = f.get("unit") or "new clients"
-    value = f.get("ltv") or price
+    value = _mn.D(f.get("ltv") or price)
     if f.get("margin"):
-        ceiling = value * f["margin"] * 0.5; why_c = f"half of your {int(f['margin'] * 100)}% margin on {_m(value)}"
+        ceiling = value * _mn.D(f["margin"]) * _mn.D("0.5"); why_c = f"half of your {int(_mn.D(f['margin']) * 100)}% margin on {_m(value)}"
     else:
-        ceiling = value * 0.3; why_c = f"about 30% of {'what a client is worth' if f.get('ltv') else 'your ' + _m(price) + ' price'}, so the first sale pays for its own ads (assumption: change it if your margin is different)"
+        ceiling = value * _mn.D("0.3"); why_c = f"about 30% of {'what a client is worth' if f.get('ltv') else 'your ' + _m(price) + ' price'}, so the first sale pays for its own ads (assumption: change it if your margin is different)"
     calls_unit = unit in ("calls", "consults", "consultations", "bookings", "appointments")
     if f.get("close") and not calls_unit:
-        per_booking = ceiling * f["close"]; book_note = f"at your {int(f['close'] * 100)}% close rate that's {_m(per_booking)} per booked call"
+        per_booking = ceiling * _mn.D(f["close"]); book_note = f"at your {int(_mn.D(f['close']) * 100)}% close rate that's {_m(per_booking)} per booked call"
     else:
         per_booking = ceiling; book_note = ""
-    if not units: units = round(hz / 7 * 3)   # no goal number saved: plan for 3 a week and say so
-    ceiling = max(1, round(ceiling)); per_booking = max(1, round(per_booking))   # whole pounds, so the shown maths adds up exactly
-    total = units * ceiling; need = max(5, math.ceil(total / hz)); daily = need; weekly_units = math.ceil(units / (hz / 7))
+    if not units: units = int(_mn.qd(_mn.div(hz * 3, 7), 0))   # no goal number saved: plan for 3 a week and say so
+    ceiling = max(1, int(_mn.qd(ceiling, 0))); per_booking = max(1, int(_mn.qd(per_booking, 0)))   # whole pounds, so the shown maths adds up exactly
+    total = _mn.D(units) * ceiling; need = max(5, _mn.ceil_int(_mn.div(total, hz))); daily = need; weekly_units = _mn.ceil_int(_mn.div(_mn.D(units) * 7, hz))
     capped = None
     if f.get("budget_month"):
-        cap = max(1, math.floor(f["budget_month"] / 30))
+        cap = max(1, _mn.floor_int(_mn.div(f["budget_month"], 30)))
         if daily > cap: capped = (need, cap); daily = cap
     return {"topic": "ad_budget", "daily": daily, "need": need, "weekly": daily * 7, "ceiling": round(ceiling), "per_booking": round(per_booking), "book_note": book_note,
-            "units": int(units), "unit": unit, "horizon": hz, "weekly_units": weekly_units, "total": round(total), "why_ceiling": why_c, "capped": capped,
+            "units": int(units), "unit": unit, "horizon": hz, "weekly_units": weekly_units, "total": int(_mn.qd(total, 0)), "why_ceiling": why_c, "capped": capped,
             "goal_assumed": not f.get("units"), "test_days": 14, "kill_after": round(2 * per_booking),
             "currency": cur, "period": "day", "label": PROJECTION_LABEL, "status": "ok"}
 
@@ -267,7 +270,7 @@ def ad_check(f, q=""):
     if b.get("status") == "invalid": return {**b, "topic": "ad_check", "verdict": None, "short": None}
     _m = lambda x: _gbp(x, b.get("currency"))
     lead_rate = 0.3   # assumption, said as one
-    cpl = max(1, round(b["per_booking"] * lead_rate))
+    cpl = max(1, int(_mn.qd(_mn.D(b["per_booking"]) * _mn.D(str(lead_rate)), 0)))
     out = {**b, "topic": "ad_check", "cpl": cpl, "spent": None, "results": None, "kind": None, "verdict": None, "short": None}
     m = re.search(r"£\s?(\d[\d,]*(?:\.\d+)?)", q or "")
     r = AD_RESULT.search(q or "")
@@ -280,7 +283,7 @@ def ad_check(f, q=""):
             if spent >= 2 * target: v, sh = f"Cut it: it has spent {_m(spent)} (over twice your {_m(target)} target per {kind}) with no {kind}s.", "cut it"
             else: v, sh = f"Keep it running until it has spent {_m(2 * target)}; if there's still no {kind} by then, cut it.", f"keep it until {_m(2 * target)}"
         else:
-            cpr = spent / n; out["cpr"] = cpr
+            cpr = _mn.div(spent, n); out["cpr"] = float(_mn.qd(cpr, 2))
             if cpr <= target: v, sh = f"Keep it: {_m(cpr)} per {kind} is inside your {_m(target)} target. Give it about 20% more budget every 3 to 4 days while it holds.", "keep it and scale slowly"
             elif cpr <= 2 * target: v, sh = (f"Don't kill it yet, but don't scale it: {_m(cpr)} per {kind} is above your {_m(target)} target. {n} {kind}{'s' if n != 1 else ''} is too little to judge, "
                                                f"so run one new hook beside it and judge both once each has spent {_m(2 * target)} in total."), "keep it, don't scale it yet"

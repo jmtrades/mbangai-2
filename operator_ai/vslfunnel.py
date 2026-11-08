@@ -25,7 +25,7 @@ normaliser (operator_ai.agents.sales), unknowns stored as unknown (lead.qual). f
 VSL, then book) where not watching is never a reason to reject. mobile_a11y(): static 360px / label / focus-order checks. Indexing
 metadata (canonical, description) only on the approved, published watch page; previews and per-applicant pages stay noindex."""
 from __future__ import annotations
-import csv, datetime as dt, html, io, json, re, secrets, threading, time, zipfile
+import csv, datetime as dt, hashlib, html, io, json, re, secrets, threading, time, zipfile
 from pathlib import Path
 from urllib.parse import quote, urlencode, urlparse, parse_qs
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
@@ -40,7 +40,8 @@ for _k, _v in (("book", "Booking"), ("received", "Received (not booked)"), ("wat
 _LOCK = threading.Lock()
 e = sites.e
 UTM_KEYS = ("utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid")
-STATUSES = ["New", "Contacted", "Booked", "Showed", "No-show", "Won", "Lost", "Cancelled", "Opted out"]
+OWNER_TIME_STATUS = "Time arranged"   # the owner set a time themselves: "Booked" stays reserved for a provider-confirmed call
+STATUSES = ["New", "Contacted", OWNER_TIME_STATUS, "Booked", "Showed", "No-show", "Won", "Lost", "Cancelled", "Opted out"]
 Q4_OPTS = ["Now", "In the next 30 days", "In the next 90 days", "Just looking"]
 Q5_OPTS = ["Yes", "With a payment plan", "Not right now"]
 Q2_OPTS = ["Yes, that's me", "No, not really"]
@@ -572,17 +573,89 @@ def _qs(utm, **kw):
     d.update({k: v for k, v in kw.items() if v not in (None, "")})
     return ("?" + urlencode(d)) if d else ""
 
-def _pixel(c, events):
-    pid = re.sub(r"\D", "", str(c.get("pixel") or ""))[:20]
+def _pixel_id(c): return re.sub(r"\D", "", str(c.get("pixel") or ""))[:20]
+
+def _pixel(c, events, eids=None):
+    pid = _pixel_id(c)
     if not pid: return ""
-    return "".join(f'<img alt="" height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id={pid}&amp;ev={ev}&amp;noscript=1">' for ev in events)
+    eids = eids or {}
+    return "".join(f'<img alt="" height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id={pid}&amp;ev={ev}'
+                   + (f'&amp;eid={eids[ev]}' if eids.get(ev) else '') + '&amp;noscript=1">' for ev in events)
+
+# Addendum s12 / journey.tracking_decision: nothing reaches an ad platform unless the visitor opted in, the page is published (a preview says
+# "nothing is sent to anyone"; a download pack has no server to gate it), the pixel is the one the connected ad account is bound to, and the
+# conversion passes the journey decision (objective, qualification, once per event id).
+TRACK_FACT = {"Lead": "qualified", "Schedule": "booking_confirmed"}
+TRACK_COOKIE_DAYS = 180
+def tracking_cookie(slug): return "trk_" + re.sub(r"[^a-zA-Z0-9]", "", str(slug))[:40]
+
+def tracking_consent(m, request):
+    """True (opted in), False (declined or revoked) or None (no choice yet). None and False both keep every tag off."""
+    return {"1": True, "0": False}.get(request.cookies.get(tracking_cookie(m["slug"])))
+
+def _bound_pixel(pid):
+    """The pixel this site may report to: the connected Meta account's pixel when one is connected, else the owner's own pasted id."""
+    try:
+        from . import meta_ads
+        return meta_ads._conn().get("pixel_id") or pid
+    except Exception: return None
+
+def tracked_events(m, ctx, events):
+    """-> (events allowed onto this page, {event: dedupe id}). Fail closed: any missing condition means no tag at all."""
+    c = m["copy"]; pid = _pixel_id(c); lead = ctx.get("lead") or {}; slug = m["slug"]
+    if not pid or not m.get("published") or ctx.get("download") or ctx.get("tracking_consent") is not True: return [], {}
+    bound = _bound_pixel(pid)
+    if bound != pid: return [], {}
+    from . import journey
+    route = lead.get("route") or ""; out = []; eids = {}
+    for ev in events:
+        fact = TRACK_FACT.get(ev)
+        if fact is None:
+            if ev == "PageView": out.append(ev)   # no conversion claim: consent and the binding above are its whole gate
+            continue
+        tok = lead.get("token")
+        if not tok: continue
+        eid = hashlib.sha256(f"{tok}:{ev}".encode()).hexdigest()[:24]   # the lead's private page token never leaves this server
+        d = journey.tracking_decision(fact, subject=f"vsl:{eid[:12]}", objective=c.get("objective") or "qualified_call", consent=True, site_id=slug, bound_site_id=slug,
+                                      account_id=pid, bound_account_id=bound, qualification={"Q": "qualified", "S": "not_qualified", "H": "not_qualified"}.get(route),
+                                      event_id=eid, channel="browser", record=bool(ctx.get("record_tracking")))
+        if d["fire"]: out.append(ev); eids[ev] = eid
+    return out, eids
+
+def _tracking_controls(m, ctx):
+    """The visitor's own choice, off until they allow it; both answers are equally easy, and it can be changed from any page later."""
+    c = m["copy"]
+    if not _pixel_id(c) or not m.get("published") or ctx.get("download"): return "", ""
+    act = f"/s/{e(m['slug'])}/tracking-consent"; nxt = f'<input type="hidden" name="next" value="{e(ctx.get("here") or "")}">'
+    choice = ctx.get("tracking_consent")
+    if choice is None:
+        return (f'<form method="post" action="{act}" class="wrap" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;font-size:14px">{nxt}'
+                f'<span style="flex:1 1 260px">{e(c["brand"])} would like to use a Meta pixel to measure its ads. It stays off unless you allow it.</span>'
+                '<button class="btn" name="choice" value="allow" type="submit">Allow</button>'
+                '<button class="btn" name="choice" value="decline" type="submit">No thanks</button></form>'), ""
+    label, val = ("Turn off ad tracking", "decline") if choice else ("Allow ad tracking", "allow")
+    return "", (f'<form method="post" action="{act}" style="display:inline">{nxt}<button name="choice" value="{val}" type="submit" '
+                f'style="background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer">{label}</button></form>')
+
+async def tracking_choice(m, request):
+    """POST /s/<slug>/tracking-consent: store the visitor's choice in a first-party cookie, then back to the page they were on."""
+    raw = await request.body()
+    if len(raw) > 4000: raise HTTPException(413, "too large")
+    form = {k: v[0] for k, v in parse_qs(raw.decode("utf-8", "ignore"), keep_blank_values=True).items()}
+    choice = form.get("choice"); s = m["slug"]; nxt = form.get("next") or ""
+    if choice not in ("allow", "decline"): raise HTTPException(400, "bad choice")
+    if not nxt.startswith(f"/s/{s}/") or "//" in nxt or "\\" in nxt: nxt = f"/s/{s}/"
+    r = RedirectResponse(nxt, status_code=303, headers={"Cache-Control": "no-store"})
+    r.set_cookie(tracking_cookie(s), "1" if choice == "allow" else "0", max_age=TRACK_COOKIE_DAYS * 86400, httponly=True, samesite="lax", secure=request.url.scheme == "https", path=f"/s/{s}")
+    return r
 
 # Package 13/48: the explicit pixel event matrix. page -> route (Q qualified / S soft fail / H not a fit) -> booking state -> events.
-# Lead is a QUALIFIED-applicant event: it never fires on `received` or for S/H. Schedule/CompleteRegistration fire only for a CONFIRMED
-# qualified booking: a request-a-time lead (state 'requested'), an unknown outcome or a cancelled booking fires none of them.
+# Lead is a QUALIFIED-applicant event: it never fires on `received` or for S/H. Schedule fires only for a CONFIRMED qualified booking: a
+# request-a-time lead (state 'requested'), an unknown outcome or a cancelled booking does not fire it. CompleteRegistration belongs to the
+# registration objective (journey.TRACKING_MATRIX), so a call booking never fires it. This matrix is what a page MAY fire; tracked_events() decides.
 EVENT_MATRIX = {
     "watch": ["PageView"], "apply": ["PageView"], "book": ["PageView"],
-    "confirm": {"Q": {"confirmed": ["PageView", "Lead", "Schedule", "CompleteRegistration"], "rescheduled": ["PageView", "Lead"], "requested": ["PageView", "Lead"],
+    "confirm": {"Q": {"confirmed": ["PageView", "Lead", "Schedule"], "rescheduled": ["PageView", "Lead"], "requested": ["PageView", "Lead"],
                       "unknown": ["PageView", "Lead"], "none": ["PageView", "Lead"], "cancelled": ["PageView"],
                       "owner_reported": ["PageView", "Lead"], "recorded_local": ["PageView", "Lead"]},   # never Schedule without a provider-confirmed booking
                 "S": {"*": ["PageView"]}, "H": {"*": ["PageView"]}, "": {"*": ["PageView"]}},
@@ -595,7 +668,7 @@ def pixel_events(page, route, state, px=None):
     by = spec.get(route or "", spec[""]); evs = list(by.get(state) or by.get("*") or ["PageView"])
     px = px or {}
     if px.get("lead"): evs = [x for x in evs if x != "Lead"]
-    if px.get("sched"): evs = [x for x in evs if x not in ("Schedule", "CompleteRegistration")]
+    if px.get("sched"): evs = [x for x in evs if x != "Schedule"]
     return evs
 
 TRUTH_LABEL = {"requested": "call requested, not yet confirmed", "confirmed": "call confirmed", "rescheduled": "call confirmed (moved)",
@@ -659,12 +732,15 @@ def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
     disc = ("Results vary from person to person and depend on your effort and circumstances; nothing on this page is a promise of any result" +
             (" or income" if earn else "") + ". " + ("Page copy drafted with AI and approved by the business. " if m.get("ai") else "") +
             f"Your details are only used by {e(c['brand'])} to contact you about your application.")
+    allowed, eids = tracked_events(m, ctx, events)
+    if ctx.get("fired") is not None: ctx["fired"].extend(allowed)
+    trk_banner, trk_footer = _tracking_controls(m, ctx)
     html_doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'{_seo_meta(m) if (m.get("published") and ctx.get("page") == "watch") else "<meta name=robots content=noindex>"}<title>{e(title)} · {e(c["brand"])}</title>'
-            f'<style>{sites.CSS}{XCSS}:root{{--acc:{e(acc)};--soft:{soft}}}</style></head><body>{bar}'
+            f'<style>{sites.CSS}{XCSS}:root{{--acc:{e(acc)};--soft:{soft}}}</style></head><body>{bar}{trk_banner}'
             f'<nav><div class="wrap"><div class="mark"><span class="dot"></span>{e(c["brand"])}</div>{nav}</div></nav>{body}{sticky}'
-            f'<footer><div class="wrap"><span>© {time.strftime("%Y")} {e(c["brand"])}</span><span class="fine2">{disc}</span></div></footer>'
-            f'{_pixel(c, events)}</body></html>')
+            f'<footer><div class="wrap"><span>© {time.strftime("%Y")} {e(c["brand"])}</span><span class="fine2">{disc} {trk_footer}</span></div></footer>'
+            f'{_pixel(c, allowed, eids)}</body></html>')
     design = m.get("design")
     if design:
         try:
@@ -1286,7 +1362,8 @@ def page(m, page, request):
             return RedirectResponse(f"/s/{s}/apply" + _qs(utm), status_code=303)   # Hydra: the short application comes before the VSL
         if page == "watch" and lead and form_first(m["copy"]) and not lead.get("watched") and lead.get("partial") == 0:
             _upd(lead["token"], watched=time.time())   # first-party, bound to this applicant's own token in this workspace; informational only, never a gate
-        ctx = {"utm": utm or (lead or {}).get("utm") or {}, "lead": lead, "step": qp.get("s"), "base": ""}
+        ctx = {"utm": utm or (lead or {}).get("utm") or {}, "lead": lead, "step": qp.get("s"), "base": "", "tracking_consent": tracking_consent(m, request),
+               "here": request.url.path + (("?" + request.url.query) if request.url.query else ""), "record_tracking": True, "fired": []}
         if qp.get("e") == "contact": ctx["err"] = "Please add your first name and a valid email."
         elif qp.get("e") == "answer": ctx["err"] = "Please pick an answer to carry on."
         elif qp.get("e") == "pick": ctx["err"] = "Please tick at least one time."
@@ -1296,7 +1373,7 @@ def page(m, page, request):
         h = render_page(m, page, ctx)
         if isinstance(h, Response): return h
         if lead and page in ("confirm", "received"):
-            px = dict(lead.get("px") or {}); fired = pixel_events(page, lead.get("route"), booking_truth(lead)["state"], px)
+            px = dict(lead.get("px") or {}); fired = ctx["fired"]   # what really went on the page: a declined visitor can still fire it after opting in
             if "Lead" in fired: px["lead"] = 1
             if "Schedule" in fired: px["sched"] = 1   # only a CONFIRMED qualified booking; a request fires nothing booking-shaped
             if px != (lead.get("px") or {}): _upd(lead["token"], px=px)
@@ -1686,6 +1763,7 @@ def leads(slug, u):
         w = dt.datetime.fromtimestamp(r["created"], sites.UK)
         r["when"] = f"{w.strftime('%a')} {w.day} {w.strftime('%b')}, {w.strftime('%H:%M')} UK time"   # %-d is glibc-only (fails on Windows)
         r["booking"] = {k: v for k, v in booking_truth(r).items() if k != "rec"}
+        if r.get("status") == "Booked" and not r["booking"]["booked"]: r["status"] = OWNER_TIME_STATUS   # older rows: shown truthfully, the stored row is not rewritten
         r["wait_mins"] = int(((r.get("contacted_at") or time.time()) - r["created"]) // 60)
         r.pop("px", None)
         out.append(r)
@@ -1705,7 +1783,7 @@ def set_lead(slug, tok, u, p):
             if not at: raise HTTPException(400, "I couldn't read that time. Try 2026-11-12T15:00 or 'Thursday 3pm'.")
             v = sites.when_label(dt.datetime.fromtimestamp(at, sites.UK)).replace(" UK time", "") if hasattr(sites, "when_label") else v
             kw.update(booked_at=dt.datetime.fromtimestamp(at, sites.UK).isoformat(timespec="minutes"), booked=1)
-            kw.setdefault("status", "Booked")
+            kw.setdefault("status", OWNER_TIME_STATUS)
     from . import reminder_ladder as RL
     if "booking_id" in p:
         bid = str(p.get("booking_id") or "").strip()[:40]
@@ -1725,6 +1803,8 @@ def set_lead(slug, tok, u, p):
     if p.get("opted_out") is True or st == "Opted out": kw["opted_out"] = 1; kw["consent"] = 0; kw["status"] = "Opted out"
     if kw: _upd(tok, **kw)
     lead = _lead(m, tok); truth = booking_truth(lead)
+    if kw.get("status") == "Booked" and not truth["booked"]:   # only the calendar's own confirmation may say Booked, whatever the dropdown sent
+        kw["status"] = OWNER_TIME_STATUS; _upd(tok, status=OWNER_TIME_STATUS); lead = _lead(m, tok)
     if kw.get("opted_out") or kw.get("status") == "Cancelled" or truth["cancelled"]:
         RL.stop_ladder(m, lead, "lead opted out" if kw.get("opted_out") else "booking cancelled", by=u.get("username") or "owner")
     elif kw.get("booked_at") or "booking_id" in kw:
