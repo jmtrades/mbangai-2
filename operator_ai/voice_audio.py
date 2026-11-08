@@ -17,7 +17,9 @@ Engines (one interface: voices() / recognise(wav, cancel, timeout) / synthesise(
   SapiAdapter     Windows' built-in offline System.Speech via powershell.exe in a subprocess with a timeout. User text never reaches a
                   command line: it is written to a file in the member's session dir and the script reads that file. Stock system voices
                   only (e.g. 'Microsoft Zira Desktop', generic voices, not real people). Detected once per process.
-  Anything else (Linux / mac without an adapter): no engine, capability 'unsupported', sessions refused with an honest message.
+  LinuxLocalAdapter  faster-whisper through scripts/stt_worker.py + a local piper or espeak-ng binary, each in a killable subprocess. Only
+                  offered when a bounded probe proved BOTH can run. EXERCISED ONLY AGAINST STAND-INS so far: see its docstring.
+  Anything else (mac, or Linux without those engines): no engine, capability 'unsupported', sessions refused with an honest message.
 
 Binding, quota, privacy:
   * a session is a voice.py call with transport 'local_audio': bound to tenant + member + the member's typed call consent + account
@@ -29,7 +31,7 @@ Binding, quota, privacy:
   * voices: the engine's stock voices only. A consented clone (voice_clone.py: consent bound to the sample hash and the member's own
     name) is validated and then refused here, because no local engine can voice it; a named third person is never accepted.
   * no Grok / xAI voice product is embedded or claimed."""
-import array, contextvars, hashlib, json, math, os, re, shutil, struct, subprocess, sys, threading, time, uuid
+import array, contextvars, hashlib, json, logging, math, os, re, shutil, signal, struct, subprocess, sys, threading, time, uuid
 from pathlib import Path
 from . import config
 
@@ -244,13 +246,293 @@ class SapiAdapter:
         finally:
             if tf.exists(): tf.unlink()
 
+# ------------------------------------------------------------------ Linux local engine (additive: the Windows path above does not use any of this)
+STT_MODULE = "faster_whisper"
+_STT_IMPORT_TIMEOUT_S, _STT_READY_TIMEOUT_S, _TTS_PROBE_TIMEOUT_S = 30, 60, 30
+MAX_RECOGNISE_BYTES = int(MAX_UTTERANCE_S * SAMPLE_RATE * SAMPLE_WIDTH) + 4096    # one full-length turn plus its WAV header
+MAX_TTS_RAW_BYTES = 64_000_000                                                    # far above MAX_SPEAK_CHARS read aloud at 48 kHz; beyond it the child is killed
+MAX_ENGINE_STDOUT_BYTES = 1_000_000
+_SAFE_VOICE = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.+-]{0,79}")
+# Engines get only what they need to run, never the server's API keys. HF_HUB_OFFLINE is forced in _engine_env: a missing model fails, it never downloads.
+_ENGINE_ENV = ("PATH", "HOME", "LANG", "LC_ALL", "LD_LIBRARY_PATH", "PYTHONPATH", "PYTHONUTF8", "VIRTUAL_ENV", "TMPDIR", "TEMP", "TMP", "SYSTEMROOT",
+               "XDG_CACHE_HOME", "HF_HOME", "HF_HUB_CACHE", "STT_MODEL", "STT_THREADS", "ESPEAK_DATA_PATH")
+_log = logging.getLogger(__name__)
+
+def _engine_env():
+    env = {k: os.environ[k] for k in _ENGINE_ENV if k in os.environ}
+    env["HF_HUB_OFFLINE"] = "1"
+    return env
+
+def _rm(*files):
+    """Best effort: a failed delete must not turn a cancel into a failure. Whatever is left in a session dir goes with the session."""
+    for f in files:
+        try: Path(f).unlink(missing_ok=True)
+        except OSError: pass
+
+def _kill_tree(p):
+    """SIGKILL the engine's whole process group (stt_worker.py runs ffmpeg as a grandchild), then reap it. Windows has no group here: direct child only."""
+    try:
+        if os.name == "posix": os.killpg(p.pid, signal.SIGKILL)
+        else: p.kill()
+    except OSError:
+        try: p.kill()
+        except OSError: pass
+    try: p.wait(10)
+    except subprocess.TimeoutExpired: pass
+
+def _run_engine(argv, stdin_path, stdout_path, err_path, cancel, timeout, watch=()):
+    """Run one engine child: argv list, never a shell; stdin comes from a file this module wrote and stdout/stderr go to files, so no pipe can
+    block. Polled like _run_ps; on cancel, timeout or a file in `watch` passing its (path, limit) the child is killed before this returns."""
+    stdin_f = open(stdin_path, "rb") if stdin_path else None
+    try:
+        with open(stdout_path, "wb") as of, open(err_path, "wb") as ef:
+            try:
+                p = subprocess.Popen([str(a) for a in argv], stdin=stdin_f or subprocess.DEVNULL, stdout=of, stderr=ef, env=_engine_env(), shell=False,
+                                     start_new_session=os.name == "posix", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except OSError as e:
+                raise EngineError(f"the local speech engine could not start ({type(e).__name__})")
+            t0 = time.monotonic()
+            try:
+                while p.poll() is None:
+                    if cancel is not None and cancel.is_set(): raise Canceled()
+                    if time.monotonic() - t0 > timeout: raise EngineError(f"the local speech engine timed out after {int(timeout)} s")
+                    for path, limit in watch:
+                        if Path(path).exists() and Path(path).stat().st_size > limit: raise EngineError("the local speech engine produced too much output")
+                    time.sleep(0.03)
+            finally:
+                if p.poll() is None: _kill_tree(p)
+    finally:
+        if stdin_f: stdin_f.close()
+    return p.returncode
+
+def _engine_failure(what, detail, wd):
+    from . import voice as V
+    return EngineError(f"{what}: " + V.scrub_secrets(str(detail or "").replace(str(wd), "<session>"))[:160])
+
+def _first_line(path):
+    try: lines = Path(path).read_text(encoding="utf-8", errors="replace").strip().splitlines()
+    except OSError: return ""
+    return lines[0] if lines else ""
+
+def _resample_pcm16(pcm, rate):
+    """Linear interpolation to SAMPLE_RATE. Enough to meet the transport format; its audible quality has not been assessed."""
+    if rate == SAMPLE_RATE: return pcm
+    a = array.array("h"); a.frombytes(pcm)
+    if sys.byteorder != "little": a.byteswap()
+    n, step = int(len(a) * SAMPLE_RATE / rate), rate / SAMPLE_RATE
+    out = array.array("h", bytes(2 * n))
+    for i in range(n):
+        pos = i * step; j = int(pos)
+        s0 = a[j]; s1 = a[j + 1] if j + 1 < len(a) else s0
+        out[i] = int(s0 + (s1 - s0) * (pos - j))
+    if sys.byteorder != "little": out.byteswap()
+    return out.tobytes()
+
+def _to_transport_wav(data):
+    """A TTS binary's mono 16-bit PCM WAV at its own rate (piper voices are often 22050 Hz, espeak-ng is 22050 Hz) -> the 16 kHz WAV the transport serves."""
+    if len(data or b"") < 44 or data[:4] != b"RIFF" or data[8:12] != b"WAVE": raise EngineError("the local speech engine did not produce a WAV file")
+    pos, fmt, pcm = 12, None, None
+    while pos + 8 <= len(data):
+        cid, size = data[pos:pos + 4], struct.unpack("<I", data[pos + 4:pos + 8])[0]
+        body = pos + 8
+        if body + size > len(data): raise EngineError("the local speech engine wrote a truncated WAV file")
+        if cid == b"fmt " and size >= 16: fmt = struct.unpack("<HHIIHH", data[body:body + 16])
+        elif cid == b"data": pcm = data[body:body + size]
+        pos = body + size + (size & 1)
+    if fmt is None or not pcm: raise EngineError("the local speech engine produced no audio")
+    tag, ch, rate, _brate, _align, bits = fmt
+    if tag != 1 or ch != 1 or bits != 16 or not 8000 <= rate <= 96000:
+        raise EngineError(f"the local speech engine wrote an unusable WAV (format {tag}, {ch} channels, {bits}-bit, {rate} Hz)")
+    return make_wav(_resample_pcm16(pcm[:len(pcm) // 2 * 2], rate))
+
+class LinuxLocalAdapter:
+    """Linux local engine: speech in through the scripts/stt_worker.py line protocol (faster-whisper), speech out through a local piper or
+    espeak-ng binary. Same interface as SapiAdapter.
+
+    EVIDENCE: this adapter has only been exercised against stand-ins (small Python scripts acting as the worker and the TTS binary, on a Windows
+    box; tests/test_voice_linux_adapter.py). It has never run real faster-whisper, piper or espeak-ng, and it needs a real Linux host with a real
+    microphone before anyone may call it working. The process-group kill of a grandchild (ffmpeg) is POSIX-only and has not been run at all.
+
+    Rules kept: argv lists and no shell; user text travels only in a file fed to the child's stdin, never on a command line; audio goes in by file
+    path; size, duration, text length and every child's run time are bounded; temp files are deleted; a canceled, barged-in or timed-out turn has its
+    child killed before the call returns. One worker per turn, so nothing is shared between members: the price is a model load on every turn."""
+    name = "linux_local"
+    controlled = False
+    def __init__(self, stt_cmd, tts_cmd, tts_kind, voice, piper_model=None, stt_lang=None):
+        self.stt_cmd, self.tts_cmd, self.tts_kind, self.piper_model, self.stt_lang = list(stt_cmd or []), list(tts_cmd), tts_kind, piper_model, stt_lang
+        self._voices = [voice]
+        self.label = (f"Linux local engine (faster-whisper + {tts_kind}): offline, on this server, stock voice. Checked only against stand-in "
+                      "engines so far, not yet on a real Linux host with a real microphone")
+    def voices(self): return list(self._voices)
+    def _tts_argv(self, raw, voice):
+        if self.tts_kind == "piper": return self.tts_cmd + ["--model", str(self.piper_model), "--output_file", str(raw)]
+        return self.tts_cmd + ["--stdin", "-w", str(raw), "-v", voice]
+    def recognise(self, wav_path, cancel, timeout):
+        if cancel is not None and cancel.is_set(): raise Canceled()
+        wav = Path(wav_path)
+        if wav.stat().st_size > MAX_RECOGNISE_BYTES: raise TooLarge(f"That turn is longer than {int(MAX_UTTERANCE_S)} seconds: keep each turn shorter.")
+        _pcm, secs = parse_wav(wav.read_bytes())
+        if secs > MAX_UTTERANCE_S: raise TooLarge(f"That turn is longer than {int(MAX_UTTERANCE_S)} seconds: keep each turn shorter.")
+        wd, tag = wav.parent, uuid.uuid4().hex[:8]
+        req, out, err = wd / f".stt_{tag}.req", wd / f".stt_{tag}.out", wd / f".stt_{tag}.err"
+        try:
+            req.write_text(json.dumps({"path": str(wav.resolve()), "lang": self.stt_lang}) + "\n", encoding="utf-8")
+            rc = _run_engine(self.stt_cmd, req, out, err, cancel, timeout, [(out, MAX_ENGINE_STDOUT_BYTES)])
+            reply = None
+            for line in out.read_text(encoding="utf-8", errors="replace").splitlines():
+                try: j = json.loads(line)
+                except ValueError: continue               # a library's chatter on stdout is not part of the protocol
+                if isinstance(j, dict) and ("text" in j or "error" in j): reply = j; break
+            if reply is None:
+                raise _engine_failure("local speech recogniser failed", _first_line(err) or f"exit {rc}, no answer", wd)
+            if "error" in reply: raise _engine_failure("local speech recogniser failed", reply["error"], wd)
+            return str(reply["text"] or "").strip()
+        finally:
+            _rm(req, out, err)
+    def synthesise(self, text, out_path, voice, cancel, timeout):
+        voice = voice or self._voices[0]
+        if voice not in self._voices: raise EngineError("that voice is not one of this engine's stock voices")
+        if len(text or "") > MAX_SPEAK_CHARS: raise AudioError("That reply is too long to read out: it is shown as text instead.")   # refused, never cut
+        said = re.sub(r"\s+", " ", text or "").strip()    # one line: piper's C++ CLI rewrites its output file per input line, which would drop words
+        if not said: raise EngineError("there was nothing to say")
+        out = Path(out_path); wd, tag = out.parent, uuid.uuid4().hex[:8]
+        tf, raw, so, err = wd / f".tts_{tag}.txt", wd / f".tts_{tag}.raw.wav", wd / f".tts_{tag}.out", wd / f".tts_{tag}.err"
+        try:
+            tf.write_bytes((said + "\n").encode("utf-8"))
+            rc = _run_engine(self._tts_argv(raw, voice), tf, so, err, cancel, timeout, [(raw, MAX_TTS_RAW_BYTES), (so, MAX_ENGINE_STDOUT_BYTES)])
+            if rc != 0: raise _engine_failure("local speech engine failed", _first_line(err) or f"exit {rc}", wd)
+            if not raw.exists(): raise EngineError("the local speech engine produced no audio")
+            if raw.stat().st_size > MAX_TTS_RAW_BYTES: raise EngineError("the local speech engine produced too much output")
+            if cancel is not None and cancel.is_set(): raise Canceled()
+            out.write_bytes(_to_transport_wav(raw.read_bytes()))
+        except BaseException:
+            out.unlink(missing_ok=True)
+            raise
+        finally:
+            _rm(tf, raw, so, err)
+
+def _probe_stt():
+    """(stt_cmd, missing[]). Proves the worker can start: interpreter present, faster_whisper really imports there, ffmpeg on PATH, worker says ready."""
+    missing = []
+    py = os.environ.get("OPERATOR_VOICE_STT_PY") or os.environ.get("WHISPER_PY") or sys.executable
+    worker = Path(os.environ.get("OPERATOR_VOICE_STT_WORKER") or (config.ROOT / "scripts" / "stt_worker.py"))
+    py_bin = shutil.which(py)
+    if not py_bin: missing.append("the STT python interpreter was not found (OPERATOR_VOICE_STT_PY)")
+    if not worker.is_file(): missing.append("the STT worker script was not found (OPERATOR_VOICE_STT_WORKER)")
+    if not shutil.which("ffmpeg"): missing.append("ffmpeg is not on PATH (the STT worker decodes audio with it)")
+    if not py_bin: return None, missing
+    wd, tag = _engine_dir(), uuid.uuid4().hex[:8]
+    out, err = wd / f".stt_probe_{tag}.out", wd / f".stt_probe_{tag}.err"
+    try:
+        try:
+            rc = _run_engine([py_bin, "-c", f"import {STT_MODULE}"], None, out, err, None, _STT_IMPORT_TIMEOUT_S)
+        except EngineError:
+            missing.append(f"importing python module {STT_MODULE} in the STT interpreter did not finish within {_STT_IMPORT_TIMEOUT_S} s"); return None, missing
+        if rc != 0:
+            missing.append(f"python module {STT_MODULE} is not importable in the STT interpreter (OPERATOR_VOICE_STT_PY)"); return None, missing
+        if not worker.is_file(): return None, missing
+        cmd = [py_bin, str(worker)]
+        try:
+            rc = _run_engine(cmd, None, out, err, None, _STT_READY_TIMEOUT_S, [(out, MAX_ENGINE_STDOUT_BYTES)])     # stdin is empty: ready, then a clean exit
+            ready = any(re.fullmatch(r'\{"ready": true\b.*\}\s*', line) for line in out.read_text(encoding="utf-8", errors="replace").splitlines())
+        except EngineError:
+            ready, rc = False, None
+        if not ready or rc != 0:
+            _log.warning("voice: STT worker probe failed: exit %s, %s", rc, _first_line(err)[:200])
+            missing.append("the STT worker did not report ready (STT_MODEL may not be downloaded: downloads are off for the worker)")
+        return (cmd if not missing else None), missing
+    finally:
+        _rm(out, err)
+
+def _argv_from_env(name):
+    """A JSON list of strings from the environment (no shell quoting to get wrong). None when unset, ValueError when malformed."""
+    raw = (os.environ.get(name) or "").strip()
+    if not raw: return None
+    v = json.loads(raw)
+    if not (isinstance(v, list) and v and all(isinstance(x, str) and x for x in v)): raise ValueError(name)
+    return v
+
+def _probe_tts():
+    """(adapter kwargs, missing[]). Chooses the binary the owner named, else piper (with a model) or espeak-ng from PATH, and proves it with a real
+    bounded test synthesis of a fixed word, so a binary without its voice data does not count."""
+    from . import voice_clone as VC
+    try: cmd = _argv_from_env("OPERATOR_VOICE_TTS_CMD")
+    except ValueError: return None, ["OPERATOR_VOICE_TTS_CMD is not a JSON list of strings"]
+    model = os.environ.get("OPERATOR_VOICE_PIPER_MODEL") or ""
+    if not cmd and os.environ.get("OPERATOR_VOICE_TTS_BIN"):
+        cmd = [os.environ["OPERATOR_VOICE_TTS_BIN"]]
+    elif not cmd:
+        piper, espeak = shutil.which("piper"), shutil.which("espeak-ng")
+        found = (piper if piper and model else None) or espeak or piper
+        if not found: return None, ["no TTS binary: neither piper nor espeak-ng is on PATH (or set OPERATOR_VOICE_TTS_BIN)"]
+        cmd = [found]
+    resolved = shutil.which(cmd[0])
+    if not resolved: return None, ["the configured TTS binary was not found (OPERATOR_VOICE_TTS_BIN / OPERATOR_VOICE_TTS_CMD)"]
+    cmd = [resolved] + cmd[1:]
+    base = re.sub(r"\.exe$", "", Path(cmd[0]).name.lower())
+    kind = (os.environ.get("OPERATOR_VOICE_TTS_KIND") or base).strip().lower()
+    if kind not in ("piper", "espeak-ng"): return None, ["cannot tell whether the TTS binary is piper or espeak-ng (set OPERATOR_VOICE_TTS_KIND)"]
+    if kind == "piper":
+        if not model or not Path(model).is_file(): return None, ["piper has no voice model (OPERATOR_VOICE_PIPER_MODEL must name an .onnx file)"]
+        voice = re.sub(r"\.onnx$", "", Path(model).name)
+    else:
+        voice = os.environ.get("OPERATOR_VOICE_TTS_VOICE") or "en"
+    if not _SAFE_VOICE.fullmatch(voice): return None, ["the configured TTS voice name is not usable"]
+    if VC.NAMED.search(voice): return None, ["the configured TTS voice names a real person: only stock voices are used"]
+    kw = dict(tts_cmd=cmd, tts_kind=kind, voice=voice, piper_model=model or None)
+    trial = _engine_dir() / f".tts_probe_{uuid.uuid4().hex[:8]}.wav"
+    try:
+        LinuxLocalAdapter(None, **kw).synthesise("Testing.", str(trial), voice, None, _TTS_PROBE_TIMEOUT_S)
+        parse_wav(trial.read_bytes())
+    except (EngineError, AudioError, OSError) as e:
+        _log.warning("voice: %s test synthesis failed: %s", kind, str(e)[:200])
+        return None, [f"{kind} is present but failed a test synthesis (check its voice data)"]
+    finally:
+        trial.unlink(missing_ok=True)
+    return kw, []
+
+def linux_probe():
+    """(LinuxLocalAdapter or None, report). Runs bounded subprocesses and caches nothing (local_engine() caches). The report goes out to signed-in
+    members through capabilities(), so it names the missing piece and its setting, never a path or an engine's error text (those go to the log)."""
+    stt_cmd, stt_missing = _probe_stt()
+    tts_kw, tts_missing = _probe_tts()
+    report = {"platform": "linux", "available": not stt_missing and not tts_missing,
+              "stt": {"ok": not stt_missing, "missing": stt_missing}, "tts": {"ok": not tts_missing, "kind": (tts_kw or {}).get("tts_kind"), "missing": tts_missing},
+              "evidence": "stand-in engines only: not yet run on a real Linux host with a real microphone"}
+    if not report["available"]: return None, report
+    return LinuxLocalAdapter(stt_cmd, stt_lang=os.environ.get("OPERATOR_VOICE_STT_LANG") or None, **tts_kw), report
+
 _PROBE = {"done": False, "engine": None}
 _PROBE_LOCK = threading.Lock()
 
+def _linux_local_engine():
+    """Linux only (a mac still has no adapter). OPERATOR_VOICE_LINUX=0 turns detection off. One probe per process, so restart after installing engines."""
+    if not sys.platform.startswith("linux") or os.environ.get("OPERATOR_VOICE_LINUX", "1") == "0": return None
+    with _PROBE_LOCK:
+        if _PROBE["done"]: return _PROBE["engine"]
+        try:
+            eng, report = linux_probe()
+        except Exception as e:
+            _log.warning("voice: Linux engine probe failed: %s", type(e).__name__)
+            eng, report = None, {"platform": "linux", "available": False, "stt": {"ok": False, "missing": ["the probe itself failed"]},
+                                 "tts": {"ok": False, "kind": None, "missing": ["the probe itself failed"]}}
+        _PROBE.update(done=True, engine=eng, report=report)
+        return eng
+
+def linux_engine_report():
+    """Why the Linux engine is or is not available; None on any other platform (the Windows path reports nothing new)."""
+    if not sys.platform.startswith("linux"): return None
+    if os.environ.get("OPERATOR_VOICE_LINUX", "1") == "0":
+        off = ["turned off by OPERATOR_VOICE_LINUX=0"]
+        return {"platform": "linux", "available": False, "disabled": True, "stt": {"ok": False, "missing": off}, "tts": {"ok": False, "kind": None, "missing": off}}
+    _linux_local_engine()
+    return _PROBE.get("report")
+
 def local_engine():
-    """The detected local engine (SapiAdapter on Windows with System.Speech voices AND a recogniser), or None. One probe per process.
-    OPERATOR_VOICE_SAPI=0 turns detection off."""
-    if os.environ.get("OPERATOR_VOICE_SAPI", "1") == "0" or sys.platform != "win32": return None
+    """The detected local engine, or None: SapiAdapter on Windows with System.Speech voices AND a recogniser (OPERATOR_VOICE_SAPI=0 turns that off),
+    LinuxLocalAdapter on Linux when both of its halves really run (OPERATOR_VOICE_LINUX=0 turns that off). One probe per process."""
+    if sys.platform != "win32": return _linux_local_engine()
+    if os.environ.get("OPERATOR_VOICE_SAPI", "1") == "0": return None
     with _PROBE_LOCK:
         if _PROBE["done"]: return _PROBE["engine"]
         eng = None
@@ -635,9 +917,13 @@ def capabilities():
     from . import voice as V
     c = V.capabilities()
     eng = engine()
+    text = {k: c["text"][k] for k in ("audio_controlled_test", "audio_local_engine", "audio_real_device", "grok_voice_embedding", "realtime_call")}
+    linux = linux_engine_report()
+    if linux and not linux["available"]:
+        gaps = list(dict.fromkeys(linux["stt"]["missing"] + linux["tts"]["missing"]))
+        text["audio_local_engine"] = "No local speech engine on this server: " + "; ".join(gaps) + ". Type instead."
     return {"audio_controlled_test": c["audio_controlled_test"], "audio_local_engine": c["audio_local_engine"], "audio_real_device": c["audio_real_device"],
-            "grok_voice_embedding": c["grok_voice_embedding"], "realtime_call": c["realtime_call"], "text": {k: c["text"][k] for k in
-            ("audio_controlled_test", "audio_local_engine", "audio_real_device", "grok_voice_embedding", "realtime_call")},
+            "grok_voice_embedding": c["grok_voice_embedding"], "realtime_call": c["realtime_call"], "text": text, "linux_engine_probe": linux,
             "engine_in_use": ({"name": eng.name, "label": eng.label, "controlled": bool(getattr(eng, "controlled", False)), "voices": eng.voices()} if eng else None),
             "limits": {"format": "WAV, 16 kHz, mono, 16-bit PCM", "max_segment_bytes": MAX_SEGMENT_BYTES, "max_turn_s": MAX_UTTERANCE_S,
                        "min_turn_s": MIN_UTTERANCE_S, "retention_hours": _retention_s() / 3600,

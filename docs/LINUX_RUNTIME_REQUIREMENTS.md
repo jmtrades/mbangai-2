@@ -93,16 +93,44 @@ Nothing here was measured on a Linux host in this session.
 | Fact (code) | Where |
 |---|---|
 | Engine interface: `voices()` / `recognise(wav, cancel, timeout)` / `synthesise(text, wav, voice, cancel, timeout)` | `voice_audio.py` docstring |
-| Only two adapters exist: `FixtureAdapter` (tests only, `use_adapter()`) and `SapiAdapter` (Windows System.Speech via `powershell.exe`, detected once per process; `OPERATOR_VOICE_SAPI=0` disables) | `voice_audio.py:111,221,253` |
-| `local_engine()` returns `None` whenever `sys.platform != "win32"`: **on Linux there is no engine today**; capability `unsupported`; sessions refused with a plain message | `voice_audio.py:253`, docstring line 20 |
+| Three adapters: `FixtureAdapter` (tests only, `use_adapter()`), `SapiAdapter` (Windows System.Speech via `powershell.exe`; `OPERATOR_VOICE_SAPI=0` disables) and `LinuxLocalAdapter` (faster-whisper through `scripts/stt_worker.py` + a local piper or espeak-ng binary; `OPERATOR_VOICE_LINUX=0` disables). Each is detected once per process, so restart after installing an engine | `voice_audio.py` |
+| `local_engine()` on Linux returns the adapter only when a bounded probe proved **both** halves run; otherwise `None`, capability `unsupported`, sessions refused, and `voice_audio.capabilities()` names each missing piece (`linux_engine_probe`, `text.audio_local_engine`). Other non-Windows platforms still have no engine | `voice_audio.py` `linux_probe`, `linux_engine_report` |
 | Audio contract: 16 kHz mono 16-bit PCM WAV, <= 1.1 MB per segment (~34 s), <= 60 s per utterance, <= 64 segments, <= 2400 chars per spoken reply; plain HTTP, no websocket | constants at the top of `voice_audio.py` |
 | Storage: `<DATA_DIR>/voice_audio/<tenant>/<member>/<session>/` 0700; caller audio deleted once recognised; retention `voice_audio_retention_hours` (24) | docstring |
 | Readiness probes: STT = `faster_whisper` importable, else `whisper`; TTS = `piper` on PATH, else `pyttsx3` importable. Both **optional** in `deploy_prereqs.py` (`required=False`) | `readiness.py:327-328`, `deploy_prereqs.py` |
-| `scripts/stt_worker.py` (faster-whisper `base`, int8, CPU, `STT_MODEL`, `STT_THREADS`=3, ffmpeg decode) exists for the in-browser voice agent and KB transcription scripts, but **nothing in `voice_audio.py` calls it**: no Linux STT adapter is wired | `scripts/stt_worker.py`, grep of `voice_audio.py` |
+| `scripts/stt_worker.py` (faster-whisper `base`, int8, CPU, `STT_MODEL`, `STT_THREADS`=3, ffmpeg decode) is what `LinuxLocalAdapter` starts, one worker per turn, audio passed by file path | `scripts/stt_worker.py`, `voice_audio.py` |
 | `faster_whisper` is **not in `requirements.lock`** | `requirements.lock` (50 pins) |
 
-Consequence: on Linux, push-to-talk voice is `unsupported` until a `LinuxLocalAdapter` (STT + TTS) is written against the interface
-above and its engines are installed. `missing: needs the adapter code (engineering) plus the owner's choice of engines below.`
+**Evidence: `LinuxLocalAdapter` has only been exercised against stand-ins** (small Python scripts acting as the worker and the TTS binary,
+on a Windows box; `tests/test_voice_linux_adapter.py`). It has never run real faster-whisper, piper or espeak-ng. It needs a real Linux host
+with a real microphone before anyone calls it working. The test that a kill reaches the worker's own child (ffmpeg) is POSIX-only and has
+never run. It is push-to-talk over HTTP only; it adds no telephone calling. `missing: the owner's choice of engines below, their install, and that real-host check.`
+
+### 2.1 Linux voice environment variables
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OPERATOR_VOICE_LINUX` | `1` | `0` turns Linux engine detection off (the `OPERATOR_VOICE_SAPI` equivalent; that one governs Windows only) |
+| `OPERATOR_VOICE_STT_PY` | `WHISPER_PY`, else the app's own interpreter | Python that must be able to `import faster_whisper` |
+| `OPERATOR_VOICE_STT_WORKER` | `scripts/stt_worker.py` | Worker speaking the stt_worker line protocol |
+| `OPERATOR_VOICE_STT_LANG` | unset (the worker auto-detects) | Language code sent with each request, e.g. `en` |
+| `STT_MODEL`, `STT_THREADS` | `base`, `3` | Read by the worker. Passed through to it |
+| `HF_HOME`, `HF_HUB_CACHE`, `XDG_CACHE_HOME` | unset | Where the worker finds its model. Passed through. `HF_HUB_OFFLINE=1` is always forced for the worker, so **download the model beforehand**: it never downloads at run time, and the probe reports the worker not ready instead |
+| `OPERATOR_VOICE_TTS_BIN` | auto: `piper` if on PATH with a model set, else `espeak-ng`, else `piper` (reported as lacking a model) | The TTS binary, a path or a name on PATH |
+| `OPERATOR_VOICE_TTS_CMD` | unset | JSON list of strings, wins over `OPERATOR_VOICE_TTS_BIN`, for a command with leading arguments, e.g. `["python3", "-m", "piper"]`. Never run through a shell |
+| `OPERATOR_VOICE_TTS_KIND` | inferred from the binary's name | `piper` or `espeak-ng`: decides the flags. Needed when `OPERATOR_VOICE_TTS_CMD` starts with something else |
+| `OPERATOR_VOICE_PIPER_MODEL` | unset (required for piper) | Path of the voice's `.onnx`. Its file name, without `.onnx`, is the voice name members see |
+| `OPERATOR_VOICE_TTS_VOICE` | `en` | espeak-ng voice |
+| `ESPEAK_DATA_PATH` | unset | Passed through to the TTS child |
+
+What the probe runs, each step bounded: `import faster_whisper` in the interpreter (30 s); the worker up to its `ready` line, which loads the
+model (60 s); `ffmpeg` on PATH; one real test synthesis of a fixed word that must give a usable WAV (30 s). Commands the adapter runs:
+`<tts> --model <onnx> --output_file <tmp>` (piper), `<tts> --stdin -w <tmp> -v <voice>` (espeak-ng), `<py> <worker>`.
+
+How it behaves: engine children get a short allow-listed environment, not the server's API keys; reply text reaches the binary only as a file on
+its stdin, with whitespace collapsed to one line; each child is killed as a process group on cancel, barge-in, timeout or runaway output; TTS
+output of any rate from 8 to 96 kHz (mono, 16-bit PCM) is converted to 16 kHz by linear interpolation, whose audible quality has not been assessed.
+Known costs: one worker per turn means a model load on every turn, and there is no cap on concurrent workers across members.
 
 ## 3. Absent on this Windows box (reported this session) and what each unblocks
 
@@ -165,7 +193,7 @@ The consolidated approval form for these and the Linux items is `docs/INSTALL_RE
 | VNC: `x11vnc` (GPL-2+) or `tigervnc-standalone-server` (GPL-2+) + `websockify` (LGPL-3) + noVNC (MPL-2.0) | as listed | `x11vnc`, `websockify`, `novnc` | 5-15 MB | this is what `deploy_prereqs.py` lists as REQUIRED; no code uses it today: either implement or demote |
 | WebRTC (GStreamer `gstreamer1.0-plugins-bad` LGPL; or `aiortc` BSD-3 pip) | as listed | | 20-100 MB | largest change |
 
-### 4.6 Voice STT options (Linux; none wired)
+### 4.6 Voice STT options (Linux; `LinuxLocalAdapter` drives faster-whisper only)
 
 | Option | Licence (code / model) | Install | Size | Note |
 |---|---|---|---|---|
@@ -175,7 +203,7 @@ The consolidated approval form for these and the Linux items is `docs/INSTALL_RE
 | OpenAI Whisper reference | MIT | `pip install openai-whisper` (pulls torch ~800 MB) | ~1 GB+ | heaviest; `readiness.py` already probes `whisper` as a fallback |
 | Coqui STT | MPL-2.0 | pip | | project archived upstream; listed for completeness |
 
-### 4.7 Voice TTS options (Linux; none wired)
+### 4.7 Voice TTS options (Linux; `LinuxLocalAdapter` drives piper and espeak-ng only)
 
 | Option | Licence (code / voices) | Install | Size | Note |
 |---|---|---|---|---|
@@ -196,7 +224,7 @@ local path (`choose_voice`); no third person's voice.
 4. Streaming: keep polling, add WebSocket, or implement the VNC path that `deploy_prereqs.py` currently demands (4.5). Until decided,
    `deploy_prereqs.py --target linux` will always exit 1 on a host without x11vnc/websockify.
 5. Sandbox: bubblewrap as written (4.4), and whether desktop sessions must also run under the launcher before members may use them.
-6. STT engine and model size; TTS engine and voices (4.6, 4.7). Needs the Linux adapter to be written either way.
+6. STT engine and model size; TTS engine and voices (4.6, 4.7). The adapter drives faster-whisper plus piper or espeak-ng; any other choice needs code.
 7. OCR: keep rapidocr in a separate venv (`OPERATOR_OCR_PY`), or move to tesseract (which is what the Dockerfile installs and
    `deploy_prereqs.py` requires) and change `threads.py`.
 8. Whether the three Windows installs (poppler, tesseract, Playwright Chromium) are approved for this dev box: `docs/INSTALL_REQUESTS.md`.

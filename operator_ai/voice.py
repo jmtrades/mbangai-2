@@ -153,7 +153,7 @@ def tts(text: str):
 #                 audio_controlled_test controlled_tested - the full loop (WAV in -> transcript -> agent reply -> WAV out, interruption,
 #                                    cancel, quota, format checks) runs against a labelled FIXTURE adapter in tests/test_voice_audio.py;
 #                 audio_local_engine available on Windows when System.Speech (SAPI, offline, stock system voices) is detected,
-#                                    'unsupported' elsewhere (no Linux/mac adapter exists in this build);
+#                                    on Linux only when voice_audio.LinuxLocalAdapter's probe passes (exercised against stand-ins only), 'unsupported' otherwise;
 #                 audio_real_device  not_verified - no human has spoken into a real microphone through the browser UI yet.
 # Every spoken line goes through spoken(): the caller never hears a [S#] ref or a 'the lesson says' pointer, and the meaning guard
 # puts back any negation / opt-out / number a pointer removal would have taken with it (Package 03's strip_pointers + preserve_final).
@@ -235,7 +235,7 @@ def capabilities():
         "audio_controlled_test": "Push-to-talk audio sessions are tested end to end against a labelled synthetic-audio test double (controlled evidence, not a real voice).",
         "audio_local_engine": (f"Local speech engine detected on this server: {eng['label']}. Offline, stock system voices only; recognition accuracy is "
                                "the engine's own and it can mishear words." if eng else
-                               "No local speech engine on this server (only Windows System.Speech has an adapter in this build): type instead."),
+                               "No local speech engine is available on this server: type instead."),
         "audio_real_device": "Not yet verified with a real microphone in a browser: a person with a mic still has to try it.",
         "grok_voice_embedding": "No Grok voice product is embedded and no voice-embedding rights are claimed."})
     for v in caps["text"].values():
