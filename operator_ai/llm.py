@@ -4,6 +4,12 @@ import json, os, re, time
 import httpx
 from . import config
 
+def _count(name):   # observability only: a counter can never change the outcome of a call
+    try:
+        from . import metrics
+        metrics.incr(name)
+    except Exception: pass
+
 BASE = "https://api.x.ai/v1"
 class LLMError(Exception): pass
 import threading
@@ -237,15 +243,16 @@ class _slot:
         self.k = _ws_key(); deadline = time.time() + SLOT_WAIT
         if self.k:   # launch48: platform-wide daily member AI ceiling (global_cap.py) -> the same friendly busy fallback
             from . import global_cap
-            if global_cap.over(): raise LLMError(global_cap.MSG)
+            if global_cap.over(): _count("ai_busy_fallbacks"); raise LLMError(global_cap.MSG)
         if self.k:
             while True:
                 with _WSL:
                     if _WS.get(self.k, 0) < PER_WS_INFLIGHT: _WS[self.k] = _WS.get(self.k, 0) + 1; break
-                if time.time() > deadline: raise LLMError(BUSY)
+                if time.time() > deadline: _count("ai_busy_fallbacks"); raise LLMError(BUSY)
                 time.sleep(0.25)
         if not _GSEM.acquire(timeout=max(0.1, deadline - time.time())):
-            self._ws_release(); raise LLMError(BUSY)
+            self._ws_release(); _count("ai_busy_fallbacks"); raise LLMError(BUSY)
+        if time.time() - (deadline - SLOT_WAIT) > 0.05: _count("ai_slot_waits")
         return self
     def _ws_release(self):
         if self.k:

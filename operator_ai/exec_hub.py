@@ -11,6 +11,12 @@ import contextvars, hashlib, json, re, secrets, threading, time
 from . import connections, db, settings
 from . import spend_guard as SG
 
+def _count_429():   # observability only: never changes the outcome of a call
+    try:
+        from . import metrics
+        metrics.incr("provider_429s")
+    except Exception: pass
+
 SYNC = False                 # tests: run approved actions inline
 SLEEP = time.sleep           # tests patch this so backoff costs nothing
 APPROVAL_TTL = 7 * 86400
@@ -303,6 +309,7 @@ class Http:
             j = {}
             try: j = r.json()
             except ValueError: pass
+            if r.status_code == 429: _count_429()
             if r.status_code == 429 or r.status_code >= 500:
                 last = ExError(f"{AREAS[self.aid]['label']} is busy (HTTP {r.status_code}).", "It retried with backoff; try again shortly.", "rate_limit" if r.status_code == 429 else "provider", r.status_code, True)
                 ra = r.headers.get("Retry-After"); SLEEP(min(float(ra), 30) if (ra or "").isdigit() else 2 ** i); continue
@@ -578,6 +585,10 @@ def _run(xid):
         if e.kind == "unknown":   # the request went out and the answer never came: hold it. No timer retry, no invented id; reconcile() reads back.
             db.x("UPDATE ex_actions SET status='unknown', error=?, calls=? WHERE id=? AND status='running'", (json.dumps(e.public()), json.dumps(h.calls), xid))
             db.audit("exec_hub", "ex_unknown", xid, f"{aid}.{op} {r['mode']} calls={len(h.calls)}")
+            try:
+                from . import metrics
+                metrics.incr("unknown_outcome_holds")
+            except Exception: pass
         else:
             db.x("UPDATE ex_actions SET status='failed', error=?, calls=? WHERE id=?", (json.dumps(e.public()), json.dumps(h.calls), xid))
             db.audit("exec_hub", "ex_failed", xid, f"{aid}.{op} {e.kind} {e.code}")

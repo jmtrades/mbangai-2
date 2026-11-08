@@ -987,6 +987,11 @@ def finish(rid, body, usage) -> dict:
 def failed(rid, http_status=None, error=None, sent=True) -> dict:
     """Post-send failure. Never-billed provider rejections (401/402/403/404/429) and requests that never left the box release;
     anything else (5xx, timeouts or connection drops after send, malformed replies) is UNKNOWN and keeps counting."""
+    if http_status == 429:   # observability only
+        try:
+            from . import metrics
+            metrics.incr("provider_429s")
+        except Exception: pass
     if not sent:
         return release(rid, f"request never sent ({str(error)[:120] or 'connect failed'})")
     if http_status in NEVER_BILLED_HTTP:
@@ -1006,6 +1011,36 @@ def ledger_status() -> dict:
         return {"state": "HELD", "error": type(ex).__name__, "blocked_reason": "spend ledger status unavailable"}
 
 
+BUDGET_THRESHOLDS = (50, 80, 100)
+
+
+def budget_status() -> dict:
+    """In-app status data: spent, reserved and unknown against the ceiling, with threshold flags. Read-only and never initialises
+    anything: with no ledger it returns before taking the file lock, so it creates no file. state is HELD unless the ledger is healthy
+    AND activated. Amounts and flags are None (not 0) when the ledger is missing or fails its check, because then they are not known.
+    A flag is True once spent + reserved + unknown reaches that percentage. This reads the gate's numbers; it does not affect the gate."""
+    out = {"state": "HELD", "health": "ledger_missing", "reason": "the spend ledger is not set up", "cap_usd": TOTAL_CAP_USD, "spent_usd": None,
+           "reserved_usd": None, "unknown_usd": None, "unknown_count": None, "used_usd": None, "used_pct": None,
+           "thresholds": {str(t): None for t in BUDGET_THRESHOLDS}}
+    try:
+        if not (_id_path().exists() or _ledger_path().exists() or _head_path().exists()):
+            return out
+        s = summary()
+        if s["health"] != "ok":
+            out.update(health=s["health"], reason=s["health_reason"])
+            return out
+        cap, used = _dx(s["cap_usd"]), _dx(s["exact"]["used_usd"])
+        held = s["activation"] != "ACTIVE"
+        out.update(state=s["activation"], health="ok", reason="; ".join(s["activation_reasons"]) if held else None, cap_usd=s["cap_usd"],
+                   spent_usd=s["committed_usd"], reserved_usd=s["reserved_usd"], unknown_usd=s["unknown_usd"], unknown_count=len(s["unknown"]),
+                   used_usd=_usd(used), used_pct=float(round(used * 100 / cap, 2)),
+                   thresholds={str(t): used * 100 >= cap * t for t in BUDGET_THRESHOLDS})
+        return out
+    except Exception as ex:   # status must never raise into a page: unreadable means HELD and unknown, never "fine"
+        out.update(health="unavailable", reason=type(ex).__name__)
+        return out
+
+
 # ---------------------------------------------------------------- CLI (human operations; never resets anything)
 def _cli(argv=None):
     import argparse
@@ -1013,12 +1048,16 @@ def _cli(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status"); sub.add_parser("verify"); sub.add_parser("init"); sub.add_parser("recover"); sub.add_parser("pending")
     r = sub.add_parser("reconcile"); r.add_argument("rid"); r.add_argument("usd", type=float); r.add_argument("evidence")
+    h = sub.add_parser("hold", help="record a hold note in the ledger; this does NOT deny chargeable calls"); h.add_argument("reason")
     a = ap.parse_args(argv)
     if a.cmd == "status": out = summary()
     elif a.cmd == "verify": out = {"health": health(), "chain": verify()}
     elif a.cmd == "init": out = init_ledger()
     elif a.cmd == "recover": out = {"moved_to_unknown": recover()}
     elif a.cmd == "pending": out = pending_reconciliation()
+    elif a.cmd == "hold":   # hold() is informational (the gate reads activation(), not hold entries), so the output says so
+        out = {"entry": hold(a.reason), "stops_spend": False,
+               "note": "Recorded only: chargeable calls are not denied by this entry. To stop spend, remove the key or set OPERATOR_DISABLE_LLM=1 and restart."}
     else: out = reconcile(a.rid, a.usd, a.evidence)
     print(json.dumps(out, indent=1, default=str))
 

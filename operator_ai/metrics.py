@@ -1,13 +1,19 @@
 """ent-v1 request metrics + owner system health (in-app only: nothing is ever sent anywhere).
 Each app worker keeps a 5-minute window of (time, ms, 5xx) and writes a small snapshot to DATA_DIR/run/metrics-<pid>.json at
 most every 10s; the owner command centre aggregates every fresh snapshot, so error rate / p95 cover all worker processes."""
-import json, os, threading, time
-from collections import deque
+import hashlib, json, os, re, threading, time
+from collections import OrderedDict, deque
 from pathlib import Path
 from . import config
 
 WINDOW_S = 300
 _q, _lk, _last = deque(maxlen=20000), threading.Lock(), {"w": 0.0}
+ROUTE_MAX, ROUTE_SAMPLES, ROUTE_SNAPSHOT, TOP_ROUTES = 64, 256, 20, 10   # memory is at most ROUTE_MAX x ROUTE_SAMPLES pairs; least recently used route goes first
+_routes = OrderedDict()   # route template -> deque of (time, ms). Fed by request_log; templates only, never raw paths
+# Worker-lifetime event counters. Only these names are kept. None in the output means no reporting worker recorded one (or the call site
+# is not wired yet, see docs/OBSERVABILITY.md), never "measured zero".
+COUNTERS = ("ai_slot_waits", "ai_busy_fallbacks", "provider_429s", "unknown_outcome_holds")
+_counters = {}
 
 def _dir():
     d = Path(config.DATA_DIR) / "run"; d.mkdir(parents=True, exist_ok=True); return d
@@ -21,6 +27,29 @@ def record(status, ms, now=None):
     try: flush(now)
     except Exception: pass
 
+def record_route(route, ms, now=None):
+    now = now or time.time()
+    with _lk:
+        d = _routes.get(route)
+        if d is None:
+            d = _routes[route] = deque(maxlen=ROUTE_SAMPLES)
+            if len(_routes) > ROUTE_MAX: _routes.popitem(last=False)
+        else: _routes.move_to_end(route)
+        d.append((now, ms))
+
+def incr(name, n=1):
+    """Count one event from a call site. Behaviour-free for the caller: an unlisted name is ignored and this never raises."""
+    if name not in COUNTERS: return
+    with _lk: _counters[name] = _counters.get(name, 0) + n
+
+def _route_snapshot(now):
+    with _lk: rows = {k: [ms for t, ms in d if t >= now - WINDOW_S] for k, d in _routes.items()}
+    return dict(sorted(((k, v) for k, v in rows.items() if v), key=lambda kv: -len(kv[1]))[:ROUTE_SNAPSHOT])
+
+def _p95(ms):
+    ms = sorted(ms)
+    return ms[min(len(ms) - 1, int(len(ms) * 0.95))] if ms else None
+
 def _window(now):
     with _lk: rows = [r for r in _q if r[0] >= now - WINDOW_S]
     return rows
@@ -28,14 +57,15 @@ def _window(now):
 def flush(now=None):
     now = now or time.time(); rows = _window(now)
     p = _dir() / f"metrics-{os.getpid()}.json"; tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"pid": os.getpid(), "at": now, "ms": [r[1] for r in rows][-5000:], "n": len(rows), "err": sum(r[2] for r in rows)}))
+    tmp.write_text(json.dumps({"pid": os.getpid(), "at": now, "ms": [r[1] for r in rows][-5000:], "n": len(rows), "err": sum(r[2] for r in rows),
+                                "routes": _route_snapshot(now), "counters": dict(_counters)}))
     os.replace(tmp, p)
 
 def aggregate(now=None):
     now = now or time.time()
     try: flush(now)
     except Exception: pass
-    ms, n, err, workers = [], 0, 0, 0
+    ms, n, err, workers, routes, counters = [], 0, 0, 0, {}, {}
     for f in _dir().glob("metrics-*.json"):
         try: j = json.loads(f.read_text())
         except Exception: continue
@@ -44,10 +74,13 @@ def aggregate(now=None):
             except OSError: pass
             continue
         workers += 1; ms += j.get("ms", []); n += j.get("n", 0); err += j.get("err", 0)
-    ms.sort()
-    p95 = ms[min(len(ms) - 1, int(len(ms) * 0.95))] if ms else None
+        for k, v in (j.get("routes") or {}).items(): routes.setdefault(k, []).extend(v)
+        for k, v in (j.get("counters") or {}).items(): counters[k] = counters.get(k, 0) + v
+    p95 = _p95(ms)
+    top = sorted(routes.items(), key=lambda kv: -len(kv[1]))[:TOP_ROUTES]
     # unknown is never shown as 0: with no requests in the window there is no error rate (None + data_status "no_data")
     return {"workers_reporting": workers, "requests_5m": n, "errors_5m": err, "error_rate_pct": round(100 * err / n, 2) if n else None, "p95_ms": p95,
+            "top_routes": [{"route": k, "samples": len(v), "p95_ms": _p95(v)} for k, v in top], "counters": {k: counters.get(k) for k in COUNTERS},
             "data_status": "ok" if n else "no_data", "as_of": now}
 
 def _backup_age_h():
@@ -88,6 +121,39 @@ def _restore_drill():
     except Exception: d = {"ok": False, "checks": [{"check": "report unreadable", "ok": False}]}
     return {"ok": bool(d.get("ok")), "age_d": round((time.time() - os.path.getmtime(f)) / 86400, 1), "report": os.path.basename(f),
             "failed": [c.get("check") for c in d.get("checks", []) if not c.get("ok")][:5]}
+
+# Config digest: binds a rollback or readiness check to the configuration this process runs with. Hashed: the names and values of the
+# app's environment variables and the config module's settings. A secret's NAME is hashed so adding or removing one shows; its VALUE
+# never enters the hash, so rotating a key does not change the digest and the digest can never be used to confirm a guessed secret.
+_DIGEST_ENV_PREFIXES = ("OPERATOR_", "XAI_", "OPENAI_", "META_", "STRIPE_", "GHL_", "GOOGLE_", "TWILIO_", "TELEGRAM_", "HIGGSFIELD_", "ELEVENLABS_",
+                        "AGENT_", "AGENTPC_", "APC_", "SAND_", "STT_", "THROTTLE_", "WHISPER_", "YOUTUBE_", "ZOOM_")
+_SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASS|PWD|CREDENTIAL|WEBHOOK|AUTH|COOKIE|SESSION|PRIVATE|SALT|SIGNING|CERT|DSN|BEARER|JWT|OTP|VAULT", re.I)
+_SECRET_VALUE = re.compile(r"://[^/\s:@]+:[^/\s@]+@|\bxai-|\bsk-|\bBearer\s|-----BEGIN|[?&](?:token|key|secret|password|sig)=", re.I)   # a secret under an innocent name
+# Differ per process or per release, not per configuration: the port and role per worker, the code identity (reported as the candidate), and
+# XAI_API_KEY, which llm._load_key writes into this process's environment when it first reads the key from a file.
+_DIGEST_SKIP = frozenset(("OPERATOR_PORT", "OPERATOR_ROLE", "OPERATOR_BUILD_SHA", "OPERATOR_BUILD_STAMP", "OPERATOR_AI_CANDIDATE_COMMIT", "XAI_API_KEY", "config:PORT"))
+
+def config_digest(environ=None):
+    """{digest, version, values_hashed, secret_names_excluded}. Reads the environment and the config module only, never a secrets file.
+    Blank variables count as unset, as they do in config._env."""
+    env = os.environ if environ is None else environ
+    items = {k: v for k, v in env.items() if k.startswith(_DIGEST_ENV_PREFIXES) and k not in _DIGEST_SKIP and str(v).strip()}
+    for k, v in vars(config).items():
+        if k.isupper() and f"config:{k}" not in _DIGEST_SKIP and isinstance(v, (str, int, float, bool, Path)): items[f"config:{k}"] = v
+    values, secret = {}, []
+    for k, v in items.items():
+        v = str(v).strip()
+        if _SECRET_NAME.search(k) or _SECRET_VALUE.search(v): secret.append(k)
+        else: values[k] = v
+    canon = json.dumps({"version": 1, "values": values, "secret_names": sorted(secret)}, sort_keys=True, separators=(",", ":"))
+    return {"digest": hashlib.sha256(canon.encode("utf-8")).hexdigest(), "version": 1, "values_hashed": len(values), "secret_names_excluded": sorted(secret)}
+
+def _budget():
+    try:
+        from . import ai_ledger
+        return ai_ledger.budget_status()
+    except Exception as ex:
+        return {"state": "HELD", "health": "unavailable", "reason": type(ex).__name__, "thresholds": {"50": None, "80": None, "100": None}}
 
 # thresholds (env-tunable). Alerts are shown in the owner command centre only.
 LIMITS = {"error_rate_pct": float(os.environ.get("OPERATOR_ALERT_ERR_PCT", "2")), "p95_ms": int(os.environ.get("OPERATOR_ALERT_P95_MS", "5000")),
@@ -135,6 +201,13 @@ def system(sysm):
     elif not rd["ok"]: al("red", "restore_drill", f"Last restore drill FAILED ({', '.join(rd['failed'])}). Report: backups/{rd['report']}")
     elif rd["age_d"] > 8: al("amber", "restore_drill", f"Last restore drill was {rd['age_d']} days ago (weekly cron).")
     tiles["restore_drill_age_d"] = (rd or {}).get("age_d")
+    bud = _budget(); tiles["ai_budget"] = bud; th = bud["thresholds"]
+    if bud["health"] not in ("ok", "ledger_missing"): al("red", "ai_ledger", f"AI spend ledger problem: {bud.get('reason')}")
+    if th["100"]: al("red", "ai_budget", f"AI budget used up: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown).")
+    elif th["80"]: al("amber", "ai_budget", f"AI budget over 80%: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown).")
+    elif th["50"]: al("amber", "ai_budget", f"AI budget over 50%: ${bud['used_usd']:.2f} of ${bud['cap_usd']:.2f} (spent + reserved + unknown).")
+    if bud.get("unknown_count"): al("amber", "ai_unknown", f"{bud['unknown_count']} AI call(s) with an unknown outcome are held against the budget until reconciled: python -m operator_ai.ai_ledger pending")
+    tiles["config_digest"] = config_digest()["digest"]
     status = "red" if any(x["level"] == "red" for x in alerts) else "amber" if alerts else "green"
     return {"status": status, "tiles": tiles, "alerts": alerts, "limits": LIMITS, "at": time.time(), "freshness": freshness(tiles, a, kd, ks, rd)}
 
@@ -147,6 +220,10 @@ TILE_SOURCES = {
     "disk_used_pct": "filesystem of DATA_DIR", "mem_avail_mb": "/proc/meminfo (Linux only)", "backup_age_h": "newest file under DATA_DIR/backups",
     "knowledge_version": "data/knowledge_dataset/integrity.json", "knowledge_store_head": "knowledge store integrity.json",
     "knowledge_store_ok": "knowledge store integrity.json", "restore_drill_age_d": "newest restore_drill_*.json", "role": "this process",
+    "top_routes": "request log of every worker (route templates, last 5 minutes, at most 256 samples per route per worker)",
+    "counters": "event counters of every reporting worker since it started; null = none recorded or call site not wired (docs/OBSERVABILITY.md)",
+    "ai_budget": "ai_ledger.budget_status() (read-only; HELD with null amounts when the ledger is missing or fails its check)",
+    "config_digest": "metrics.config_digest() (environment and config module; secret values excluded)",
 }
 def freshness(tiles, agg=None, kd=None, ks=None, rd=None, now=None):
     now = now or time.time(); out = {}

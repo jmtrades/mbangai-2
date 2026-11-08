@@ -368,6 +368,10 @@ def ready_report(sysm, db_ok, app=None, with_scorecard=True):
     if checks["memory"] is False: reasons.append(f"memory available {mem} MB < {READY_MIN_MEM_MB} MB")
     if not checks["workers"]: reasons.append("this process is the leader but its background job workers are not running")
     cfg = configuration(); cand = candidate()
+    try:
+        from . import metrics
+        cfg["config_digest"] = metrics.config_digest()["digest"]
+    except Exception: cfg["config_digest"] = None
     checks["data_dir_writable"] = cfg["data_dir_writable"]
     if not cfg["data_dir_writable"]: reasons.append("data directory is not writable")
     try:

@@ -1222,6 +1222,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 app.add_middleware(_domain_routes.HostRouter)   # registered funnel domain in Host -> that funnel at /
 from . import live_ops as _live_ops_guard
 _live_ops_guard.install_production_guard(app)   # section 17: seed/reset/sample/simulate routes answer 403 in production (outermost)
+from . import request_log as _request_log; app.add_middleware(_request_log.RequestLogMiddleware)   # one redacted JSON line per API request; added last so it wraps the guard too
 @app.on_event("startup")
 async def _threads():
     import anyio.to_thread
