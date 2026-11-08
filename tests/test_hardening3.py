@@ -140,11 +140,22 @@ def test_reaped_jobs_late_result_is_dropped_and_effects_run_once():
     assert json.loads(db.q("SELECT result FROM jobs WHERE id=?", (jid,), one=True)["result"]) == {"by": "new run"}
 
 def test_start_recovery_leaves_a_live_processes_claim_alone():
+    """Job workers started by an earlier test's app would claim the requeued job before the assertion (a test-isolation
+    race, seen in a full-file run): pause them for this test and restore them after. The assertion is unchanged."""
+    was = jobs.alive()
+    if was: jobs.stop()
+    try: _recovery_case()
+    finally:
+        if was: jobs.start(was)
+
+def _recovery_case():
     jobs.init()
     a = jobs.enqueue("h3_x", {}, f"h3-live-{uuid.uuid4().hex[:6]}"); b = jobs.enqueue("h3_x", {}, f"h3-dead-{uuid.uuid4().hex[:6]}")
     p = subprocess.Popen(["sleep", "0"]); p.wait()
     db.x("UPDATE jobs SET status='running', started=?, attempts=1, claim=? WHERE id=?", (time.time(), f"{jobs.PROC}:w0:aa", a))
-    db.x("UPDATE jobs SET status='running', started=?, attempts=1, claim=? WHERE id=?", (time.time(), f"{p.pid}:{jobs._pstart(p.pid) or '1'}:w0:bb", b))
+    # the dead worker's recorded start token can never match a live process: reading _pstart(p.pid) after it exited could
+    # pick up a NEW process that already reused the pid (fast on Windows under load) and make the dead claim look alive
+    db.x("UPDATE jobs SET status='running', started=?, attempts=1, claim=? WHERE id=?", (time.time(), f"{p.pid}:exited-before-claim:w0:bb", b))
     jobs._recover(time.time())
     st = {r["id"]: r["status"] for r in db.q("SELECT id,status FROM jobs WHERE id IN (?,?)", (a, b))}
     assert st == {a: "running", b: "queued"}

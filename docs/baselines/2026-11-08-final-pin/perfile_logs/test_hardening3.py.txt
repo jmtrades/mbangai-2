@@ -1,0 +1,67 @@
+........F.......                                                         [100%]
+================================== FAILURES ===================================
+___________ test_start_recovery_leaves_a_live_processes_claim_alone ___________
+
+    def test_start_recovery_leaves_a_live_processes_claim_alone():
+        jobs.init()
+        a = jobs.enqueue("h3_x", {}, f"h3-live-{uuid.uuid4().hex[:6]}"); b = jobs.enqueue("h3_x", {}, f"h3-dead-{uuid.uuid4().hex[:6]}")
+        p = subprocess.Popen(["sleep", "0"]); p.wait()
+        db.x("UPDATE jobs SET status='running', started=?, attempts=1, claim=? WHERE id=?", (time.time(), f"{jobs.PROC}:w0:aa", a))
+        db.x("UPDATE jobs SET status='running', started=?, attempts=1, claim=? WHERE id=?", (time.time(), f"{p.pid}:{jobs._pstart(p.pid) or '1'}:w0:bb", b))
+        jobs._recover(time.time())
+        st = {r["id"]: r["status"] for r in db.q("SELECT id,status FROM jobs WHERE id IN (?,?)", (a, b))}
+>       assert st == {a: "running", b: "queued"}
+E       AssertionError: assert {2: 'running', 3: 'running'} == {2: 'running', 3: 'queued'}
+E         
+E         Omitting 1 identical items, use -vv to show
+E         Differing items:
+E         {3: 'running'} != {3: 'queued'}
+E         Use -v to get more diff
+
+tests\test_hardening3.py:150: AssertionError
+============================== warnings summary ===============================
+tests/test_hardening3.py::test_coach_cannot_approve_an_executor_card_over_http
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\cand_8e058a6d\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_hardening3.py::test_coach_cannot_approve_an_executor_card_over_http
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\cand_8e058a6d\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_hardening3.py::test_coach_cannot_approve_an_executor_card_over_http
+tests/test_hardening3.py::test_coach_cannot_approve_an_executor_card_over_http
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\cand_8e058a6d\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_hardening3.py::test_coach_cannot_approve_an_executor_card_over_http
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\cand_8e058a6d\operator_ai\api_flows.py:153: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+tests/test_hardening3.py::test_coach_cannot_approve_an_executor_card_over_http
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\cand_8e058a6d\operator_ai\app.py:1225: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_hardening3.py::test_start_recovery_leaves_a_live_processes_claim_alone
+1 failed, 15 passed, 6 warnings in 36.49s

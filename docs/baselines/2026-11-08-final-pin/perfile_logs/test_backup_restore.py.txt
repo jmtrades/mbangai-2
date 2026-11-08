@@ -1,0 +1,22 @@
+F.                                                                       [100%]
+================================== FAILURES ===================================
+_______________________ test_backup_restore_round_trip ________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-859/test_backup_restore_round_trip0')
+
+    def test_backup_restore_round_trip(tmp_path):
+        data, bk = tmp_path / "data", tmp_path / "bk"
+        _db(data / "operator.db", "one"); _db(data / "tenants/registry.db", "reg1"); _db(data / "tenants/acme/tenant.db", "acme1")
+        env = {**os.environ, "OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_DIR": str(bk)}
+        subprocess.run(["bash", str(ROOT / "scripts/backup.sh")], env=env, check=True, capture_output=True)
+        (arc,) = list(bk.glob("data_*.tgz"))
+>       assert oct(arc.stat().st_mode & 0o777) == "0o600"
+E       AssertionError: assert '0o666' == '0o600'
+E         
+E         - 0o600
+E         + 0o666
+
+tests\test_backup_restore.py:18: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_backup_restore.py::test_backup_restore_round_trip - Asserti...
+1 failed, 1 passed in 5.44s

@@ -1,0 +1,5 @@
+.s........s...                                                           [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_procedure_ledger.py:77: CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md not present
+SKIPPED [1] tests\test_procedure_ledger.py:204: CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md not present
+12 passed, 2 skipped in 2.37s

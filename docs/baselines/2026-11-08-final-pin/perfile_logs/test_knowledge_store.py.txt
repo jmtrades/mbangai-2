@@ -1,0 +1,16 @@
+..Fs.................                                                    [100%]
+================================== FAILURES ===================================
+________________ test_production_defaults_read_from_store_view ________________
+
+    def test_production_defaults_read_from_store_view():
+        p = _probe(); v = p["view"]
+>       assert v.endswith("knowledge_store/views/current")
+E       AssertionError: assert False
+E        +  where False = <built-in method endswith of str object at 0x00000287B7195E60>('knowledge_store/views/current')
+E        +    where <built-in method endswith of str object at 0x00000287B7195E60> = '\\workspace\\operator-ai\\data\\knowledge_store\\views\\current'.endswith
+
+tests\test_knowledge_store.py:64: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_knowledge_store.py::test_production_defaults_read_from_store_view
+SKIPPED [1] tests\test_knowledge_store.py:68: live store not built on this box
+1 failed, 19 passed, 1 skipped in 36.87s

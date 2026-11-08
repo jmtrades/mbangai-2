@@ -1,0 +1,3 @@
+bodies=129 per-file mismatches=0 []
+aggregate=b89534046bcf2ae66a26a3cc863783cfe0fe33b548df1b978202592bb9d505ed expected=b89534046bcf2ae66a26a3cc863783cfe0fe33b548df1b978202592bb9d505ed match=True
+exit 0

@@ -1,0 +1,34 @@
+{
+ "ok": true,
+ "problems": [],
+ "ledger": {
+  "sha256": "308e5dae9374f4574de718fc0e1dc44e9295dc197c08723008a244c230873adc",
+  "bytes": 18201663,
+  "lines": 16622,
+  "chain_ok": true,
+  "chain_msg": "ok",
+  "head": "01ece7aea1b1fdc57fe877df8cedc6fad84b0fa471233ea7d2c952d101bb7277",
+  "puts": 16590,
+  "commits": 32,
+  "crlf_bytes": 0
+ },
+ "blobs": {
+  "referenced": 11751,
+  "on_disk": 11751,
+  "missing": 0,
+  "hash_mismatch": 0,
+  "size_mismatch": 0,
+  "examples": []
+ },
+ "views_current": {
+  "kind": "junction",
+  "target": "\\\\?\\C:\\Users\\ramse\\mbangai\\operator-ai\\data\\knowledge_store\\views\\c0016622",
+  "git_records_as": "120000",
+  "git_blob_text": "c0016622"
+ },
+ "seconds": 539.9
+}
+views: {'c0016535': {'listed': 11033, 'files_on_disk': 11035, 'bad': 0, 'not_listed': ['.complete', '.view.json']}, 'c0016609': {'listed': 11095, 'files_on_disk': 11097, 'bad': 0, 'not_listed': ['.complete', '.view.json']}, 'c0016622': {'listed': 11096, 'files_on_disk': 11098, 'bad': 0, 'not_listed': ['.complete', '.view.json']}}
+lfs: 8 all_ok True
+git: {'head': '8e058a6dbfd8830332d4e2bd07583fcc18d22f07', 'worktree_changes_under_store': [' M data/knowledge_store/integrity.json', ' M data/knowledge_store/integrity.log', ' D data/knowledge_store/views/current'], 'committed_changes_since_base': []}
+exit 0

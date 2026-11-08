@@ -16,6 +16,20 @@ Command used for every reproduction (repo root, Git Bash):
 Verifier for every entry: the Linux CI / staging run of the same test id (Ubuntu, ext4, the production `/workspace/operator-ai`
 layout, cron, util-linux, poppler-utils). An entry is closed only by that run passing.
 
+## Final-pin status (candidate 8e058a6d, per-file run on a frozen snapshot, 2026-11-08)
+
+25 failing ids (23 failed + 2 errors) out of 294 files. Every one is listed in sections A-D below, or is a snapshot-only effect
+shown to pass in the repository at the same commit (raw logs: docs/baselines/2026-11-08-final-pin/inrepo_logs/):
+
+- Snapshot-only (the `git archive` snapshot has no untracked spec, no git history and junctioned store paths):
+  `test_grok_parity_honesty::test_every_evidence_pointer_exists_in_repo` (10 passed in repo),
+  `test_release_prep::test_real_store_is_hydrated_read_only` (29 passed, 1 skipped in repo).
+- Load-sensitive test defect, fixed after the pin (test-only change): `test_hardening3::test_start_recovery_leaves_a_live_processes_claim_alone`
+  (see "Fixed in this pass").
+- The two errors are `test_reliability.py` (section A: bash scripts / cron). No timeouts, no deselections.
+- `test_coaching.py::test_api_roles_demo_labels_and_no_internal_names` passes in the snapshot (its path has no "mbang") and fails in this
+  checkout only because the checkout folder is `C:\Users\ramse\mbangai` (section C).
+
 ## A. Linux-only subject (POSIX mode bits, symlinks, cron, util-linux, process groups)
 
 | Test | Failing call | Exact error on Windows | Why it cannot pass here |
@@ -41,7 +55,6 @@ layout, cron, util-linux, poppler-utils). An entry is closed only by that run pa
 | `test_deploy_bundle.py::test_blank_env_placeholders_fall_back_to_defaults` | `subprocess.run([PY, "-c", code], ...)` with `PY = ROOT/.venv/bin/python` | `FileNotFoundError: [WinError 2] The system cannot find the file specified` | The test hard-codes the POSIX venv layout (`.venv/bin/python`); a Windows venv is `.venv\Scripts\python.exe`. **Windows evidence:** copy with `PY = sys.executable` passed. |
 | `test_deploy_bundle.py::test_preflight_never_prints_values` | same `PY` | `FileNotFoundError: [WinError 2] The system cannot find the file specified` | Same; copy with `PY = sys.executable` passed (sentinel key and domain never printed). |
 | `test_v1.py::test_backup_restore_roundtrip` | `subprocess.run([str(root / "scripts/backup.sh")], ...)` (line 59) | `OSError: [WinError 193] %1 is not a valid Win32 application` | Executes a shebang shell script directly. **Windows evidence:** copy that runs the same two scripts through `bash` passed (42 restored). |
-| `test_outcomes_and_plan.py::test_frontend_byline_owner_vs_buyer` | `subprocess.run([str(web / "node_modules/.bin/esbuild"), ...])` (line 63) | `OSError: [WinError 193] %1 is not a valid Win32 application` | `node_modules/.bin/esbuild` is the POSIX shell shim (npm installs `esbuild.cmd` for Windows); the next line also imports the bundle by a bare Windows path, which Node ESM rejects (needs `file://`). **Windows evidence:** the same check with `esbuild.cmd` and `Path.as_uri()` gives owner = keeps "built by MBang AI, an AI assistant built on MBang's method" + "Ask the programme.", buyer = no "MBang". |
 
 ## C. Windows file / process semantics (product verified correct; the test's own mechanics differ)
 
@@ -62,6 +75,9 @@ layout, cron, util-linux, poppler-utils). An entry is closed only by that run pa
 
 ## Fixed in this pass (were Windows failures, now pass here; Linux behaviour unchanged)
 
+- `test_outcomes_and_plan.py::test_frontend_byline_owner_vs_buyer`: the test now picks `node_modules/.bin/esbuild.cmd` on Windows and imports the bundle by `file://` URL (integrator, 2026-11-08); same assertions; passes.
+- `test_hardening3.py::test_start_recovery_leaves_a_live_processes_claim_alone`: intermittent in full-file runs because the test read the dead worker's start token after it exited, when Windows could already have reused the pid for a live process; the test now records a token that cannot match any live process, and pauses leftover job workers (4 consecutive full-file runs: 16 passed).
+
 - `operator_ai/knowledge_store.py` `_point_current`: on Windows, when a symlink cannot be created, `views/current` becomes a directory
   junction (no privilege needed); the old link (never its target) is removed before the swap because MoveFileEx cannot replace a
   directory link. `display_path` normalises `\` so citations show `course/transcripts/x.txt` instead of an absolute path.
@@ -79,7 +95,7 @@ layout, cron, util-linux, poppler-utils). An entry is closed only by that run pa
 - `evals/__init__.py`: a harness started with a minimal POSIX env (no `SystemRoot`) could not initialise Winsock on Windows
   (`WinError 10106`, then `NameError: base_events`); `SystemRoot` is restored from the OS before anything imports `socket`.
 
-## Patches needed in files owned by other streams (not applied here)
+## Patches needed in files owned by other streams (APPLIED by the integrator on 2026-11-08: app.py preview `as_posix()` for /assets/ and /media/, agent.py `_pstart` via proc_start)
 
 - `operator_ai/app.py` (`preview`, ~line 1179) — `test_web_preview.py::test_preview_served_with_csp_and_classic_ui_stays_default`
   fails with `AssertionError: assert (200 == 200 and 'immutable' in 'no-cache')` because `"/assets/" in str(f)` never matches a

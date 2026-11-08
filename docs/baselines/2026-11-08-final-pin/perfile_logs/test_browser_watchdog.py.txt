@@ -1,0 +1,4 @@
+s.                                                                       [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_browser_watchdog.py:8: no Chrome on this machine
+1 passed, 1 skipped in 1.23s

@@ -1,4 +1,4 @@
-# Operator AI build evidence matrix (61 packages)
+# MBang AI (Operator AI codebase) build evidence matrix (packages 00-61)
 
 Maintained by Claude Code during the Windows build session that started 2026-11-07 (Europe/London). One row per package in
 `CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md`. Evidence levels follow the handoff: **BUILT** (code/artifact exists, not exercised live),
@@ -96,3 +96,136 @@ gaps and the final SOP-completion contracts). This evidence-link limitation is r
   pre-existing product expectations listed in AGENT_LOG. Robustness commit 1e679b06 rerun: 14 affected files, 1 failure
   (test_build1, pre-existing). Raw summaries: docs/baselines/2026-11-08-final/.
 - Frontend: npm run build exit 0 (23 door assets); npm run check exit 0 (111 files).
+
+## Current disposition after the integration and full-vision passes (candidate 8e058a6d, 2026-11-08)
+
+The rows above are kept as the history of the first build pass. This table is the current state. Levels: BUILT, CONTROLLED,
+REAL VERIFIED, BLOCKED (definitions at the top). No row is REAL VERIFIED: no live account, send, spend, publication, provider
+call or public deployment was authorised in this session. Blocker classes: **W** = internal wiring/implementation still ours
+(open engineering, not Builder's); **C** = controlled-test/environment limit on this Windows machine; **E** = external access or
+authority (credentials, nominated accounts, paid activation, DNS/TLS, Linux host); **V** = independent verification (Builder,
+real device, screen reader, legal/rights review). Final-pin test totals are in the "Final-pin results" section below.
+
+| Pkg | Level now | Added in these passes (beyond the rows above) | Remaining blockers (class) |
+|---|---|---|---|
+| 00 | CONTROLLED | Raw-byte receipt (`scripts/ks_receipt.py`), aggregate manifest b8953404 reproduced, 11,098 = 11,096 + 2 control files, junction documented (docs/KNOWLEDGE_STORE_RECEIPT.md), fcntl shim in repo | Mirror/replica absent here (E); ext4 immutable flags (C) |
+| 01 | CONTROLLED | Per-source authorship evidence classes in the procedure ledger (no sole-authorship claims) | `mastering_vsls` in SIGNED_BY_MBANG without a byline: decision (V) |
+| 02 | CONTROLLED | Procedure ledger: 129 records, 969 procedures, 27 arithmetic checks; `sop_ledger.faithful_check` provenance (server-side) used by VSL fidelity | Ledger structure fields keyword-extracted, many `unconfirmed`; semantic confirmation per procedure (W) |
+| 03 | CONTROLLED | `StreamGuard` before emission on every stream/say/retry/publisher/ad path; a stop keeps the guarded partial text | `_wrap` structural rewrites and agent_general/agent_plus post-stream redaction still emit `final_text` (W); real-model streaming (E) |
+| 04 | CONTROLLED | Positioning/ICP routes, chat tool, Growth kit screen | Live research (E) |
+| 05 | CONTROLLED | Positioning/USP routes and screen; goal-engine price conflict question | Real member data (V) |
+| 06 | CONTROLLED | `money.py` Decimal; the four source corrections as tested functions | `advice_math`/`scaling_plan` display arithmetic partly float (W) |
+| 07 | CONTROLLED | Exact diagnostic with unit-consistency checks | None internal |
+| 08 | CONTROLLED | (unchanged this pass) | Live prospect search (E) |
+| 09 | CONTROLLED | Referral routes, chat tool, screen | Real intro sends (E) |
+| 10 | CONTROLLED | Cold pitch routes (member-scoped, gated queue) | Real Loom/video (E) |
+| 11 | CONTROLLED | Normaliser: Decimal amounts, ranges/refusals, negation-safe intents, business-defined phrases | None internal |
+| 12 | CONTROLLED | Bookings pending until signed webhook/authenticated readback; `recorded_local`/`owner_reported` states; no invented slots in a real workspace | Live calendar availability/booking (E); lead-inbox label still "Booked" for owner-set times (W) |
+| 13 | CONTROLLED | Ladder/ICS/pixels follow journey truth; Calendly signed webhook and readback | Real delivery/attendance (E) |
+| 14 | CONTROLLED | Flows engine for follow-up/reactivation | Real sends (E) |
+| 15 | CONTROLLED | Flows pre-step consent/suppression/quiet-hours/legal checks; channel replies re-check connection stamps | Real email/SMS/WhatsApp, A2P (E) |
+| 16 | CONTROLLED | Rev-share routes/screens, versioned terms, uncleared funds held, terms before payment, prohibited vendor | Real payments/settlement (E) |
+| 17 | CONTROLLED | Generation/account re-check at approval, execution and every live call | Real Stripe/Sheets (E) |
+| 18 | CONTROLLED / BLOCKED (real mail) | Signup mail template names MBang AI | Real mail delivery and link journey (E) |
+| 19 | CONTROLLED | (unchanged) | None internal |
+| 20 | CONTROLLED | Member rules and memory in every generation path, per-member scoping, offline replay scoped; goal intake corrections supersede | None internal |
+| 21 | CONTROLLED | Ad copy restrictions kept by `ad_guard`; creative brief routes | Real provider output (E) |
+| 22 | CONTROLLED | Media/video/voice-clone calls behind the mandatory spend gate | Real provider generation (E) |
+| 23 | CONTROLLED | `zero`/`delayed` analytics states; no cross-currency/window ratio | Real ad accounts (E) |
+| 24 | CONTROLLED / BLOCKED (native) | Typed Thunder Dome manifest, exact ABO split, exclusion blocking, readback verification, exec_hub proposals only | Native 3-second exclusion audiences with live readback (E) |
+| 25 | CONTROLLED / BLOCKED (native) | Hammer/Forester/Venus/Harvester manifests with evidence transitions | Native events/audiences live (E) |
+| 26 | CONTROLLED | Exact +20% scaling, warm frequency is not cold fatigue | Real accounts (E) |
+| 27 | CONTROLLED | Page lifecycle recorded up to approved_publication; never "public" without an external readback | Public hosting/DNS/TLS (E) |
+| 28 | CONTROLLED | Variants, promise terms (Q&A only with confirmed staff), reschedule, late registrants, suppression, durable claims | Zoom/YouTube hosting explicitly unsupported (E); real broadcast (E) |
+| 29 | CONTROLLED | Decimal deposits/minor units; goal engine Scenario B entitlements | Real payments (E) |
+| 30 | CONTROLLED | Fulfilment routes and screen | Live integrations (E) |
+| 31 | CONTROLLED | Reporting routes, EOD worker, exact sums, freshness/missing-data status | Live CRM/booking feeds (E) |
+| 32 | CONTROLLED | Retention routes, daily worker | Real sends (E) |
+| 33 | CONTROLLED | Hiring/team routes and screens; exact capacity; no automatic decisions | None internal |
+| 34 | CONTROLLED | (unchanged) | Real recordings with consent (E) |
+| 35 | CONTROLLED | Per-member drill decks with migration and rollback | None internal |
+| 36 | CONTROLLED | Content calendar routes and screen | Real publication (E) |
+| 37 | CONTROLLED | Command centre reads the real response, freshness shown, unknown never 0 | None internal |
+| 38 | CONTROLLED | Goal engine: intake, versioned plans, effect ledger, reconcilers, signed events; Scenarios A and B; task_events progress | SystemAdapter has no live calendar read / CRM write (E) |
+| 39 | CONTROLLED (browser) / BUILT (Linux desktop) / BLOCKED | 16-state member computer, viewer tokens, Origin checks, takeover/hand-back, privacy masking, real Edge fixtures; typed progress in chat | Linux desktop runtime on the Linux host (E/V); sticky routing for multi-worker live sessions (W); WebSocket transport dependency (E) |
+| 40 | CONTROLLED (fixture) + local engine verified on this machine / BLOCKED | Push-to-talk audio: WAV transport, Windows System.Speech STT/TTS, barge-in, quota, retention | Real microphone/speaker journey (V); provider audio and consented clone voicing (E) |
+| 41 | CONTROLLED | Re-checks everywhere incl. channel replies; flow cards owner-only; identical re-save keeps the generation | None internal |
+| 42 | BUILT/CONTROLLED / BLOCKED (activation) | Mandatory gate on every chargeable path; Decimal ledger; evaluation runner (dry-run) | Builder: verify pricing, `ai_ledger init`, activation record (E) |
+| 43 | CONTROLLED / BLOCKED (release gates) | Production guard, seeders refuse on real DBs, readiness candidate/config/capabilities, full-store backup + rehearsal, no replay after restore, deploy_prereqs, capacity model, local probe | Linux deployment, real-store full backup, representative 700-member load (E/V); `db.py` `demo` column DEFAULT 1 needs a reviewed migration (W) |
+| 44 | CONTROLLED / BLOCKED (rights) | Honest native name | Grok embedding rights/API/terms (E) |
+| 45 | CONTROLLED | (unchanged) | None internal |
+| 46 | CONTROLLED | Identical re-save keeps the generation; a credential change bumps it | Real OAuth providers (E) |
+| 47 | CONTROLLED | Brand "MBang AI" with rendered inspection; ops, flows, goals, computer and audio screens; 360px checks | Screen-reader run (V) |
+| 48 | CONTROLLED | Journey tracking matrix (consent, binding, objective, dedupe) | Ad senders do not yet call `journey.tracking_decision` (W) |
+| 49 | CONTROLLED | Exact capacity ceilings; a new offer does not inherit a close rate | None internal |
+| 50 | CONTROLLED | Profile funnel routes | None internal |
+| 51 | CONTROLLED | Thinking-time routes and screen | None internal |
+| 52 | CONTROLLED | Lead-magnet routes; flows keyword triggers | Delivery needs a hosting readback (E) |
+| 53 | CONTROLLED | Team cadence routes and screen | None internal |
+| 54 | CONTROLLED | Exact cohort economics | None internal |
+| 55 | CONTROLLED | Local SEO routes, owner-only publish gate | Crawl/rank measurement (E) |
+| 56 | CONTROLLED | Refund routes and screens; checkout refund reconciliation | Real payments (E) |
+| 57 | CONTROLLED | Experiment routes and screen | Provider split tests (E) |
+| 58 | CONTROLLED | Checkout disclosure in minor units, order states, refund reconciliation | Real checkout/payment (E) |
+| 59 | BUILT / BLOCKED (native) | Community routes (drafts gated) | Native community platforms (E) |
+| 60 | CONTROLLED | Private practice-plan routes and screen | None internal |
+| 61 | CONTROLLED | Migration routes, dry-run, apply refused without clearance | Real HubSpot/GHL accounts (E) |
+
+Cross-cutting (addendum): automation flows (s11) CONTROLLED; production isolation (s17) CONTROLLED; brand (s1) CONTROLLED;
+procedure ledger (s5) CONTROLLED with unconfirmed fields; closed-loop goals (s19) CONTROLLED.
+
+### Open internal engineering (class W, owned by Claude Code, not Builder)
+1. Procedure-ledger fields: semantic confirmation of trigger/inputs/decisions per procedure (currently keyword rules, marked unconfirmed).
+2. `_wrap` structural rewrites and agent_general/agent_plus post-stream redaction: move into the stream `post=` hook.
+3. `advice_math` / `scaling_plan` display arithmetic to Decimal.
+4. Lead-inbox status label "Booked" for owner-reported times.
+5. Ad/pixel senders to call `journey.tracking_decision` before firing.
+6. `db.py` `demo` column `DEFAULT 1` on students/checkins/leads/clients: reviewed migration (no automatic relabelling).
+7. Sticky routing (or a shared runtime registry) for multi-worker live browser sessions.
+Optional: chat phrases to `goal_engine.intake`; `webinar_system.create(template, variant)`; `db.decide` dispatch for flow cards.
+
+### Live acceptance matrix (REAL VERIFIED stays blocked until these exist under separate permission)
+Each external capability needs a nominated owner-controlled account, actor, scopes, payload/recipient/resource bounds, approval
+identity, candidate hash, cost ceiling, test procedure, native receipt, readback, revocation and rollback. Builder coordinates;
+Junior and the business partner authorise. Capabilities: xAI chat/stream/vision/image/video (after pricing verification and
+ledger activation, inside the $40 total including the $15 smoke slice); Higgsfield jobs; ElevenLabs clone; email (SendGrid) and
+Gmail; SMS/WhatsApp (A2P); Telegram/Slack replies; Calendly/Google Calendar availability, booking and webhook; GHL/HubSpot CRM
+writes and migration; Stripe payment links/invoices/readback; Google Sheets export; Meta/Google/TikTok ad objects, audiences,
+uploads and activation; social publishing; site/VSL/webinar public hosting, DNS and TLS; Zoom/YouTube (currently unsupported);
+Linux member desktop runtime; real-microphone voice; 700-member representative load; mirror/replica restore drill.
+
+## Final-pin results (candidate 8e058a6dbfd8830332d4e2bd07583fcc18d22f07, 2026-11-08)
+
+Run on a frozen `git archive` snapshot of the candidate (junctions to the repo's .venv, data/knowledge_store and
+web/node_modules), one pytest process per test file, 8 in parallel, 1,500 s cap per file
+(`scripts/pytest_per_file.py`). Environment: Windows 11 Home 10.0.26200, Python 3.13.17, pytest 9.1.1, Node v24.14.1,
+npm 11.11.0; `PYTHONUTF8=1 OPERATOR_KS_NO_FLAGS=1 OPERATOR_KNOWLEDGE_STORE=<snapshot>/data/knowledge_store
+OPERATOR_EMB_DIR=<repo>/data` (read-only embedding/model cache; without it, search tests rebuild 4,295 embeddings on the CPU
+and time out, which is why the earlier base-snapshot run had 6 timeouts); conftest gives each process a temp data dir and
+OPERATOR_DISABLE_LLM=1. Raw logs: docs/baselines/2026-11-08-final-pin/.
+
+| Measure | Result |
+|---|---|
+| Test files | 294 |
+| Passed | 4,649 |
+| Failed | 23 |
+| Errors | 2 |
+| Skipped | 34 (reasons listed per test in the raw logs; e.g. no Linux desktop, no Chrome at /usr/bin, member-computer venv absent, Caddy absent, spec/git absent in the snapshot) |
+| Deselected | 0 |
+| Timed out | 0 |
+| Wall time | 1,134 s |
+| `npm run build` | exit 0 (23 door assets) |
+| `npm run check` | exit 0 (124 source files) |
+
+Every failing id is a documented Windows-environment exclusion (docs/TEST_EXCLUSIONS_WINDOWS.md, sections A-D: POSIX mode
+bits, symlink privilege, bash/cron/flock scripts, Linux production paths, POSIX venv layout, Windows file-replace semantics,
+the venv launcher pid, missing poppler) or a snapshot-only effect that passes in the repository at the same commit
+(evidence pointers and real-store hydration). One load-sensitive test defect found in this run
+(`test_hardening3` start recovery, pid reuse) was fixed after the pin as a test-only change and passes 4/4 full-file runs.
+
+Comparison (not like-for-like; different file sets): first-pass per-file run at c7bb7f5a: 265 files, 4,069 passed, 54 failed,
+1 error. Integration run at e7770a99 (snapshot without the embedding cache): 278 files, 4,129 passed, 53 failed, 2 errors,
+11 timed-out files. Base 0bda87a0 (snapshot without the cache): 207 files, 2,977 passed, 103 failed, 7 errors, 6 timed out.
+
+Corpus and store after the last change: fresh raw-byte receipt and primary manifest in docs/baselines/2026-11-08-final-pin/
+(ks_receipt.json/.txt, primary_manifest.txt).

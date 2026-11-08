@@ -1,0 +1,31 @@
+.........F                                                               [100%]
+================================== FAILURES ===================================
+___________ test_tenant_create_writes_password_file_never_prints_it ___________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x0000026228598A50>
+
+    def test_tenant_create_writes_password_file_never_prints_it(capsys):
+        tid = f"c{uuid.uuid4().hex[:8]}"
+        assert MK.main([tid, "Fictional Client Ltd"]) == 0
+        f = tenancy.tenant_dir(tid) / "owner_password.txt"; pw = f.read_text().strip()
+>       assert stat.S_IMODE(os.stat(f).st_mode) == 0o600 and pw not in capsys.readouterr().out
+E       AssertionError: assert (438 == 384)
+E        +  where 438 = <built-in function S_IMODE>(33206)
+E        +    where <built-in function S_IMODE> = stat.S_IMODE
+E        +    and   33206 = os.stat_result(st_mode=33206, st_ino=562949955081926, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=26, st_atime=1794129682, st_mtime=1794129682, st_ctime=1794129682).st_mode
+E        +      where os.stat_result(st_mode=33206, st_ino=562949955081926, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=26, st_atime=1794129682, st_mtime=1794129682, st_ctime=1794129682) = <built-in function stat>(WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_7aahtijm/tenants/cdb6cad28/owner_password.txt'))
+E        +        where <built-in function stat> = os.stat
+
+tests\test_live_proof.py:66: AssertionError
+---------------------------- Captured stdout call -----------------------------
+tenant cdb6cad28 (client, kb_scope=empty) created; owner 'owner' password in C:\Users\ramse\AppData\Local\Temp\opai_test_7aahtijm\tenants\cdb6cad28\owner_password.txt (mode 600, not printed)
+workspace: /t/cdb6cad28/...   Meta webhook: /t/cdb6cad28/webhooks/meta   live switches: OFF
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\cand_8e058a6d\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_live_proof.py::test_tenant_create_writes_password_file_never_prints_it
+1 failed, 9 passed, 1 warning in 10.29s

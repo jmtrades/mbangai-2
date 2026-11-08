@@ -1,0 +1,143 @@
+{
+ "store": "C:\\Users\\ramse\\mbangai\\operator-ai\\data\\knowledge_store",
+ "checked_utc": "2026-11-08T09:31:21Z",
+ "problems": [],
+ "ledger": {
+  "sha256": "308e5dae9374f4574de718fc0e1dc44e9295dc197c08723008a244c230873adc",
+  "bytes": 18201663,
+  "lines": 16622,
+  "chain_ok": true,
+  "chain_msg": "ok",
+  "head": "01ece7aea1b1fdc57fe877df8cedc6fad84b0fa471233ea7d2c952d101bb7277",
+  "puts": 16590,
+  "commits": 32,
+  "crlf_bytes": 0
+ },
+ "blobs": {
+  "referenced": 11751,
+  "on_disk": 11751,
+  "missing": 0,
+  "hash_mismatch": 0,
+  "size_mismatch": 0,
+  "examples": []
+ },
+ "views": {
+  "c0016535": {
+   "listed": 11033,
+   "files_on_disk": 11035,
+   "bad": 0,
+   "bad_examples": [],
+   "not_listed": [
+    ".complete",
+    ".view.json"
+   ]
+  },
+  "c0016609": {
+   "listed": 11095,
+   "files_on_disk": 11097,
+   "bad": 0,
+   "bad_examples": [],
+   "not_listed": [
+    ".complete",
+    ".view.json"
+   ]
+  },
+  "c0016622": {
+   "listed": 11096,
+   "files_on_disk": 11098,
+   "bad": 0,
+   "bad_examples": [],
+   "not_listed": [
+    ".complete",
+    ".view.json"
+   ]
+  }
+ },
+ "views_current": {
+  "kind": "junction",
+  "target": "\\\\?\\C:\\Users\\ramse\\mbangai\\operator-ai\\data\\knowledge_store\\views\\c0016622",
+  "git_records_as": "120000",
+  "git_blob_text": "c0016622"
+ },
+ "lfs": {
+  "objects": 8,
+  "all_ok": true,
+  "items": [
+   {
+    "path": "data/knowledge_store/blobs/2c/2c75603c849de1924504bce6369ef98865bb6fd6223d03ac2c3295fc745b7065",
+    "pointer_oid": "2c75603c849de1924504bce6369ef98865bb6fd6223d03ac2c3295fc745b7065",
+    "pointer_size": 124644773,
+    "file_sha256": "2c75603c849de1924504bce6369ef98865bb6fd6223d03ac2c3295fc745b7065",
+    "file_size": 124644773,
+    "ok": true
+   },
+   {
+    "path": "data/knowledge_store/blobs/3a/3a80932dabdc8d8e9a8bd832637bb17747e87b0e693ad7b86de97cd3a9851ae4",
+    "pointer_oid": "3a80932dabdc8d8e9a8bd832637bb17747e87b0e693ad7b86de97cd3a9851ae4",
+    "pointer_size": 143938279,
+    "file_sha256": "3a80932dabdc8d8e9a8bd832637bb17747e87b0e693ad7b86de97cd3a9851ae4",
+    "file_size": 143938279,
+    "ok": true
+   },
+   {
+    "path": "data/knowledge_store/blobs/6a/6a0a63eb7d9dc6e771afddef4c6290d40763cd0e5d09c0dc1a1bce9c0b18eaa5",
+    "pointer_oid": "6a0a63eb7d9dc6e771afddef4c6290d40763cd0e5d09c0dc1a1bce9c0b18eaa5",
+    "pointer_size": 124121051,
+    "file_sha256": "6a0a63eb7d9dc6e771afddef4c6290d40763cd0e5d09c0dc1a1bce9c0b18eaa5",
+    "file_size": 124121051,
+    "ok": true
+   },
+   {
+    "path": "data/knowledge_store/blobs/7f/7f00598c0230a5948ec574bfc543f6ea56295f604f5daca42b35b6424f37990a",
+    "pointer_oid": "7f00598c0230a5948ec574bfc543f6ea56295f604f5daca42b35b6424f37990a",
+    "pointer_size": 106601011,
+    "file_sha256": "7f00598c0230a5948ec574bfc543f6ea56295f604f5daca42b35b6424f37990a",
+    "file_size": 106601011,
+    "ok": true
+   },
+   {
+    "path": "data/knowledge_store/blobs/c5/c54ec67b2eb6f8fd07df3a43e9051dfde3035de27f4b7dcd610b58f4a170e59e",
+    "pointer_oid": "c54ec67b2eb6f8fd07df3a43e9051dfde3035de27f4b7dcd610b58f4a170e59e",
+    "pointer_size": 112588012,
+    "file_sha256": "c54ec67b2eb6f8fd07df3a43e9051dfde3035de27f4b7dcd610b58f4a170e59e",
+    "file_size": 112588012,
+    "ok": true
+   },
+   {
+    "path": "data/knowledge_store/blobs/e5/e55fc277ae2f818f9b485db092645a2cb167d6e6b142247f76fc0ba4b828b2f5",
+    "pointer_oid": "e55fc277ae2f818f9b485db092645a2cb167d6e6b142247f76fc0ba4b828b2f5",
+    "pointer_size": 163995841,
+    "file_sha256": "e55fc277ae2f818f9b485db092645a2cb167d6e6b142247f76fc0ba4b828b2f5",
+    "file_size": 163995841,
+    "ok": true
+   },
+   {
+    "path": "data/knowledge_store/blobs/ec/ecfc556ae8088c37a9ea0e5d61d39f4c2673f9d2c3b90ccd506d747f1569e193",
+    "pointer_oid": "ecfc556ae8088c37a9ea0e5d61d39f4c2673f9d2c3b90ccd506d747f1569e193",
+    "pointer_size": 115552659,
+    "file_sha256": "ecfc556ae8088c37a9ea0e5d61d39f4c2673f9d2c3b90ccd506d747f1569e193",
+    "file_size": 115552659,
+    "ok": true
+   },
+   {
+    "path": "data/knowledge_store/blobs/ef/efd9b7cb215d1f31f01e92a8ec5a426c8a4ae2b170bfc0fe46c84d6ce380cc91",
+    "pointer_oid": "efd9b7cb215d1f31f01e92a8ec5a426c8a4ae2b170bfc0fe46c84d6ce380cc91",
+    "pointer_size": 123486516,
+    "file_sha256": "efd9b7cb215d1f31f01e92a8ec5a426c8a4ae2b170bfc0fe46c84d6ce380cc91",
+    "file_size": 123486516,
+    "ok": true
+   }
+  ]
+ },
+ "git": {
+  "head": "8e058a6dbfd8830332d4e2bd07583fcc18d22f07",
+  "worktree_changes_under_store": [
+   " M data/knowledge_store/integrity.json",
+   " M data/knowledge_store/integrity.log",
+   " D data/knowledge_store/views/current"
+  ],
+  "committed_changes_since_base": []
+ },
+ "ok": true,
+ "seconds": 539.9
+}

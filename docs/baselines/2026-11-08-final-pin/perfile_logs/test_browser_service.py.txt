@@ -1,0 +1,9 @@
+..................................ssssss.                                [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_browser_service.py:95: no chrome
+SKIPPED [1] tests\test_browser_service.py:102: no chrome
+SKIPPED [1] tests\test_browser_service.py:110: no chrome
+SKIPPED [1] tests\test_browser_service.py:116: no chrome
+SKIPPED [1] tests\test_browser_service.py:123: no chrome
+SKIPPED [1] tests\test_browser_service.py:132: no chrome
+35 passed, 6 skipped in 4.45s

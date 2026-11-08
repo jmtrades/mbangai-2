@@ -1,0 +1,16 @@
+........F..........                                                      [100%]
+================================== FAILURES ===================================
+_______________________ test_publish_preview_and_serve ________________________
+
+base = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-815/test_publish_preview_and_serve0')
+
+    def test_publish_preview_and_serve(base):
+        k = "e" * 32; d = sb.store(k) / "site"; d.mkdir(parents=True)
+        (d / "index.html").write_text("<h1>hi</h1>"); (d / "app.js").write_text("1"); (d / ".env").write_text("SECRET")
+>       os.symlink("/etc/passwd", d / "pw.css")
+E       OSError: [WinError 1314] A required privilege is not held by the client: '/etc/passwd' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-815\\test_publish_preview_and_serve0\\members\\eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\\files\\site\\pw.css'
+
+tests\test_grokparity.py:101: OSError
+=========================== short test summary info ===========================
+FAILED tests/test_grokparity.py::test_publish_preview_and_serve - OSError: [W...
+1 failed, 18 passed in 9.31s

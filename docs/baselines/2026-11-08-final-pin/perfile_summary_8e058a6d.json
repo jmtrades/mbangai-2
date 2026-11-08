@@ -1,0 +1,4204 @@
+{
+ "summary": {
+  "files": 294,
+  "totals": {
+   "passed": 4649,
+   "failed": 23,
+   "errors": 2,
+   "skipped": 34,
+   "deselected": 0
+  },
+  "wall_s": 1134,
+  "no_summary_files": [],
+  "failing": [
+   "tests/test_agentic_fixes.py::test_background_threads_keep_the_member_workspace",
+   "tests/test_audit_fixes2.py::test_backup_catchup_runs_only_when_stale",
+   "tests/test_audit_fixes2.py::test_login_limiter_is_shared_across_processes",
+   "tests/test_backup_restore.py::test_backup_restore_round_trip",
+   "tests/test_db_conn_cache.py::test_reuse_and_replaced_file",
+   "tests/test_db_conn_cache.py::test_settings_init_once_and_after_replace",
+   "tests/test_deception.py::test_live_26_source_lines_cited_in_docs_exist",
+   "tests/test_demo_split.py::test_vault_stores_keys_encrypted_and_never_returns_them",
+   "tests/test_deploy_bundle.py::test_blank_env_placeholders_fall_back_to_defaults",
+   "tests/test_deploy_bundle.py::test_preflight_never_prints_values",
+   "tests/test_ent_multiprocess.py::test_background_loops_run_in_exactly_one_process_and_fail_over",
+   "tests/test_grok_parity_honesty.py::test_every_evidence_pointer_exists_in_repo",
+   "tests/test_grokparity.py::test_publish_preview_and_serve",
+   "tests/test_grokparity2.py::test_publish_validation",
+   "tests/test_hardening3.py::test_start_recovery_leaves_a_live_processes_claim_alone",
+   "tests/test_knowledge_store.py::test_production_defaults_read_from_store_view",
+   "tests/test_live_proof.py::test_tenant_create_writes_password_file_never_prints_it",
+   "tests/test_provenance.py::test_kb_documents_carry_provenance_and_default_to_unconfirmed",
+   "tests/test_release_prep.py::test_real_store_is_hydrated_read_only",
+   "tests/test_reliability.py::test_cron_reinstalled_without_touching_other_entries",
+   "tests/test_reliability.py::test_deleted_venv_is_rebuilt_and_app_comes_up",
+   "tests/test_uploads_scan.py::test_scanned_pdf_is_read_with_vision",
+   "tests/test_v1.py::test_backup_restore_roundtrip",
+   "tests/test_watchdog_policy.py::test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once",
+   "tests/test_watchdog_policy.py::test_wedged_idle_server_is_restarted_after_two_quick_misses"
+  ]
+ },
+ "per_file": [
+  {
+   "file": "tests\\test_flows.py",
+   "rc": 0,
+   "secs": 72,
+   "counts": {
+    "passed": 108,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_goal_scenarios.py",
+   "rc": 0,
+   "secs": 106,
+   "counts": {
+    "passed": 19,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_api_ops.py",
+   "rc": 0,
+   "secs": 55,
+   "counts": {
+    "passed": 34,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_member_computer_lifecycle.py",
+   "rc": 0,
+   "secs": 79,
+   "counts": {
+    "passed": 28,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ad_strategies.py",
+   "rc": 0,
+   "secs": 22,
+   "counts": {
+    "passed": 30,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_browser_handoff.py",
+   "rc": 0,
+   "secs": 99,
+   "counts": {
+    "passed": 29,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_v2.py",
+   "rc": 0,
+   "secs": 86,
+   "counts": {
+    "passed": 35,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_voice_audio.py",
+   "rc": 0,
+   "secs": 81,
+   "counts": {
+    "passed": 24,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_webinar_states.py",
+   "rc": 0,
+   "secs": 29,
+   "counts": {
+    "passed": 14,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_challenge.py",
+   "rc": 0,
+   "secs": 22,
+   "counts": {
+    "passed": 26,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_release_prep.py",
+   "rc": 1,
+   "secs": 44,
+   "counts": {
+    "passed": 27,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 2,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_release_prep.py::test_real_store_is_hydrated_read_only"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_meta_run_ads.py",
+   "rc": 0,
+   "secs": 37,
+   "counts": {
+    "passed": 40,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_grokparity4.py",
+   "rc": 0,
+   "secs": 15,
+   "counts": {
+    "passed": 30,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_spend_mandatory.py",
+   "rc": 0,
+   "secs": 21,
+   "counts": {
+    "passed": 25,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_reminder_ladder.py",
+   "rc": 0,
+   "secs": 26,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_outgoing_binding.py",
+   "rc": 0,
+   "secs": 44,
+   "counts": {
+    "passed": 23,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_migration_plan.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 19,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_refund_triage.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 14,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix6.py",
+   "rc": 0,
+   "secs": 12,
+   "counts": {
+    "passed": 46,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_goals.py",
+   "rc": 0,
+   "secs": 35,
+   "counts": {
+    "passed": 18,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_convo_audit_fidelity.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 42,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_method_lab.py",
+   "rc": 0,
+   "secs": 37,
+   "counts": {
+    "passed": 51,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_booking.py",
+   "rc": 0,
+   "secs": 30,
+   "counts": {
+    "passed": 16,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_connection_lifecycle.py",
+   "rc": 0,
+   "secs": 53,
+   "counts": {
+    "passed": 13,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_prospect_evidence.py",
+   "rc": 0,
+   "secs": 12,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agentpc_isolation.py",
+   "rc": 0,
+   "secs": 20,
+   "counts": {
+    "passed": 26,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_parity_v3.py",
+   "rc": 0,
+   "secs": 52,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_grokparity2.py",
+   "rc": 1,
+   "secs": 47,
+   "counts": {
+    "passed": 22,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_grokparity2.py::test_publish_validation"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_voice_binding.py",
+   "rc": 0,
+   "secs": 37,
+   "counts": {
+    "passed": 13,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_lifecycle_segments.py",
+   "rc": 0,
+   "secs": 26,
+   "counts": {
+    "passed": 15,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_spend_guard.py",
+   "rc": 0,
+   "secs": 47,
+   "counts": {
+    "passed": 23,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ecommerce.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 15,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_financial_model.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 39,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_parity_pack.py",
+   "rc": 0,
+   "secs": 9,
+   "counts": {
+    "passed": 36,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_lead_qualification.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 79,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_signup_nocode.py",
+   "rc": 0,
+   "secs": 63,
+   "counts": {
+    "passed": 16,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ai_ledger.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 21,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_brand_surfaces.py",
+   "rc": 0,
+   "secs": 67,
+   "counts": {
+    "passed": 34,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_vsl_funnel_complete.py",
+   "rc": 0,
+   "secs": 29,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agent.py",
+   "rc": 0,
+   "secs": 55,
+   "counts": {
+    "passed": 24,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_goals_durability.py",
+   "rc": 0,
+   "secs": 28,
+   "counts": {
+    "passed": 15,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_owner_command_truth.py",
+   "rc": 0,
+   "secs": 52,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ads_analysis_evidence.py",
+   "rc": 0,
+   "secs": 23,
+   "counts": {
+    "passed": 17,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_parity_v5.py",
+   "rc": 0,
+   "secs": 48,
+   "counts": {
+    "passed": 21,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_memory_durability.py",
+   "rc": 0,
+   "secs": 18,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_video_ads.py",
+   "rc": 0,
+   "secs": 390,
+   "counts": {
+    "passed": 17,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_content_policy.py",
+   "rc": 0,
+   "secs": 52,
+   "counts": {
+    "passed": 22,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_practice_plan.py",
+   "rc": 0,
+   "secs": 14,
+   "counts": {
+    "passed": 33,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_icp_offer_fidelity.py",
+   "rc": 0,
+   "secs": 37,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ad_research.py",
+   "rc": 0,
+   "secs": 45,
+   "counts": {
+    "passed": 45,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_strategy_manifests.py",
+   "rc": 0,
+   "secs": 12,
+   "counts": {
+    "passed": 16,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix5_routes.py",
+   "rc": 0,
+   "secs": 21,
+   "counts": {
+    "passed": 29,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_hiring_lifecycle.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_creative_diversification.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 30,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_knowledge_store.py",
+   "rc": 1,
+   "secs": 40,
+   "counts": {
+    "passed": 19,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_knowledge_store.py::test_production_defaults_read_from_store_view"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_buyer_isolation.py",
+   "rc": 0,
+   "secs": 58,
+   "counts": {
+    "passed": 15,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_hardening3.py",
+   "rc": 1,
+   "secs": 39,
+   "counts": {
+    "passed": 15,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_hardening3.py::test_start_recovery_leaves_a_live_processes_claim_alone"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_booking_pending.py",
+   "rc": 0,
+   "secs": 40,
+   "counts": {
+    "passed": 14,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_safety_tierA.py",
+   "rc": 0,
+   "secs": 49,
+   "counts": {
+    "passed": 1155,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_task_events.py",
+   "rc": 0,
+   "secs": 46,
+   "counts": {
+    "passed": 21,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_local_seo.py",
+   "rc": 0,
+   "secs": 10,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agentic_fixes.py",
+   "rc": 1,
+   "secs": 42,
+   "counts": {
+    "passed": 29,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_agentic_fixes.py::test_background_threads_keep_the_member_workspace"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix4_answers.py",
+   "rc": 0,
+   "secs": 9,
+   "counts": {
+    "passed": 29,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_credits.py",
+   "rc": 0,
+   "secs": 47,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_capmap.py",
+   "rc": 0,
+   "secs": 45,
+   "counts": {
+    "passed": 21,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_kb_sources.py",
+   "rc": 0,
+   "secs": 26,
+   "counts": {
+    "passed": 15,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_followup_lifecycle.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_chain_e2e.py",
+   "rc": 0,
+   "secs": 44,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ads_analysis.py",
+   "rc": 0,
+   "secs": 40,
+   "counts": {
+    "passed": 23,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_sop_ledger.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 14,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_meaning_guard.py",
+   "rc": 0,
+   "secs": 27,
+   "counts": {
+    "passed": 25,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_team_cadence.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 18,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_procedure_ledger.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 2,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exact_money.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 21,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agentichard_agentpc.py",
+   "rc": 0,
+   "secs": 11,
+   "counts": {
+    "passed": 39,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_backup_restore_full.py",
+   "rc": 0,
+   "secs": 14,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_youtube_mac.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_meaning_stream.py",
+   "rc": 0,
+   "secs": 39,
+   "counts": {
+    "passed": 16,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_build1.py",
+   "rc": 0,
+   "secs": 49,
+   "counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_onboarding_roadmap.py",
+   "rc": 0,
+   "secs": 38,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_experiments.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 22,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_generation_recheck.py",
+   "rc": 0,
+   "secs": 26,
+   "counts": {
+    "passed": 13,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_demo_split.py",
+   "rc": 1,
+   "secs": 52,
+   "counts": {
+    "passed": 9,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_demo_split.py::test_vault_stores_keys_encrypted_and_never_returns_them"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_video_ads_chat.py",
+   "rc": 0,
+   "secs": 104,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_cold_pitch.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_polish1.py",
+   "rc": 0,
+   "secs": 9,
+   "counts": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_grokparity.py",
+   "rc": 1,
+   "secs": 12,
+   "counts": {
+    "passed": 18,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_grokparity.py::test_publish_preview_and_serve"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_web_a11y_static.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 20,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_vslfunnel.py",
+   "rc": 0,
+   "secs": 22,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_webinarrun.py",
+   "rc": 0,
+   "secs": 28,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_client_memory.py",
+   "rc": 0,
+   "secs": 51,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_capacity_model.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_production_isolation.py",
+   "rc": 0,
+   "secs": 49,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_mbang_ai.py",
+   "rc": 0,
+   "secs": 47,
+   "counts": {
+    "passed": 18,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_rev_share.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 15,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_reporting_truth.py",
+   "rc": 0,
+   "secs": 11,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_lead_magnet.py",
+   "rc": 0,
+   "secs": 19,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_diagnostic_critique.py",
+   "rc": 0,
+   "secs": 37,
+   "counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_thinking_time.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agent_meta.py",
+   "rc": 0,
+   "secs": 17,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_knowledge_store_authorship.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 16,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_booking_state.py",
+   "rc": 0,
+   "secs": 22,
+   "counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_accountability_dedupe.py",
+   "rc": 0,
+   "secs": 34,
+   "counts": {
+    "passed": 13,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_attribution_v1.py",
+   "rc": 0,
+   "secs": 44,
+   "counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_oauth_connect.py",
+   "rc": 0,
+   "secs": 43,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_journey_states.py",
+   "rc": 0,
+   "secs": 19,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_email.py",
+   "rc": 0,
+   "secs": 27,
+   "counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_profile_funnel.py",
+   "rc": 0,
+   "secs": 19,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_public_proxy.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_persona_t217.py",
+   "rc": 0,
+   "secs": 37,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_webinar_lifecycle.py",
+   "rc": 0,
+   "secs": 17,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_member_memory_context.py",
+   "rc": 0,
+   "secs": 42,
+   "counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_webinar_system.py",
+   "rc": 0,
+   "secs": 17,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agentpc.py",
+   "rc": 0,
+   "secs": 33,
+   "counts": {
+    "passed": 24,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 2,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_cohort_economics.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_hardening2_crash.py",
+   "rc": 0,
+   "secs": 9,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_web_ops_screens.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 30,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_tenant_isolation_matrix.py",
+   "rc": 0,
+   "secs": 60,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_core.py",
+   "rc": 0,
+   "secs": 521,
+   "counts": {
+    "passed": 31,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_readiness.py",
+   "rc": 0,
+   "secs": 35,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_outcomes_and_plan.py",
+   "rc": 0,
+   "secs": 11,
+   "counts": {
+    "passed": 16,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_growth_systems_t215.py",
+   "rc": 0,
+   "secs": 41,
+   "counts": {
+    "passed": 25,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_mbang_method.py",
+   "rc": 0,
+   "secs": 13,
+   "counts": {
+    "passed": 26,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 2,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_beyond.py",
+   "rc": 0,
+   "secs": 35,
+   "counts": {
+    "passed": 14,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_community_ops.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_parity_v4.py",
+   "rc": 0,
+   "secs": 43,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_funnelpro.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_social_schedule.py",
+   "rc": 0,
+   "secs": 23,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_support_v1.py",
+   "rc": 0,
+   "secs": 41,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_diagnostic_fidelity.py",
+   "rc": 0,
+   "secs": 25,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_media_review_truth.py",
+   "rc": 0,
+   "secs": 92,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_content_engine.py",
+   "rc": 0,
+   "secs": 9,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ent_multiprocess.py",
+   "rc": 1,
+   "secs": 39,
+   "counts": {
+    "passed": 7,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_ent_multiprocess.py::test_background_loops_run_in_exactly_one_process_and_fail_over"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_customise_ai.py",
+   "rc": 0,
+   "secs": 37,
+   "counts": {
+    "passed": 13,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_referrals.py",
+   "rc": 0,
+   "secs": 9,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_google_ads.py",
+   "rc": 0,
+   "secs": 27,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_edge_cases.py",
+   "rc": 0,
+   "secs": 39,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_deep_review.py",
+   "rc": 0,
+   "secs": 10,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fulfilment_state.py",
+   "rc": 0,
+   "secs": 20,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_roles.py",
+   "rc": 0,
+   "secs": 79,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_coaching.py",
+   "rc": 0,
+   "secs": 38,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_meta_live.py",
+   "rc": 0,
+   "secs": 12,
+   "counts": {
+    "passed": 14,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_local_booking_honesty.py",
+   "rc": 0,
+   "secs": 14,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_outgoing_paths.py",
+   "rc": 0,
+   "secs": 13,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_tiktok.py",
+   "rc": 0,
+   "secs": 23,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_webinar_chain.py",
+   "rc": 0,
+   "secs": 82,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_outreach_loop.py",
+   "rc": 0,
+   "secs": 36,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_funnel_live.py",
+   "rc": 0,
+   "secs": 16,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_deception.py",
+   "rc": 1,
+   "secs": 42,
+   "counts": {
+    "passed": 23,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_deception.py::test_live_26_source_lines_cited_in_docs_exist"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_viktor_office.py",
+   "rc": 0,
+   "secs": 53,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_api_meta.py",
+   "rc": 0,
+   "secs": 45,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_book_funnel.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_webinarrun_personal.py",
+   "rc": 0,
+   "secs": 21,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_access_and_budget.py",
+   "rc": 0,
+   "secs": 49,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_readiness_candidate.py",
+   "rc": 0,
+   "secs": 17,
+   "counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix7_member_cites.py",
+   "rc": 0,
+   "secs": 7,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_builder.py",
+   "rc": 0,
+   "secs": 46,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_browser_service.py",
+   "rc": 0,
+   "secs": 7,
+   "counts": {
+    "passed": 35,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 6,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_studio.py",
+   "rc": 0,
+   "secs": 38,
+   "counts": {
+    "passed": 15,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_launch_signup.py",
+   "rc": 0,
+   "secs": 45,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_webinar_task_unique.py",
+   "rc": 0,
+   "secs": 48,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_owner_command.py",
+   "rc": 0,
+   "secs": 40,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix3_funnel.py",
+   "rc": 0,
+   "secs": 9,
+   "counts": {
+    "passed": 17,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_drill_per_member.py",
+   "rc": 0,
+   "secs": 15,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_checkout_truth.py",
+   "rc": 0,
+   "secs": 3,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agentichard_safety.py",
+   "rc": 0,
+   "secs": 37,
+   "counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_retention_star.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_social.py",
+   "rc": 0,
+   "secs": 19,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_calendar_live.py",
+   "rc": 0,
+   "secs": 10,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_integration_hooks.py",
+   "rc": 0,
+   "secs": 36,
+   "counts": {
+    "passed": 11,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_stripe.py",
+   "rc": 0,
+   "secs": 17,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_prospect_finder.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_watchdog_policy.py",
+   "rc": 1,
+   "secs": 89,
+   "counts": {
+    "passed": 1,
+    "failed": 2,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_watchdog_policy.py::test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once",
+    "tests/test_watchdog_policy.py::test_wedged_idle_server_is_restarted_after_two_quick_misses"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_chat_controls.py",
+   "rc": 0,
+   "secs": 51,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_live.py",
+   "rc": 0,
+   "secs": 36,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_topnames_layer.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ux1_lockdown.py",
+   "rc": 0,
+   "secs": 40,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_grok_parity_honesty.py",
+   "rc": 1,
+   "secs": 5,
+   "counts": {
+    "passed": 9,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_grok_parity_honesty.py::test_every_evidence_pointer_exists_in_repo"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_realify.py",
+   "rc": 0,
+   "secs": 7,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_audit_fixes2.py",
+   "rc": 1,
+   "secs": 10,
+   "counts": {
+    "passed": 6,
+    "failed": 2,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_audit_fixes2.py::test_login_limiter_is_shared_across_processes",
+    "tests/test_audit_fixes2.py::test_backup_catchup_runs_only_when_stale"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ad_design.py",
+   "rc": 0,
+   "secs": 14,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_publish.py",
+   "rc": 0,
+   "secs": 25,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_robustness.py",
+   "rc": 0,
+   "secs": 402,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_web_chat.py",
+   "rc": 0,
+   "secs": 9,
+   "counts": {
+    "passed": 10,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_domains_agent.py",
+   "rc": 0,
+   "secs": 15,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_usage_metering.py",
+   "rc": 0,
+   "secs": 36,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_l48_security.py",
+   "rc": 0,
+   "secs": 11,
+   "counts": {
+    "passed": 18,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ux1_onboard.py",
+   "rc": 0,
+   "secs": 35,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_perfect_inputs.py",
+   "rc": 0,
+   "secs": 36,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_ghl.py",
+   "rc": 0,
+   "secs": 18,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_connect_security.py",
+   "rc": 0,
+   "secs": 40,
+   "counts": {
+    "passed": 12,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_higgsfield_api.py",
+   "rc": 0,
+   "secs": 13,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_scale1_kbstore.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_creative_cut.py",
+   "rc": 0,
+   "secs": 17,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_web_preview.py",
+   "rc": 0,
+   "secs": 41,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_objection_drills.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_hiring.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_member_memory.py",
+   "rc": 0,
+   "secs": 38,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agentichard_adpolicy.py",
+   "rc": 0,
+   "secs": 7,
+   "counts": {
+    "passed": 46,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_provenance.py",
+   "rc": 1,
+   "secs": 39,
+   "counts": {
+    "passed": 10,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_provenance.py::test_kb_documents_carry_provenance_and_default_to_unconfirmed"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_sheets.py",
+   "rc": 0,
+   "secs": 15,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_higgsfield_only.py",
+   "rc": 0,
+   "secs": 10,
+   "counts": {
+    "passed": 23,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agentichard_liveguard.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_live_proof.py",
+   "rc": 1,
+   "secs": 13,
+   "counts": {
+    "passed": 9,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_live_proof.py::test_tenant_create_writes_password_file_never_prints_it"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_office_chat.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_lead_followups.py",
+   "rc": 0,
+   "secs": 41,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_video_ads_tiktok.py",
+   "rc": 0,
+   "secs": 12,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_honesty1.py",
+   "rc": 0,
+   "secs": 31,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_legal.py",
+   "rc": 0,
+   "secs": 12,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agent_exec.py",
+   "rc": 0,
+   "secs": 14,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix1.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_drive_sync.py",
+   "rc": 0,
+   "secs": 34,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_tenancy.py",
+   "rc": 0,
+   "secs": 9,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_egress_dns.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 28,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix3_answers.py",
+   "rc": 0,
+   "secs": 12,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_calendly.py",
+   "rc": 0,
+   "secs": 15,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ux1_auth.py",
+   "rc": 0,
+   "secs": 40,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_api_exec.py",
+   "rc": 0,
+   "secs": 41,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix3_nav.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 27,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_research.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_notify.py",
+   "rc": 0,
+   "secs": 20,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix3_roles_ai.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_creative_gate.py",
+   "rc": 0,
+   "secs": 11,
+   "counts": {
+    "passed": 9,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agentic_routes.py",
+   "rc": 0,
+   "secs": 41,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_member_office_cards.py",
+   "rc": 0,
+   "secs": 59,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_v1.py",
+   "rc": 1,
+   "secs": 44,
+   "counts": {
+    "passed": 5,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_v1.py::test_backup_restore_roundtrip"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_exec_polish.py",
+   "rc": 0,
+   "secs": 13,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_schedules.py",
+   "rc": 0,
+   "secs": 37,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ads_library_layer.py",
+   "rc": 0,
+   "secs": 25,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_reliability.py",
+   "rc": 1,
+   "secs": 4,
+   "counts": {
+    "passed": 0,
+    "failed": 0,
+    "errors": 2,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_reliability.py::test_cron_reinstalled_without_touching_other_entries",
+    "tests/test_reliability.py::test_deleted_venv_is_rebuilt_and_app_comes_up"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_automation.py",
+   "rc": 0,
+   "secs": 39,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_lock_interprocess.py",
+   "rc": 0,
+   "secs": 11,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agent_ops.py",
+   "rc": 0,
+   "secs": 10,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_voice_style.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_index_compact.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_app_logins.py",
+   "rc": 0,
+   "secs": 13,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_sites.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_video_ads_live.py",
+   "rc": 0,
+   "secs": 9,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_domains_polish.py",
+   "rc": 0,
+   "secs": 29,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix5q_copy.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_deploy_bundle.py",
+   "rc": 1,
+   "secs": 4,
+   "counts": {
+    "passed": 2,
+    "failed": 2,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_deploy_bundle.py::test_blank_env_placeholders_fall_back_to_defaults",
+    "tests/test_deploy_bundle.py::test_preflight_never_prints_values"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_pass8_app_checks.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_launch_polish.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_translate.py",
+   "rc": 0,
+   "secs": 38,
+   "counts": {
+    "passed": 5,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ui_headless.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 0,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 3,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_brief.py",
+   "rc": 0,
+   "secs": 37,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_calculators.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix5q_dates.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_backup_restore.py",
+   "rc": 1,
+   "secs": 8,
+   "counts": {
+    "passed": 1,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_backup_restore.py::test_backup_restore_round_trip"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_public_lanes.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_db_conn_cache.py",
+   "rc": 1,
+   "secs": 6,
+   "counts": {
+    "passed": 2,
+    "failed": 2,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_db_conn_cache.py::test_reuse_and_replaced_file",
+    "tests/test_db_conn_cache.py::test_settings_init_once_and_after_replace"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_credits_concurrency.py",
+   "rc": 0,
+   "secs": 41,
+   "counts": {
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix7_deadlines.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 6,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_call_json_harden.py",
+   "rc": 0,
+   "secs": 38,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix7_unit_economics.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_speed.py",
+   "rc": 0,
+   "secs": 41,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_identity.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix5q_ads.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix7_ad_stats.py",
+   "rc": 0,
+   "secs": 3,
+   "counts": {
+    "passed": 0,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 2,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix7_competitor.py",
+   "rc": 0,
+   "secs": 3,
+   "counts": {
+    "passed": 0,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_browser_watchdog.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 1,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_viktor_credits.py",
+   "rc": 0,
+   "secs": 40,
+   "counts": {
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix5q_domain_gbp.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_builder_headless.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 0,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 3,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_webinarrun_evals.py",
+   "rc": 0,
+   "secs": 66,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix3_brand.py",
+   "rc": 0,
+   "secs": 9,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_scaling_plan.py",
+   "rc": 0,
+   "secs": 39,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix7_agreed.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_personalise_unique.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_full_build.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_data_layer.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agent_memory_recall.py",
+   "rc": 0,
+   "secs": 7,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix3_coach.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix2.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_win_fcntl_shim.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix7_setup_msg.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix5q_hooks.py",
+   "rc": 0,
+   "secs": 7,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_inhouse_ad.py",
+   "rc": 0,
+   "secs": 12,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_meaning_units.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 8,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_schema_stamp.py",
+   "rc": 0,
+   "secs": 33,
+   "counts": {
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_ten_pass.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agent_ops_crm_read.py",
+   "rc": 0,
+   "secs": 8,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_uploads_scan.py",
+   "rc": 1,
+   "secs": 6,
+   "counts": {
+    "passed": 1,
+    "failed": 1,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [
+    "tests/test_uploads_scan.py::test_scanned_pdf_is_read_with_vision"
+   ],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_funnelpro_crm.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_db_pathlock.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_grow_v1.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 4,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_coach_accuracy.py",
+   "rc": 0,
+   "secs": 7,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agentichard_onboarding.py",
+   "rc": 0,
+   "secs": 11,
+   "counts": {
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_agentichard_publish.py",
+   "rc": 0,
+   "secs": 10,
+   "counts": {
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix3_setup_a11y.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 2,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_two_accounts.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_fix5q_lead.py",
+   "rc": 0,
+   "secs": 5,
+   "counts": {
+    "passed": 3,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_audit_input_types.py",
+   "rc": 0,
+   "secs": 6,
+   "counts": {
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  },
+  {
+   "file": "tests\\test_creative_jobs_view.py",
+   "rc": 0,
+   "secs": 4,
+   "counts": {
+    "passed": 1,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "deselected": 0
+   },
+   "fails": [],
+   "no_summary": false
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+..F.......                                                               [100%]
+================================== FAILURES ===================================
+_________________ test_every_evidence_pointer_exists_in_repo __________________
+
+    def test_every_evidence_pointer_exists_in_repo():
+        for it in G.ITEMS:
+            assert it["evidence"], it["id"]
+            for ev in it["evidence"]:
+                if ev == G.NO_EVIDENCE: continue
+                rel, _, line = ev.partition(":")
+                p = ROOT / rel
+>               assert p.exists(), f"{it['id']}: {ev}"
+E               AssertionError: grok_bot_whole_product_parity: CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md:96
+E               assert False
+E                +  where False = exists()
+E                +    where exists = WindowsPath('C:/Users/ramse/AppData/Local/Temp/claude/5edb371b5aa68e97/eb04bffb-4ba9-411e-b257-d55b772df381/scratchpad/cand_8e058a6d/CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md').exists
+
+tests\test_grok_parity_honesty.py:43: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_grok_parity_honesty.py::test_every_evidence_pointer_exists_in_repo
+1 failed, 9 passed in 2.59s
