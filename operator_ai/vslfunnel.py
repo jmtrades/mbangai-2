@@ -585,7 +585,8 @@ def _pixel(c, events, eids=None):
 # Addendum s12 / journey.tracking_decision: nothing reaches an ad platform unless the visitor opted in, the page is published (a preview says
 # "nothing is sent to anyone"; a download pack has no server to gate it), the pixel is the one the connected ad account is bound to, and the
 # conversion passes the journey decision (objective, qualification, once per event id).
-TRACK_FACT = {"Lead": "qualified", "Schedule": "booking_confirmed"}
+TRACK_FACT = {"Lead": "qualified", "Schedule": "booking_confirmed", "CompleteRegistration": "webinar_registered"}
+TRACK_OBJECTIVE = {"Lead": "qualified_call", "Schedule": "qualified_call", "CompleteRegistration": "registration"}   # objectives are never mixed (journey.TRACKING_MATRIX)
 TRACK_COOKIE_DAYS = 180
 def tracking_cookie(slug): return "trk_" + re.sub(r"[^a-zA-Z0-9]", "", str(slug))[:40]
 
@@ -602,7 +603,7 @@ def _bound_pixel(pid):
 
 def tracked_events(m, ctx, events):
     """-> (events allowed onto this page, {event: dedupe id}). Fail closed: any missing condition means no tag at all."""
-    c = m["copy"]; pid = _pixel_id(c); lead = ctx.get("lead") or {}; slug = m["slug"]
+    c = m["copy"]; pid = _pixel_id(c); lead = ctx.get("lead") or ctx.get("reg") or {}; slug = m["slug"]   # a webinar registrant plays the lead's part on its own pages
     if not pid or not m.get("published") or ctx.get("download") or ctx.get("tracking_consent") is not True: return [], {}
     bound = _bound_pixel(pid)
     if bound != pid: return [], {}
@@ -616,7 +617,7 @@ def tracked_events(m, ctx, events):
         tok = lead.get("token")
         if not tok: continue
         eid = hashlib.sha256(f"{tok}:{ev}".encode()).hexdigest()[:24]   # the lead's private page token never leaves this server
-        d = journey.tracking_decision(fact, subject=f"vsl:{eid[:12]}", objective=c.get("objective") or "qualified_call", consent=True, site_id=slug, bound_site_id=slug,
+        d = journey.tracking_decision(fact, subject=f"{m.get('kind') or 'vsl'}:{eid[:12]}", objective=TRACK_OBJECTIVE[ev], consent=True, site_id=slug, bound_site_id=slug,
                                       account_id=pid, bound_account_id=bound, qualification={"Q": "qualified", "S": "not_qualified", "H": "not_qualified"}.get(route),
                                       event_id=eid, channel="browser", record=bool(ctx.get("record_tracking")))
         if d["fire"]: out.append(ev); eids[ev] = eid

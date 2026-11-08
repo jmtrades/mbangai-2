@@ -66,3 +66,48 @@ fictional row was relabelled real or vice versa.
 Three hunks, file `scratchpad/patch/app_py_section17.patch` in the report: (1) skip the demo-seeding block at startup when
 `live_ops.production()`; (2) `/healthz` -> `readiness.health_report`, `/readyz` -> `readiness.ready_report(m, dbok, app=app)`;
 (3) `live_ops.install_production_guard(app)` after the last `add_middleware` (outermost).
+
+## Fixture-table review and real-data inventory (2026-11-08, read-only, counts only)
+
+Read with `mode=ro`; no row content was read or shown. `scripts/migrate_demo_default.py` dry run on the same databases: every target table has 0 rows, so the
+default change would relabel nothing; it is still NOT applied (needs the owner's go-ahead and a stopped server).
+
+| Database | Table | demo DEFAULT | rows | rows demo=1 |
+|---|---|---|---|---|
+| data/operator.db | `biz_builds` | 0 | 0 | 0 |
+| data/operator.db | `calls` | 1 | 0 | 0 |
+| data/operator.db | `checkins` | 1 | 0 | 0 |
+| data/operator.db | `clients` | 1 | 0 | 0 |
+| data/operator.db | `deliverables` | 0 | 0 | 0 |
+| data/operator.db | `drive_staged` | 0 | 0 | 0 |
+| data/operator.db | `followup_enrollments` | 0 | 0 | 0 |
+| data/operator.db | `kb_import` | None | 0 | 0 |
+| data/operator.db | `leads` | 1 | 0 | 0 |
+| data/operator.db | `profiles` | 0 | 0 | 0 |
+| data/operator.db | `queue` | 0 | 0 | 0 |
+| data/operator.db | `students` | 1 | 0 | 0 |
+| data/operator.db | `studio_runs` | 0 | 0 | 0 |
+| data/operator.db | `users` | 1 | 0 | 0 |
+| data/operator.db | `ws_files` | 0 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `biz_builds` | 0 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `calls` | 1 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `checkins` | 1 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `clients` | 1 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `drive_staged` | 0 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `followup_enrollments` | 0 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `kb_import` | None | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `leads` | 1 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `outreach_loops` | 1 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `outreach_practice_prospects` | 1 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `profiles` | 0 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `queue` | 0 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `students` | 1 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `studio_runs` | 0 | 0 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `users` | 1 | 1 | 0 |
+| data/tenants/x7e658c8d/tenant.db | `ws_files` | 0 | 0 | 0 |
+
+Disposition of the adapter/fixture tables still on `DEFAULT 1` (`ac_*`, `cf_*`, `crm_*`, `ghl_*`, `hs_*`, `ad*`, `call_review`, `outreach_loop`, `users`):
+all are empty in the real databases except `users` in the tenant database (1 row, demo=0). Their inserts pass `demo` explicitly in the adapters
+(grep `INSERT INTO <table>` in operator_ai/adapters); the default only matters for an insert that omits the column. Proposed: include them in the same
+reviewed migration (default 0, rows untouched) after the owner approves; until then the production guard (`OPERATOR_ENV=production`) refuses seeders.
+A demo flag alone proves neither fictional nor real: provenance of any future non-empty table must be reviewed before relabelling.

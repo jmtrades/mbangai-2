@@ -884,8 +884,8 @@ XCSS = """
 .ctrl{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.ctrl button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer}
 """
 
-def _shell(m, ctx, title, body, cta=None):
-    h = V._shell(m, ctx, title, body, cta)
+def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
+    h = V._shell(m, ctx, title, body, cta, events=events)
     h = h.replace("</style>", XCSS + "</style>", 1)
     if not m.get("published"): h = h.replace("entries stay in your workspace", "registrations stay in your workspace", 1)
     return h
@@ -965,7 +965,7 @@ def render(m, page, ctx):
                 f'{grp}<div><span><b>Save your personal room link:</b> <a href="{e(L["room"])}">{e(V._base() + L["room"])}</a>. The room opens {int(ev.get("open_min") or OPEN_MIN)} minutes before the start.</span></div>'
                 f'<div><span><b>Bring one question.</b> {("There&#39;s live Q&amp;A at the end" if promises(ev)["live_qa"] else "Type it in the chat: " + e(promises(ev)["qa_line"]))}, and people who stay to the end get the slides and a one-page action plan.</span></div></div></div>'
                 f'<div style="display:grid;gap:16px">{survey}{texts}</div></div></div></section>')
-        return _shell(m, ctx, "You're registered", body)
+        return _shell(m, ctx, "You're registered", body, events=(("PageView", "CompleteRegistration") if r and r.get("token") else ("PageView",)))
     if page == "room": return render_room(m, ctx)
     if page == "replay": return render_replay(m, ctx)
     if page == "plan": return render_plan(m, ctx)
@@ -1160,7 +1160,7 @@ def page(m, pg, request):
         if pg not in ("register", "registered", "room", "replay", "plan"): raise HTTPException(404, "not found")
         if pg == "registered" and not r and m.get("published"): return RedirectResponse(f"/s/{s}/register", status_code=303)
         ctx = {"utm": utm or (r or {}).get("utm") or {}, "reg": r, "base": "", "tracking_consent": V.tracking_consent(m, request),
-               "here": request.url.path + (("?" + request.url.query) if request.url.query else "")}
+               "here": request.url.path + (("?" + request.url.query) if request.url.query else ""), "record_tracking": True}
         if qp.get("e") == "contact": ctx["err"] = "Please add your first name and a valid email."
         pv = qp.get("preview") or ""
         if pv in ("live", "live-offer", "replay", "closed", "open") and not m.get("published"): ctx["force"] = pv
