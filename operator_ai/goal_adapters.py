@@ -14,9 +14,11 @@ plans from is labelled with the adapter that produced it, and a controlled fixtu
                               (the effect is then 'unknown' and is never repeated by the engine)
   media_accessible(url)    -> bool  (the recording a replay page would play)
 
-SystemAdapter reads THIS workspace's real state (settings, connections, booking holds) and is the default. It does not invent
-availability: no provider availability read is wired into the goal engine, so a connected calendar still yields slots=None with a
-plain reason (an honest unavailable dependency, reported as a blocked branch). It has no write capability at all.
+SystemAdapter reads THIS workspace's real state and is the default. Its reads and its one write go through the adapters that already
+run live in this repo (live/gcal.py for Google Calendar freeBusy, adapters/ghl.py LiveGHL for the CRM, browser_service's SSRF guard for
+media), each behind the existing connection re-check (exec_hub.conn_block), the owner live switches and, for the write, the owner-approved
+payload-bound card. It never invents availability or fields: a missing credential or switch is reported as the plain reason and
+slots=None (an honest unavailable dependency, reported as a blocked branch). See the class docstring.
 
 ControlledAdapter is a CONTROLLED TEST ADAPTER (DEMO data only). It exists so the acceptance scenarios can exercise real engine
 code against deterministic fixtures: tests register instances by name (register()); a route can only select an adapter that a test
@@ -35,44 +37,225 @@ def _fp(x) -> str:
 
 
 class SystemAdapter:
+    """THIS workspace's real state, read through the adapters that already run live in this repo (never a fixture, never a guess).
+
+      calendar   operator_ai/live/gcal.py  GoogleCalendar.busy (freeBusy) + gcal.offer_slots (the member's own working hours minus the
+                 account's real busy times: the same read chain.propose_booking uses). Only when the google_calendar connection exists,
+                 is not revoked/expired (exec_hub.conn_block) and the owner switch live_calendar_enabled is ON (gcal.gates). Otherwise
+                 availability() is None (the engine then offers NO slots) and calendar_status() carries the plain reason. The tenant's
+                 LocalCalendar is never consulted here: its slots would be invented for a real workspace.
+      crm        operator_ai/adapters/ghl.py LiveGHL (services.leadconnectorhq.com through live/net.py). Only when the ghl connection
+                 exists, is not blocked and live_ghl_enabled is ON (ghl.gates). crm_session() reports the real connection stamp and
+                 logged_in=False when nothing is connected. Field reads (crm_field_exists, inspect().crm.fields/stages) come from the
+                 location's custom fields and pipelines; when they cannot be read they are False / None, never a DEMO list (MockGHL is
+                 never used for a real workspace's facts).
+      writes     create_crm_field() is the one external write. It runs ONLY against an owner-approved, payload-bound
+                 'goal-external-change' card (the card goal_engine._item_approval raised for this exact payload hash), re-checks the
+                 connection stamp the card was approved on through exec_hub.conn_block (an account swap or reconnect in between is
+                 refused, never re-bound) and then creates the custom field through the live GHL adapter. When there is no live write
+                 path (switch OFF / no credentials) it does not write: it records a 'ghl-change' proposal in the approval queue and returns
+                 its reference ({"id": None, "proposal": <queue id>, "state": "proposed"}); that card is a record for the owner, approving
+                 it runs nothing (ghl.apply has no create_custom_field action).
+      media      media_accessible(url): browser_service.guard_url (the SSRF guard: public http(s) only) and, only when the owner switch
+                 live_web_read_enabled is ON, the guarded fetch browser_service._get. Off, or unreachable, it answers False (no replay
+                 is promised on an unverified link); media_status() says which.
+
+    What remains external: the credentials and owner switches themselves (a Google OAuth grant, a GHL Private Integration token,
+    live_calendar_enabled / live_ghl_enabled / live_web_read_enabled). Their absence is reported, never worked around."""
     name = "system"
     controlled = False
     label = "this workspace's own settings and connections"
+    CAL_CONN, CRM_CONN = "google_calendar", "ghl"
+    SLOT_LIMIT, SLOT_DAYS = 24, 10
+    APPROVAL_KIND = "goal-external-change"          # the card kind goal_engine._item_approval raises for a CRM change
+    _KIND = {"text": "TEXT", "number": "NUMERICAL", "date": "DATE", "phone": "PHONE", "email": "TEXT", "bool": "CHECKBOX"}
 
+    # ---- connection facts (no secrets: has/blocked/generation/account digest only)
+    def _has(self, cid) -> bool:
+        from . import connections
+        try: return bool(connections.has(cid))
+        except Exception: return False
+
+    def _blocked(self, cid):
+        """The existing execution-time connection re-check (revoked / refresh failed / expired grant), else None."""
+        try:
+            from . import exec_hub
+            return exec_hub.conn_block(cid, None, "live")
+        except Exception as e:
+            return f"the {cid} connection could not be read ({type(e).__name__})"
+
+    def calendar_status(self) -> dict:
+        """{"state": "available"|"unavailable", "why": str, "connected": bool}: whether a real availability read can run now."""
+        if not self._has(self.CAL_CONN): return {"state": "unavailable", "why": "no calendar connected", "connected": False}
+        why = self._blocked(self.CAL_CONN)
+        if why: return {"state": "unavailable", "why": why, "connected": True}
+        try:
+            from .live import gcal
+            g = gcal.gates()
+        except Exception as e:
+            return {"state": "unavailable", "why": f"the calendar adapter is unavailable ({type(e).__name__})", "connected": True}
+        if not g["ok"]: return {"state": "unavailable", "why": "; ".join(g["reasons"]), "connected": True}
+        return {"state": "available", "why": "Google Calendar freeBusy on the connected account", "connected": True}
+
+    def crm_status(self) -> dict:
+        """{"state": "available"|"connected_no_live"|"unavailable", "why", "connected"}: 'available' means the live GHL adapter may read/write."""
+        if not self._has(self.CRM_CONN): return {"state": "unavailable", "why": "no CRM connected", "connected": False}
+        why = self._blocked(self.CRM_CONN)
+        if why: return {"state": "unavailable", "why": why, "connected": True}
+        try:
+            from .adapters import ghl
+            g = ghl.gates()
+        except Exception as e:
+            return {"state": "unavailable", "why": f"the CRM adapter is unavailable ({type(e).__name__})", "connected": True}
+        if not g["ok"]: return {"state": "connected_no_live", "why": "; ".join(g["reasons"]), "connected": True}
+        return {"state": "available", "why": "GoHighLevel live adapter on the connected location", "connected": True}
+
+    def _live_crm(self):
+        """The live GHL adapter, or None. MockGHL is never returned: its DEMO data is not a fact about this workspace."""
+        if self.crm_status()["state"] != "available": return None
+        from .adapters import ghl
+        a = ghl.adapter()
+        return a if getattr(a, "mode", None) == "live" else None
+
+    def _crm_fields(self, a):
+        """Custom field names on the connected GHL location (name and fieldKey), read through the live adapter; None when unreadable."""
+        try:
+            j = a._req("GET", f"/locations/{a.loc}/customFields") or {}
+        except Exception:
+            return None
+        out = []
+        for f in j.get("customFields") or []:
+            for k in ("name", "fieldKey"):
+                v = f.get(k)
+                if v: out.append(str(v).split(".")[-1] if k == "fieldKey" else str(v))
+        return sorted(set(out))
+
+    def _crm_stages(self, a):
+        try: return sorted({s["name"] for p in a.pipelines() for s in p.get("stages", []) if s.get("name")})
+        except Exception: return None
+
+    # ---- the read contract
     def inspect(self) -> dict:
-        from . import settings, connections
+        from . import settings
         biz = settings.get("business", {}) or {}
-        cal_on = False; crm_on = False
-        try: cal_on = bool(connections.has("google_calendar"))
-        except Exception: pass
-        try: crm_on = bool(connections.has("ghl"))
-        except Exception: pass
-        st = self.stamps()
+        st = self.stamps(); cs = self.calendar_status(); rs = self.crm_status(); sess = self.crm_session()
+        fields = stages = None
+        a = self._live_crm()
+        if a is not None: fields, stages = self._crm_fields(a), self._crm_stages(a)
         return {"as_of": time.time(), "source": self.name, "controlled": False,
                 "business": {"name": biz.get("name"), "kind": biz.get("kind"), "stage": biz.get("stage")},
                 "offer": {"name": biz.get("offer"), "price": biz.get("price"), "currency": biz.get("currency")},
-                "calendar": {"connected": cal_on, **st["calendar"], "tz": biz.get("timezone") or "Europe/London",
-                             "availability_note": "no provider availability read is wired into the goal engine" if cal_on else "no calendar connected"},
-                "crm": {"connected": crm_on, **st["crm"], "fields": None, "stages": None, "login_required": False},
+                "calendar": {"connected": cs["connected"], **st["calendar"], "tz": settings.get("calendar_timezone") or biz.get("timezone") or "Europe/London",
+                             "availability": cs["state"], "availability_note": cs["why"]},
+                "crm": {"connected": rs["connected"], **st["crm"], "fields": fields, "stages": stages,
+                        "login_required": not sess["logged_in"] if rs["connected"] else False, "live": rs["state"], "live_note": rs["why"]},
                 "assets": {}, "audience": {"warm_list": None, "cold_reach": None, "ad_budget": None},
                 "staffing": {}, "hosting": {"live_supported": False, "in_app_room": True}, "recording": {"url": None}}
 
     def stamps(self) -> dict:
         try:
             from . import exec_hub
-            c, g = exec_hub.conn_stamp("google_calendar"), exec_hub.conn_stamp("ghl")
+            c, g = exec_hub.conn_stamp(self.CAL_CONN), exec_hub.conn_stamp(self.CRM_CONN)
             return {"calendar": {"account": c.get("account"), "generation": c.get("gen")}, "crm": {"account": g.get("account"), "generation": g.get("gen")}}
         except Exception:
             return {"calendar": {"account": None, "generation": None}, "crm": {"account": None, "generation": None}}
 
     def availability(self, now=None):
-        return None   # never invented: see module docstring
+        """Account-bound free times from the connected Google Calendar (freeBusy through live/net), or None with the reason in
+        calendar_status(). Slots are the member's own working hours (settings calendar_hours / calendar_timezone) minus the
+        account's real busy times: the same read the booking chain uses. Nothing is returned from a local or mock calendar."""
+        if self.calendar_status()["state"] != "available": return None
+        from . import settings
+        from .live import gcal
+        before = self.stamps()["calendar"]
+        try:
+            cal = gcal.for_tenant()
+            if getattr(cal, "mode", None) != "google": return None            # the gates re-checked by the adapter itself: no live calendar, no slots
+            t = dt.datetime.fromtimestamp(float(now or time.time()), dt.timezone.utc)
+            raw = gcal.offer_slots(cal, n=self.SLOT_LIMIT, days=self.SLOT_DAYS, now=t)
+        except Exception:
+            return None                                                        # the provider did not answer: no slots, never a guess
+        if self.stamps()["calendar"] != before: return None                   # reconnected during the read: never bind slots to the old account
+        return {"as_of": float(now or time.time()), "account": before["account"], "generation": before["generation"],
+                "tz": settings.get("calendar_timezone", "Europe/London") or "Europe/London", "slots": [s["start"] for s in raw],
+                "source": f"{self.CAL_CONN}:freeBusy"}
 
-    def crm_session(self): return {"logged_in": True, "account": self.stamps()["crm"]["account"]}
-    def crm_field_exists(self, name): return False
+    def crm_session(self):
+        """The real connection: logged_in only when the ghl grant exists and is not revoked/expired; account is the connection's digest."""
+        rs = self.crm_status()
+        return {"logged_in": rs["connected"] and rs["state"] != "unavailable", "account": self.stamps()["crm"]["account"], "live": rs["state"]}
+
+    def crm_field_exists(self, name):
+        a = self._live_crm()
+        if a is None: return False
+        return str(name) in (self._crm_fields(a) or [])
+
+    # ---- the one external write
+    def _approved_card(self, payload_hash):
+        """The owner-approved approval card for exactly this payload hash in THIS tenant's queue, else None."""
+        from . import db
+        rows = db.q("SELECT * FROM queue WHERE kind=? AND status='approved' ORDER BY id DESC LIMIT 50", (self.APPROVAL_KIND,))
+        for r in rows:
+            try: meta = json.loads(r.get("meta") or "{}")
+            except Exception: meta = {}
+            if meta.get("payload_hash") != payload_hash: continue
+            who = r.get("decided_by")
+            role = db.q("SELECT role FROM users WHERE username=?", (who,), one=True) if who else None
+            if not role or role.get("role") != "owner": continue
+            return {"row": r, "meta": meta}
+        return None
+
     def create_crm_field(self, name, kind, payload_hash):
-        raise PermissionError("No CRM write capability is wired into the goal engine for this workspace.")
-    def media_accessible(self, url): return False
+        """EXTERNAL write. Runs only against the owner-approved card for `payload_hash`, on the CRM account that card was approved on.
+        Live path: GoHighLevel custom field on the connected location through the live adapter. No live path (switch OFF / no token):
+        nothing is written; a 'ghl-change' proposal is queued and {"id": None, "proposal": qid, "state": "proposed"} is returned."""
+        from . import db, exec_hub
+        card = self._approved_card(payload_hash)
+        if card is None:
+            raise PermissionError("no owner-approved card for this exact CRM change: nothing is written")
+        approved = (card["meta"].get("stamp") or {}).get("crm") or {}
+        why = exec_hub.conn_block(self.CRM_CONN, {"gen": approved.get("generation"), "account": approved.get("account")}, "live")
+        if why is None and self.stamps()["crm"] != {"account": approved.get("account"), "generation": approved.get("generation")}:
+            why = "the CRM account changed after it was approved (the connection now points at a different grant)"
+        if why: raise PermissionError(f"Not run: {why}, so nothing was changed.")
+        qid = card["row"]["id"]
+        a = self._live_crm()
+        if a is not None:
+            j = a._req("POST", f"/locations/{a.loc}/customFields", json={"name": str(name), "dataType": self._KIND.get(str(kind).lower(), "TEXT")}) or {}
+            fid = (j.get("customField") or {}).get("id") or j.get("id")
+            db.audit(card["row"].get("decided_by") or "owner", "crm_field_created", f"queue:{qid}", f"{name} (live ghl)")
+            return {"id": fid, "mode": "live", "approval": qid}
+        rs = self.crm_status()
+        body = (f"CRM custom field '{name}' ({kind}) was approved (card {qid}) but there is no live CRM write path here: {rs['why']}.\n"
+                f"Nothing was written. Create the field in GoHighLevel, or turn the live switch on and ask again. Approving this card runs nothing.")
+        pid = db.enqueue(None, "goal_engine", "ghl-change", "GoHighLevel (no live path)", str(self.stamps()["crm"]["account"] or "-"),
+                         f"GHL create custom field {name} (not run)", body,
+                         {"ghl_action": {"action": "create_custom_field", "args": {"name": str(name), "kind": str(kind)}}, "mode": "proposal",
+                          "approval_card": qid, "payload_hash": payload_hash, "prospect_facing": False, "opener": False}, demo=False)
+        db.audit("goal_engine", "crm_field_proposed", f"queue:{pid}", f"{name}: {rs['why'][:120]}")
+        return {"id": None, "proposal": pid, "state": "proposed", "why": rs["why"], "approval": qid}
+
+    # ---- media
+    def media_status(self, url) -> dict:
+        """{"state": "accessible"|"refused"|"unknown"|"unreachable", "why"} for the recording a replay page would play."""
+        if not url: return {"state": "refused", "why": "no recording link"}
+        try:
+            from . import browser_service as BS, settings
+            BS.guard_url(url, resolve=False)                                   # SSRF guard: public http(s) only, no DNS here
+        except Exception as e:
+            return {"state": "refused", "why": str(e)[:160]}
+        if settings.get("live_web_read_enabled", False) is not True:
+            return {"state": "unknown", "why": "live web reads are OFF for this workspace (owner switch live_web_read_enabled); the link was not checked"}
+        try:
+            r = BS._get(url, check_robots=False, max_bytes=2048, timeout=8)
+        except Exception as e:
+            return {"state": "unreachable", "why": str(e)[:160]}
+        ok = 200 <= int(r.get("status") or 0) < 300
+        return {"state": "accessible" if ok else "unreachable", "why": f"HTTP {r.get('status')} from {r.get('final_url')}"}
+
+    def media_accessible(self, url):
+        """True only for a link the guarded fetch actually opened (2xx). An unchecked link is not promised as a replay."""
+        return self.media_status(url)["state"] == "accessible"
 
 
 class ControlledAdapter:
