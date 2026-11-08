@@ -36,17 +36,32 @@ def test_worker_alert_reads_leader_heartbeat_not_answering_worker():
 
 
 def test_lock_probe_does_not_steal_a_held_lock():
-    import fcntl
+    """A separate process holds the leader lock; lock_held() must report it without taking it, and report free after the
+    holder dies. The pytest process may itself be the leader (the app starts in-process), which would make the holder's
+    blocking LOCK_EX wait forever, so this test releases the in-process leader first and restores it afterwards. The read
+    of the holder's 'held' line has a timeout so a regression fails instead of hanging the suite."""
+    import threading
     from operator_ai import leader
-    fd = os.open(str(leader.lock_path()), os.O_RDWR | os.O_CREAT, 0o600)
+    was_leader = leader.is_leader()
+    if was_leader: leader.release()
+    holder = None
     try:
+        assert leader.is_leader() is False
+        leader.lock_path().touch()
         holder = subprocess.Popen([sys.executable, "-c", "import fcntl,os,sys,time\nfd=os.open(sys.argv[1],os.O_RDWR)\nfcntl.flock(fd,fcntl.LOCK_EX)\nprint('held',flush=True)\ntime.sleep(30)", str(leader.lock_path())],
                                   stdout=subprocess.PIPE, text=True)
-        assert holder.stdout.readline().strip() == "held"
-        if not leader.is_leader(): assert leader.lock_held() is True
-        holder.kill(); holder.wait()
-        if not leader.is_leader(): assert leader.lock_held() is False
-    finally: os.close(fd)
+        line = []
+        t = threading.Thread(target=lambda: line.append(holder.stdout.readline().strip()), daemon=True); t.start(); t.join(20)
+        assert line == ["held"], "holder process never acquired the leader lock within 20 s"
+        assert leader.lock_held() is True                      # held by another process: reported, not stolen
+        assert leader.lock_held() is True                      # the probe itself released nothing it did not take
+        holder.kill(); holder.wait(10)
+        deadline = time.time() + 10
+        while leader.lock_held() and time.time() < deadline: time.sleep(0.1)   # the OS releases a dead process's lock
+        assert leader.lock_held() is False
+    finally:
+        if holder and holder.poll() is None: holder.kill(); holder.wait(10)
+        if was_leader: assert leader.try_acquire() is True
 
 
 def test_memory_recall_reply_lists_the_items():

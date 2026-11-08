@@ -1,0 +1,5 @@
+# Windows development install: the Linux lock plus what Windows needs. Install with
+#   .venv\Scripts\python.exe -m pip install -r requirements-windows.lock
+#   .venv\Scripts\python.exe scripts\install_win_fcntl.py
+-r requirements.lock
+tzdata==2026.6        # zoneinfo has no system tz database on Windows
