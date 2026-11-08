@@ -16,6 +16,9 @@ LEADS = [("Jordan Blake (DEMO)", "jordan.demo@example.invalid", "IG DM", "Saw yo
 
 def seed(force=False):
     db.init()
+    from . import live_ops
+    if live_ops.production(): return False   # production never seeds fictional rows (not even into the pitch demo database)
+    if live_ops.no_fakes(): return False     # a real database (owner or member workspace) is never seeded with fixtures
     if db.q("SELECT COUNT(*) n FROM students", one=True)["n"] and not force: return False
     today = dt.date.today()
     profiles = [  # (weeks of checkins: outreach, booked, shown, clients, mood), last check-in days ago

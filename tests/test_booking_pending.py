@@ -214,4 +214,9 @@ def test_chain_invite_without_the_calendars_matching_answer_stays_a_request(monk
         with pytest.raises(ValueError): chain.mark_outcome(lid, "showed")
         monkeypatch.setattr(gcal, "for_tenant", lambda: _Cal(lambda eid: {"id": eid, "status": "confirmed"}))
         db.x("UPDATE chain_bookings SET status='proposed' WHERE id=?", (bid,))
-        assert chain.execute_booking(bid, by="boss", queue_id=qid)["status"] == "created" and chain.is_booked(lid)
+        # Package 12 (new policy): the matching answer came from the IN-APP LOCAL calendar (no provider connected), so it is recorded locally,
+        # never booked: no booked stage, no show-up ladder, no outcome marking. (Old assertion: status 'created' + is_booked.)
+        b = chain.execute_booking(bid, by="boss", queue_id=qid)
+        assert b["status"] == "recorded_local" and not chain.is_booked(lid)
+        assert db.q("SELECT stage FROM chain_leads WHERE id=?", (lid,), one=True)["stage"] == "recorded_local"
+        with pytest.raises(ValueError): chain.mark_outcome(lid, "showed")

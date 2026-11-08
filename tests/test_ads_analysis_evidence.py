@@ -49,7 +49,7 @@ def test_fake_live_google_unknown_currency_is_a_note_not_a_gap(net):
     pr = AA.Practice("google")
     net.on("POST", "googleAds:searchStream", pr.gaql("1234567890", AA.GAQL_CAMPAIGN.format(s=SINCE, u=UNTIL)), pr.gaql("1234567890", AA.GAQL_ADS.format(s=SINCE, u=UNTIL)))
     with tenancy.use(tenant("google_ads", GCONN, live=True)):
-        r = AA.analyse(user=OWNER, since=SINCE, until=UNTIL)
+        r = AA.analyse(user=OWNER, since=SINCE, until=UNTIL, as_of=UNTIL + dt.timedelta(days=AA.REPORTING_LAG_DAYS["google"]))   # past the lag: settled
     p = r["platforms"][0]
     assert p["mode"] == "live" and p["status"] == "ok" and p["data_state"] == "real" and p["complete"] is True
     assert p["attribution"]["currency_known"] is False and p["attribution"]["currency"] is None

@@ -7,7 +7,7 @@ Two layers:
   127.0.0.1:<random port> (login page with password + one-time code, a fake CAPTCHA widget, a multi-step form). Nothing leaves
   the machine. Those tests skip with the exact launch error only when no browser can start here.
 The fixture password and code are test values (DEMO), never real credentials."""
-import glob, http.server, io, json, os, re, socketserver, threading, time, urllib.parse
+import glob, http.server, io, json, os, re, socketserver, sys, threading, time, urllib.parse
 import pytest
 from pathlib import Path
 from operator_ai import db, auth, browser_service as bs, notifications
@@ -67,11 +67,16 @@ def start(m, tmp_path, user="alice", tenant="owner", plan=None, **kw):
 # ------------------------------------------------------------------ transitions table
 def test_transition_table_is_explicit_and_terminals_are_final():
     assert set(bsn.TRANSITIONS) == set(bsn.STATES)
-    for st in bsn.TERMINAL: assert bsn.TRANSITIONS[st] == set(), st
+    # New policy (addendum s.9): a terminal state never returns to a live state; its only exit is the member's explicit choice to keep
+    # it for review (retained_for_review), which itself can only end (expired). (Old assertion: terminal -> set().)
+    live = set(bsn.STATES) - bsn.TERMINAL
+    for st in bsn.TERMINAL: assert not (bsn.TRANSITIONS[st] & live), st
+    assert bsn.TRANSITIONS["retained_for_review"] == {"expired"}
     for st, nxt in bsn.TRANSITIONS.items(): assert nxt <= set(bsn.STATES), st
-    # the agent never takes the wheel straight from the student: student_control can only end in handback / paused / a terminal
-    assert bsn.TRANSITIONS["student_control"] == {"handback", "paused", "canceled", "expired", "failed"}
-    assert "running" not in bsn.TRANSITIONS["paused"] and "resumed" not in bsn.TRANSITIONS["paused"]
+    # the agent never takes the wheel straight from the student: student_control can only end in handback / disconnected / paused / a terminal
+    assert bsn.TRANSITIONS["student_control"] == {"handback_pending", "disconnected", "paused", "canceled", "expired", "failed"}
+    for st in ("paused", "disconnected", "reconnecting", "login_required"):
+        assert "running" not in bsn.TRANSITIONS[st] and "resumed" not in bsn.TRANSITIONS[st], st
     assert bsn.CONTROLLER == {"running": "agent", "resumed": "agent", "student_control": "student"}
 
 def test_illegal_transition_refused(mgr, tmp_path):
@@ -108,7 +113,7 @@ def test_takeover_handback_resumes_same_task_from_current_page(mgr, tmp_path):
     # the same task continued: start page was opened ONCE (no replay from step 0), and the remaining steps ran on the current page
     assert d.gotos == ["https://fixture.example/start"]
     assert d.fills == [("#company", "DEMO Co"), ("#email", "demo@example.invalid")] and d.clicks[-1] == "#submit"
-    assert [h["to"] for h in s.history] == ["running", "login_required", "student_control", "handback", "resumed", "running", "completed"]
+    assert [h["to"] for h in s.history] == ["created", "starting", "running", "login_required", "student_control", "handback_pending", "resumed", "running", "completed"]
     assert d.closed   # a finished session closes its browser
 
 def test_student_keystrokes_never_stored(mgr, tmp_path):
@@ -155,8 +160,12 @@ def test_lease_lapse_pauses_never_hands_to_agent(mgr, tmp_path):
     lease = mgr.take_control(s, "alice"); mgr.student_input(s, lease, {"kind": "type", "text": "half-typ"})
     s.lease_expires = time.time() - 1                                           # the student's tab went away
     mgr.sweep()
+    # new lifecycle: first `disconnected` (nobody controls), then `paused` after the grace window; never the agent
+    assert s.state == "disconnected" and s.reason == "student_disconnected" and s.controller is None
+    assert mgr.run_agent(s) == "disconnected" and s.cursor == 3                 # the agent does NOT take over a half-typed login
+    s.since = time.time() - bsn.DISCONNECT_GRACE_S - 1; mgr.sweep()
     assert s.state == "paused" and s.reason == "student_disconnected" and s.controller is None
-    assert mgr.run_agent(s) == "paused" and s.cursor == 3                       # the agent does NOT take over a half-typed login
+    assert mgr.run_agent(s) == "paused" and s.cursor == 3
     with pytest.raises(bsn.BrowserError): mgr.student_input(s, lease, {"kind": "type", "text": "x"})
     l2 = mgr.reconnect(s, "alice")                                              # the student comes back and finishes
     assert s.state == "student_control"
@@ -291,8 +300,12 @@ def test_blocked_urls_and_plans(mgr, tmp_path):
 
 def test_capabilities_honest():
     caps = bsn.capabilities({"state": "unsupported", "why": "no browser"})
-    for k in ("agent_password_entry", "captcha_solving", "anti_bot_bypass", "file_downloads", "native_desktop_apps", "multi_worker"):
+    for k in ("agent_password_entry", "captcha_solving", "anti_bot_bypass", "file_downloads", "multi_worker", "restart_survival", "recordings"):
         assert caps[k]["state"] == "unsupported" and caps[k]["why"], k
+    # the desktop runtime is never claimed: unsupported with the exact missing binaries, or at most unverified on a Linux host with them
+    nd = caps["native_desktop_apps"]
+    assert nd["state"] in ("unsupported", "unverified") and nd["why"]
+    if nd["state"] == "unsupported": assert nd["missing"] or "linux" not in sys.platform
     assert caps["member_browser"] == {"state": "unsupported", "why": "no browser"}
     from operator_ai.agentpc import sandbox as sb
     assert all(v["state"] in sb.STATES for v in caps.values())
@@ -337,6 +350,7 @@ def web():
     for name in ("bh-alice", "bh-bob", "bh-owner"):
         c = TestClient(app); c.__enter__()
         r = c.post("/api/auth/login", json={"username": name, "password": PW}); assert r.status_code == 200, r.text
+        c.headers["Origin"] = "http://testserver"      # the app's own page (control routes refuse other / missing origins)
         cs[name] = c
     cs["anon"] = TestClient(app)
     yield cs
@@ -354,6 +368,10 @@ def _wait(c, sid, states, t=20):
         if s["state"] in states: return s
         time.sleep(0.05)
     raise AssertionError(f"state never reached {states}: {s['state']}")
+
+def _vt(c, sid):
+    r = c.post(f"/api/browser/sessions/{sid}/viewer-token"); assert r.status_code == 200, r.text
+    return r.json()["token"]
 
 def test_routes_need_login(web):
     a = web["anon"]
@@ -379,11 +397,13 @@ def test_routes_flow_and_cross_member_denial(web, fake_global):
             assert c.post(f"/api/browser/sessions/{sid}/{p}", json={}).status_code == 404, p
         assert c.post(f"/api/browser/sessions/{sid}/input", json={"kind": "type", "text": "x"}).status_code == 404
         assert c.get("/api/browser/session").json()["session"] is None
-    assert A.get(f"/api/browser/sessions/{sid}/frame").headers["x-browser-masked"] == "1"
+    assert A.get(f"/api/browser/sessions/{sid}/frame").status_code == 401        # the sign-in cookie alone never opens a screen
+    vt = _vt(A, sid)
+    assert A.get(f"/api/browser/sessions/{sid}/frame", headers={"X-Viewer-Token": vt}).headers["x-browser-masked"] == "1"
     lease = A.post(f"/api/browser/sessions/{sid}/control").json()["lease"]
-    assert O.get(f"/api/browser/sessions/{sid}/frame", headers={"X-Browser-Lease": lease}).status_code == 404   # even with a stolen lease
-    assert A.get(f"/api/browser/sessions/{sid}/frame").status_code == 409                                       # no lease: no live frame
-    f = A.get(f"/api/browser/sessions/{sid}/frame", headers={"X-Browser-Lease": lease})
+    assert O.get(f"/api/browser/sessions/{sid}/frame", headers={"X-Browser-Lease": lease, "X-Viewer-Token": vt}).status_code == 404   # even with a stolen lease + token
+    assert A.get(f"/api/browser/sessions/{sid}/frame", headers={"X-Viewer-Token": vt}).status_code == 409                          # no lease: no live frame
+    f = A.get(f"/api/browser/sessions/{sid}/frame", headers={"X-Browser-Lease": lease, "X-Viewer-Token": vt})
     assert f.status_code == 200 and f.headers["content-type"] == "image/jpeg" and "no-store" in f.headers["cache-control"]
     assert A.post(f"/api/browser/sessions/{sid}/control").status_code == 409            # single controller
     assert A.post(f"/api/browser/sessions/{sid}/input", json={"lease": lease, "kind": "type", "text": FIXTURE_PW}).status_code == 200
@@ -518,13 +538,13 @@ def test_real_journey_login_handoff_mask_resume(web, site, real):
     st = _wait(A, sid, {"login_required", "failed", "completed"}, 120)
     assert st["state"] == "login_required" and set(st["needs_you"]["kinds"]) >= {"password", "otp"}, st
     assert any(n["kind"] == "browser_handoff" and sid in n["href"] for n in A.get("/api/mbang/agent/notifications").json()["items"])
-    view = A.get(f"/api/browser/sessions/{sid}/frame"); assert view.status_code == 200 and view.content[:4] == b"\x89PNG"
+    vt = _vt(A, sid); view = A.get(f"/api/browser/sessions/{sid}/frame", headers={"X-Viewer-Token": vt}); assert view.status_code == 200 and view.content[:4] == b"\x89PNG"
 
     lease = A.post(f"/api/browser/sessions/{sid}/control").json()["lease"]
     _click(A, sid, lease, s, "#password")
     assert A.post(f"/api/browser/sessions/{sid}/input", json={"lease": lease, "kind": "type", "text": FIXTURE_PW}).status_code == 200
     _click(A, sid, lease, s, "#reveal")                                         # the password is now on screen as plain text
-    live = A.get(f"/api/browser/sessions/{sid}/frame", headers={"X-Browser-Lease": lease})
+    live = A.get(f"/api/browser/sessions/{sid}/frame", headers={"X-Browser-Lease": lease, "X-Viewer-Token": vt})
     assert live.status_code == 200 and live.content[:3] == b"\xff\xd8\xff"
     shots_before = sorted(os.listdir(s.artifacts / "shots"))
     assert A.post(f"/api/browser/sessions/{sid}/handback", json={"lease": lease}).status_code == 200

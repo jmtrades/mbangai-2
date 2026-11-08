@@ -223,6 +223,10 @@ def settle(terms: Terms, period_data: dict) -> dict:
             held.append({"receipt_id": rid, "amount": str(_money(amt)),
                          "reason": f"first touch outside the {terms.attribution_window_days}-day attribution window"})
             continue
+        if r.get("cleared") is False or str(r.get("funds_status", "")).lower() in ("pending", "processing", "on_hold", "disputed"):
+            held.append({"receipt_id": rid, "amount": str(_money(amt)),
+                         "reason": "funds not cleared yet: only cleared funds are eligible for the percentage (re-checked next period)"})
+            continue
         rec = str(r.get("received") or "")
         sold_period = str(r.get("date") or "")[:7]
         if period and sold_period and sold_period != period:    # sold in an earlier period, cash landed in this one
@@ -297,8 +301,20 @@ def settle(terms: Terms, period_data: dict) -> dict:
             pending_milestones.append({"name": name, "amount": str(_money(_d(m.get("amount", 0)))),
                                        "needs": m.get("evidence", "evidence")})
 
-    # 6. payments already received toward this period (partial payments)
-    paid = sum((_d(p) for p in period_data.get("payments_received", [])), Decimal("0"))
+    # 6. payments already received toward this period (partial payments). Terms precede payment: a payment dated before the
+    #    terms version was accepted is not settled under these terms (it is listed for the owner, never silently absorbed).
+    accepted_on = _date(period_data.get("terms_accepted_on"))
+    pays = []
+    for pmt in period_data.get("payments_received", []):
+        amt_, when = (_d(pmt.get("amount", 0)), _date(pmt.get("date"))) if isinstance(pmt, dict) else (_d(pmt), None)
+        if accepted_on and when and when < accepted_on:
+            refusals.append(f"payment of {_money(amt_)} {cur} on {when} predates the accepted terms ({accepted_on}): terms and refund conditions "
+                            "must be agreed before payment; not settled under this version")
+            continue
+        pays.append(amt_)
+    if period_data.get("terms_accepted_on") is None and terms.status == "owner_approved" and pays:
+        questions.append("No record of when the client accepted these terms; confirm terms preceded payment.")
+    paid = sum(pays, Decimal("0"))
     if paid:
         line("payment", "payment received (partial or full)", -paid)
 
@@ -415,9 +431,20 @@ def _person_key(lead: dict) -> str:
     return "id:" + str(lead.get("id", ""))
 
 
+def prohibited_program(binding: AffiliateBinding):
+    """The existing prohibited-vendor exclusions (content_policy.BASE44 and its payout figures) apply to affiliate settlement too:
+    renaming the program, plan or terms text does not create a bypass."""
+    from . import content_policy as CP
+    text = " ".join(str(x) for x in (binding.program, binding.program_version, binding.eligible_plan, binding.tax_rule, binding.fees_rule))
+    hit = CP.BASE44.search(text) or CP.BASE44.search(text.replace("-", " ").replace("_", " "))
+    return f"prohibited vendor/program ({hit.group(0)}): no affiliate settlement is modelled for it" if hit else None
+
+
 def affiliate_eligible(binding: AffiliateBinding, lead: dict) -> dict:
     """`eligible` is True only when every piece of evidence is present; otherwise None (unknown) with what is missing.
     lead: {id, email, plan, consent, activation: {step: evidence}, signed_up, cancelled (date|None), as_of (date)}."""
+    bad = prohibited_program(binding)
+    if bad: return {"eligible": False, "reversed": False, "reason": bad, "missing": [], "prohibited": True}
     missing = []
     if binding.terms_verified_at is None:
         missing.append("program terms not verified against the current published version")

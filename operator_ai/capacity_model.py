@@ -14,9 +14,14 @@ Policy (from the course handoff, in the member's own numbers, never the lesson's
 - Planned hires are proposals only: a hire-by lead time (hiring lead + ramp) and a budget check, and the owner decides. The model
   carries no action, spend, firing or compensation field; nothing here changes a team, a payroll or a budget.
 - Deterministic: same inputs, same output; dates only when the caller passes `as_of`.
+- Exact: every ceiling/floor on a count is taken on an exact Decimal (money.ceil_int / floor_int), so 7 sales at a 70% close rate
+  need exactly 10 held calls, not 11 (binary 7 / 0.7 = 10.000000000000002 would ceil to 11).
+- A NEW offer does not inherit an old offer's close rate: when the member says the offer is new (or the close rate was measured on a
+  different offer id), close_pct is treated as unknown for this offer and the old figure is reported as context only.
 """
 import datetime as _dt
 import math
+from . import money as MN
 
 WEEKS_PER_MONTH = 4.33
 ROLE_CALL = {"setter": "setting", "closer": "closing", "coach": "closing", "owner": "closing"}   # which call stage a role's slots feed
@@ -59,9 +64,9 @@ def person_capacity(p, ctx=None, idx=0):
     avail = ctx.get(p, "availability_pct", DEFAULTS["availability_pct"], f"{name}.availability_pct")
     mins = ctx.get(p, "call_minutes", DEFAULTS["call_minutes"][stage], f"{name}.call_minutes")
     if hours is None or mins is None or mins <= 0: out["note"] = "call hours unknown: capacity not computed (no false zero)"; return out
-    slots_day = math.floor(hours * 60 / mins)                           # a slot holds a whole call
+    slots_day = MN.floor_int(MN.D(hours) * 60 / MN.D(mins))               # a slot holds a whole call (exact floor)
     out["slots_day"] = slots_day
-    out["slots_month"] = math.floor(slots_day * days * WEEKS_PER_MONTH * avail / 100)
+    out["slots_month"] = MN.floor_int(slots_day * MN.D(days) * MN.D(WEEKS_PER_MONTH) * MN.D(avail) / 100)
     return out
 
 def build(m, as_of=None):
@@ -75,17 +80,25 @@ def build(m, as_of=None):
     horizon = _num(m.get("horizon_days")); lead = _num(m.get("hiring_lead_time_days"))
     hire_cost = _num(m.get("hire_monthly_cost")); budget = _num(m.get("hiring_budget_monthly"))
     current_rev = _num(m.get("current_revenue")); training = m.get("training_resources")   # True / False / None
+    offer_note = None
+    measured_on = m.get("close_pct_offer_id"); offer_id = m.get("offer_id")
+    if close is not None and (m.get("new_offer") is True or (measured_on and offer_id and str(measured_on) != str(offer_id))):
+        offer_note = {"field": "close_pct", "old_value": close, "measured_on_offer": measured_on, "offer": offer_id,
+                      "why": "a new offer does not inherit another offer's close rate; measure it on this offer (calls held -> sales) before planning on it"}
+        close = None
+        ctx.assumptions = [a for a in ctx.assumptions if a.get("field") != "close_pct"]
+        if "close_pct" not in ctx.unknown: ctx.unknown.append("close_pct")
     # ---- demand chain: sales -> calls held -> calls booked -> qualified -> leads
     demand = {"sales": None, "calls_held": None, "calls_booked": None, "qualified": None, "leads": None}
     if goal is not None and price:
-        demand["sales"] = math.ceil(goal / price)
-        if close: demand["calls_held"] = math.ceil(demand["sales"] / (close / 100))
-        if demand["calls_held"] is not None and show: demand["calls_booked"] = math.ceil(demand["calls_held"] / (show / 100))
+        demand["sales"] = MN.ceil_int(MN.D(goal) / MN.D(price))
+        if close: demand["calls_held"] = MN.ceil_int(demand["sales"] * 100 / MN.D(close))
+        if demand["calls_held"] is not None and show: demand["calls_booked"] = MN.ceil_int(demand["calls_held"] * 100 / MN.D(show))
         if demand["calls_booked"] is not None:
-            demand["qualified"] = math.ceil(demand["calls_booked"] / (book / 100)) if book else None
+            demand["qualified"] = MN.ceil_int(demand["calls_booked"] * 100 / MN.D(book)) if book else None
             if demand["qualified"] is None and "booking_pct" not in ctx.unknown: ctx.unknown.append("booking_pct")
         if demand["qualified"] is not None:
-            demand["leads"] = math.ceil(demand["qualified"] / (qual / 100)) if qual else None
+            demand["leads"] = MN.ceil_int(demand["qualified"] * 100 / MN.D(qual)) if qual else None
             if demand["leads"] is None and "qualified_pct" not in ctx.unknown: ctx.unknown.append("qualified_pct")
     # ---- team capacity per person, cohorts, sales-cycle exception
     people = []
@@ -163,7 +176,7 @@ def build(m, as_of=None):
         st = stages[stage]
         if finding != "hiring_need" or st.get("utilisation_needed") is None or st["utilisation_needed"] <= 1: continue
         per = st["capacity_slots_month"] / st["people"]
-        need_people = math.ceil(st["demand"] / per); extra = need_people - st["people"]
+        need_people = MN.ceil_int(MN.D(st["demand"]) / MN.D(per)); extra = need_people - st["people"]
         role = "setter" if stage == "setting" else "closer"
         lead_total = (lead or 0) + (ramp_days or 0)
         hire_by = (horizon - lead_total) if horizon is not None else None
@@ -202,7 +215,7 @@ def build(m, as_of=None):
            "demand": demand, "people": people, "stages": stages, "bottleneck": bottleneck, "finding": finding, "reasons": reasons,
            "cohorts": {"performing": [p["name"] for p in people if p["status"] == "performing" and p["stage"]], "ramping": [p["name"] for p in ramping],
                        "not_assessable_yet": [p["name"] for p in people if not p["assessable"]]},
-           "proposals": proposals, "margin": margin, "assumptions": ctx.assumptions, "unknown": sorted(set(ctx.unknown)),
+           "proposals": proposals, "margin": margin, "assumptions": ctx.assumptions, "unknown": sorted(set(ctx.unknown)), "offer_close_rate": offer_note,
            "note": "Proposals in your own numbers; nothing here hires, dismisses, pays or spends. Illustrative defaults are listed under assumptions."}
     assert not any(k in out for k in FORBIDDEN_KEYS)
     return out

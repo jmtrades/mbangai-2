@@ -1,0 +1,94 @@
+{
+ "evidence": "LOCAL/FIXTURE LOAD: HTTP probe of the given endpoints only. Not 700-member AI capacity evidence (no representative AI paths, no provider quotas, no paid budget).",
+ "base": "http://127.0.0.1:8873",
+ "paths": [
+  "/healthz",
+  "/api/health",
+  "/api/config",
+  "/api/door"
+ ],
+ "requested_concurrency": 700,
+ "workers_started": 700,
+ "achieved_concurrency": 700,
+ "required_concurrency": 665,
+ "concurrency_reached": true,
+ "hidden_cap_detected": false,
+ "requests": {
+  "total": 9400,
+  "success_2xx": 2576,
+  "failed": 6824,
+  "body_ok_false": 0
+ },
+ "status_counts": {
+  "0": 6824,
+  "200": 2576
+ },
+ "transactions": {
+  "total": 2350,
+  "ok": 94,
+  "failed": 2256
+ },
+ "error_rate": 0.96,
+ "max_error_rate": 0.01,
+ "elapsed_s": 46.47,
+ "rps": 202.3,
+ "p50_ms": 2053,
+ "p95_ms": 5263,
+ "max_ms": 7808,
+ "sample_errors": [
+  {
+   "path": "/healthz",
+   "status": 0,
+   "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+  },
+  {
+   "path": "/healthz",
+   "status": 0,
+   "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+  },
+  {
+   "path": "/healthz",
+   "status": 0,
+   "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+  },
+  {
+   "path": "/healthz",
+   "status": 0,
+   "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+  },
+  {
+   "path": "/healthz",
+   "status": 0,
+   "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+  },
+  {
+   "path": "/healthz",
+   "status": 0,
+   "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+  },
+  {
+   "path": "/healthz",
+   "status": 0,
+   "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+  },
+  {
+   "path": "/healthz",
+   "status": 0,
+   "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+  },
+  {
+   "path": "/healthz",
+   "status": 0,
+   "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+  },
+  {
+   "path": "/healthz",
+   "status": 0,
+   "error": "URLError: <urlopen error [WinError 10061] No connection could be made because the target machine actively refused it>"
+  }
+ ],
+ "pass": false,
+ "fail_reasons": [
+  "failed transactions 2256/2350 = 96.00% > allowed 1.00%"
+ ]
+}

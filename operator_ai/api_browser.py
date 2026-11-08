@@ -1,17 +1,26 @@
-"""Embedded member browser (Package 39): the member's own isolated browser beside the chat, human takeover and hand-back.
+"""The member computer beside chat (Package 39, addendum sections 9 and 10): browser + desktop sessions, takeover/hand-back, and the
+typed progress feed the chat renders.
 
 Every route is the signed-in member's own: a session is found by (tenant, username) and answers 404 to anyone else, the owner
-included (student-control frames are the student's alone). Control actions carry the student's lease token (X-Browser-Lease
-header or `lease` in the body). The live view is polled: GET .../frame returns one JPEG (student in control, with the lease) or
-one masked PNG (agent working or waiting). Nothing here sends anything; frames are rendered in memory and never stored."""
+included (student-control frames are the student's alone). Three layers guard a screen:
+  1. the sign-in (cookie or X-Session header) and the member_browser role;
+  2. for frames, a SHORT-LIVED viewer token (agentpc.viewer_auth) minted for exactly this tenant + member + session + sign-in +
+     session epoch: a guessed URL, another member's token, a token from another sign-in or an expired/old token gets nothing;
+  3. for control, the student's lease (X-Browser-Lease header or `lease` in the body), rotated on reconnect.
+Every POST (and the token mint) is refused with 403 unless it carries this app's own Origin (or Referer) when cookie-authenticated.
+Frames are polled (GET .../frame), rendered in memory and never stored. Progress is polled (GET /api/progress/events?after=<seq>) or
+streamed as Server-Sent Events (GET /api/progress/stream); a reconnecting client passes its last seq and gets only newer events.
+Nothing here sends anything outside the app."""
+import contextvars, json, time
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
-from fastapi.responses import Response
-from . import auth
+from fastapi.responses import Response, StreamingResponse
+from . import auth, task_events as te
 from .agentpc import browser_session as bsn
 from .agentpc import sandbox as sb
+from .agentpc import viewer_auth as va
 
 router = APIRouter()
-auth.ACCESS.update({"member_browser": {"owner", "coach", "setter", "closer", "student"}})
+auth.ACCESS.update({"member_browser": {"owner", "coach", "setter", "closer", "student"}, "progress": set(auth.ROLES)})
 R = auth.require
 P = "/api/browser"
 _NOSTORE = {"Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"}
@@ -34,87 +43,152 @@ def _lease(request: Request, p: dict | None):
     return request.headers.get("x-browser-lease") or (p or {}).get("lease")
 
 
+def _origin(request: Request):
+    ok, why = va.origin_check(request)
+    if not ok:
+        raise HTTPException(403, "This request didn't come from this app's own page, so it was refused.", headers={"X-Browser-Error": "origin_denied", "X-Origin-Check": why})
+
+
+def member(request: Request, u=Depends(R("member_browser"))):
+    """Signed-in member + same-origin rule (used on every state-changing route)."""
+    _origin(request); return u
+
+
+# ------------------------------------------------------------------ read
 @router.get(P + "/capabilities")
 def capabilities(u=Depends(R("member_browser"))):
-    return {"capabilities": bsn.capabilities(), "states": list(bsn.STATES), "transitions": {k: sorted(v) for k, v in bsn.TRANSITIONS.items()}}
+    return {"capabilities": bsn.capabilities(), "states": list(bsn.STATES), "transitions": {k: sorted(v) for k, v in bsn.TRANSITIONS.items()},
+            "runtimes": ["browser", "desktop"], "viewer_token_ttl_s": va.VIEW_TTL_S, "lease_s": bsn.LEASE_S}
 
 
 @router.get(P + "/session")
 def current(u=Depends(R("member_browser"))):
-    """Reconnect after a reload: the member's live (or latest) session, if any."""
+    """Reconnect after a reload: the member's live (or latest) session, plus the latest durable record (it survives a restart)."""
     t, name = _who(u)
     s = bsn.MANAGER.current(t, name)
-    return {"session": s.public() if s else None}
+    recent = bsn.MANAGER.list_records(t, name, 1)
+    return {"session": s.public() if s else (recent[0] if recent else None)}
 
 
-@router.post(P + "/sessions")
-def start(p: dict = Body(...), u=Depends(R("member_browser"))):
-    """The member authorises a browser task (this request is the approval, bound to the exact plan) and the agent starts it."""
-    p = p if isinstance(p, dict) else {}
-    t, _ = _who(u)
-    try:
-        s = bsn.MANAGER.start(u, t, start_url=str(p.get("url") or ""), plan=p.get("steps") or [{"do": "goto", "url": str(p.get("url") or "")}],
-                              goal=str(p.get("goal") or "")[:300], task_id=(str(p["task_id"])[:80] if p.get("task_id") else None),
-                              connection_id=(str(p["connection_id"])[:40] if p.get("connection_id") else None))
-    except bsn.BrowserError as e: _err(e)
-    return {"session": s.public()}
+@router.get(P + "/sessions")
+def list_sessions(u=Depends(R("member_browser"))):
+    t, name = _who(u)
+    return {"items": bsn.MANAGER.list_records(t, name, 20)}
 
 
 @router.get(P + "/sessions/{sid}")
 def status(sid: str, u=Depends(R("member_browser"))):
-    return {"session": _sess(sid, u).public()}
+    t, name = _who(u)
+    r = bsn.MANAGER.find(sid, t, name)
+    if r is None: _err(bsn.BrowserError("not_found", "No such browser session.", 404))
+    return {"session": r.public() if isinstance(r, bsn.Session) else r}
+
+
+@router.get(P + "/sessions/{sid}/history")
+def history(sid: str, after: int = 0, u=Depends(R("member_browser"))):
+    t, name = _who(u)
+    try: return {"history": bsn.MANAGER.history(sid, t, name, after)}
+    except bsn.BrowserError as e: _err(e)
+
+
+# ------------------------------------------------------------------ viewer token + frames
+@router.post(P + "/sessions/{sid}/viewer-token")
+def viewer_token(sid: str, u=Depends(member)):
+    s = _sess(sid, u)
+    if s.state in bsn.TERMINAL: _err(bsn.BrowserError("closed", "This session has ended.", 410))
+    tok, exp = va.mint("view", s.tenant, s.username, s.id, u.get("session"), s.view_epoch)
+    return {"token": tok, "expires_at": exp, "ttl_s": va.VIEW_TTL_S}
 
 
 @router.get(P + "/sessions/{sid}/frame")
-def frame(sid: str, request: Request, u=Depends(R("member_browser"))):
+def frame(sid: str, request: Request, vt: str | None = None, u=Depends(R("member_browser"))):
+    if request.headers.get("origin") is not None or request.headers.get("referer"):
+        _origin(request)   # a cross-site page can't even load the image
     s = _sess(sid, u)
     try:
+        p = va.verify(request.headers.get("x-viewer-token") or vt, "view", s.tenant, s.username, s.id, u.get("session"), s.view_epoch)
+    except va.ViewerTokenError as e:
+        raise HTTPException(401 if e.code in ("missing", "expired") else 403, e.msg, headers={"X-Browser-Error": "viewer_" + e.code})
+    try:
         if s.state == "student_control":
-            return Response(bsn.MANAGER.student_frame(s, _lease(request, None)), media_type="image/jpeg", headers=_NOSTORE)
-        return Response(bsn.MANAGER.view_frame(s), media_type="image/png", headers={**_NOSTORE, "X-Browser-Masked": "1"})
+            return Response(bsn.MANAGER.student_frame(s, _lease(request, None), viewer=p["n"]), media_type="image/jpeg", headers=_NOSTORE)
+        return Response(bsn.MANAGER.view_frame(s, viewer=p["n"]), media_type="image/png", headers={**_NOSTORE, "X-Browser-Masked": "1"})
     except bsn.BrowserError as e: _err(e)
+
+
+# ------------------------------------------------------------------ start + control (same-origin only)
+@router.post(P + "/sessions")
+def start(p: dict = Body(...), u=Depends(member)):
+    """The member authorises a task (this request is the approval, bound to the exact plan) and the agent starts it."""
+    p = p if isinstance(p, dict) else {}
+    t, _ = _who(u)
+    runtime = str(p.get("runtime") or "browser")
+    try:
+        if runtime == "desktop":
+            s = bsn.MANAGER.start(u, t, runtime="desktop", app=str(p.get("app") or "editor")[:30], plan=p.get("steps") or [],
+                                  goal=str(p.get("goal") or "")[:300], task_id=(str(p["task_id"])[:80] if p.get("task_id") else None))
+        else:
+            s = bsn.MANAGER.start(u, t, start_url=str(p.get("url") or ""), plan=p.get("steps") or [{"do": "goto", "url": str(p.get("url") or "")}],
+                                  goal=str(p.get("goal") or "")[:300], task_id=(str(p["task_id"])[:80] if p.get("task_id") else None),
+                                  connection_id=(str(p["connection_id"])[:40] if p.get("connection_id") else None),
+                                  expect_account=(str(p["expect_account"])[:120] if p.get("expect_account") else None))
+    except bsn.BrowserError as e: _err(e)
+    return {"session": s.public()}
+
+
+def _lease_reply(s, tok):
+    return {"lease": tok, "lease_expires": s.lease_expires, "lease_s": bsn.LEASE_S, "session": s.public()}
 
 
 @router.post(P + "/sessions/{sid}/control")
-def take_control(sid: str, u=Depends(R("member_browser"))):
+def take_control(sid: str, u=Depends(member)):
     s = _sess(sid, u)
     try: tok = bsn.MANAGER.take_control(s, u["username"])
     except bsn.BrowserError as e: _err(e)
-    return {"lease": tok, "lease_expires": s.lease_expires, "lease_s": bsn.LEASE_S, "session": s.public()}
+    return _lease_reply(s, tok)
 
 
 @router.post(P + "/sessions/{sid}/reconnect")
-def reconnect(sid: str, u=Depends(R("member_browser"))):
+def reconnect(sid: str, u=Depends(member)):
     s = _sess(sid, u)
     try: tok = bsn.MANAGER.reconnect(s, u["username"])
     except bsn.BrowserError as e: _err(e)
-    return {"lease": tok, "lease_expires": s.lease_expires, "lease_s": bsn.LEASE_S, "session": s.public()}
+    return _lease_reply(s, tok)
 
 
 @router.post(P + "/sessions/{sid}/heartbeat")
-def heartbeat(sid: str, request: Request, p: dict = Body(default={}), u=Depends(R("member_browser"))):
+def heartbeat(sid: str, request: Request, p: dict = Body(default={}), u=Depends(member)):
     s = _sess(sid, u)
     try: return {"lease_expires": bsn.MANAGER.heartbeat(s, _lease(request, p))}
     except bsn.BrowserError as e: _err(e)
 
 
 @router.post(P + "/sessions/{sid}/input")
-def student_input(sid: str, request: Request, p: dict = Body(...), u=Depends(R("member_browser"))):
+def student_input(sid: str, request: Request, p: dict = Body(...), u=Depends(member)):
     s = _sess(sid, u)
     try: return bsn.MANAGER.student_input(s, _lease(request, p), p if isinstance(p, dict) else {})
     except bsn.BrowserError as e: _err(e)
 
 
 @router.post(P + "/sessions/{sid}/handback")
-def handback(sid: str, request: Request, p: dict = Body(default={}), u=Depends(R("member_browser"))):
+def handback(sid: str, request: Request, p: dict = Body(default={}), u=Depends(member)):
     s = _sess(sid, u)
     try: bsn.MANAGER.handback(s, u["username"], _lease(request, p))
     except bsn.BrowserError as e: _err(e)
     return {"session": s.public()}
 
 
+@router.post(P + "/sessions/{sid}/permit")
+def permit(sid: str, p: dict = Body(default={}), u=Depends(member)):
+    s = _sess(sid, u)
+    try: bsn.MANAGER.permit(s, u["username"], int((p or {}).get("step", -1)))
+    except (TypeError, ValueError): _err(bsn.BrowserError("bad_input", "Which step?", 400))
+    except bsn.BrowserError as e: _err(e)
+    return {"session": s.public()}
+
+
 @router.post(P + "/sessions/{sid}/cancel")
-def cancel(sid: str, u=Depends(R("member_browser"))):
+def cancel(sid: str, u=Depends(member)):
     s = _sess(sid, u)
     try: bsn.MANAGER.cancel(s, u["username"])
     except bsn.BrowserError as e: _err(e)
@@ -122,7 +196,7 @@ def cancel(sid: str, u=Depends(R("member_browser"))):
 
 
 @router.post(P + "/sessions/{sid}/approval/revoke")
-def revoke(sid: str, u=Depends(R("member_browser"))):
+def revoke(sid: str, u=Depends(member)):
     s = _sess(sid, u)
     try: bsn.MANAGER.revoke_approval(s, u["username"])
     except bsn.BrowserError as e: _err(e)
@@ -130,8 +204,60 @@ def revoke(sid: str, u=Depends(R("member_browser"))):
 
 
 @router.post(P + "/sessions/{sid}/approval/renew")
-def renew(sid: str, u=Depends(R("member_browser"))):
+def renew(sid: str, u=Depends(member)):
     s = _sess(sid, u)
     try: bsn.MANAGER.renew_approval(s, u["username"])
     except bsn.BrowserError as e: _err(e)
     return {"session": s.public()}
+
+
+@router.post(P + "/sessions/{sid}/retain")
+def retain(sid: str, p: dict = Body(default={}), u=Depends(member)):
+    """Explicit member choice: keep this ended session's masked artifacts for review for N days (max 30); deletable any time."""
+    t, name = _who(u)
+    try: return {"session": bsn.MANAGER.retain(sid, t, name, (p or {}).get("days") or 7)}
+    except bsn.BrowserError as e: _err(e)
+
+
+@router.post(P + "/sessions/{sid}/artifacts/delete")
+def delete_artifacts(sid: str, u=Depends(member)):
+    t, name = _who(u)
+    try: return {"session": bsn.MANAGER.delete_artifacts(sid, t, name)}
+    except bsn.BrowserError as e: _err(e)
+
+
+# ------------------------------------------------------------------ typed progress for chat (task_events)
+PR = "/api/progress"
+
+
+@router.get(PR + "/events")
+def progress_events(after: int = 0, task_id: str | None = None, limit: int = 200, u=Depends(R("progress"))):
+    t, name = _who(u)
+    return {"events": te.events(t, name, after=after, task_id=task_id, limit=limit), "last_seq": te.last_seq(t, name), "server_time": time.time()}
+
+
+@router.get(PR + "/tasks")
+def progress_tasks(limit: int = 20, u=Depends(R("progress"))):
+    t, name = _who(u)
+    return {"tasks": te.tasks(t, name, limit=limit), "server_time": time.time()}
+
+
+@router.get(PR + "/stream")
+def progress_stream(request: Request, after: int = 0, max_s: float = 25.0, u=Depends(R("progress"))):
+    """Server-Sent Events: `id:` is the seq, so a browser that reconnects sends Last-Event-ID and receives only newer events.
+    The stream ends after max_s (<= 55 s); the client reconnects. A comment line every few seconds keeps proxies from closing it."""
+    t, name = _who(u)
+    try: start_after = int(request.headers.get("last-event-id") or after or 0)
+    except ValueError: start_after = int(after or 0)
+    ctx = contextvars.copy_context(); end = time.time() + max(0.5, min(float(max_s), 55.0))
+    def gen():
+        last, ping = start_after, 0.0
+        yield "retry: 2000\n\n"
+        while time.time() < end:
+            evs = ctx.copy().run(te.events, t, name, last, None, 100)
+            for e in evs:
+                last = e["seq"]
+                yield f"id: {e['seq']}\nevent: progress\ndata: {json.dumps(e, default=str)}\n\n"
+            if time.time() - ping > 5: ping = time.time(); yield ": keep-alive\n\n"
+            time.sleep(0.4)
+    return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})

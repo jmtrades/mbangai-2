@@ -309,7 +309,11 @@ def spec_from_manifest(manifest, account_state, member, stage_key=None, user=Non
     st = m.stage(stage_key) if stage_key else sorted(m.stages, key=lambda s: s.order)[0]
     if st is None: raise AS.Blocked([f"stage {stage_key!r} not in manifest"])
     mo = mode(); cur = _currency(mo)
-    n = max(1, len(st.creatives)); per = round(float(st.daily_budget or 0) / n, 2)
+    from . import money as MN
+    n = max(1, len(st.creatives))
+    allocs = m.allocation(st) if st.buying == "ABO" else []
+    # one per-ad-set figure for the launcher: the smallest exact share, so n x per never exceeds the approved stage budget
+    per = float(min(allocs)) if allocs else MN.num(MN.q(MN.D(st.daily_budget or 0) / n, m.currency))
     crs = []
     for ref in st.creatives:
         c = m.creative(ref); ex = next((e for e in st.exclusions if e.creative_ref == ref), None)
@@ -318,7 +322,8 @@ def spec_from_manifest(manifest, account_state, member, stage_key=None, user=Non
                                                                        "binding": ex.key()} if ex else None)})
     t0 = AS._targeting(m, st, acc, None)
     pending = [c["ref"] for c in crs if c["exclusion"] and not c["exclusion"]["audience_id"]]
-    spec = {"mode": mo, "currency": cur, "daily_total": round(per * n, 2) if st.buying == "ABO" else round(float(st.daily_budget or 0), 2), "per_adset": per, "days": int(m.days),
+    spec = {"mode": mo, "currency": cur, "daily_total": MN.num(MN.q(MN.D(per) * n, m.currency)) if st.buying == "ABO" else MN.num(MN.q(st.daily_budget or 0, m.currency)), "per_adset": per,
+            "allocation_exact": [str(a) for a in allocs], "days": int(m.days),
             "link": m.link, "countries": list(m.countries), "age": list(m.age), "placements": m.placements, "advantage_audience": bool(st.audience.get("expansion")),
             "page_id": m.page_id, "pixel_id": m.pixel_id, "objective": st.objective, "optimization_goal": st.optimization_goal, "event": st.event,
             "result_label": {"OFFSITE_CONVERSIONS": (st.event or "lead").lower() + "s", "THRUPLAY": "thruplays", "LANDING_PAGE_VIEWS": "landing page views"}.get(st.optimization_goal, "results"),

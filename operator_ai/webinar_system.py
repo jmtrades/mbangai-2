@@ -37,6 +37,26 @@ COLD_SEGMENTS = [("Value-first intro: what you'll get (no pitch)", 8, "intro"), 
 WARM_SEGMENTS = [("Welcome back: where we left off", 5, "intro"), ("What's changed since last time", 5, "story"), ("Core teaching", 25, "content"),
                  ("Examples from people you already know", 10, "examples"), ("The offer, once, plainly", 8, "offer"), ("Q&A", 15, "qa"), ("Close", 5, "close")]
 TEMPLATES = {"classic": SEGMENTS, "cold": COLD_SEGMENTS, "warm": WARM_SEGMENTS}
+# Addendum 13: the delivery variant is explicit and decides what any copy may promise. A recording is never called live; live Q&A needs a live
+# variant AND confirmed staffing; on-demand / replay / pop-up are their own things. The in-app room is a scheduled showing of a recording or the deck.
+VARIANTS = {"live": "Live session (the host presents in real time)", "recorded": "Recorded or slide presentation shown at a set time (not live)",
+            "automated": "Recorded presentation shown at recurring scheduled times (not live)", "on_demand": "Recording you can watch any time (not live)",
+            "replay": "Replay of an earlier session (not live)", "popup": "Short follow-up session answering real recorded questions"}
+DUR_MIN, DUR_MAX = 30, 180
+
+def promise_terms(variant="recorded", qa_staffed=False, duration_min=None):
+    """What drafts/slides may promise for this variant: live words only for 'live'; live Q&A only for live + confirmed staffing; the length is the
+    configured duration (or none at all), never a number typed into a template; no bonuses, financing or host availability are ever promised."""
+    if variant not in VARIANTS: raise ValueError("variant must be one of " + ", ".join(VARIANTS))
+    live = variant == "live"; live_qa = live and bool(qa_staffed)
+    dur = None
+    if duration_min is not None:
+        try: dur = max(DUR_MIN, min(DUR_MAX, int(duration_min)))
+        except (TypeError, ValueError): dur = None
+    return {"variant": variant, "live": live, "live_qa": live_qa, "qa_staffed": bool(qa_staffed), "duration_min": dur,
+            "kind_word": "live workshop" if live else "workshop", "show_word": "live" if live else "the session",
+            "qa_line": ("live Q&A at the end" if live_qa else "send your questions in the chat: the host answers them by email afterwards"),
+            "length_line": (f"It runs about {dur} minutes." if dur else "")}
 NO_PLANT = "Real questions only: a named moderator relays what attendees actually type. No planted questions, no fake attendee counts, no seat counts."
 TOPICS = {  # retrieval keywords per segment, searched in the course SOPs + transcripts (read-only)
  "intro": ["hook", "title", "workshop", "masterclass", "stay to the end"], "story": ["story", "origin", "authority", "epiphany"],
@@ -167,10 +187,13 @@ def _parse_req(text):
     return {"topic": (topic.group(1).strip() if topic else fb or "")[:140], "asked_for": bool(topic or fb), "request": t[:300],
             "offer": (offer.group(1).strip() if offer else "")[:120], "price": int(price.group(2).replace(",", "")) if price else None, "cur": price.group(1) if price else "$"}
 
-def plan(text, user, owner=None, prof=None, template="classic", live_qa=False):
-    """template: classic (default, unchanged) | cold | warm. live_qa: only True when the member presents live AND a staffed Q&A is confirmed; the in-app
-    room is an automated showing, so by default the plan promises a Q&A answered by the host, not a live one."""
+def plan(text, user, owner=None, prof=None, template="classic", live_qa=False, variant=None, qa_staffed=None, duration_min=None):
+    """template: classic (default, unchanged) | cold | warm. variant: live | recorded (default: the in-app room is a scheduled showing) | automated |
+    on_demand | replay | popup. live_qa=True is the older spelling of 'presented live with a confirmed staffed Q&A'. duration_min: the configured
+    length; the content segment absorbs the difference so the run of show adds up to it (no fixed 63-minute promise)."""
     if template not in TEMPLATES: raise ValueError("template must be classic, cold or warm")
+    if variant is None: variant = "live" if live_qa else "recorded"
+    pt = promise_terms(variant, live_qa if qa_staffed is None else qa_staffed, duration_min); live_qa = pt["live_qa"]
     owner = (user or {}).get("role") == "owner" and not tenancy.is_client() if owner is None else owner
     r = _parse_req(text); prof = dict(prof or {})
     try:   # fix3: the member's Get started answers (settings 'business') fill what the worker profile lacks
@@ -183,7 +206,7 @@ def plan(text, user, owner=None, prof=None, template="classic", live_qa=False):
     aud = re.split(r"(?<=[a-z])\.\s", aud)[0][:120]
     topic = r["topic"] or ("what to expect from " + re.split(r"[:.,;]", offer)[0][:80] if prof.get("offer") else "your questions answered")
     r["business"] = prof.get("business_name") or ""
-    title = f"Free live workshop: {topic[0].upper() + topic[1:]}"
+    title = f"Free {pt['kind_word']}: {topic[0].upper() + topic[1:]}"
     hook = f"The 3 shifts that let {aud} get results with {topic} — without guessing, and without starting from zero."
     promise = f"By the end you'll have a clear 3-step plan for {topic} you can start this week."
     shifts = [f"Shift 1: why the usual way of {topic} stalls (and the simpler vehicle)", f"Shift 2: the one thing {aud} must get right first",
@@ -191,7 +214,7 @@ def plan(text, user, owner=None, prof=None, template="classic", live_qa=False):
     slides, t = [], 0
     def S(seg, title_, bullets, notes):
         slides.append({"n": len(slides) + 1, "segment": seg, "title": title_, "bullets": bullets, "notes": notes})
-    S("intro", title, [promise, "Stay to the end: live Q&A + the action plan" if live_qa else "Stay to the end: your questions answered + the action plan"], f"Welcome everyone. Say your name and who this is for: {aud}. Set the promise and tell them to stay for the Q&A." + ("" if live_qa else " This is a scheduled showing: questions go to the host, don't promise live answers."))
+    S("intro", title, [promise, "Stay to the end: live Q&A + the action plan" if live_qa else "Stay to the end: the action plan, and send your questions in the chat"], f"Welcome everyone. Say your name and who this is for: {aud}. Set the promise" + (" and tell them to stay for the Q&A." if live_qa else ". This is not a live session: questions go to the host and are answered by email, so don't promise live answers."))
     S("intro", "Who this is for (and who it isn't)", [f"For: {aud} serious about {topic}", "Not for: people looking for a shortcut"], "Qualify the room early so the right people lean in.")
     S("story", "Where I started", [PH.format(x="origin story"), "The moment it clicked"], "Tell your real story in under 3 minutes: the struggle, the turning point, what you do differently now. Only true facts.")
     S("story", "Proof", [PH.format(x="client result or screenshot (with permission)"), "No income claims"], "Show only real, verifiable proof you have permission to share. If you have none yet, skip this slide.")
@@ -200,21 +223,33 @@ def plan(text, user, owner=None, prof=None, template="classic", live_qa=False):
           f"Teach the WHAT and the WHY, not every HOW. Install the new belief with one example. ({['Vehicle', 'Internal', 'External'][i]} belief shift.)")
     S("beliefs", "What usually stops people", ["'I don't have time'", "'I tried before'", "'It won't work for me'"], "Name the objections before they do and answer each in one line.")
     S("offer", f"Introducing {offer}", ["What it is", "Who it's for", "How it works: 3 steps"], f"Transition: 'If you want help putting this in place, here's how we work together.' Then present {offer}.")
-    S("offer", "Everything you get", [PH.format(x="deliverable 1"), PH.format(x="deliverable 2"), PH.format(x="bonus for attending live")], "Stack each piece with the outcome it gives, not the feature.")
-    S("offer", "Investment", [f"{r['cur']}{r['price']:,}" if r["price"] else PH.format(x="price"), "Payment options if any"], "State the price plainly. No fake scarcity: only real deadlines or real limits.")
-    S("close", "Next step", ["Book a call / join now: the button below", "Only for people ready to start"], "Give ONE call to action. Repeat it, pin it in chat, then go to Q&A.")
-    S("qa", "Your questions", ["Ask anything in the chat"], "Answer objections as questions. Restate the CTA every 2-3 answers. " + NO_PLANT)
+    S("offer", "Everything you get", [PH.format(x="deliverable 1"), PH.format(x="deliverable 2"), PH.format(x="real bonus, only if you actually offer one")], "Stack each piece with the outcome it gives, not the feature. Never promise a bonus you don't actually provide.")
+    S("offer", "Investment", [f"{r['cur']}{r['price']:,}" if r["price"] else PH.format(x="price"), PH.format(x="payment options, only if you really offer them")], "State the price plainly. No fake scarcity: only real deadlines or real limits. Never mention financing you don't offer.")
+    S("close", "Next step", ["Book a call / join now: the button below", "Only for people ready to start"], "Give ONE call to action. Repeat it, pin it in chat" + (", then go to Q&A." if live_qa else "."))
+    S("qa", "Your questions" if live_qa else "Questions people ask (answered by email afterwards)", ["Ask anything in the chat"] if live_qa else ["Type your question in the chat: the host answers by email"],
+      ("Answer objections as questions. Restate the CTA every 2-3 answers. " if live_qa else "Not live: answer the common questions you already know, and reply to typed questions by email after. ") + NO_PLANT)
     segs = []
     if template != "classic":
         slides = template_slides(template, title, promise, aud, offer, r)
-    for name, mins, key in TEMPLATES[template]:
+    tmpl = list(TEMPLATES[template])
+    if not live_qa: tmpl = [(("Questions people ask (answered by email afterwards)" if k == "qa" else n.replace("+ short Q&A", "+ questions noted for email").replace("+ Q&A", "+ questions noted for email")), mi, k) for n, mi, k in tmpl]
+    if pt["duration_min"]:   # fit the run of show to the configured length: the main content segment absorbs the difference (min 5 minutes)
+        ci = next((i for i, x in enumerate(tmpl) if x[2] == "content"), 0); diff = pt["duration_min"] - sum(x[1] for x in tmpl)
+        n0, m0, k0 = tmpl[ci]; tmpl[ci] = (n0, max(5, m0 + diff), k0)
+        over = sum(x[1] for x in tmpl) - pt["duration_min"]   # still too long: trim the longest other segments (each min 2 minutes)
+        while over > 0:
+            j = max((i for i in range(len(tmpl)) if tmpl[i][1] > (5 if i == ci else 2)), key=lambda i: tmpl[i][1], default=None)
+            if j is None: break
+            nj, mj, kj = tmpl[j]; tmpl[j] = (nj, mj - 1, kj); over -= 1
+    for name, mins, key in tmpl:
         segs.append({"segment": name, "minutes": mins, "start_min": t, "key": key, "slides": [s["n"] for s in slides if s["segment"] == key], "cites": cite(key if key in TOPICS else "qa" if "pitch" in key or key == "qa" else "content", 1, owner),
                      **({"permission": True} if key == "pitch1" else {}), **({"note": NO_PLANT} if key in ("qa", "pitch1", "pitch3") else {})}); t += mins
-    seq = sequence(title)
+    seq = sequence(title, variant=variant, live_qa=live_qa)
     p = {"title": title, "hook": hook, "promise": promise, "topic": topic, "offer": offer, "audience": aud, "price": r["price"], "shifts": shifts,
          "run_of_show": segs, "total_min": t, "slides": slides, "offer_stack": [s for s in slides if s["segment"] == "offer"], "cta": "Book a call",
          "sequence": seq, "cites": {k: cite(k, 2, owner) for k in ("registration", "showup", "replay")}, "disclosure": DISCLOSE, "owner_view": bool(owner),
-         "template": template, "live_qa": bool(live_qa), "audience_rule": NO_PLANT,
+         "template": template, "live_qa": bool(live_qa), "audience_rule": NO_PLANT, "variant": variant, "variant_label": VARIANTS[variant],
+         "duration_source": "configured" if pt["duration_min"] else "template sum (no length promised in copy)",
          "method_label": "Webinar method taught in the course" + ("" if not owner else " (SOP + transcripts, cited)")}
     p["copy_source"] = "rules"
     _ai_polish(p, r)
@@ -245,13 +280,16 @@ def _ai_polish(p, r):
     from . import llm
     if llm.budget_zero() or not (llm.available() or llm._proxied()): return
     try:
-        j, _ = llm.chat(POLISH_SYS, "Write the full JSON copy (every key filled, exactly 3 shifts and 3 objections) for this free live webinar.\n"
+        j, _ = llm.chat(POLISH_SYS, "Write the full JSON copy (every key filled, exactly 3 shifts and 3 objections) for this free " + ("live webinar" if p.get("variant") == "live" else "pre-recorded webinar (never call it live, never promise live Q&A)") + ".\n"
                         f"Topic: {p['topic']}\nPaid offer it leads to: {p['offer']}\nAudience: {p['audience']}\n"
                         + (f"Business: {r.get('business')}\n" if r.get("business") else "") + (f"What they asked for: {r.get('request')}\n" if r.get("request") else "")
                         + "Write for this business and its audience (it may be a local or service business, not a coach). Return only the JSON object.", json_mode=True, max_tokens=1100, temperature=0.4)
     except Exception: return
     if not isinstance(j, dict): return
     _REJ.clear(); used = False
+    if p.get("variant") != "live":   # a recording is never called live, whatever the model wrote
+        for k in ("title", "hook", "promise", "close"):
+            if isinstance(j.get(k), str) and re.search(r"\blive\b", j[k], re.I): _REJ.append(f"calls a non-live session live: {j[k][:60]}"); j[k] = None
     for k, n in (("title", 70), ("hook", 160), ("promise", 140)):
         if _ok(j.get(k), n): p[k] = j[k].strip(); used = True
     if p["slides"]: p["slides"][0]["title"] = p["title"]; p["slides"][0]["bullets"][0] = p["promise"]
@@ -267,25 +305,28 @@ def _ai_polish(p, r):
     if bl and len(ob) >= 3:
         bl["bullets"] = [f"'{x['q'].strip().strip(chr(39))}'" for x in ob[:3]]; bl["notes"] = "Name the objections before they do. " + " ".join(f"{x['q'].strip()} → {x['a'].strip()}" for x in ob[:3]); used = True
     cl = next((s for s in p["slides"] if s["segment"] == "close"), None)
-    if cl and _ok(j.get("close"), 140): cl["notes"] = j["close"].strip() + " Give ONE call to action, repeat it, pin it in chat, then go to Q&A."; used = True
+    if cl and _ok(j.get("close"), 140): cl["notes"] = j["close"].strip() + " Give ONE call to action, repeat it, pin it in chat" + (", then go to Q&A." if p.get("live_qa") else "."); used = True
     p["polish_rejected"] = _REJ[:12]
-    if used: p["copy_source"] = "ai"; p["sequence"] = sequence(p["title"])
+    if used: p["copy_source"] = "ai"; p["sequence"] = sequence(p["title"], variant=p.get("variant") or "recorded", live_qa=bool(p.get("live_qa")))
 
-def sequence(title):
-    """Registration + show-up + post-webinar drafts. Drafts only: they go out one-by-one through the approval queue."""
-    T = title
+def sequence(title, variant="recorded", live_qa=False):
+    """Registration + show-up + post-webinar drafts. Drafts only: they go out one-by-one through the approval queue. Wording follows the variant: only a
+    'live' session is called live; nothing promises Q&A (unless live + staffed), a duration, bonuses, financing or the host's availability."""
+    T = title; pt = promise_terms(variant if variant in VARIANTS else "recorded", live_qa); kind = "free " + pt["kind_word"]
+    start_word = "we go live" if pt["live"] else "it starts"
     return {
-     "invite": [{"ch": "email", "when": "launch", "subject": f"You're invited: {T}", "body": f"Hi {{first_name}},\n\nI'm running a free live workshop: {T}.\nSave your seat here: {{register_url}}\n\n(Sent by an AI assistant on my behalf.)"}],
+     "variant": pt["variant"],
+     "invite": [{"ch": "email", "when": "launch", "subject": f"You're invited: {T}", "body": f"Hi {{first_name}},\n\nI'm running a {kind}: {T}.\nRegister here: {{register_url}}\n\n(Sent by an AI assistant on my behalf.)"}],
      "reminders": [
       {"ch": "email", "when": "confirm", "offset_h": 0, "subject": "You're in: details inside", "body": "Hi {first_name}, you're registered for {title} on {when}. Add it to your calendar: {ics_url}\nYour watch link: {room_url}"},
-      {"ch": "email", "when": "24h before", "offset_h": -24, "subject": "Tomorrow: {title}", "body": "Hi {first_name}, quick reminder: we go live tomorrow at {when}. Bring one question. Watch link: {room_url}"},
+      {"ch": "email", "when": "24h before", "offset_h": -24, "subject": "Tomorrow: {title}", "body": "Hi {first_name}, quick reminder: " + start_word + " tomorrow at {when}. Bring one question. Watch link: {room_url}"},
       {"ch": "sms", "when": "1h before", "offset_h": -1, "body": "{first_name}, we start in 1 hour: {room_url} Reply STOP to opt out."},
-      {"ch": "email", "when": "at start", "offset_h": 0, "subject": "We're starting now", "body": "We're starting now: {room_url}"},
-      {"ch": "sms", "when": "at start", "offset_h": 0, "body": "We're starting now: {room_url} Reply STOP to opt out."}],
+      {"ch": "email", "when": "at start", "offset_h": 0, "subject": "Starting now", "body": "It's starting now: {room_url}"},
+      {"ch": "sms", "when": "at start", "offset_h": 0, "body": "It's starting now: {room_url} Reply STOP to opt out."}],
      "followup": {
       "attended": [{"ch": "email", "when": "+1h", "offset_h": 1, "subject": "Thanks for coming + the next step", "body": "Hi {first_name}, thanks for being there. If you want help putting it in place, book here: {cta_url}"},
-                   {"ch": "email", "when": "+24h", "offset_h": 24, "subject": "Your questions, answered", "body": "Hi {first_name}, here are the top questions from the session and the link to book: {cta_url}"}],
-      "no_show": [{"ch": "email", "when": "+1h", "offset_h": 1, "subject": "Missed it? The replay is up", "body": "Hi {first_name}, no stress. The replay is here for a limited time: {replay_url}"},
+                   {"ch": "email", "when": "+24h", "offset_h": 24, "subject": "Questions from the session", "body": "Hi {first_name}, here are answers to questions people actually asked in the session [add the real questions and your answers before approving; send nothing invented]. If you want help, book here: {cta_url}"}],
+      "no_show": [{"ch": "email", "when": "+1h", "offset_h": 1, "subject": "Missed it? The replay is up", "body": "Hi {first_name}, no stress. The replay is here: {replay_url}"},
                   {"ch": "sms", "when": "+24h", "offset_h": 24, "body": "{first_name}, the replay is still up: {replay_url} Reply STOP to opt out."}],
       "bought": [{"ch": "email", "when": "+0h", "offset_h": 0, "subject": "Welcome in: what happens next", "body": "Hi {first_name}, welcome. Your onboarding steps are here: {onboarding_url}"}]}}
 
@@ -651,13 +692,70 @@ def mark(eid, token, **kw):
             if r["token"] == token:
                 if kw.get("watch"): r["attended"] = True; r["watch_s"] = min(int(r.get("watch_s", 0)) + int(kw["watch"]), 6 * 3600); r["last_seen"] = time.time()
                 if kw.get("offer"): r["offer_click"] = True
-                if kw.get("bought"): r["bought"] = True; r["tags"] = list(dict.fromkeys(r["tags"] + ["buyer"]))
-                _save_people(eid, p); return r
+                if kw.get("bought"): r["bought"] = True; r["tags"] = list(dict.fromkeys(r["tags"] + ["buyer"])); r["_withdraw"] = True
+                w = r.pop("_withdraw", False); _save_people(eid, p)
+                if w: _withdraw_pitches(eid, r)
+                return r
     return None
 
+def _withdraw_pitches(eid, r):
+    """A purchase stops every pending non-buyer draft (reminders, no-show replay pushes) for that registrant."""
+    try:
+        from . import db
+        for row in db.q("SELECT id FROM queue WHERE agent='webinar_system' AND status IN ('pending','blocked_guardrail') AND meta LIKE ? AND meta LIKE ?",
+                        (f'%"webinar": "{eid}"%', f'%{r["token"]}%')) or []:
+            try: db.decide(row["id"], "rejected", by="system", note="withdrawn: registrant purchased")
+            except Exception: pass
+    except Exception: pass
+
 def segments(eid):
-    p = people(eid).values()
-    return {"attended": [r for r in p if r["attended"] and not r["bought"]], "no_show": [r for r in p if not r["attended"]], "bought": [r for r in p if r["bought"]]}
+    """attended / no_show exclude buyers (a buyer never gets a non-buyer pitch) and opted-out people."""
+    p = [r for r in people(eid).values() if not r.get("opted_out")]
+    return {"attended": [r for r in p if r["attended"] and not r["bought"]], "no_show": [r for r in p if not r["attended"] and not r["bought"]], "bought": [r for r in p if r["bought"]]}
+
+def suppress_reason(ev, r, now=None):
+    """Why no further marketing step may be drafted for this registrant, or None: event cancelled / superseded, registrant opted out / bought (for
+    pre-event and no-show pitches), approval expired, the sending account revoked."""
+    if ev.get("status") in ("cancelled",): return "event cancelled"
+    if (r or {}).get("opted_out"): return "opted out"
+    if (r or {}).get("bought"): return "purchased"
+    ap = ev.get("approval_expires")
+    if ap and float(ap) < (now or time.time()): return "approval expired"
+    if ev.get("account_revoked"): return "sending account revoked"
+    return None
+
+def reschedule(eid, starts, tz=None, by="owner"):
+    """Move the event: bump the schedule version (new reminder task keys), withdraw every pending reminder draft for the old time, keep registrants and
+    history. The new reminders are drafted per registrant, skipping steps already past."""
+    from . import db
+    ev = load(eid); tz = tz or ev["when"]["tz"]; old = dict(ev["when"])
+    ev["when"] = {**when_obj(float(starts), tz), "picked": True}; ev["schedule_version"] = int(ev.get("schedule_version") or 0) + 1
+    ev.setdefault("schedule_history", []).append({"from": old, "to": ev["when"], "by": by, "at": time.time(), "version": ev["schedule_version"]}); save(ev)
+    n = 0
+    try:
+        for row in db.q("SELECT id FROM queue WHERE agent='webinar_system' AND status IN ('pending','blocked_guardrail') AND meta LIKE ?", (f'%"webinar": "{eid}"%',)) or []:
+            try: db.decide(row["id"], "rejected", by=by, note="withdrawn: webinar rescheduled"); n += 1
+            except Exception: pass
+    except Exception: pass
+    for r in people(eid).values():
+        if not r.get("demo"): queue_person(eid, r)
+    return {"event": load(eid), "withdrawn": n}
+
+def opt_out(eid, token, by="registrant"):
+    """STOP: no further drafts, pending ones withdrawn."""
+    from . import db
+    with _LOCK:
+        p = people(eid); hit = None
+        for r in p.values():
+            if r["token"] == token: r["opted_out"] = True; hit = r
+        if hit: _save_people(eid, p)
+    n = 0
+    if hit:
+        for row in db.q("SELECT id FROM queue WHERE agent='webinar_system' AND status IN ('pending','blocked_guardrail') AND meta LIKE ? AND meta LIKE ?",
+                        (f'%"webinar": "{eid}"%', f'%{token}%')) or []:
+            try: db.decide(row["id"], "rejected", by=by, note="withdrawn: registrant opted out"); n += 1
+            except Exception: pass
+    return n
 
 def stats(eid):
     p = list(people(eid).values()); s = segments(eid)
@@ -715,12 +813,14 @@ def queue_person(eid, r, base=None):
         except Exception: base = ""
     def go():
         from . import db
-        n = 0
+        n = 0; now = time.time(); why = suppress_reason(ev, r)
+        if why: return 0
         for st in ev["plan"]["sequence"]["reminders"]:
             to = r["email"] if st["ch"] == "email" else r.get("phone")
             if not to: continue
-            send_at = ev["when"]["starts"] + 3600 * st.get("offset_h", 0) if st.get("offset_h") is not None and st.get("when") != "confirm" else time.time()
-            key = f"webinar_system:{eid}:reminder:{r.get('token') or r['email']}:{st['when']}:{st['ch']}"
+            send_at = ev["when"]["starts"] + 3600 * st.get("offset_h", 0) if st.get("offset_h") is not None and st.get("when") != "confirm" else now
+            if st.get("when") != "confirm" and send_at <= now + 60: continue   # late registration: a passed step is skipped, never sent as a catch-up burst
+            key = f"webinar_system:{eid}:v{int(ev.get('schedule_version') or 0)}:reminder:{r.get('token') or r['email']}:{st['when']}:{st['ch']}"
             st_, _qid = claim_task(key)
             if st_ != "new": continue   # already drafted (a retried registration, a second worker, a restart): never twice
             try:
@@ -747,7 +847,7 @@ def queue_noshows(eid, base=None, now=None):
         from . import db
         n = 0
         for r in segments(eid)["no_show"]:
-            if r.get("demo"): continue
+            if r.get("demo") or suppress_reason(ev, r): continue
             for st in ev["plan"]["sequence"]["followup"]["no_show"]:
                 to = r["email"] if st["ch"] == "email" else r.get("phone")
                 if not to: continue
@@ -794,9 +894,14 @@ def _noshow_index(ttl=20):
 
 def adapters():
     z = bool(os.environ.get("ZOOM_ACCOUNT_ID") and os.environ.get("ZOOM_CLIENT_ID")); y = bool(os.environ.get("YOUTUBE_OAUTH_TOKEN"))
-    return {"in_app_room": {"on": True, "note": "Evergreen room: plays your uploaded recording or the slide deck with speaker notes at the scheduled time."},
-            "zoom_webinar": {"on": z, "note": "ON: creating a Zoom webinar waits for your approval." if z else "OFF: no Zoom keys connected. Live video needs a Zoom Webinar licence + Server-to-Server OAuth app."},
-            "youtube_live": {"on": y, "note": "ON: creating a YouTube Live broadcast waits for your approval." if y else "OFF: no YouTube account connected. True live streaming needs a YouTube channel with live enabled."}}
+    # Addendum 13: the Zoom / YouTube Live handlers (areas/webinar.py zoom_create / youtube_live) are explicitly UNSUPPORTED in this build: they never
+    # create anything even with keys present, so this never says "ON". An embedded external video is not provisioned live hosting.
+    return {"in_app_room": {"on": True, "supported": True, "live_hosting": False,
+                            "note": "Evergreen room: plays your uploaded recording or the slide deck with speaker notes at the scheduled time. This is a scheduled showing, not live video hosting."},
+            "zoom_webinar": {"on": False, "supported": False, "keys_present": z,
+                             "note": "UNSUPPORTED in this build: no Zoom webinar is created" + (" even though Zoom keys are present." if z else ". Live video would need a Zoom Webinar licence + Server-to-Server OAuth app and a supported adapter.")},
+            "youtube_live": {"on": False, "supported": False, "keys_present": y,
+                             "note": "UNSUPPORTED in this build: no YouTube Live broadcast is created" + (" even though a token is present." if y else ". True live streaming would need a YouTube channel with live enabled and a supported adapter.")}}
 
 # ------------------------------------------------------------------ watch room (public, evergreen)
 def room_html(ev, token="", replay=False, now=None):
@@ -933,7 +1038,7 @@ def api_schedule(eid: str, b: dict = Body(...), u=Depends(R("mbang"))):
     try: ZoneInfo(tz)
     except Exception: raise HTTPException(400, "unknown timezone")
     st = float(b["starts"]) if b.get("starts") else parse_start(str(b.get("text") or ""), tz)[0]
-    ev["when"] = {**when_obj(st, tz), "picked": True}; save(ev); return public(ev)
+    return public(reschedule(eid, st, tz, by=u["username"])["event"])
 @router.post("/api/webinar/{eid}/recording")
 def api_recording(eid: str, b: dict = Body(...), u=Depends(R("mbang"))):
     ev = _own(eid, u); url = str(b.get("url") or "").strip()

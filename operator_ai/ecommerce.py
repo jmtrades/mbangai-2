@@ -39,6 +39,9 @@ EVENT_KINDS = ("viewed", "add_to_cart", "checkout", "purchased", "refund")
 ORDER_KINDS = ("purchased",)                      # the ONLY event that means an order; viewed/add_to_cart/checkout never do
 PAYMENT_STATES = ("paid", "pending", "failed", "unknown", "refunded", "not_applicable")
 PROPOSAL_KINDS = ("recovery", "product_ad", "complementary")
+RECURRENCES = ("", "weekly", "monthly", "yearly")
+ZERO_DECIMAL = ("JPY", "KRW", "VND", "CLP", "ISK", "UGX")      # currencies without minor units
+ORDER_STATES = ("initiated", "paid", "settled", "failed", "canceled", "refunded")
 CHANNELS = ("email", "sms", "ads", "chat")
 
 # Time windows (relative to `now`): a recovery/product-ad step may only be drafted for an event that is at least
@@ -104,8 +107,12 @@ class Variant:
     stock_qty: Optional[int] = None               # None = the provider did not say; never shown as a number
     sku: str = ""
     title: str = ""
+    price_version: int = 1                        # bumps whenever the provider's price changes; a disclosure binds to it
+    recurrence: str = ""                          # "" (one-off) | "weekly" | "monthly" | "yearly"
 
     def __post_init__(self):
+        if self.recurrence not in RECURRENCES:
+            raise EcommerceError(f"variant {self.variant_id}: unknown recurrence {self.recurrence!r}")
         if self.availability not in AVAILABILITY:
             raise EcommerceError(f"variant {self.variant_id}: unknown availability {self.availability!r}")
         if not re.fullmatch(r"[A-Za-z]{3}", self.currency or ""):
@@ -155,6 +162,14 @@ class Terms:
     support_phone: str = ""
     address: str = ""                             # a REAL business address, or empty (then no address may be shown)
     faq: tuple[tuple[str, str], ...] = ()
+    # Checkout truth (addendum 12): the numbers a customer sees BEFORE committing. None = the store did not say (then checkout cannot commit).
+    shipping_fee: Optional[Decimal] = None        # flat shipping in the variant currency; 0 for free; None = unknown
+    no_shipping: bool = False                     # digital / service: nothing ships
+    tax_inclusive: Optional[bool] = None          # True: prices include tax; False: tax_rate is added; None = unknown
+    tax_rate: Optional[Decimal] = None            # e.g. Decimal("0.20") when tax_inclusive is False
+    fees: tuple[tuple[str, Decimal], ...] = ()    # every named fee with its exact amount (shown before commitment)
+    cancellation: str = ""                        # cancellation terms (required for a recurring price)
+    contract_version: str = ""                    # the terms/contract version the customer agrees to
 
 
 @dataclass(frozen=True)
@@ -662,6 +677,153 @@ def checkout_clarity(manifest: CatalogManifest) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------------------------------
+# Checkout truth: what the customer sees before committing, exact money, and order states that never confuse
+# "payment initiated" or "thank-you page reached" with paid, or paid with settled cash.
+# ----------------------------------------------------------------------------------------------------------------------
+from decimal import ROUND_HALF_UP
+
+
+def _exp(currency: str) -> int:
+    return 0 if currency.upper() in ZERO_DECIMAL else 2
+
+
+def to_minor(amount: Any, currency: str) -> int:
+    """Exact integer minor units (pence/cents), rounding half-up at the currency's precision. Never a float."""
+    q = Decimal(1).scaleb(-_exp(currency))
+    return int((_d(amount).quantize(q, rounding=ROUND_HALF_UP)).scaleb(_exp(currency)))
+
+
+def fmt_minor(minor: int, currency: str) -> str:
+    e = _exp(currency)
+    return f"{currency.upper()} {Decimal(minor).scaleb(-e):,.{e}f}"
+
+
+def checkout_disclosure(manifest: CatalogManifest, product_id: str, variant_id: str, qty: int = 1) -> dict:
+    """Everything shown before the customer commits: the actual price/currency and price version, quantity, shipping, tax, every fee, the total in
+    exact minor units, recurrence + cancellation terms, refund/returns terms and the contract version. `can_commit` is False (with `missing`)
+    whenever any of these is unknown or the variant is not actually available in that quantity; stock numbers, reviews, badges and timers are
+    never part of a disclosure. `disclosure_hash` binds the order to exactly what was shown."""
+    p = manifest.product(product_id)
+    if p is None:
+        raise EcommerceError(f"unknown product {product_id!r}")
+    v = p.variant(variant_id)
+    if v is None:
+        raise EcommerceError(f"unknown variant {variant_id!r}")
+    qty = int(qty)
+    if qty < 1:
+        raise EcommerceError("quantity must be at least 1")
+    t = manifest.terms; cur = v.currency.upper(); missing: list[str] = []; blocked: list[str] = []
+    if v.availability == "preorder":
+        pass
+    elif v.availability != "in_stock":
+        blocked.append(f"not available ({v.availability})")
+    elif v.stock_qty is not None and int(v.stock_qty) < qty:
+        blocked.append("not enough real stock for that quantity")
+    unit = to_minor(v.price, cur); sub = unit * qty
+    if t.no_shipping:
+        ship = 0
+    elif t.shipping_fee is None:
+        ship = None; missing.append("shipping cost")
+    else:
+        ship = to_minor(t.shipping_fee, cur)
+        if t.free_shipping_threshold is not None and sub >= to_minor(t.free_shipping_threshold, cur):
+            ship = 0
+    fees = [(name, to_minor(amt, cur)) for name, amt in t.fees]
+    if t.tax_inclusive is True:
+        tax = 0; tax_line = "included in the prices shown"
+    elif t.tax_inclusive is False and t.tax_rate is not None:
+        base = sub + (ship or 0) + sum(a for _, a in fees)
+        tax = int((Decimal(base) * _d(t.tax_rate)).quantize(Decimal(1), rounding=ROUND_HALF_UP)); tax_line = f"{_d(t.tax_rate) * 100:.4g}% added"
+    else:
+        tax = None; tax_line = ""; missing.append("tax treatment")
+    if not (t.returns or "").strip():
+        missing.append("refund / returns terms")
+    if v.recurrence and not (t.cancellation or "").strip():
+        missing.append("cancellation terms for a recurring price")
+    if not (t.contract_version or "").strip():
+        missing.append("contract / terms version")
+    total = None if (ship is None or tax is None) else sub + ship + tax + sum(a for _, a in fees)
+    body = {"scope": manifest.scope, "catalog_hash": manifest.catalog_hash(), "product_id": product_id, "variant_id": variant_id,
+            "price_version": v.price_version, "qty": qty, "currency": cur, "unit_minor": unit, "subtotal_minor": sub, "shipping_minor": ship,
+            "fees_minor": fees, "tax_minor": tax, "total_minor": total, "recurrence": v.recurrence, "cancellation": t.cancellation,
+            "returns": t.returns, "contract_version": t.contract_version}
+    return {**body, "tax_line": tax_line, "preorder": v.availability == "preorder", "title": p.title, "variant_title": v.title,
+            "display": {"unit": fmt_minor(unit, cur), "total": fmt_minor(total, cur) if total is not None else None,
+                        "recurring": (f"{fmt_minor(total, cur)} every {v.recurrence[:-2] if v.recurrence.endswith('ly') else v.recurrence}"
+                                      if v.recurrence and total is not None else "")},
+            "missing": missing, "blocked": blocked, "can_commit": not missing and not blocked, "disclosure_hash": _digest(body),
+            "never_shown": ["stock counters", "unverified reviews/ratings", "trust badges", "value stacks", "countdown timers"]}
+
+
+@dataclass
+class Order:
+    """One checkout, bound to the disclosure the customer saw. States: initiated -> paid -> settled; failed / canceled / refunded are exits.
+    A thank-you page, a redirect or a client-side 'success' never changes the state: only verified provider readbacks do."""
+    order_id: str
+    member_id: str
+    disclosure: dict
+    state: str = "initiated"
+    history: list = field(default_factory=list)
+    entitlement: str = "none"                     # none | active | revoked
+    communications: str = "active"                # active | suppressed (no recovery/upsell after a refund or cancellation)
+
+    def _go(self, to: str, why: str, **ev):
+        if to not in ORDER_STATES:
+            raise EcommerceError(f"unknown order state {to}")
+        self.history.append({"from": self.state, "to": to, "why": why, **ev}); self.state = to
+
+    def apply(self, signal: dict) -> dict:
+        """signal kinds: thank_you_page / redirect / client_success (ignored: not evidence), payment_readback, payment_failed, payout_readback,
+        refund_readback, cancel. Readbacks must be verified and match the disclosed total, currency and disclosure hash."""
+        k = (signal or {}).get("kind"); d = self.disclosure
+        if k in ("thank_you_page", "redirect", "client_success", "payment_initiated"):
+            return {"state": self.state, "changed": False, "why": f"{k} is not payment evidence"}
+        if k == "cancel":
+            if self.state in ("initiated",):
+                self._go("canceled", "canceled before payment"); self.communications = "suppressed"; return {"state": self.state, "changed": True}
+            return {"state": self.state, "changed": False, "why": "a paid order is refunded, not canceled"}
+        if k == "payment_failed" and self.state == "initiated":
+            self._go("failed", "provider reported failure"); return {"state": self.state, "changed": True}
+        if signal.get("verified") is not True:
+            return {"state": self.state, "changed": False, "why": "unverified signal"}
+        if k == "payment_readback":
+            if self.state != "initiated":
+                return {"state": self.state, "changed": False, "why": f"already {self.state}"}
+            if (int(signal.get("amount_minor", -1)) != d.get("total_minor") or str(signal.get("currency", "")).upper() != d.get("currency")
+                    or signal.get("disclosure_hash") != d.get("disclosure_hash")):
+                return {"state": self.state, "changed": False, "why": "readback does not match the disclosed total / currency / terms: held for review"}
+            self._go("paid", "verified payment readback", payment_id=signal.get("payment_id")); self.entitlement = "active"
+            return {"state": self.state, "changed": True}
+        if k == "payout_readback":
+            if self.state != "paid":
+                return {"state": self.state, "changed": False, "why": "settlement needs a paid order"}
+            self._go("settled", "verified payout readback", payout_id=signal.get("payout_id")); return {"state": self.state, "changed": True}
+        if k == "refund_readback":
+            if self.state not in ("paid", "settled"):
+                return {"state": self.state, "changed": False, "why": "nothing was paid"}
+            self._go("refunded", "verified refund readback", refund_id=signal.get("refund_id"))
+            self.entitlement = "revoked"; self.communications = "suppressed"
+            return {"state": self.state, "changed": True}
+        return {"state": self.state, "changed": False, "why": f"unknown signal {k!r}"}
+
+    @property
+    def counts_as_revenue(self) -> bool:
+        return self.state in ("paid", "settled")
+
+    @property
+    def cash_settled(self) -> bool:
+        return self.state == "settled"
+
+
+def reconcile_refund(order: Order, proposals: Iterable[dict]) -> dict:
+    """After a verified refund: entitlement revoked, every pending recovery/upsell step for that member stopped."""
+    if order.state != "refunded":
+        raise EcommerceError("reconcile_refund needs a refunded order")
+    stopped = [stop_sequence(p, "refund") for p in proposals if p.get("member_id") == order.member_id]
+    return {"order_id": order.order_id, "entitlement": order.entitlement, "communications": order.communications, "stopped_proposals": len(stopped)}
+
+
+# ----------------------------------------------------------------------------------------------------------------------
 # DEMO fixtures (labelled; provider status unverified; nothing real)
 # ----------------------------------------------------------------------------------------------------------------------
 def demo_manifest(tenant_id: str = "demo-tenant", account_id: str = "demo-account", store_id: str = "demo-store") -> CatalogManifest:
@@ -685,5 +847,5 @@ __all__ = [
     "COMPLEMENT_WINDOW", "DEDUPE_WINDOW", "EcommerceError", "ImageRef", "Variant", "Product", "Terms", "Offer", "ReviewSource", "AcceptanceData",
     "ProviderReadback", "CatalogManifest", "StoreEvent", "bind_event", "verify_event", "EventLedger", "MemberState", "recovery_proposal",
     "complementary_proposal", "stop_sequence", "next_step", "apply_event_to_proposal", "ProposalStore", "record_receipt", "validate_copy",
-    "checkout_clarity", "demo_manifest",
+    "checkout_clarity", "demo_manifest", "RECURRENCES", "ORDER_STATES", "to_minor", "fmt_minor", "checkout_disclosure", "Order", "reconcile_refund",
 ]

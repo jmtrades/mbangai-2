@@ -139,12 +139,15 @@ def collect(data):
     return out
 
 
-def backup(data, out_dir, store=None):
+def backup(data, out_dir, store=None, ks_mode=None):
     data, out_dir = Path(data), Path(out_dir)
     if not (data / "operator.db").is_file():
         raise SystemExit(f"backup refused: no operator.db in the data dir")
     allow_no_ks = os.environ.get("OPERATOR_BACKUP_ALLOW_NO_KS") == "1"
     ptr = ks_pointer(store, allow_missing=allow_no_ks, verify_lfs=os.environ.get("OPERATOR_BACKUP_VERIFY_KS") == "1")
+    ks_mode = ks_mode or os.environ.get("OPERATOR_BACKUP_KS", "reference")
+    if ks_mode not in ("reference", "full"): raise SystemExit("backup refused: --ks must be reference or full")
+    if ptr.get("present"): ptr["mirror"] = mirror_reconcile(ks.store_root(store))
     out_dir.mkdir(parents=True, exist_ok=True)
     ts = time.strftime("%Y%m%d_%H%M%S") + f"_{int((time.time() % 1) * 1000):03d}"
     tmp = Path(tempfile.mkdtemp(prefix="opai_bk_"))
@@ -167,6 +170,11 @@ def backup(data, out_dir, store=None):
             man["files"][rel] = {"sha256": sha, "bytes": dst.stat().st_size, "kind": kind}
             if kind == "db": man["databases"][rel] = sha
         man["files_sha256"] = hashlib.sha256(json.dumps(man["files"], sort_keys=True).encode()).hexdigest()
+        man["config"] = config_snapshot()
+        if ks_mode == "full":
+            sec, kfiles = ks_full_into(tmp, store)
+            man["knowledge_store_full"] = sec; man["ks_files"] = kfiles
+            man["ks_files_sha256"] = hashlib.sha256(json.dumps(kfiles, sort_keys=True).encode()).hexdigest()
         man["kb_index"] = _cache_index(data, out_dir)
         (tmp / "MANIFEST.json").write_text(json.dumps(man, indent=1), encoding="utf-8")
         arc = out_dir / f"data_{ts}.tgz"; part = out_dir / f".data_{ts}.tgz.part"
@@ -175,6 +183,7 @@ def backup(data, out_dir, store=None):
             with tarfile.open(part, "w:gz") as t:
                 t.add(tmp / "MANIFEST.json", arcname="./MANIFEST.json")
                 for rel in sorted(man["files"]): t.add(tmp / rel, arcname="./" + rel)
+                for rel in sorted(man.get("ks_files") or {}): t.add(tmp / "_knowledge_store" / rel, arcname="./_knowledge_store/" + rel)
         finally:
             os.umask(old)
         os.chmod(part, 0o600); os.replace(part, arc)
@@ -222,6 +231,17 @@ def unpack_and_verify(archive, dest):
         probs.append("manifest file list does not match its own checksum")
     if "operator.db" not in files: probs.append("archive has no operator.db")
     present = {p.relative_to(dest).as_posix() for p in Path(dest).rglob("*") if p.is_file()} - {"MANIFEST.json"}
+    ks_present = {r[len("_knowledge_store/"):] for r in present if r.startswith("_knowledge_store/")}
+    present = {r for r in present if not r.startswith("_knowledge_store/")}
+    kf = man.get("ks_files") or {}
+    if kf or ks_present:
+        if hashlib.sha256(json.dumps(kf, sort_keys=True).encode()).hexdigest() != man.get("ks_files_sha256"):
+            probs.append("knowledge store file list does not match its own checksum")
+        for rel in sorted(set(kf) - ks_present): probs.append(f"missing from archive: _knowledge_store/{rel}")
+        for rel in sorted(ks_present - set(kf)): probs.append(f"not in manifest: _knowledge_store/{rel}")
+        for rel in sorted(set(kf) & ks_present):
+            q = Path(dest) / "_knowledge_store" / rel
+            if q.stat().st_size != kf[rel].get("bytes") or _sha(q) != kf[rel].get("sha256"): probs.append(f"hash mismatch: _knowledge_store/{rel}")
     for rel in sorted(set(files) - present): probs.append(f"missing from archive: {rel}")
     for rel in sorted(present - set(files)): probs.append(f"not in manifest: {rel}")
     for rel in sorted(set(files) & present):
@@ -261,6 +281,12 @@ def _target_dbs(data):
 
 def restore(archive, data, check=False, keep_extra=False, allow_ks_mismatch=False, allow_no_ks=False, store=None, log=print):
     data = Path(data); ts = time.strftime("%Y%m%d_%H%M%S")
+    if not check:
+        busy = app_holders(data)
+        if busy:
+            for b in busy: log(f"  REFUSED: {b}")
+            log("restore refused: stop the app (every worker process) that uses this data directory, then run the restore again; nothing restored")
+            return 2
     tmp = Path(tempfile.mkdtemp(prefix="opai_restore_"))
     try:
         man, probs = unpack_and_verify(archive, tmp)
@@ -315,8 +341,10 @@ def restore(archive, data, check=False, keep_extra=False, allow_ks_mismatch=Fals
         src = Path(archive).resolve().parent / "index_cache" / (ix or "")
         if ix and src.is_file() and not (data / ix).exists():
             shutil.copy2(src, data / (ix + ".part")); os.replace(data / (ix + ".part"), data / ix); log(f"  search index restored from cache ({ix})")
+        held = hold_inflight(data, log=log)
         rec = {"restored": _now(), "archive": Path(archive).name, "files": len(staged), "previous_suffix": f".pre_restore_{ts}",
-               "knowledge_store": why, "vault_keys_included": (man.get("vault") or {}).get("keys_included", False)}
+               "knowledge_store": why, "vault_keys_included": (man.get("vault") or {}).get("keys_included", False), "held_in_flight": held,
+               "config_names": len(((man.get("config") or {}).get("names") or []))}
         (data / "RESTORED_FROM.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
         log(f"{_now()} restored {archive} -> {data} ({len(staged)} files)")
         if man.get("vault", {}).get("files") and not rec["vault_keys_included"]:
@@ -326,17 +354,245 @@ def restore(archive, data, check=False, keep_extra=False, allow_ks_mismatch=Fals
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# ======================================================================== section 17 additions (full-store DR, safety, rehearsal)
+# * --ks full: the knowledge store CONTENT travels (ledger, content-addressed blobs, STATE.json, mirror pack log), not only its
+#   reference. Views and index.sqlite are derived (rebuilt from ledger + blobs) and recorded by commit id only.
+# * mirror/pack-log reconciliation is recorded in the manifest: a primary-only hash is not disaster recovery.
+# * compatible configuration: OPERATOR_* names (values only for an allowlist of non-secret switches).
+# * restore refuses while the app holds the target (leader lock held / database files open: on Windows the app's cached
+#   SQLite connections keep the files open, so they cannot be swapped). Stop the app first.
+# * after a restore, every external action that was IN FLIGHT at backup time is held as 'unknown' (the snapshot cannot know
+#   whether the provider received it), so resumed workers never replay it; existing 'unknown' rows stay held.
+# * rehearse: restore into an isolated fresh destination and verify, writing a JSON report.
+CONFIG_VALUE_ALLOW = ("OPERATOR_ENV", "OPERATOR_ROLE", "OPERATOR_DEMO_MODE", "OPERATOR_DISABLE_LLM", "OPERATOR_LLM_MODEL", "OPERATOR_BRAND",
+                      "OPERATOR_THREADS", "OPERATOR_LEADER", "OPERATOR_AGENT_SCHEDULES", "OPERATOR_READY_MIN_DISK_MB", "OPERATOR_READY_MIN_MEM_MB")
+SECRET_HINTS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "PASS", "CREDENTIAL", "WEBHOOK")
+
+
+def config_snapshot(env=None):
+    env = os.environ if env is None else env
+    names = sorted(k for k in env if k.startswith("OPERATOR_"))
+    values = {k: env[k] for k in names if k in CONFIG_VALUE_ALLOW and not any(h in k for h in SECRET_HINTS)}
+    return {"names": names, "values": values, "secret_values": "never included",
+            "note": "restore does not apply configuration; compare names/values with the target host before starting the app"}
+
+
+def _ks_files(root):
+    """(rel, path) of the store content a full DR backup carries. Never follows symlinks or NTFS junctions (views/current)."""
+    root = Path(root); out = []
+    for rel in ("STATE.json", "mirror_log.jsonl", "ledger/ledger.jsonl"):
+        p = root / rel
+        if p.is_file(): out.append((rel, p))
+    b = root / "blobs"
+    if b.is_dir():
+        for sub in sorted(b.iterdir()):
+            if sub.name == "tmp" or not sub.is_dir() or sub.is_symlink() or getattr(os.path, "isjunction", lambda x: False)(str(sub)): continue
+            for f in sorted(sub.iterdir()):
+                if f.is_file() and not f.is_symlink(): out.append((f"blobs/{sub.name}/{f.name}", f))
+    return out
+
+
+def _ledger_blobs(ledger):
+    need = set()
+    try:
+        with open(ledger, "rb") as f:
+            for raw in f:
+                if raw.strip():
+                    try: e = json.loads(raw)
+                    except ValueError: continue
+                    if e.get("blob"): need.add(e["blob"])
+    except OSError:
+        pass
+    return need
+
+
+def mirror_reconcile(root, mirror=None):
+    """Compare the primary's pack log with the mirror on disk (read-only). Returns {checked, problems, ...}; 'checked': False
+    when the mirror is not reachable from this host (recorded honestly, never as a pass)."""
+    root = Path(root); logf = root / "mirror_log.jsonl"
+    rows = []
+    if logf.is_file():
+        for l in logf.read_text(encoding="utf-8", errors="replace").splitlines():
+            try: rows.append(json.loads(l))
+            except ValueError: pass
+    packs = [r for r in rows if "pack" in r]; heads = [r for r in rows if "head" in r and "pack" not in r]
+    out = {"pack_log_entries": len(packs), "last_pack": packs[-1]["pack"] if packs else None, "last_head": heads[-1].get("head") if heads else None}
+    m = Path(mirror or os.environ.get("OPERATOR_KNOWLEDGE_MIRROR") or "")
+    if not str(m) or str(m) == "." or not (m / "packs").is_dir():
+        out.update(checked=False, problems=[], note="mirror not reachable from this host: pack log recorded, mirror NOT reconciled")
+        return out
+    probs = []
+    for r in packs:
+        p = m / "packs" / r["pack"]
+        vols = [p] + sorted(p.parent.glob(p.name + ".v[0-9][0-9][0-9]")) if p.exists() else []
+        if not vols: probs.append(f"mirror pack {r['pack']} missing"); continue
+        mk = m / "packs" / (r["pack"] + ".sha256")
+        if not mk.is_file() or mk.read_text().split()[0] != r.get("sha256"): probs.append(f"mirror pack {r['pack']} checksum file missing or different")
+        elif sum(v.stat().st_size for v in vols) != r.get("size"): probs.append(f"mirror pack {r['pack']} size differs from the log")
+    out.update(checked=True, problems=probs, mirror_packs_on_disk=len(list((m / "packs").glob("p*.tar"))))
+    return out
+
+
+def ks_full_into(tmp, store=None):
+    """Copy the store content into the staging tree under _knowledge_store/. Returns the manifest section."""
+    root = ks.store_root(store)
+    if not (root / "ledger" / "ledger.jsonl").is_file():
+        raise SystemExit("backup refused: --ks full needs a knowledge store ledger (OPERATOR_KNOWLEDGE_STORE)")
+    files = {}
+    for rel, src in _ks_files(root):
+        dst = Path(tmp) / "_knowledge_store" / rel; dst.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(src, dst)
+        files[rel] = {"sha256": _sha(dst), "bytes": dst.stat().st_size}
+    need = _ledger_blobs(Path(tmp) / "_knowledge_store" / "ledger" / "ledger.jsonl")
+    have = {rel.rsplit("/", 1)[-1] for rel in files if rel.startswith("blobs/")}
+    views = sorted(p.name for p in (root / "views").iterdir() if p.name != "current") if (root / "views").is_dir() else []
+    return {"mode": "full", "files": len(files), "blobs": len(have), "ledger_blobs_missing_at_backup": sorted(need - have)[:20],
+            "views": views, "views_note": "derived: rebuilt from ledger + blobs (knowledge_store materialise); not copied",
+            "mirror": mirror_reconcile(root)}, files
+
+
+def app_holders(data):
+    """Reasons the target data dir is in use by a running app ([] when free). Probes only; never takes a lock for longer."""
+    data = Path(data); why = []
+    lk = data / "run" / "leader.lock"
+    if lk.is_file():
+        try:
+            import fcntl
+            fd = os.open(str(lk), os.O_RDWR)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB); fcntl.flock(fd, fcntl.LOCK_UN)
+            except OSError:
+                why.append("the app's leader lock (run/leader.lock) is held by a running process")
+            finally:
+                os.close(fd)
+        except ImportError:
+            pass
+    if sys.platform == "win32":
+        for rel in sorted(_target_dbs(data)):
+            p = data / rel; probe = p.with_name(p.name + f".holdprobe_{os.getpid()}")
+            try:
+                os.rename(p, probe)
+            except PermissionError:
+                why.append(f"{rel} is open in another process (Windows keeps a running app's cached SQLite connections open)")
+                continue
+            except OSError:
+                continue
+            os.rename(probe, p)
+    return why
+
+
+IN_FLIGHT = [   # (table, in-flight status, column to note the hold in)
+    ("ex_actions", "running", "error"),
+    ("ex_email_seq", "sending", "error"),
+    ("meta_actions", "running", "error"),
+]
+
+
+def hold_inflight(data, log=print):
+    """After a restore: external actions that were in flight when the backup was taken are held as 'unknown' (never replayed).
+    spend_requests that were executing become 'interrupted' (spend_guard semantics). Returns {db: {table: n}}."""
+    data = Path(data); out = {}
+    note = json.dumps({"message": "Restored from a backup taken while this was in flight: it is unknown whether the provider received it.",
+                       "fix": "Check the provider (reconcile/readback) before doing anything; it is never retried automatically.", "kind": "unknown"})
+    for rel in sorted(_target_dbs(data)):
+        c = sqlite3.connect(str(data / rel))
+        try:
+            tabs = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            res = {}
+            for t, st, col in IN_FLIGHT:
+                if t not in tabs: continue
+                cols = {r[1] for r in c.execute(f"PRAGMA table_info('{t}')")}
+                if "status" not in cols: continue
+                if col in cols: n = c.execute(f"UPDATE {t} SET status='unknown', {col}=? WHERE status=?", (note if t != "ex_email_seq" else "restored_in_flight_unknown", st)).rowcount
+                else: n = c.execute(f"UPDATE {t} SET status='unknown' WHERE status=?", (st,)).rowcount
+                if n: res[t] = n
+            if "spend_requests" in tabs:
+                n = c.execute("UPDATE spend_requests SET status='interrupted', error='restored from a backup taken mid-run; outcome unknown' WHERE status='executing'").rowcount
+                if n: res["spend_requests"] = n
+            if res and "audit" in tabs:
+                c.execute("INSERT INTO audit(ts, actor, action, target, detail) VALUES(?,?,?,?,?)",
+                          (time.time(), "restore", "restore_held_in_flight", rel, json.dumps(res)))
+            c.commit()
+            if res: out[rel] = res; log(f"  held in-flight actions as unknown in {rel}: {res}")
+        finally:
+            c.close()
+    return out
+
+
+def restore_ks(tmp_unpacked, ks_dest, man, log=print):
+    """Restore the full knowledge store content into an EMPTY destination (never over an existing store). Returns problems."""
+    sec = (man.get("knowledge_store_full") or {}); files = man.get("ks_files") or {}
+    if not files: return ["archive has no full knowledge store (backup was made with --ks reference)"]
+    dest = Path(ks_dest)
+    if dest.exists() and any(dest.iterdir()): return [f"knowledge store destination {dest} is not empty: refusing to overwrite a store"]
+    probs = []
+    for rel, meta in sorted(files.items()):
+        src = Path(tmp_unpacked) / "_knowledge_store" / rel
+        if not src.is_file() or _sha(src) != meta["sha256"]: probs.append(f"knowledge store file {rel} missing or changed"); continue
+    if probs: return probs
+    for rel in sorted(files):
+        dst = dest / rel; dst.parent.mkdir(parents=True, exist_ok=True); shutil.copy2(Path(tmp_unpacked) / "_knowledge_store" / rel, dst)
+    for rel in [r for r in files if r.startswith("blobs/")]:
+        if _sha(dest / rel) != rel.rsplit("/", 1)[-1]: probs.append(f"blob {rel} content does not match its address")
+    n, seq, h, cid, lsha, lp = ks.ledger_head(dest)
+    ptr = man.get("knowledge_store") or {}
+    if lp or seq != ptr.get("head_seq") or h != ptr.get("head_hash"): probs.append(f"restored ledger head seq={seq} differs from the backup pointer {ptr.get('head_seq')}")
+    missing = _ledger_blobs(dest / "ledger" / "ledger.jsonl") - {r.rsplit("/", 1)[-1] for r in files if r.startswith("blobs/")}
+    if missing: probs.append(f"{len(missing)} ledger blob(s) missing from the restored store")
+    if not probs: log(f"  knowledge store restored into {dest}: {n} ledger entries, head seq {seq}, {sec.get('blobs')} blobs verified")
+    return probs
+
+
+def rehearse(archive, dest_root, store=None, log=print):
+    """Restore into an isolated fresh destination (dest_root/data + dest_root/knowledge_store) and verify. Writes
+    dest_root/rehearsal.json. Never touches the live data dir or the live store. Returns (ok, report)."""
+    dest_root = Path(dest_root)
+    if dest_root.exists() and any(dest_root.iterdir()): raise SystemExit(f"rehearsal refused: {dest_root} is not empty (use a fresh isolated directory)")
+    data = dest_root / "data"; data.mkdir(parents=True)
+    rep = {"archive": Path(archive).name, "started": _now(), "destination": str(dest_root), "checks": []}
+    def ok(name, cond, detail=""): rep["checks"].append({"check": name, "ok": bool(cond), "detail": str(detail)[:400]}); return cond
+    with tempfile.TemporaryDirectory(prefix="opai_rehearse_") as tmp:
+        man, probs = unpack_and_verify(archive, tmp)
+        ok("archive verifies (per-file sha256, db integrity)", man is not None and not probs, probs[:5])
+        full = bool(man and man.get("ks_files"))
+        rep["knowledge_store_mode"] = "full" if full else "reference"
+        if full:
+            kp = restore_ks(tmp, dest_root / "knowledge_store", man, log=log)
+            ok("knowledge store content restored and verified (ledger head, blob addresses)", not kp, kp[:5])
+            rep["mirror"] = (man.get("knowledge_store_full") or {}).get("mirror")
+            ok("mirror/pack log reconciled at backup time", (rep["mirror"] or {}).get("checked") and not (rep["mirror"] or {}).get("problems"),
+               (rep["mirror"] or {}).get("note") or (rep["mirror"] or {}).get("problems"))
+        else:
+            ok("knowledge store content included", False, "reference-only archive: disaster recovery also needs the store content (--ks full)")
+    store_for_restore = (dest_root / "knowledge_store") if full else store
+    rc = restore(archive, data, store=store_for_restore, allow_no_ks=not full and store is None, log=log)
+    ok("application state restored into the isolated destination", rc == 0, f"exit {rc}")
+    held = json.loads((data / "RESTORED_FROM.json").read_text(encoding="utf-8")).get("held_in_flight") if (data / "RESTORED_FROM.json").is_file() else None
+    rep["held_in_flight"] = held
+    for rel in sorted(_target_dbs(data)):
+        c = sqlite3.connect(f"file:{data / rel}?mode=ro", uri=True)
+        try: ok(f"integrity {rel}", c.execute("PRAGMA integrity_check").fetchone()[0] == "ok")
+        finally: c.close()
+    rep["finished"] = _now()
+    blocking = [c for c in rep["checks"] if not c["ok"] and not c["check"].startswith("mirror")]
+    rep["ok"] = not blocking
+    rep["full_disaster_recovery"] = rep["ok"] and full and all(c["ok"] for c in rep["checks"])
+    (dest_root / "rehearsal.json").write_text(json.dumps(rep, indent=1), encoding="utf-8")
+    return rep["ok"], rep
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="application state backup / verified restore")
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("backup"); b.add_argument("--data", required=True); b.add_argument("--out", required=True); b.add_argument("--store")
+    b.add_argument("--ks", choices=("reference", "full"), default=None, help="full = carry the knowledge store content (DR); default reference")
+    h = sub.add_parser("rehearse"); h.add_argument("archive"); h.add_argument("--dest", required=True); h.add_argument("--store")
     v = sub.add_parser("verify"); v.add_argument("archive")
     r = sub.add_parser("restore"); r.add_argument("archive"); r.add_argument("--data", required=True); r.add_argument("--store")
     r.add_argument("--check", action="store_true"); r.add_argument("--keep-extra", action="store_true")
     r.add_argument("--allow-ks-mismatch", action="store_true"); r.add_argument("--allow-no-ks", action="store_true")
     a = ap.parse_args(argv)
     if a.cmd == "backup":
-        arc, man = backup(a.data, a.out, a.store)
+        arc, man = backup(a.data, a.out, a.store, ks_mode=a.ks)
         print(f"{len(man['databases'])} database(s), {len(man['files']) - len(man['databases'])} other file(s); "
               f"knowledge store {'pinned at seq ' + str(man['knowledge_store'].get('head_seq')) if man['knowledge_store'].get('present') else 'ABSENT'}",
               file=sys.stderr)
@@ -348,6 +604,11 @@ def main(argv=None):
         print(f"{Path(a.archive).name}: {len((man or {}).get('files') or {})} file(s), {len(probs)} problem(s)")
         return 1 if probs else 0
     if not Path(a.archive).is_file(): print(f"no such backup: {a.archive}"); return 1
+    if a.cmd == "rehearse":
+        ok, rep = rehearse(a.archive, a.dest, store=a.store)
+        for c in rep["checks"]: print(("  ok   " if c["ok"] else "  FAIL ") + c["check"] + (f": {c['detail']}" if not c["ok"] else ""))
+        print(f"rehearsal {'PASSED' if ok else 'FAILED'}; full disaster recovery proven: {rep['full_disaster_recovery']}; report {Path(a.dest) / 'rehearsal.json'}")
+        return 0 if ok else 1
     return restore(a.archive, a.data, check=a.check, keep_extra=a.keep_extra, allow_ks_mismatch=a.allow_ks_mismatch,
                    allow_no_ks=a.allow_no_ks, store=a.store)
 

@@ -181,7 +181,9 @@ def draft_ladder(m, lead, rec=None, *, now=None, pre_education=False, steps=DEFA
     truth = V.booking_truth(lead, rec); res["state"] = truth["state"]
     if truth["rec"] is not None and not BS.reminders_allowed(truth["rec"]):
         res["stopped"] = f"booking is '{truth['state']}': reminders run only for a confirmed live booking"; res["withdrawn"] = stop_ladder(m, lead, f"booking {truth['state']}"); return res
-    if not truth["booked"] or not truth.get("start_utc"):
+    if not (truth["booked"] or truth["state"] == "owner_reported") or not truth.get("start_utc"):
+        # a request, an unknown outcome or a local-calendar-only record is not a call anyone agreed to: nothing to remind about. An owner-reported
+        # time (the owner arranged it with the person) gets the neutral "our call is <time>" ladder; the copy never says "confirmed" or "booked".
         res["stopped"] = f"booking is '{truth['state']}' with no confirmed time: nothing to remind about"; return res
     why = suppression_reason(lead)
     if why: res["stopped"] = f"suppressed ({why})"; res["withdrawn"] = stop_ladder(m, lead, why); return res

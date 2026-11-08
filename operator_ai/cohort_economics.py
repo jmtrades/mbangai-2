@@ -9,9 +9,15 @@ margin -> "133,333 / 2.67x") leaves the ad spend out of the cost base. minimum_r
 flag_source_inconsistency() reports the discrepancy as a labelled note. Nothing in the corpus is rewritten.
 
 Every number here is the member's own input for one bounded cohort. Source examples are context, never member facts or
-spend permission. No credit application, bank/account access or purchase is implied by any output."""
+spend permission. No credit application, bank/account access or purchase is implied by any output.
+
+Exact money (addendum section 15): every amount is held as a Decimal in the cohort's currency and every sum/ratio is computed
+exactly (operator_ai/money.py); results are rounded ROUND_HALF_EVEN once, at the output (money to the currency's minor unit,
+ratios to 2 dp, percentages to 1 dp) and emitted as JSON numbers for existing consumers."""
 from dataclasses import dataclass, field, asdict
+from decimal import Decimal
 from typing import Optional
+from . import money as MN
 
 UNKNOWN = "unknown"
 BASIS = "rules"   # every result is rule arithmetic, never live AI judgment
@@ -20,7 +26,8 @@ SOURCE_FILE = "sops/ad_scaling.txt"
 SOURCE_LINES = (294, 310)   # "Minimum ROAS Calculations" (294) ... "$133,333 ÷ $50,000 = 2.67x ROAS" (310) in the current knowledge-store view
 
 MODES = ("growth", "margin")
-TOL = 1e-9
+TOL = 1e-9   # kept for importers; exact Decimal comparisons need no tolerance
+MONEY_FIELDS = ("ad_cost", "settled_cash", "receivables", "refunds", "cogs", "fees", "fixed_opex")
 
 
 @dataclass
@@ -63,49 +70,60 @@ class CohortModel:
         if int(self.window_days) <= 0:
             raise ValueError("window_days must be a positive number of days")
         self.window_days = int(self.window_days)
-        for k in ("ad_cost", "settled_cash", "receivables", "refunds", "cogs", "fees", "fixed_opex"):
+        for k in MONEY_FIELDS:
             v = getattr(self, k)
-            if v is None: setattr(self, k, 0.0); continue
-            if float(v) < 0: raise ValueError(f"{k} cannot be negative (got {v}); enter refunds as a positive amount")
-            setattr(self, k, float(v))
+            if v is None: setattr(self, k, Decimal(0)); continue
+            try: d = MN.D(v)
+            except MN.MoneyError as e: raise ValueError(f"{k}: {e}") from None
+            if d < 0: raise ValueError(f"{k} cannot be negative (got {v}); enter refunds as a positive amount")
+            setattr(self, k, d)
+        for k in ("cash_on_hand", "credit_limit"):
+            v = getattr(self, k)
+            if v is not None: setattr(self, k, MN.D(v))
         if self.intent is not None and self.intent not in MODES:
             raise ValueError(f"intent must be one of {MODES} or None")
 
-    def as_dict(self): return asdict(self)
+    def as_dict(self): return {k: (MN.num(v) if isinstance(v, Decimal) else v) for k, v in asdict(self).items()}
 
 
 def _div(n, d):
-    """Division that returns UNKNOWN instead of raising or inventing a number on a zero/None denominator."""
-    if n is None or d is None: return UNKNOWN
-    try:
-        if abs(float(d)) < TOL: return UNKNOWN
-        return float(n) / float(d)
-    except (TypeError, ValueError):
-        return UNKNOWN
+    """Exact division that returns UNKNOWN instead of raising or inventing a number on a zero/None denominator."""
+    return MN.div(n, d)
 
 
-def _r(x, nd=2): return round(x, nd) if isinstance(x, float) else x
+def _r(x, nd=2):
+    """Round a ratio/percentage once at the output (ROUND_HALF_EVEN) and emit a JSON number; UNKNOWN passes through."""
+    if x == UNKNOWN or x is None: return x
+    return MN.num(MN.qd(x, nd))
+
+
+def _m(x, cur):
+    """Money at the output: the cohort currency's minor unit, ROUND_HALF_EVEN, as a JSON number."""
+    return MN.num(MN.q(x, cur if cur and cur != "UNSPECIFIED" else "GBP"))
 
 
 def cohort_metrics(m: CohortModel):
     """Settled-cash economics for one cohort. Receivables are reported, never counted as cash. Refunds reduce cash."""
-    empty = all(abs(v) < TOL for v in (m.ad_cost, m.settled_cash, m.receivables, m.refunds, m.cogs, m.fees, m.fixed_opex))
+    c = m.currency
+    empty = all(v == 0 for v in (m.ad_cost, m.settled_cash, m.receivables, m.refunds, m.cogs, m.fees, m.fixed_opex))
     net_cash = m.settled_cash - m.refunds
     total_costs = m.cogs + m.fees + m.fixed_opex + m.ad_cost
     net_margin = net_cash - total_costs
+    nm_ratio, rf_ratio = _div(net_margin, net_cash), _div(m.refunds, m.settled_cash)
     out = {
         "basis": BASIS, "cohort_id": m.cohort_id, "currency": m.currency, "window_days": m.window_days,
         "empty_cohort": empty,
-        "settled_cash": m.settled_cash, "receivables": m.receivables, "refunds": m.refunds,
-        "net_cash": net_cash, "contracted_value": m.settled_cash + m.receivables,
-        "cogs": m.cogs, "fees": m.fees, "fixed_opex": m.fixed_opex, "ad_cost": m.ad_cost, "total_costs": total_costs,
-        "net_margin": net_margin,
-        "net_margin_pct": _r(_div(net_margin, net_cash) * 100 if _div(net_margin, net_cash) != UNKNOWN else UNKNOWN, 1),
+        "settled_cash": _m(m.settled_cash, c), "receivables": _m(m.receivables, c), "refunds": _m(m.refunds, c),
+        "net_cash": _m(net_cash, c), "contracted_value": _m(m.settled_cash + m.receivables, c),
+        "cogs": _m(m.cogs, c), "fees": _m(m.fees, c), "fixed_opex": _m(m.fixed_opex, c), "ad_cost": _m(m.ad_cost, c), "total_costs": _m(total_costs, c),
+        "net_margin": _m(net_margin, c),
+        "net_margin_pct": _r(nm_ratio * 100 if nm_ratio != UNKNOWN else UNKNOWN, 1),
         "roas_settled": _r(_div(net_cash, m.ad_cost)),              # settled cash net of refunds / ad cost
         "roas_contracted": _r(_div(m.settled_cash + m.receivables - m.refunds, m.ad_cost)),   # includes receivables: not cash yet
-        "refund_rate_pct": _r(_div(m.refunds, m.settled_cash) * 100 if _div(m.refunds, m.settled_cash) != UNKNOWN else UNKNOWN, 1),
+        "refund_rate_pct": _r(rf_ratio * 100 if rf_ratio != UNKNOWN else UNKNOWN, 1),
         "cash_cycle_days": m.cash_cycle_days if m.cash_cycle_days is not None else UNKNOWN,
-        "per_day": {"net_cash": _r(net_cash / m.window_days), "ad_cost": _r(m.ad_cost / m.window_days), "total_costs": _r(total_costs / m.window_days)},
+        "per_day": {"net_cash": _m(net_cash / m.window_days, c), "ad_cost": _m(m.ad_cost / m.window_days, c), "total_costs": _m(total_costs / m.window_days, c)},
+        "exact": {"net_cash": str(net_cash), "total_costs": str(total_costs), "net_margin": str(net_margin), "rounding": MN.ROUNDING_NOTE},
         "flags": [],
     }
     if empty: out["flags"].append("empty cohort: no money moved in this window; nothing can be judged")
@@ -120,18 +138,20 @@ def minimum_roas(expenses, ad_spend, target_margin):
     """Required revenue and minimum ROAS so that ALL costs (non-ad expenses + ad spend) leave `target_margin` of revenue as net profit.
 
     required_revenue = (expenses + ad_spend) / (1 - target_margin);  minimum_roas = required_revenue / ad_spend.
-    Example: 100,000 non-ad expenses + 50,000 ads at 25% -> 150,000 / 0.75 = 200,000 revenue -> 4.0x ROAS."""
-    expenses, ad_spend, target_margin = float(expenses), float(ad_spend), float(target_margin)
+    Example: 100,000 non-ad expenses + 50,000 ads at 25% -> 150,000 / 0.75 = 200,000 revenue -> 4.0x ROAS. Exact Decimal arithmetic."""
+    expenses, ad_spend, target_margin = MN.D(expenses), MN.D(ad_spend), MN.D(target_margin)
     if expenses < 0 or ad_spend < 0: raise ValueError("expenses and ad_spend cannot be negative")
-    if target_margin > 1: target_margin = target_margin / 100.0   # 25 -> 0.25
+    if target_margin > 1: target_margin = target_margin / 100   # 25 -> 0.25
     if not (0 <= target_margin < 1): raise ValueError("target_margin must be a fraction in [0, 1) (or a percent below 100)")
     total_costs = expenses + ad_spend
     required_revenue = total_costs / (1 - target_margin)
     roas = _div(required_revenue, ad_spend)
-    out = {"basis": BASIS, "expenses": expenses, "ad_spend": ad_spend, "target_margin": target_margin, "total_costs": total_costs,
-           "required_revenue": round(required_revenue, 2), "minimum_roas": _r(roas),
-           "check": {"profit_at_required_revenue": round(required_revenue - total_costs, 2),
-                     "profit_pct_of_revenue": round(100 * (required_revenue - total_costs) / required_revenue, 1) if required_revenue > TOL else UNKNOWN}}
+    profit = required_revenue - total_costs
+    out = {"basis": BASIS, "expenses": MN.num(expenses), "ad_spend": MN.num(ad_spend), "target_margin": MN.num(target_margin), "total_costs": MN.num(total_costs),
+           "required_revenue": _m(required_revenue, "USD"), "minimum_roas": _r(roas),
+           "check": {"profit_at_required_revenue": _m(profit, "USD"),
+                     "profit_pct_of_revenue": _r(profit * 100 / required_revenue, 1) if required_revenue > 0 else UNKNOWN},
+           "rounding": MN.ROUNDING_NOTE}
     if roas == UNKNOWN: out["note"] = "no ad spend planned: a minimum ROAS is undefined (zero denominator); the revenue requirement still stands"
     return out
 
@@ -166,7 +186,7 @@ def scale_readiness(m: CohortModel, ratio=None):
     pre = {}
     # 1. margin: scaling a loss-making cohort just loses faster (SOP: "campaigns that are already profitable")
     if met["empty_cohort"]: pre["margin"] = {"status": UNKNOWN, "detail": "empty cohort: nothing settled or spent in this window"}
-    elif met["net_margin"] < 0: pre["margin"] = {"status": "unmet", "detail": f"net margin {met['net_margin']:.2f} {m.currency} is negative after COGS, fees, fixed opex and ads"}
+    elif MN.D(met["exact"]["net_margin"]) < 0: pre["margin"] = {"status": "unmet", "detail": f"net margin {met['net_margin']:.2f} {m.currency} is negative after COGS, fees, fixed opex and ads"}
     else: pre["margin"] = {"status": "met", "detail": f"net margin {met['net_margin']:.2f} {m.currency} ({met['net_margin_pct']}% of net cash)"}
     # 2. settlement: how long spend is out before cash lands, and how much of the 'revenue' is still receivable
     if m.cash_cycle_days is None: pre["settlement"] = {"status": UNKNOWN, "detail": "cash cycle (days from spend to settled cash) not given"}
@@ -178,14 +198,14 @@ def scale_readiness(m: CohortModel, ratio=None):
                                  + ("; " if slow and owed else "") + ("receivables exceed settled cash: most of the 'revenue' has not arrived" if owed else "")}
         else: pre["settlement"] = {"status": "met", "detail": f"cash settles in {m.cash_cycle_days:g} days within a {m.window_days}-day window"}
     # 3. cash: working capital must carry costs through the cash cycle (SOP: credit that handles 30-60 days of spend; 90-120 days opex when aggressive)
-    capital = (m.cash_on_hand or 0.0) + (m.credit_limit or 0.0)
+    capital = (m.cash_on_hand or Decimal(0)) + (m.credit_limit or Decimal(0))
     if m.cash_on_hand is None and m.credit_limit is None: pre["cash"] = {"status": UNKNOWN, "detail": "cash on hand / credit limit not given"}
     elif m.cash_cycle_days is None: pre["cash"] = {"status": UNKNOWN, "detail": "cannot size the cash need without the cash cycle"}
     else:
-        need = met["total_costs"] / m.window_days * max(m.cash_cycle_days, 1.0)   # unrounded daily costs x cash cycle
-        ok = capital + TOL >= need
-        pre["cash"] = {"status": "met" if ok else "unmet", "need": round(need, 2), "available": round(capital, 2),
-                       "detail": f"{'covers' if ok else 'does not cover'} {max(m.cash_cycle_days, 1.0):g} days of total costs ({need:,.2f} {m.currency}) with {capital:,.2f} {m.currency} available"}
+        need = MN.D(met["exact"]["total_costs"]) / m.window_days * max(MN.D(m.cash_cycle_days), Decimal(1))   # exact daily costs x cash cycle
+        ok = capital >= need
+        pre["cash"] = {"status": "met" if ok else "unmet", "need": _m(need, m.currency), "available": _m(capital, m.currency),
+                       "detail": f"{'covers' if ok else 'does not cover'} {max(m.cash_cycle_days, 1.0):g} days of total costs ({MN.q(need, 'GBP'):,} {m.currency}) with {MN.q(capital, 'GBP'):,} {m.currency} available"}
     # 4. team capacity: closers / fulfilment / support headroom
     tc = m.team_capacity if isinstance(m.team_capacity, dict) else None
     if not tc or tc.get("max") is None: pre["capacity"] = {"status": UNKNOWN, "detail": "team capacity (max units per window) not given"}
@@ -221,14 +241,14 @@ def portfolio_allocation(allocations: dict):
     """Validate a spend split across cohorts/channels in percent. Rejects totals above 100% (or negative shares) with an explanation."""
     if not isinstance(allocations, dict) or not allocations:
         return {"basis": BASIS, "accepted": False, "total_pct": 0.0, "explanation": "no allocations given"}
-    bad = {k: v for k, v in allocations.items() if not isinstance(v, (int, float)) or float(v) < 0}
+    bad = {k: v for k, v in allocations.items() if isinstance(v, bool) or not isinstance(v, (int, float, Decimal)) or MN.D(v) < 0}
     if bad: return {"basis": BASIS, "accepted": False, "total_pct": None, "explanation": f"allocations must be non-negative numbers (percent); invalid: {sorted(bad)}"}
-    total = float(sum(float(v) for v in allocations.values()))
-    if total > 100 + 1e-6:
-        return {"basis": BASIS, "accepted": False, "total_pct": round(total, 4),
-                "explanation": f"allocations sum to {total:g}%: more than 100% of the budget cannot be allocated; reduce by {total - 100:g} points"}
-    out = {"basis": BASIS, "accepted": True, "total_pct": round(total, 4), "allocations": {k: float(v) for k, v in allocations.items()}}
-    if total < 100 - 1e-6: out["note"] = f"{100 - total:g}% of the budget is unallocated (kept as reserve)"
+    total = sum((MN.D(v) for v in allocations.values()), Decimal(0))   # exact: 33.3 + 33.3 + 33.4 is exactly 100
+    if total > 100:
+        return {"basis": BASIS, "accepted": False, "total_pct": MN.num(total),
+                "explanation": f"allocations sum to {total.normalize():f}%: more than 100% of the budget cannot be allocated; reduce by {(total - 100).normalize():f} points"}
+    out = {"basis": BASIS, "accepted": True, "total_pct": MN.num(total), "allocations": {k: float(v) for k, v in allocations.items()}}
+    if total < 100: out["note"] = f"{(100 - total).normalize():f}% of the budget is unallocated (kept as reserve)"
     return out
 
 
@@ -258,19 +278,20 @@ def from_ads_input(ads: dict, econ: dict = None, cohort_id="member"):
     if not econ: return None
     def f(k, default=None):
         v = econ.get(k, default)
-        try: return None if v in (None, "") else float(v)
-        except (TypeError, ValueError): return None
+        try: return None if v in (None, "") else MN.D(v)
+        except (TypeError, ValueError, MN.MoneyError): return None
     tc = None
-    if f("team_capacity_max") is not None: tc = {"max": f("team_capacity_max"), "current": f("team_capacity_current") or 0.0}
+    if f("team_capacity_max") is not None: tc = {"max": float(f("team_capacity_max")), "current": float(f("team_capacity_current") or 0)}
     settled = f("settled_cash")
     if settled is None:
-        try: settled = float(ads.get("cash_collected")) if ads.get("cash_collected") not in (None, "") else 0.0
-        except (TypeError, ValueError): settled = 0.0
-    try: spend = float(ads.get("spend")) if ads.get("spend") not in (None, "") else 0.0
-    except (TypeError, ValueError): spend = 0.0
+        try: settled = MN.D(ads.get("cash_collected")) if ads.get("cash_collected") not in (None, "") else Decimal(0)
+        except MN.MoneyError: settled = Decimal(0)
+    try: spend = MN.D(ads.get("spend")) if ads.get("spend") not in (None, "") else Decimal(0)
+    except MN.MoneyError: spend = Decimal(0)
     intent = econ.get("intent"); intent = intent if intent in MODES else None
+    ccd = f("cash_cycle_days")
     return CohortModel(cohort_id=cohort_id, currency=str(econ.get("currency") or "UNSPECIFIED"), window_days=int(f("window_days") or 30),
-                       ad_cost=spend, settled_cash=settled, receivables=f("receivables") or 0.0, refunds=f("refunds") or 0.0,
-                       cogs=f("cogs") or 0.0, fees=f("fees") or 0.0, fixed_opex=f("fixed_opex") or 0.0,
-                       cash_cycle_days=f("cash_cycle_days"), cash_on_hand=f("cash_on_hand"), credit_limit=f("credit_limit"),
+                       ad_cost=spend, settled_cash=settled, receivables=f("receivables") or 0, refunds=f("refunds") or 0,
+                       cogs=f("cogs") or 0, fees=f("fees") or 0, fixed_opex=f("fixed_opex") or 0,
+                       cash_cycle_days=None if ccd is None else float(ccd), cash_on_hand=f("cash_on_hand"), credit_limit=f("credit_limit"),
                        team_capacity=tc, intent=intent)

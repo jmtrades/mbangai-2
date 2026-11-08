@@ -7,6 +7,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from operator_ai import db, departments, auth
 
 def main():
+    from operator_ai import live_ops
+    if live_ops.production(): sys.exit("refused: OPERATOR_ENV=production (the pitch demo is development/test only).")
     if not db.split(): sys.exit("No separate demo database (single-file mode): refusing to reset.")
     with db.use(db.DEMO_DB):
         assert db.is_demo_db()

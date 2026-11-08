@@ -94,3 +94,23 @@ def test_drill_routes_use_the_members_own_deck():
     from operator_ai import api_v3
     src = inspect.getsource(api_v3.b_drills) + inspect.getsource(api_v3.b_drill_grade)
     assert "drills_for(u)" in src and "grade_for" in src and "drills_due()" not in src
+
+def test_flow_cards_are_owner_only_in_the_queue():
+    from operator_ai import spend_guard
+    for k in ("flow-publish", "flow-activate", "flow-crm-proposal"):
+        assert spend_guard.owner_only_kind(k) is True
+    assert spend_guard.owner_only_kind("coach-note") is False
+
+def test_hosted_publication_records_lifecycle_but_never_claims_public():
+    from operator_ai import journey
+    m = {}
+    lc = journey.record_approved_publication(m, qa_score=88, approval_id=17, by="boss")
+    assert lc["state"] == "approved_publication" and lc["indexable"] is False
+    assert [h["to"] for h in lc["history"]] == ["draft", "preview", "reviewed_package", "approved_publication"]
+    assert lc["history"][-1]["evidence"] == {"approval_id": 17}
+    again = journey.record_approved_publication(m, qa_score=90, approval_id=18, by="boss")   # idempotent: no duplicate walk
+    assert len(again["history"]) == 4
+    assert journey.robots_for(m).lower().startswith("noindex")
+    import pytest as _pt
+    with _pt.raises(journey.MissingEvidence):
+        journey.page_transition(m, "submitted_deployment", {}, by="boss")

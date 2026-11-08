@@ -234,3 +234,158 @@ def scorecard():
             "ai_budget": {"budget": bud, "live": ai_ok, "blocked_reason": ai_why,
                           "rows": [r["row"] for r in rows if r["status"] == "NEEDS_AI_BUDGET"],
                           "note": ai_note}}
+
+
+# ================================================================ /readyz and /healthz semantics (addendum section 17)
+# Readiness names the EXACT candidate that is running (git SHA when the code is a git checkout, else a build stamp), the
+# configuration it runs with (no secret values: names only) and every capability that is unavailable here. A model being
+# available or an adapter being mocked never promotes anything to REAL_OK (scorecard() above): the readiness body reports the
+# scorecard split as it is, and "ready" means "this process can serve traffic safely", never "features are live".
+import os as _os, shutil as _sh, subprocess as _sp
+from pathlib import Path as _P
+
+_CAND = {}
+SECRET_ENV_HINTS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "PASS", "CREDENTIAL", "WEBHOOK")
+
+
+def candidate(refresh=False):
+    """{sha, dirty, source, build_stamp, identified}. git rev-parse HEAD when available; else OPERATOR_BUILD_SHA, else
+    OPERATOR_BUILD_STAMP or a BUILD_STAMP file at the repo root. Cached for the process: the running code does not change."""
+    if _CAND and not refresh: return dict(_CAND)
+    from . import config
+    root = _P(config.ROOT); out = {"sha": None, "dirty": None, "source": None, "build_stamp": None}
+    env_sha = (_os.environ.get("OPERATOR_BUILD_SHA") or "").strip()
+    stamp = (_os.environ.get("OPERATOR_BUILD_STAMP") or "").strip()
+    if not stamp:
+        try: stamp = (root / "BUILD_STAMP").read_text(encoding="utf-8").strip()[:200]
+        except OSError: stamp = ""
+    out["build_stamp"] = stamp or None
+    if _os.environ.get("OPERATOR_READY_NO_GIT") != "1":
+        try:
+            r = _sp.run(["git", "rev-parse", "HEAD"], cwd=str(root), capture_output=True, text=True, timeout=10)
+            if r.returncode == 0 and len(r.stdout.strip()) == 40:
+                out["sha"], out["source"] = r.stdout.strip(), "git"
+                d = _sp.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=str(root), capture_output=True, text=True, timeout=60)
+                if d.returncode == 0:
+                    changed = [l for l in d.stdout.splitlines() if l.strip()]
+                    out["dirty"] = bool(changed); out["dirty_files"] = len(changed)
+        except (OSError, _sp.SubprocessError):
+            pass
+    if not out["sha"] and env_sha: out["sha"], out["source"] = env_sha, "OPERATOR_BUILD_SHA"
+    if not out["sha"] and stamp: out["source"] = "build_stamp"
+    if not out["sha"] and not stamp: out["source"] = "unidentified"
+    out["identified"] = bool(out["sha"] or stamp)
+    _CAND.clear(); _CAND.update(out)
+    return dict(out)
+
+
+def configuration(include_secret_names=False):
+    """What this process runs with. Values only for non-secret switches. Secret-looking variables: a count on /readyz (public
+    probe); their NAMES (never values) only for the operator tools (scripts/deploy_prereqs.py)."""
+    from . import config, db, live_ops
+    try:
+        from . import auth; demo_mode = bool(auth.DEMO_MODE)
+    except Exception:
+        demo_mode = None
+    secret_names = sorted(k for k in _os.environ if k.startswith(("OPERATOR_", "XAI_", "OPENAI_", "META_", "STRIPE_", "GHL_", "GOOGLE_"))
+                          and any(h in k.upper() for h in SECRET_ENV_HINTS))
+    data = _P(config.DATA_DIR); writable = False
+    try:
+        t = data / "run" / f".ready_probe_{_os.getpid()}"; t.parent.mkdir(parents=True, exist_ok=True); t.write_text("x"); t.unlink(); writable = True
+    except OSError:
+        pass
+    return {"env": (_os.environ.get("OPERATOR_ENV") or "").strip().lower() or "development", "production": live_ops.production(),
+            "db_layout": "split" if db.split() else "single-file", "data_dir_writable": writable, "process_role": (_os.environ.get("OPERATOR_ROLE") or "all"),
+            "demo_login_enabled": demo_mode, "llm_disabled": bool(getattr(config, "DISABLE_LLM", False)), "brand": getattr(config, "BRAND", None),
+            "knowledge_store_present": (_P(config.KNOWLEDGE_STORE) / "ledger" / "ledger.jsonl").is_file(),
+            "secret_reference_count": len(secret_names), **({"secret_references": secret_names} if include_secret_names else {}),
+            "secret_values": "never reported"}
+
+
+def _which(*names):
+    for n in names:
+        p = _sh.which(n)
+        if p: return p
+    return None
+
+
+def _importable(mod):
+    import importlib.util
+    try: return importlib.util.find_spec(mod) is not None
+    except (ImportError, ValueError): return False
+
+
+def runtime_capabilities():
+    """Cheap local probes (no network, no provider): binaries and runtimes features need. Unavailable ones are listed with the
+    feature they block. Shared with scripts/deploy_prereqs.py (which adds the deeper Linux/desktop/permission checks)."""
+    caps = {
+        "ffmpeg": (_which("ffmpeg"), "video/audio cutting, creative renders"),
+        "ffprobe": (_which("ffprobe"), "media inspection (durations, streams)"),
+        "pdftotext": (_which("pdftotext"), "PDF text extraction (poppler)"),
+        "pdftoppm": (_which("pdftoppm"), "PDF page rendering (poppler)"),
+        "tesseract": (_which("tesseract"), "OCR of screenshots/scans"),
+        "stt_runtime": ("faster_whisper" if _importable("faster_whisper") else ("whisper" if _importable("whisper") else None), "speech-to-text (voice notes, push-to-talk)"),
+        "tts_runtime": (_which("piper") or ("pyttsx3" if _importable("pyttsx3") else None), "text-to-speech replies"),
+        "playwright": ("playwright" if _importable("playwright") else None, "embedded browser / member computer"),
+        "xvfb": (_which("Xvfb"), "Linux virtual display for the member computer"),
+        "vnc_streaming": (_which("x11vnc", "Xvnc", "websockify"), "display/input streaming of the member computer"),
+    }
+    out = {"available": {}, "unavailable": {}}
+    for k, (v, why) in caps.items():
+        if v: out["available"][k] = str(v)
+        else: out["unavailable"][k] = why
+    out["platform"] = __import__("sys").platform
+    return out
+
+
+def _scorecard_split():
+    try:
+        sc = scorecard()
+        return {"split": sc["split"], "totals": sc["totals"], "ai_live": sc["ai_budget"]["live"], "ai_blocked_reason": sc["ai_budget"]["blocked_reason"],
+                "not_real": [{"row": r["row"], "feature": r["feature"], "status": r["status"]} for r in sc["rows"] if r["status"] != "REAL_OK"],
+                "rule": "REAL_OK only from a fresh passed non-mock connection test or the full AI spend gate; models and mocks never promote."}
+    except Exception as e:
+        return {"error": f"scorecard unavailable ({type(e).__name__})"}
+
+
+READY_MIN_DISK_MB = int(_os.environ.get("OPERATOR_READY_MIN_DISK_MB", "500"))
+READY_MIN_MEM_MB = int(_os.environ.get("OPERATOR_READY_MIN_MEM_MB", "300"))
+
+
+def ready_report(sysm, db_ok, app=None, with_scorecard=True):
+    """(http_status, body) for /readyz. 503 with `reasons` naming every failed check. Memory that cannot be measured on this
+    platform (no /proc/meminfo, e.g. Windows) is reported as unmeasured, never as 0 and never as a failure by itself."""
+    from . import live_ops, db
+    reasons = []
+    disk = sysm.get("disk_free_mb"); mem = sysm.get("mem_avail_mb")
+    checks = {"db": bool(db_ok),
+              "disk": None if disk is None else disk >= READY_MIN_DISK_MB,
+              "memory": None if mem is None else mem >= READY_MIN_MEM_MB,
+              "workers": (sysm.get("job_workers") or 0) > 0 or sysm.get("role") != "leader"}
+    if not checks["db"]: reasons.append("database not answering")
+    if checks["disk"] is False: reasons.append(f"disk free {disk} MB < {READY_MIN_DISK_MB} MB")
+    if checks["disk"] is None: reasons.append("disk free space could not be measured")
+    if checks["memory"] is False: reasons.append(f"memory available {mem} MB < {READY_MIN_MEM_MB} MB")
+    if not checks["workers"]: reasons.append("this process is the leader but its background job workers are not running")
+    cfg = configuration(); cand = candidate()
+    checks["data_dir_writable"] = cfg["data_dir_writable"]
+    if not cfg["data_dir_writable"]: reasons.append("data directory is not writable")
+    if live_ops.production():
+        bad = []
+        if not cand["identified"]: bad.append("production candidate unidentified (no git SHA, OPERATOR_BUILD_SHA or BUILD_STAMP)")
+        if not db.split(): bad.append("production in the legacy single-file database layout (pitch demo and real data would share one file)")
+        if app is not None and not getattr(getattr(app, "state", None), "production_guard", False):
+            bad.append("production guard for development/test routes is not installed")
+        checks["production_config"] = not bad; reasons += bad
+    ok = not reasons
+    body = {"ready": ok, "reasons": reasons, "checks": checks, "candidate": cand, "configuration": cfg,
+            "capabilities": runtime_capabilities(), "memory_measured": mem is not None, **sysm}
+    if with_scorecard: body["scorecard"] = _scorecard_split()
+    return (200 if ok else 503), body
+
+
+def health_report(uptime_s, role):
+    """/healthz (liveness): no database; names the candidate (cached after the first call) so a load-balancer log shows exactly
+    which build answered."""
+    c = candidate()
+    return {"ok": True, "uptime_s": int(uptime_s), "role": role, "candidate": {k: c.get(k) for k in ("sha", "dirty", "source", "build_stamp", "identified")}}

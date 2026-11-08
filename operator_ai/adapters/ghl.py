@@ -99,13 +99,20 @@ class MockGHL:
         if stage_id not in {s["id"] for s in PIPE["stages"]}: raise ValueError("unknown stage")
         db.x("UPDATE ghl_opps SET stage_id=?, updated=? WHERE id=?", (stage_id, time.time(), opp_id)); return {"id": opp_id, "pipelineStageId": stage_id}
     def add_note(self, cid, body): return {"id": db.x("INSERT INTO ghl_notes(contact_id,body,created) VALUES(?,?,?)", (cid, body[:5000], time.time()))}
+    # Package 12: without GoHighLevel connected there is no calendar provider. In a REAL workspace the appointment is only RECORDED on the
+    # in-app calendar ('recorded_local': nobody invited, nothing confirmed, the opportunity stays out of the "Call booked" stage). In the
+    # fictional DEMO workspace it is a labelled simulation ('demo_simulated'), never 'confirmed'.
+    BOOK_STATUS = {True: "recorded_local", False: "demo_simulated"}
     def book(self, calendar_id, contact_id, start, end, title):
         from ..live import gcal
         aid = ("local_ap_" if self.real else "demo_ap_") + secrets.token_hex(4)
-        gcal.LocalCalendar().create_event(aid, title, "Booked via the GHL adapter (mock)", gcal._parse(start), gcal._parse(end), "Europe/London", contact_id or "")
-        db.x("INSERT INTO ghl_appts VALUES(?,?,?,?,?,?,?,?)", (aid, calendar_id, contact_id, start, end, title, "confirmed", time.time()))
-        if contact_id: db.x("UPDATE ghl_opps SET stage_id='stg_booked', updated=? WHERE contact_id=?", (time.time(), contact_id))
-        return {"id": aid, "status": "confirmed", "mode": "mock", "invite_sent": False}
+        status = self.BOOK_STATUS[bool(self.real)]
+        gcal.LocalCalendar().create_event(aid, title, "Recorded on the in-app calendar via the GHL adapter (GoHighLevel not connected): not a confirmed booking",
+                                          gcal._parse(start), gcal._parse(end), "Europe/London", contact_id or "")
+        db.x("INSERT INTO ghl_appts VALUES(?,?,?,?,?,?,?,?)", (aid, calendar_id, contact_id, start, end, title, status, time.time()))
+        return {"id": aid, "status": status, "mode": "mock" if not self.real else "local", "invite_sent": False, "confirmed": False,
+                "note": ("Recorded on your in-app calendar only. GoHighLevel isn't connected, so nobody was invited and the call is not confirmed."
+                         if self.real else "DEMO simulation: fictional data, nothing booked.")}
     def appointments(self): return db.q("SELECT * FROM ghl_appts ORDER BY start")
 
 class LiveGHL:

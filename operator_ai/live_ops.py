@@ -12,20 +12,100 @@ def STRATEGY():
     if tenancy.is_client(): return Path("/nonexistent/owner-only")   # the owner's strategy doc is never read for a client tenant
     return Path(__import__("os").environ.get("OPERATOR_LIVE_STRATEGY", "/workspace/strategy/offer_and_bio_2026-10-18.md"))
 
+PRODUCTION_VALUES = ("production", "prod", "live")
+def production():
+    """True on a production deployment: OPERATOR_ENV=production|prod|live set EXPLICITLY. Nothing infers production from
+    hostnames or cookies, and nothing turns it off once set: development/test seed, reset, sample and simulate paths are refused."""
+    return (__import__("os").environ.get("OPERATOR_ENV") or "").strip().lower() in PRODUCTION_VALUES
+
 def real():
-    """True on the real owner's database (split mode). The demo database and legacy single-file tests keep the demo behaviour."""
-    return db.split() and not db.is_demo_db()
+    """True on the real owner's database (split mode), and on EVERY non-demo database of a production deployment (so a production
+    box accidentally left in the legacy single-file layout still behaves as real: no demo prefill, no demo rows shown).
+    The demo database and legacy single-file tests (not production) keep the demo behaviour."""
+    if db.is_demo_db(): return False
+    return db.split() or production()
 
 def no_fakes():
-    """True wherever fictional sample rows must never be seeded or shown: the real owner database and every non-legacy
-    tenant. Only the pitch demo database and the legacy single-file test mode keep the labelled practice fixtures."""
-    if real(): return True
+    """True wherever fictional sample rows must never be seeded or shown: the real owner database, every non-legacy tenant and
+    everything in production. Only the pitch demo database and the legacy single-file test mode (outside production) keep the
+    labelled practice fixtures."""
+    if real() or production(): return True
     try:
         from . import tenancy
         t = tenancy.current()
         return bool(t and not t.get("legacy"))
     except Exception:
         return False
+
+# ---------------------------------------------------------------- production isolation (addendum section 17)
+# Every route that seeds, resets, samples or simulates fictional data is development/test scoped. In production
+# (OPERATOR_ENV=production) the guard below answers 403 before the request reaches any handler or database. The list is
+# explicit (reviewable) and tests/test_production_isolation.py fails if a new demo/seed/sample/simulate/practice route is added
+# without being classified here or in DEV_REVIEWED_ALLOWED.
+import re as _re
+DEV_ONLY = [   # (methods, path regex, what it would fabricate)
+    ({"POST"}, r"/api/auth/demo", "signs into the fictional pitch-demo workspace"),
+    ({"POST"}, r"/api/auth/sample", "signs into the shared fictional sample workspace"),
+    ({"POST"}, r"/api/demo/reset", "rebuilds the fictional demo cohort, leads and drafts"),
+    ({"POST"}, r"/api/demo/run", "runs the end-to-end DEMO pipeline (fictional lead, mock ads)"),
+    ({"POST", "GET"}, r"/api/burst(/.*)?", "creates hundreds of fictional DEMO leads (load demo)"),
+    ({"POST"}, r"/api/ads/practice/reset", "re-seeds the mock practice ad account"),
+    ({"POST"}, r"/api/profile/demo", "writes the fictional DEMO business profile"),
+    ({"POST"}, r"/api/builder/reset", "resets the AI-departments pitch demo"),
+    ({"POST"}, r"/api/outreach/practice/run", "creates fictional practice prospects and a mock outreach loop"),
+    ({"POST"}, r"/api/outreach/loops/[^/]+/practice", "advances a loop with simulated prospect events"),
+    ({"POST"}, r"/api/channels/[a-z]+/simulate", "injects simulated inbound channel messages"),
+    ({"POST"}, r"/api/voice/phone/simulate", "injects a simulated phone call"),
+    ({"POST"}, r"/api/owner/members/simulate-payment", "creates a member from a simulated payment"),
+    ({"POST"}, r"/api/payments/mock/webhook", "accepts mock-signed payment events (fictional revenue/members)"),
+    ({"GET"}, r"/api/mbang/ads-analysis/demo-thumb/[^/]+\.svg", "serves generated DEMO creative thumbnails of the fixture ad account"),
+]
+# Routes whose names match the audit words but which are NOT fixtures (reviewed; see docs/PRODUCTION_DATA_AUDIT.md).
+DEV_REVIEWED_ALLOWED = {
+    "/api/auth/reset/start": "password reset for a real account", "/api/auth/reset/verify": "password reset for a real account",
+    "/api/tenant/voice/reset": "member resets their own voice settings", "/api/buyers/reset-code": "owner rotates a real join code",
+    "/api/auth/reset": "password reset for a real account",
+    "/api/ops/practice-plan": "the member's own sales practice/training plan (real data, not a fixture)",
+    "/api/ops/practice-plan/{action}": "the member's own sales practice/training plan (real data, not a fixture)",
+    "/api/mbang/exec/areas/{aid}/practice": "explicit, per-area, labelled PRACTICE opt-in (off by default; never counted as live). "
+                                            "Policy flag for Builder/Junior: move to DEV_ONLY if production must not offer practice mode",
+    "/api/diagnostic/demo": "returns live_ops.prefill (real data) whenever live_ops.real(), which is always true in production",
+    "/api/coaching/demo": "returns live_ops.prefill (real data) whenever live_ops.real(), which is always true in production",
+}
+_DEV_RX = [(m, _re.compile(rx + r"/?"), why) for m, rx, why in DEV_ONLY]
+
+def production_refusal(method, path):
+    """The reason a request must be refused in production, or None. Pure function of (method, path) and OPERATOR_ENV."""
+    if not production(): return None
+    for methods, rx, why in _DEV_RX:
+        if method.upper() in methods and rx.fullmatch(path or ""):
+            return f"Development/test only: this route {why}. It is switched off in production (OPERATOR_ENV=production)."
+    return None
+
+class ProductionRefused(PermissionError):
+    pass
+
+def require_dev(what):
+    """Defence in depth for seeders/resetters called outside HTTP (startup, scripts, background jobs)."""
+    if production():
+        raise ProductionRefused(f"refused in production (OPERATOR_ENV=production): {what} creates fictional data and is development/test only")
+
+def install_production_guard(app):
+    """Adds a pure-ASGI guard (outermost) that answers 403 for DEV_ONLY routes in production. Idempotent."""
+    if getattr(app.state, "production_guard", False): return False
+    import json as _json
+    class _Guard:
+        def __init__(self, inner): self.inner = inner
+        async def __call__(self, scope, receive, send):
+            if scope.get("type") == "http":
+                why = production_refusal(scope.get("method", "GET"), scope.get("path", ""))
+                if why:
+                    body = _json.dumps({"detail": why, "production": True, "route_class": "dev_only"}).encode()
+                    await send({"type": "http.response.start", "status": 403, "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+                    await send({"type": "http.response.body", "body": body}); return
+            await self.inner(scope, receive, send)
+    app.add_middleware(_Guard); app.state.production_guard = True
+    return True
 
 def _d(s):
     try: return dt.datetime.fromisoformat(str(s)[:16].replace(" ", "T"))

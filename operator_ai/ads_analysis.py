@@ -51,7 +51,11 @@ ATTRIBUTION = {
                "ctr_basis": "all clicks / impressions", "video_view_basis": "2-second views",
                "note": "TikTok's view-through window is 1 day by default; hook rate uses 2-second views where Meta uses 3-second views."},
 }
-DATA_STATES = ("disconnected", "empty", "partial", "real", "demo")   # one of these labels sits on every platform row and every finding
+DATA_STATES = ("disconnected", "empty", "zero", "partial", "delayed", "real", "demo")   # one of these labels sits on every platform row and every finding
+# disconnected: nothing read. empty: read in full, no objects/delivery exist. zero: objects exist and the complete pull MEASURED zero delivery
+# (an actual zero, not missing data). partial: part of the pull missing / rate-limited (unknown, never zero). delayed: a complete live pull
+# whose window ends inside the provider's conversion-reporting lag (spend is final, conversions may still arrive: not judged as final).
+REPORTING_LAG_DAYS = {"meta": 7, "google": 30, "tiktok": 7}   # the click windows: conversions can still be attributed back this far
 
 def _tenant():
     """The workspace this run belongs to (kept on every row and result so a number can never be shown in another tenant's context)."""
@@ -868,7 +872,7 @@ def _choose(platforms, explicit):
     else: use = list(PLATFORMS)
     return use, modes
 
-def analyse(platforms=None, since=None, until=None, user=None, scenario="full", client=None, sources=None, target_cpa=None, range_label=None, step=None):
+def analyse(platforms=None, since=None, until=None, user=None, scenario="full", client=None, sources=None, target_cpa=None, range_label=None, step=None, as_of=None):
     """Pull, normalise, diagnose. Never raises for provider trouble: each platform gets a status and the rest still runs.
     Every platform row and the result carry tenant + account identity and a data_state label (disconnected / empty / partial / real / demo)."""
     _init(); tenant = _tenant()
@@ -894,13 +898,22 @@ def analyse(platforms=None, since=None, until=None, user=None, scenario="full", 
             data = FETCH[p](src, since, until, notes)
             row.update(account=data["account"], totals=data["totals"], groups=data["groups"], ads=data["ads"], missing=data["missing"],
                        attribution=data["attribution"], account_id=data["account_id"])
-            if not data["ads"] or not data["totals"]["spend"]:
+            if data["ads"] and not data["totals"]["spend"] and not data["missing"]:
+                row["status"] = "zero"; row["message"] = ("The account was read in full: the ads exist but delivered nothing in this date range. "
+                                                          "That is a measured zero, not missing data, and not profit.")
+            elif not data["ads"] or not data["totals"]["spend"]:
                 row["status"] = "empty"; row["message"] = "No delivery in this date range: nothing has spent, so there's nothing to diagnose yet."
                 row["message"] += (" Zero spend with zero results is nothing, not profit." if not row["missing"]
                                    else " Part of the pull was also missing: " + ", ".join(m["what"] for m in row["missing"]) + ".")
             else:
                 row["status"] = "partial" if data["missing"] else "ok"
+                lag = REPORTING_LAG_DAYS.get(p, 7)
+                if src.mode == "live" and ((as_of or dt.date.today()) - until).days < lag:   # as_of: the reading date (tests pin it)
+                    row["delayed"] = True
+                    notes.append(f"the last {lag} days can still gain attributed conversions ({ATTRIBUTION[p]['window']}): CPA/ROAS here are provisional")
                 fs = detect(p, data, target_cpa)
+                if row.get("delayed"):
+                    for x in fs: x["provisional"] = True
                 for x in fs: x["mode"] = src.mode
                 findings += fs; row["suppressed"] = data.get("suppressed") or []
                 if notes and any("rate-limited" in n for n in notes):
@@ -909,7 +922,7 @@ def analyse(platforms=None, since=None, until=None, user=None, scenario="full", 
             row.update(status=STATUS_FOR.get(e.kind, "error"), message=str(e), fix=e.fix, code=e.code, totals=None, groups=[], ads=[], missing=[])
         row["calls"] = len(getattr(src, "calls", []))
         row["data_state"], row["complete"] = data_state(row)
-        if step: step(p, "done" if row["status"] in ("ok", "partial", "empty") else "failed", _status_line(row))
+        if step: step(p, "done" if row["status"] in ("ok", "partial", "empty", "zero") else "failed", _status_line(row))
         out.append(row)
     findings += _cross(out)
     order = {"high": 0, "medium": 1, "low": 2}
@@ -946,6 +959,8 @@ def data_state(row):
     if s == "rate_limited": return "partial", False
     if s == "partial" or row.get("missing"): return "partial", False
     if s == "empty": return "empty", True
+    if s == "zero": return "zero", True
+    if s == "ok" and row.get("delayed"): return "delayed", False
     if s == "ok": return ("real" if mode == "live" else "demo"), True
     return "disconnected", False
 
@@ -957,16 +972,37 @@ def _status_line(r):
         return line + (f" (missing: {', '.join(m['what'] for m in r['missing'])})" if r["missing"] else "")
     return r.get("message") or s
 
+def _comparable_key(r):
+    """Two platforms' CPAs are one comparable ratio only with the same mode, the same KNOWN currency, the same attribution window and
+    the same period. Anything else is shown side by side, never collapsed into one ratio."""
+    cur = (r.get("account") or {}).get("currency") or None
+    return (r["mode"], cur, (r.get("attribution") or {}).get("window"))
+
 def _cross(rows):
-    """Cross-platform budget comparison, only between platforms in the same mode (never mix demo and live numbers)."""
+    """Cross-platform budget comparison, only between platforms in the same mode (never mix demo and live numbers), the same known
+    currency and the same attribution window. Incomparable platforms get a labelled side-by-side note with no ratio and no budget move."""
     F = []
     for mode in ("live", "practice"):
-        xs = [r for r in rows if r["mode"] == mode and r["status"] in ("ok", "partial") and r["totals"].get("cpa")]
-        if len(xs) < 2: continue
-        best = min(xs, key=lambda r: r["totals"]["cpa"]); worst = max(xs, key=lambda r: r["totals"]["cpa"])
-        if worst["totals"]["cpa"] >= best["totals"]["cpa"] * 1.8:
-            cur = (best.get("account") or {}).get("currency") or "GBP"
-            F.append({"type": "platform_mix", "severity": "low", "platform": "all", "mode": mode, "title": f"{worst['label']} costs {worst['totals']['cpa'] / best['totals']['cpa']:.1f}× more per result than {best['label']}",
+        pool = [r for r in rows if r["mode"] == mode and r["status"] in ("ok", "partial") and r["totals"].get("cpa")]
+        groups = {}
+        for r in pool: groups.setdefault(_comparable_key(r), []).append(r)
+        if len(pool) >= 2 and len(groups) > 1:
+            why = []
+            curs = {k[1] for k in groups}; wins = {k[2] for k in groups}
+            if len(curs) > 1 or None in curs: why.append("currencies differ or are unknown (" + ", ".join(sorted(str(c) for c in curs)) + "): no FX rate is assumed")
+            if len(wins) > 1: why.append("attribution windows differ (" + "; ".join(sorted(str(w) for w in wins)) + ")")
+            F.append({"type": "platform_mix", "comparable": False, "severity": "low", "platform": "all", "mode": mode,
+                      "title": "Platforms are not like-for-like: " + " and ".join(why), "object": None,
+                      "evidence": [f"{r['label']}: CPA {_money(r['totals']['cpa'], (r.get('account') or {}).get('currency') or '')} "
+                                   f"({(r.get('attribution') or {}).get('window')})" for r in pool],
+                      "fix": "Compare each platform against its own target CPA. Don't move budget between them on a single ratio.",
+                      "actions": [], "impact": 0.0, "chips": []})
+        for key, xs in groups.items():
+            if len(xs) < 2 or key[1] is None: continue
+            best = min(xs, key=lambda r: r["totals"]["cpa"]); worst = max(xs, key=lambda r: r["totals"]["cpa"])
+            if worst["totals"]["cpa"] < best["totals"]["cpa"] * 1.8: continue
+            cur = key[1]
+            F.append({"comparable": True, "window": key[2], "currency": cur, "type": "platform_mix", "severity": "low", "platform": "all", "mode": mode, "title": f"{worst['label']} costs {worst['totals']['cpa'] / best['totals']['cpa']:.1f}× more per result than {best['label']}",
                       "object": None, "evidence": [f"{r['label']}: CPA {_money(r['totals']['cpa'], cur)} on {_money(r['totals']['spend'], cur)}" for r in xs],
                       "fix": f"Before moving budget between platforms, check both count the same conversion (lead vs booked call). If they do, shift 10-20% from {worst['label']} to {best['label']} and re-check in a week.",
                       "actions": [], "impact": 0.0, "chips": []})
@@ -975,7 +1011,7 @@ def _cross(rows):
 def headline(res):
     ok = [r for r in res["platforms"] if r["status"] in ("ok", "partial")]
     if not ok:
-        if any(r["status"] == "empty" for r in res["platforms"]) and not any(r.get("data_state") == "partial" for r in res["platforms"]):
+        if any(r["status"] in ("empty", "zero") for r in res["platforms"]) and not any(r.get("data_state") == "partial" for r in res["platforms"]):
             return "No ad delivery in that date range, so there's nothing to diagnose yet."
         return "I couldn't read any ad account: " + "; ".join(f"{r['label']}: {r.get('message')}" for r in res["platforms"])
     hi = [f for f in res["findings"] if f["severity"] == "high"]

@@ -527,8 +527,28 @@ def publish_hosted(slug, user, base):
     m = _own(slug, user)
     if m.get("kind") in ("vslf", "webr"): raise ValueError("This goes live from its own card after the quality check: tap Approve & go live there.")   # webrun: no QA-gate bypass
     m["published"] = {"at": time.time(), "by": user["username"], "where": "hosted", "url": f"{base}/s/{slug}/{m['pages'][0]}"}
+    from . import journey
+    # addendum 12: a link on a local / private host is not proof a public page exists: say so on the record, never claim public reachability
+    m["published"]["local_only"] = journey.is_local_url(m["published"]["url"]); m["published"]["public_verified"] = False
     (_dir(slug) / "site.json").write_text(json.dumps(m))
     return m["published"]["url"]
+
+def page_state(slug):
+    """The page's lifecycle state (journey.PAGE_STATES) with its evidence history; a site built before lifecycles existed reads as preview."""
+    m = _meta(slug); lc = m.get("lifecycle") or {}
+    return {"state": lc.get("state") or "preview", "history": lc.get("history") or [], "indexable": bool(lc.get("indexable")),
+            "robots": __import__("operator_ai.journey", fromlist=["robots_for"]).robots_for(m)}
+
+def advance_page(slug, user, to, evidence=None):
+    """Move one page through draft -> preview -> reviewed_package -> approved_publication -> submitted_deployment -> publicly_reachable ->
+    domain_bound (or rolled_back), each with its evidence (journey.page_evidence_problem). Owner/creator only; persisted in site.json."""
+    from . import journey
+    m = _own(slug, user)
+    if not (m.get("lifecycle") or {}).get("state"):
+        m["lifecycle"] = {"state": "preview", "history": [{"from": None, "to": "preview", "evidence": {"legacy": True}, "by": "system", "at": m.get("created") or time.time()}]}
+    journey.page_transition(m, to, evidence, by=user["username"])
+    with _LOCK: (_dir(slug) / "site.json").write_text(json.dumps(m))
+    return page_state(slug)
 
 
 def go_live(site, user):

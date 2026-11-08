@@ -1,0 +1,40 @@
+{
+ "evidence": "LOCAL/FIXTURE LOAD: HTTP probe of the given endpoints only. Not 700-member AI capacity evidence (no representative AI paths, no provider quotas, no paid budget).",
+ "base": "http://127.0.0.1:8873",
+ "paths": [
+  "/healthz",
+  "/api/health",
+  "/api/config",
+  "/api/door"
+ ],
+ "requested_concurrency": 200,
+ "workers_started": 200,
+ "achieved_concurrency": 200,
+ "required_concurrency": 200,
+ "concurrency_reached": true,
+ "hidden_cap_detected": false,
+ "requests": {
+  "total": 1600,
+  "success_2xx": 1600,
+  "failed": 0,
+  "body_ok_false": 0
+ },
+ "status_counts": {
+  "200": 1600
+ },
+ "transactions": {
+  "total": 400,
+  "ok": 400,
+  "failed": 0
+ },
+ "error_rate": 0.0,
+ "max_error_rate": 0.01,
+ "elapsed_s": 34.34,
+ "rps": 46.6,
+ "p50_ms": 4134,
+ "p95_ms": 5684,
+ "max_ms": 6117,
+ "sample_errors": [],
+ "pass": true,
+ "fail_reasons": []
+}

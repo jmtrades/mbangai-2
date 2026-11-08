@@ -136,8 +136,8 @@ def handle_update(update, bot_username=None):
         vals = {k: float(v) for k, v in re.findall(r"(outreach|booked|shown|clients|revenue)\s*[=:]\s*(\d+(?:\.\d+)?)", m.group(1), re.I)}
         if not vals: return {"action": "checkin_help", "reply": _reply(chat, frm, user, "Send it like: /checkin outreach=50 booked=4 shown=3 clients=1 revenue=3000")}
         wk = time.strftime("%G-W%V")
-        db.x("INSERT INTO checkins(student_id,week,outreach,calls_booked,calls_shown,clients,revenue,blockers,mood,demo) VALUES(?,?,?,?,?,?,?,?,?,1)",
-             (user["student_id"], wk, int(vals.get("outreach", 0)), int(vals.get("booked", 0)), int(vals.get("shown", 0)), int(vals.get("clients", 0)), vals.get("revenue", 0), f"via {LABEL[CH.get()]} (mock)", None))
+        db.x("INSERT INTO checkins(student_id,week,outreach,calls_booked,calls_shown,clients,revenue,blockers,mood,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",   # demo only in the demo database
+             (user["student_id"], wk, int(vals.get("outreach", 0)), int(vals.get("booked", 0)), int(vals.get("shown", 0)), int(vals.get("clients", 0)), vals.get("revenue", 0), f"via {LABEL[CH.get()]} (mock)", None, int(db.is_demo_db())))
         db.x("UPDATE students SET last_checkin=? WHERE id=?", (time.strftime("%Y-%m-%d"), user["student_id"]))
         sr = f" Show rate {round(100 * vals['shown'] / vals['booked'])}%." if vals.get("booked") else ""
         return {"action": "checkin", "week": wk, "reply": _reply(chat, frm, user, f"Logged {wk}.{sr} Your coach sees it in Accountability.")}

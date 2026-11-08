@@ -77,6 +77,15 @@ _LOCK = threading.Lock()
 _POOL = ThreadPoolExecutor(max_workers=8, thread_name_prefix="goal")
 BACKOFF = lambda tries: min(300, 5 * 2 ** tries)
 _INFLIGHT: dict[str, float] = {}
+
+def _ev(rid, kind, summary, key, run=None, **kw):
+    """Typed chat progress (operator_ai/task_events): emission only, never part of the run's logic; failures are swallowed."""
+    try:
+        from . import task_events as te
+        r = run or db.q("SELECT id, goal, actor, username FROM goal_runs WHERE id=?", (rid,), one=True) or {}
+        return te.safe_emit(kind, task_id=f"goal:{rid}", member=r.get("actor") or r.get("username") or "owner", summary=summary, source="goal",
+                            title=(r.get("goal") or "")[:120] or None, dedupe=f"goal:{rid}:{key}", **kw)
+    except Exception: return None
 _USED = threading.Lock()
 
 def _bump(rid, **inc):
@@ -287,6 +296,7 @@ def start(user, goal, thread_id=None, budget=None, test=False):
         db.x("INSERT INTO goal_steps(id,run_id,idx,role,tool,label,args,depends_on,status,plan_hash) VALUES(?,?,?,?,?,?,?,?,?,?)",
              (sid, rid, i, role, tool, label, "{}", json.dumps([ids[d] for d in deps]), "queued", ph))
     db.audit(actor, "goal_started", rid, f"{kind} ({planner} plan): {goal[:200]}")
+    _ev(rid, "action_started", f"Goal started: \"{goal[:140]}\" ({len(steps_)} steps planned)", "start", phase="preparing")
     return get(rid)
 
 def get(rid):
@@ -361,6 +371,10 @@ def control(rid, action, user, step_id=None, resolution=None):
         detail = f"{step_id} -> {resolution}"
     else: raise ValueError(f"Can't {action} a run that is {r['status']}.")
     db.audit(actor, f"goal_{action}", rid, detail)
+    if action == "cancel": _ev(rid, "canceled", "Goal run cancelled by " + actor + (f"; {detail}" if detail else "") + ". Nothing more runs.", f"cancel{int(now)}", actor=actor)
+    elif action == "pause": _ev(rid, "blocker", f"Paused by {actor}. Nothing more runs until it's resumed.", f"pause{int(now)}", actor=actor)
+    elif action == "resume": _ev(rid, "milestone", f"Resumed by {actor}.", f"resume{int(now)}", actor=actor)
+    elif action == "resolve_unknown": _ev(rid, "retry_disposition", f"{actor} resolved an unknown step: {detail}.", f"resolve{int(now)}", actor=actor, phase="preparing")
     return get(rid)
 
 def post(rid, role, key, value):
@@ -800,9 +814,15 @@ def _finish_if_done(rid):
     rows = db.q("SELECT status FROM goal_steps WHERE run_id=?", (rid,))
     st = {r["status"] for r in rows}; now = time.time()
     if st <= {"done", "skipped"}:
-        db.x("UPDATE goal_runs SET status='done', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled')", (now, now, rid)); return "done"
+        db.x("UPDATE goal_runs SET status='done', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled')", (now, now, rid))
+        nd = sum(1 for r in rows if r["status"] == "done")
+        _ev(rid, "outcome_verified", f"Goal run reached its end: {nd} of {len(rows)} steps produced results. Anything outward stays in your approval queue.",
+            "end", evidence={"run": rid, "steps_done": nd, "steps": len(rows)}, final=True)
+        return "done"
     if "failed" in st and not (st & {"queued", "running", "waiting_approval", "unknown"}):
-        db.x("UPDATE goal_runs SET status='failed', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled')", (now, now, rid)); return "failed"
+        db.x("UPDATE goal_runs SET status='failed', updated=?, finished=? WHERE id=? AND status NOT IN ('cancelled')", (now, now, rid))
+        _ev(rid, "failed", "Goal run stopped: a step failed and nothing else can run. The report lists what happened.", "failed")
+        return "failed"
     # an 'unknown' step waits for the owner exactly like an approval does (nothing in the run can finish it on its own)
     wait = bool(st & {"waiting_approval", "unknown"}) and "running" not in st and not [r for r in ready_steps(rid) if r["status"] == "queued"]
     db.x("UPDATE goal_runs SET status=?, updated=? WHERE id=? AND status IN ('queued','running','waiting_approval')", ("waiting_approval" if wait else "running", now, rid))
@@ -883,7 +903,10 @@ def _reconcile(rid, sid, run, step, claim):
     if art is None:
         msg = "outcome unknown: the step took its claim but never recorded a result and left no artifact; not re-run (resolve it as done or retry)"
         db.x("UPDATE goal_steps SET status='unknown', error=?, not_before=0 WHERE id=?", (msg, sid))
-        db.audit("goal", "goal_step_unknown", rid, f"{sid} ({step['tool']})"); return "unknown"
+        db.audit("goal", "goal_step_unknown", rid, f"{sid} ({step['tool']})")
+        _ev(rid, "outcome_unknown", f"After a restart, step {step['idx'] + 1} ({step['label']}) shows it started but left no result; it is not re-run. Decide in the run.",
+            f"{sid}:reconcile_unknown", run=run, action_id=sid, effect="unknown")
+        return "unknown"
     prev = _j(step.get("output"), None) or {}
     if art["kind"] == "queue":   # the approval items exist: carry on waiting for the owner's decisions, never enqueue again
         out = _recover_queue(run, step, {**prev, "queue": list(prev.get("queue") or [])}); out["reconciled"] = True
@@ -905,6 +928,8 @@ def _reconcile(rid, sid, run, step, claim):
         db.x("UPDATE goal_steps SET status='done', output=?, error=NULL, finished=? WHERE id=?", (json.dumps(out, default=str), now, sid))
         _claim_state(claim["key"], "done", out); st = "done"
     db.audit("goal", "goal_step_reconciled", rid, f"{sid}: {art['kind']} artifact found -> {st}")
+    _ev(rid, "observation", f"After a restart, step {step['idx'] + 1} ({step['label']}) was settled from what it already made ({art['kind']}); it was not run again.",
+        f"{sid}:reconciled", run=run, action_id=sid)
     return st
 
 def _exec_step(rid, sid):
@@ -937,6 +962,8 @@ def _exec_step(rid, sid):
         out = TOOLS[step["tool"]](run, step)
         db.x("UPDATE goal_steps SET status='done', output=?, error=NULL, finished=? WHERE id=?", (json.dumps(out, default=str), time.time(), sid))
         if key: _claim_state(key, "done", out)
+        _ev(rid, "milestone", (f"Step {step['idx'] + 1} ({step['label']}): drafts are in your approval queue; nothing goes out until you approve."
+                               if step["tool"] in QUEUE_TOOLS else f"Step {step['idx'] + 1} ({step['label']}) produced its result."), f"{sid}:ok", run=run, action_id=sid)
     except Cancelled as c:
         if fresh: db.x("DELETE FROM goal_claims WHERE key=?", (key,))   # nothing happened under this claim
         if str(c) == "paused": db.x("UPDATE goal_steps SET status='queued', not_before=0 WHERE id=?", (sid,))
@@ -944,6 +971,7 @@ def _exec_step(rid, sid):
     except Wait as w:
         db.x("UPDATE goal_steps SET status='waiting_approval', output=?, not_before=? WHERE id=?", (json.dumps(w.output, default=str), w.not_before, sid))
         if key: _claim_state(key, "waiting", w.output)
+        _ev(rid, "approval_requested", f"Waiting for your decision on step {step['idx'] + 1} ({step['label']}) in the approval queue.", f"{sid}:wait", run=run, action_id=sid)
     except Exception as e:
         tries = (step["attempts"] or 0) + 1
         msg = f"{type(e).__name__}: {str(e)[:200]}"
@@ -951,11 +979,16 @@ def _exec_step(rid, sid):
             # it may or may not have acted before failing: the honest state is unknown, and only the owner may replay it
             db.x("UPDATE goal_steps SET status='unknown', attempts=?, error=?, not_before=0 WHERE id=?", (tries, f"outcome unknown after an error ({msg}); not re-run (resolve it as done or retry)", sid))
             db.audit("goal", "goal_step_unknown", rid, f"{sid} ({step['tool']}): {msg[:120]}")
+            _ev(rid, "outcome_unknown", f"Step {step['idx'] + 1} ({step['label']}) hit an error after it may have acted; whether it went through is unknown. It is not re-run; decide in the run.",
+                f"{sid}:unknown{tries}", run=run, action_id=sid, effect="unknown")
         elif tries < step["max_attempts"]:
             if key: _claim_state(key, "retrying")
             db.x("UPDATE goal_steps SET status='queued', attempts=?, error=?, not_before=? WHERE id=?", (tries, msg, time.time() + BACKOFF(tries), sid))
+            _ev(rid, "retry_disposition", f"Step {step['idx'] + 1} ({step['label']}) hit an error ({type(e).__name__}); it is safe to repeat, so it retries in {BACKOFF(tries)}s (attempt {tries + 1} of {step['max_attempts']}).",
+                f"{sid}:retry{tries}", run=run, action_id=sid)
         else:
             db.x("UPDATE goal_steps SET status='failed', attempts=?, error=?, finished=? WHERE id=?", (tries, msg, time.time(), sid))
+            _ev(rid, "blocker", f"Step {step['idx'] + 1} ({step['label']}) failed after {tries} attempts ({type(e).__name__}); the steps that need it are skipped.", f"{sid}:fail", run=run, action_id=sid)
             # dependants can't run; the reporter still runs so the owner gets a report
             _skip_dependants(rid, sid)
     finally:
@@ -1024,6 +1057,11 @@ def step_run(rid, now=None, wait=True):
             continue
         ctx = contextvars.copy_context()
         futs.append(_POOL.submit(ctx.run, _exec_step, rid, r["id"]))
+    if futs or inflight_here:
+        try:
+            from . import task_events as te
+            te.heartbeat(task_id=f"goal:{rid}", member=run.get("actor") or run.get("username") or "owner", source="goal")
+        except Exception: pass
     if wait:
         for f in futs: f.result()
     _finish_if_done(rid)

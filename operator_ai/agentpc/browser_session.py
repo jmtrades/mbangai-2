@@ -20,31 +20,56 @@ Guarantees (each is tested in tests/test_browser_handoff.py):
 - Every navigation and sub-request goes through browser_service.guard_url (SSRF guard: public http(s) only). Downloads, native
   desktop apps, browser-internal pages and CAPTCHA/anti-bot bypass are unsupported and reported as such (capabilities()).
 
-Limits stated honestly: the live browser lives in the process that started it (the registry is in memory), so a multi-worker deploy
-needs sticky routing for /api/browser/*; a server restart ends live sessions (their saved state reads `expired`)."""
+Lifecycle (addendum section 9; every state is persisted with its history in the workspace database, table browser_sessions /
+browser_session_history): created -> starting -> running; running <-> permission_required (a step marked confirm=True waits for the
+member's explicit go-ahead for THAT step on THAT site), login_required, student_control, handback_pending, resumed, paused;
+student_control -> disconnected (the student's lease lapsed: nobody controls, the agent never takes over) -> reconnecting (the runtime
+is checked before a new lease is issued) -> student_control, or -> paused after DISCONNECT_GRACE_S; terminal: completed, canceled,
+expired, failed; a terminal session may become retained_for_review only by the member's explicit choice (with an end date and a
+deletion path). A VIEWER leaving is not a state change: permitted background work continues without an open pane.
+
+Limits stated honestly: the live browser/desktop lives in the process that started it (the registry is in memory), so a multi-worker
+deploy needs sticky routing for /api/browser/*. A server restart cannot keep a live runtime: on the next lookup the durable record of
+an orphaned session is moved to `failed` (reason runtime_lost_restart) and an action that was in flight is reported as outcome
+unknown; it is never claimed to be running and nothing is replayed. Progress for chat goes to operator_ai/task_events.py."""
 from __future__ import annotations
 import concurrent.futures, contextvars, hashlib, hmac, json, os, queue, re, secrets, threading, time, urllib.parse
 from pathlib import Path
 
-STATES = ("running", "login_required", "paused", "student_control", "handback", "resumed", "completed", "canceled", "expired", "failed")
-TERMINAL = frozenset({"completed", "canceled", "expired", "failed"})
+STATES = ("created", "starting", "running", "permission_required", "login_required", "paused", "student_control", "handback_pending", "resumed",
+          "disconnected", "reconnecting", "canceled", "expired", "failed", "completed", "retained_for_review")
+TERMINAL = frozenset({"completed", "canceled", "expired", "failed", "retained_for_review"})
+_ENDS = {"completed", "canceled", "expired", "failed"}
 TRANSITIONS = {
-    "running": {"login_required", "paused", "student_control", "completed", "canceled", "expired", "failed"},
+    "created": {"starting", "canceled", "failed"},
+    "starting": {"running", "canceled", "failed"},
+    "running": {"permission_required", "login_required", "paused", "student_control", "completed", "canceled", "expired", "failed"},
+    "permission_required": {"resumed", "student_control", "paused", "canceled", "expired", "failed"},
     "login_required": {"student_control", "paused", "canceled", "expired", "failed"},
-    "student_control": {"handback", "paused", "canceled", "expired", "failed"},
-    "handback": {"resumed", "paused", "canceled", "expired", "failed"},
-    "resumed": {"running", "login_required", "student_control", "paused", "completed", "canceled", "expired", "failed"},
-    "paused": {"student_control", "handback", "canceled", "expired", "failed"},
-    "completed": set(), "canceled": set(), "expired": set(), "failed": set(),
+    "student_control": {"handback_pending", "disconnected", "paused", "canceled", "expired", "failed"},
+    "disconnected": {"reconnecting", "paused", "canceled", "expired", "failed"},
+    "reconnecting": {"student_control", "paused", "canceled", "expired", "failed"},
+    "handback_pending": {"resumed", "paused", "canceled", "expired", "failed"},
+    "resumed": {"running", "permission_required", "login_required", "student_control", "paused", "completed", "canceled", "expired", "failed"},
+    "paused": {"student_control", "handback_pending", "canceled", "expired", "failed"},
+    "completed": {"retained_for_review"}, "canceled": {"retained_for_review"}, "expired": {"retained_for_review"}, "failed": {"retained_for_review"},
+    "retained_for_review": {"expired"},
 }
 CONTROLLER = {"running": "agent", "resumed": "agent", "student_control": "student"}   # every other state: nobody controls
 AGENT_STATES = ("running", "resumed")
-TAKE_FROM = ("running", "resumed", "login_required", "paused")
+TAKE_FROM = ("running", "resumed", "login_required", "paused", "permission_required")
+WAITING_STATES = ("permission_required", "login_required")
 
 LEASE_S = float(os.environ.get("OPERATOR_BROWSER_LEASE_S", "45"))
 SESSION_TTL_S = float(os.environ.get("OPERATOR_BROWSER_SESSION_TTL_S", "1800"))
 HANDOFF_WAIT_S = float(os.environ.get("OPERATOR_BROWSER_HANDOFF_WAIT_S", "900"))
 APPROVAL_TTL_S = float(os.environ.get("OPERATOR_BROWSER_APPROVAL_TTL_S", "3600"))
+DISCONNECT_GRACE_S = float(os.environ.get("OPERATOR_BROWSER_DISCONNECT_GRACE_S", "120"))
+ARTIFACT_TTL_S = float(os.environ.get("OPERATOR_BROWSER_ARTIFACT_TTL_S", "86400"))   # masked shots of an ended session: deleted after this
+RETAIN_MAX_DAYS = 30
+ORPHAN_S = float(os.environ.get("OPERATOR_BROWSER_ORPHAN_S", "30"))   # a non-terminal record with no heartbeat for this long, from another boot
+HB_EVERY_S = 10.0
+BOOT = secrets.token_hex(8)   # this process; a durable record from another boot can't have a live runtime here
 VIEWPORT = (1280, 800)
 MAX_STEPS = 60
 MAX_TYPE = 500
@@ -173,7 +198,7 @@ class PlaywrightDriver:
     def __init__(self, profile: Path, viewport=VIEWPORT, start_timeout=60):
         self.profile, self.viewport = Path(profile), viewport
         self._q: queue.Queue = queue.Queue(); self._ready = threading.Event(); self._err = None; self.page = None; self.ctx = None
-        self.channel = None; self.blocked: list[str] = []; self.errors: list[str] = []; self.closed = False
+        self.channel = None; self.blocked: list[str] = []; self.errors: list[str] = []; self.closed = False; self.dead = False
         self._th = threading.Thread(target=self._loop, name="member-browser", daemon=True); self._th.start()
         if not self._ready.wait(start_timeout): raise DriverUnavailable("The browser didn't start in time.")
         if self._err: raise DriverUnavailable(self._err)
@@ -203,6 +228,7 @@ class PlaywrightDriver:
             self.ctx.set_default_timeout(20000)
             self.ctx.route("**/*", self._route)
             self.ctx.on("page", self._on_page)
+            self.ctx.on("close", lambda *_: setattr(self, "dead", True))   # the browser process went away under us
             self.page = self.ctx.pages[0] if self.ctx.pages else self.ctx.new_page()
             for extra in self.ctx.pages[1:]:
                 try: extra.close()
@@ -271,6 +297,9 @@ class PlaywrightDriver:
     def close(self):
         if self.closed: return
         self.closed = True; self._q.put(None); self._th.join(15)
+
+    runtime = "browser"
+    def alive(self): return not self.closed and not self.dead and self._th.is_alive()
 
     # ---- operations (each runs on the driver thread)
     def url(self): return self.call(lambda d: d.page.url)
@@ -356,6 +385,15 @@ def browser_probe(max_age_s=600) -> dict:
 _PROBE: dict = {}
 
 
+def _desktop_flag():
+    try:
+        from . import desktop_runtime as dr
+        p = dr.probe()
+        return {"state": p["state"], "why": p["why"], "missing": p["missing"]}
+    except Exception as e:
+        return {"state": "unsupported", "why": f"desktop runtime module unavailable: {type(e).__name__}", "missing": []}
+
+
 def capabilities(probe: dict | None = None) -> dict:
     """Honest flags for the member browser (states as in agentpc.sandbox.STATES). probe=None reads the cached probe without launching."""
     p = probe if probe is not None else (dict(_PROBE["v"]) if _PROBE.get("v") else None)
@@ -371,45 +409,131 @@ def capabilities(probe: dict | None = None) -> dict:
         "anti_bot_bypass": {"state": "unsupported", "why": "no stealth or fingerprint evasion: a site that blocks automated browsers stays blocked and is reported"},
         "file_downloads": {"state": "unsupported", "why": "downloads are refused in the member browser (accept_downloads=False)"},
         "file_uploads": {"state": "unsupported", "why": "the member browser has no file picker bridge yet"},
-        "native_desktop_apps": {"state": "unsupported", "why": "only web pages run here; there is no native desktop or app launcher"},
+        "native_desktop_apps": _desktop_flag(),
+        "viewer_tokens": {"state": "available", "why": "frames need a short-lived viewer token bound to tenant, member, session and sign-in; control needs the lease; Origin/Referer checked on every control request"},
+        "restart_survival": {"state": "unsupported", "why": "a live browser/desktop cannot survive a server restart; its durable history does, and the record is marked failed (runtime_lost_restart), never running"},
+        "recordings": {"state": "unsupported", "why": "by design: no video recording; masked agent screenshots are deleted after the artifact window unless the member keeps the session for review"},
         "internal_addresses": {"state": "unsupported", "why": "private, loopback and metadata addresses and browser-internal pages are refused (SSRF guard on every request)"},
         "multi_worker": {"state": "unsupported", "why": "a live session lives in the process that started it; a multi-worker deploy needs sticky routing for /api/browser"},
     }
 
 
-# ------------------------------------------------------------------ the session
+# ------------------------------------------------------------------ durable record (workspace database): survives a restart as HISTORY
+_SCHEMA = [
+    """CREATE TABLE IF NOT EXISTS browser_sessions(id TEXT PRIMARY KEY, tenant TEXT, username TEXT, mkey TEXT, task_id TEXT, runtime TEXT, goal TEXT,
+       start_host TEXT, state TEXT, reason TEXT, created REAL, updated REAL, expires_at REAL, ended REAL, boot TEXT, heartbeat REAL, step INTEGER,
+       steps INTEGER, inflight TEXT, effects TEXT, retained_until REAL, artifacts_deleted INTEGER DEFAULT 0, last_obs TEXT)""",
+    """CREATE TABLE IF NOT EXISTS browser_session_history(session_id TEXT, n INTEGER, at REAL, from_state TEXT, to_state TEXT, by TEXT, reason TEXT,
+       PRIMARY KEY(session_id, n))""",
+    "CREATE INDEX IF NOT EXISTS browser_sessions_member ON browser_sessions(tenant, username, state)",
+]
+_DB_READY: set = set()
+
+def _db_ensure():
+    from .. import db
+    k = str(db.path())
+    if k in _DB_READY: return db
+    for q in _SCHEMA: db.x(q)
+    _DB_READY.add(k); return db
+
+def _in_ctx(s, fn):
+    """Run fn in the session's own workspace binding (the reaper and agent threads have none of their own)."""
+    try: return s.ctx.copy().run(fn)
+    except Exception: return None
+
+
+STATE_TEXT = {
+    "student_disconnected": "Your control window lost connection. The browser is held as it is; the assistant does not take over.",
+    "approval_expired": "Your approval for this task ran out. Renew it, then hand back.",
+    "approval_revoked": "You withdrew approval, so the task stopped.",
+    "connection_changed": "The connected account changed while you were signing in, so the task stopped instead of running on a different account.",
+    "connection_revoked": "The connected account was disconnected, so the task stopped.",
+    "task_changed": "The task changed after you approved it, so it stopped.",
+    "task_not_active": "The task this browser was working on is no longer active, so it stopped.",
+    "handoff_timeout": "Nobody signed in for a while, so the session closed.",
+    "permission_timeout": "Nobody answered the permission request for a while, so the session closed.",
+    "session_expired": "This session reached its time limit and closed.",
+    "runtime_terminated": "The browser/desktop process stopped unexpectedly. Nothing more is being done in it.",
+    "runtime_lost_restart": "The server restarted, and a live browser/desktop can't survive that. The task is not running any more.",
+    "runtime_unavailable": "The browser/desktop couldn't start on this server.",
+    "member_cancelled": "You cancelled this task.",
+    "wrong_account": "The site is signed in to a different account than the task expected, so nothing more was done.",
+}
+
+def _why(reason): return STATE_TEXT.get(reason, str(reason or "").replace("_", " "))
+
+
 def _h(tok): return hashlib.sha256(tok.encode()).hexdigest()
 
 class Session:
-    def __init__(self, sid, tenant, username, mkey, task_id, goal, start_url, plan, binding, approval, artifacts: Path, profile: Path, ttl_s, ctx):
+    def __init__(self, sid, tenant, username, mkey, task_id, goal, start_url, plan, binding, approval, artifacts: Path, profile: Path, ttl_s, ctx,
+                 runtime="browser", app=None):
         self.id, self.tenant, self.username, self.mkey = sid, tenant, username, mkey
         self.task_id, self.goal, self.start_url, self.plan = task_id, goal, start_url, plan
         self.binding, self.approval = binding, approval
         self.artifacts, self.profile = artifacts, profile
-        self.state, self.reason, self.controller = "running", "", "agent"
+        self.runtime, self.app = runtime, app
+        self.state, self.reason, self.controller = "created", "", None
         self.cursor = 0; self.created = time.time(); self.expires_at = self.created + ttl_s; self.since = self.created
         self.lease_hash = None; self.lease_expires = 0.0; self.lease_n = 0
         self.history: list[dict] = []; self.needs: dict | None = None; self.driver = None; self.ctx = ctx
         self.lock = threading.RLock(); self.run_lock = threading.Lock(); self.inputs = 0; self.result = None; self.shots: list[str] = []
+        self.permits: dict = {}; self.effects: list[dict] = []; self.inflight: dict | None = None; self.viewers: dict = {}; self.view_epoch = 0
+        self.last_obs: dict = {}; self.retained_until = None; self.artifacts_deleted = False; self.ended = None; self.hb_at = 0.0; self.verified: dict | None = None
+
+    @property
+    def start_host(self):
+        return f"desktop:{self.app}" if self.runtime == "desktop" else urllib.parse.urlsplit(self.start_url).netloc
 
     def public(self) -> dict:
         """What the member's own UI sees. No lease token, no field values, no profile path."""
-        return {"id": self.id, "state": self.state, "reason": self.reason, "controller": self.controller, "task_id": self.task_id, "goal": self.goal,
-                "start_host": urllib.parse.urlsplit(self.start_url).netloc, "step": self.cursor, "steps": len(self.plan), "needs_you": self.needs,
+        now = time.time()
+        return {"id": self.id, "state": self.state, "reason": self.reason, "why": _why(self.reason) if self.reason else "", "controller": self.controller,
+                "task_id": self.task_id, "goal": self.goal, "runtime": self.runtime, "app": self.app, "live": True,
+                "start_host": self.start_host, "step": self.cursor, "steps": len(self.plan), "needs_you": self.needs,
                 "created": self.created, "expires_at": self.expires_at, "lease_expires": self.lease_expires if self.controller == "student" else None,
-                "approval": {"expires_at": self.approval.get("expires_at"), "revoked": bool(self.approval.get("revoked"))},
+                "approval": {"expires_at": self.approval.get("expires_at"), "revoked": bool(self.approval.get("revoked")), "renewals": self.approval.get("renewals", 0)},
                 "connection": self.binding.get("connection_id"), "result": self.result, "terminal": self.state in TERMINAL,
-                "history": [{k: h[k] for k in ("at", "from", "to", "by", "reason")} for h in self.history[-20:]]}
+                "viewers": sum(1 for t in self.viewers.values() if now - t < 10), "last_observation": self.last_obs or None,
+                "effects": [{k: e[k] for k in ("step", "label", "state")} for e in self.effects],
+                "inflight": {"step": self.inflight["step"], "label": self.inflight["label"]} if self.inflight else None,
+                "retained_until": self.retained_until, "artifacts": {"shots": len(self.shots), "deleted": self.artifacts_deleted},
+                "history_n": len(self.history),
+                "history": [{k: h[k] for k in ("n", "at", "from", "to", "by", "reason")} for h in self.history[-20:]]}
 
 
 def plan_hash(task_id, goal, start_url, plan):
     return hashlib.sha256(json.dumps([task_id, goal, start_url, plan], sort_keys=True, default=str).encode()).hexdigest()
 
 
+def _step_label(step):
+    if step.get("label"): return step["label"]
+    do = step["do"]
+    if do == "goto": return "Open " + _safe_url_for_log(step["url"])
+    if do in ("click", "fill"): return f"{do.capitalize()} {step['selector'][:60]}"
+    if do == "type": return "Type text"
+    if do == "key": return f"Press {step['key']}"
+    if do == "click_at": return f"Click at {int(step['x'])},{int(step['y'])}"
+    return do.replace("_", " ")
+
+
+def _record_public(row, hist):
+    """A durable record (no live runtime in this process) shaped like Session.public()."""
+    return {"id": row["id"], "state": row["state"], "reason": row["reason"], "why": _why(row["reason"]) if row["reason"] else "", "controller": None,
+            "task_id": row["task_id"], "goal": row["goal"], "runtime": row["runtime"], "app": None, "live": False, "start_host": row["start_host"],
+            "step": row["step"], "steps": row["steps"], "needs_you": None, "created": row["created"], "expires_at": row["expires_at"],
+            "lease_expires": None, "terminal": row["state"] in TERMINAL, "result": None, "viewers": 0,
+            "last_observation": json.loads(row["last_obs"] or "{}") or None, "effects": json.loads(row["effects"] or "[]"),
+            "inflight": json.loads(row["inflight"]) if row["inflight"] else None, "retained_until": row["retained_until"],
+            "artifacts": {"deleted": bool(row["artifacts_deleted"])}, "history_n": len(hist),
+            "history": [{"n": h["n"], "at": h["at"], "from": h["from_state"], "to": h["to_state"], "by": h["by"], "reason": h["reason"]} for h in hist[-20:]]}
+
+
 class Manager:
     def __init__(self):
         self._s: dict[str, Session] = {}; self._lock = threading.RLock(); self.driver_factory = PlaywrightDriver
-        self.task_checkers: list = []; self._reaper = None
+        self.desktop_factory = None   # None -> desktop_runtime.LinuxDesktopDriver (tests plug a controlled fake here)
+        self.task_checkers: list = []; self._reaper = None; self.account_checkers: list = []
 
     # ---- lookup with ownership (never reveals another member's session: 404 for both "missing" and "not yours")
     def get(self, sid, tenant, username) -> Session:
@@ -417,7 +541,21 @@ class Manager:
         if not s or s.tenant != tenant or s.username != username: raise BrowserError("not_found", "No such browser session.", 404)
         self._tick(s); return s
 
+    def find(self, sid, tenant, username):
+        """Live session, or else the member's own durable record (after a restart), or None. Never another member's."""
+        try: return self.get(sid, tenant, username)
+        except BrowserError: pass
+        self.reconcile_restart(tenant, username)
+        try:
+            db = _db_ensure()
+            row = db.q("SELECT * FROM browser_sessions WHERE id=? AND tenant=? AND username=?", (str(sid or ""), tenant, username), one=True)
+            if not row: return None
+            hist = db.q("SELECT * FROM browser_session_history WHERE session_id=? ORDER BY n", (row["id"],))
+            return _record_public(row, hist)
+        except Exception: return None
+
     def current(self, tenant, username):
+        self.reconcile_restart(tenant, username)
         with self._lock: xs = [s for s in self._s.values() if s.tenant == tenant and s.username == username]
         for s in xs: self._tick(s)
         live = [s for s in xs if s.state not in TERMINAL]
@@ -426,40 +564,76 @@ class Manager:
     def all(self):
         with self._lock: return list(self._s.values())
 
+    def history(self, sid, tenant, username, after=0):
+        """Full durable state history of one of the member's sessions (also after a restart)."""
+        r = self.find(sid, tenant, username)
+        if r is None: raise BrowserError("not_found", "No such browser session.", 404)
+        db = _db_ensure()
+        return [{"n": h["n"], "at": h["at"], "from": h["from_state"], "to": h["to_state"], "by": h["by"], "reason": h["reason"]}
+                for h in db.q("SELECT * FROM browser_session_history WHERE session_id=? AND n>? ORDER BY n", (str(sid), int(after or 0)))]
+
+    def list_records(self, tenant, username, limit=20):
+        self.reconcile_restart(tenant, username)
+        db = _db_ensure()
+        rows = db.q("SELECT * FROM browser_sessions WHERE tenant=? AND username=? ORDER BY created DESC LIMIT ?", (tenant, username, max(1, min(int(limit), 100))))
+        return [_record_public(r, []) for r in rows]
+
     # ---- start
-    def start(self, user, tenant, *, start_url, plan=None, goal="", task_id=None, connection_id=None, approval_ttl_s=APPROVAL_TTL_S,
-              ttl_s=SESSION_TTL_S, root: Path | None = None, run=True) -> Session:
+    def start(self, user, tenant, *, start_url=None, plan=None, goal="", task_id=None, connection_id=None, approval_ttl_s=APPROVAL_TTL_S,
+              ttl_s=SESSION_TTL_S, root: Path | None = None, run=True, runtime="browser", app=None, expect_account=None) -> Session:
         username = (user or {}).get("username") or ""
         if not username: raise BrowserError("no_member", "Sign in first.", 401)
-        start_url = guard(start_url)
-        plan = _check_plan(plan or [])
+        if runtime not in ("browser", "desktop"): raise BrowserError("bad_runtime", "Runtime is browser or desktop.", 400)
+        if runtime == "browser":
+            start_url = guard(start_url)
+        else:
+            from . import desktop_runtime as dr
+            app = app or "editor"
+            if app not in dr.apps(): raise BrowserError("bad_app", f"'{app}' is not an allow-listed desktop app.", 400)
+            start_url = ""
+        plan = _check_plan(plan or [], runtime)
         with self._lock:
             for s in self._s.values():
                 if s.tenant == tenant and s.username == username: self._tick(s)
             if any(s.tenant == tenant and s.username == username and s.state not in TERMINAL for s in self._s.values()):
-                raise BrowserError("busy", "Your browser is already working on a task. Cancel it or hand it back first.", 409)
+                raise BrowserError("busy", "Your computer is already working on a task. Cancel it or hand it back first.", 409)
         mkey = member_key(tenant, username)
         root = root or root_dir()
         sid = secrets.token_urlsafe(12).replace("-", "a").replace("_", "b")
         art = root / "sessions" / sid; (art / "shots").mkdir(parents=True, exist_ok=True)
-        prof = profile_dir(root, mkey)
-        binding = {"task_id": str(task_id or f"browser-{sid}"), "connection_id": connection_id, "connection_gen": None, "plan_hash": None}
+        prof = profile_dir(root, mkey) if runtime == "browser" else (root / "desktop_homes" / mkey)
+        prof.mkdir(parents=True, exist_ok=True)
+        binding = {"task_id": str(task_id or f"browser-{sid}"), "connection_id": connection_id, "connection_gen": None, "plan_hash": None,
+                   "account": (str(expect_account)[:120] if expect_account else None)}
         if connection_id:
             gen, st = _conn_read(connection_id)
             if st in ("revoked", "refresh_failed", "not_configured"): raise BrowserError("connection_unavailable", f"The {connection_id} connection isn't connected ({st}).", 409)
             binding["connection_gen"] = gen
         binding["plan_hash"] = plan_hash(binding["task_id"], goal, start_url, plan)
         approval = {"id": secrets.token_hex(8), "by": username, "at": time.time(), "expires_at": time.time() + approval_ttl_s, "revoked": False,
-                    "scope": binding["plan_hash"]}
+                    "scope": binding["plan_hash"], "renewals": 0}
         s = Session(sid, tenant, username, mkey, binding["task_id"], str(goal or "")[:300], start_url, plan, binding, approval, art, prof, ttl_s,
-                    contextvars.copy_context())
-        s.driver = self.driver_factory(prof)   # raises DriverUnavailable with the exact reason when no browser can start
+                    contextvars.copy_context(), runtime=runtime, app=app)
+        with self._lock: self._s[sid] = s
+        self._record(s, None, "created", username, "authorised")
+        self._to(s, "starting", "system", "launching_" + runtime)
+        try:
+            if runtime == "browser": s.driver = self.driver_factory(prof)   # raises DriverUnavailable with the exact reason
+            else:
+                fac = self.desktop_factory
+                if fac is None:
+                    from . import desktop_runtime as dr
+                    fac = dr.LinuxDesktopDriver
+                s.driver = fac(prof, app=app)
+        except BrowserError as e:
+            self._to(s, "failed", "system", "runtime_unavailable")
+            self._emit(s, "failed", f"Couldn't start your {runtime}: {e.msg}", key="start_failed", final=True)
+            raise
         ch = getattr(s.driver, "channel", None)
         if ch and isinstance(s.driver, PlaywrightDriver):   # a real launch just succeeded: the capability flag says so from now on
             _PROBE.update({"t": time.time(), "v": {"state": "available", "why": f"headless {ch} via Playwright, per-member persistent profile", "channel": ch}})
-        with self._lock: self._s[sid] = s
-        self._record(s, None, "running", "agent", "started")
-        self._audit(s, "browser_session_started", _safe_url_for_log(start_url))
+        self._to(s, "running", "agent", "started")
+        self._audit(s, "browser_session_started", _safe_url_for_log(start_url) or f"desktop:{app}")
         self._start_reaper()
         if run: self.run_async(s)
         return s
@@ -473,17 +647,75 @@ class Manager:
             s.state, s.reason, s.since = new, str(reason or "")[:200], time.time()
             s.controller = CONTROLLER.get(new)
             if s.controller != "student": s.lease_hash, s.lease_expires = None, 0.0
-            if new not in ("login_required", "student_control", "paused"): s.needs = None   # the sign-in request stays visible until hand-back
+            if new not in ("login_required", "student_control", "paused", "permission_required", "disconnected", "reconnecting"): s.needs = None
+            if new in _ENDS: s.ended = s.ended or time.time(); s.view_epoch += 1   # old viewer tokens die with the session
             self._record(s, old, new, by, reason)
+            self._transition_event(s, old, new, reason)
         if new in TERMINAL: self._close(s)
         return s
 
     def _record(self, s, old, new, by, reason):
-        s.history.append({"at": time.time(), "from": old, "to": new, "by": by, "reason": str(reason or "")[:200]})
+        h = {"n": len(s.history) + 1, "at": time.time(), "from": old, "to": new, "by": by, "reason": str(reason or "")[:200]}
+        s.history.append(h)
         try:
             (s.artifacts / "state.json").write_text(json.dumps({"id": s.id, "state": s.state, "reason": s.reason, "task_id": s.task_id, "step": s.cursor,
                                                                 "steps": len(s.plan), "history": s.history[-50:]}, default=str), encoding="utf-8")
         except Exception: pass
+        def go():
+            db = _db_ensure()
+            db.x("INSERT OR IGNORE INTO browser_session_history(session_id,n,at,from_state,to_state,by,reason) VALUES(?,?,?,?,?,?,?)",
+                 (s.id, h["n"], h["at"], old, new, str(by)[:80], h["reason"]))
+            self._persist_row(s, db)
+        _in_ctx(s, go)
+
+    def _persist_row(self, s, db=None):
+        db = db or _db_ensure()
+        db.x("INSERT OR REPLACE INTO browser_sessions(id,tenant,username,mkey,task_id,runtime,goal,start_host,state,reason,created,updated,expires_at,ended,boot,"
+             "heartbeat,step,steps,inflight,effects,retained_until,artifacts_deleted,last_obs) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+             (s.id, s.tenant, s.username, s.mkey, s.task_id, s.runtime, s.goal, s.start_host, s.state, s.reason, s.created, time.time(), s.expires_at,
+              s.ended, BOOT, time.time(), s.cursor, len(s.plan), json.dumps(s.inflight) if s.inflight else None,
+              json.dumps([{k: e[k] for k in ("step", "label", "state")} for e in s.effects]), s.retained_until, int(s.artifacts_deleted),
+              json.dumps(s.last_obs or {})))
+
+    def _persist(self, s): _in_ctx(s, lambda: self._persist_row(s))
+
+    # ---- typed progress for chat (operator_ai/task_events): one safe line per meaningful change, never per keystroke
+    def _emit(self, s, kind, summary, key=None, **kw):
+        def go():
+            from .. import task_events as te
+            return te.emit(kind, task_id=s.task_id, member=s.username, tenant=s.tenant, summary=summary, source="member_" + s.runtime,
+                           account=s.binding.get("account") or s.start_host, title=s.goal or f"{s.runtime} task", dedupe=f"bs:{s.id}:{key}" if key else None, **kw)
+        try: return s.ctx.copy().run(go)
+        except Exception: return None
+
+    def _transition_event(self, s, old, new, reason):
+        n = len(s.history); k = f"h{n}"
+        if new == "running" and old == "starting":
+            self._emit(s, "action_started", (f"Started: \"{s.goal}\" ({s.start_host})" if s.goal else f"Started your task ({s.start_host})"), key=k, source_seq=n)
+        elif new == "student_control":
+            self._emit(s, "milestone", "You have control of the " + s.runtime + ". The assistant is hands-off until you hand back.", key=k, phase="waiting", source_seq=n, actor=f"member:{s.username}")
+        elif new == "disconnected":
+            self._emit(s, "blocker", _why("student_disconnected"), key=k, source_seq=n)
+        elif new == "reconnecting":
+            self._emit(s, "milestone", "Reconnecting your control window; checking the session is still alive first.", key=k, phase="waiting", source_seq=n)
+        elif new == "paused":
+            self._emit(s, "blocker", "Paused: " + _why(reason), key=k, source_seq=n)
+        elif new == "handback_pending":
+            self._emit(s, "milestone", "You handed back. Checking the task, approval and account before continuing.", key=k, phase="preparing", source_seq=n, actor=f"member:{s.username}")
+        elif new == "resumed":
+            self._emit(s, "milestone", f"Continuing the same task from step {s.cursor + 1} of {len(s.plan)} (nothing is redone from the start).", key=k, source_seq=n)
+        elif new == "failed":
+            self._emit(s, "failed", "Stopped: " + _why(reason), key=k, source_seq=n)
+        elif new == "expired":
+            self._emit(s, "failed", "Ended: " + _why(reason), key=k, source_seq=n)
+        elif new == "canceled":
+            self._emit(s, "canceled", "Cancelled by you." if reason == "member_cancelled" else "Cancelled: " + _why(reason), key=k, source_seq=n, actor=f"member:{s.username}")
+        elif new == "retained_for_review":
+            self._emit(s, "observation", "Kept for your review until " + time.strftime("%d %b %Y", time.gmtime(s.retained_until or 0)) + "; delete it any time.", key=k, source_seq=n)
+        if new in ("failed", "canceled", "expired") and s.inflight:
+            inf = s.inflight
+            self._emit(s, "outcome_unknown", f"'{inf['label']}' was in progress when this stopped; whether it went through is unknown. Check before trying again.",
+                       key=f"inflight{inf['step']}", action_id=inf["action_id"], effect="unknown", source_seq=n)
 
     def _close(self, s):
         d, s.driver = s.driver, None
@@ -492,20 +724,42 @@ class Manager:
             except Exception: pass
 
     def _tick(self, s: Session):
-        """Lazy clock: session expiry, a stale student lease (-> paused, never the agent) and an unanswered sign-in request."""
+        """Lazy clock: session expiry, a dead runtime, a stale student lease (-> disconnected -> paused, never the agent), unanswered requests."""
         now = time.time()
         with s.lock:
             if s.state in TERMINAL: return
             if now >= s.expires_at:
                 self._to(s, "expired", "system", "session_expired"); self._audit(s, "browser_session_expired", "ttl"); return
+            d = s.driver
+            if d is not None and s.state not in ("created", "starting") and hasattr(d, "alive") and not d.alive():
+                self._to(s, "failed", "system", "runtime_terminated"); self._audit(s, "browser_runtime_terminated", s.runtime); return
             if s.state == "student_control" and s.lease_expires and now > s.lease_expires:
-                self._to(s, "paused", "system", "student_disconnected")
-                self._audit(s, "browser_lease_lapsed", "paused"); return
+                self._to(s, "disconnected", "system", "student_disconnected")
+                self._audit(s, "browser_lease_lapsed", "disconnected"); return
+            if s.state == "disconnected" and now - s.since > DISCONNECT_GRACE_S:
+                self._to(s, "paused", "system", "student_disconnected"); return
             if s.state == "login_required" and now - s.since > HANDOFF_WAIT_S:
-                self._to(s, "expired", "system", "handoff_timeout"); self._audit(s, "browser_handoff_timeout", "expired")
+                self._to(s, "expired", "system", "handoff_timeout"); self._audit(s, "browser_handoff_timeout", "expired"); return
+            if s.state == "permission_required" and now - s.since > HANDOFF_WAIT_S:
+                self._to(s, "expired", "system", "permission_timeout"); return
+
+    def _heartbeat(self, s):
+        """The runtime is alive in THIS process: durable heartbeat (restart detection) + chat liveness for working states."""
+        now = time.time()
+        if s.state in TERMINAL or now - s.hb_at < HB_EVERY_S: return
+        s.hb_at = now
+        def go():
+            db = _db_ensure(); db.x("UPDATE browser_sessions SET heartbeat=?, boot=? WHERE id=?", (now, BOOT, s.id))
+            if s.state in AGENT_STATES:
+                from .. import task_events as te
+                te.heartbeat(task_id=s.task_id, member=s.username, tenant=s.tenant, source="member_" + s.runtime)
+        _in_ctx(s, go)
 
     def sweep(self):
-        for s in self.all(): self._tick(s)
+        for s in self.all():
+            try:
+                self._tick(s); self._heartbeat(s); self._retention(s)
+            except Exception: pass
 
     def _start_reaper(self):
         if self._reaper and self._reaper.is_alive(): return
@@ -516,6 +770,34 @@ class Manager:
                 except Exception: pass
         self._reaper = threading.Thread(target=loop, name="member-browser-reaper", daemon=True); self._reaper.start()
 
+    # ---- restart reconciliation: a durable record whose runtime is gone is never shown as running
+    def reconcile_restart(self, tenant=None, username=None, now=None) -> int:
+        now = now or time.time(); n = 0
+        try: db = _db_ensure()
+        except Exception: return 0
+        sql = "SELECT * FROM browser_sessions WHERE state NOT IN ('completed','canceled','expired','failed','retained_for_review')"
+        args: list = []
+        if tenant is not None: sql += " AND tenant=?"; args.append(tenant)
+        if username is not None: sql += " AND username=?"; args.append(username)
+        for row in db.q(sql, tuple(args)):
+            with self._lock: here = row["id"] in self._s
+            if here or (row["boot"] == BOOT) or now - float(row["heartbeat"] or 0) < ORPHAN_S: continue
+            if db.xn("UPDATE browser_sessions SET state='failed', reason='runtime_lost_restart', ended=?, updated=? WHERE id=? AND state=?",
+                     (now, now, row["id"], row["state"])) != 1: continue
+            hn = (db.q("SELECT COALESCE(MAX(n),0) m FROM browser_session_history WHERE session_id=?", (row["id"],), one=True)["m"] or 0) + 1
+            db.x("INSERT OR IGNORE INTO browser_session_history(session_id,n,at,from_state,to_state,by,reason) VALUES(?,?,?,?,?,?,?)",
+                 (row["id"], hn, now, row["state"], "failed", "system", "runtime_lost_restart"))
+            from .. import task_events as te
+            te.safe_emit("failed", task_id=row["task_id"], member=row["username"], tenant=row["tenant"], summary="Stopped: " + _why("runtime_lost_restart"),
+                         source="member_" + (row["runtime"] or "browser"), dedupe=f"bs:{row['id']}:h{hn}", source_seq=hn)
+            if row["inflight"]:
+                inf = json.loads(row["inflight"])
+                te.safe_emit("outcome_unknown", task_id=row["task_id"], member=row["username"], tenant=row["tenant"], action_id=inf.get("action_id"), effect="unknown",
+                             summary=f"'{inf.get('label')}' was in progress when the server restarted; whether it went through is unknown. It is not repeated.",
+                             source="member_" + (row["runtime"] or "browser"), dedupe=f"bs:{row['id']}:inflight{inf.get('step')}", source_seq=hn)
+            n += 1
+        return n
+
     # ---- student control
     def take_control(self, s: Session, username) -> str:
         """Student takes the wheel. Returns the lease token (shown once; only its hash is kept)."""
@@ -523,18 +805,29 @@ class Manager:
             self._tick(s)
             if s.username != username: raise BrowserError("not_found", "No such browser session.", 404)
             if s.state == "student_control": raise BrowserError("already_controlled", "You already have control in another window. Use Reconnect there or here.", 409)
+            if s.state == "disconnected": return self.reconnect(s, username)
             if s.state not in TAKE_FROM: raise BrowserError("bad_transition", f"Can't take control while the session is {s.state}.", 409)
             self._to(s, "student_control", username, "take_control")
             return self._new_lease(s)
 
     def reconnect(self, s: Session, username) -> str:
-        """Same member, new window (reload): the session is the same, the lease rotates so only the newest window controls."""
+        """Same member, new window (reload) or back after a lost connection: the lease rotates so only the newest window controls.
+        Nothing is replayed: the student sees the runtime exactly as it is now."""
         with s.lock:
             self._tick(s)
+            if s.username != username: raise BrowserError("not_found", "No such browser session.", 404)
             if s.state == "student_control":
                 self._record(s, s.state, s.state, username, "reconnect")
                 return self._new_lease(s)
-            if s.state == "paused" or s.state in TAKE_FROM: return self.take_control(s, username)
+            if s.state == "disconnected":
+                self._to(s, "reconnecting", username, "reconnect")
+                d = s.driver
+                if d is None or (hasattr(d, "alive") and not d.alive()):
+                    self._to(s, "failed", "system", "runtime_terminated")
+                    raise BrowserError("runtime_gone", _why("runtime_terminated"), 410)
+                self._to(s, "student_control", username, "reconnected")
+                return self._new_lease(s)
+            if s.state in TAKE_FROM: return self.take_control(s, username)
             raise BrowserError("bad_transition", f"Can't reconnect while the session is {s.state}.", 409)
 
     def _new_lease(self, s):
@@ -583,20 +876,23 @@ class Manager:
             s.inputs += 1
             return {"ok": True, "lease_expires": s.lease_expires}
 
-    def student_frame(self, s: Session, lease) -> bytes:
+    def student_frame(self, s: Session, lease, viewer=None) -> bytes:
         """Live view for the controlling student: rendered in memory, never written anywhere, never given to the agent."""
         with s.lock:
             self._check_lease(s, lease)
             s.lease_expires = time.time() + LEASE_S
+            if viewer: s.viewers[viewer] = time.time()
             if s.driver is None: raise BrowserError("closed", "The browser is closed.", 410)
             return s.driver.student_jpeg()
 
-    def view_frame(self, s: Session) -> bytes:
-        """The member's watch view while the agent works or waits: the masked agent view (PNG), not stored."""
+    def view_frame(self, s: Session, viewer=None) -> bytes:
+        """The member's watch view while the agent works or waits: the masked agent view (PNG), not stored. A viewer coming or going
+        never changes the session state (background work continues without a pane)."""
         with s.lock:
             self._tick(s)
             if s.state == "student_control": raise BrowserError("not_in_control", "Use your control window's lease to see the live page.", 409)
             if s.driver is None: raise BrowserError("closed", "The browser is closed.", 410)
+            if viewer: s.viewers[viewer] = time.time()
             return s.driver.masked_png()
 
     def handback(self, s: Session, username, lease=None, run=True):
@@ -606,7 +902,7 @@ class Manager:
             if s.username != username: raise BrowserError("not_found", "No such browser session.", 404)
             if s.state == "student_control": self._check_lease(s, lease)
             elif s.state != "paused": raise BrowserError("bad_transition", f"Nothing to hand back (the session is {s.state}).", 409)
-            self._to(s, "handback", username, "hand_back")
+            self._to(s, "handback_pending", username, "hand_back")
             ok, why, fatal = self.revalidate(s)
             if not ok:
                 self._to(s, "failed" if fatal else "paused", "system", why)
@@ -614,6 +910,22 @@ class Manager:
                 return s
             self._to(s, "resumed", "system", "binding_ok")
             self._audit(s, "browser_resumed", f"step {s.cursor}/{len(s.plan)}")
+        if run: self.run_async(s)
+        return s
+
+    def permit(self, s: Session, username, step, run=True):
+        """The member's explicit go-ahead for ONE consequential step (bound to the plan, the step index and the current site)."""
+        with s.lock:
+            self._tick(s)
+            if s.username != username: raise BrowserError("not_found", "No such browser session.", 404)
+            if s.state != "permission_required" or not s.needs or s.needs.get("step") != step:
+                raise BrowserError("bad_transition", "There's no permission request for that step right now.", 409)
+            ok, why, fatal = self.revalidate(s)
+            if not ok:
+                self._to(s, "failed" if fatal else "paused", "system", why); return s
+            s.permits[int(step)] = {"by": username, "at": time.time(), "plan_hash": s.binding["plan_hash"], "host": s.needs.get("host") or ""}
+            self._audit(s, "browser_step_permitted", f"step {step}")
+            self._to(s, "resumed", username, "permission_given")
         if run: self.run_async(s)
         return s
 
@@ -632,10 +944,76 @@ class Manager:
         return s
 
     def renew_approval(self, s: Session, username, ttl_s=APPROVAL_TTL_S):
+        """Renewal extends TIME only: same plan hash, same steps, same site, same connection generation, never past the session's own
+        end, at most 3 times. Anything broader needs a new task and a new approval."""
         with s.lock:
             if s.username != username: raise BrowserError("not_found", "No such browser session.", 404)
+            if s.state in TERMINAL: raise BrowserError("bad_transition", "That session has ended.", 409)
             if s.approval.get("revoked"): raise BrowserError("approval_revoked", "That approval was withdrawn; start a new task instead.", 409)
-            s.approval["expires_at"] = time.time() + ttl_s; return s
+            if s.approval.get("scope") != s.binding.get("plan_hash") or plan_hash(s.task_id, s.goal, s.start_url, s.plan) != s.binding.get("plan_hash"):
+                raise BrowserError("task_changed", "The task changed after you approved it; it can't be renewed.", 409)
+            if s.approval.get("renewals", 0) >= 3: raise BrowserError("renewal_limit", "This approval was renewed 3 times; start a new task.", 409)
+            s.approval["expires_at"] = min(time.time() + float(ttl_s), s.expires_at); s.approval["renewals"] = s.approval.get("renewals", 0) + 1
+            self._audit(s, "browser_approval_renewed", f"until {int(s.approval['expires_at'])}")
+            return s
+
+    # ---- retention: deliberate, member-bound, privacy-aware (no recordings; masked shots expire unless kept for review)
+    def retain(self, sid, tenant, username, days=7):
+        days = max(1, min(int(days or 7), RETAIN_MAX_DAYS)); until = time.time() + days * 86400
+        r = self.find(sid, tenant, username)
+        if r is None: raise BrowserError("not_found", "No such browser session.", 404)
+        if isinstance(r, Session):
+            with r.lock:
+                if r.state not in _ENDS: raise BrowserError("bad_transition", "Only an ended session can be kept for review.", 409)
+                if r.artifacts_deleted: raise BrowserError("deleted", "This session's artifacts were already deleted.", 409)
+                r.retained_until = until; self._to(r, "retained_for_review", username, f"kept_{days}d")
+            return r.public()
+        if r["state"] not in _ENDS or r["artifacts"].get("deleted"): raise BrowserError("bad_transition", "Only an ended session with artifacts can be kept for review.", 409)
+        self._db_transition(sid, r["state"], "retained_for_review", username, f"kept_{days}d", retained_until=until)
+        return self.find(sid, tenant, username)
+
+    def delete_artifacts(self, sid, tenant, username, root: Path | None = None):
+        """The member deletes this session's stored artifacts (masked shots, transcript) now. History rows (states only) stay."""
+        r = self.find(sid, tenant, username)
+        if r is None: raise BrowserError("not_found", "No such browser session.", 404)
+        if isinstance(r, Session):
+            if r.state not in TERMINAL: raise BrowserError("bad_transition", "Cancel the task first, then delete its artifacts.", 409)
+            self._purge(r.artifacts); r.artifacts_deleted = True; r.shots = []
+            if r.state == "retained_for_review": self._to(r, "expired", username, "deleted_by_member")
+            else: self._persist(r)
+            self._audit(r, "browser_artifacts_deleted", sid)
+            return r.public()
+        if not r["terminal"]: raise BrowserError("bad_transition", "That session hasn't ended yet.", 409)
+        self._purge((root or root_dir()) / "sessions" / str(sid))
+        db = _db_ensure(); db.x("UPDATE browser_sessions SET artifacts_deleted=1, updated=? WHERE id=?", (time.time(), str(sid)))
+        if r["state"] == "retained_for_review": self._db_transition(sid, "retained_for_review", "expired", username, "deleted_by_member")
+        return self.find(sid, tenant, username)
+
+    @staticmethod
+    def _purge(art: Path):
+        import shutil
+        if not re.fullmatch(r"[A-Za-z0-9]{8,40}", art.name or "") or art.parent.name != "sessions": return
+        for sub in ("shots",):
+            shutil.rmtree(art / sub, ignore_errors=True)
+        for f in ("transcript.jsonl",):
+            try: (art / f).unlink()
+            except OSError: pass
+
+    def _db_transition(self, sid, old, new, by, reason, retained_until=None):
+        if new not in TRANSITIONS.get(old, set()): raise BrowserError("bad_transition", f"Can't go from {old} to {new}.", 409)
+        db = _db_ensure(); now = time.time()
+        if db.xn("UPDATE browser_sessions SET state=?, reason=?, updated=?, retained_until=COALESCE(?, retained_until) WHERE id=? AND state=?",
+                 (new, reason, now, retained_until, str(sid), old)) != 1: raise BrowserError("bad_transition", "The session changed meanwhile.", 409)
+        hn = (db.q("SELECT COALESCE(MAX(n),0) m FROM browser_session_history WHERE session_id=?", (str(sid),), one=True)["m"] or 0) + 1
+        db.x("INSERT OR IGNORE INTO browser_session_history(session_id,n,at,from_state,to_state,by,reason) VALUES(?,?,?,?,?,?,?)", (str(sid), hn, now, old, new, by, reason))
+
+    def _retention(self, s: Session):
+        """Ended sessions: masked shots go after ARTIFACT_TTL_S unless kept; a kept session ends its review window by itself."""
+        if s.state == "retained_for_review" and s.retained_until and time.time() > s.retained_until:
+            self._purge(s.artifacts); s.artifacts_deleted = True; s.shots = []
+            self._to(s, "expired", "system", "retention_ended")
+        elif s.state in _ENDS and s.ended and not s.artifacts_deleted and time.time() - s.ended > ARTIFACT_TTL_S:
+            self._purge(s.artifacts); s.artifacts_deleted = True; s.shots = []; self._persist(s)
 
     # ---- binding revalidation (every resume)
     def revalidate(self, s: Session):
@@ -653,11 +1031,28 @@ class Manager:
             try:
                 if not chk(s.task_id, s.tenant, s.username): return False, "task_not_active", True
             except Exception: return False, "task_check_failed", True
+        if s.binding.get("account") and s.driver is not None:
+            # after a sign-in, the page must show the account the task was approved for (safe observation: visible text only)
+            try: obs = s.driver.observe()
+            except Exception: obs = {}
+            seen = (obs.get("text") or "") + " " + (obs.get("title") or "")
+            if s.binding["account"].lower() not in seen.lower(): return False, "wrong_account", True
+        for chk in self.account_checkers:
+            try:
+                if not chk(s): return False, "wrong_account", True
+            except Exception: return False, "wrong_account", True
         return True, "", False
 
     # ---- the agent
     def run_async(self, s: Session):
-        th = threading.Thread(target=lambda: s.ctx.copy().run(self.run_agent, s), name="member-browser-agent", daemon=True); th.start(); return th
+        def go():
+            try: self.run_agent(s)
+            except Exception as e:   # a crashed agent thread never leaves the session "running"
+                with s.lock:
+                    if s.state not in TERMINAL:
+                        try: self._to(s, "failed", "system", f"agent_error_{type(e).__name__}"[:60])
+                        except BrowserError: pass
+        th = threading.Thread(target=lambda: s.ctx.copy().run(go), name="member-browser-agent", daemon=True); th.start(); return th
 
     def run_agent(self, s: Session):
         """Execute the authorised plan from s.cursor until it finishes or a human is needed. Never restarts from step 0 on resume."""
@@ -672,28 +1067,39 @@ class Manager:
                     if s.state == "resumed": self._to(s, "running", "agent", "continuing")
                     d = s.driver
                 if d is None: return s.state
+                self._heartbeat(s)
                 kinds = self._detect(s, d)
                 if kinds:
                     self._needs_human(s, d, kinds); return s.state
                 if s.cursor >= len(s.plan):
-                    with s.lock:
-                        if s.state in AGENT_STATES:
-                            obs = d.observe(); s.result = {"url": obs["url"], "title": obs["title"]}
-                            self._transcript(s, {"event": "done", "url": obs["url"], "title": obs["title"]})
-                            self._to(s, "completed", "agent", "task_done")
-                    return s.state
+                    self._finish(s, d); return s.state
                 step = s.plan[s.cursor]
+                if step.get("confirm") and not self._permitted(s, d, s.cursor):
+                    self._ask_permission(s, d, step); return s.state
+                effect = bool(step.get("confirm"))
+                if effect:
+                    s.inflight = {"step": s.cursor, "label": _step_label(step), "action_id": f"{s.id}:step{s.cursor}", "at": time.time()}
+                    self._persist(s)   # durable BEFORE the effect: a crash now reads as outcome unknown, never as "not started"
+                    self._emit(s, "action_started", f"Doing the step you approved: {_step_label(step)}", key=f"eff{s.cursor}", action_id=s.inflight["action_id"])
                 try: ok = self._do(s, d, step)
                 except BrowserError as e:
                     self._transcript(s, {"event": "step_refused" if e.code == "sensitive_field" else "step_error", "step": s.cursor, "do": step.get("do"), "code": e.code})
-                    if e.code == "sensitive_field":
+                    if e.code == "sensitive_field" and not effect:
                         self._needs_human(s, d, ["password"]); return s.state
                     with s.lock:
-                        if s.state in AGENT_STATES: self._to(s, "failed", "agent", e.code)
+                        if s.state in AGENT_STATES: self._to(s, "failed", "agent", e.code)   # an in-flight effect is reported as unknown by _to
+                        s.inflight = None; self._persist(s)
                     return s.state
+                if effect:
+                    inf = s.inflight; s.inflight = None
+                    s.effects.append({"step": inf["step"], "label": inf["label"], "state": "submitted", "action_id": inf["action_id"]})
+                    self._persist(s)
+                    self._emit(s, "milestone", f"Submitted: {inf['label']}. Not confirmed yet; checking the result next.", key=f"sub{inf['step']}",
+                               action_id=inf["action_id"], effect="submitted")
+                if ok and step["do"] in VERIFY_STEPS: self._verify_effects(s, d, step)
                 if ok:
                     with s.lock:
-                        if s.state in AGENT_STATES: s.cursor += 1
+                        if s.state in AGENT_STATES: s.cursor += 1; self._persist(s)
                 else:
                     kinds = self._detect(s, d)
                     if kinds: self._needs_human(s, d, kinds); return s.state
@@ -706,6 +1112,61 @@ class Manager:
         finally:
             s.run_lock.release()
 
+    def _permitted(self, s, d, i):
+        p = s.permits.get(i)
+        if not p or p.get("plan_hash") != s.binding.get("plan_hash"): return False
+        try: host = urllib.parse.urlsplit(d.url()).netloc
+        except Exception: host = ""
+        return (p.get("host") or "") == host   # the go-ahead was for this site; a different site asks again
+
+    def _ask_permission(self, s, d, step):
+        host = ""
+        try: host = urllib.parse.urlsplit(d.url()).netloc
+        except Exception: pass
+        label = _step_label(step)
+        def go():
+            from .. import notifications
+            notifications.add(s.username, f"Approve the next step: {label}"[:140], href=f"#/agent?browser={s.id}", kind="browser_permission",
+                              body=f"Your {s.runtime} task is waiting for your go-ahead before '{label}' on {host or s.start_host}. Open the pane to approve or cancel.")
+        with s.lock:
+            if s.state not in AGENT_STATES: return
+            self._to(s, "permission_required", "agent", "confirm_step")
+            s.needs = {"kinds": ["permission"], "step": s.cursor, "label": label, "host": host or s.start_host, "since": s.since}
+            _in_ctx(s, go)
+        self._emit(s, "approval_requested", f"Waiting for your go-ahead before: {label} ({host or s.start_host}). Nothing is submitted until you approve.",
+                   key=f"perm{s.cursor}h{len(s.history)}", source_seq=len(s.history))
+
+    def _verify_effects(self, s, d, step):
+        """A passing check (expected text / address / window title) after submitted steps is the evidence that confirms them."""
+        try: obs = d.observe()
+        except Exception: obs = {}
+        s.last_obs = {"url": obs.get("url", ""), "title": obs.get("title", "")}
+        ev = {"check": step["do"], "expected": (step.get("text") or step.get("contains") or "")[:80], "url": obs.get("url", ""), "title": obs.get("title", ""), "step": s.cursor}
+        s.verified = ev
+        for e in s.effects:
+            if e["state"] == "submitted":
+                e["state"] = "verified"
+                self._emit(s, "outcome_verified", f"Confirmed on the page: {e['label']} (saw '{ev['expected']}').", key=f"ver{e['step']}",
+                           action_id=e["action_id"], effect="verified", evidence=ev, final=False)
+        self._persist(s)
+
+    def _finish(self, s, d):
+        with s.lock:
+            if s.state not in AGENT_STATES: return
+            obs = d.observe(); s.result = {"url": obs["url"], "title": obs["title"]}; s.last_obs = dict(s.result)
+            self._transcript(s, {"event": "done", "url": obs["url"], "title": obs["title"]})
+            pending = [e for e in s.effects if e["state"] != "verified"]
+            n = len(s.history) + 1
+            if pending:
+                self._emit(s, "outcome_unknown", "All steps ran, but nothing on the page confirmed: " + "; ".join(e["label"] for e in pending)
+                           + ". Check it before doing it again.", key="final", final=True, source_seq=n,
+                           action_id=pending[0]["action_id"], effect="unknown")
+            else:
+                ev = dict(s.verified or {}); ev.update({"steps": len(s.plan), "url": obs["url"], "title": obs["title"]})
+                self._emit(s, "outcome_verified", f"Reached the expected end of the task after {len(s.plan)} steps: {obs['title'] or obs['url'] or s.start_host}.",
+                           key="final", final=True, evidence=ev, source_seq=n)
+            self._to(s, "completed", "agent", "task_done")
+
     def _detect(self, s, d):
         try: return d.detect()
         except BrowserError: return []
@@ -713,17 +1174,27 @@ class Manager:
     def _do(self, s: Session, d, step) -> bool:
         do = step["do"]
         entry = {"event": "step", "step": s.cursor, "do": do}
-        if do == "goto": d.goto(step["url"]); entry["url"] = _safe_url_for_log(step["url"])
+        if do == "goto":
+            d.goto(step["url"]); entry["url"] = _safe_url_for_log(step["url"])
+            self._emit(s, "milestone", f"Opened {_safe_url_for_log(step['url'])}", key=f"goto{s.cursor}")
         elif do == "fill": d.agent_fill(step["selector"], step["value"]); entry["selector"] = step["selector"]
         elif do == "click": d.agent_click(step["selector"]); entry["selector"] = step["selector"]
+        elif do == "type": d.agent_type(step["text"]); entry["chars"] = len(step["text"])
+        elif do == "key": d.agent_key(step["key"]); entry["key"] = step["key"]
+        elif do == "click_at": d.agent_click_at(step["x"], step["y"]); entry.update(x=step["x"], y=step["y"])
         elif do == "wait_url":
             ok = d.wait_url(step["contains"]); entry.update(contains=step["contains"], ok=ok)
             self._transcript(s, entry); return ok
-        elif do == "expect_text":
-            obs = d.observe(); ok = step["text"].lower() in obs["text"].lower(); entry.update(text=step["text"][:80], ok=ok)
-            self._transcript(s, entry); return ok
+        elif do in ("expect_text", "expect_title"):
+            obs = d.observe(); hay = obs["title"] if do == "expect_title" else obs["text"]
+            ok = step["text"].lower() in (hay or "").lower(); entry.update(text=step["text"][:80], ok=ok)
+            self._transcript(s, entry)
+            if ok: self._emit(s, "observation", f"Saw '{step['text'][:60]}' on {obs.get('title') or obs.get('url') or s.start_host}.", key=f"obs{s.cursor}")
+            return ok
         elif do == "observe":
-            obs = d.observe(); entry.update(url=obs["url"], title=obs["title"])
+            obs = d.observe(); entry.update(url=obs["url"], title=obs["title"]); s.last_obs = {"url": obs["url"], "title": obs["title"]}
+        if step.get("label") and not step.get("confirm") and do != "goto":
+            self._emit(s, "milestone", f"Step {s.cursor + 1}: {step['label']}", key=f"lbl{s.cursor}")
         self._transcript(s, entry)
         if step.get("shot"): self._agent_shot(s, d, f"step{s.cursor}")
         return True
@@ -737,9 +1208,13 @@ class Manager:
         with s.lock:
             if s.state not in AGENT_STATES: return
             self._to(s, "login_required", "agent", ",".join(kinds))
-            s.needs = {"kinds": list(kinds), "host": host, "since": s.since, "shot": shot}
+            s.needs = {"kinds": list(kinds), "host": host or s.start_host, "since": s.since, "shot": shot}
+            self._notify(s, kinds, host)   # under the session lock: anyone who sees login_required also finds the notification
+        words = {"password": "a sign-in", "otp": "a one-time code", "captcha": "a CAPTCHA check", "two_factor": "a 2-step verification"}
+        what = ", ".join(words.get(k, k) for k in kinds) or "a verification"
+        self._emit(s, "intervention_needed", f"{host or s.start_host} is asking for {what}. Take control in the pane, do it yourself, then hand back. "
+                   "The assistant never types passwords or codes.", key=f"need{len(s.history)}", source_seq=len(s.history))
         self._transcript(s, {"event": "needs_human", "kinds": list(kinds), "host": host, "step": s.cursor})
-        self._notify(s, kinds, host)
 
     def _notify(self, s: Session, kinds, host):
         words = {"password": "a sign-in", "otp": "a one-time code", "captcha": "a CAPTCHA check", "two_factor": "a 2-step verification"}
@@ -758,23 +1233,27 @@ class Manager:
         try: png = d.masked_png()
         except BrowserError: return None
         name = f"{len(s.shots):03d}_{re.sub(r'[^a-z0-9_]', '', label)[:20]}.png"
+        (s.artifacts / "shots").mkdir(parents=True, exist_ok=True)
         (s.artifacts / "shots" / name).write_bytes(png); s.shots.append(name)
         return name
 
     def _transcript(self, s: Session, entry):
         entry = {"at": round(time.time(), 3), **entry}
-        with open(s.artifacts / "transcript.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(entry, default=str) + "\n")
+        try:
+            with open(s.artifacts / "transcript.jsonl", "a", encoding="utf-8") as f: f.write(json.dumps(entry, default=str) + "\n")
+        except OSError: pass
 
     def agent_context(self, s: Session) -> dict:
         """What a model would be given about this browser (prompt payload): state, step, visible text and fields WITHOUT values."""
         if s.state == "student_control": return {"state": s.state, "note": "The member is in control; the page is not visible to the assistant right now."}
         obs = s.driver.observe() if s.driver is not None else {}
-        return {"state": s.state, "task": s.goal, "step": s.cursor, "steps": len(s.plan), "page": obs,
+        return {"state": s.state, "task": s.goal, "step": s.cursor, "steps": len(s.plan), "page": obs, "runtime": s.runtime,
                 "needs_you": {k: v for k, v in (s.needs or {}).items() if k != "shot"} or None}
 
     def agent_step(self, s: Session, step: dict) -> dict:
-        """One extra agent action (chat tool path). Only while the agent controls the browser."""
-        step = _check_plan([step])[0]
+        """One extra agent action (chat tool path). Only while the agent controls the browser; consequential steps are not allowed here."""
+        step = _check_plan([step], s.runtime)[0]
+        if step.get("confirm"): raise BrowserError("needs_plan", "A consequential step must be part of an approved plan.", 409)
         with s.lock:
             self._tick(s)
             if s.state not in AGENT_STATES or s.controller != "agent": raise BrowserError("not_in_control", f"The assistant doesn't control the browser now ({s.state}).", 409)
@@ -805,15 +1284,28 @@ def _conn_read(cid):
 
 
 STEP_KEYS = {"goto": ("url",), "fill": ("selector", "value"), "click": ("selector",), "wait_url": ("contains",), "expect_text": ("text",), "observe": ()}
-def _check_plan(plan):
+DESKTOP_STEP_KEYS = {"type": ("text",), "key": ("key",), "click_at": (), "expect_title": ("text",), "observe": ()}
+VERIFY_STEPS = ("wait_url", "expect_text", "expect_title")
+def _check_plan(plan, runtime="browser"):
+    keys = DESKTOP_STEP_KEYS if runtime == "desktop" else STEP_KEYS
     if not isinstance(plan, list) or len(plan) > MAX_STEPS: raise BrowserError("bad_plan", f"A task plan is a list of at most {MAX_STEPS} steps.", 400)
     out = []
     for st in plan:
-        if not isinstance(st, dict) or st.get("do") not in STEP_KEYS: raise BrowserError("bad_plan", "Each step needs do: goto | fill | click | wait_url | expect_text | observe.", 400)
-        for k in STEP_KEYS[st["do"]]:
+        if not isinstance(st, dict) or st.get("do") not in keys:
+            raise BrowserError("bad_plan", "Each step needs do: " + " | ".join(keys) + ".", 400)
+        for k in keys[st["do"]]:
             if not isinstance(st.get(k), str) or not st[k] or len(st[k]) > 2000: raise BrowserError("bad_plan", f"Step '{st['do']}' needs {k}.", 400)
         if st["do"] == "goto": guard(st["url"])
-        out.append({k: st[k] for k in ("do", "shot", *STEP_KEYS[st["do"]]) if k in st})
+        o = {k: st[k] for k in ("do", *keys[st["do"]]) if k in st}
+        if st["do"] == "click_at":
+            try: x, y = float(st.get("x")), float(st.get("y"))
+            except (TypeError, ValueError): raise BrowserError("bad_plan", "Step 'click_at' needs x and y.", 400)
+            if not (0 <= x <= VIEWPORT[0] and 0 <= y <= VIEWPORT[1]): raise BrowserError("bad_plan", "click_at is outside the screen.", 400)
+            o["x"], o["y"] = x, y
+        if st.get("shot"): o["shot"] = True
+        if st.get("confirm"): o["confirm"] = True      # a consequential step (submit, send, pay...): waits for the member's go-ahead
+        if isinstance(st.get("label"), str) and st["label"].strip(): o["label"] = st["label"].strip()[:120]
+        out.append(o)
     return out
 
 

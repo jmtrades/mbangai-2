@@ -98,6 +98,7 @@ const OpsClients = lazyR(() => import("@/views/OpsClients"));
 const OpsGrowth = lazyR(() => import("@/views/OpsGrowth"));
 const OpsMine = lazyR(() => import("@/views/OpsMine"));
 const OpsMigration = lazyR(() => import("@/views/OpsMigration"));
+const Flows = lazyR(() => import("@/views/Flows"));   // automation flows (operator_ai/api_flows.py)
 import { BuyerDoor, PublicDoc, type DoorTab } from "@/components/buyer";
 import { AI_DISCLOSURE } from "@/lib/docs";
 import { OAuthReturn } from "@/components/OAuthReturn";
@@ -138,6 +139,7 @@ export const SCREENS: Screen[] = [
   { key: "calls", label: "Call review", feature: "calls", group: "Get clients", el: Calls },
   { key: "critique", label: "Self-critique", feature: "critique", group: "Get clients", el: Critique },
   { key: "pipeline", label: "Pipeline", feature: "office", group: "Get clients", el: PipelineView },
+  { key: "flows", label: "Automations", feature: "flows", group: "Get clients", el: Flows },
   { key: "crm", label: "CRM (GoHighLevel)", feature: "crm_ghl", group: "Get clients", el: Crm },
   { key: "deck", label: "Voice note to deck", feature: "deck", group: "Get clients", el: Deck },
   { key: "studio", label: "Studio", feature: "studio", group: "Marketing", el: Studio },

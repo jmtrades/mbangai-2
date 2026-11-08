@@ -94,9 +94,9 @@ def capture(slug, visitor, name, email, consent):
     email = (email or "").strip().lower()
     if not re.match(r"^[\w.+-]+@[\w-]+\.[\w.-]+$", email): raise ValueError("enter a valid email")
     s = _session(m, visitor)
-    lid = db.x("INSERT INTO leads(name,email,source,message,answers,status,created,demo) VALUES(?,?,?,?,?,'new',?,1)",
+    lid = db.x("INSERT INTO leads(name,email,source,message,answers,status,created,demo) VALUES(?,?,?,?,?,'new',?,?)",   # demo only in the demo database: a real visitor's lead is real data
                (scrub(name or "")[:80] or email.split("@")[0], email, f"mini:{m['slug']}", f"Lead magnet: {m['name']}",
-                json.dumps({"consent": {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "how": "checkbox on the mini lead form"}, "questions": s["questions"]}), time.time()))
+                json.dumps({"consent": {"at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "how": "checkbox on the mini lead form"}, "questions": s["questions"]}), time.time(), int(db.is_demo_db())))
     db.x("UPDATE mini_sessions SET lead_id=? WHERE id=?", (lid, s["id"]))
     qid = db.enqueue(None, "minis", "lead magnet follow-up", "email (draft)", email, f"Your questions about {', '.join(m['topics'][:2])}",
                      f"Hi {scrub(name or '').split(' ')[0] or 'there'},\n\nThanks for trying {m['name']}. "

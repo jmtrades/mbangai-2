@@ -88,4 +88,6 @@ def build(reset=False):
     print("sample workspace ready:", TID, "(example data only)")
 
 if __name__ == "__main__":
+    from operator_ai import live_ops
+    if live_ops.production(): sys.exit("refused: OPERATOR_ENV=production. The sample workspace is fictional example data (development/test only).")
     build(reset="--reset" in sys.argv)

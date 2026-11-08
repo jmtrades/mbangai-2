@@ -46,7 +46,9 @@ def aggregate(now=None):
         workers += 1; ms += j.get("ms", []); n += j.get("n", 0); err += j.get("err", 0)
     ms.sort()
     p95 = ms[min(len(ms) - 1, int(len(ms) * 0.95))] if ms else None
-    return {"workers_reporting": workers, "requests_5m": n, "errors_5m": err, "error_rate_pct": round(100 * err / n, 2) if n else 0.0, "p95_ms": p95}
+    # unknown is never shown as 0: with no requests in the window there is no error rate (None + data_status "no_data")
+    return {"workers_reporting": workers, "requests_5m": n, "errors_5m": err, "error_rate_pct": round(100 * err / n, 2) if n else None, "p95_ms": p95,
+            "data_status": "ok" if n else "no_data", "as_of": now}
 
 def _backup_age_h():
     best = None
@@ -99,7 +101,7 @@ def system(sysm):
              "disk_used_pct": sysm.get("disk_used_pct"), "mem_avail_mb": sysm.get("mem_avail_mb"), "backup_age_h": age, "role": sysm.get("role")}
     alerts = []
     def al(level, key, text): alerts.append({"level": level, "key": key, "text": text})
-    if a["requests_5m"] >= 20 and a["error_rate_pct"] > LIMITS["error_rate_pct"]: al("red", "errors", f"{a['error_rate_pct']}% of requests failed in the last 5 minutes. See Errors for the refs.")
+    if a["requests_5m"] >= 20 and (a["error_rate_pct"] or 0) > LIMITS["error_rate_pct"]: al("red", "errors", f"{a['error_rate_pct']}% of requests failed in the last 5 minutes. See Errors for the refs.")
     if a["p95_ms"] and a["requests_5m"] >= 20 and a["p95_ms"] > LIMITS["p95_ms"]: al("amber", "latency", f"Slow: 95% of requests took up to {a['p95_ms']} ms in the last 5 minutes.")
     q = sysm.get("queue_depth")
     if q is not None and q > LIMITS["queue_depth"]: al("amber", "queue", f"{q} background jobs waiting.")
@@ -134,4 +136,31 @@ def system(sysm):
     elif rd["age_d"] > 8: al("amber", "restore_drill", f"Last restore drill was {rd['age_d']} days ago (weekly cron).")
     tiles["restore_drill_age_d"] = (rd or {}).get("age_d")
     status = "red" if any(x["level"] == "red" for x in alerts) else "amber" if alerts else "green"
-    return {"status": status, "tiles": tiles, "alerts": alerts, "limits": LIMITS, "at": time.time()}
+    return {"status": status, "tiles": tiles, "alerts": alerts, "limits": LIMITS, "at": time.time(), "freshness": freshness(tiles, a, kd, ks, rd)}
+
+# Section 17: every displayed metric exposes its source, how fresh it is and whether data is missing. "missing" means the
+# source could not be read (the tile shows unknown, never 0); "no_data" means the source was read and holds nothing yet.
+TILE_SOURCES = {
+    "requests_5m": "request log of every worker (DATA_DIR/run/metrics-*.json, last 5 minutes)", "errors_5m": "same request log",
+    "error_rate_pct": "same request log", "p95_ms": "same request log", "workers_reporting": "worker snapshots under DATA_DIR/run",
+    "queue_depth": "jobs table (bound database)", "job_workers": "leader heartbeat / this process", "disk_free_mb": "filesystem of DATA_DIR",
+    "disk_used_pct": "filesystem of DATA_DIR", "mem_avail_mb": "/proc/meminfo (Linux only)", "backup_age_h": "newest file under DATA_DIR/backups",
+    "knowledge_version": "data/knowledge_dataset/integrity.json", "knowledge_store_head": "knowledge store integrity.json",
+    "knowledge_store_ok": "knowledge store integrity.json", "restore_drill_age_d": "newest restore_drill_*.json", "role": "this process",
+}
+def freshness(tiles, agg=None, kd=None, ks=None, rd=None, now=None):
+    now = now or time.time(); out = {}
+    for k, v in tiles.items():
+        st = "missing" if v is None else "ok"
+        rec = {"source": TILE_SOURCES.get(k, "computed in this request"), "status": st, "as_of": now if v is not None else None}
+        out[k] = rec
+    if agg is not None:
+        for k in ("requests_5m", "errors_5m", "error_rate_pct", "p95_ms"):
+            if k in out:
+                out[k]["as_of"] = agg.get("as_of")
+                if agg.get("data_status") == "no_data": out[k]["status"] = "no_data"
+    if "backup_age_h" in out and tiles.get("backup_age_h") is not None: out["backup_age_h"]["age_h"] = tiles["backup_age_h"]
+    if "knowledge_version" in out and kd: out["knowledge_version"]["age_h"] = kd.get("age_h")
+    if "restore_drill_age_d" in out and rd: out["restore_drill_age_d"]["age_d"] = rd.get("age_d")
+    if "mem_avail_mb" in out and tiles.get("mem_avail_mb") is None: out["mem_avail_mb"]["note"] = "not measured on this platform (no /proc/meminfo)"
+    return out

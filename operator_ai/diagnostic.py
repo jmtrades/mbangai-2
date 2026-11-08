@@ -9,6 +9,7 @@ Deterministic first, no AI anywhere in this module:
   4. the fix: a rules-only text written from the cited SOP lines (always available, zero AI) plus passages retrieved live from the
      owner corpus (Kajabi first by source weight). An AI-written prescription is a slot that stays inactive without an AI budget.
 Benchmark sources are owner material (licence_status=owner): his signed SOPs, his SOP library, his course transcripts."""
+from . import money as _MN
 from . import mbang_method as _mm
 from pathlib import Path
 from . import config
@@ -173,14 +174,17 @@ def _ads(a, econ=None):
             elif n is None: unknown[key] = f"{UNKNOWN}: {num} not given"
             else: unknown[key] = f"{UNKNOWN}: {num} is zero (no denominator)"
             continue
-        v = round(spend / n, 2); row = {"label": label, "value": v, "benchmark": NO_BENCH,
+        v = _MN.num(_MN.qd(_MN.div(spend, n), 2)); row = {"label": label, "value": v, "benchmark": NO_BENCH,
               "note": "His material sets no fixed number; judge against your own historical average cost per result.", "see": [C["cpr_hist"], C["no_static"]]}
         t = _num(a, tgt) if tgt else None
         if t: row.update(your_target=t, vs_target="above target" if v > t else "at or below target", target_note="your own target, not an MBang benchmark")
         out[key] = row
     cash, calls = _num(a, "cash_collected"), _num(a, "booked_calls")
     if cash and calls and spend:
-        ratio = round((cash / calls) / (spend / calls), 2)
+        # (collected cash per booked call) / (ad cost per booked call): dimension-checked, so the inverted source wording
+        # ("calls per cash") cannot slip in; money / call over money / call is dimensionless.
+        ratio = _MN.num(_MN.qd(_MN.ratio_check(_MN.Qty.of(cash, money=1) / _MN.Qty.of(calls, call=1),
+                                                 _MN.Qty.of(spend, money=1) / _MN.Qty.of(calls, call=1)), 2))
         out["cash_per_call_ratio"] = _ratio_row(a, econ, ratio)
     else:
         missing = [k for k, v in (("cash_collected", cash), ("booked_calls", calls), ("spend", spend)) if not v]

@@ -15,7 +15,8 @@ from tests.exec_fakes import net, tenant, OWNER  # noqa: F401
 INTERNAL_OK = {
     ("google_ads", "perf"), ("tiktok_ads", "perf"), ("email_send", "suppressions"), ("social_meta", "inbox"), ("social_meta", "insights"),
     ("ghl_full", "upsert_contact"), ("ghl_full", "pipeline"), ("ghl_full", "opportunity"), ("ghl_full", "contacts"), ("ghl_full", "slots"),
-    ("booking", "slots"), ("calendly", "event_types"), ("calendly", "link"), ("stripe_pay", "payment_link"), ("stripe_pay", "balance"),
+    ("booking", "slots"), ("calendly", "event_types"), ("calendly", "link"), ("calendly", "find_booking"),   # find_booking: authenticated read-only GET readback that confirms a booking; sends/changes nothing
+    ("stripe_pay", "payment_link"), ("stripe_pay", "balance"),
     ("email_send", "replies"), ("email_send", "suppress"), ("stripe_pay", "payments"),   # inbox read; local do-not-email list (only stops sends); read
     ("sheets", "report"), ("social_schedule", "queue"), ("social_schedule", "cancel"), ("social_schedule", "list"), ("ads_fix", "audit"),
 }
@@ -28,7 +29,8 @@ def _ops():
 
 def test_every_ungated_op_is_reviewed_internal():
     bad = [(aid, op) for aid, op, o in _ops() if not o.get("gate") and (aid, op) not in INTERNAL_OK]
-    risky = [(aid, op) for aid, op, o in _ops() if not o.get("gate") and OUTWARD_NAMES.search(op) and (aid, op) not in {("stripe_pay", "payment_link"), ("calendly", "link")}]
+    risky = [(aid, op) for aid, op, o in _ops() if not o.get("gate") and OUTWARD_NAMES.search(op) and (aid, op) not in {("stripe_pay", "payment_link"), ("calendly", "link"),
+                                                                                                       ("calendly", "find_booking")}]   # GET-only readback (areas/calendly.run_find)
     assert not bad, f"ungated ops need review (gate them or add to INTERNAL_OK with a reason): {bad}"
     assert not risky, f"outward-sounding ops without a gate: {risky}"
 
@@ -77,7 +79,7 @@ def _callers(pattern):
     rx = re.compile(pattern); out = set()
     for f in SRC.rglob("*.py"):
         for i, line in enumerate(f.read_text(errors="ignore").splitlines()):
-            if rx.search(line) and not line.lstrip().startswith(("def ", "#")): out.add(str(f.relative_to(SRC)))
+            if rx.search(line) and not line.lstrip().startswith(("def ", "#")): out.add(f.relative_to(SRC).as_posix())
     return out
 
 def test_direct_senders_only_called_from_approval_hooks():
@@ -100,3 +102,10 @@ def test_timed_senders_only_replay_approved_plans():
     assert so.count("INSERT INTO ex_social_queue") == 1 and so.index("INSERT INTO ex_social_queue") > so.index("def run_plan")
     g = {(aid, op): o.get("gate") for aid, op, o in _ops()}
     assert g[("email_send", "sequence")] == "send" and g[("social_schedule", "plan")] == "post"
+
+def test_calendly_find_booking_is_get_only():
+    """The reviewed exception above holds only while the readback sends nothing: every request in run_find is a GET."""
+    import inspect
+    from operator_ai.areas import calendly
+    src = inspect.getsource(calendly.run_find)
+    assert re.findall(r'req\("(\w+)"', src) and set(re.findall(r'req\("(\w+)"', src)) == {"GET"}

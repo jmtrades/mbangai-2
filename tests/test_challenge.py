@@ -147,7 +147,12 @@ def test_room_access_rules_and_removal_on_refund(tmp_path):
 
 # --------------------------------------------------------------------------------------- offers
 def test_deposit_is_collected_plus_receivable_not_settled(tmp_path):
-    assert C.deposit_split(10000, 2000) == {"price": 10000.0, "collected": 2000.0, "receivable": 8000.0, "settled": False}
+    # exact money (brief: no binary floats): Decimal amounts + integer minor units; was a float-valued dict
+    from decimal import Decimal
+    sp = C.deposit_split(10000, 2000)
+    assert {k: sp[k] for k in ("price", "collected", "receivable", "settled")} == {"price": Decimal("10000"), "collected": Decimal("2000"), "receivable": Decimal("8000"), "settled": False}
+    assert all(isinstance(sp[k], Decimal) for k in ("price", "collected", "receivable")) and (sp["collected_minor"], sp["receivable_minor"]) == (200000, 800000)
+    assert C.deposit_split("0.30", "0.10")["receivable"] == Decimal("0.20")   # 0.3 - 0.1 is exactly 0.2, not 0.19999999999999998
     L = _ledger(tmp_path); L.register("dee", "Europe/London")
     _pay(L, "d1", "dee", "main_offer", 200_000, kind="deposit"); L.process_payment("d1", "w")
     pos = L.offer_position()

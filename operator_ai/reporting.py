@@ -71,7 +71,8 @@ def number(value, provenance, denominator=None, label="measured"):
     """A reported figure. None -> 'no record' (never 0). provenance: {table, field, as_of} or a list of them."""
     if value is None or value == UNKNOWN:
         return {"value": None, "status": NO_RECORD, "denominator": denominator, "provenance": provenance, "label": label}
-    return {"value": round(float(value), 4), "status": "measured", "denominator": denominator, "provenance": provenance, "label": label}
+    from . import money as MN
+    return {"value": MN.num(MN.qd(value, 4)), "status": "measured", "denominator": denominator, "provenance": provenance, "label": label}
 
 def no_record(reason, denominator=None):
     return {"value": None, "status": NO_RECORD, "reason": reason, "denominator": denominator, "provenance": None, "label": "missing"}
@@ -136,7 +137,9 @@ def total(name, measurements, w, **dims):
     rows = [m for m in in_window(measurements, w) if m.get("name") == name and m.get("value") is not None and all(m.get(k) == v for k, v in dims.items())]
     if not rows: return no_record(f"no {name} record in {w['kind']}" + (f" for {dims}" if dims else ""))
     labels = {m.get("label") for m in rows if m.get("label")}
-    return number(sum(m["value"] for m in rows), [m["source"] for m in rows], None, "DEMO" if "DEMO" in labels else "measured")
+    from . import money as MN
+    exact = sum((MN.D(m["value"]) for m in rows), MN.D(0))   # exact: 0.1 + 0.2 is 0.3, not 0.30000000000000004
+    return number(exact, [m["source"] for m in rows], None, "DEMO" if "DEMO" in labels else "measured")
 
 # ---------------------------------------------------------------- weighted KPIs and EOD completeness
 def weights_from_volume(volumes):
@@ -150,12 +153,16 @@ def weights_from_volume(volumes):
         out[k] = no_record("total volume is zero") if r == UNKNOWN else number(r, v["provenance"], "share of measured volume", "derived")
     return out
 
+def _md(v):
+    from . import money as MN
+    return MN.D(v)
+
 def weighted_targets(total_target, shares, metric="collected_cash"):
     """Per person/channel target = total x measured share. total_target must be a number (the member's own target)."""
     if total_target is None: return {"metric": metric, "targets": {k: no_record("no total target") for k in shares}, "note": INCENTIVE_NOTE}
     t = {}
     for k, s in shares.items():
-        t[k] = number(float(total_target) * s["value"], s.get("provenance"), f"{metric} target weighted by share of volume", "derived") if s.get("value") is not None else no_record("no volume share: no weighted target")
+        t[k] = number(_md(total_target) * _md(s["value"]), s.get("provenance"), f"{metric} target weighted by share of volume", "derived") if s.get("value") is not None else no_record("no volume share: no weighted target")
     return {"metric": metric, "total_target": float(total_target), "targets": t, "note": INCENTIVE_NOTE}
 
 def eod_completeness(expected, records, day, tz):

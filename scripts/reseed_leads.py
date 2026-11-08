@@ -1,7 +1,12 @@
 """Re-seed DEMO leads for the ICP mix (high-ticket coaches ~$40k-$400k/mo, ~10% small). Archives (does not delete) queue items from
 earlier DEMO lead runs so the Approval Queue is clean for camera. Take a backup first: scripts/backup.sh"""
-import json, time
-from operator_ai import db, seed, pipeline
+import json, sys, time
+from operator_ai import db, seed, pipeline, live_ops
+# Audit fix (PRODUCTION_DATA_AUDIT F-07): this used to write fictional leads into whatever database was the default, i.e. the
+# REAL owner database (data/operator.db). It now writes only into the separate pitch demo database and never in production.
+if live_ops.production(): sys.exit("refused: OPERATOR_ENV=production (fictional DEMO leads are development/test only).")
+if not db.split(): sys.exit("refused: no separate demo database (single-file mode); fictional leads would land in the real database.")
+_bind = db.bind(db.DEMO_DB)
 db.init()
 n_old = db.q("SELECT COUNT(*) n FROM leads WHERE demo=1", one=True)["n"]
 db.x("DELETE FROM leads WHERE demo=1")

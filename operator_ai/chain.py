@@ -29,7 +29,9 @@ CREATE TABLE IF NOT EXISTS chain_events(id INTEGER PRIMARY KEY, lead_id INTEGER,
 CREATE TABLE IF NOT EXISTS chain_bookings(id INTEGER PRIMARY KEY, lead_id INTEGER, queue_id INTEGER, event_id TEXT UNIQUE, start TEXT, end TEXT,
   tz TEXT, attendee TEXT, mode TEXT, status TEXT, html_link TEXT, error TEXT, created REAL, updated REAL);
 """
-STAGES = ("received", "qualified", "followup_queued", "replied", "booking_offered", "invite_proposed", "booked", "ladder_queued", "showed", "no_show", "closed", "lost")
+STAGES = ("received", "qualified", "followup_queued", "replied", "booking_offered", "invite_proposed", "recorded_local", "booked", "ladder_queued", "showed", "no_show", "closed", "lost")
+# recorded_local: the approved invite was written ONLY to the in-app local calendar (no calendar provider connected). Nobody was invited and no
+# provider confirmed it, so it is NOT booked: no booked stage, no show-up ladder ("you're booked"), no outcome marking, no Schedule pixel.
 
 class SignatureError(Exception): pass
 
@@ -48,6 +50,14 @@ def _ev(lead_id, step, status, detail=""):
 def _stage(lead_id, stage):
     db.x("UPDATE chain_leads SET stage=?, updated=? WHERE id=?", (stage, time.time(), lead_id))
 def _tid(): return tenancy.require()["id"]
+
+def _journey(lead_id, to, evidence=None, by="chain"):
+    """Mirror the lead's real position into the shared journey state machine (journey.py). Never breaks the chain on a refusal."""
+    try:
+        from . import journey
+        return journey.try_transition(f"chain:{lead_id}", to, evidence or {}, actor=by)
+    except Exception as e:
+        return {"ok": False, "why": f"{type(e).__name__}"}
 
 # ------------------------------------------------------------------ 1. webhook
 def webhook_secrets():
@@ -148,6 +158,7 @@ def _process(ch):
                 json.dumps({k: v for k, v in a.items() if k not in ("email", "phone")}), "received", time.time(), time.time()))
     lid = lid or db.q("SELECT id FROM chain_leads WHERE leadgen_id=?", (ch["leadgen_id"],), one=True)["id"]
     _ev(lid, "lead_received", "ok", {"leadgen_id": ch["leadgen_id"], "form_id": lead.get("form_id"), "ad_id": lead.get("ad_id")})
+    _journey(lid, "application_received", {"leadgen_id": ch["leadgen_id"]})
     q = qualify(lid)
     if q["route"]["route"] in ("closer", "setter"): start_followup(lid)
     else: _ev(lid, "followup", "skipped", "nurture: no outreach drafted (" + "; ".join(q["route"]["reasons"]) + ")")
@@ -188,6 +199,8 @@ def qualify(lead_id):
     db.x("UPDATE chain_leads SET score=?, tier=?, qualification=?, stage='qualified', updated=? WHERE id=?",
          (s["score"], s["tier"], json.dumps(qual), time.time(), lead_id))
     _ev(lead_id, "qualified", s["tier"], {"score": s["score"], "citations": [c["doc_id"] + " " + c["lines"] for c in cites]})
+    _journey(lead_id, "application_received", {"source": "qualify"})   # no-op when already received / further along
+    _journey(lead_id, "qualified" if s["route"]["route"] in ("closer", "setter") else "not_qualified", {"score": s["score"], "tier": s["tier"]})
     return qual
 
 # ------------------------------------------------------------------ 4. follow-up (outreach loop, approval-gated)
@@ -216,6 +229,7 @@ def record_reply(lead_id, text, by="setter"):
     cal = gcal.for_tenant(); slots = gcal.offer_slots(cal, n=2)
     loop = outreach_loop.queue_booking(L["loop_id"], by=by, slots=[s["label"] for s in slots])
     _stage(lead_id, "booking_offered"); _ev(lead_id, "booking_offer", "queued", {"slots": slots, "calendar": cal.mode})
+    _journey(lead_id, "availability_offered", {"slots": [s["start"] for s in slots], "calendar": cal.mode}, by=by)
     return {"loop": loop, "slots": slots, "calendar": cal.mode}
 
 # ------------------------------------------------------------------ 6. calendar invite: propose (queue) -> approve -> execute
@@ -245,6 +259,7 @@ def propose_booking(lead_id, start_iso, attendee, minutes=None, by="setter"):
                      demo=False)
     db.x("UPDATE chain_bookings SET queue_id=? WHERE id=?", (qid, bid))
     _stage(lead_id, "invite_proposed"); _ev(lead_id, "invite", "proposed", {"queue_id": qid, "booking_id": bid, "calendar": cal.mode})
+    _journey(lead_id, "appointment_requested", {"booking_id": bid, "calendar": cal.mode}, by=by)
     return {"booking_id": bid, "queue_id": qid, "event_id": eid, "calendar": cal.mode}
 
 def on_queue_decision(item, decision, by="owner"):
@@ -264,7 +279,7 @@ def execute_booking(booking_id, by="owner", queue_id=None):
     item = db.q("SELECT * FROM queue WHERE id=?", (b["queue_id"],), one=True)
     if not item or item["status"] != "approved" or (queue_id and queue_id != b["queue_id"]):
         raise PermissionError("a calendar invite runs only from its own approved queue item")
-    if b["status"] == "created": return dict(b)                               # idempotent: approval retried / double tap
+    if b["status"] in ("created", "recorded_local"): return dict(b)            # idempotent: approval retried / double tap
     try: email = gcal.check_attendee(b["attendee"])                            # re-check at send time (blocklist may have changed)
     except gcal.BlockedAttendee as e:
         db.x("UPDATE chain_bookings SET status='failed', error=?, updated=? WHERE id=?", (str(e)[:300], time.time(), booking_id))
@@ -296,10 +311,28 @@ def execute_booking(booking_id, by="owner", queue_id=None):
         db.x("UPDATE chain_bookings SET status='unknown', error=?, updated=? WHERE id=?", ("the calendar did not confirm this event; check it before anything else", time.time(), booking_id))
         _ev(b["lead_id"], "invite", "unknown", {"mode": cal.mode}); db.audit(by, "calendar_invite_unconfirmed", f"booking:{booking_id}", f"{cal.mode} calendar returned no matching event")
         return db.q("SELECT * FROM chain_bookings WHERE id=?", (booking_id,), one=True)
+    if cal.mode != "google":
+        # Package 12: the in-app local calendar is not a calendar provider. The time is held there (so nothing double-books it), but nobody was
+        # invited and no provider confirmed anything: the row is 'recorded_local', the lead is NOT booked, no show-up ladder ("you're booked"),
+        # no CRM booked stage, no outcome marking. Connecting a calendar and re-proposing (or an authenticated provider signal) confirms it.
+        hold = None
+        try:
+            from . import booking_state as BS
+            hold = BS.record_local(email, b["start"], int((gcal._parse(b["end"]) - gcal._parse(b["start"])).total_seconds() // 60) or 30, b["tz"] or "Europe/London",
+                                   f"Call with {brand}", local_event_id=res.get("id"), action_id=f"chain_booking:{booking_id}", by=by)["id"]
+        except Exception as e:                                                  # an overlapping hold already exists: the chain row still says the truth
+            hold = f"not held: {type(e).__name__}"
+        db.x("UPDATE chain_bookings SET status='recorded_local', html_link=NULL, error=?, updated=? WHERE id=?",
+             ("recorded on the in-app calendar only: no calendar provider connected, nobody invited, not confirmed", time.time(), booking_id))
+        db.audit(by, "calendar_event_recorded_local", f"booking:{booking_id}", f"local calendar only; event {res['id']}; not a confirmed booking")
+        _stage(b["lead_id"], "recorded_local"); _ev(b["lead_id"], "invite", "recorded_local", {"mode": cal.mode, "invite_sent": False, "hold": hold})
+        _journey(b["lead_id"], "recorded_local", {"local_record": str(res["id"]), "hold": hold}, by=by)
+        return db.q("SELECT * FROM chain_bookings WHERE id=?", (booking_id,), one=True)
     db.x("UPDATE chain_bookings SET status='created', html_link=?, error=NULL, updated=? WHERE id=?", (res.get("html_link"), time.time(), booking_id))
     db.audit(by, "calendar_invite_sent" if res.get("invite_sent") else "calendar_event_created", f"booking:{booking_id}",
              f"{cal.mode} calendar; event {res['id']}; duplicate={res['duplicate']}")
     _stage(b["lead_id"], "booked"); _ev(b["lead_id"], "invite", "created", {"mode": cal.mode, "invite_sent": res.get("invite_sent"), "duplicate": res["duplicate"]})
+    _journey(b["lead_id"], "booking_confirmed", {"signal": "api_readback", "verified": True, "event_id": str(res["id"]), "provider": "google_calendar"}, by=by)
     L = db.q("SELECT loop_id FROM chain_leads WHERE id=?", (b["lead_id"],), one=True)
     if L and L["loop_id"]:
         outreach_loop.queue_ladder(L["loop_id"], by=by)
@@ -315,13 +348,16 @@ def is_booked(lead_id):
 def booking_state(lead_id):
     rows = db.q("SELECT status, COUNT(*) n FROM chain_bookings WHERE lead_id=? GROUP BY status", (lead_id,))
     by = {r["status"]: r["n"] for r in rows}
-    return {"booked": by.get("created", 0) > 0, "bookings": by, "pending_requests": by.get("proposed", 0)}
+    out = {"booked": by.get("created", 0) > 0, "bookings": by, "pending_requests": by.get("proposed", 0)}
+    if by.get("recorded_local"): out["recorded_local"] = by["recorded_local"]   # held on the in-app calendar only: never booked
+    return out
 
 def mark_outcome(lead_id, outcome, by="closer"):
     if outcome not in ("showed", "no_show", "closed", "lost"): raise ValueError("outcome: showed | no_show | closed | lost")
     if outcome in ("showed", "no_show") and not is_booked(lead_id):
         raise ValueError(f"{outcome} needs a confirmed booking: this lead has only a request or draft, nothing on the calendar")
     _stage(lead_id, outcome); _ev(lead_id, "outcome", outcome, {"by": by}); db.audit(by, "chain_outcome", f"lead:{lead_id}", outcome)
+    if outcome in ("showed", "no_show"): _journey(lead_id, "attended" if outcome == "showed" else "no_show", {"source": "host_marked_after_call", "by": by}, by=by)
 
 # ------------------------------------------------------------------ 7. reporting
 def report():
@@ -340,6 +376,7 @@ def report():
             "steps": {s: counts("SELECT status k, COUNT(*) n FROM chain_events WHERE step=? GROUP BY status", (s,)) for s in funnel_steps},
             "bookings": counts("SELECT status k, COUNT(*) n FROM chain_bookings GROUP BY status"),
             "booked_leads": db.q("SELECT COUNT(DISTINCT lead_id) n FROM chain_bookings WHERE status='created'", one=True)["n"],   # confirmed only; drafts/requests never count
+            "recorded_local_leads": db.q("SELECT COUNT(DISTINCT lead_id) n FROM chain_bookings WHERE status='recorded_local'", one=True)["n"],   # local calendar only: not booked
             "queue": queue,
             "external_sends": db.q("SELECT COUNT(*) n FROM audit WHERE action='calendar_invite_sent'", one=True)["n"],
             "leads": [{**{k: v for k, v in l.items() if k not in ("name",)}, "name": (l["name"] or "")[:1] + "…" if l["name"] else ""} for l in leads],

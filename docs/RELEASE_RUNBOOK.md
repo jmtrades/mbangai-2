@@ -100,7 +100,13 @@ data loss, sustained error rate above the pilot threshold, an unmetered or unexp
   `OPERATOR_BACKUP_INCLUDE_VAULT_KEYS=1`; otherwise they are escrowed separately (**Builder-owned**: where, who holds access);
 * the knowledge store **reference**: format, ledger entries, head seq + hash, last commit id, ledger sha256, view commit, LFS
   payload list, and the committed pin (git HEAD and whether the working ledger equals the committed ledger blob). The store's
-  1.9 GB of content is not copied: it is restored from git + LFS at the pinned commit;
+  1.9 GB of content is not copied: it is restored from git + LFS at the pinned commit. The pointer also records the
+  **mirror/pack-log reconciliation** (`mirror` section: pack-log entries, last pack, and whether the mirror on disk matched
+  the log, or `checked: false` when the mirror is not reachable from the host: never counted as a pass);
+* **full disaster-recovery mode** (`state_backup.py backup --ks full`, or `OPERATOR_BACKUP_KS=full`): the store CONTENT
+  travels too (ledger, content-addressed blobs, `STATE.json`, `mirror_log.jsonl`); views and `index.sqlite` are derived and
+  recorded by commit id. Run it at least daily to an off-site target; the 6-hourly reference archive stays small;
+* compatible configuration: `OPERATOR_*` variable NAMES, values only for an allowlist of non-secret switches (never secrets);
 * `MANIFEST.json`: sha256 + size of every file. A backup refuses to run without a knowledge store unless
   `OPERATOR_BACKUP_ALLOW_NO_KS=1`, which records the absence explicitly.
 
@@ -119,7 +125,18 @@ Run before the release and then monthly. Never against the live data dir.
 5. Negative rehearsal (all must refuse and change nothing): an archive with one byte changed, an archive with a database removed,
    an archive with no `MANIFEST.json`, and a restore while `OPERATOR_KNOWLEDGE_STORE` points at a store behind the pin.
    `tests/test_release_prep.py` exercises exactly these cases on a temp data dir (CONTROLLED evidence; no real data).
-6. Record: archive name, size, time to restore, drill report, and who ran it. RTO target and RPO (6 h with the default timer)
+6. Full rehearsal into an isolated destination (never the live data dir or the live store):
+   `python scripts/state_backup.py rehearse <full archive> --dest $(mktemp -d)/rh` restores the application state and the
+   knowledge store content, verifies every file hash, every blob against its address, the ledger head against the backup
+   pointer and each database's integrity, and writes `rehearsal.json` (`full_disaster_recovery: true` only when the store
+   content, the mirror reconciliation and every check passed). `tests/test_backup_restore_full.py` exercises it (CONTROLLED).
+7. **Restore only with the app stopped.** `restore` refuses (exit 2, nothing touched) while the app's leader lock is held or,
+   on Windows, while a database file is open in another process (the app's cached SQLite connections keep files open, so they
+   could not be swapped). Stop every app/jobworker process for that data dir first.
+8. After every restore, external actions that were **in flight** in the snapshot (`ex_actions` running, `ex_email_seq`
+   sending, `meta_actions` running) are held as `unknown` and `spend_requests` executing become `interrupted`, recorded in
+   `RESTORED_FROM.json` and the audit log. Resumed workers never replay them; reconcile each with the provider's readback.
+9. Record: archive name, size, time to restore, drill report, and who ran it. RTO target and RPO (6 h with the default timer)
    are **Builder/Junior decisions** to confirm.
 
 ## 7. Observability and alerts
@@ -199,6 +216,17 @@ served by a labelled stub, and the report states the sample size and that capaci
    archive; run the arrival curve with `scripts/load_probe.py`-style accounting for HTTP and the ledger for AI.
 4. Stop immediately on a stop rule; reconcile every ledger reservation; write the report with PASS/FAIL per measure.
 
-## 11. Readiness / REAL_OK (finding, change requested, not made here)
+## 11. Readiness / REAL_OK
 
-`operator_ai/readiness.py` is outside this package; its required change is listed in the Package 43 report.
+* `/healthz` (liveness, no database) and `/readyz` name the exact candidate: git SHA and dirty flag when the code is a git
+  checkout, else `OPERATOR_BUILD_SHA`, else `OPERATOR_BUILD_STAMP` / a `BUILD_STAMP` file written by the deploy bundle.
+* `/readyz` returns 503 with `reasons` (database, disk, memory below limit, leader without job workers, data dir not writable,
+  and in production: unidentified candidate, single-file database layout, development/test route guard not installed).
+  Memory that cannot be measured (no `/proc/meminfo`, e.g. Windows) is reported as unmeasured, not as 0 and not as a failure.
+* The body carries `configuration` (no secret values; a count of secret-looking variables) and `capabilities` (available and
+  unavailable local runtimes: ffmpeg/ffprobe, poppler, tesseract, STT/TTS, Playwright, Xvfb/VNC) plus the scorecard split.
+  REAL_OK comes only from a fresh, passed, non-mock connection test or the full AI spend gate; a mock adapter or an available
+  model never promotes a row.
+* Before a deployment: `python scripts/deploy_prereqs.py --target linux` on the host (exit 1 lists every missing required item;
+  secrets are listed by name only).
+* The HTTP wiring is a three-hunk app.py patch (Package 43/section 17 report).

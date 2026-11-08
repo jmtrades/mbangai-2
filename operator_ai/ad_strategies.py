@@ -25,11 +25,23 @@ Rules enforced here (not in the UI):
 - Frequency policy is per strategy stage: warm retargeting frequency is a target, not cold fatigue.
 - Scaling: an explicit coherent portfolio (<=100%), approved caps and duration are hard limits, profitable low-CTR is never killed,
   no fake identities / suspension evasion / undocumented paid intermediaries.
-This module makes no network calls and does not import the knowledge store; it is the contract meta_ads wires into."""
+This module makes no network calls and does not import the knowledge store; it is the contract meta_ads wires into.
+
+Manifest v2 (addendum section 14): every manifest is versioned (MANIFEST_VERSION) and typed end to end: objective, audience
+source/cohort, exclusions, attribution and native event windows (NATIVE_EVENTS: 3-second exclusion, 10-second attention / warm
+entry and 15-second / ThruPlay warm views are distinct native events and never substitute for each other), asset rights and
+native post/video ids, placements, ABO/CBO, bidding/toggles, exact budget allocation (Decimal, explicit currency, minor units
+allocated so ad-set budgets sum exactly to the stage total), learning evidence, retention, buyer suppression, publication
+prerequisites, approved stage transitions (APPROVED_TRANSITIONS; transition() needs observed evidence) and the readback that
+must confirm a staged write (verify_readback(); no readback = UNKNOWN, never success). Execution only ever happens as an
+exec_hub proposal (propose_stage(): op adsfix_meta.launch_strategy, gate "spend", owner tap, spend_guard registered); nothing in
+this module mutates an ad object, audience, upload, activation or budget."""
 from __future__ import annotations
 import copy, dataclasses, datetime as dt, hashlib, json, re
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import Any
+from . import money as MN
 
 SUPPORTED, UNSUPPORTED, UNVERIFIED = "supported", "unsupported", "unverified"
 STRATEGIES = ("thunderdome", "forester", "hammer", "venus", "harvester", "cyclic")
@@ -55,7 +67,38 @@ SALES_WORDS = re.compile(r"\b(book (a|your) call|apply now|buy now|sign up|enrol
 GENERIC_FATIGUE_ABOVE = 3.0      # the pre-existing generic rule (ad_playbook): frequency > 3 on a cold creative = fatigue
 MAX_DAILY_RAISE = 0.20           # if_this_then_that: 10-20% a day
 HAMMER_PILLARS = ("questions", "second_layer_questions", "objections", "expectations")
-IDEM_SALT = "ad_strategies-v1"
+IDEM_SALT = "ad_strategies-v2"
+MANIFEST_VERSION = 2
+
+# Native events. Each is its own provider audience rule with its own capability; they are NOT interchangeable.
+NATIVE_EVENTS = {
+    "video_view_3s":      {"capability": CAP_VV3, "seconds": 3, "roles": ("exclusion",), "what": "3-second video view (own-video exclusion)"},
+    "video_view_10s":     {"capability": CAP_VV10, "seconds": 10, "roles": ("attention", "warm_entry"), "what": "10-second video view (attention goal / warm entry)"},
+    "video_view_15s":     {"capability": CAP_THRUPLAY, "seconds": 15, "roles": ("warm_entry",), "what": "15-second / ThruPlay view (warm criterion)"},
+    "thruplay":           {"capability": CAP_THRUPLAY, "seconds": 15, "roles": ("warm_entry", "optimisation"), "what": "ThruPlay (15s or complete)"},
+    "page_ig_engagement": {"capability": CAP_ENGAGEMENT, "seconds": None, "roles": ("warm_entry",), "what": "FB Page / IG profile engagement"},
+    "website":            {"capability": None, "seconds": None, "roles": ("warm_entry",), "what": "website visit (pixel); time on page is NOT a watch"},
+    "purchase":           {"capability": None, "seconds": None, "roles": ("customer_entry",), "what": "confirmed purchase (payment record / pixel purchase); a thank-you page view is not one"},
+}
+# The event each strategy's role must use. A different event for that role is a substitution and BLOCKS.
+ROLE_EVENTS = {"thunderdome": {"exclusion": "video_view_3s"}, "hammer": {"exclusion": "video_view_3s"},
+               "forester": {"warm_entry": ("video_view_10s", "page_ig_engagement")},
+               "venus": {"attention": "video_view_10s", "warm_entry": ("video_view_10s", "page_ig_engagement")},
+               "harvester": {"warm_entry": ("video_view_15s", "page_ig_engagement", "website")}}
+
+# Approved stage transitions per strategy and the observed evidence each one needs. Anything else is refused.
+APPROVED_TRANSITIONS = {
+    "thunderdome": [("dome", "dome", "winner keeps running in place; new tests are new ad sets in the same campaign (no new campaign)")],
+    "forester": [("bin1", "dr", "warm pool built from 10-second views of ANY bin-1 video or profile/post engagement (no compulsory video order)"),
+                 ("bin1", "bin2", "same warm pool evidence; bin 2 is a DIFFERENT value bin and cannot outscale observed new warm volume")],
+    "hammer": [("shortform", "longform", "optional supplement on the same post-action cohort; never a gate before sales")],
+    "venus": [("v1", "v2", "10-second attention viewers of video 1"), ("v2", "v3", "warm viewers of video 2"),
+              ("v3", "dr", "warm pool after the category variants"), ("v3", "value_bin", "warm pool after the category variants")],
+    "harvester": [("v1", "bin1", "warm (15s/ThruPlay or engagement) viewers"), ("bin1", "dr", "3-5 day warm frame elapsed"),
+                  ("dr", "post_purchase", "a CONFIRMED purchase (not a thank-you page view)")],
+    "cyclic": [],
+}
+WARM_MIN_AUDIENCE = 1000     # house minimum for a warm stage to receive scaled spend (provider minimum for delivery is 100)
 
 class Blocked(Exception):
     """validate() said BLOCKED. .reasons lists every reason; nothing is weakened to get past it."""
@@ -121,10 +164,14 @@ class Stage:
     requires: list = field(default_factory=list)     # capability names that must be SUPPORTED on the account
     order: int = 0
     concurrent_with: list = field(default_factory=list)
-    daily_budget: float | None = None                # stage total per day (ABO: split per ad set; CBO: on the campaign)
+    daily_budget: Decimal | None = None              # stage total per day, exact (ABO: allocated per ad set; CBO: on the campaign)
     event: str | None = None                          # DR stages: the standard event (LEAD / SCHEDULE / PURCHASE ...)
     value_only: bool = False                          # no sales CTA / sales copy allowed in these creatives
     notes: list = field(default_factory=list)
+    event_bindings: dict = field(default_factory=dict)   # role -> native event (exclusion / attention / warm_entry), see NATIVE_EVENTS
+    retention_days: int | None = None                 # audience retention this stage relies on (365 / 180 ... capability-gated)
+    learning: dict = field(default_factory=dict)      # evidence needed before judging (results / spend / days)
+    prerequisites: list = field(default_factory=list) # publication prerequisites (STOP points) for this stage
 
 @dataclass
 class Manifest:
@@ -149,6 +196,19 @@ class Manifest:
     bidding: str = "LOWEST_COST_WITHOUT_CAP"          # one bidding mode across the whole campaign (thunderdome)
     toggles: dict = field(default_factory=dict)       # restriction / Advantage toggle audit
     extras: dict = field(default_factory=dict)
+    version: int = MANIFEST_VERSION
+    attribution: dict = field(default_factory=lambda: {"click_days": 7, "view_days": 1, "source": "account default; the member's stated window wins"})
+    transitions: list = field(default_factory=list)   # approved (from, to, evidence needed)
+    readback_required: list = field(default_factory=lambda: ["campaign buying type and budget placement", "one creative per ad set",
+                                                              "ad-set budgets in minor units", "status PAUSED until activation approval",
+                                                              "own-video exclusion attached per ad set", "audience expansion setting",
+                                                              "special_ad_categories"])
+    def allocation(self, stage):
+        """Exact per-ad-set daily budgets (ABO) that sum to the stage total in this currency; CBO: one campaign budget."""
+        st = self.stage(stage) if isinstance(stage, str) else stage
+        if st is None or st.daily_budget is None: return []
+        if st.buying == "CBO" or not st.creatives: return [MN.q(st.daily_budget, self.currency)]
+        return MN.allocate(st.daily_budget, len(st.creatives), self.currency)
     def creative(self, ref): return next((c for c in self.creatives if c.ref == ref), None)
     def stage(self, key): return next((s for s in self.stages if s.key == key), None)
     def to_dict(self):
@@ -188,12 +248,38 @@ def _exclusions_for(creatives, account, placements, retention=365):
         out.append(ex)
     return out
 
-def _split(total, n): return round(float(total) / max(1, n), 2)
+def _split(total, n, currency="GBP"):
+    """Smallest exact per-ad-set share (the provider-minimum check reads the smallest one)."""
+    return min(MN.allocate(total or 0, max(1, n), currency))
+
+def _money(v):
+    """Exact Decimal for a budget input (None/'' -> 0). Never a float."""
+    if v in (None, ""): return Decimal(0)
+    return MN.D(v)
+
+def _share(member, key, daily, frac):
+    """A stage budget: the member's explicit split if given, else the labelled default fraction of the daily total (exact)."""
+    b = member.get("budget_split") or {}
+    return _money(b[key]) if key in b else (daily * Decimal(frac))
+
+def _stamp(m, strategy):
+    m.transitions = [{"from": a, "to": z, "evidence": e} for a, z, e in APPROVED_TRANSITIONS.get(strategy, [])]
+    for s in m.stages:
+        s.retention_days = s.retention_days or (s.audience.get("retention_days") if isinstance(s.audience, dict) else None) or \
+            (365 if CAP_RET365 in s.requires else 180 if CAP_RET180 in s.requires else None)
+        s.learning = s.learning or {"judge_after": "the ad set has spent at least one historical cost per result, else the account learning window, else 2-3 days",
+                                    "min_results_7d": 50 if s.event else None, "historical_cpr": None}
+        pre = ["owner approval of this exact staged payload (exec_hub proposal)", "objects created PAUSED, read back, then a separate activation approval"]
+        if s.exclusions: pre.append("videos published and processed, then each 3-second-view audience created and attached before activation")
+        if s.includes: pre.append("included audiences read back: present, consented, not stale, >= provider minimum")
+        if s.suppress: pre.append("buyer / opt-out / revoked suppression audiences present")
+        s.prerequisites = s.prerequisites or pre
+    return m
 
 def _common(member, account, strategy, stages, creatives, **kw):
     b = member.get("budget") or {}
-    daily = float(member.get("budget_daily") or b.get("daily_total") or 0)
-    return Manifest(strategy=strategy, tenant=str(member.get("tenant") or account.get("tenant") or ""), account_id=str(account.get("account_id") or ""),
+    daily = _money(member.get("budget_daily") or b.get("daily_total") or 0)
+    m = Manifest(strategy=strategy, tenant=str(member.get("tenant") or account.get("tenant") or ""), account_id=str(account.get("account_id") or ""),
                     member_id=str(member.get("id") or ""), source=SOURCE[strategy], page_id=account.get("page_id"), ig_user_id=account.get("ig_user_id"),
                     pixel_id=account.get("pixel_id"), link=member.get("link") or "", currency=account.get("currency") or "GBP",
                     days=int(member.get("days") or 7), stages=stages, creatives=creatives,
@@ -201,6 +287,9 @@ def _common(member, account, strategy, stages, creatives, **kw):
                     budget={"daily_total": daily, "approved_daily_cap": account.get("approved_daily_cap"), "approved_total_cap": account.get("approved_total_cap"),
                             "approved_days": account.get("approved_days")},
                     countries=list(member.get("countries") or ["GB"]), age=list(member.get("age") or [25, 65]), placements=member.get("placements") or "advantage", **kw)
+    if member.get("attribution"): m.attribution = {**m.attribution, **dict(member["attribution"]), "source": "member stated"}
+    m.extras.setdefault("approved_currency", account.get("approved_currency") or m.currency)
+    return _stamp(m, strategy)
 
 # ------------------------------------------------------------------ manifest builders (one per named strategy)
 def thunderdome_manifest(member, account):
@@ -208,19 +297,22 @@ def thunderdome_manifest(member, account):
     (paired FB+IG), static image only via 5-second MP4, consistent bidding, toggle audit; cold broad unless the member says warm."""
     crs = _cr_list(member)
     pl = member.get("placements") or "advantage"
-    daily = float(member.get("budget_daily") or 0)
+    daily = _money(member.get("budget_daily"))
     st = Stage(key="dome", label="Thunder Dome test (ABO, one creative per ad set)", objective="OUTCOME_LEADS" if account.get("pixel_id") else "OUTCOME_TRAFFIC",
                optimization_goal="OFFSITE_CONVERSIONS" if account.get("pixel_id") else "LANDING_PAGE_VIEWS", buying="ABO",
                audience={"kind": member.get("audience_kind") or "cold_broad", "expansion": True, "note": "cold broad; age/gender/geo restrictions respected per ad set"},
-               creatives=[c.ref for c in crs], exclusions=_exclusions_for(crs, account, pl), suppress=list(member.get("suppress") or []),
+               creatives=[c.ref for c in crs], exclusions=_exclusions_for(crs, account, pl), suppress=list(member.get("suppress") or ["purchased", "opted_out", "revoked"]),
                frequency=FrequencyPolicy("cold", 72, None, None, GENERIC_FATIGUE_ABOVE, "each ad set excludes its own 3s viewers, so a climbing frequency means the exclusion is not working"),
                requires=[CAP_VV3, CAP_RET365], order=1, daily_budget=daily, event=member.get("event") or ("LEAD" if account.get("pixel_id") else None),
+               event_bindings={"exclusion": "video_view_3s"},
                notes=["let each ad set spend >= historical cost per result (or the account's learning window, else 2-3 days) before judging",
                       "winners stay in this campaign and scale in place; new tests are added as new ad sets here",
                       "campaign-level decline (volume down + cost up for days) is the relaunch signal, except holiday/external slowdowns"])
-    return _common(member, account, "thunderdome", [st], crs, bidding=member.get("bidding") or "LOWEST_COST_WITHOUT_CAP",
-                   toggles={"cbo": False, "advantage_campaign_budget": False, "advantage_creative": False, "relevant_comments": True,
-                            "advantage_detailed_targeting": False, "restrictions_respected": True})
+    m = _common(member, account, "thunderdome", [st], crs, bidding=member.get("bidding") or "LOWEST_COST_WITHOUT_CAP",
+                toggles={"cbo": False, "advantage_campaign_budget": False, "advantage_creative": False, "relevant_comments": True,
+                         "advantage_detailed_targeting": False, "restrictions_respected": True})
+    st.learning = {**st.learning, "historical_cpr": member.get("historical_cpr"), "learning_window_days": member.get("learning_window_days")}
+    return m
 
 def forester_manifest(member, account):
     """25-F forester.txt: bin 1 = cold value-only 5-12 unique videos, ABO one video per ad set, SAME audience, ONE campaign; 10s view / social
@@ -229,22 +321,24 @@ def forester_manifest(member, account):
     bin1 = _cr_list(member, stage="bin1"); bin2 = _cr_list(member, stage="bin2"); dr = _cr_list(member, stage="dr")
     la = member.get("lookalike_sources") or []
     cold = {"kind": "lookalike_stack", "sources": la, "expansion": False} if la else {"kind": "cold_fit", "expansion": False, "note": "honest fallback: no lookalike sources declared"}
-    b = member.get("budget_split") or {}
-    daily = float(member.get("budget_daily") or 0)
+    daily = _money(member.get("budget_daily"))
     s1 = Stage(key="bin1", label="Content cycle bin 1 (cold, value only)", objective="OUTCOME_ENGAGEMENT", optimization_goal="THRUPLAY", buying="ABO", audience=cold,
                creatives=[c.ref for c in bin1], suppress=["purchased", "opted_out", "revoked"], frequency=FrequencyPolicy("cold", 72, None, None, GENERIC_FATIGUE_ABOVE),
-               requires=[CAP_VV10, CAP_ENGAGEMENT, CAP_RET365] + ([CAP_LOOKALIKE] if la else []), order=1, daily_budget=float(b.get("bin1", daily * 0.5)), value_only=True,
+               requires=[CAP_VV10, CAP_ENGAGEMENT, CAP_RET365] + ([CAP_LOOKALIKE] if la else []), order=1, daily_budget=_share(member, "bin1", daily, "0.5"), value_only=True,
+               event_bindings={"warm_entry": "video_view_10s"},
                notes=["warm pool = 10-second viewers of any bin-1 video OR FB/IG profile/post engagement (365-day buckets when supported)",
                       "a partial/unknown watch event does not move anyone to the warm pool"])
     warm = {"kind": "warm_pool", "events": ["video_view_10s", "page_ig_engagement"], "retention_days": 365, "expansion": False}
     s2 = Stage(key="dr", label="Warm direct response", objective="OUTCOME_LEADS" if account.get("pixel_id") else "OUTCOME_TRAFFIC",
                optimization_goal="OFFSITE_CONVERSIONS" if account.get("pixel_id") else "LANDING_PAGE_VIEWS", buying="ABO", audience=warm, creatives=[c.ref for c in dr],
                includes=["warm_pool"], suppress=["purchased", "opted_out", "revoked"], frequency=FrequencyPolicy("warm", 720, 3, 5, None, "forester bin 2 averages 3-5 pieces a month; frequency here is a target, not fatigue"),
-               requires=[CAP_VV10, CAP_ENGAGEMENT], order=2, concurrent_with=["bin2"], daily_budget=float(b.get("dr", daily * 0.3)), event=member.get("event") or "LEAD")
+               requires=[CAP_VV10, CAP_ENGAGEMENT], order=2, concurrent_with=["bin2"], daily_budget=_share(member, "dr", daily, "0.3"), event=member.get("event") or "LEAD",
+               event_bindings={"warm_entry": "video_view_10s"})
     s3 = Stage(key="bin2", label="Content cycle bin 2 (warm, value: credibility/authority/proof)", objective="OUTCOME_ENGAGEMENT", optimization_goal="THRUPLAY", buying="ABO",
                audience=warm, creatives=[c.ref for c in bin2], includes=["warm_pool"], suppress=["purchased", "opted_out", "revoked"],
                frequency=FrequencyPolicy("warm", 720, 3, 5, None), requires=[CAP_VV10, CAP_ENGAGEMENT], order=2, concurrent_with=["dr"],
-               daily_budget=float(b.get("bin2", daily * 0.2)), value_only=True, notes=["bin 2 and DR scale only after bin 1 has grown the warm pool"])
+               daily_budget=_share(member, "bin2", daily, "0.2"), value_only=True, notes=["bin 2 and DR scale only after bin 1 has grown the warm pool"],
+               event_bindings={"warm_entry": "video_view_10s"})
     return _common(member, account, "forester", [s1, s2, s3], bin1 + bin2 + dr, toggles={"cbo": False, "expansion": False})
 
 def hammer_manifest(member, account):
@@ -256,7 +350,8 @@ def hammer_manifest(member, account):
     s1 = Stage(key="shortform", label="Hammer Them shortform (CBO, post-action cohort)", objective="OUTCOME_ENGAGEMENT", optimization_goal="THRUPLAY", buying="CBO", audience=cohort,
                creatives=[c.ref for c in sf], exclusions=_exclusions_for(sf, account, pl), includes=[cohort["key"]], suppress=["purchased", "opted_out", "revoked", "cancelled"],
                frequency=FrequencyPolicy("warm", 72, 15, 20, None, "average frequency 15-20+ in 72h is the goal; it is an average, not proof each lead saw 15-20 distinct videos"),
-               requires=[CAP_VV3, CAP_CROSSPOST, CAP_ENGAGEMENT, CAP_CBO, CAP_RET365], order=1, daily_budget=float(member.get("budget_daily") or 0), value_only=True,
+               requires=[CAP_VV3, CAP_CROSSPOST, CAP_ENGAGEMENT, CAP_CBO, CAP_RET365], order=1, daily_budget=_money(member.get("budget_daily")), value_only=True,
+               event_bindings={"exclusion": "video_view_3s"},
                notes=["placements: automatic FB+IG minus Audience Network when the posts are crossposted; IG-only: feed/stories/profile/explore",
                       "tracking: average frequency + reach per window; never claim every lead saw N distinct videos"])
     stages = [s1]
@@ -265,10 +360,13 @@ def hammer_manifest(member, account):
         s2 = Stage(key="longform", label="Hammer Them long-form supplement (separate campaign)", objective="OUTCOME_ENGAGEMENT", optimization_goal="THRUPLAY", buying=lb, audience=cohort,
                    creatives=[c.ref for c in lf], exclusions=_exclusions_for(lf, account, pl), includes=[cohort["key"]], suppress=["purchased", "opted_out", "revoked", "cancelled"],
                    frequency=FrequencyPolicy("warm", 72, 5, 10, None, "long-form: 5-10 impressions over the window"), requires=[CAP_VV3, CAP_CROSSPOST, CAP_ENGAGEMENT, CAP_RET365] + ([CAP_CBO] if lb == "CBO" else []),
-                   order=1, concurrent_with=["shortform"], daily_budget=float(member.get("longform_budget_daily") or 0), value_only=True,
+                   order=1, concurrent_with=["shortform"], daily_budget=_money(member.get("longform_budget_daily")), value_only=True,
+                   event_bindings={"exclusion": "video_view_3s"},
                    notes=["separate campaign so shortform does not outcompete long-form; direct response keeps running, long-form is never a gate before sales"])
         stages.append(s2)
-    return _common(member, account, "hammer", stages, sf + lf, toggles={"expansion": False, "audience_network": False})
+    m = _common(member, account, "hammer", stages, sf + lf, toggles={"expansion": False, "audience_network": False})
+    m.budget["daily_total"] = sum((_money(s.daily_budget) for s in stages), Decimal(0))   # shortform + the separate long-form campaign
+    return m
 
 def venus_manifest(member, account):
     """25-V venus_fly_trap.txt: ordered cold value: v1 authority/broad value (no CTA) -> v2 positioning -> v3.x >=3 category reason variants ->
@@ -276,19 +374,20 @@ def venus_manifest(member, account):
     v1 = _cr_list(member, stage="v1"); v2 = _cr_list(member, stage="v2"); v3 = _cr_list(member, stage="v3"); dr = _cr_list(member, stage="dr"); vb = _cr_list(member, stage="value_bin")
     cold = {"kind": member.get("audience_kind") or "cold_dr_audiences", "expansion": False}
     warm = {"kind": "warm_pool", "events": ["video_view_10s", "page_ig_engagement"], "retention_days": 365, "expansion": False}
-    daily = float(member.get("budget_daily") or 0); b = member.get("budget_split") or {}
+    daily = _money(member.get("budget_daily"))
     mk = lambda key, label, crs, order, aud, inc, **k: Stage(key=key, label=label, objective="OUTCOME_ENGAGEMENT", optimization_goal="THRUPLAY", buying="ABO", audience=aud,
                                                               creatives=[c.ref for c in crs], includes=inc, suppress=["purchased", "opted_out", "revoked"], order=order,
-                                                              requires=[CAP_VV10, CAP_THRUPLAY, CAP_ENGAGEMENT, CAP_RET365], value_only=True, **k)
-    s1 = mk("v1", "Video 1: authority + broad value, no CTA", v1, 1, cold, [], frequency=FrequencyPolicy("cold", 168, None, None, GENERIC_FATIGUE_ABOVE), daily_budget=float(b.get("v1", daily * .25)),
+                                                              requires=[CAP_VV10, CAP_THRUPLAY, CAP_ENGAGEMENT, CAP_RET365], value_only=True,
+                                                              event_bindings={"attention": "video_view_10s", "warm_entry": "video_view_10s"}, **k)
+    s1 = mk("v1", "Video 1: authority + broad value, no CTA", v1, 1, cold, [], frequency=FrequencyPolicy("cold", 168, None, None, GENERIC_FATIGUE_ABOVE), daily_budget=_share(member, "v1", daily, "0.25"),
             notes=["attention goal: 10 seconds watched (not a 3-second exclusion, not the 15-second warm criterion)"])
-    s2 = mk("v2", "Video 2: positioning / brand promise", v2, 2, warm, ["warm_pool"], frequency=FrequencyPolicy("warm", 168, 1, 3, None), daily_budget=float(b.get("v2", daily * .2)))
-    s3 = mk("v3", "Video 3.x: category reason variants (>= 3)", v3, 3, warm, ["warm_pool"], frequency=FrequencyPolicy("warm", 168, 1, 3, None), daily_budget=float(b.get("v3", daily * .2)))
+    s2 = mk("v2", "Video 2: positioning / brand promise", v2, 2, warm, ["warm_pool"], frequency=FrequencyPolicy("warm", 168, 1, 3, None), daily_budget=_share(member, "v2", daily, "0.2"))
+    s3 = mk("v3", "Video 3.x: category reason variants (>= 3)", v3, 3, warm, ["warm_pool"], frequency=FrequencyPolicy("warm", 168, 1, 3, None), daily_budget=_share(member, "v3", daily, "0.2"))
     s4 = Stage(key="dr", label="Warm direct response (3-5 hooks)", objective="OUTCOME_LEADS" if account.get("pixel_id") else "OUTCOME_TRAFFIC",
                optimization_goal="OFFSITE_CONVERSIONS" if account.get("pixel_id") else "LANDING_PAGE_VIEWS", buying="ABO", audience=warm, creatives=[c.ref for c in dr], includes=["warm_pool"],
                suppress=["purchased", "opted_out", "revoked"], frequency=FrequencyPolicy("warm", 168, 2, 6, None), requires=[CAP_VV10, CAP_ENGAGEMENT], order=4, concurrent_with=["value_bin"],
-               daily_budget=float(b.get("dr", daily * .25)), event=member.get("event") or "LEAD")
-    s5 = mk("value_bin", "Warm value bin (10-20 belief/objection pieces)", vb, 4, warm, ["warm_pool"], frequency=FrequencyPolicy("warm", 720, 3, 8, None), daily_budget=float(b.get("value_bin", daily * .1)),
+               daily_budget=_share(member, "dr", daily, "0.25"), event=member.get("event") or "LEAD", event_bindings={"warm_entry": "video_view_10s"})
+    s5 = mk("value_bin", "Warm value bin (10-20 belief/objection pieces)", vb, 4, warm, ["warm_pool"], frequency=FrequencyPolicy("warm", 720, 3, 8, None), daily_budget=_share(member, "value_bin", daily, "0.1"),
             concurrent_with=["dr"])
     return _common(member, account, "venus", [s1, s2, s3, s4, s5], v1 + v2 + v3 + dr + vb, toggles={"cbo": False, "expansion": False})
 
@@ -304,25 +403,27 @@ def harvester_manifest(member, account):
     v1 = _cr_list(member, stage="v1"); bin1 = _cr_list(member, stage="bin1"); dr = _cr_list(member, stage="dr"); post = _cr_list(member, stage="post_purchase")
     cold = {"kind": member.get("audience_kind") or "cold_dr_audiences", "expansion": False}
     warm = {"kind": "warm_pool", "events": ["video_view_15s", "page_ig_engagement", "website"], "retention_days": 365, "buckets_days": [5, 10, 15, 20, 25, 30], "expansion": False}
-    daily = float(member.get("budget_daily") or 0); b = member.get("budget_split") or {}
+    daily = _money(member.get("budget_daily"))
     s1 = Stage(key="v1", label="Video 1 (2-3 variants): cold ThruPlay + engagement", objective="OUTCOME_ENGAGEMENT", optimization_goal="THRUPLAY", buying="ABO", audience=cold,
                creatives=[c.ref for c in v1], suppress=["purchased", "opted_out", "revoked"], frequency=FrequencyPolicy("cold", 168, None, None, GENERIC_FATIGUE_ABOVE),
-               requires=[CAP_THRUPLAY, CAP_ENGAGEMENT, CAP_RET365], order=1, daily_budget=float(b.get("v1", daily * .4)), value_only=True)
+               requires=[CAP_THRUPLAY, CAP_ENGAGEMENT, CAP_RET365], order=1, daily_budget=_share(member, "v1", daily, "0.4"), value_only=True,
+               event_bindings={"warm_entry": "video_view_15s"})
     s2 = Stage(key="bin1", label="Cycle bin 1: warm 3-5 days, frequency 3-5 before DR", objective="OUTCOME_ENGAGEMENT", optimization_goal="THRUPLAY", buying="ABO", audience={**warm, "window_days": [0, 5]},
                creatives=[c.ref for c in bin1], includes=["warm_pool"], suppress=["purchased", "opted_out", "revoked"], frequency=FrequencyPolicy("warm", 120, 3, 5, None),
-               requires=[CAP_THRUPLAY, CAP_ENGAGEMENT, CAP_RET365], order=2, daily_budget=float(b.get("bin1", daily * .3)), value_only=True,
+               requires=[CAP_THRUPLAY, CAP_ENGAGEMENT, CAP_RET365], order=2, daily_budget=_share(member, "bin1", daily, "0.3"), value_only=True,
+               event_bindings={"warm_entry": "video_view_15s"},
                notes=["light CTA at the end of hosted trust videos is allowed; posted value videos carry no sales CTA"])
     s3 = Stage(key="dr", label="Direct response after the 3-5 day frame", objective="OUTCOME_LEADS" if account.get("pixel_id") else "OUTCOME_TRAFFIC",
                optimization_goal="OFFSITE_CONVERSIONS" if account.get("pixel_id") else "LANDING_PAGE_VIEWS", buying="ABO", audience={**warm, "window_days": [3, 45]}, creatives=[c.ref for c in dr],
                includes=["warm_pool"], suppress=["purchased", "opted_out", "revoked"], frequency=FrequencyPolicy("warm", 168, 2, 6, None), requires=[CAP_THRUPLAY, CAP_ENGAGEMENT],
-               order=3, daily_budget=float(b.get("dr", daily * .3)), event=member.get("event") or "LEAD",
+               order=3, daily_budget=_share(member, "dr", daily, "0.3"), event=member.get("event") or "LEAD", event_bindings={"warm_entry": "video_view_15s"},
                notes=["page-dwell retargeting (time on page) needs its own capability and is not a watch event"])
     stages = [s1, s2, s3]
     if post:
         stages.append(Stage(key="post_purchase", label="Customer windows: education 0-5d, upsell eligible 15-45d", objective="OUTCOME_ENGAGEMENT", optimization_goal="THRUPLAY", buying="ABO",
                             audience={"kind": "customers", "windows": HARVESTER_WINDOWS, "expansion": False}, creatives=[c.ref for c in post], includes=["customers"],
                             suppress=["refunded", "opted_out", "revoked"], frequency=FrequencyPolicy("warm", 168, 1, 3, None), requires=[CAP_ENGAGEMENT, CAP_RET180], order=4,
-                            daily_budget=float(b.get("post_purchase", 0)), value_only=False,
+                            daily_budget=_share(member, "post_purchase", daily, "0"), value_only=False, event_bindings={"customer_entry": "purchase"},
                             notes=["a confirmed purchase or refund overrides any thank-you-page signal"]))
     return _common(member, account, "harvester", stages, v1 + bin1 + dr + post, toggles={"cbo": False, "expansion": False})
 
@@ -360,14 +461,15 @@ def cyclic_manifest(member, account):
     dr = _cr_list(member, stage="dr") or _cr_list(member)
     fk = member.get("funnel_kind") or "call"
     rungs = cyclic_ladder(fk, account.get("supported_events") or [], member.get("funnel") or {})
-    b = member.get("budget_split") or {}; daily = float(member.get("budget_daily") or 0)
+    b = member.get("budget_split") or {}; daily = _money(member.get("budget_daily"))
     inc = [r for r in rungs if r["included"]]
+    shares = MN.allocate(daily, len(inc), account.get("currency") or "GBP") if inc else []
     stages = []
     for i, r in enumerate(inc):
         stages.append(Stage(key=f"rung_{r['event'].lower()}", label=f"Cyclic rung: optimise for {r['event']} ({r['meaning']})", objective="OUTCOME_SALES" if fk == "ecommerce" else "OUTCOME_LEADS",
                             optimization_goal="OFFSITE_CONVERSIONS", buying="ABO", audience={"kind": member.get("audience_kind") or "cold_broad", "expansion": True}, creatives=[c.ref for c in dr],
                             suppress=["purchased", "opted_out", "revoked"], frequency=FrequencyPolicy("cold", 168, None, None, GENERIC_FATIGUE_ABOVE), order=i + 1, event=r["event"],
-                            daily_budget=float(b.get(r["event"], _split(daily, len(inc)))), requires=[]))
+                            daily_budget=_money(b[r["event"]]) if r["event"] in b else shares[i], requires=[]))
     m = _common(member, account, "cyclic", stages, dr, toggles={"cbo": False})
     m.extras = {"ladder": rungs, "funnel_kind": fk, "diagnosis": learning_diagnosis(member.get("conversions_7d"), member.get("needed_7d") or 50, member.get("bottleneck"))}
     return m
@@ -442,17 +544,44 @@ def validate(manifest, member, account_state):
         if s.audience.get("kind") == "lookalike_stack" and _cap(acc, CAP_LOOKALIKE) != SUPPORTED: R.append(f"{s.key}: lookalike audiences are {_cap(acc, CAP_LOOKALIKE)}")
         if s.audience.get("kind") == "cohort" and not _aud(acc, s.audience.get("key")): R.append(f"{s.key}: cohort audience {s.audience.get('key')!r} missing")
         if s.audience.get("expansion") and m.strategy in ("hammer", "forester", "venus", "harvester"): R.append(f"{s.key}: audience expansion must be OFF for {m.strategy}")
+    # native events: each role uses ITS event, each event needs its own supported capability; never interchangeable
+    want = ROLE_EVENTS.get(m.strategy, {})
+    for s in m.stages:
+        for role, ev in (s.event_bindings or {}).items():
+            if ev not in NATIVE_EVENTS: R.append(f"{s.key}: {ev!r} is not a known native event"); continue
+            if role not in NATIVE_EVENTS[ev]["roles"]: R.append(f"{s.key}: {ev} cannot serve as the {role} event ({NATIVE_EVENTS[ev]['what']})")
+            ok = want.get(role)
+            if ok is not None and ev not in (ok if isinstance(ok, tuple) else (ok,)):
+                R.append(f"{s.key}: {m.strategy} uses {ok} for {role}; {ev} is a different native event and is not substituted")
+            capn = NATIVE_EVENTS[ev]["capability"]
+            if capn and capn not in s.requires and _cap(acc, capn) != SUPPORTED:
+                caps[capn] = _cap(acc, capn); R.append(f"{s.key}: native event {ev} needs {capn}, which is {_cap(acc, capn)}: blocked until verified")
+        for ev in (s.audience.get("events") or []) if isinstance(s.audience, dict) else []:
+            capn = (NATIVE_EVENTS.get(ev) or {}).get("capability")
+            if ev not in NATIVE_EVENTS: R.append(f"{s.key}: warm-pool event {ev!r} is not a known native event")
+            elif capn and capn not in s.requires and _cap(acc, capn) != SUPPORTED: R.append(f"{s.key}: warm-pool event {ev} needs {capn}, which is {_cap(acc, capn)}: blocked until verified")
+    if int(getattr(m, "version", 1) or 1) != MANIFEST_VERSION: R.append(f"manifest version {getattr(m, 'version', None)} is not the current v{MANIFEST_VERSION}: rebuild it")
     # strategy-specific
     R += _strategy_rules(m, acc)
     # budget / duration
     b = m.budget or {}
-    tot = sum(float(s.daily_budget or 0) for s in m.stages)
+    tot = sum((_money(s.daily_budget) for s in m.stages), Decimal(0))
     if tot <= 0: R.append("no daily budget declared")
-    if b.get("approved_daily_cap") is not None and tot > float(b["approved_daily_cap"]) + 1e-9: R.append(f"daily budget {tot} exceeds the approved daily cap {b['approved_daily_cap']}")
+    appr_cur = (m.extras or {}).get("approved_currency") or m.currency
+    if str(appr_cur).upper() != str(m.currency).upper():
+        R.append(f"currency mismatch: the approved caps are in {appr_cur} but the account spends in {m.currency}; no FX conversion is assumed")
+    declared = _money(b.get("daily_total"))
+    if declared and declared != tot:
+        R.append(f"incoherent budget: stage budgets sum to {MN.q(tot, m.currency)} {m.currency}/day but the declared total is {MN.q(declared, m.currency)}")
+    if b.get("approved_daily_cap") is not None and tot > _money(b["approved_daily_cap"]): R.append(f"daily budget {MN.q(tot, m.currency)} exceeds the approved daily cap {b['approved_daily_cap']}")
     if b.get("approved_days") is not None and m.days > int(b["approved_days"]): R.append(f"{m.days} days exceeds the approved duration {b['approved_days']}")
-    if b.get("approved_total_cap") is not None and tot * m.days > float(b["approved_total_cap"]) + 1e-9: R.append(f"max total {round(tot * m.days, 2)} exceeds the approved total cap {b['approved_total_cap']}")
+    if b.get("approved_total_cap") is not None and tot * m.days > _money(b["approved_total_cap"]): R.append(f"max total {MN.q(tot * m.days, m.currency)} exceeds the approved total cap {b['approved_total_cap']}")
     for s in m.stages:
-        if s.buying == "ABO" and s.creatives and s.daily_budget and _split(s.daily_budget, len(s.creatives)) < 1: R.append(f"{s.key}: {_split(s.daily_budget, len(s.creatives))}/day per ad set is under the provider minimum")
+        if s.daily_budget is not None and _money(s.daily_budget) < 0: R.append(f"{s.key}: negative budget")
+        if s.buying == "ABO" and s.creatives and s.daily_budget:
+            alloc = m.allocation(s)
+            if sum(alloc, Decimal(0)) != MN.q(s.daily_budget, m.currency): R.append(f"{s.key}: ad-set allocation does not sum to the stage budget")
+            if min(alloc) < 1: R.append(f"{s.key}: {min(alloc)}/day per ad set is under the provider minimum")
     if not m.link or not m.link.startswith("https://"):
         if any(s.event for s in m.stages): R.append("direct-response stage needs an https:// landing link")
     return {"status": "BLOCKED" if R else "OK", "reasons": R, "warnings": W, "capabilities": caps, "fingerprint": m.fingerprint()}
@@ -463,6 +592,8 @@ def _strategy_rules(m, acc):
         s = m.stages[0]
         if s.buying != "ABO" or m.toggles.get("cbo") or m.toggles.get("advantage_campaign_budget"): R.append("thunderdome: ABO only (CBO / Advantage+ campaign budget off)")
         if not s.exclusions: R.append("thunderdome: every ad set needs its own 3-second-view exclusion")
+        if s.audience.get("kind") in ("custom", "generic", "saved_audience") or s.audience.get("substitute_for_exclusion"):
+            R.append("thunderdome: the own-video exclusions cannot be replaced by a generic/saved audience")
         if not m.bidding or any(b != m.bidding for b in (m.extras.get("bidding_per_adset") or [m.bidding])): R.append("thunderdome: one bidding mode across all ad sets")
         if m.toggles.get("advantage_creative", False): R.append("thunderdome: Advantage creative toggles must be off")
         if not m.toggles.get("restrictions_respected", True): R.append("thunderdome: age/gender/geo restrictions must be respected on every ad set")
@@ -478,7 +609,7 @@ def _strategy_rules(m, acc):
             if s.buying != "ABO": R.append(f"forester {s.key}: ABO only (no CBO substitution without an explicit reviewed strategy change)")
         if b1 and b1.audience.get("kind") not in ("lookalike_stack", "cold_fit"): R.append("forester bin 1 audience must be a declared lookalike stack or the honest cold fallback")
         if dr and b2 and ("bin2" not in dr.concurrent_with or "dr" not in b2.concurrent_with): R.append("forester stage 2 = DR and bin 2 run concurrently")
-        if b1 and any(_aud(acc, k) is not None and _aud(acc, k).get("size", 0) < 100 for k in ("warm_pool",)) and (b2 and b2.daily_budget and b2.daily_budget > (b1.daily_budget or 0)):
+        if b1 and any(_aud(acc, k) is not None and _aud(acc, k).get("size", 0) < WARM_MIN_AUDIENCE for k in ("warm_pool",)) and (b2 and b2.daily_budget and _money(b2.daily_budget) > _money(b1.daily_budget)):
             R.append("forester bin 2 cannot scale ahead of the warm volume bin 1 has produced")
     if m.strategy == "hammer":
         sf = m.stage("shortform")
@@ -557,19 +688,20 @@ def compile(manifest, account_state, member=None, strict=True):
     if v["status"] == "BLOCKED" and strict: raise Blocked(v["reasons"], v["warnings"])
     out = []; aid = f"act_{m.account_id}"
     for s in sorted(m.stages, key=lambda s: s.order):
-        n = max(1, len(s.creatives)); per = _split(s.daily_budget or 0, n)
+        alloc = m.allocation(s) if s.daily_budget is not None else []
         camp = {"name": f"{m.strategy.title()} · {s.label} · {m.member_id}", "objective": s.objective, "status": "PAUSED", "special_ad_categories": list(m.special_ad_categories or []),
                 "buying_type": "AUCTION"}
-        if s.buying == "CBO": camp["daily_budget"] = _minor(s.daily_budget or 0); camp["bid_strategy"] = m.bidding
+        if s.buying == "CBO": camp["daily_budget"] = _minor(s.daily_budget or 0, m.currency); camp["bid_strategy"] = m.bidding
         else: camp["is_adset_budget_sharing_enabled"] = False
-        out.append(_pay("create_campaign", f"{aid}/campaigns", camp, m, s.key, "campaign", f"{s.key}-c", buying=s.buying))
+        out.append(_pay("create_campaign", f"{aid}/campaigns", camp, m, s.key, "campaign", f"{s.key}-c", buying=s.buying, manifest_version=m.version,
+                        currency=m.currency))
         for i, ref in enumerate(s.creatives):
             c = m.creative(ref); ex = next((e for e in s.exclusions if e.creative_ref == ref), None)
             if c.kind == "video": out.append(_pay("upload_video", f"{aid}/advideos", {"path": c.path, "name": f"{m.strategy}:{ref}"}, m, s.key, "upload", f"{s.key}-v{i}"))
             if c.kind in ("video", "image") and (c.thumb or c.kind == "image"): out.append(_pay("upload_image", f"{aid}/adimages", {"path": c.thumb or c.path}, m, s.key, "upload", f"{s.key}-t{i}"))
             d = {"name": f"AS{i + 1:02d} · {ref} · {s.key}", "campaign_id": f"<{s.key}-c>", "billing_event": "IMPRESSIONS", "optimization_goal": s.optimization_goal,
                  "bid_strategy": m.bidding, "targeting": _targeting(m, s, acc, ex), "status": "PAUSED", "days": m.days}
-            if s.buying == "ABO": d["daily_budget"] = _minor(per)
+            if s.buying == "ABO": d["daily_budget"] = _minor(alloc[i] if i < len(alloc) else 0, m.currency)
             if s.optimization_goal == "OFFSITE_CONVERSIONS": d["promoted_object"] = {"pixel_id": m.pixel_id, "custom_event_type": s.event or "LEAD"}
             out.append(_pay("create_adset", f"{aid}/adsets", d, m, s.key, "adset", f"{s.key}-s{i}", creative_ref=ref, one_creative_per_adset=True))
             if c.kind == "existing_post": story = {"object_story_id": f"{m.page_id}_{c.post_id}"}
@@ -594,7 +726,9 @@ def compile(manifest, account_state, member=None, strict=True):
                         allowed_now=act_ok, why="" if act_ok else "exclusion audiences must exist and be attached before activation"))
     return out
 
-def _minor(v): return int(round(float(v or 0) * 100))
+def _minor(v, currency="GBP"):
+    """Exact provider minor units (pence/cents), ROUND_HALF_EVEN, never via float * 100."""
+    return MN.to_minor(_money(v), currency)
 
 # ------------------------------------------------------------------ strategy-aware fatigue (25/26)
 def fatigue_check(policy, frequency, ctr=None, ctr_prev=None):
@@ -618,39 +752,39 @@ PORTFOLIO_RANGES = {"foundation": (80, 90), "scaling": (10, 20), "testing": (10,
 def portfolio(allocations, mode="growth"):
     """An explicit coherent portfolio: named roles, percentages that sum to 100 (never more), each role a conscious choice. The SOP's ranges
     (80-90 + 10 + 10-20 ...) can exceed 100 if summed blindly; this refuses that reading."""
-    a = {k: float(v) for k, v in (allocations or {}).items()}
+    a = {k: MN.D(v) for k, v in (allocations or {}).items()}
     R = []
     unknown = [k for k in a if k not in PORTFOLIO_ROLES]
     if unknown: R.append("unknown portfolio roles: " + ", ".join(unknown))
-    tot = round(sum(a.values()), 6)
+    tot = sum(a.values(), Decimal(0))   # exact: 33.3 + 33.3 + 33.4 is exactly 100
     if tot > 100: R.append(f"allocations sum to {tot}% (> 100%): pick one coherent split, don't sum the SOP's ranges")
     if tot < 100: R.append(f"allocations sum to {tot}% (< 100%): the remainder is unallocated; say where it goes")
     if a and "foundation" not in a: R.append("no foundation allocation: proven winners carry the majority of spend")
     W = [f"{k} {v}% is outside the taught {lo}-{hi}% range" for k, v in a.items() for lo, hi in [PORTFOLIO_RANGES.get(k, (0, 100))] if not lo <= v <= hi]
-    return {"status": "BLOCKED" if R else "OK", "reasons": R, "warnings": W, "total_pct": tot, "mode": mode}
+    return {"status": "BLOCKED" if R else "OK", "reasons": R, "warnings": W, "total_pct": MN.num(tot), "mode": mode}
 
 def budget_change(current_daily, proposed_daily, *, approved_daily_cap, current_days, proposed_days, approved_days, profitable, learning_window_days, days_running,
                   cash_available_total=None, max_daily_raise=MAX_DAILY_RAISE):
     """A proposed budget change against the explicit constraints. Nothing here executes: the caller turns an OK into an approval card."""
-    cur, new = float(current_daily or 0), float(proposed_daily or 0)
+    cur, new = _money(current_daily), _money(proposed_daily)
     R, W = [], []
-    if approved_daily_cap is not None and new > float(approved_daily_cap) + 1e-9: R.append(f"{new}/day exceeds the approved daily cap {approved_daily_cap}")
+    if approved_daily_cap is not None and new > _money(approved_daily_cap): R.append(f"{new}/day exceeds the approved daily cap {approved_daily_cap}")
     if proposed_days != current_days:
         if approved_days is None or int(proposed_days) > int(approved_days): R.append(f"duration {proposed_days} days exceeds the approved {approved_days}: a longer run is a new approval, not a side effect of a raise")
-    if cash_available_total is not None and new * int(proposed_days) > float(cash_available_total) + 1e-9: R.append(f"max total {round(new * int(proposed_days), 2)} exceeds available cash {cash_available_total}")
+    if cash_available_total is not None and new * int(proposed_days) > _money(cash_available_total): R.append(f"max total {MN.qd(new * int(proposed_days), 2)} exceeds available cash {cash_available_total}")
     if new > cur:
-        if cur and (new / cur - 1) > max_daily_raise + 1e-9: R.append(f"raise of {round((new / cur - 1) * 100)}% a day exceeds the {int(max_daily_raise * 100)}% rule (if_this_then_that)")
+        if cur and (new / cur - 1) > MN.D(max_daily_raise): R.append(f"raise of {MN.qd((new / cur - 1) * 100, 0)}% a day exceeds the {int(MN.D(max_daily_raise) * 100)}% rule (if_this_then_that)")
         if profitable is False: R.append("not profitable at the current spend: do not raise")
         if days_running is not None and learning_window_days and float(days_running) < float(learning_window_days): R.append(f"still inside the learning window ({days_running} of {learning_window_days} days): judge later, don't raise yet")
     if new < cur and profitable: R.append("profitable: never cut or switch off something that is making money")
-    return {"status": "BLOCKED" if R else "OK", "reasons": R, "warnings": W, "delta": round(new - cur, 2), "executed": False, "kind": "proposed_change"}
+    return {"status": "BLOCKED" if R else "OK", "reasons": R, "warnings": W, "delta": MN.num(MN.qd(new - cur, 2)), "executed": False, "kind": "proposed_change"}
 
 def kill_check(row):
     """Never kill profitable low-CTR; strategy-aware: a warm stage's high frequency is not a kill reason."""
     cpr, target, ctr = row.get("cpr"), row.get("target"), row.get("ctr")
-    if cpr is not None and target is not None and float(cpr) <= float(target): return {"kill": False, "why": "profitable: keep; refresh the creative if CTR is low"}
+    if cpr is not None and target is not None and MN.D(cpr) <= MN.D(target): return {"kill": False, "why": "profitable: keep; refresh the creative if CTR is low"}
     f = fatigue_check(row.get("policy"), row.get("frequency"), ctr, row.get("ctr_prev"))
-    if row.get("spend") is not None and target is not None and float(row["spend"]) < float(target): return {"kill": False, "why": "has not spent one target cost per result yet"}
+    if row.get("spend") is not None and target is not None and MN.D(row["spend"]) < MN.D(target): return {"kill": False, "why": "has not spent one target cost per result yet"}
     if f["fatigue"] and row.get("results", 1) == 0: return {"kill": True, "why": "cold fatigue with no results (proposal for approval)", "fatigue": f}
     return {"kill": False, "why": f["why"], "fatigue": f}
 
@@ -698,3 +832,128 @@ def watch_event(event):
     if name in ("video_view_10s", "video_view_15s", "thruplay", "video_view_3s") and e.get("confirmed", True): return {"advance": True, "pool": "warm", "event": name}
     if name in ("time_on_page", "dwell", "page_view"): return {"advance": False, "why": "time on page is not a watch event"}
     return {"advance": False, "why": "partial or unknown watch event"}
+
+
+# ------------------------------------------------------------------ Thunder Dome judgement: learning evidence, winners, decline exceptions
+DECLINE_EXCEPTIONS = {"holiday": "seasonal holiday slowdown", "external_slowdown": "market-wide / platform-wide slowdown",
+                      "tracking_outage": "tracking or pixel outage (the results are unknown, not low)", "offer_change": "the offer or page changed"}
+
+def thunderdome_judgement(row, *, historical_cpr=None, learning_window_days=None, days_running=None, target_cpr=None):
+    """One ad set in the dome. Too early until it has spent >= one historical cost per result (else the account's learning window,
+    else 2-3 days). A winner (cost per result at or under target) is preserved in place and never paused. Returns a proposal, never an action."""
+    spend = MN.D(row.get("spend") or 0); results = int(row.get("results") or 0)
+    if historical_cpr not in (None, ""):
+        if spend < MN.D(historical_cpr): return {"verdict": "too_early", "why": f"spent {spend} of one historical cost per result ({historical_cpr})", "executed": False}
+    elif learning_window_days is not None:
+        if days_running is None or MN.D(days_running) < MN.D(learning_window_days): return {"verdict": "too_early", "why": "inside the account's learning window", "executed": False}
+    elif days_running is None or MN.D(days_running) < 2: return {"verdict": "too_early", "why": "no learning evidence: judge after 2-3 days", "executed": False}
+    cpr = MN.div(spend, results) if results else MN.UNKNOWN
+    if target_cpr is not None and cpr != MN.UNKNOWN and cpr <= MN.D(target_cpr):
+        return {"verdict": "winner", "why": f"cost per result {MN.qd(cpr, 2)} <= target {target_cpr}: keep it running in this campaign; scale in place",
+                "preserve": True, "executed": False}
+    return {"verdict": "review", "why": "past the learning evidence and not a winner: propose pausing for owner approval", "propose": "pause", "executed": False}
+
+
+def campaign_decline(series, context=None, *, min_days=3):
+    """series: daily [{"results": n, "cpr": x}] oldest first. Campaign-level decline (volume down AND cost up for >= min_days) is the
+    relaunch signal, unless a context exception explains it (holiday / external slowdown / tracking outage / offer change)."""
+    xs = list(series or [])[-(min_days + 1):]
+    if len(xs) < min_days + 1: return {"decline": False, "why": "not enough days to call a decline", "relaunch_signal": False}
+    down = all(xs[i + 1]["results"] < xs[i]["results"] for i in range(len(xs) - 1))
+    up = all(MN.D(xs[i + 1]["cpr"]) > MN.D(xs[i]["cpr"]) for i in range(len(xs) - 1))
+    if not (down and up): return {"decline": False, "why": "volume and cost are not both worsening", "relaunch_signal": False}
+    ctx = [c for c in (context or []) if c in DECLINE_EXCEPTIONS]
+    if ctx:
+        return {"decline": True, "relaunch_signal": False, "exception": ctx,
+                "why": "decline explained by " + ", ".join(DECLINE_EXCEPTIONS[c] for c in ctx) + ": hold, do not relaunch"}
+    return {"decline": True, "relaunch_signal": True, "executed": False,
+            "why": f"volume down and cost up for {min_days} days: propose a relaunch (approval card); winners keep running"}
+
+
+# ------------------------------------------------------------------ approved transitions (evidence-gated proposals)
+def transition(manifest, frm, to, evidence):
+    """Is moving spend/attention from stage `frm` to `to` an approved transition, and does the OBSERVED evidence support it?
+    evidence: {"warm_pool_size", "event", "event_confirmed", "purchase_confirmed", "days_in_frame", "new_warm_volume",
+    "proposed_daily", "source_daily"}. Returns a proposal verdict; nothing executes."""
+    m = manifest; ev = dict(evidence or {})
+    allowed = [(a, z, e) for a, z, e in APPROVED_TRANSITIONS.get(m.strategy, []) if a == frm and z == to]
+    if not allowed: return {"allowed": False, "why": f"{m.strategy}: {frm} -> {to} is not an approved transition", "executed": False}
+    R = []
+    if m.strategy in ("forester", "venus", "harvester") and to != "post_purchase" and not (m.strategy == "harvester" and frm == "bin1"):
+        want = ROLE_EVENTS[m.strategy].get("warm_entry")
+        want = want if isinstance(want, tuple) else (want,)
+        if ev.get("event") not in want: R.append(f"warm entry must be one of {want}; {ev.get('event')!r} is a different native event")
+        if not ev.get("event_confirmed"): R.append("the watch/engagement event is partial or unconfirmed: nobody advances")
+        size = ev.get("warm_pool_size")
+        if size is None: R.append("warm pool size unknown (no readback): blocked")
+        elif int(size) < 100: R.append(f"warm pool has {size} people (< provider minimum 100)")
+    if m.strategy == "forester" and to == "bin2":
+        nw = ev.get("new_warm_volume")
+        if nw is None: R.append("new warm volume not observed: bin 2 cannot scale")
+        elif (ev.get("proposed_daily") is not None and ev.get("source_daily") is not None
+              and MN.D(ev["proposed_daily"]) > MN.D(ev["source_daily"]) and int(nw) < WARM_MIN_AUDIENCE):
+            R.append("bin 2 cannot outscale bin 1 before the warm pool has grown")
+    if m.strategy == "harvester" and to == "post_purchase" and not ev.get("purchase_confirmed"):
+        R.append("only a confirmed purchase moves someone to the customer windows (a thank-you page view does not)")
+    if m.strategy == "harvester" and frm == "bin1" and to == "dr" and int(ev.get("days_in_frame") or 0) < 3:
+        R.append("the 3-5 day warm frame has not elapsed")
+    return {"allowed": not R, "why": "; ".join(R) or allowed[0][2], "proposal_only": True, "executed": False}
+
+
+# ------------------------------------------------------------------ readback: compiled payload vs provider state
+def verify_readback(manifest, payloads, readback):
+    """Compare what was proposed with what the provider reports back. readback: {"campaigns": {stage: {...}},
+    "adsets": {creative_ref: {...}}, "ads_per_adset": {creative_ref: n}}. No readback (None / empty) is UNKNOWN, never success."""
+    m = manifest
+    if not readback: return {"status": "UNKNOWN", "mismatches": [], "why": "no provider readback yet: the staged write is not confirmed"}
+    mm = []
+    for p in payloads:
+        if p["op"] == "create_campaign":
+            c = (readback.get("campaigns") or {}).get(p["stage"])
+            if not c: mm.append(f"{p['stage']}: campaign not found on readback"); continue
+            if p["buying"] == "ABO" and c.get("daily_budget"): mm.append(f"{p['stage']}: ABO campaign carries a campaign budget (CBO substituted)")
+            if p["buying"] == "CBO" and int(c.get("daily_budget") or 0) != p["params"].get("daily_budget"):
+                mm.append(f"{p['stage']}: campaign budget differs from the approved {p['params'].get('daily_budget')}")
+            if list(c.get("special_ad_categories") or []) != list(p["params"].get("special_ad_categories") or []): mm.append(f"{p['stage']}: special_ad_categories differ")
+            if c.get("status") not in ("PAUSED", None): mm.append(f"{p['stage']}: campaign is {c.get('status')} before activation approval")
+        elif p["op"] == "create_adset":
+            a = (readback.get("adsets") or {}).get(p["creative_ref"])
+            if not a: mm.append(f"{p['stage']}: ad set for {p['creative_ref']} not found on readback"); continue
+            if "daily_budget" in p["params"] and int(a.get("daily_budget") or -1) != p["params"]["daily_budget"]:
+                mm.append(f"{p['creative_ref']}: ad-set budget {a.get('daily_budget')} != approved {p['params']['daily_budget']} minor units")
+            if a.get("status") not in ("PAUSED", None): mm.append(f"{p['creative_ref']}: ad set is {a.get('status')} before activation approval")
+            got = int(((a.get("targeting") or {}).get("targeting_automation") or {}).get("advantage_audience", 0))
+            if got != p["params"]["targeting"]["targeting_automation"]["advantage_audience"]: mm.append(f"{p['creative_ref']}: audience expansion setting differs")
+            n = (readback.get("ads_per_adset") or {}).get(p["creative_ref"])
+            if n is not None and int(n) != 1: mm.append(f"{p['creative_ref']}: {n} ads in the ad set (one creative per ad set)")
+        elif p["op"] == "update_adset_targeting":
+            a = (readback.get("adsets") or {}).get(p["creative_ref"]) or {}
+            ids = {x.get("id") for x in (a.get("targeting") or {}).get("excluded_custom_audiences") or []}
+            want = p["params"]["targeting"]["excluded_custom_audiences"][-1]["id"]
+            if not str(want).startswith("<") and want not in ids: mm.append(f"{p['creative_ref']}: own-video exclusion {want} not attached")
+    return {"status": "MISMATCH" if mm else "VERIFIED", "mismatches": mm, "manifest_fp": m.fingerprint(), "version": m.version}
+
+
+# ------------------------------------------------------------------ exec_hub proposal (the ONLY execution path)
+def stage_proposal_payload(manifest, account_state, member, stage_key):
+    """The exact payload an owner approves for one stage: compiled provider steps + exact budget + tenant/account/member binding."""
+    m = manifest
+    pl = [p for p in compile(m, account_state, member) if p["stage"] == stage_key]
+    st = m.stage(stage_key)
+    if not pl or st is None: raise Blocked([f"stage {stage_key!r} has nothing to propose"])
+    daily = MN.q(st.daily_budget or 0, m.currency)
+    return {"platform": "meta", "account": f"act_{str(m.account_id).removeprefix('act_')}", "tenant": m.tenant, "member": m.member_id,
+            "strategy": m.strategy, "stage": stage_key, "manifest_version": m.version, "manifest_fp": m.fingerprint(), "currency": m.currency,
+            "days": int(m.days), "daily_budget": str(daily), "max_total": str(MN.q(daily * int(m.days), m.currency)),
+            "was": "0.00",   # a new stage spends nothing today; spend_guard sizes the delta from this
+            "allocation_minor": [MN.to_minor(a, m.currency) for a in m.allocation(st)], "steps": pl,
+            "readback_required": list(m.readback_required), "prerequisites": list(st.prerequisites)}
+
+
+def propose_stage(manifest, account_state, member, stage_key, user, thread_id=None):
+    """Validate -> compile -> ONE exec_hub proposal (area adsfix_meta, op launch_strategy, gate spend). It waits for the owner's tap and is
+    registered with spend_guard; this function never executes anything. A BLOCKED manifest raises Blocked before anything is queued."""
+    from . import exec_hub as hub
+    payload = stage_proposal_payload(manifest, account_state, member, stage_key)
+    hub.load_areas()
+    return hub.propose("adsfix_meta", "launch_strategy", json.loads(json.dumps(payload, default=str)), user, thread_id)

@@ -22,6 +22,7 @@ import { AdResearchCard } from "@/components/AdResearchCard";
 import { DayPlanCard, FilesCard, PlaybookCard, PulseCard } from "@/components/OfficeCards";
 import { cn } from "@/lib/utils";
 import { BrowserPane, BrowserToggle, useBrowserSession } from "@/components/BrowserPane";
+import { TaskProgressFeed, useTaskProgress } from "@/components/TaskProgress";
 import { useDialog } from "@/lib/a11y";
 import { VslFunnelCard, VslIntakeCard } from "@/components/VslFunnelCard";
 import { WebinarIntakeCard, WebinarRunCard } from "@/components/WebinarRunCard";
@@ -137,6 +138,7 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
   // P39: the member's own browser beside the chat (opened from its toggle, a "#/agent?browser=" notification link, or a sign-in request)
   const [browserOpen, setBrowserOpen] = React.useState(() => location.hash.includes("browser="));
   const browser = useBrowserSession(browserOpen);
+  const progress = useTaskProgress(true);   // addendum s.10: durable typed progress of running tasks, inline in the chat
   React.useEffect(() => { const on = () => { if (location.hash.includes("browser=")) setBrowserOpen(true); }; addEventListener("hashchange", on); return () => removeEventListener("hashchange", on); }, []);
   const askedFor = React.useRef("");
   React.useEffect(() => { const b = browser.session; if (b?.state === "login_required" && askedFor.current !== b.id) { askedFor.current = b.id; setBrowserOpen(true); } }, [browser.session]);
@@ -298,12 +300,14 @@ export default function AgentScreen({ me, logout }: { me: Me; go: (k: string) =>
 
         <div ref={scroller} onScroll={(e) => { const el = e.currentTarget; pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140; }} className="min-h-0 flex-1 overflow-y-auto">
           {share ? <SharedView tok={share} Md={Md} /> : showLib ? <LibraryView open={open} /> : empty ? (
-            <Welcome hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={note} />
+            <>{progress.tasks.length > 0 && <div className="mx-auto w-full max-w-[780px] px-4 pt-4 sm:px-6"><TaskProgressFeed progress={progress} onOpenComputer={() => setBrowserOpen(true)} /></div>}
+            <Welcome hello={hello} brand={brand} onPick={(t) => (t.endsWith(": ") || /^@[^ ]+(?: [^ ]+)? $/.test(t) || t.endsWith("\u00a0") ? setDraft(t.replace(/\u00a0$/, " ")) : submit(t))} composer={composerFor(true)} note={note} /></>
           ) : (
             <div className="mx-auto w-full max-w-[780px] px-4 pt-8 pb-10 sm:px-6">
               {th.err && <p className="rounded-[12px] border border-border bg-card px-4 py-3 text-[13.5px] text-muted-foreground">{th.err}</p>}
               {th.msgs === null ? <div className="grid gap-4"><div className="ml-auto h-10 w-1/2 animate-pulse rounded-2xl bg-muted" /><div className="h-28 animate-pulse rounded-2xl bg-muted" /></div> :
                 th.msgs.filter((m) => !m.meta.superseded).map((m, i, all) => m.role === "user" ? <UserMsg key={m.id} m={m} /> : <AssistantMsg key={m.id} m={m} brand={brand} onReply={submit} busy={th.running || sending} last={i === all.length - 1} tid={cur} onRegen={() => regen(m.id)} />)}
+              <TaskProgressFeed progress={progress} onOpenComputer={() => setBrowserOpen(true)} />
             </div>
           )}
         </div>

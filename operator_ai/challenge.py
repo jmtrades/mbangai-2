@@ -564,10 +564,15 @@ class ChallengeLedger:
                 "note": "receivables are not cash and may not arrive"}
 
 def deposit_split(price, deposit) -> dict:
-    """A deposit on an offer: collected now = deposit, receivable = price - deposit. Never reported as the full price settled."""
-    price, deposit = float(price), float(deposit)
+    """A deposit on an offer: collected now = deposit, receivable = price - deposit. Never reported as the full price settled. Exact Decimal
+    arithmetic (no binary floats); `*_minor` carry the same amounts as integer minor units (2 decimals, half-up)."""
+    from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+    try: price, deposit = Decimal(str(price)), Decimal(str(deposit))
+    except (InvalidOperation, ValueError): raise ValueError("price and deposit must be amounts")
     if not 0 < deposit < price: raise ValueError("deposit must be more than 0 and less than the price")
-    return {"price": price, "collected": deposit, "receivable": price - deposit, "settled": False}
+    mi = lambda d: int((d * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return {"price": price, "collected": deposit, "receivable": price - deposit, "settled": False,
+            "price_minor": mi(price), "collected_minor": mi(deposit), "receivable_minor": mi(price) - mi(deposit)}
 
 def offer_stack(offers: dict) -> dict:
     """Validate main / deposit / balance / OTO / downsell. Terms must be stated before payment; a downsell is only for people who

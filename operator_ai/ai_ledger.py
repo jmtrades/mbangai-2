@@ -44,6 +44,7 @@ import subprocess
 import threading
 import time
 import uuid
+from decimal import Decimal, ROUND_HALF_EVEN
 from pathlib import Path
 
 from . import config
@@ -118,7 +119,26 @@ def _head_path() -> Path: return _dir() / "ledger_head.json"
 def _now() -> str: return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
 def _canon(d) -> str: return json.dumps(d, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 def _h(e) -> str: return hashlib.sha256(_canon({k: v for k, v in e.items() if k != "h"}).encode()).hexdigest()
-def _usd(x) -> float: return round(float(x), 6)
+USD_QUANTUM = Decimal("0.000001")   # ledger amounts are exact to the micro-dollar, ROUND_HALF_EVEN
+
+
+def _dx(x) -> Decimal:
+    """Exact Decimal for a ledger amount. JSON floats in existing entries are read through repr() (their shortest round-trip
+    text, i.e. exactly what was written), so every sum over the chain is exact; nothing is accumulated in binary floats."""
+    if x is None: return Decimal(0)
+    if isinstance(x, Decimal): return x
+    if isinstance(x, bool): raise ValueError("a boolean is not an amount")
+    if isinstance(x, float): return Decimal(repr(x))
+    return Decimal(str(x).strip())
+
+
+def _qd(x) -> Decimal: return _dx(x).quantize(USD_QUANTUM, rounding=ROUND_HALF_EVEN)
+
+
+def _usd(x) -> float:
+    """Storage/presentation form: the exact amount rounded half-even to 6 dp, emitted as a JSON number. The file format is unchanged
+    (entries were always 6-dp JSON numbers), so the identity and hash chain of existing ledgers still verify."""
+    return float(_qd(x))
 
 
 def enforce() -> bool:
@@ -284,7 +304,7 @@ def estimate(model, prompt_tokens, completion_tokens):
     if not row or row.get("unit", "tokens") != "tokens":
         return None
     try:
-        return _usd((float(prompt_tokens or 0) / 1000.0) * float(row["prompt"]) + (float(completion_tokens or 0) / 1000.0) * float(row["completion"]))
+        return _usd(_dx(prompt_tokens or 0) / 1000 * _dx(row["prompt"]) + _dx(completion_tokens or 0) / 1000 * _dx(row["completion"]))
     except Exception:
         return None
 
@@ -295,7 +315,7 @@ def estimate_units(model, units):
     if not row or row.get("unit", "tokens") == "tokens":
         return None
     try:
-        return _usd(float(row["per_unit"]) * float(units))
+        return _usd(_dx(row["per_unit"]) * _dx(units))
     except Exception:
         return None
 
@@ -533,9 +553,10 @@ def _approval_problems(rec) -> list:
         if a["model"] == "*" or a["purpose"] == "*" or a["provider"] == "*":
             out.append(f"approval {a['id']!r}: provider, model and purpose must be named, not '*'")
         try:
-            mc, mt = float(a["max_cost_usd"]), float(a["max_total_usd"])
+            mc, mt = _dx(a["max_cost_usd"]), _dx(a["max_total_usd"])
+            if not (mc.is_finite() and mt.is_finite()): raise ValueError("not finite")
             if mc <= 0 or mt <= 0 or mc > mt: out.append(f"approval {a['id']!r}: max_cost_usd/max_total_usd must be positive and per-call <= total")
-            if mt > float(rec.get("cap_usd") or 0) + 1e-9: out.append(f"approval {a['id']!r}: max_total_usd exceeds the activation cap")
+            if mt > _dx(rec.get("cap_usd") or 0): out.append(f"approval {a['id']!r}: max_total_usd exceeds the activation cap")
         except Exception:
             out.append(f"approval {a['id']!r}: max_cost_usd/max_total_usd not numbers")
     return out
@@ -553,8 +574,8 @@ def verify_requirements(candidate_commit, model, provider, pricing_version_, rub
     for f, v in want.items():
         if str(rec.get(f)) != str(v): out.append(f"{f}: activation={rec.get(f)!r} actual={v!r}")
     try:
-        cap = float(rec.get("cap_usd"))
-        if cap <= 0 or cap > TOTAL_CAP_USD: out.append(f"cap_usd: activation={cap} exceeds TOTAL_CAP_USD={TOTAL_CAP_USD} or is not positive")
+        cap = _dx(rec.get("cap_usd"))
+        if not cap.is_finite() or cap <= 0 or cap > _dx(TOTAL_CAP_USD): out.append(f"cap_usd: activation={cap} exceeds TOTAL_CAP_USD={TOTAL_CAP_USD} or is not positive")
     except Exception:
         out.append("cap_usd: not a number")
     return out
@@ -606,11 +627,22 @@ def _state():
     return res
 
 
+def _counted_d(r) -> Decimal:
+    """What a reservation costs against the caps right now, exactly."""
+    if r["state"] in ("open", "unknown"): return _dx(r["est_usd"])   # unknown stays counted until a human reconciles with evidence
+    if r["state"] in ("committed", "reconciled"): return _dx(r["actual_usd"] or 0)
+    return Decimal(0)
+
+
 def _counted(r):
-    """What a reservation costs against the caps right now."""
-    if r["state"] in ("open", "unknown"): return r["est_usd"]   # unknown stays counted until a human reconciles with evidence
-    if r["state"] in ("committed", "reconciled"): return r["actual_usd"] or 0.0
-    return 0.0
+    """Float view of _counted_d for existing callers (presentation only; ledger sums use _counted_d)."""
+    return float(_counted_d(r))
+
+
+def _dsum(xs) -> Decimal:
+    t = Decimal(0)
+    for x in xs: t += x
+    return t
 
 
 def _is_smoke(purpose): return str(purpose or "").lower().startswith(SMOKE_PURPOSE_PREFIX)
@@ -621,15 +653,15 @@ def summary() -> dict:
         h = health()
         res = _state() if h["ok"] else {}
         act = activation()
-    reserved = sum(r["est_usd"] for r in res.values() if r["state"] == "open")
-    committed = sum(r["actual_usd"] or 0.0 for r in res.values() if r["state"] in ("committed", "reconciled"))
-    unknown_ = sum(r["est_usd"] for r in res.values() if r["state"] == "unknown")
-    smoke_used = sum(_counted(r) for r in res.values() if _is_smoke(r["purpose"]))
-    cap = act["cap_usd"] if act["state"] == "ACTIVE" else TOTAL_CAP_USD
+    reserved = _dsum(_dx(r["est_usd"]) for r in res.values() if r["state"] == "open")
+    committed = _dsum(_dx(r["actual_usd"] or 0) for r in res.values() if r["state"] in ("committed", "reconciled"))
+    unknown_ = _dsum(_dx(r["est_usd"]) for r in res.values() if r["state"] == "unknown")
+    smoke_used = _dsum(_counted_d(r) for r in res.values() if _is_smoke(r["purpose"]))
+    cap = _dx(act["cap_usd"] if act["state"] == "ACTIVE" else TOTAL_CAP_USD)
     used = reserved + committed + unknown_
     by_ap = {}
     for r in res.values():
-        if r.get("approval_id"): by_ap[r["approval_id"]] = by_ap.get(r["approval_id"], 0.0) + _counted(r)
+        if r.get("approval_id"): by_ap[r["approval_id"]] = by_ap.get(r["approval_id"], Decimal(0)) + _counted_d(r)
     ident = None
     if h["ok"]:
         try: ident = identity()
@@ -637,7 +669,8 @@ def summary() -> dict:
     return {"identity": ident, "health": h["code"], "health_reason": h["reason"], "activation": act["state"],
             "activation_reasons": act["reasons"], "cap_usd": _usd(cap), "total_cap_usd": TOTAL_CAP_USD, "smoke_cap_usd": SMOKE_CAP_USD,
             "smoke_included_in_total": True, "reserved_usd": _usd(reserved), "committed_usd": _usd(committed), "unknown_usd": _usd(unknown_),
-            "smoke_used_usd": _usd(smoke_used), "remaining_usd": _usd(max(0.0, cap - used)),
+            "smoke_used_usd": _usd(smoke_used), "remaining_usd": _usd(max(Decimal(0), cap - used)),
+            "exact": {"used_usd": str(_qd(used)), "remaining_usd": str(_qd(max(Decimal(0), cap - used))), "rounding": "ROUND_HALF_EVEN to 0.000001 USD"},
             "by_approval_usd": {k: _usd(v) for k, v in by_ap.items()},
             "open": [r["rid"] for r in res.values() if r["state"] == "open"],
             "unknown": [r["rid"] for r in res.values() if r["state"] == "unknown"], "chain": verify()}
@@ -708,25 +741,26 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
             pp = price_problem(m_, u_)
             if pp: raise LedgerHeld(pp[1], pp[0])
         if est_usd is None: raise LedgerHeld(f"cannot estimate the cost of this {model!r} call", "no_estimate")
-        est = float(est_usd)
-        if est < 0: raise LedgerHeld("negative estimate", "no_estimate")
+        try: est = _dx(est_usd)
+        except Exception: raise LedgerHeld(f"estimate {est_usd!r} is not an amount", "no_estimate") from None
+        if not est.is_finite() or est < 0: raise LedgerHeld("negative or non-finite estimate", "no_estimate")
         ap = _find_approval(act["approvals"], tenant, member, purpose, provider, model)
         if not ap:
             raise LedgerHeld(f"no approval binds this call (tenant={tenant}, member={member}, purpose={purpose}, provider={provider}, model={model})",
                              "no_approval")
-        if est > float(ap["max_cost_usd"]) + 1e-9:
-            raise LedgerOverCap(f"estimate ${est:.4f} exceeds approval {ap['id']}'s per-call max ${float(ap['max_cost_usd']):.4f}", "over_call_max")
+        if est > _dx(ap["max_cost_usd"]):
+            raise LedgerOverCap(f"estimate ${est:.4f} exceeds approval {ap['id']}'s per-call max ${_dx(ap['max_cost_usd']):.4f}", "over_call_max")
         res = _state()
-        used = sum(_counted(r) for r in res.values())
-        ap_used = sum(_counted(r) for r in res.values() if r.get("approval_id") == ap["id"])
-        if ap_used + est > float(ap["max_total_usd"]) + 1e-9:
-            raise LedgerOverCap(f"over approval {ap['id']} budget: {ap_used:.4f}+{est:.4f} > {float(ap['max_total_usd']):.2f}", "over_approval")
-        cap = act["cap_usd"]
-        if used + est > cap + 1e-9:
-            raise LedgerOverCap(f"over cap: estimate {est:.4f} > remaining {max(0.0, cap - used):.4f} of {cap:.2f} (reserved+committed+unknown count)", "over_cap")
+        used = _dsum(_counted_d(r) for r in res.values())
+        ap_used = _dsum(_counted_d(r) for r in res.values() if r.get("approval_id") == ap["id"])
+        if ap_used + est > _dx(ap["max_total_usd"]):
+            raise LedgerOverCap(f"over approval {ap['id']} budget: {ap_used:.4f}+{est:.4f} > {_dx(ap['max_total_usd']):.2f}", "over_approval")
+        cap = _dx(act["cap_usd"])
+        if used + est > cap:
+            raise LedgerOverCap(f"over cap: estimate {est:.4f} > remaining {max(Decimal(0), cap - used):.4f} of {cap:.2f} (reserved+committed+unknown count)", "over_cap")
         if _is_smoke(purpose):
-            smoke = sum(_counted(r) for r in res.values() if _is_smoke(r["purpose"]))
-            if smoke + est > SMOKE_CAP_USD + 1e-9:
+            smoke = _dsum(_counted_d(r) for r in res.values() if _is_smoke(r["purpose"]))
+            if smoke + est > _dx(SMOKE_CAP_USD):
                 raise LedgerOverCap(f"over smoke cap: {smoke:.4f}+{est:.4f} > {SMOKE_CAP_USD:.2f} (smoke is included in the {TOTAL_CAP_USD:.2f} total)", "over_smoke_cap")
         if provider == PROVIDER:
             sup = supplier()
@@ -762,7 +796,7 @@ def block_reason(provider=PROVIDER, model=None, unit="tokens", purpose="chat", t
             if not ap: return f"no approval binds {b['purpose']} calls for tenant={b['tenant']}, member={b['member']}, model={model}"
             s = summary()
             if s["remaining_usd"] <= 0: return f"the ${s['cap_usd']:.2f} cap is used up (reserved+committed+unknown)"
-            if s["by_approval_usd"].get(ap["id"], 0.0) >= float(ap["max_total_usd"]) - 1e-9: return f"approval {ap['id']} budget is used up"
+            if _dx(s["by_approval_usd"].get(ap["id"], 0.0)) >= _dx(ap["max_total_usd"]): return f"approval {ap['id']} budget is used up"
             if provider == PROVIDER and supplier()["source"] == "none": return "no xAI key source (supplier missing)"
         return None
     except LedgerError as e:
@@ -855,7 +889,7 @@ def reconcile(rid, actual_usd, evidence) -> dict:
     """A human closes an UNKNOWN outcome with evidence (invoice line, provider usage export id). The reconciled amount replaces
     the held estimate. This is the reconciliation API (CLI: python -m operator_ai.ai_ledger reconcile RID USD EVIDENCE)."""
     if not str(evidence or "").strip() or len(str(evidence).strip()) < 8: raise LedgerError("reconcile needs evidence (>= 8 chars describing the source)")
-    if float(actual_usd) < 0: raise LedgerError("reconcile amount cannot be negative")
+    if _dx(actual_usd) < 0: raise LedgerError("reconcile amount cannot be negative")
     with _locked():
         _open_or_unknown(rid, allow=("unknown",))
         return _append({"op": "reconcile", "rid": rid, "actual_usd": _usd(actual_usd), "evidence": str(evidence)[:600]})
@@ -910,7 +944,7 @@ def charge(provider, model, unit, units=1, purpose="media", tenant=None, member=
     for pm, pu, pn in (parts or []):
         e2 = estimate_units(pm, pn)
         extra.append((pm, pu))
-        est = None if (est is None or e2 is None) else _usd(est + e2)
+        est = None if (est is None or e2 is None) else _usd(_dx(est) + _dx(e2))
     rid = reserve(purpose, est, dict(meta or {}, units=units), provider=provider, model=model, unit=unit, tenant=tenant, member=member, parts=extra)
     ch = Charge(rid, est, provider, model, unit)
     tok = _CHARGE.set(ch)

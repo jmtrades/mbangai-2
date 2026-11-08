@@ -80,7 +80,12 @@ def test_send_skips_demo_and_sms():
 
 def test_adapters_off_without_keys(monkeypatch):
     for k in ("ZOOM_ACCOUNT_ID", "ZOOM_CLIENT_ID", "YOUTUBE_OAUTH_TOKEN"): monkeypatch.delenv(k, raising=False)
-    a = W.adapters(); assert not a["zoom_webinar"]["on"] and "OFF" in a["youtube_live"]["note"] and a["in_app_room"]["on"]
+    a = W.adapters(); assert not a["zoom_webinar"]["on"] and "UNSUPPORTED" in a["youtube_live"]["note"] and a["in_app_room"]["on"]
+    # addendum 13 (new policy; was "OFF" without keys / "ON" with keys): the Zoom / YouTube handlers are explicitly unsupported in this build, so
+    # keys being present never turns them "on", and the in-app room is never presented as live video hosting
+    for k in ("ZOOM_ACCOUNT_ID", "ZOOM_CLIENT_ID", "YOUTUBE_OAUTH_TOKEN"): monkeypatch.setenv(k, "DEMO-not-a-key")
+    a = W.adapters(); assert not a["zoom_webinar"]["on"] and not a["youtube_live"]["on"] and a["zoom_webinar"]["keys_present"] and not a["zoom_webinar"]["supported"]
+    assert "UNSUPPORTED" in a["zoom_webinar"]["note"] and a["in_app_room"]["live_hosting"] is False and "not live video hosting" in a["in_app_room"]["note"]
 
 def test_all_webinar_ops_gated():
     hub.load_areas()
@@ -131,4 +136,6 @@ def test_ai_polish_merges_good_fields_and_rejects_claims(monkeypatch):
     assert p["copy_source"] == "ai" and p["title"] == good["title"] and p["slides"][4]["bullets"][0].startswith("Old belief")
     monkeypatch.setattr(llm, "chat", lambda *a, **k: (bad, {}))
     p = W.plan(REQ, {"role": "owner", "username": "boss"}, owner=True)
-    assert "$10k" not in p["title"] and "MBang" not in p["hook"] and p["title"].startswith("Free live workshop")
+    # addendum 13 (new policy): the default variant is a scheduled showing, so the fallback title is "Free workshop", never "live" (was: "Free live workshop")
+    assert "$10k" not in p["title"] and "MBang" not in p["hook"] and p["title"].startswith("Free workshop") and " live " not in f" {p['title'].lower()} "
+    assert W.plan(REQ, {"role": "owner", "username": "boss"}, owner=True, variant="live")["title"].startswith("Free live workshop")

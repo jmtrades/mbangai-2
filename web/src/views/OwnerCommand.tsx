@@ -153,7 +153,7 @@ export default function OwnerCommand() {
 }
 
 interface Sys { status: "green" | "amber" | "red"; alerts: { level: string; key: string; text: string }[];
-  tiles: { error_rate_pct: number; errors_5m: number; requests_5m: number; p95_ms: number | null; queue_depth: number | null; job_workers: number;
+  tiles: { error_rate_pct: number | null; errors_5m: number; requests_5m: number; p95_ms: number | null; queue_depth: number | null; job_workers: number;
     disk_free_mb: number | null; mem_avail_mb: number | null; backup_age_h: number | null; workers_reporting: number } }
 /* ent-v1: system health tiles + in-app owner alerts (GET /api/owner/command/system). Alerts only show here; nothing is sent. */
 function SystemHealth() {
@@ -167,7 +167,7 @@ function SystemHealth() {
       {s.alerts.length > 0 && <ul className="mb-4 grid gap-1.5">{s.alerts.map((a) => (
         <li key={a.key} className={cn("rounded-md px-3 py-2 text-[13px]", a.level === "red" ? "bg-red-600/10 text-red-700" : "bg-amber-500/10 text-amber-800")}>{a.text}</li>))}</ul>}
       <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4 lg:grid-cols-7">
-        <Big label="Error rate (5m)" value={`${t.error_rate_pct.toFixed(1)}%`} sub={`${fmtN(t.errors_5m)} of ${fmtN(t.requests_5m)}`} />
+        <Big label="Error rate (5m)" value={t.error_rate_pct == null ? "no data" : `${t.error_rate_pct.toFixed(1)}%`} sub={`${fmtN(t.errors_5m)} of ${fmtN(t.requests_5m)}`} />
         <Big label="p95 (5m)" value={t.p95_ms == null ? "-" : `${t.p95_ms} ms`} sub={`${t.workers_reporting} app workers`} />
         <Big label="Job queue" value={t.queue_depth == null ? "-" : fmtN(t.queue_depth)} sub={`${t.job_workers} job workers`} />
         <Big label="Disk free" value={gb(t.disk_free_mb)} sub="data volume" />

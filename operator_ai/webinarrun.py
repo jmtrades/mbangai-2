@@ -367,7 +367,7 @@ def _ensure():
          "created REAL, first_seen REAL, last_seen REAL, live_s INTEGER DEFAULT 0, replay_s INTEGER DEFAULT 0, attended INTEGER DEFAULT 0, offer_click REAL, "
          "applied TEXT DEFAULT '', survey TEXT DEFAULT '', utm TEXT DEFAULT '{}', drafts TEXT DEFAULT '{}', demo INTEGER DEFAULT 0, chat_n INTEGER DEFAULT 0)")
     db.x("CREATE INDEX IF NOT EXISTS web_regs_slug ON web_regs(slug, created)")
-    for col, typ in (("tz", "TEXT DEFAULT ''"), ("offer_anchor", "REAL"), ("opted_out", "INTEGER DEFAULT 0")):   # pkg 28: per-viewer deadline needs durable identity + tz; STOP suppresses
+    for col, typ in (("tz", "TEXT DEFAULT ''"), ("offer_anchor", "REAL"), ("opted_out", "INTEGER DEFAULT 0"), ("purchased", "REAL")):   # pkg 28: per-viewer deadline needs durable identity + tz; STOP suppresses
         try: db.x(f"ALTER TABLE web_regs ADD COLUMN {col} {typ}")
         except Exception: pass
     db.x("CREATE TABLE IF NOT EXISTS web_chat(id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT, token TEXT, name TEXT, text TEXT, host INTEGER DEFAULT 0, "
@@ -628,20 +628,31 @@ def sms_ok():
     except Exception: return False
 
 _QLOCK = threading.Lock()
-def suppressed(m):
-    """A cancelled webinar, or one whose go-live approval was revoked, drafts nothing and runs nothing."""
-    return bool(m.get("cancelled")) or bool(m.get("unpublished") and not m.get("published"))
+def suppressed(m, now=None):
+    """A cancelled webinar, one whose go-live approval was revoked or has expired, or one whose sending account was revoked, drafts nothing and
+    runs nothing."""
+    if m.get("cancelled") or (m.get("unpublished") and not m.get("published")) or m.get("account_revoked"): return True
+    exp = (m.get("published") or {}).get("expires")
+    return bool(exp and float(exp) < (now or time.time()))
+
+def step_block(m, r, now=None):
+    """Re-checked for every draft (and by any sender before it sends): why this registrant must not get this step now, or None."""
+    if suppressed(m, now): return "webinar cancelled / unpublished / approval expired / account revoked"
+    if (r or {}).get("opted_out"): return "registrant opted out"
+    if (r or {}).get("purchased"): return "registrant already purchased"
+    return None
 
 def _q(m, r, kind, channel, to, subject, body, template, send_at=None):
     """One draft into the approval queue. Idempotent per (registrant, template): a crash between enqueue and the drafts flag, a retry or a second worker
     finds the existing row instead of drafting twice. Suppressed webinars and opted-out registrants get nothing."""
-    if suppressed(m) or r.get("opted_out"): return None
+    if step_block(m, r): return None
     from . import webinar_system as W
-    key = f"webinar_run:{m['slug']}:{r['token']}:{template}"
+    ver = int((m.get("event") or {}).get("schedule_version") or 0)
+    key = f"webinar_run:{m['slug']}:{r['token']}:{template}" + (f":v{ver}" if ver else "")   # a reschedule drafts fresh reminders for the new time
     st, qid = W.claim_task(key)   # durable, atomic claim in the workspace DB: one draft per (webinar, registrant, template) across processes and restarts
     if st != "new": return qid
-    try:   # drafts made before the claim table existed still count (legacy rows carry no task_key)
-        old = db.q("SELECT id FROM queue WHERE agent='webinar_run' AND kind=? AND status IN ('pending','approved','blocked_guardrail') AND meta LIKE ?",
+    try:   # drafts made before the claim table existed still count (legacy rows carry no task_key); never after a reschedule
+        old = None if ver else db.q("SELECT id FROM queue WHERE agent='webinar_run' AND kind=? AND status IN ('pending','approved','blocked_guardrail') AND meta LIKE ?",
                    (kind, f'%"registrant": "{r["token"]}", "template": "{template}"%'), one=True)
         if old: W.finish_task(key, old["id"]); return old["id"]
     except Exception: pass
@@ -651,6 +662,37 @@ def _q(m, r, kind, channel, to, subject, body, template, send_at=None):
     except Exception as ex:
         W.release_task(key); print("webinarrun enqueue failed:", type(ex).__name__, str(ex)[:120]); return None
     W.finish_task(key, qid); return qid
+
+def mark_purchased(m, r, by="system", order_id=""):
+    """A registrant bought: every pending pitch / reminder / replay push for them is withdrawn and no further non-buyer step is drafted."""
+    _rupd(r["token"], purchased=time.time())
+    n = 0
+    for row in db.q("SELECT id FROM queue WHERE agent='webinar_run' AND status IN ('pending','blocked_guardrail') AND meta LIKE ?", (f'%"registrant": "{r["token"]}"%',)) or []:
+        try: db.decide(row["id"], "rejected", by=by, note="withdrawn: registrant purchased" + (f" ({order_id})" if order_id else "")); n += 1
+        except Exception: pass
+    return n
+
+def reschedule(m, starts, by="owner"):
+    """Move the start before it runs: bump the schedule version, withdraw every pending pre-event draft (reminders / texts) for the old time, then draft
+    the ladder again per registrant for the new time (steps already past are skipped, never sent as a burst). Registrants and history are kept."""
+    ev = m["event"]; old = ev.get("starts")
+    ev["starts"] = float(starts); ev["picked"] = True; ev["ends"] = None; ev["replay_closed"] = None
+    ev["schedule_version"] = int(ev.get("schedule_version") or 0) + 1
+    ev.setdefault("schedule_history", []).append({"from": old, "to": ev["starts"], "by": by, "at": time.time(), "version": ev["schedule_version"]})
+    _log(m, f"rescheduled by {by}"); _save(m)
+    n = 0
+    with _T(m):
+        _ensure()
+        for row in db.q("SELECT id FROM queue WHERE agent='webinar_run' AND kind IN ('webinar-reminder','webinar-value','webinar-sms','webinar-confirmation') "
+                        "AND status IN ('pending','blocked_guardrail') AND meta LIKE ?", (f'%"webinar_run": "{m["slug"]}"%',)) or []:
+            try: db.decide(row["id"], "rejected", by=by, note="withdrawn: webinar rescheduled"); n += 1
+            except Exception: pass
+        for x in db.q("SELECT token FROM web_regs WHERE slug=?", (m["slug"],)) or []:
+            r = _reg(m, x["token"])
+            if not r: continue
+            d = dict(r.get("drafts") or {}); d.pop("pre", None); d.pop("sms", None); _rupd(r["token"], drafts=d)
+            r = _reg(m, x["token"]); queue_pre(m, r); queue_sms(m, _reg(m, x["token"]))
+    return {"withdrawn": n, "version": ev["schedule_version"]}
 
 def opt_out(m, r, by="registrant"):
     """STOP / unsubscribe: no further drafts for this registrant; pending ones are withdrawn. Never reset by a re-registration."""
@@ -669,7 +711,7 @@ def _links(m, r):
 def queue_pre(m, r, now=None):
     """At registration: confirmation now, then the show-up ladder (SOP: 24 h, 1 h, live now; a value email when it's days away). Past send times are skipped."""
     now = now or time.time(); c = m["copy"]; w = c["web"]; st = m["event"]["starts"]; done = r.get("drafts") or {}
-    if done.get("pre") or suppressed(m) or r.get("opted_out"): return
+    if done.get("pre") or step_block(m, r): return
     pr = promises(m["event"])
     nm = _first(r); L = _links(m, r); sig = V._sig(c); title = w["title"]; ids = []; ia = m.get("intake") or {}; vo = V_(ia); hi = vo["hi"].format(nm=nm)
     pain = ia.get("pain") or ""; mech = ia.get("mechanism") or ""
@@ -724,7 +766,7 @@ def queue_sms(m, r, now=None):
     """Texts only with a compliant sender (Twilio number + the owner's SMS switch) AND the registrant's consent. The ladder is the event's chosen
     variant (SMS_VARIANTS); steps whose send time has passed are skipped (late signup gets the rest), and no-link steps carry no URL."""
     now = now or time.time(); done = r.get("drafts") or {}
-    if done.get("sms") or not (r.get("consent") and r.get("phone")) or suppressed(m) or r.get("opted_out"): return []
+    if done.get("sms") or not (r.get("consent") and r.get("phone")) or step_block(m, r): return []
     if not sms_ok(): done["sms_held"] = "no compliant SMS sender connected"; _rupd(r["token"], drafts=done); return []
     st = m["event"]["starts"]; ids = []; txt = sms_texts(m, r)
     ladder = SMS_VARIANTS.get(m["event"].get("sms_variant") or "ladder", SMS_VARIANTS["ladder"])[1]
@@ -737,7 +779,7 @@ def queue_sms(m, r, now=None):
 def queue_post(m, r, now=None):
     """After the room closes: attended vs no-show follow-ups (SOP: 1-2 h, 24 h, 48-72 h, final) and the replay window, all drafts."""
     now = now or time.time(); done = r.get("drafts") or {}
-    if done.get("post") or suppressed(m) or r.get("opted_out") or m["event"].get("schedule_kind") == "on_demand": return []
+    if done.get("post") or step_block(m, r) or m["event"].get("schedule_kind") == "on_demand": return []
     c = m["copy"]; nm = _first(r); L = _links(m, r); sig = V._sig(c); ia = m.get("intake") or {}; hi = V_(ia)["hi"].format(nm=nm); end = ends_at(m); until = replay_until(m); hrs = int(m["event"].get("replay_hours") or REPLAY_H)
     offer = c.get("offer"); ask = f"If you want help doing this, apply here (about 2 minutes): {L['apply']}" if offer else f"If you'd like to talk it through, apply for a call here: {L['apply']}"
     if r.get("attended"):
@@ -1424,7 +1466,8 @@ def settings_(slug, u, p):
             except ValueError:
                 w = sites.parse_when(sv); ts = dt.datetime.fromisoformat(w["iso"]).timestamp() if w.get("picked") else None
             if not ts: errs.append("I couldn't read that time. Try 'Thursday 7pm' or 2026-11-12T19:00."); continue
-            ev["starts"] = ts; ev["picked"] = True; ev["ends"] = None; ev["replay_closed"] = None
+            if m.get("published") and abs(float(ev.get("starts") or 0) - ts) > 1: vs["_resched"] = ts   # registrants exist: withdraw + redraft after save
+            else: ev["starts"] = ts; ev["picked"] = True; ev["ends"] = None; ev["replay_closed"] = None
         elif k == "duration_min":
             try: ev["duration_min"] = max(45, min(120, int(v))); vs["_promises"] = True
             except (TypeError, ValueError): pass
@@ -1509,6 +1552,7 @@ def settings_(slug, u, p):
         c["cta"] = "Apply to work with us" if c.get("offer") else "Apply for a call"
         refresh_promises(m)
     _save(m)
+    if vs.get("_resched"): reschedule(m, vs["_resched"], by=u.get("username") or "owner")
     out = state(m); out["errors"] = errs
     return out
 
@@ -1582,7 +1626,10 @@ def request_publish(slug, u):
                      meta={"prospect_facing": False, "prior_contact": "your own webinar", "webinar_run": slug, "qa": qa["score"]}, demo=bool(m.get("demo")))
     item = db.decide(qid, "approved", by=u["username"], note="Approve & go live tapped in the webinar card")
     if (item or {}).get("status") != "approved": raise HTTPException(400, "That approval was held by the safety check. Open your approval queue to see why.")
-    return state(load(slug))
+    m = load(slug)
+    from . import journey   # page lifecycle: approved for publication on the hosted link; never "public" without an external readback
+    journey.record_approved_publication(m, qa_score=qa["score"], approval_id=qid, by=u["username"]); _save(m)
+    return state(m)
 
 def on_queue_decision(item, decision, by="owner"):
     try: meta = json.loads(item.get("meta") or "{}")
@@ -1741,7 +1788,7 @@ def queue_popup(m, now=None):
     qs = "\n".join(f"- {o['text']}" for o in pop["objections"][:5])
     for x in db.q("SELECT token FROM web_regs WHERE slug=?", (m["slug"],)) or []:
         r = _reg(m, x["token"])
-        if not r or r.get("applied") or r.get("opted_out"): continue
+        if not r or r.get("applied") or step_block(m, r): continue
         hi = V_(ia)["hi"].format(nm=_first(r)); L = _links(m, r)
         if _q(m, r, "webinar-popup", "email", r["email"], f"Your questions, answered: a short follow-up session"[:140],
               f"{hi}\n\nAfter the training a few real questions came up:\n{qs}\n\nI've put together a short session ({pop['total_min']} minutes) that answers them properly. The link and time follow once it's ready.\n\nIf you'd rather talk it through: {L['apply']}\n\n{sig}", "popup-invite", send_at=now): n += 1

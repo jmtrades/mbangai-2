@@ -25,10 +25,11 @@ STATE = {"started": time.time(), "embeddings": "loading"}
 def _start():
     # The demo seed (fictional students, leads, staff, ads, calls) only ever writes to the demo database; the real owner's
     # database gets the schema and the shared, locked workers, never demo rows (db.py, 21 Oct 21:07 order).
-    from . import leader as _leader0
+    from . import leader as _leader0, live_ops as _lo0
     with db.use(db.DEMO_DB):
         db.init()
-        if _leader0.try_acquire() or __import__("os").environ.get("OPERATOR_LEADER", "auto") == "off":   # demo seeding: leader only
+        if _lo0.production(): pass   # section 17: production never seeds the fictional pitch demo (seed, story cache, 2,000-student load cohort)
+        elif _leader0.try_acquire() or __import__("os").environ.get("OPERATOR_LEADER", "auto") == "off":   # demo seeding: leader only
             seed.seed()
             if settings.get("demo_story"):
                 from . import demo_story; demo_story.drop_demo_cache(force=False)   # a cached demo digest from before the reset shows the old cohort
@@ -43,6 +44,9 @@ def _start():
         from . import schema as _schema; _schema.init_clients()   # buyer workspaces: same tables, each in its own database
     except Exception as e: print("client workspace init:", type(e).__name__, e)
     index.get_index()
+    try:   # member computers: sessions orphaned by the last restart become failed/runtime_lost_restart now, never 'running'
+        from .agentpc import browser_session as _bsn; _bsn.MANAGER.reconcile_restart()
+    except Exception as e: print("browser session reconcile:", type(e).__name__, e)
     def _background():   # ent-v1: exactly ONE worker process runs these (operator_ai/leader.py), so nothing fires twice
         with db.use(db.DEMO_DB): jobs.start(int(settings.get("llm_concurrency", 12)))   # the job queue only serves the demo burst/load test
         if __import__("os").environ.get("OPERATOR_AGENT_SCHEDULES", "1") != "0":
@@ -101,7 +105,7 @@ CLIENT_ALLOW = ("/api/me", "/api/support", "/api/ad-safety", "/api/agentpc", "/a
                 "/api/settings", "/api/source", "/api/students", "/api/studio", "/api/threads", "/api/uploads", "/api/webinar", "/api/workers",
                 "/api/skills", "/api/memories", "/api/voice", "/api/prefill", "/api/crm", "/api/ads", "/api/corpus", "/api/owner/personality",
                 "/api/owner/alerts", "/api/owner/connections", "/api/v3/status", "/api/builder", "/api/workspace", "/api/tenant", "/api/channels/status", "/api/help", "/api/mbang", "/api/usage", "/api/credits", "/api/office")
-CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser")   # member workspaces: their own ops data and their own embedded browser
+CLIENT_ALLOW = CLIENT_ALLOW + ("/api/ops", "/api/browser", "/api/flows")   # member workspaces: their own ops data and their own embedded browser
 CLIENT_DENY = ("/api/ops/errors", "/api/coaching/demo", "/api/profile/demo", "/api/profile/from-sources", "/api/voice/clone", "/api/settings/live")
 SAMPLE_READONLY = ("/api/owner/connections", "/api/owner/personality", "/api/settings", "/api/integrations")
 import re as _re0
@@ -459,6 +463,8 @@ from . import api_browser as _browser_api, api_audio as _audio_api, api_ops as _
 app.include_router(_browser_api.router)   # embedded member browser with takeover/hand-back (api_browser.py)
 app.include_router(_audio_api.router)   # voice audio sessions (api_audio.py)
 app.include_router(_ops_api.router)   # routes for previously unrouted build modules (api_ops.py)
+from . import api_flows as _flows_api
+app.include_router(_flows_api.router)   # automation flows: triggers, nodes, enrolment, history (api_flows.py)
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
 def _run(rid):
@@ -564,19 +570,17 @@ def _sys_metrics():
 READY_MIN_DISK_MB = int(os.environ.get("OPERATOR_READY_MIN_DISK_MB", "500"))
 READY_MIN_MEM_MB = int(os.environ.get("OPERATOR_READY_MIN_MEM_MB", "300"))
 @app.get("/healthz")
-async def healthz():   # liveness: async, no db, answers even when the threadpool is saturated
-    from . import leader as _ld
-    return {"ok": True, "uptime_s": int(time.time() - STATE["started"]), "role": _ld.role()}
+async def healthz():   # liveness: async, no db, answers even when the threadpool is saturated; names the running candidate
+    from . import leader as _ld, readiness as _rd
+    return _rd.health_report(time.time() - STATE["started"], _ld.role())
 @app.get("/readyz")
-def readyz():
+def readyz():   # section 17: exact candidate, configuration (secret NAMES only), unavailable capabilities; 503 + reasons when not ready
+    from . import readiness as _rd
     m = _sys_metrics()
     try: dbok = bool(db.q("SELECT 1 x", one=True))
     except Exception: dbok = False
-    checks = {"db": dbok, "disk": (m.get("disk_free_mb") or 0) >= READY_MIN_DISK_MB, "memory": (m.get("mem_avail_mb") or 0) >= READY_MIN_MEM_MB,
-              # job workers run only in the leader process; followers are ready without them
-              "workers": m["job_workers"] > 0 or m["role"] != "leader"}
-    ok = all(checks.values())
-    return JSONResponse({"ready": ok, "checks": checks, **m}, status_code=200 if ok else 503)
+    code, body = _rd.ready_report(m, dbok, app=app)
+    return JSONResponse(body, status_code=code)
 @app.get("/api/door")
 def door():   # the locked public front door (public_proxy) answers this itself with public=true; direct/local access gets false
     return {"public": False}
@@ -1032,8 +1036,8 @@ def checkin(p: dict = Body(...), u=Depends(R("checkin"))):
     import datetime as dt
     vals = [V.i(p, k, 0, lo=0, hi=1_000_000) for k in ("outreach", "calls_booked", "calls_shown", "clients")]
     if vals[2] > vals[1]: raise HTTPException(400, "Calls shown can't exceed calls booked")
-    db.x("INSERT INTO checkins(student_id,week,outreach,calls_booked,calls_shown,clients,revenue,blockers,mood,demo) VALUES(?,?,?,?,?,?,?,?,?,1)",
-         (sid, dt.date.today().isoformat(), *vals, 0, V.s(p, "blockers")[:500], max(1, min(5, V.i(p, "mood", 3) or 3))))
+    db.x("INSERT INTO checkins(student_id,week,outreach,calls_booked,calls_shown,clients,revenue,blockers,mood,demo) VALUES(?,?,?,?,?,?,?,?,?,?)",   # demo only in the demo database
+         (sid, dt.date.today().isoformat(), *vals, 0, V.s(p, "blockers")[:500], max(1, min(5, V.i(p, "mood", 3) or 3)), int(db.is_demo_db())))
     db.x("UPDATE students SET last_checkin=? WHERE id=?", (dt.date.today().isoformat(), sid)); db.audit(u["username"], "checkin_submitted", f"student:{sid}")
     s = db.q("SELECT * FROM students WHERE id=?", (sid,), one=True)
     return {"ok": True, "risk": accountability.score_one(s, db.q("SELECT * FROM checkins WHERE student_id=? ORDER BY week DESC, id DESC", (sid,)))}
@@ -1113,7 +1117,8 @@ def _demo_numbers():
     """The 'fictional demo cohort' banner: the owner app's demo cohort and the shared sample workspace, never a buyer's real workspace."""
     from . import tenancy
     t = tenancy.current()
-    return not tenancy.is_client() or (t or {}).get("id") == "sample-studio"
+    from . import live_ops   # never on the real owner database: its numbers are real, not a fictional cohort
+    return (not tenancy.is_client() and not live_ops.real()) or (t or {}).get("id") == "sample-studio"
 def _scores():
     c = _DASH.setdefault(str(db.path()), {"t": 0, "sc": None, "fp": None})
     # the cache also follows a cheap fingerprint of the roster and check-ins, so a new student or check-in shows at once (never a stale 0)
@@ -1215,6 +1220,8 @@ async def _assist_alias(request: Request, call_next):
 from starlette.middleware.gzip import GZipMiddleware
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 app.add_middleware(_domain_routes.HostRouter)   # registered funnel domain in Host -> that funnel at /
+from . import live_ops as _live_ops_guard
+_live_ops_guard.install_production_guard(app)   # section 17: seed/reset/sample/simulate routes answer 403 in production (outermost)
 @app.on_event("startup")
 async def _threads():
     import anyio.to_thread

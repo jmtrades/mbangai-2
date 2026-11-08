@@ -10,6 +10,7 @@ from .. import llm, tools, actions, guardrails, retrieval, external, settings
 from ..adapters import ads as ads_mod
 from ..runtime import Run
 from .. import ad_strategies as AS
+from .. import money as MN
 
 TEST_BUDGET = 50   # proposed DEMO test budget per ad set (practice money), applied only on owner go-live approval
 
@@ -122,12 +123,14 @@ def run(account=None, brief=None, mode="diagnose", _started=None):
             kinds = {x[0] for x in d["flags"]}
             if "loser" in kinds: done.append(actions.propose("ads", "set_status", {"status": "PAUSED"}, "Pause loser: " + "; ".join(x[1] for x in d["flags"]), ad.account_id, d["id"], run_id=r.id))
             elif "winner" in kinds and d.get("budget"):
-                done.append(actions.propose("ads", "set_budget", {"daily_budget": round(d["budget"] * 1.2, 2)}, "Scale winner +20% (course: don't raise automated budgets more than 10-30%/day)", ad.account_id, d["id"], run_id=r.id))
+                done.append(actions.propose("ads", "set_budget", {"daily_budget": MN.num(MN.q(MN.D(d["budget"]) * MN.D("1.2"), (acct["account"] if isinstance(acct.get("account"), dict) else {}).get("currency") or "GBP"))}, "Scale winner +20% (course: don't raise automated budgets more than 10-30%/day)", ad.account_id, d["id"], run_id=r.id))
         return [{"id": a["id"], "op": a["op"], "target": a["target"], "status": a["status"], "needs_approval": bool(a["needs_approval"]), "queue_id": a.get("queue_id"),
                  "name": (a.get("params") or {}).get("name") or a.get("target"), "daily_budget": (a.get("params") or {}).get("daily_budget")} for a in done]
     if mode == "diagnose":
         acts = r.tool("preview_changes (read-only)", {"adapter": ad.name, "writes": 0}, preview, plan_idx=5)
     else:
         acts = r.tool("execute_via_action_gate", {"adapter": ad.name}, act, plan_idx=5)
-    return r.finish({"replayed": replayed, "mode": mode, "read_only": mode == "diagnose", "account": acct["account"], "insights": ins, "diagnostics": diag, "structure_issues": struct, "diagnosis": diagnosis, "creatives": checked,
+    honesty = ("This is a generic DEMO test structure on the practice adapter, not a Thunder Dome manifest: a faithful Thunder Dome needs "
+               "ad_strategies.thunderdome_manifest (own-video 3-second exclusions per ad set, coherent ABO budget, readback) and an exec_hub approval.")
+    return r.finish({"replayed": replayed, "strategy_fidelity": honesty, "mode": mode, "read_only": mode == "diagnose", "account": acct["account"], "insights": ins, "diagnostics": diag, "structure_issues": struct, "diagnosis": diagnosis, "creatives": checked,
                      "actions": acts, "evidence": ev, "external": ext})

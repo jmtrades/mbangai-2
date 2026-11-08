@@ -12,6 +12,8 @@ _vcalls = {"day": "", "n": 0}; _vl = threading.Lock()
 def on():
     from . import llm, settings
     if not db.is_demo_db() or os.environ.get("OPERATOR_VOICE_DEMO_AI", "1") == "0": return False
+    from . import live_ops
+    if live_ops.production(): return False   # no DEMO AI pass on the owner's budget in production
     if os.environ.get("PYTEST_CURRENT_TEST") and os.environ.get("OPERATOR_VOICE_DEMO_AI") != "force": return False   # tests never spend
     try:
         with db.use(db.DB):

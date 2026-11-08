@@ -146,32 +146,46 @@ def compute(f, price=None, monthly=False, recurring=None, costs=None, currency=N
     return r
 
 def full_cost(cac, price, monthly, recurring, costs):
-    """Per-client contribution after refunds, fees, delivery and acquisition; owner remainder only when fixed costs and volume are given."""
-    refund = float(costs.get("refund_pct") or 0.0); fee = float(costs.get("fee_pct") or 0.0); cogs = float(costs.get("cogs") or 0.0)
+    """Per-client contribution after refunds, fees, delivery and acquisition; owner remainder only when fixed costs and volume are given.
+    Computed exactly in Decimal (money.py); the JSON output carries the exact values as numbers (presentation only, never re-summed)."""
+    from . import money as MN
+    D = MN.D; f = lambda x: x if x == UNKNOWN else float(x)
+    refund = D(costs.get("refund_pct") or 0); fee = D(costs.get("fee_pct") or 0); cogs = D(costs.get("cogs") or 0)
+    cac, price = D(cac), D(price); recurring = D(recurring) if recurring else None
     kept = price * (1 - refund) * (1 - fee)            # cash that stays after refunds and fees
     net_price = kept - cogs                            # what a sale leaves before acquisition
-    out = {"refund_pct": refund, "fee_pct": fee, "cogs": cogs, "kept_after_refunds_fees": kept, "net_price_after_delivery": net_price,
+    res = full_cost_exact(cac, net_price, monthly, recurring, fee, costs)
+    out = {"refund_pct": float(refund), "fee_pct": float(fee), "cogs": float(cogs), "kept_after_refunds_fees": float(kept), "net_price_after_delivery": float(net_price),
+           "exact": {"kept_after_refunds_fees": str(kept), "net_price_after_delivery": str(net_price), "rounding": MN.ROUNDING_NOTE},
            "inputs_given": sorted(k for k in costs if costs.get(k) is not None), "owner_remainder": UNKNOWN, "net_profit": UNKNOWN}
+    out.update({k: (f(v) if not isinstance(v, (bool, str)) else v) for k, v in res.items()})
+    fixed = costs.get("fixed_month"); n = costs.get("clients_month")
+    if fixed is not None and n is not None:
+        per = res.get("margin_per_client", res.get("margin_per_client_month"))
+        out["owner_remainder"] = float(per * D(n) - D(fixed))
+        out["owner_remainder_label"] = "owner remainder a month = per-client margin x clients minus fixed costs, before owner pay and tax: NOT net profit"
+    elif fixed is not None: out["owner_remainder_label"] = "owner remainder unknown: give clients a month to apply fixed costs"
+    return out
+
+def full_cost_exact(cac, net_price, monthly, recurring, fee, costs):
+    """Decimal core of full_cost (payback / margin / months to cover)."""
+    from . import money as MN
+    out = {}
     if monthly:
         out["net_per_month"] = net_price
-        out["payback_months"] = (cac / net_price) if net_price > 0 else UNKNOWN
-        out["ok"] = net_price > 0 and out["payback_months"] <= 3
+        out["payback_months"] = MN.div(cac, net_price) if net_price > 0 else UNKNOWN
+        out["ok"] = bool(net_price > 0 and out["payback_months"] <= 3)
         out["margin_per_client_month"] = net_price
     else:
         margin = net_price - cac
         out["margin_per_client"] = margin
         if recurring and margin < 0:
             rec_net = recurring * (1 - fee)
-            out["rec_months_to_cover"] = (-margin / rec_net) if rec_net > 0 else UNKNOWN
-            out["ok"] = rec_net > 0 and out["rec_months_to_cover"] <= 3
-        else: out["ok"] = margin > 0
-    fixed = costs.get("fixed_month"); n = costs.get("clients_month")
-    if fixed is not None and n is not None:
-        per = out.get("margin_per_client", out.get("margin_per_client_month"))
-        out["owner_remainder"] = per * n - float(fixed)
-        out["owner_remainder_label"] = "owner remainder a month = per-client margin x clients minus fixed costs, before owner pay and tax: NOT net profit"
-    elif fixed is not None: out["owner_remainder_label"] = "owner remainder unknown: give clients a month to apply fixed costs"
+            out["rec_months_to_cover"] = MN.div(-margin, rec_net) if rec_net > 0 else UNKNOWN
+            out["ok"] = bool(rec_net > 0 and out["rec_months_to_cover"] <= 3)
+        else: out["ok"] = bool(margin > 0)
     return out
+
 
 def text(r):
     cur = r.get("currency"); m = lambda x: _gbp(x, cur)

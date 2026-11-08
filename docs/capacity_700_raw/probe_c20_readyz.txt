@@ -1,0 +1,93 @@
+{
+ "evidence": "LOCAL/FIXTURE LOAD: HTTP probe of the given endpoints only. Not 700-member AI capacity evidence (no representative AI paths, no provider quotas, no paid budget).",
+ "base": "http://127.0.0.1:8873",
+ "paths": [
+  "/healthz",
+  "/readyz"
+ ],
+ "requested_concurrency": 20,
+ "workers_started": 20,
+ "achieved_concurrency": 20,
+ "required_concurrency": 20,
+ "concurrency_reached": true,
+ "hidden_cap_detected": false,
+ "requests": {
+  "total": 252,
+  "success_2xx": 126,
+  "failed": 126,
+  "body_ok_false": 0
+ },
+ "status_counts": {
+  "200": 126,
+  "503": 126
+ },
+ "transactions": {
+  "total": 126,
+  "ok": 0,
+  "failed": 126
+ },
+ "error_rate": 1.0,
+ "max_error_rate": 0.01,
+ "elapsed_s": 8.18,
+ "rps": 30.8,
+ "p50_ms": 415,
+ "p95_ms": 2076,
+ "max_ms": 2143,
+ "sample_errors": [
+  {
+   "path": "/readyz",
+   "status": 503,
+   "error": "HTTP 503"
+  },
+  {
+   "path": "/readyz",
+   "status": 503,
+   "error": "HTTP 503"
+  },
+  {
+   "path": "/readyz",
+   "status": 503,
+   "error": "HTTP 503"
+  },
+  {
+   "path": "/readyz",
+   "status": 503,
+   "error": "HTTP 503"
+  },
+  {
+   "path": "/readyz",
+   "status": 503,
+   "error": "HTTP 503"
+  },
+  {
+   "path": "/readyz",
+   "status": 503,
+   "error": "HTTP 503"
+  },
+  {
+   "path": "/readyz",
+   "status": 503,
+   "error": "HTTP 503"
+  },
+  {
+   "path": "/readyz",
+   "status": 503,
+   "error": "HTTP 503"
+  },
+  {
+   "path": "/readyz",
+   "status": 503,
+   "error": "HTTP 503"
+  },
+  {
+   "path": "/readyz",
+   "status": 503,
+   "error": "HTTP 503"
+  }
+ ],
+ "pass": false,
+ "fail_reasons": [
+  "failed transactions 126/126 = 100.00% > allowed 1.00%"
+ ]
+}
+FAIL: failed transactions 126/126 = 100.00% > allowed 1.00%

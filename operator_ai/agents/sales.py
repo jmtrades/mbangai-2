@@ -214,6 +214,133 @@ def score_lead(a, asked=None):
             "fields": {k: {"value": F[k]["low"] if k == "revenue" else F[k]["value"], "status": F[k]["status"], **({"high": F[k]["high"]} if k == "revenue" else {})} for k in CORE},
             "capped": capped, "route": route_lead(tier, n["unknown"], n["contradictions"])}
 
+# ------------------------------------------------------------------ exact amounts + reply intents (automation flows: flows.py)
+# The same normaliser, extended for flow branching (no second parser):
+#   * parse_amount: money as an exact Decimal (2 dp, ROUND_HALF_UP) in the currency and period it was GIVEN in (no monthly
+#     conversion, no floats). '1.5k' = 1500.00; '£2k-3k' stays a range (status 'range', low 2000.00, high 3000.00, GBP);
+#     'rather not say' is a REFUSAL (status 'refused'), not unknown and never a number; a question about the budget
+#     ('what budget do I need?', 'is 2k enough?') is status 'question': asking is not answering, figures in it are only 'mentioned'.
+#   * classify_reply: one reply -> intent. Opt-outs ('stop', 'unsubscribe', 'do not contact') always win and can never be overridden by
+#     a member definition; 'not ready' / 'not now' / 'not me' / 'not interested' are negative; positive words count only when NOT
+#     negated (negated_at); uncertainty and mixed answers are 'uncertain' (never positive); an emoji-only reply is a 'reaction'
+#     (not an answer, not consent); an empty reply is 'unanswered'. Member-specific phrases (definitions) add positives, negatives
+#     and named intents, with the same negation check.
+from decimal import Decimal, ROUND_HALF_UP
+CENT = Decimal("0.01")
+_SYM_CUR = {"£": "GBP", "$": "USD", "€": "EUR"}
+_WORD_CUR = {"gbp": "GBP", "pound": "GBP", "pounds": "GBP", "quid": "GBP", "usd": "USD", "dollar": "USD", "dollars": "USD", "bucks": "USD",
+             "eur": "EUR", "euro": "EUR", "euros": "EUR"}
+_CURWORD_RX = re.compile(r"\b(" + "|".join(_WORD_CUR) + r")\b", re.I)
+_MONTHLY_RX = re.compile(r"\b(?:a|per|each|every|/)\s*(?:month|mo|mth)\b|\bmonthly\b|\bpcm\b|/mo\b", re.I)
+REFUSAL_RX = re.compile(r"^\W*(?:i'?d\s+)?(?:rather not(?: say| share| disclose| tell)?|prefer not to (?:say|share|disclose|tell)|(?:i'?m )?not (?:telling|saying|sharing)|"
+                        r"none of your business|that'?s (?:private|confidential)|private|confidential|no comment|won'?t say|can'?t say|not comfortable (?:saying|sharing))\W*$", re.I)
+QUESTION_RX = re.compile(r"\?\s*\W*$|^\s*(?:what|how|why|when|which|who|where|is|are|do|does|did|can|could|would|should|will|shall)\b", re.I)
+_DSCALE = {"k": 1000, "grand": 1000, "thousand": 1000, "m": 10 ** 6, "mm": 10 ** 6, "million": 10 ** 6, "mil": 10 ** 6, "bn": 10 ** 9}
+
+def _dnum(s): return Decimal(re.sub(r"[^\d.]", "", s))
+def _dsc(n, suf): return n * Decimal(_DSCALE.get((suf or "").strip().lower(), 1))
+def money_exact(v):
+    """A Decimal rounded to the cent (ROUND_HALF_UP), from int / Decimal / numeric string; floats go through str() first."""
+    if isinstance(v, bool) or v is None: raise ValueError("not an amount")
+    d = Decimal(str(v)) if isinstance(v, float) else Decimal(v) if isinstance(v, (int, Decimal)) else Decimal(str(v).strip())
+    if not d.is_finite(): raise ValueError("not a finite amount")
+    return d.quantize(CENT, rounding=ROUND_HALF_UP)
+
+def parse_amount(v, currency=None):
+    """One amount answer -> {'status': answered|range|refused|question|unanswered|unknown, 'low', 'high' (Decimal or None), 'currency',
+    'period' (month|year|week|None = as given), 'raw', 'why', 'mentioned', 'contradiction'}. Exact, never guessed, never converted."""
+    out = {"status": UNKNOWN, "low": None, "high": None, "currency": currency, "period": None, "raw": "" if v is None else str(v),
+           "why": None, "mentioned": [], "contradiction": None}
+    if isinstance(v, bool): return {**out, "why": "not a figure"}
+    if isinstance(v, (int, float, Decimal)):
+        try: d = money_exact(v)
+        except Exception: return {**out, "why": "not a finite figure"}
+        if d < 0: return {**out, "why": "negative figure", "contradiction": f"amount given as a negative number ({v})"}
+        return {**out, "status": "answered", "low": d, "high": d}
+    raw = str(v or "").strip()
+    if not raw: return {**out, "status": "unanswered", "why": "no answer given"}
+    if REFUSAL_RX.match(raw): return {**out, "status": "refused", "why": f"declined to say ('{raw}')"}
+    if NON_ANSWER_RX.match(raw): return {**out, "why": f"non-answer '{raw}'"}
+    t = words_to_digits(raw.lower())
+    curs = {_SYM_CUR[c] for c in re.findall(r"[£$€]", raw)} | {_WORD_CUR[w.lower()] for w in _CURWORD_RX.findall(raw)}
+    if len(curs) > 1: return {**out, "why": f"two currencies in one answer ('{raw}'): not converted", "contradiction": "mixed currencies"}
+    if curs: out["currency"] = curs.pop()
+    out["period"] = "year" if _YEARLY_RX.search(t) else "week" if _WEEKLY_RX.search(t) else "month" if _MONTHLY_RX.search(t) else None
+    m = _RANGE_RX.search(t)
+    figs = [(_dsc(_dnum(f.group("n")), f.group("s")), f.group("n")) for f in _FIG_RX.finditer(t)]
+    if QUESTION_RX.search(raw):
+        return {**out, "status": "question", "why": "the reply asks a question; asking about the amount is not giving one",
+                "mentioned": [str(money_exact(f[0])) for f in figs]}
+    if m:
+        a, b = _dnum(m.group("a")), _dnum(m.group("b")); sa, sb = m.group("as").strip(), m.group("bs").strip()
+        if sb and not sa and a < 1000 and "," not in m.group("a"): sa = sb
+        if sa and not sb and b < 1000 and "," not in m.group("b"): sb = sa
+        lo, hi = money_exact(_dsc(a, sa)), money_exact(_dsc(b, sb))
+        if lo > hi: out["contradiction"] = f"range typed high to low ('{raw}')"; lo, hi = hi, lo
+        return {**out, "status": "range" if lo != hi else "answered", "low": lo, "high": hi}
+    if len(figs) > 1: figs = [f for f in figs if not _yearlike(float(f[0]), f[1])]
+    if not figs:
+        if _NONE_RX.search(t): return {**out, "status": "answered", "low": money_exact(0), "high": money_exact(0), "why": f"stated as none ('{raw}')"}
+        return {**out, "why": f"no readable figure in '{raw}'"}
+    vals = sorted(money_exact(f[0]) for f in figs)
+    if vals[0] != vals[-1]:
+        return {**out, "status": "range", "low": vals[0], "high": vals[-1], "contradiction": f"two different figures given ('{raw}')"}
+    return {**out, "status": "answered", "low": vals[0], "high": vals[0]}
+
+OPT_OUT_RX = re.compile(r"^\W*(?:stop|stop all|stop please|please stop|unsubscribe|unsub|quit|end|cancel|opt[\s-]?out|remove me)\W*$|"
+                        r"\b(?:unsubscrib\w*|opt(?:ed|ing)?[\s-]?out|do\s*n[o']?t\s+(?:ever\s+)?(?:contact|message|text|email|call|dm|ring)\s+me|"
+                        r"do not contact|dont contact|stop (?:messaging|texting|emailing|contacting|calling|sending|dming)|leave me alone|"
+                        r"remove me from|take me off|no more (?:messages|texts|emails|calls)|never (?:contact|message|text|email|call) me(?: again)?)\b", re.I)
+NEGATIVE_RX = re.compile(r"^\W*(?:no|nope|nah|no thanks|no thank you|pass|i'?ll pass|no way)\b|"
+                         r"\bnot (?:interested|ready|now|yet|for me|me|today|at the moment|right now|a fit|the right time|this (?:year|month|time)|my call)\b|"
+                         r"\b(?:don'?t|do not|doesn'?t|won'?t|can'?t|cannot) (?:want|need|afford|have the|have any)\b|\bwrong (?:person|number)\b|"
+                         r"\bno (?:budget|money|time|thanks|interest)\b|\bmaybe (?:later|next (?:year|month|quarter))\b|\bsomeone else\b", re.I)
+POSITIVE_RX = re.compile(r"\b(?:yes|yeah|yep|yup|sure|ok|okay|interested|ready|let'?s (?:do it|go|talk|chat|book)|sign me up|i'?m in|count me in|"
+                         r"sounds good|book (?:me|it|a call)|absolutely|definitely|of course|please do|go ahead|send it|i want (?:it|in|this))\b", re.I)
+UNCERTAIN_RX = re.compile(r"\b(?:maybe|perhaps|possibly|not sure|unsure|i think|i guess|might|could be|depends|thinking about it|let me think|"
+                          r"idk|i don'?t know|dunno|probably|kind of|sort of|not certain)\b", re.I)
+INTENTS = ("positive", "negative", "uncertain", "question", "reaction", "unanswered", "opt_out")
+
+def _phrase_hits(phrases, t):
+    pos, neg = [], []
+    for p in phrases or []:
+        p = str(p or "").strip().lower()
+        if not p: continue
+        for m in re.finditer(r"(?<![\w])" + re.escape(p) + r"(?![\w])", t):
+            (neg if negated_at(t, m.start()) else pos).append(p)
+    return pos, neg
+
+def classify_reply(text, definitions=None):
+    """One inbound reply -> {'intent', 'lean', 'matched', 'why', 'custom'}. See the section comment: opt-outs always win, negation is
+    never positive, mixed or hedged answers are uncertain, emoji-only is a reaction, empty is unanswered."""
+    d = definitions or {}
+    raw = "" if text is None else str(text)
+    t = re.sub(r"\s+", " ", raw.strip().lower().replace("’", "'"))
+    out = {"intent": "unanswered", "lean": None, "matched": [], "why": None, "custom": None}
+    if not t: return {**out, "why": "no reply"}
+    m = OPT_OUT_RX.search(t)
+    if m: return {**out, "intent": "opt_out", "matched": [m.group(0).strip()], "why": "asked not to be contacted"}
+    if not re.search(r"[a-z0-9]", t): return {**out, "intent": "reaction", "why": "emoji or punctuation only: not an answer and not consent"}
+    mpos, mpos_neg = _phrase_hits(d.get("positive"), t)
+    mneg, _ = _phrase_hits(d.get("negative"), t)
+    custom = None
+    for name, phrases in (d.get("intents") or {}).items():
+        hit, _n = _phrase_hits(phrases, t)
+        if hit: custom = (str(name), hit); break
+    neg = [x.group(0) for x in NEGATIVE_RX.finditer(t)] + mneg
+    bpos, bneg = _hits(POSITIVE_RX, t)
+    pos = bpos + mpos
+    unc = [x.group(0) for x in UNCERTAIN_RX.finditer(t)]
+    q = bool(QUESTION_RX.search(t))
+    if neg and pos: return {**out, "intent": "uncertain", "lean": "negative", "matched": pos + neg, "why": f"mixed answer ('{pos[0]}' and '{neg[0]}'): not read as yes"}
+    if neg: return {**out, "intent": "negative", "matched": neg, "why": f"negative answer ('{neg[0]}')"}
+    if custom: return {**out, "intent": custom[0], "custom": custom[0], "lean": "positive" if pos else None, "matched": custom[1], "why": f"member definition '{custom[0]}'"}
+    if q: return {**out, "intent": "question", "lean": "positive" if pos else None, "matched": pos, "why": "the reply asks a question; it needs an answer before anything else"}
+    if unc: return {**out, "intent": "uncertain", "lean": "positive" if pos else None, "matched": unc, "why": f"hedged answer ('{unc[0]}')"}
+    if pos: return {**out, "intent": "positive", "matched": pos, "why": f"positive answer ('{pos[0]}')"}
+    if bneg or mpos_neg: return {**out, "intent": "negative", "matched": bneg + mpos_neg, "why": f"negated positive ('{(bneg + mpos_neg)[0]}')"}
+    return {**out, "intent": "uncertain", "why": f"no recognised intent in '{raw.strip()[:80]}'"}
+
 # Outreach playbook (Junior 18 Oct): line 1 = 'Let me make [Brand] $50k-$100k a month through ads/webinars, starting with [specific].'
 # One row per bottleneck (first keyword match wins): channel, the specific starting point (noun phrase, no $), then two lines in an
 # operator's voice: the diagnosis (ties back to what THEY said) and the mechanism. No $, no promises, no past results.

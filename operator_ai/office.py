@@ -19,6 +19,16 @@ def _safe(fn, default=None):
     except Exception: return default
 def _n(sql, args=()):
     r = _safe(lambda: db.q(sql, args, one=True)); return int((r or {}).get("n") or 0)
+_MISSING = object()
+def _n_known(sql, args=()):
+    """Count, or None when the source table cannot be read (section 17: unknown is never shown as 0)."""
+    r = _safe(lambda: db.q(sql, args, one=True), _MISSING)
+    if r is _MISSING: return None
+    return int((r or {}).get("n") or 0)
+def _tile(label, value, hint, source, status=None):
+    """A pulse tile that says where its number comes from, when it was read and whether data is missing."""
+    st = status or ("missing" if value is None else "ok")
+    return {"label": label, "value": "unknown" if value is None else value, "hint": hint, "source": source, "as_of": time.time(), "data_status": st}
 def _store(name, user):
     return agent_memory.scope_dir(name) / (re.sub(r"[^a-zA-Z0-9_.-]", "_", user or "x")[:60] + ".json")
 def _load(name, user, default):
@@ -116,11 +126,13 @@ def _ads_section():
 
 def _work_section(user):
     now = time.time(); u = user["username"]
-    built = _n("SELECT COUNT(*) n FROM deliverables WHERE owner=? AND created>=?" + _real_only(), (u, now - 7 * DAY))
-    built_prev = _n("SELECT COUNT(*) n FROM deliverables WHERE owner=? AND created>=? AND created<?" + _real_only(), (u, now - 14 * DAY, now - 7 * DAY))
-    leads = _n("SELECT COUNT(*) n FROM leads WHERE created>=?" + _real_only(), (now - 7 * DAY,))
-    leads_prev = _n("SELECT COUNT(*) n FROM leads WHERE created>=? AND created<?" + _real_only(), (now - 14 * DAY, now - 7 * DAY))
+    built = _n_known("SELECT COUNT(*) n FROM deliverables WHERE owner=? AND created>=?" + _real_only(), (u, now - 7 * DAY))
+    built_prev = _n_known("SELECT COUNT(*) n FROM deliverables WHERE owner=? AND created>=? AND created<?" + _real_only(), (u, now - 14 * DAY, now - 7 * DAY))
+    leads = _n_known("SELECT COUNT(*) n FROM leads WHERE created>=?" + _real_only(), (now - 7 * DAY,))
+    leads_prev = _n_known("SELECT COUNT(*) n FROM leads WHERE created>=? AND created<?" + _real_only(), (now - 14 * DAY, now - 7 * DAY))
     moved = []
+    if None in (built, built_prev, leads, leads_prev):
+        return {"built": built, "built_prev": built_prev, "leads": leads, "leads_prev": leads_prev, "moved": moved}
     if built != built_prev: moved.append(f"{built} thing{'s' if built != 1 else ''} built this week (last week {built_prev}).")
     if leads != leads_prev: moved.append(f"{leads} new lead{'s' if leads != 1 else ''} this week (last week {leads_prev}).")
     return {"built": built, "built_prev": built_prev, "leads": leads, "leads_prev": leads_prev, "moved": moved}
@@ -147,11 +159,12 @@ def _credits_section():
 def pulse(user, with_finance=True):
     work, ads, pipe, cred = _work_section(user), _ads_section(), _pipeline_section(user), _credits_section()
     fin = finance(cached_only=not with_finance)
-    approvals = _n("SELECT COUNT(*) n FROM queue WHERE status='pending'" + _real_only())
+    approvals = _n_known("SELECT COUNT(*) n FROM queue WHERE status='pending'" + _real_only())
     moved = work["moved"] + (ads.get("moved") or []) + (pipe.get("moved") or []) + (fin.get("moved") or [])
-    tiles = [{"label": "Waiting for you", "value": approvals, "hint": "approvals"},
-             {"label": "Built this week", "value": work["built"], "hint": f"last week {work['built_prev']}"},
-             {"label": "New leads", "value": work["leads"], "hint": "last 7 days"}]
+    prev = "unknown" if work["built_prev"] is None else work["built_prev"]
+    tiles = [_tile("Waiting for you", approvals, "approvals", "approval queue (this workspace)"),
+             _tile("Built this week", work["built"], f"last week {prev}", "deliverables (this workspace)"),
+             _tile("New leads", work["leads"], "last 7 days", "leads table (this workspace; fictional rows excluded)")]
     if ads["status"] == "ok": tiles += [{"label": "Ad spend", "value": _money(ads["spend"]), "hint": ads.get("range") or "latest analysis"},
                                         {"label": "Cost per result", "value": _money(ads["cpa"]) if ads.get("cpa") else "n/a", "hint": "latest analysis"}]
     if pipe["status"] == "ok": tiles.append({"label": "Pipeline", "value": _money(pipe["open_value"]), "hint": f"{pipe['open']} open deal{'' if pipe['open'] == 1 else 's'}"})

@@ -138,6 +138,11 @@ def capabilities(p: dict | None = None) -> dict:
         mb = _bsn.capabilities()["member_browser"]; out["member_browser"] = _flag(mb["state"], mb["why"] + "; logins, codes and CAPTCHAs are handed to the member, never done by the agent")
     except Exception as e:
         out["member_browser"] = _flag("unsupported", f"member browser module unavailable: {type(e).__name__}")
+    try:   # addendum s.9: per-member Linux desktop runtime (Xvfb + xdotool + xwd); exact missing binaries when it can't run here
+        from . import desktop_runtime as _dr
+        dp = _dr.probe(); out["member_desktop"] = _flag(dp["state"], dp["why"])
+    except Exception as e:
+        out["member_desktop"] = _flag("unsupported", f"desktop runtime module unavailable: {type(e).__name__}")
     return out
 
 def available() -> bool:

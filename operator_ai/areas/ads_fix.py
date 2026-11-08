@@ -1,10 +1,17 @@
 """One-tap fixes from an ads analysis (W2): pause, scale +20%, duplicate (Meta ad sets, created PAUSED).
 Three hidden exec_hub areas, one per platform. Their mode follows the analysis source (ads_analysis.source_mode), so a fix proposed from
 a DEMO analysis can only ever touch the practice simulator, and a live one re-checks the switches when the owner taps Approve.
-Every op is gated (pause = "change", scale = "spend", duplicate = "change": the copy is created paused, so it can't spend)."""
+Every op is gated (pause = "change", scale = "spend", duplicate = "change": the copy is created paused, so it can't spend).
+
+launch_strategy (Meta only, gate "spend"): one stage of a named ad-strategy manifest (ad_strategies.propose_stage) as an exact, owner-approved
+payload. PRACTICE runs it against the controlled simulator only (objects recorded PAUSED, then read back and compared with
+ad_strategies.verify_readback); LIVE is held: the staged native writes (3-second-view audiences in particular, wire_shape_verified=False)
+have no authenticated live acceptance yet, so a live approval returns an honest "unsupported" hold, never a mock success.
+Google / TikTok strategy launches and duplicates are refused as unsupported: the generic area registry is not proof of support."""
 from __future__ import annotations
 import json, re, secrets
-from .. import exec_hub as hub, ads_analysis as AA
+from decimal import Decimal
+from .. import exec_hub as hub, ads_analysis as AA, money as MN
 
 def _target_account(p, ctx):
     """The account this write would actually go to: the connected one when live, the practice account otherwise."""
@@ -30,8 +37,10 @@ def _check_campaign(p, actual):
         raise hub.ExError(f"{p.get('name') or p['id']} now sits in campaign {have}, not {want} as analysed. Nothing was changed.", "Run the analysis again.", "stale")
 
 def _cap(p):
-    was, new = float(p["was"]), float(p["daily_budget"])
-    if new > was * 1.2 + 1e-6: raise hub.ExError(f"That's more than +20% in a day ({was:g} → {new:g}).", "Raise it by 20% or less; do the rest in a few days.", "invalid")
+    """Exact (Decimal) +20% rule: 12.00 -> 14.40 is allowed, 14.41 is not. Never compared in binary floats."""
+    try: was, new = MN.D(p["was"]), MN.D(p["daily_budget"])
+    except (MN.MoneyError, KeyError): raise hub.ExError("This fix has no readable budget.", "Run the analysis again.", "invalid") from None
+    if new > was * Decimal("1.2"): raise hub.ExError(f"That's more than +20% in a day ({was} → {new}).", "Raise it by 20% or less; do the rest in a few days.", "invalid")
     if new <= 0: raise hub.ExError("A budget has to be above zero.", "", "invalid")
     return was, new
 
@@ -68,9 +77,10 @@ def meta_pause(h, p, ctx):
 def meta_scale(h, p, ctx):
     _check_account(p, ctx); was, new = _cap(p)
     cur = _meta_readback(h, p, ctx, "daily_budget,campaign_id,account_id")
-    have = float(cur.get("daily_budget") or 0) / 100
-    if abs(have - was) > .011: raise hub.ExError(f"The budget changed since the analysis (now {have:,.2f}).", "Run the analysis again before scaling.", "stale")
-    _meta(h, ctx, "POST", p["id"], daily_budget=str(int(round(new * 100)))); return {"adset": p["id"], "was": was, "now": new}
+    cur_ccy = p.get("currency") or "GBP"
+    have = MN.from_minor(int(cur.get("daily_budget") or 0), cur_ccy)
+    if have != MN.q(was, cur_ccy): raise hub.ExError(f"The budget changed since the analysis (now {have:,}).", "Run the analysis again before scaling.", "stale")
+    _meta(h, ctx, "POST", p["id"], daily_budget=str(MN.to_minor(new, cur_ccy))); return {"adset": p["id"], "was": MN.num(was), "now": MN.num(new)}
 
 def meta_dup(h, p, ctx):
     _check_account(p, ctx); _meta_readback(h, p, ctx)
@@ -92,8 +102,8 @@ def google_pause(h, p, ctx):
 def google_scale(h, p, ctx):
     _check_account(p, ctx); was, new = _cap(p); GA, hd, cust = _gads(h, ctx)
     res = p.get("budget_resource") or f"customers/{cust}/campaignBudgets/{p['id']}"
-    GA._mutate(h, hd, cust, "campaignBudgets", [{"update": {"resourceName": res, "amountMicros": str(GA.micros(new))}, "updateMask": "amount_micros"}])
-    return {"campaign": p["id"], "was": was, "now": new}
+    GA._mutate(h, hd, cust, "campaignBudgets", [{"update": {"resourceName": res, "amountMicros": str(int(MN.q(new, p.get("currency") or "GBP") * 1_000_000))}, "updateMask": "amount_micros"}])
+    return {"campaign": p["id"], "was": MN.num(was), "now": MN.num(new)}
 
 # ---------------------------------------------------------------- TikTok
 def _tt(h, ctx, path, body):
@@ -109,9 +119,58 @@ def tiktok_pause(h, p, ctx):
 
 def tiktok_scale(h, p, ctx):
     _check_account(p, ctx); was, new = _cap(p)
-    _tt(h, ctx, "adgroup/budget/update/", {"budget": [{"adgroup_id": p["id"], "budget": new}]}); return {"adgroup": p["id"], "was": was, "now": new}
+    _tt(h, ctx, "adgroup/budget/update/", {"budget": [{"adgroup_id": p["id"], "budget": MN.num(MN.q(new, p.get("currency") or "GBP"))}]})
+    return {"adgroup": p["id"], "was": MN.num(was), "now": MN.num(new)}
 
 def _nodup(h, p, ctx): raise hub.ExError("Duplicating is only wired for Meta ad sets.", "Duplicate it in the platform's own UI.", "unsupported")
+
+def _nostrategy(h, p, ctx):
+    raise hub.ExError("Named ad strategies are only modelled for Meta; nothing was created on this platform.",
+                      "Build it in the platform's own UI, or use Meta.", "unsupported")
+
+# ---------------------------------------------------------------- named-strategy stage launch (Meta)
+PRACTICE_STRATEGY = {}   # controlled simulator state for launch_strategy: {action_id: {"campaigns": ..., "adsets": ..., "ads_per_adset": ...}}
+
+def _strategy_validate(p):
+    """Payload checks before anything is queued: a meta manifest stage with steps, an account, a fingerprint and an exact budget."""
+    if p.get("platform") != "meta": raise hub.ExError("Named ad strategies are only modelled for Meta.", "", "unsupported")
+    for k in ("account", "manifest_fp", "strategy", "stage", "currency", "daily_budget", "steps"):
+        if not p.get(k): raise hub.ExError(f"This strategy launch is missing {k}, so nothing was queued.", "Build it again from the manifest.", "invalid")
+    try:
+        d = MN.D(p["daily_budget"]); alloc = [int(x) for x in p.get("allocation_minor") or []]
+    except Exception: raise hub.ExError("The strategy budget is not an exact amount.", "Build it again from the manifest.", "invalid") from None
+    if d <= 0: raise hub.ExError("A strategy stage needs a budget above zero.", "", "invalid")
+    if alloc and sum(alloc) != MN.to_minor(d, p["currency"]):
+        raise hub.ExError("The ad-set allocation does not add up to the stage budget.", "Build it again from the manifest.", "invalid")
+
+def strategy_launch(h, p, ctx):
+    """Approved stage launch. PRACTICE: record every step PAUSED in the controlled simulator, read it back and verify. Activation is
+    never part of this run (a separate approval). LIVE: held as unsupported until a Builder-run authenticated live acceptance exists."""
+    _strategy_validate(p)
+    if ctx["mode"] == "live":
+        raise hub.ExError("Staged native strategy writes are built and approved, but not live-verified (3-second-view audience creation has no "
+                          "authenticated readback yet). Nothing was sent to Meta.", "A Builder-run live acceptance on an owner-nominated test account is required first.",
+                          "unsupported")
+    from .. import ad_strategies as AS
+    rb = {"campaigns": {}, "adsets": {}, "ads_per_adset": {}}
+    done = []
+    for st in p["steps"]:
+        op = st["op"]
+        if op == "activate": done.append({"op": op, "status": "held: separate activation approval"}); continue
+        if op == "create_campaign": rb["campaigns"][st["stage"]] = {**{k: v for k, v in st["params"].items() if k in ("daily_budget", "special_ad_categories")}, "status": "PAUSED"}
+        elif op == "create_adset": rb["adsets"][st["creative_ref"]] = {"daily_budget": st["params"].get("daily_budget"), "status": "PAUSED", "targeting": st["params"]["targeting"]}
+        elif op == "create_ad": rb["ads_per_adset"][st["creative_ref"]] = rb["ads_per_adset"].get(st["creative_ref"], 0) + 1
+        elif op == "update_adset_targeting":
+            a = rb["adsets"].setdefault(st["creative_ref"], {}); a["targeting"] = st["params"]["targeting"]
+        done.append({"op": op, "status": "recorded in the practice simulator (PAUSED)"})
+    PRACTICE_STRATEGY[ctx.get("action") or p["manifest_fp"]] = rb
+
+    class _M:   # verify_readback only needs the fingerprint/version for its report
+        def fingerprint(self): return p["manifest_fp"]
+        version = p.get("manifest_version")
+    v = AS.verify_readback(_M(), p["steps"], rb)
+    return {"practice": True, "strategy": p["strategy"], "stage": p["stage"], "steps": done, "readback": v, "activated": False,
+            "label": "DEMO practice simulator: nothing was sent to Meta and nothing spent"}
 
 # ---------------------------------------------------------------- practice simulators (change the DEMO account the analysis reads)
 def practice_meta(method, url, body):
@@ -163,15 +222,26 @@ def _desc(verb):
     return d
 
 OPS = {
-    "meta": (meta_pause, meta_scale, meta_dup, practice_meta),
-    "google": (google_pause, google_scale, _nodup, practice_google),
-    "tiktok": (tiktok_pause, tiktok_scale, _nodup, practice_tiktok),
+    "meta": (meta_pause, meta_scale, meta_dup, practice_meta, strategy_launch),
+    "google": (google_pause, google_scale, _nodup, practice_google, _nostrategy),
+    "tiktok": (tiktok_pause, tiktok_scale, _nodup, practice_tiktok, _nostrategy),
 }
-for _p, (_pause, _scale, _dup, _prac) in OPS.items():
+
+def _strategy_desc(p):
+    return (f"Launch {str(p.get('strategy') or '').title()} stage '{p.get('stage')}' on {p.get('account')}: {p.get('daily_budget')} {p.get('currency')}/day for "
+            f"{p.get('days')} days (max {p.get('max_total')} {p.get('currency')}), objects created PAUSED, read back, activation is a separate approval")
+
+def _strategy_money(p):
+    try: return MN.num(MN.q(MN.D(p["daily_budget"]) * int(p.get("days") or 1), p.get("currency") or "GBP"))
+    except Exception: return None
+
+for _p, (_pause, _scale, _dup, _prac, _strat) in OPS.items():
     hub.area(AA.AREA[_p], f"{AA.LABEL[_p]} fixes", AA.CONN[_p], {
         "pause": {"gate": "change", "run": _pause, "describe": _desc("Pause")},
-        "scale": {"gate": "spend", "run": _scale, "describe": _desc("Raise budget on"), "money": lambda p: round(float(p["daily_budget"]) - float(p["was"]), 2)},
+        "scale": {"gate": "spend", "run": _scale, "describe": _desc("Raise budget on"), "money": lambda p: MN.num(MN.qd(MN.D(p["daily_budget"]) - MN.D(p["was"]), 2))},
         "duplicate": {"gate": "change", "run": _dup, "describe": _desc("Duplicate")},
+        "launch_strategy": {"gate": "spend", "run": _strat, "describe": _strategy_desc, "money": _strategy_money, "always_ask": True, "owner_only": True,
+                            "validate": (_strategy_validate if _p == "meta" else (lambda p: _nostrategy(None, p, None)))},
     }, _prac, spend=True, mode_fn=(lambda p=_p: AA.source_mode(p)["mode"]), hidden=True,
        live_note="Follows the analysis: live only when the ad account is connected and switched live.")
     _ungated = [k for k, o in hub.AREAS[AA.AREA[_p]]["ops"].items() if not o.get("gate")]

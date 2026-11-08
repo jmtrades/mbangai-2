@@ -5,6 +5,12 @@
   rescheduled-> a confirmed event was moved (provider readback again); still a live booking
   cancelled  -> the event was removed; reminders stop (reminders_allowed() is False)
   unknown    -> the create call timed out after it may have reached the provider: held with the request id, never retried blindly
+  recorded_local -> written ONLY to the in-app local calendar because no calendar provider is connected: nobody was invited and no
+                provider confirmed anything. It holds the slot (so the app never double-books it) but is NOT a booking: no "you're
+                booked" copy, no reminders, no CRM booked stage, no Schedule pixel, a TENTATIVE ICS that says so.
+  owner_reported -> the owner says they arranged this time with the person directly (lead inbox / phone). Shown as "arranged by
+                you, not confirmed by a calendar provider": a neutral time reminder may run (the person agreed the time with the
+                owner) but it never reads as provider-confirmed and the Schedule pixel never fires for it.
 
 Times are timezone-aware (zoneinfo). A local wall time that does not exist (spring-forward gap) or exists twice (autumn fallback)
 is never guessed: resolve_local() raises NonexistentLocalTime / AmbiguousLocalTime with the choices to put to the person.
@@ -18,9 +24,11 @@ import datetime as dt, hashlib, hmac, json, secrets, time
 from zoneinfo import ZoneInfo
 from . import db
 
-STATES = ("requested", "confirmed", "rescheduled", "cancelled", "unknown")
-HOLDING = ("requested", "confirmed", "rescheduled", "unknown")   # states that keep a slot: a second booking there is a collision
-LIVE = ("confirmed", "rescheduled")                               # states a reminder may run for
+STATES = ("requested", "confirmed", "rescheduled", "cancelled", "unknown", "recorded_local", "owner_reported")
+HOLDING = ("requested", "confirmed", "rescheduled", "unknown", "recorded_local", "owner_reported")   # states that keep a slot: a second booking there is a collision
+LIVE = ("confirmed", "rescheduled")                               # provider-confirmed states (the only "booked" ones)
+UNCONFIRMED_HOLDS = ("recorded_local", "owner_reported")         # hold a slot, never provider-confirmed
+REMINDER_STATES = LIVE + ("owner_reported",)                      # a neutral time reminder may run (never "you are booked" for owner_reported)
 UTC = dt.timezone.utc
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS bookings(id TEXT PRIMARY KEY, state TEXT, attendee TEXT, title TEXT, start_utc TEXT, end_utc TEXT, tz TEXT,
@@ -163,6 +171,33 @@ def request_window(attendee, start, minutes=30, tz="Europe/London", title="Call"
           mode, action_id, None, "{}", None, None, note, 0, json.dumps([{"at": now, "event": "requested", "by": action_id}]), now, now))
     return get(bid)
 
+def _record_unconfirmed(state, attendee, start, minutes, tz, title, *, provider, account_id, note, action_id, fold, by, reminders):
+    _init(); z = zone(tz)
+    s = parse_start(start, tz, fold); e = add_minutes(s, minutes or 30)
+    collision(s, e, account=account_id)
+    bid = "bk_" + secrets.token_hex(5); now = time.time()
+    db.x("INSERT INTO bookings(id,state,attendee,title,start_utc,end_utc,tz,minutes,provider,provider_event_id,calendar_account,conn_generation,mode,action_id,"
+         "request_id,readback,link,meet,note,reminders_active,history,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+         (bid, state, (attendee or "").strip().lower(), title or "Call", iso_utc(s), iso_utc(e), z.key, int(minutes or 30), provider, None, account_id, account_id,
+          "local", action_id, None, "{}", None, None, note, 1 if reminders else 0, json.dumps([{"at": now, "event": state, "by": by or action_id}]), now, now))
+    return get(bid)
+
+def record_local(attendee, start, minutes=30, tz="Europe/London", title="Call", *, local_event_id=None, action_id=None, note=None, fold=None, by=None):
+    """The in-app local calendar holds this time (no calendar provider connected). NOT a booking: nobody was invited, nothing confirmed."""
+    rec = _record_unconfirmed("recorded_local", attendee, start, minutes, tz, title, provider="local_calendar", account_id="local",
+                              note=note or "recorded on the in-app calendar only; no calendar provider connected", action_id=action_id, fold=fold, by=by, reminders=False)
+    if local_event_id: rec = _set(rec["id"], request_id=str(local_event_id))
+    return rec
+
+def record_owner_reported(attendee, start, minutes=30, tz="Europe/London", title="Call", *, by=None, note=None, fold=None, action_id=None):
+    """The owner says they arranged this time with the person. Distinct from provider-confirmed (no event id, no readback)."""
+    return _record_unconfirmed("owner_reported", attendee, start, minutes, tz, title, provider="owner", account_id="owner",
+                               note=note or "time set by the owner; not confirmed by a calendar provider", action_id=action_id, fold=fold, by=by, reminders=True)
+
+def is_unconfirmed_hold(bid_or_rec) -> bool:
+    rec = bid_or_rec if isinstance(bid_or_rec, dict) else get(bid_or_rec)
+    return bool(rec and rec["state"] in UNCONFIRMED_HOLDS)
+
 def bind_action(bid, action_id): return _set(bid, action_id=action_id)
 def set_request_id(bid, request_id): return _set(bid, request_id=request_id)
 
@@ -173,7 +208,7 @@ def confirm(bid, provider_event_id, readback: dict, *, account_id, generation, l
     if rec["state"] in ("cancelled",): raise NotConfirmed("This booking was cancelled; it can't be confirmed.", "Make a new request.")
     if not provider_event_id or not isinstance(readback, dict) or not readback: raise NotConfirmed("No provider event id / readback, so this stays a request.", "Check the calendar; nothing is confirmed.")
     if str(readback.get("id") or "") != str(provider_event_id): raise NotConfirmed("The calendar's readback doesn't match the event id, so this stays a request.", "Check the calendar before trying again.")
-    check_account(rec, account_id, generation)
+    if rec["state"] not in UNCONFIRMED_HOLDS: check_account(rec, account_id, generation)   # a local/owner hold had no provider account to swap
     return _set(bid, state="confirmed", provider_event_id=str(provider_event_id), readback=readback, link=link, meet=meet, reminders_active=1,
                 calendar_account=account_id, conn_generation=generation, action_id=action_id or rec.get("action_id"),
                 history=_hist(rec, "confirmed", event_id=str(provider_event_id), by=action_id))
@@ -254,15 +289,18 @@ def confirm_from_provider(*, kind, verified, provider, event_id, readback, atten
 
 # ------------------------------------------------------------------ hooks for other packages
 def reminders_allowed(bid_or_rec) -> bool:
-    """Package 13 checks this before every reminder: True only for a confirmed/rescheduled booking that is still live."""
+    """Package 13 checks this before every reminder: True for a confirmed/rescheduled booking that is still live, and for a time the owner
+    reported arranging directly (neutral reminder wording only). Never for a request, an unknown outcome, a local-calendar-only record or a
+    cancellation."""
     rec = bid_or_rec if isinstance(bid_or_rec, dict) else get(bid_or_rec)
-    return bool(rec and rec["state"] in LIVE and rec.get("reminders_active"))
+    return bool(rec and rec["state"] in REMINDER_STATES and rec.get("reminders_active"))
 
 def is_confirmed(bid_or_rec) -> bool:
     rec = bid_or_rec if isinstance(bid_or_rec, dict) else get(bid_or_rec)
     return bool(rec and rec["state"] in LIVE and rec.get("provider_event_id"))
 
-WORDS = {"requested": "requested", "confirmed": "confirmed", "rescheduled": "confirmed (moved)", "cancelled": "cancelled", "unknown": "unknown"}
+WORDS = {"requested": "requested", "confirmed": "confirmed", "rescheduled": "confirmed (moved)", "cancelled": "cancelled", "unknown": "unknown",
+         "recorded_local": "recorded locally, not confirmed", "owner_reported": "owner reported, not provider-confirmed"}
 def wording(rec) -> dict:
     """Copy helpers: the words other packages must use. 'requested' never reads as booked; 'confirmed' only with an event id."""
     st = rec["state"]; w = when_label(rec); who = rec.get("attendee") or "the guest"; t = rec.get("title") or "Call"
@@ -275,6 +313,14 @@ def wording(rec) -> dict:
         d = dict(status_word="confirmed", headline="Call confirmed" + (" (moved)" if st == "rescheduled" else ""),
                  line=f"{t} with {who} CONFIRMED for {w} (calendar event {rec.get('provider_event_id')}); the invite was emailed." + (" This is the moved time." if st == "rescheduled" else ""),
                  guest_line=f"Your call is confirmed for {w}." + (" (This is the new time.)" if st == "rescheduled" else ""), booked=True)
+    elif st == "recorded_local":
+        d = dict(status_word="recorded locally", headline="Time held on your in-app calendar, not confirmed",
+                 line=f"{t} with {who} for {w} is RECORDED LOCALLY on the in-app calendar only: no calendar provider is connected, nobody was invited and nothing confirmed it. Connect a calendar (or tell the person yourself) before treating it as booked.",
+                 guest_line=f"Request received for {w}. We'll confirm your time by email.", booked=False)
+    elif st == "owner_reported":
+        d = dict(status_word="owner reported", headline="Time arranged by you, not confirmed by a calendar provider",
+                 line=f"{t} with {who} for {w}: you REPORTED arranging this time directly. No calendar provider confirmed it (no event id), so it is shown as owner-reported, never as calendar-confirmed.",
+                 guest_line=f"Your call time is {w}, as arranged with the team.", booked=False)
     elif st == "cancelled":
         d = dict(status_word="cancelled", headline="Call cancelled", line=f"{t} with {who} on {w} was CANCELLED; reminders have stopped.",
                  guest_line=f"Your call on {w} has been cancelled.", booked=False)
@@ -289,18 +335,22 @@ def _esc(s): return str(s or "").replace("\\", "\\\\").replace(";", "\\;").repla
 def ics(rec, organizer=None, uid_domain="operator-ai") -> str:
     """iCalendar text that reflects the TRUE state: a request is TENTATIVE (and says so), confirmed is CONFIRMED, cancelled is a
     METHOD:CANCEL with STATUS:CANCELLED. Times are UTC, so the file means the same instant in every timezone."""
-    st = rec["state"]; status = {"requested": "TENTATIVE", "unknown": "TENTATIVE", "confirmed": "CONFIRMED", "rescheduled": "CONFIRMED", "cancelled": "CANCELLED"}[st]
+    st = rec["state"]; status = {"requested": "TENTATIVE", "unknown": "TENTATIVE", "confirmed": "CONFIRMED", "rescheduled": "CONFIRMED", "cancelled": "CANCELLED",
+                                 "recorded_local": "TENTATIVE", "owner_reported": "TENTATIVE"}[st]
     method = "CANCEL" if st == "cancelled" else "REQUEST"
     f = lambda s: _p(s).astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
     title = rec.get("title") or "Call"
-    if status == "TENTATIVE": title = f"TENTATIVE (not yet confirmed): {title}"
+    if st == "owner_reported": title = f"Arranged with the team (not calendar-confirmed): {title}"
+    elif status == "TENTATIVE": title = f"TENTATIVE (not yet confirmed): {title}"
     seq = sum(1 for h in rec.get("history") or [] if h.get("event") in ("rescheduled", "cancelled"))
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//operator-ai//booking//EN", f"METHOD:{method}", "BEGIN:VEVENT",
              f"UID:{rec['id']}@{uid_domain}", f"DTSTAMP:{dt.datetime.now(UTC).strftime('%Y%m%dT%H%M%SZ')}", f"DTSTART:{f(rec['start_utc'])}", f"DTEND:{f(rec['end_utc'])}",
              f"SEQUENCE:{seq}", f"STATUS:{status}", f"SUMMARY:{_esc(title)}", f"X-OPERATOR-BOOKING-STATE:{st}"]
     if rec.get("attendee"): lines.append(f"ATTENDEE;ROLE=REQ-PARTICIPANT:mailto:{rec['attendee']}")
     if organizer: lines.append(f"ORGANIZER:mailto:{organizer}")
-    if status == "TENTATIVE": lines.append("DESCRIPTION:" + _esc("This time has been requested, not confirmed. You will get a confirmed invite once the calendar returns the event."))
+    if st == "owner_reported": lines.append("DESCRIPTION:" + _esc("This time was arranged with the team directly. It has not been confirmed by a calendar provider."))
+    elif st == "recorded_local": lines.append("DESCRIPTION:" + _esc("This time is held on the business's own in-app calendar only. It is not confirmed and no invite was sent."))
+    elif status == "TENTATIVE": lines.append("DESCRIPTION:" + _esc("This time has been requested, not confirmed. You will get a confirmed invite once the calendar returns the event."))
     if rec.get("mode") == "practice": lines.append("X-OPERATOR-MODE:PRACTICE")
     lines += ["END:VEVENT", "END:VCALENDAR"]
     return "\r\n".join(lines) + "\r\n"

@@ -8,7 +8,14 @@ from .agents import sales
 SOURCES = ["Website form", "Webinar", "IG DM", "YouTube", "Website form", "Webinar", "Referral"]
 STORY_LEADS = 34   # plus the 3 hand-written seed leads: a believable month of inbound for one programme
 
+def _fixture_db_only(what):
+    """Fictional rows go only into the pitch demo database (or the legacy single-file test mode), never in production."""
+    from . import live_ops
+    live_ops.require_dev(what)
+    if live_ops.no_fakes(): raise live_ops.ProductionRefused(f"{what}: refused on a real database (fictional rows belong in the pitch demo database only)")
+
 def clean_story(by="owner", backup=None):
+    _fixture_db_only("demo story reset")
     with llm.offline():
         cohort = {**reset_cohort(by, backup), "backup": backup}
         n_old = db.q("SELECT COUNT(*) n FROM leads WHERE demo=1", one=True)["n"]
@@ -278,6 +285,7 @@ def drop_demo_cache(force=True):
 
 def seed_story_questions():
     """Replays the best saved answer for each realistic student question as that student's run. Idempotent; no AI."""
+    _fixture_db_only("demo story questions")
     db.x("DELETE FROM runs WHERE agent='coach' AND input LIKE '%\"demo_story\": true%'")
     now = time.time(); made = 0
     for q, local, days in sorted(STORY_QUESTIONS, key=lambda x: -x[2]):   # oldest first, so run ids follow time
