@@ -77,7 +77,7 @@ def test_lead_magnet_mini_scope_limit_consent_and_embed(monkeypatch):
     assert pub.post(f"/api/mini/{slug}/ask", json={"visitor": v, "question": "One more about show rate"}).json()["limit_reached"]
     assert pub.post(f"/api/mini/{slug}/lead", json={"visitor": v, "name": "Visitor", "email": "visitor@example.test", "consent": False}).status_code == 400
     L = pub.post(f"/api/mini/{slug}/lead", json={"visitor": v, "name": "Visitor", "email": "visitor@example.test", "consent": True}).json()
-    lead = db.q("SELECT * FROM leads WHERE id=?", (L["lead_id"],), one=True); assert lead["demo"] == 1 and json.loads(lead["answers"])["consent"]["how"]
+    lead = db.q("SELECT * FROM leads WHERE id=?", (L["lead_id"],), one=True); assert lead["demo"] == int(db.is_demo_db()) and json.loads(lead["answers"])["consent"]["how"]   # a real visitor's lead is real data; demo only in the demo DB (PRODUCTION_DATA_AUDIT)
     q = db.q("SELECT status FROM queue WHERE id=?", (L["queue_id"],), one=True); assert q["status"] in ("pending", "blocked_guardrail")
     page = pub.get(f"/mini/{slug}"); assert page.status_code == 200 and "local preview" in page.text and "frame-ancestors *" in page.headers["content-security-policy"]
     assert "<script>" not in page.text and pub.get("/embed.js").status_code == 200 and pub.get("/mini-widget.js").status_code == 200

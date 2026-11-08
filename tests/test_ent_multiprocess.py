@@ -85,7 +85,7 @@ def test_healthz_and_readyz_report_db_disk_memory_queue_and_role():
     with TestClient(app) as c:
         h = c.get("/healthz"); assert h.status_code == 200 and h.json()["ok"] is True and h.json()["role"] in ("leader", "follower", "off")
         r = c.get("/readyz"); j = r.json()
-        assert set(j["checks"]) == {"db", "disk", "memory", "workers"} and j["checks"]["db"] is True
+        assert {"db", "disk", "memory", "workers"} <= set(j["checks"]) and j["checks"]["db"] is True   # readiness now also checks e.g. data_dir_writable
         for k in ("disk_free_mb", "mem_avail_mb", "queue_depth", "job_workers", "role", "pid"): assert k in j
         assert "Traceback" not in r.text
 

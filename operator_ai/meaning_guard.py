@@ -159,7 +159,9 @@ def protected(text):
 
 # ---------------------------------------------------------------- banned fragments (hold, never delete)
 INCOME_PH, GUAR_PH, CLAIM_PH, OUTCOME_PH, PROOF_PH, URGENCY_PH = "[rewrite: no income claim]", "[rewrite: no guarantee]", "[rewrite: no unverified claim]", "[rewrite: no outcome claim]", "[add proof: a real, verifiable number]", "[rewrite: no false urgency]"
-_EXTEND = re.compile(r"[\d,.]*\s?[kKmM]?(?:\s*(?:/|per|a|an)\s*(?:month|mo|year|yr|week|wk|day))?")
+# Continuation of an amount: more digits (a comma/point only BETWEEN digits), an optional k/m suffix, an optional unit
+# ("1,500", "2.5k", "per month", "/mo"). It never consumes trailing punctuation or a bare space before an unrelated word.
+_EXTEND = re.compile(r"(?:[.,]?\d+)*(?:\s?[kKmM]\b)?(?:\s*(?:/|per|a|an)\s*(?:month|mo|year|yr|week|wk|day)\b)?")
 _CLAUSE_BREAK = re.compile(r"[;:]|,?\s+\b(?:unless|if|but|and|when|whenever|until|except|because|so|while|after|before|only)\b", re.I)   # a bare comma is not a break: 'only 3 spots left, closes tonight' is one urgency line; a semicolon is
 _DISCUSSED = re.compile(r"\b(?:never|don'?t|do\s+not|avoid|stop|not|no|without|drop|remove|cut|delete|replace|swap|instead\s+of|banned|forbidden|can'?t|cannot|mustn'?t|shouldn'?t)\b[^.!?\n]{0,50}$|(?<![A-Za-z])[\"'“‘][^\"'”’\n]{0,60}$", re.I)   # an apostrophe inside a word ("you'll") is not a quote
 def _discussed(s, start): return bool(_DISCUSSED.search(s[max(0, start - 70):start]))
