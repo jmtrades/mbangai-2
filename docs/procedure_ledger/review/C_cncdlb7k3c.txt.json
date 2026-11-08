@@ -1,0 +1,251 @@
+{
+  "source_id": "C/cncdlb7k3c.txt",
+  "raw_sha256": "39581c32438cea461a52ebf108839f6debb2aadd3bff1edaf5389a79ca5fc69f",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 09",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline for the narrator (an unnamed coach auditing 'one of my clients webinars', 8). The webinar presenter names himself: 'my name is Calvin Tran' (297). The narrator credits 'Jason flat' (Jason Fladlien), author of 'One to Many', for 'most of like my web insights' (1103-1105) and references 'Iman Gazi' (1102, 1111) and 'Alex or Moses' (Hormozi, 1107). Jeremy Haynes is NOT mentioned anywhere in the body; the spec's Haynes reference cannot be supported from this text. Mixed influences recorded.",
+    "The body interleaves two voices: the recorded webinar (Calvin Tran) played at 2x speed, and the narrator pausing to comment. Attribution of each line to webinar vs narrator is by context; the recording itself was not available to this review, only the transcript.",
+    "This source was previously flagged for planted fake bookers. Confirmed in the body: 'we have some strategic like fucking... spies in there as long as ask strategic questions You know and say that they booked in' (31-34) and 'even if you have to make up some names, whatever, hey, you booked in, got you locked in... Kyle, Timo, Kiki, it doesn't matter' (733-738). Also: false autobiographical skepticism 'even if it's not even true' (357-359); the 'one-on-one mentorship' is admitted not to be one-on-one (607-615); coaches marketed as making 100k+/month while actually making 50-70k (616-620) and the webinar claims 'Each one of the coaches make over $100,000 per month' (928); blanket 'always guarantee shit' (791, 803-809); coercive dependence 'make them feel like they can't even move forward... without buying your stuff' (810-833, narrator calls it 'the brain wash'); self-harm rhetoric (1063-1068). All recorded under unsafe_or_rejected; none converted into procedure fields.",
+    "Slurs used by the narrator at 53 ('retarded') and 229 ('retardedness'); contempt for prospects at 795-797 ('pussies... That's how you need to view them').",
+    "Transcription garbles: 'I this guy' (8), 'A fucked-on of times' (11), 'Sillo' (206) = Zillow, 'Irving George' (425) = Airbnb arbitrage, 'the bitch starts' (557) = the pitch starts, 'passport' (695) = credit score, 'opium strategy' (907), 'MSS nine books' (1144), 'Let's go get Richard' (1211) = let's go get rich. 'He can't even pretend' (680) is likely 'he can even pretend'. Meaning recoverable.",
+    "The tactical Airbnb set-up section of the webinar was skipped by the narrator (483-485) and is not in the body."
+  ],
+  "procedures": [
+    {
+      "id": "C/cncdlb7k3c.txt#p01",
+      "source_variant_note": "Framing procedure for the lesson itself: the narrator plays a client's recorded webinar at 2x, pausing to emphasise points, and asks members to notice what makes them want to buy and how it is said (8-27, 56-61). The spec's note that no actual video was watched 'in this audit' refers to the spec author's audit; this review also saw only the transcript.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "A webinar audit training: members watch a recorded client webinar with the narrator and note persuasion techniques.", "quote": "What we're going to do is we're going to look into one of my clients webinars.", "lines": [8, 8]},
+        "member_inputs": {"status": "not_applicable", "reason": "Observation exercise; nothing supplied by the member."},
+        "prerequisites": {"status": "unavailable", "reason": "The recorded webinar video is the subject; only its transcript is in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Watch the footage at 2x (drop to 1.5x if too fast). 2) Narrator pauses to emphasise lessons. 3) Members ask themselves what makes them want to buy and how it is said, not only what.", "quote": "Ask yourself these questions don't look at what he's saying also how he's saying right", "lines": [21, 61]},
+        "decisions": {"status": "explicit", "text": "Speed: 2x by default, 1.5x if members say it is too fast.", "quote": "I will have it in two x speed Let me know if it is too fast Then I drop it down to like 1.5", "lines": [57, 59]},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "Pitch length 'more than fucking 45 minutes' (narrator's description of his structure); playback 2x / 1.5x.", "quote": "Like it's it's more than fucking 45 minutes that we literally take to pitch people and we weave it into like Q&As and and frequently ask questions", "lines": [16, 17]},
+        "rights_approval": {"status": "inferred", "text": "The narrator shows a client's webinar recording to his group; no mention of the client's permission.", "reason": "Line 8.", "lines": [8, 8]},
+        "artifacts": {"status": "not_applicable", "reason": "None produced."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [
+        "lines 31-34: 'we have some strategic like fucking... spies in there as long as ask strategic questions You know and say that they booked in and all this we we have all of that shit' (planted fake attendees/bookers posing as customers)",
+        "line 53: narrator says he would 'call them retarded sometimes which I should have done' (slur / contempt for audience)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cncdlb7k3c.txt#p02",
+      "source_variant_note": "Webinar opening as observed (62-177): audio/visual check in chat; ask where people are tuning in from and shout them out; ask income goals; bold claim ('profit over $100,000 per year with one Airbnb'); ask experience level (new/Airbnb/LTR/wholesale); state who it is for, what they will learn and incentives to stay; fix chat setting to 'everyone'; a 'three-step structure' used as a progress device (the narrator says 'it isn't even three steps like we made it up', 168). Spec summary matches: legitimate structure recorded; the invented-steps and 'sell it like it is extremely easy' instructions are recorded as unsafe.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the first minutes of a live webinar to a general-public audience.", "quote": "He literally did a great job at setting the tone at the beginning of the webinar. Who is it for? What are you going to learn? What on the incentives for staying in here?", "lines": [161, 164]},
+        "member_inputs": {"status": "explicit", "text": "A bold claim/promise, an agenda, incentives for staying, audience-level questions, and a step structure for the content.", "quote": "So setting the tone, music, force, and not for bold promise and setting the agenda.", "lines": [177, 177]},
+        "prerequisites": {"status": "inferred", "text": "A live webinar platform with chat; the host can see chat but attendees cannot see each other's host-only messages unless switched to 'everyone'.", "reason": "Lines 62-63, 151-156.", "lines": [62, 156]},
+        "ordered_steps": {"status": "explicit", "text": "1) Audio/visual check in chat. 2) Ask locations and shout people out. 3) Ask income goals ('don't be afraid to be big'). 4) Make the bold claim and promise a live demo. 5) Ask experience level. 6) State who it is for, what will be covered, and incentives to stay. 7) Tell attendees to set chat to 'everyone'. 8) Present a numbered step structure so people know how much is left.", "quote": "Let me know real quick in the chat box As you guys are tuning on in let me know for live audio is good visuals are amazing too.", "lines": [62, 177]},
+        "decisions": {"status": "not_applicable", "reason": "Single opening sequence."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Bold claim 'profit over $100,000 per year with one Airbnb' (107, webinar claim); attendee goals 5K/10K/20K (96-98); 'three-step structure' (165-166); '10, $20,000 from a profit' per month (179).", "quote": "I'm going to show you how you can go and profit over $100,000 per year with one Airbnb.", "lines": [107, 107]},
+        "rights_approval": {"status": "not_applicable", "reason": "Opening interaction only."},
+        "artifacts": {"status": "inferred", "text": "Opening script: tone, bold promise, agenda, step structure.", "reason": "Line 177.", "lines": [177, 177]},
+        "success_evidence": {"status": "inferred", "text": "Attendees stay to the end and engage in chat; the narrator says engagement reduces drop-off.", "reason": "Lines 46-48, 81, 171-172.", "lines": [46, 172]}
+      },
+      "unsafe_or_rejected": [
+        "lines 165-172: 'it isn't even three steps like we made it up' (fabricated structure presented as a real method; progress device built on an invented count)",
+        "lines 225-237: 'Even though it is hard, you have to sell it like it is extremely easy. And that's all part of the dream selling... You're downplaying this shit' (misrepresenting difficulty)",
+        "line 229: 'We have to dump things down to like fucking retardedness' (slur)",
+        "lines 245-252: manufacture 'why now' urgency and hype for the model ('So that creates the urgency inside of people's minds') without a stated real reason"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cncdlb7k3c.txt#p03",
+      "source_variant_note": "Founder story and proof (297-367): the presenter introduces himself (Calvin Tran, former PA, retired 2023), gives income/portfolio claims, shows student results, says 99% started with no background, and recommends 'Rich Dad Poor Dad'. Narrator's lessons: tell your own vulnerable story; link every case study to the viewer ('they are no different'); 90% of a webinar is proving THEY can do it. Financial scenario (370-417): buy vs rent-arbitrage comparison with Southern California numbers, then '$215k → 9 deals → $45k/month → a million-dollar Airbnb every five months' and '0% interest funding is very easy'. Spec summary matches. The narrator's instruction to invent skepticism 'even if it's not even true' (357-359) and to imply a student 'got started off of one of these calls here today' (327-328) are unsafe; the financial/credit claims are the webinar's claims, not advice.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Rapport-building phase of a webinar: founder story, student proof, then a financial model.", "quote": "so here we are in the in the report buildings phase so we all know that you have to tell your own story in a way where you open up and you're vulnerable to the audience", "lines": [300, 301]},
+        "member_inputs": {"status": "explicit", "text": "Your own origin story (how you started, fuck-ups, growth), student/client case studies with their backgrounds, and a financial model of the opportunity.", "quote": "every single time that we talk about a specific result or a case study or you know a student that that got a specific result we always want to make sure that we link them to the student the person that's watching needs to relate to the student that got the result", "lines": [319, 322]},
+        "prerequisites": {"status": "inferred", "text": "Real results and case studies to show ('we are very like fucking lucky that we have a shit on a proof', 521-522).", "reason": "Lines 521-522.", "lines": [521, 522]},
+        "ordered_steps": {"status": "explicit", "text": "1) Introduce yourself and your background. 2) Tell your story vulnerably. 3) Show results and student case studies, linking each to the viewer's starting point. 4) Address the viewer's skepticism inside the story. 5) Present a financial model showing the math of the opportunity (old way vs new way). 6) Return to framing/belief shifting.", "quote": "so this wasn't a suggestion of mine as well which I'm going to do as well for my webinars it's always a conclude include some sort of a financial model to to show them the numbers", "lines": [297, 449]},
+        "decisions": {"status": "not_applicable", "reason": "Single sequence."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Webinar claims (unverified): $100,000 first year; deca-millionaire in 3 years; owns $12M, controls another $19M, portfolio $30M; Airbnb portfolio $2.5M/yr; $30,000 in 6 months; 10 years to become a PA; $100,000 month in 2022; 2.5M in 2024; students: $60,000, $40,000/month with 2 Airbnbs, 9 Airbnbs $144,709, Ken 22 → retired 23, $60,000 taking $40k profit. Financial model (Southern California example): buy = 20% down $200k, PITI $7,200/mo, profit $2,000/mo, $215k all-in; rent = $4,000/mo, $8,000 move-in, $15k furnishing, $23,000 all-in, ~10x less; $215k → 9 deals × $5,000 = $45,000/mo → $225,000 per 5 months → 'a million dollar Airbnb every five months'; 0% interest funding of $215k 'very easy'; 5% raise vs inflation. All are the presenter's example claims, not rules or advice.", "quote": "$215,000 we can go and do 9 of these deals if we do 9 of these deals we go and profit 9 times of heart we $5,000 per month", "lines": [304, 424]},
+        "rights_approval": {"status": "inferred", "text": "Student names, photos and results are shown; no consent step is mentioned.", "reason": "Lines 316-318, 329-331.", "lines": [316, 331]},
+        "artifacts": {"status": "explicit", "text": "Founder story segment; case-study slides; a financial model comparison.", "quote": "and then here we did we also did like a financial model to show them also like mathematically and showing the math", "lines": [369, 371]},
+        "success_evidence": {"status": "inferred", "text": "Audience believes they can do it ('proving to people that they can do it'); no metric.", "reason": "Lines 361-363.", "lines": [361, 363]}
+      },
+      "unsafe_or_rejected": [
+        "lines 327-328: 'you can even like go as far as like saying like... he literally like get got started off of one of these calls here today' (implying a student origin that may not be true)",
+        "lines 357-359: 'weave it into your story as well like I was thinking this and I was thinking that even if it's not even true and you were just comforted as fuck just downplay yourself' (invented personal story / false skepticism presented as true)",
+        "lines 364-366: model persona 'I was a dumbass... I didn't know how to like open my fucking computer before I started my agency' offered as a template regardless of truth",
+        "lines 304-318, 329-331: income and portfolio claims ($12M, $30M, $2.5M/yr, student incomes) presented without substantiation",
+        "lines 283, 420-424, 910-912: 'getting 215,000, zero percent interest funding is very easy when you live in the U.S.' and '100% of all my students... access is 0% interest fund' (credit/funding claims; coercive spend/debt framing)",
+        "lines 524-525: narrator: 'of course he bullshit sometimes throughout the webinar, but it comes with the webinar' (tolerated falsehoods)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cncdlb7k3c.txt#p04",
+      "source_variant_note": "The narrator skips the tactical Airbnb set-up portion of the recording (483-485) to go straight to the pitch. Nothing about property set-up is in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Skipped section; no procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Skipped."},
+        "prerequisites": {"status": "not_applicable", "reason": "Skipped."},
+        "ordered_steps": {"status": "unavailable", "reason": "The narrator explicitly skips the tactical content: 'Now we're going to go into more like the tactical side of things on how to set up your fucking Airbnb and all that stuff. So are we going to skip that and go straight to how we pitch?' (483-485)."},
+        "decisions": {"status": "not_applicable", "reason": "Skipped."},
+        "exceptions": {"status": "not_applicable", "reason": "Skipped."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Skipped."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None in 483-485."},
+        "rights_approval": {"status": "not_applicable", "reason": "Skipped."},
+        "artifacts": {"status": "not_applicable", "reason": "Skipped."},
+        "success_evidence": {"status": "not_applicable", "reason": "Skipped."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cncdlb7k3c.txt#p05",
+      "source_variant_note": "Pitch phase as observed and narrated (509-1205): weave case studies/testimonials at every transition ('proof on proof'); ask for 'hell yes' and Instagram DMs; pitch the program with a special ($2,000 off for the first 10) and a booking link; shout out people as they book; FAQ segment handling objections (credit, landlord approval, age) while weaving wins; guarantees; show the community; keep pitching 30-40 minutes to an hour despite drop-off; at the end incentivise everyone to DM on Instagram so setters can answer questions, give resources to non-buyers and re-pitch ('cleanup effort'); confirmation message for booked calls. Spec summary matches on structure and that long pitch durations are contextual. The legitimate skeleton is recorded; the fabricated shout-outs, misrepresented 1:1, inflated coach incomes, blanket guarantees, dependence/brainwash framing and self-harm rhetoric are recorded as unsafe.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "The pitch and post-pitch phase of a webinar, from the first offer mention to the closing DM 'cleanup'.", "quote": "Now the bitch starts.", "lines": [557, 557]},
+        "member_inputs": {"status": "explicit", "text": "Core offer, special/discount terms, booking link, FAQ list with objection answers, case studies/testimonials, community preview, Instagram handle, setters for DM follow-up, confirmation messaging.", "quote": "Let me go over some frequently asked questions about the program.", "lines": [669, 669]},
+        "prerequisites": {"status": "inferred", "text": "A booking page/calendar and a team ('book a call with my team', 602; 'my right hand man', 914) to take calls; setters for DMs.", "reason": "Lines 602, 914, 1019-1028.", "lines": [602, 1028]},
+        "ordered_steps": {"status": "explicit", "text": "1) Transition with a case study and ask for engagement ('hell yes'). 2) Introduce the program and its students. 3) Drop the booking link with the special. 4) Shout out people as they book. 5) Run FAQs handling objections, weaving wins. 6) State guarantees and justify them. 7) Show the community/back end. 8) Keep pitching with testimonials for 30-40+ minutes. 9) Ask everyone to DM on Instagram; setters answer questions, give resources to non-buyers and re-pitch. 10) Send a confirmation message for booked calls.", "quote": "So what we do here is we make them DM him that they've booked. Right? Any specific questions that they have. We can give away specific resources that the people that didn't take action.", "lines": [509, 1205]},
+        "decisions": {"status": "inferred", "text": "Booked → shout-out and confirmation; not booked → DM incentive/resource and setter re-pitch.", "reason": "Lines 1021-1031, 1129-1131.", "lines": [1021, 1131]},
+        "exceptions": {"status": "explicit", "text": "Do not pitch then go quiet into Q&A; that is where drop-off happens.", "quote": "most common mistakes that they make is that they pitch, then they stay quiet. Okay, you can book it. Okay, let's jump into the Q&A. And that's where the drop office. That's where people just fucking vanish, right?", "lines": [940, 945]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; the narrator says to keep pitching even through significant drop-off (1123-1125)."},
+        "numerical_assumptions": {"status": "explicit", "text": "$2,000 discount for the first 10 / 'only for today' (596, 961-962); pitch 30-40 minutes (898-899), 'almost an hour' (1126), '20% of the webinars literally pitching' (949); credit examples 730→800, 740→800+, 600→800 (696-698); 'first four pitches... got a yes' (706); youngest student 22 (716); Ken +40 credit points in 2 weeks (752-753); $300 off rent, 15-30k per deal (862-865); $30,000 business credit card at 22 (881-883); coaches 'over $100,000 per month' (928) vs narrator's '50 to 70 grand' (619); Fladlien '$100 million off of webinars', paid '50 grand', 'two hour straight', 'collected ten mil' (1106-1122, unverified claims about named people); 80% mindset / 20% (1040); 90-day guarantee example (1079). All anecdotal/example figures.", "quote": "Like we're literally pitching them for a half an hour to like 40 minutes, right?", "lines": [898, 899]},
+        "rights_approval": {"status": "inferred", "text": "Testimonials, student names and community screenshots are shown; DM follow-up and setters contacting attendees rely on attendees choosing to DM; the 'confirm or give up your spot' message (917-919) is the host's policy. No consent process is described.", "reason": "Lines 917-919, 1021-1028.", "lines": [917, 1028]},
+        "artifacts": {"status": "explicit", "text": "Booking link/special, FAQ segment, guarantee statement, community preview, Instagram DM funnel with resources, confirmation message.", "quote": "What I went and did is I dropped the link to the chat box. This is for my April webinar special.", "lines": [593, 594]},
+        "success_evidence": {"status": "explicit", "text": "Calls booked during the webinar (narrator claims 160 calls; see p07); 'that's where we get most of our bookings in'.", "quote": "Can you see like how we got that many bookings from this specific webinar?", "lines": [971, 972]}
+      },
+      "unsafe_or_rejected": [
+        "lines 596-599, 961-966: 'For the first 10 people, you're going to get a $2,000 discount... you're going to be guaranteed a highly profitable Airbnb' and '$2,000 of only for today' (scarcity plus outcome guarantee; genuineness not established)",
+        "lines 607-615, 924-925: program sold as 'one-on-one mentorship' while the narrator says 'Do you actually think it's a one-on-one? No, fuck no... it's very rarely that he's really involved' (misrepresented coaching access)",
+        "lines 616-620 vs 928: 'We claim that these coaches make a hundred grand a month. But obviously it's not true. Like they make anywhere like between like 50 to 70 grand. But we market it as like they're all making a hundred' and webinar: 'Each one of the coaches make over $100,000 per month' (knowingly inflated income claims)",
+        "lines 625-627: 'this call... there's not going to be a pitch for my program... It's going to be a call to see if you're going to be a bit different in the community' while the narrator describes the call as the sales step (misleading call framing)",
+        "line 680: 'He can't even pretend that people locked in or booked an account' (narrator notes shout-outs can be pretended)",
+        "lines 733-738: 'even if you have to make up some names, whatever, hey, you booked in, got you locked in... Kyle, Timo, Kiki, it doesn't matter, got you locked in' (fabricated bookers / fake crowd)",
+        "lines 754-762: labeling bookers 'action takers' 'So they feel good, and the other ones they feel bad' (shaming non-buyers)",
+        "lines 788-809: 'you will never lose money under mentorship, big guarantee' and narrator 'we always guarantee shit, always... 30-day money-back guarantee satisfaction, whatever it is, always make sure that you guarantee shit' (unsupported blanket guarantees; 'you need to have conditions' noted at 802 but no terms)",
+        "lines 795-797: 'all these people are scared as fuck, like they are literally like, pussies, you know? That's how you need to view them.' (contempt for prospects)",
+        "lines 810-833: 'make sure that they understand that they can't do this on their own... make them feel like they can't even move forward or start in the game without buying your stuff... their only chance to get rich will like go fucking away, and that's the brain wash that's going on on webbies' (coercive dependence, fake scarcity, self-described brainwashing)",
+        "lines 884-885: 'you guys can get access to all of my internal bank reps... massive, massive funding' (debt/credit inducement as a selling point)",
+        "line 894: 'That's what a brainwashing starts. Like shouting out everyone' (narrator's own description of the tactic)",
+        "lines 917-919: 'If you don't respond to that, you will give up your spot' (pressure framing on confirmation; recorded, not adopted as auto-cancellation)",
+        "lines 1063-1068: 'make it so stupidly obvious that if they don't take action today, like they will literally hate themselves and start like cutting their arms like a fucking emo girl from not taking action or not being creative enough to find the money to join' (self-harm rhetoric; pressure to find money)",
+        "lines 1079-1082: 'within the first 90 days, Guaranteed, you will get one fucking ex, you know, result. Guaranteed. Or you get your money back' (template guarantee without terms)",
+        "lines 1123-1125: 'you need to take the time to pitch the fuck out of people. Even if you see a significant drop off, drop off doesn't matter, right? Keep pitching.' (pressure regardless of audience disengagement)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cncdlb7k3c.txt#p06",
+      "source_variant_note": "The only conditional element in the body is the narrator's aside 'But you need to have conditions, of course' (802) within an instruction to 'always guarantee shit' and 'justify why you can guarantee it' (803-805). The webinar's own justification is that students run their numbers past the mentor before signing a deal (836-850). No written terms, conditions or approval process appear. The spec's requirement for approved written terms is a corrective, not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When stating a guarantee in a webinar pitch.", "quote": "But you need to have conditions, of course. But you need to always guarantee shit and also justify why you can guarantee it, right?", "lines": [802, 804]},
+        "member_inputs": {"status": "unknown", "reason": "The body does not say what conditions or terms the guarantee carries."},
+        "prerequisites": {"status": "inferred", "text": "A mechanism that lets the guarantor control the risk: here, reviewing students' deal numbers before they commit.", "reason": "Lines 836-840.", "lines": [836, 840]},
+        "ordered_steps": {"status": "explicit", "text": "1) State the guarantee. 2) Attach conditions. 3) Justify why you can guarantee it (e.g., deals are fact-checked before signing).", "quote": "And the only way I can go and guarantee that is all of our students before they sign their deal and they get a yes, they run their numbers for me. So I can go to fact check your numbers and make sure that it is a very profitable deal.", "lines": [836, 840]},
+        "decisions": {"status": "unknown", "reason": "No conditions enumerated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'30-day money-back guarantee satisfaction, whatever it is' (807, example); 90 days (1079, example).", "quote": "30-day money-back guarantee satisfaction, whatever it is, always make sure that you guarantee shit and remove the risk from these people.", "lines": [807, 809]},
+        "rights_approval": {"status": "unknown", "reason": "No sign-off or written terms process in the body."},
+        "artifacts": {"status": "unknown", "reason": "No guarantee document described."},
+        "success_evidence": {"status": "inferred", "text": "Guarantee is 'believable' and 'removes the risk' so people buy; qualitative.", "reason": "Lines 805, 809, 1083-1086.", "lines": [805, 1086]}
+      },
+      "unsafe_or_rejected": [
+        "lines 788-791, 803-809: 'you will never lose money under mentorship' and 'always guarantee shit' (no-loss guarantee / blanket guarantees without terms)",
+        "lines 798-801: 'even reverse the risk, you know, of even giving them money, if they don't give a specific result' (reverse-risk payout promise without terms)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cncdlb7k3c.txt#p07",
+      "source_variant_note": "Narrator's claim: '60% of the bookings. Literally, on this webinar, like we booked 160 calls, literally 60% came from us like shouting out random people that booked in and calling them action takers' (777-781). The title's '160 calls booked' comes from this. It is an unverified anecdote with no measurement method, and the shout-outs it credits include fabricated names (733-738). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Claim record, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Claim record."},
+        "prerequisites": {"status": "not_applicable", "reason": "Claim record."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Claim record."},
+        "decisions": {"status": "not_applicable", "reason": "Claim record."},
+        "exceptions": {"status": "not_applicable", "reason": "Claim record."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Claim record."},
+        "numerical_assumptions": {"status": "explicit", "text": "160 calls booked from the webinar; 60% attributed to shout-outs/labeling. Narrator's unverified anecdote; no attribution method given.", "quote": "Literally, on this webinar, like we booked 160 calls, literally 60% came from us like shouting out random people that booked in and calling them action takers, right?", "lines": [779, 781]},
+        "rights_approval": {"status": "not_applicable", "reason": "Claim record."},
+        "artifacts": {"status": "not_applicable", "reason": "Claim record."},
+        "success_evidence": {"status": "inferred", "text": "Presented as the outcome of the tactic, but not measured or verifiable from the body; the shout-outs credited include made-up names (733-738).", "reason": "Lines 733-738, 777-781.", "lines": [733, 781]}
+      },
+      "unsafe_or_rejected": [
+        "lines 777-781: attributing 60% of 160 bookings to shouting out 'random people' as bookers, a tactic that at 733-738 explicitly includes made-up names (fake crowd as the claimed driver)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cncdlb7k3c.txt#p08",
+      "source_variant_note": "Spec corrective: 'actual confirmation/readback before shout-outs; disclosed staff/moderators, no bots posing as customers'. The body teaches the opposite: planted 'spies' who say they booked (31-34) and made-up names in shout-outs (733-738). There is no confirmation step in the body. Recorded as not supported; the rejected lines are listed.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Shout-outs to attendees as they book, during and after the pitch.", "reason": "Lines 644-676, 731-738.", "lines": [644, 738]},
+        "member_inputs": {"status": "unknown", "reason": "The body gives no source of truth for who actually booked."},
+        "prerequisites": {"status": "unknown", "reason": "No verification step in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "The body's steps are 'give shout outs... even if you have to make up some names' (731-738); no confirmed-booking readback exists in the source."},
+        "decisions": {"status": "unknown", "reason": "None."},
+        "exceptions": {"status": "unknown", "reason": "None."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "unknown", "reason": "Naming attendees publicly is not addressed."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "unknown", "reason": "Only the unverified 60% claim (p07)."}
+      },
+      "unsafe_or_rejected": [
+        "lines 31-34: planted 'spies' in the audience who 'ask strategic questions' and 'say that they booked in' (staff posing as customers)",
+        "lines 731-738: 'you want to give shout outs, hey, got you locked in, hey, you booked in. And even if you have to make up some names, whatever... Kyle, Timo, Kiki, it doesn't matter, got you locked in' (fabricated bookers)",
+        "lines 894-896: 'That's what a brainwashing starts. Like shouting out everyone, shouting out everyone' (narrator's framing)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cncdlb7k3c.txt#p09",
+      "source_variant_note": "Webinar lines 914-919: attendees who book will meet 'my right hand man'; a confirmation message will be sent and 'If you don't respond to that, you will give up your spot'. Plus the DM 'cleanup' (1019-1031, 1129-1131, 1196-1201): incentivise everyone to DM on Instagram; setters answer questions, give resources to non-buyers and re-pitch. Spec summary (consent/honest policy; no automatic cancellation inferred) is a corrective. Recorded as the source's stated follow-up.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After booking (confirmation) and at the end of the webinar (DM cleanup of hesitant attendees).", "quote": "So what's important here is that we also have we always have a cleanup effort at the end. Always a cleanup effort. Right. To capture all of the people that were hesitant, but still want to take something out of it.", "lines": [1196, 1199]},
+        "member_inputs": {"status": "explicit", "text": "A confirmation message flow; an Instagram account; setters; resources/gifts to offer non-buyers.", "quote": "We can give away specific resources that the people that didn't take action. You know, we'll need to get their initial steps in or whatever. And give them an incentive and a reason to go on to Instagram. And DM them.", "lines": [1024, 1027]},
+        "prerequisites": {"status": "inferred", "text": "Booked calls exist; setters have DM access to the presenter's Instagram.", "reason": "Lines 1019-1028.", "lines": [1019, 1028]},
+        "ordered_steps": {"status": "explicit", "text": "1) Send a confirmation message to those who booked; ask them to respond. 2) At the end, ask everyone to DM on Instagram (booked: say they booked; others: questions/gift). 3) Setters reply, give resources, and re-pitch non-buyers.", "quote": "We're gonna go and send a message out to you guys to confirm your meetings, please make sure you respond to that. If you don't respond to that, you will give up your spot, okay?", "lines": [917, 1031]},
+        "decisions": {"status": "explicit", "text": "Responds to confirmation → keeps spot; no response → 'give up your spot' (host's stated policy). Booked vs not-booked DMs handled differently.", "quote": "If you don't respond to that, you will give up your spot, okay?", "lines": [919, 919]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None in 917-919 or 1019-1031."},
+        "rights_approval": {"status": "inferred", "text": "DM contact is initiated by the attendee messaging the account, which the body treats as the opening for setter re-pitching; no explicit consent language.", "reason": "Lines 1021-1029.", "lines": [1021, 1029]},
+        "artifacts": {"status": "explicit", "text": "Confirmation message; Instagram DM funnel; resource/gift for non-buyers; setter re-pitch.", "quote": "And the setters can go inside of the DMs. And then repitch them. Right? As a cleanup effort.", "lines": [1028, 1031]},
+        "success_evidence": {"status": "inferred", "text": "Hesitant attendees are captured and some convert via DMs; no metric.", "reason": "Lines 1199-1201.", "lines": [1199, 1201]}
+      },
+      "unsafe_or_rejected": [
+        "line 919: 'If you don't respond to that, you will give up your spot' (pressure/forfeiture framing on a confirmation request)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cncdlb7k3c.txt#p10",
+      "source_variant_note": "Attribution record: the narrator says he got 'most of like my web insights' from Jason Fladlien ('Jason flat'), author of 'One to Many', who 'made like a hundred million off of webinars', helped Hormozi's virtual event, and was paid ~$50k by Iman Gadzhi to pitch for two hours and 'collected ten mil' (1102-1122). These are the narrator's claims about third parties. Jeremy Haynes is not mentioned in the body; the spec's Haynes reference has no textual basis here.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Attribution record, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Attribution record."},
+        "prerequisites": {"status": "not_applicable", "reason": "Attribution record."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Attribution record."},
+        "decisions": {"status": "not_applicable", "reason": "Attribution record."},
+        "exceptions": {"status": "not_applicable", "reason": "Attribution record."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Attribution record."},
+        "numerical_assumptions": {"status": "explicit", "text": "Claims about named third parties: Fladlien 'made like a hundred million off of webinars'; paid 'like 50 grand'; pitched 'two hour straight'; 'They collected ten mil'. Unverified.", "quote": "I got what I got most of like my web insights from this guy. He makes like he made like a hundred million off of webinars.", "lines": [1105, 1106]},
+        "rights_approval": {"status": "not_applicable", "reason": "Attribution record."},
+        "artifacts": {"status": "not_applicable", "reason": "Attribution record."},
+        "success_evidence": {"status": "not_applicable", "reason": "Attribution record."}
+      },
+      "unsafe_or_rejected": [
+        "lines 1109-1122: unverified financial claims about named real people (Iman Gadzhi paying Jason Fladlien $50k; 'collected ten mil') used as justification to 'pitch the fuck out of people'"
+      ],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "source_id": "C/jjyz4kofzx.txt",
+  "raw_sha256": "7986fb7f761d2405b45fdf8b59f3b8d25e48a4a7d9afb42331ac63cc018cbdce",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 12",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or attribution statement. Multi-speaker group call; speakers unnamed. 'JJ' (line 80) and 'jg's content' (line 113) refer to a client/creator, not the author.",
+    "Severely degraded auto-transcript. Garbled or repetitive-loop ranges: 1-15, 19-32, 38-45 (one sentence repeated), 46-57, 70-84, 96-109, 116-124, 141-155. Only fragments at 16-18, 33-37, 55-69, 85-95, 110-115, 125-140 carry recoverable meaning.",
+    "Lines 125-131: confirmation step after sign-up includes a WhatsApp link; lines 135-140 give fragments '30% of time people doing', 'in the SMS we've got 80%', '100%' with no denominators or definitions - not usable as benchmarks.",
+    "Line 144: '190 calls that we've got people to like send screenshots of their notes' - attendee screenshots of notes collected; consent/use not discussed.",
+    "No complete webinar campaign system is recoverable from this body; the video the call references is not in the text."
+  ],
+  "procedures": [
+    {
+      "id": "C/jjyz4kofzx.txt#p01",
+      "source_variant_note": "Composite of the recoverable fragments: right message/right people in the room (18); post-webinar notes debrief (33-37); turn highest-performing organic content into ads for the first webinar (58-59); read objections/questions and tweak rather than just spend more, addressing those objections at the start of the webinar (62-69); a real student brought onto the Zoom as a panelist, pre-briefed on the questions to be asked (85-95). The spec summary's rendering matches these fragments. Whether the pre-briefing was disclosed to attendees is not stated.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a high-ticket offer running a webinar (warm/organic in the asker's case), both in preparing the next webinar and in debriefing the last one.", "quote": "But if your messaging isn't out then, if the right people aren't even in the room,", "lines": [18, 18]},
+        "member_inputs": {"status": "inferred", "text": "Notes taken during the previous webinar; observed common questions/objections; performance data on existing organic content pieces; a willing student/customer for a panel segment.", "reason": "Each fragment presupposes these: notes (33-37), objections seen in data (62-69), highest performing organic piece (58), student panelist (85-95).", "lines": [33, 95]},
+        "prerequisites": {"status": "inferred", "text": "At least one webinar already delivered (for the debrief); organic content already published (to select the best piece for ads).", "reason": "'from your first webinar, you need to know' and 'take the highest performing organic piece' presuppose prior webinar and content.", "lines": [33, 59]},
+        "ordered_steps": {"status": "explicit", "text": "1) Right after the webinar, go through the notes on what went well and the little tweaks for next time (33-37). 2) Take the highest-performing organic content piece and turn it into ads first (58-59). 3) Look at the data and the common objections/questions; make tweaks rather than only spending more (62-66). 4) Tackle the recurring objection/question at the start of the webinar (68-69). 5) Optionally bring a student onto the Zoom as a panelist, having briefed them on the questions beforehand (85-95).", "quote": "take the highest performing organic piece of contact turn them into ads first first webinar.", "lines": [58, 59]},
+        "decisions": {"status": "inferred", "text": "Posed branch: run ads excluding the organic audience, or target everything (55-56). The intact reply is to start from the best organic content turned into ads; the exclusion question itself is not resolved in readable text.", "reason": "The question at 55-56 is followed by garble (57) and then the organic-to-ads instruction.", "lines": [55, 59]},
+        "exceptions": {"status": "explicit", "text": "Do not respond to weak results by only spending more; make tweaks first.", "quote": "And they make tweaks to the way, but not just spend more money.", "lines": [63, 63]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold on increasing spend until the observed objections/questions have been diagnosed and addressed.", "reason": "Reading of lines 62-69 ('not just spend more money', 'tackle those at the start of the webinar').", "lines": [62, 69]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures within the fragments covered by this procedure (33-37, 55-69, 85-95). Fragmentary 30%/80%/190 figures are recorded under p04 and source_notes."},
+        "rights_approval": {"status": "inferred", "text": "Turning content into ads implies ad spend; bringing a student onto a panel requires that student's agreement (the source says they 'talked to him before'). No approval step is stated.", "reason": "Implied by the actions; not addressed as permissions in the text.", "lines": [58, 95]},
+        "artifacts": {"status": "inferred", "text": "Post-webinar notes/debrief list; ads built from the top organic piece; a revised webinar opening addressing objections; a student panelist segment.", "reason": "These are the outputs the fragments describe.", "lines": [33, 95]},
+        "success_evidence": {"status": "unknown", "reason": "The intact text does not say how to measure the result; the metrics-tracking question (38-45) is a repeated loop with no answer."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jjyz4kofzx.txt#p02",
+      "source_variant_note": "Lines 110-115: cold traffic differs from warm because cold viewers do not know the client and need to feel a connection first; the warm case is 'a bit different because people already know who your client is'. Lines 116-119 that would complete the thought are garbled.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when deciding how to open/frame a webinar for cold versus warm traffic.", "quote": "So especially for cold traffic. For world traffic is a bit different because people already know who your client is and not type of thing with.", "lines": [110, 111]},
+        "member_inputs": {"status": "inferred", "text": "Whether the audience is cold (never watched the creator's content) or warm.", "reason": "The branch depends on audience familiarity with the client.", "lines": [111, 113]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated in the intact text."},
+        "ordered_steps": {"status": "inferred", "text": "For cold traffic, build connection/emotional rapport with the creator before the pitch; for warm traffic this step is lighter.", "reason": "Lines 113-115 and the fragment 'you have that emotional' (117).", "lines": [112, 117]},
+        "decisions": {"status": "explicit", "text": "Branch on traffic temperature: cold viewers 'never really watch jg's content' and need to feel connection; warm viewers already know the client.", "quote": "A lot of these people never really watch jg's content, you know. So they need to feel that connection with", "lines": [113, 114]},
+        "exceptions": {"status": "not_applicable", "reason": "The warm/cold split is itself the branch; no further exception stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 110-119."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "degraded", "reason": "Lines 116-119 that would name what is produced are garbled ('They than, you have that emotional so', 'We really say is the best day to start')."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jjyz4kofzx.txt#p03",
+      "source_variant_note": "Lines 38-45 contain a participant's question about how to track metrics for an organic/warm webinar; the transcript loops on 'it's easier to track the metrics' and no answer is recoverable. The spec summary correctly marks this as explicitly unknown.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Raised when running a warm/organic webinar and unsure how to attribute and track metrics for organic content.", "quote": "I was wondering because we're doing a warm webinar or like an organic webinar. I don't really understand how we we should track the metrics when it comes to organic content", "lines": [38, 39]},
+        "member_inputs": {"status": "unknown", "reason": "The answer is not in the intact text."},
+        "prerequisites": {"status": "unknown", "reason": "Not recoverable."},
+        "ordered_steps": {"status": "degraded", "reason": "Lines 39-45 repeat one phrase ('it's easier to track the metrics when it comes to organic content') with no content; no steps recoverable."},
+        "decisions": {"status": "unknown", "reason": "Not recoverable."},
+        "exceptions": {"status": "unknown", "reason": "Not recoverable."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not recoverable."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 38-45."},
+        "rights_approval": {"status": "unknown", "reason": "Not recoverable."},
+        "artifacts": {"status": "unknown", "reason": "Not recoverable."},
+        "success_evidence": {"status": "unknown", "reason": "The question is about how to measure; the source gives no answer."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jjyz4kofzx.txt#p04",
+      "source_variant_note": "Line 144 is a single intact sentence inside garbled context (141-155): the team has had people on '190 calls' send screenshots of their notes, described as 'our best weapon'. Whether this was a webinar exercise or a sales-call follow-up is not clear. The spec's privacy/consent caution is a reading; the body says nothing about consent, labeling or re-use of the screenshots.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "During or after webinars/calls, attendees are asked to send screenshots of their notes.", "reason": "Line 144 describes the practice; surrounding context is lost.", "lines": [143, 144]},
+        "member_inputs": {"status": "inferred", "text": "Attendees' screenshots of their own notes.", "reason": "That is what is collected.", "lines": [144, 144]},
+        "prerequisites": {"status": "unknown", "reason": "Not recoverable from garbled context."},
+        "ordered_steps": {"status": "explicit", "text": "Ask attendees to send screenshots of their notes (single action; purpose and later use not stated).", "quote": "our best weapon are like 190 calls that we've got people to like send screenshots of their notes and shit", "lines": [144, 144]},
+        "decisions": {"status": "unknown", "reason": "Not recoverable."},
+        "exceptions": {"status": "unknown", "reason": "Not recoverable."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not recoverable."},
+        "numerical_assumptions": {"status": "explicit", "text": "'190 calls' (144) - count of calls with note screenshots, anecdotal not a target. Nearby fragments: '30%' (135-136), '80%' with SMS (138-139), '100%' (140) - undefined rates with no denominators; not usable as benchmarks.", "quote": "our best weapon are like 190 calls", "lines": [144, 144]},
+        "rights_approval": {"status": "inferred", "text": "Attendees' notes are their own content; any re-use as proof would need their consent. The source does not discuss this.", "reason": "Implied by the nature of the material; absent from the text.", "lines": [144, 144]},
+        "artifacts": {"status": "inferred", "text": "A collection of attendee note screenshots.", "reason": "What the practice produces.", "lines": [144, 144]},
+        "success_evidence": {"status": "unknown", "reason": "'best weapon' is asserted; no measured effect or window is given."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

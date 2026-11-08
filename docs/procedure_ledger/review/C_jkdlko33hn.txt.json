@@ -1,0 +1,351 @@
+{
+  "source_id": "C/jkdlko33hn.txt",
+  "raw_sha256": "b1b85cd80309db81f80675fe021605944a9f4c8d50680aa6c06c24eb8fc02376",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 08",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Auto-transcribed mastermind call: weekly wins (1-73), host's perspective on the rev-share agency model (74-238), live audit of a member's (Isaac's) fitness-client funnel (239-575), relationships and unique mechanism (577-725), leveraging clients' networks (728-877), Q&A on own webinars, events and personal brand (879-1118).",
+    "Attribution: line 139 'one of my mentors is Jeremy Jeremy Haines' and 636 'My one of my mentors Jeremy' - the host is a student of Jeremy Haynes and reports Haynes's strategy (141-149). This is derivative programme-host commentary, not Haynes's authorship. Other influences named: Cody Sanchez (143), Pierre and Brezz (597-625), Van Vader (637), Patrick Bet-David ('pvd patri by david', 783-819), Eman (904), Alex (1029), 'one of my mentors' at 5k/month (1006-1009).",
+    "Unavailable content: the screen-shared funnel pages, testimonials and Instagram profiles (244-575, 602-611) and the SOPs the host refers to (163, 203, 659).",
+    "Transcription artefacts: 'rest share'/'ref share' = rev share; 'clothes' (22-23) = close; 'wisdom' (514) = Wistia; 'free' = three; 'school' = Skool; 'simple text calm' = SimpleTexting.com; 'per-life class' = per live class; 'six years old Gray hair' (1069-1070) = sixty.",
+    "Internal contradiction: line 32 'people ... can opt out at every single second' vs 34-35 'never let go never ... Keep influencing'. Recorded in p02.",
+    "The host repeatedly uses 'harass' for email/content frequency (302, 324), 'shame on you' (204, 663, 943), calls relationship leverage 'corruption' (779-781, 873) and says 'We get rich by any means' (876), recommends buying followers and a verification badge (941-945), proposes rewriting a '30 pounds' testimonial to '30 kilos in this specific time frame' (437-457), and voices an age stereotype (1068-1071). All recorded under unsafe_or_rejected and not converted into fields.",
+    "Line 14: a buyer says he 'can't legally do it without my dad's concern' (consent); the member plans to close with the father on the call (15). Recorded in p01 as a guardian-consent eligibility condition."
+  ],
+  "procedures": [
+    {
+      "id": "C/jkdlko33hn.txt#p01",
+      "source_variant_note": "Wins round-up: a member's buyer could not pay because Stripe failed for his payment method, said he would wait for his father, then that his father objected and that he cannot legally pay without the father's consent; the member plans a call with the father (4-15). The host corrects the group: a deal is closed only when money is in the bank; verbal agreements are not closes (22-26). The spec's reading matches: pending processor state and guardian consent are eligibility conditions; verbal is not collected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When counting or reporting a sale: only received funds count; applies whenever payment is pending, failed at the processor, or the buyer lacks legal capacity to pay.", "quote": "You have you guys have the definition of clothes wrong. I think Clothes when money is in the bank, bro. Yeah, yeah till the money is in the bank or nothing happens, bro", "lines": [22, 23]},
+        "member_inputs": {"status": "inferred", "text": "Payment confirmation from the processor; for a buyer dependent on a parent, the parent's consent.", "reason": "Lines 8-15, 22-23.", "lines": [8, 23]},
+        "prerequisites": {"status": "explicit", "text": "Buyer must be legally able to pay (the buyer at line 14 says he cannot without his father's consent).", "quote": "But I can't legally do it without my dad's concern come concern", "lines": [14, 14]},
+        "ordered_steps": {"status": "explicit", "text": "1) Treat verbal agreement as not closed; 2) if payment fails at the processor, fix the payment path (the member set up another payment business, 18); 3) if the buyer needs a guardian's consent, obtain it with the guardian present; 4) count the close only when money is received.", "quote": "Yeah, I have people given me like verbal verbal Agreements of yeah, yeah, school.", "lines": [24, 26]},
+        "decisions": {"status": "inferred", "text": "Pending payment: wait and fix the processor; guardian objection: either obtain consent or stop.", "reason": "Lines 8-15.", "lines": [8, 15]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold the sale while the buyer cannot legally pay without a guardian's consent; do not treat it as closed or pressure the buyer.", "reason": "Line 14 states the legal dependency; line 23 says nothing happens until money is in the bank.", "lines": [14, 23]},
+        "numerical_assumptions": {"status": "explicit", "text": "Buyer has 400K Instagram followers (4); another call 'at 7 in like three hours' (18-19). Context, not rules.", "quote": "I feel the guy yesterday the the same guy I wrote in the chat 400 K Instagram followers", "lines": [4, 4]},
+        "rights_approval": {"status": "explicit", "text": "Guardian consent is required where the buyer says he cannot legally pay without it.", "quote": "Yeah, bro, my dad don't want me to do this and I was like bro, bro. Let's get your dad on a call tomorrow", "lines": [11, 11]},
+        "artifacts": {"status": "inferred", "text": "Payment receipt; working payment link.", "reason": "Lines 8-9, 18, 23.", "lines": [8, 23]},
+        "success_evidence": {"status": "explicit", "text": "Money received in the bank.", "quote": "Clothes when money is in the bank, bro.", "lines": [23, 23]}
+      },
+      "unsafe_or_rejected": [
+        "lines 11-15: pursuing a buyer whose father objects and who says he cannot legally pay without consent ('I'm gonna close him tomorrow with his dad on the call') - proceed only with the guardian's informed consent, never by pressure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p02",
+      "source_variant_note": "Nurture stance: the host kept sending a slow prospect wins until he joined (28-31) and states both that prospects 'can opt out at every single second' (32) and 'never let go never ... Keep influencing' (34-35). These are incompatible as instructions; the spec rules that the opt-out statement governs. Recorded as contradictory.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "While a prospect has verbally agreed but not paid, or is deciding over time.", "quote": "He told me he was going to join I think within a week He would he would get the money and and get some cash flow and yeah, bro till up till that point I kept sending him wins and this and that bro. I kept nurturing him, right that boy sold me", "lines": [28, 30]},
+        "member_inputs": {"status": "inferred", "text": "Genuine wins/proof to share during nurture.", "reason": "Line 30.", "lines": [30, 30]},
+        "prerequisites": {"status": "not_applicable", "reason": "Stance, not a setup."},
+        "ordered_steps": {"status": "explicit", "text": "1) Until money is received, keep nurturing the prospect with wins and updates; 2) operate as if they may opt out at any moment.", "quote": "You guys need to understand that people they can they can opt out at every single second, right?", "lines": [32, 32]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "contradictory", "text": "Line 32 acknowledges the prospect's right to opt out at any time; lines 34-35 instruct 'never let go ... Keep influencing'. The opt-out acknowledgement must govern: stop when the prospect opts out.", "reason": "Line 32 vs lines 34-35 are incompatible as behavioural rules.", "lines": [32, 35]},
+        "numerical_assumptions": {"status": "explicit", "text": "'within a week' (28) - prospect's own timeline.", "quote": "He told me he was going to join I think within a week", "lines": [28, 28]},
+        "rights_approval": {"status": "inferred", "text": "Continued contact depends on the prospect not having opted out.", "reason": "Line 32.", "lines": [32, 32]},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "inferred", "text": "The prospect eventually joins (anecdote).", "reason": "Lines 26-31.", "lines": [26, 31]}
+      },
+      "unsafe_or_rejected": [
+        "lines 34-35: 'never let go never no, no, no, no, no Keep influencing' - persistence after a prospect disengages; rejected as pressure where the prospect has opted out."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p03",
+      "source_variant_note": "The host's fulfilment model: with rev share you need only a handful of clients; the strategies (webinars, communities) are run for clients, not for the agency itself; the operator runs the client's coaching business - trains setters and closers, manages KPIs, emails, webinar launches and video editing - so the client only does content and fulfilment (76-121). Capacity: 20 clients would be unmanageable (122-124); he is on six, targets 10-12 (231, 927-928); rev share 10-20%, a member's 50% deal is called excessive (57-62, 126-129). Team: a daily '9-11' warm-up meeting with role plays, 'harsh' coaching; a sales manager on payroll once at 10-12 clients (213-234). Spec summary matches; employment/accessibility/health constraints are guardrails not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "For operators on a fee-plus-rev-share model serving a small number of clients whose sales and marketing they run end to end.", "quote": "You know that you only with this with this model that we use With the rest share you only need a handful of clients because", "lines": [76, 77]},
+        "member_inputs": {"status": "inferred", "text": "Client's setters/closers, email list, webinar schedule, editors; KPI targets; the operator's own time each morning.", "reason": "Lines 108-114, 213-218.", "lines": [108, 218]},
+        "prerequisites": {"status": "explicit", "text": "Clients who handle their own content and fulfilment while the operator runs acquisition.", "quote": "So I literally tell them like you guys do nothing else I make sure that the money comes in to the business for you I do everything you just focus on The content and fulfillment done right and that's what makes it so powerful", "lines": [118, 121]},
+        "ordered_steps": {"status": "explicit", "text": "1) Train the client's setters and closers; 2) manage them and keep KPIs on point; 3) ensure emails are sent and converting; 4) launch the webinars; 5) ensure editors deliver videos on time; 6) check on every sales team each morning in a recurring warm-up meeting with role plays; 7) once at 10-12 clients, hire a sales manager on payroll to train teams.", "quote": "So they have their hands full and I literally run their coaching business I train the setters I train the closures I make sure to manage them right I make make sure that KPIs on point I make sure that emails are sent out I make sure that emails conferred I make sure That webinars are launched I make sure that the the editors done it's done with with Editing the videos on time that all of these things", "lines": [108, 114]},
+        "decisions": {"status": "explicit", "text": "Rev-share level: 10-20% is the host's range; 50% is rejected as effectively taking the client's business.", "quote": "Me getting 10% 20% the last client that I signed I get like 20% revenue share from that right", "lines": [126, 126]},
+        "exceptions": {"status": "explicit", "text": "Do not scale to 20 clients under this model; capacity is roughly 10-12.", "quote": "And it makes it makes it hard if you if you get 20 clients hey bro you you're going to lose your mind I'm telling you going to freak the fuck out right", "lines": [122, 124]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Rev share 10-20% (host); 50% (a member's deal, criticized); capacity: 20 clients too many, host on six, aiming for 10-12 (231, 927-928); daily '9-11' meeting (217); 'two videos a week' organic (145, Haynes); Cody Sanchez 1.6 million followers (143); mentor charges 5k/month and 'helps 40 businesses skill to a million dollars a month' (1007-1009).", "quote": "And then of course I can take on someone Along the way when I get like 10 clients or 12 clients because right now I'm on six And have maybe a sales manager inside of my agency That can go and train them and I put them on payroll", "lines": [230, 233]},
+        "rights_approval": {"status": "inferred", "text": "Hiring a sales manager onto payroll is an employment decision; training and managing a client's staff requires the client's authority; none of these steps are authorized by the body.", "reason": "Lines 109-110, 232-233.", "lines": [109, 233]},
+        "artifacts": {"status": "explicit", "text": "Daily recurring team meeting with role plays; KPI tracking; email sequences; webinar launches; edited videos.", "quote": "No, it's a recurring meeting Gotcha recurring meeting like I call it the 9-11 meeting right Where every single morning they need to have that", "lines": [216, 218]},
+        "success_evidence": {"status": "inferred", "text": "Clients produce revenue (host's examples: Haynes's clients 'a million a month', Pierre/Brezz 592k in a month); operator becomes 'a magnet' for clients. Anecdotal.", "reason": "Lines 151-153, 165-168, 610.", "lines": [151, 168]}
+      },
+      "unsafe_or_rejected": [
+        "lines 57-62: a member's 50% rev share - 'You might as well just take his business' - host treats as excessive; not a template.",
+        "line 101: 'you really have to become a slave almost right for your clients' - rhetoric; not an employment standard.",
+        "lines 227-228: 'I let them tackle each other I'm harsh on them' - harsh treatment of sales staff; team warm-ups must respect employment, schedules and health; no shaming."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p04",
+      "source_variant_note": "The host discourages members from running webinars for their own agency - strategies are for clients; his next webinar will be his last for himself (81-100, 185-198, 947-953). When asked directly (883), he says 'It depends': early on, members can run their own webinar for a fast cash grab on a 5k offer, especially while they have few done-for-you clients; once they have four or five clients the focus shifts to client webinars (884-902). Q&A at 985-1044 repeats: own webinars are 'marketing', client results are 'social proof'. The spec is right not to flatten this to 'never own webinar'.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Default for established operators: run webinars through clients, not for yourself. Early-stage members with few clients may run their own.", "quote": "We use these strategies for our clients not for ourselves", "lines": [81, 81]},
+        "member_inputs": {"status": "inferred", "text": "Number of done-for-you clients; whether an own offer (e.g. 5k) exists; capacity to manage both.", "reason": "Lines 892-901.", "lines": [892, 901]},
+        "prerequisites": {"status": "not_applicable", "reason": "Decision rule."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps; a choice of where to apply the webinar strategy."},
+        "decisions": {"status": "explicit", "text": "If you have few or no done-for-you clients and can manage everything: running your own webinar for a fast cash grab is fine. Once you have four or five clients: run their webinars instead.", "quote": "It depends, bro. Like for me right now I truly believe and I've validated it that If I do my webinars for my clients It's done. I will I will print cash I will print right but for you guys initially you can you guys can do webinars", "lines": [884, 888]},
+        "exceptions": {"status": "explicit", "text": "Early-stage exception to the 'not for ourselves' rule.", "quote": "But if you want to do your webinar yourself and get it get a fast cash grab on a 5k offer that you're building up right now Well go for it right Go for it", "lines": [892, 894]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'5k offer' (892, example); 'four or five client' threshold (901); host's own webinar run organically without ad spend (949-950).", "quote": "But once you get some some clients and you start having four or five client you will see more you will see Like you will think by yourself like why am I doing my own webinars? No, no, no, I have to do their webinars", "lines": [901, 902]},
+        "rights_approval": {"status": "not_applicable", "reason": "Decision rule."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "inferred", "text": "Host claims client webinars 'print cash' and own webinars are only marketing; not measured.", "reason": "Lines 886-888, 1017-1021.", "lines": [886, 888]}
+      },
+      "unsafe_or_rejected": [
+        "lines 204 and 663: 'If you haven't gone to the SOPs yet ... shame on you' - shaming language; not to be reproduced."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p05",
+      "source_variant_note": "Funnel audit: the member's webinar sells a $79/month Skool community (262); the host says webinars suit offers of $500-2,000 (261) and proposes instead selling a high-ticket program to the client's 400k nurtured followers and 'play the numbers game' (271-277). This is a suggestion to the member, not an automatic price change; the spec reading matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a webinar is planned for a low-ticket offer (here $79/month) with a large organic audience.", "quote": "Like webinars are mostly like for for offer between 500 to 2000, you know dollars. Yeah The school community like how much is the school community? Yeah, it's only like low ticket like it's 79 per month only so", "lines": [261, 262]},
+        "member_inputs": {"status": "inferred", "text": "Offer price and format; audience size and warmth; whether a higher-ticket program exists or can be built.", "reason": "Lines 261-277.", "lines": [261, 277]},
+        "prerequisites": {"status": "explicit", "text": "A large, long-nurtured organic following.", "quote": "Yeah, yeah, yeah, like he has an organic following right these people have been nurtured for very long time", "lines": [274, 275]},
+        "ordered_steps": {"status": "inferred", "text": "1) Compare offer price with the webinar price band; 2) if low-ticket, consider a high-ticket program to sell from the webinar; 3) decide with the client.", "reason": "Lines 261-277 are the host's suggestion.", "lines": [261, 277]},
+        "decisions": {"status": "explicit", "text": "Keep the $79 community with webinar bonuses, or sell a high-ticket program via the webinar (host's preference).", "quote": "I would have a high ticket program that I would sell with this webinar", "lines": [271, 272]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Webinar offer band $500-$2,000 (host's rule of thumb); $79/month community; 400,000 Instagram followers, 'like 900' (unclear) and 450,000 TikTok (280-281); 'easy a thousand people show up' (280, host's estimate). No ad budget set (267-269).", "quote": "Bro, you can you can have Easy a thousand people show up on the webinar easy. Yeah, because yeah, he has like 900 feet He also got like 450,000 and take a talk as well", "lines": [279, 281]},
+        "rights_approval": {"status": "inferred", "text": "Changing the client's offer or price is the client's decision; the body records only the host's suggestion to the member.", "reason": "Lines 271-277.", "lines": [271, 277]},
+        "artifacts": {"status": "inferred", "text": "A high-ticket program offer (proposed).", "reason": "Line 272.", "lines": [272, 272]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated beyond the hypothetical in p06."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p06",
+      "source_variant_note": "Promotion and arithmetic (282-337): promote hard across reels, ads and stories; collect emails and SMS; email nurture with YouTube CTAs; SMS in the last two days via SimpleTexting; the '7-11-4' rule - about seven hours with the brand before buying; webinar conversion 'at least five to seven percent'; hypothetical: 1,000 attendees x 5% = 50 buyers x $2k = $100k. The arithmetic holds only if 1,000 actually attend; 400k followers does not guarantee it. Spec summary matches. 'Harass them with emails/content' (302, 324) is rejected language.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When promoting a webinar to a large existing audience and forecasting its revenue.", "quote": "Yeah, bro, like when it comes to promoting a webinar, right You need to make sure that you make noise Everyone needs to know", "lines": [282, 284]},
+        "member_inputs": {"status": "explicit", "text": "Email list size and SMS numbers; reels, ads, stories; a $2k-class offer.", "quote": "How big is the email list that you got right now?", "lines": [291, 291]},
+        "prerequisites": {"status": "explicit", "text": "Email and SMS capture in the funnel.", "quote": "So emails and SMSes are critical when it comes to webinars. Yeah, yeah, guys also understand this Make sure to take notes emails and SMSes and webinars are key", "lines": [296, 298]},
+        "ordered_steps": {"status": "explicit", "text": "1) Promote constantly via reels, ads and stories; 2) nurture registrants by email, with CTAs to long-form YouTube; 3) send SMS reminders in the last two days (SimpleTexting); 4) aim for ~7 hours of total exposure before the buying decision; 5) run the webinar as 'a big sales call' with an incentive to act today; 6) forecast: attendees x conversion x price.", "quote": "The SMSes is once what's what's what's what will give them to show up you can't use simple text calm Simple text calm is the best one so far And you hammer them with SMSes in the last two days Right because that's what's going to make them show up", "lines": [304, 308]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; message frequency limits and opt-outs are not addressed."},
+        "numerical_assumptions": {"status": "explicit", "text": "Hypothetical: 1,000 attendees x 5% = 50 buyers x $2k = $100k (334-337) - conditional on 1,000 actual shows; conversion 'at least five to seven percent' (331, host's claim); 'seven eleven four rule' / at least seven hours of exposure (320-323, a spectrum); SMS in last two days (307); 400K followers (332); two more hours spent on the sales call (326).", "quote": "That's how you get a conversion rate of at least five to seven percent on the webinar And let's say right now with all the traffic that he got four hundred K followers You get a thousand people on there Five percent how much is that do the math fifty people Fifty people on two K offer how much is that Okay, that's a hundred max Hundred K right there right quick financial model in my mind", "lines": [331, 337]},
+        "rights_approval": {"status": "inferred", "text": "Email and SMS sends go to the client's list under the client's sender identity and consent; ad spend is the client's budget (none set, 267-269).", "reason": "Lines 267-269, 296-308.", "lines": [267, 308]},
+        "artifacts": {"status": "explicit", "text": "Reels, ads, stories, email sequence with YouTube CTAs, SMS reminders.", "quote": "the rules that you post The ads that you run The stories that you post You don't shut up about the event you build the hype 24 7 right", "lines": [285, 288]},
+        "success_evidence": {"status": "explicit", "text": "Show-up and a 5-7% webinar conversion (host's benchmark claim).", "quote": "That's how you get a conversion rate of at least five to seven percent on the webinar", "lines": [331, 331]}
+      },
+      "unsafe_or_rejected": [
+        "lines 302 and 324: 'you hammer them you harass them with emails every single time' / 'harass them with content content emails' - harassment framing of nurture; frequency must respect consent and opt-outs.",
+        "lines 321: 'they need to spend at least seven hours with you' - stated as a rule, then softened to a spectrum (322-323); not a universal minimum.",
+        "lines 334-337: 100k forecast presented as 'how you played' - conditional arithmetic, not a guarantee from follower count."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p07",
+      "source_variant_note": "Opt-in headline: state exactly what they get, for whom, and in what time frame (348-362), e.g. 'get shredded in 90 days' - the host's illustrative wording, not a verified claim; use ChatGPT to draft (364); always speak to one ICP even if some want to lose fat and others to gain weight (367-371). The spec's cautions (realistic verified claims, no invented 90-day guarantee) are guardrails; the body gives no verification step.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When writing the registration page headline/promise.", "quote": "Okay, I would when it comes to when it comes to the the statement that you want to make Yeah, I always make sure That they know exactly once they come on the page they know exactly what they're getting And in what time frame", "lines": [348, 351]},
+        "member_inputs": {"status": "inferred", "text": "The client's actual transformation, the realistic time frame their clients achieved, and the chosen ICP.", "reason": "Lines 340-347 (the host asks what the promise and transformation are), 355-362.", "lines": [340, 362]},
+        "prerequisites": {"status": "inferred", "text": "A clearly defined offer and transformation.", "reason": "Lines 340-347.", "lines": [340, 347]},
+        "ordered_steps": {"status": "explicit", "text": "1) Define who it is for; 2) state what they get / what is in it for them; 3) state the time frame; 4) draft variants with ChatGPT; 5) address one ICP only.", "quote": "Creating a strong headline that articulates Who is for right and what you can provide to them and what's in it for them and in what time frame, okay These are the these are the free boxes that you need to check off every single time", "lines": [360, 362]},
+        "decisions": {"status": "explicit", "text": "One ICP, never broad: choose between e.g. fat-loss and weight-gain audiences rather than addressing both.", "quote": "Yeah, yeah, make it broad never never you always speak to one ICP why because people when they when they feel spoken to That's what they take action.", "lines": [369, 370]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no check that the promised result/time frame is real; the spec requires it."},
+        "numerical_assumptions": {"status": "explicit", "text": "'get shredded in 90 days or something' - illustrative time frame, not a verified claim.", "quote": "This is the exact roadmap To get shredded in 90 days or something right or I'm giving way to seek with sauce To get a transformation and get shredded in 90 days", "lines": [355, 357]},
+        "rights_approval": {"status": "not_applicable", "reason": "Copywriting on the client's page; the client approves copy (not stated)."},
+        "artifacts": {"status": "explicit", "text": "Registration-page headline; ChatGPT-assisted drafts.", "quote": "You can check GPT that stuff always leverage tech always always I don't don't try to come up with things by yourself", "lines": [364, 364]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 355-357: 'get shredded in 90 days or something' - an invented time-bound health outcome used as an example; any such claim must be real and substantiated for the client."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p08",
+      "source_variant_note": "On the registration page a VSL is optional: a credibility picture can replace it; if used, the VSL sells attendance at the webinar (what to expect, incentives to act), not the service (374-386). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When deciding whether to put a VSL on a webinar registration page.", "quote": "Um, like with webinars. It's not necessarily you don't necessarily need to have a VSL It's optional that", "lines": [374, 375]},
+        "member_inputs": {"status": "inferred", "text": "Either a credibility image or a short video about the webinar's contents and incentives.", "reason": "Lines 377-382.", "lines": [377, 382]},
+        "prerequisites": {"status": "not_applicable", "reason": "Page element choice."},
+        "ordered_steps": {"status": "explicit", "text": "1) Choose a credibility picture or a VSL; 2) if a VSL, script it to sell showing up (what is inside, incentives for acting now), not the service.", "quote": "Or you can have a VSL that articulates the What they can expect inside of the inside of the webinar you need to sell the webinar inside of the VSL It's not really selling the service. It's not really selling. No, you have to sell them on showing up on the webinar", "lines": [380, 382]},
+        "decisions": {"status": "explicit", "text": "Picture vs VSL.", "quote": "You can have like a picture That immediately shows credibility Right Or you can have a VSL", "lines": [377, 380]},
+        "exceptions": {"status": "explicit", "text": "Do not use the registration VSL to sell the service.", "quote": "It's not really selling the service.", "lines": [382, 382]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Page element choice."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Client's page copy."},
+        "artifacts": {"status": "explicit", "text": "Credibility image or event-selling VSL.", "quote": "Oh the only thing that he that he talked about was literally hyping up what's inside and what the incentives are of taking action right now", "lines": [385, 386]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p09",
+      "source_variant_note": "Always attach a tangible lead magnet for attending (case study breakdown, the diet plan the client's successful students used), with a reason to show up so strong people would 'feel stupid' not to (389-407). Scarcity copy: 'Only 550 spots available per live class' tells people there will be another class, so drop 'per live class' and use 'reserve your spot'; play 'the real scarcity game' (410-419). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "On every webinar registration page.", "quote": "You always want to have some sort of a lead magnet When it comes to webinars. Okay, you want to incentivize people to show up", "lines": [389, 390]},
+        "member_inputs": {"status": "explicit", "text": "A real, relevant asset the client's successful students used (e.g. diet plan) or a case study breakdown.", "quote": "Um, you can use systems you can use a diet plan in this specific case right a diet plan that you that you use and that his successful uh students or clients use To to get to the to result that they have right now something tangible that they will truly care about", "lines": [394, 397]},
+        "prerequisites": {"status": "inferred", "text": "The asset exists and the client has the right to distribute it.", "reason": "Lines 394-397.", "lines": [394, 397]},
+        "ordered_steps": {"status": "explicit", "text": "1) Pick a tangible lead magnet tied to the result; 2) tailor it to the audience's issue; 3) state the why for showing up; 4) write scarcity copy that reflects real limits ('reserve your spot'), not recurring-class language.", "quote": "Register and get access. No, just reserve your spot. Okay. Yeah easy easy easy Reservoir spot done", "lines": [418, 419]},
+        "decisions": {"status": "explicit", "text": "Lead magnet type: case study breakdown, meal/diet plan doc, or system, tailored to the issue.", "quote": "Okay, a lead magnet for example, you can tie it down to a result like a case study that I have you can have like a doc of Like a meal plan or whatever, you know, and you can tailor it to the two different issues that you guys also have if you're watching this recording", "lines": [401, 403]},
+        "exceptions": {"status": "explicit", "text": "Not a trivial giveaway (calendar); not 'per live class' scarcity that signals recurrence.", "quote": "Only $550 spots available per-life class per-life class I wouldn't I wouldn't do that. Why? Because bro People will then notice that okay There will be a frequent life quiet life class. So it doesn't matter if I show up on this one or not", "lines": [411, 415]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Scarcity must be real.", "quote": "Yeah, you want to you want to you want to play the real scarcity game", "lines": [416, 416]},
+        "numerical_assumptions": {"status": "explicit", "text": "'Only $550 spots available' (411, the member's page copy; the dollar sign is a transcription artefact for 550 spots).", "quote": "Only $550 spots available", "lines": [411, 411]},
+        "rights_approval": {"status": "inferred", "text": "Distributing a student's plan or case study needs the owner's and subject's permission; not addressed in the body.", "reason": "Lines 392-397.", "lines": [392, 397]},
+        "artifacts": {"status": "explicit", "text": "Lead magnet (case study breakdown / diet plan); registration CTA copy.", "quote": "The incentive was like a case study breakdown that I would send to people Okay, a full case study breakdown", "lines": [392, 393]},
+        "success_evidence": {"status": "inferred", "text": "Higher show-up; not measured.", "reason": "Lines 390, 404-405.", "lines": [390, 405]}
+      },
+      "unsafe_or_rejected": [
+        "lines 406-407: 'the why needs to be Like so fucking unreasonable that people would feel stupid to not show up' - acceptable only with a real incentive; never a fabricated one-time-only claim where classes recur."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p10",
+      "source_variant_note": "Testimonials belong immediately under the headline because visitors want proof first (425-431). The member's testimonials are copy-pasted from the Skool community (432). The host dislikes 'gain 30 pounds' wording, suggests 'bulked up' language and then proposes a picture captioned 'bulked 30 kilos in this time frame' (437-457) - which changes the unit (pounds to kilos) and adds a time frame not in the original. The spec is right: preserve units, meaning and consent even in short copy. Also: a register CTA on every scroll (469-472); keep the bio very brief (500-512).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When laying out proof on the registration page.", "quote": "Yeah, yeah, it's it's it's way too far down like I would I would I would have the testimonials immediately under it Okay, that's what people care about, right", "lines": [425, 426]},
+        "member_inputs": {"status": "explicit", "text": "Real client testimonials with pictures; the client's consent to republish them from the community.", "quote": "Um, this is literally just copy and paste from school", "lines": [432, 432]},
+        "prerequisites": {"status": "inferred", "text": "Testimonials exist and the subjects agreed to their use.", "reason": "Line 432 shows reuse of community posts; consent is not mentioned.", "lines": [432, 432]},
+        "ordered_steps": {"status": "explicit", "text": "1) Place testimonials directly under the headline; 2) use a picture plus a one-line result with time frame; 3) remove long text nobody reads; 4) put a register CTA at every scroll; 5) keep the founder story very brief.", "quote": "People will never read this never You can have the picture Literally a picture like this and have bulked 30 kilos in in this time frame In this time frame in this time frame. This done right easy", "lines": [453, 457]},
+        "decisions": {"status": "explicit", "text": "Use audience-appropriate wording (e.g. 'bulk up' for those wanting to gain mass) while keeping the real result.", "quote": "Oh, yeah, yeah, right? Yeah, there are people that want to bulk up. They want to people that want to put on some some some weight", "lines": [447, 447]},
+        "exceptions": {"status": "explicit", "text": "No long text blocks far down the page; nobody reaches them.", "quote": "But but text like that like this, bro No one on the funnel reach this no one.", "lines": [465, 466]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not alter the testimonial's figures, units or add a time frame the subject did not state.", "reason": "Lines 435-437 ('gain 30 pounds') vs 448-456 ('bulked up with like 30 kilos In this specific time frame') - the brief forbids fabricated proof.", "lines": [435, 456]},
+        "numerical_assumptions": {"status": "contradictory", "text": "Original testimonial: 'gain 30 pounds' (435-437). Host's rewrite: 'bulked up with like 30 kilos in this specific time frame' (448-449, 456). 30 pounds is not 30 kilos and no time frame was given.", "reason": "Lines 435-437 vs 448-456 state different units for the same result.", "lines": [435, 456]},
+        "rights_approval": {"status": "inferred", "text": "Republishing community posts as testimonials requires the subjects' consent; not addressed in the body.", "reason": "Line 432.", "lines": [432, 432]},
+        "artifacts": {"status": "explicit", "text": "Testimonial block with pictures and one-line results; register CTA per scroll.", "quote": "Nice um you want to make sure that the call to action every single time you do a scroll They need to be able to to register", "lines": [469, 470]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 448-456: 'I would say bulked up with like 30 kilos In this specific time frame ... bulked 30 kilos in in this time frame' - rewriting a '30 pounds' testimonial into kilos with an invented time frame; fabricated proof, rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p11",
+      "source_variant_note": "Brand congruence on the funnel: use the client's logos and colours consistently (black/white plus one complementary colour, green in this case) rather than mixed backgrounds (488-499). The spec's 'not unasked app redesign' is a scope guardrail; the body concerns the funnel page only.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When styling the registration funnel's backgrounds and sections.", "quote": "So but that's that yeah, but do you think it's important like what type of background there is like because I just had this black one With like a texture you think that", "lines": [488, 489]},
+        "member_inputs": {"status": "explicit", "text": "The client's brand logos and colours.", "quote": "Yeah, bro. It just needs to be branded though, right Like when when when it comes to like what type of quality does he use could use his for his Yeah, brand logos or whatever and you just make sure that this That is congruent", "lines": [490, 493]},
+        "prerequisites": {"status": "inferred", "text": "An existing brand palette from the client.", "reason": "Lines 490-492.", "lines": [490, 492]},
+        "ordered_steps": {"status": "explicit", "text": "1) Take the client's brand assets; 2) apply one consistent palette (base black/white plus one complementary colour) across the whole funnel; 3) avoid alternating unrelated backgrounds.", "quote": "Always always always and always have like to follow like you have the black and white one and then your complementary color would be green yeah, right And just this this those are your colors when you just go for that", "lines": [497, 499]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Styling rule."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "Use of the client's brand assets is the client's to grant; scope is the funnel page, not other properties.", "reason": "Lines 490-493.", "lines": [490, 493]},
+        "artifacts": {"status": "explicit", "text": "Consistently branded funnel pages.", "quote": "I would I would always like to have some congruency On the on the funnel itself", "lines": [495, 496]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p12",
+      "source_variant_note": "VSL structure: Wistia stats show steep early drop-off, so put credibility, testimonials and authority at the very start (513-521); the host's framework of three cognitive biases - social proof (others say you are the best), curiosity (how did he get results so fast), authority (others listen to/follow you) - checked for every client (522-545). The spec adds that social proof must be truthful, not bought followers; the host elsewhere tells members to buy followers (941-945), rejected here.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When structuring a VSL or any front-end asset for a client or info product.", "quote": "I always talk about the three cognitive vices that we need to that we need to leverage Okay, there are three cognitive vices that we want to leverage every single time For us for our clients same thing, okay? If you're trying to teach something", "lines": [522, 524]},
+        "member_inputs": {"status": "inferred", "text": "Real testimonials, credentials/authority markers, and a genuine curiosity hook about the method.", "reason": "Lines 520-537.", "lines": [520, 537]},
+        "prerequisites": {"status": "explicit", "text": "Video analytics (Wistia) showing where viewers drop.", "quote": "When it comes to the VSL as well you want to make sure that because when you look at VSLs and you look at the statistics Um most of the times we use wisdom wisdom as um for the VSLs All the stats show that in the beginning They go like this and then it drops here it drops thematically and then it's consistent here like this, right", "lines": [513, 516]},
+        "ordered_steps": {"status": "explicit", "text": "1) Open the VSL with testimonials, credibility and authority; 2) build in social proof (others' words), curiosity (how the results happened so fast) and authority (others follow/listen); 3) check all three for every client asset.", "quote": "So you want to make sure that you's that all the credibility Is always articulated And the beginning of your VSL Bro, you start off with boom testimonials you start off with credibility You start off with authority, right?", "lines": [517, 521]},
+        "decisions": {"status": "not_applicable", "reason": "Fixed checklist."},
+        "exceptions": {"status": "explicit", "text": "Self-praise is marketing, not social proof.", "quote": "The first one is social proof When when we say that we are the best that's marketing When they when other people say that you're the best that's social proof, okay?", "lines": [526, 528]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Social proof and authority signals must be genuine; purchased followers or badges are not proof.", "reason": "Derived from lines 526-528 (definition of social proof) against lines 941-945 (buy followers).", "lines": [526, 945]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures (the drop-off curve is described, not quantified)."},
+        "rights_approval": {"status": "not_applicable", "reason": "Content structure."},
+        "artifacts": {"status": "explicit", "text": "VSL with credibility-first opening; three-bias checklist.", "quote": "So authority these free biases you always want to check them off always Always That's the thing that I look at 24 seven every single client. That's it. That's my framework", "lines": [543, 545]},
+        "success_evidence": {"status": "inferred", "text": "Reduced early drop-off in video analytics.", "reason": "Lines 513-516.", "lines": [513, 516]}
+      },
+      "unsafe_or_rejected": [
+        "lines 941-945: 'if you don't have a blue tick by now, bro Shame on you literally By is if need be if you have 100 followers like by yourself some followers' - buying followers/verification as social proof; fabricated proof, rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p13",
+      "source_variant_note": "Post-registration flow: register page leads to a thank-you page carrying videos that answer the top-of-mind questions (FAQ/objection pieces derived by dissecting sales calls), and registrants are funnelled into a group (Telegram/WhatsApp) for nurture (548-575). The spec's 'permissioned chosen community' is a guardrail; the body says 'get funneled into a group' without a consent step.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Immediately after a webinar registration.", "quote": "What's important here is that after this one here, you know when people register and all the stuff You want to make sure that they that they um Get funneled into a group can be telegram can be WhatsApp right like myself", "lines": [548, 552]},
+        "member_inputs": {"status": "explicit", "text": "Recurring questions mined from sales calls; existing or new content pieces answering them; a group channel.", "quote": "Like the the all the insecure questions that they have frequently asked questions You dissect the sales calls You look at okay, what kind of questions keep popping up, right", "lines": [563, 565]},
+        "prerequisites": {"status": "explicit", "text": "A register page and a thank-you page.", "quote": "You do that but when they register they come onto a thank you page So you need a register page and you the thank you page on the thank you page", "lines": [555, 556]},
+        "ordered_steps": {"status": "explicit", "text": "1) Registration lands on a thank-you page; 2) on it, show videos that give more information and answer the questions raised by the headline; 3) build those videos from objections that recur on sales calls; 4) invite registrants into a Telegram/WhatsApp group; 5) nurture in the group with content.", "quote": "You want to make sure that you have all the the the the the videos that would give them more information And answer the questions that they might have top of mind, okay when they see the headline", "lines": [557, 558]},
+        "decisions": {"status": "explicit", "text": "Group platform: Telegram or WhatsApp.", "quote": "Get funneled into a group can be telegram can be WhatsApp right like myself", "lines": [550, 552]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No consent/opt-in condition for adding registrants to a group is stated; the spec requires one."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "Adding people to a messaging group and messaging them requires their opt-in; not addressed in the body.", "reason": "Lines 550-554.", "lines": [550, 554]},
+        "artifacts": {"status": "explicit", "text": "Thank-you page with FAQ/objection videos; nurture group.", "quote": "And he makes content pieces or he already has them right that Handles these objections, okay And you have them on the thank you page, right", "lines": [566, 568]},
+        "success_evidence": {"status": "inferred", "text": "Registrants' questions are answered before the event and a relationship starts; not measured.", "reason": "Lines 572-575.", "lines": [572, 575]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p14",
+      "source_variant_note": "Unique mechanism: a named method that makes the prospect feel 'that's for me', grounded in what actually got clients their results (668-693). Counter-example: a fitness-business coach branded his offer around AI, which was never used for client results, and it flopped (694-707). Process: talk to clients, review testimonials and the path they took, identify what is unique about the strategy, then name it (708-715). Host's own: 'recurring high ticket' (689-692, 716-719). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When positioning a webinar/offer in a crowded market (e.g. fitness coaching).", "quote": "We want to make sure that we have some sort of unique mechanism that we leverage okay It's always some sort of method it's always some Some unique mechanism some curiosity right curiosity bias that we want to leverage", "lines": [670, 673]},
+        "member_inputs": {"status": "explicit", "text": "Client conversations, testimonials, the stories and path clients took to results.", "quote": "What is the method have you spoke have you spoken to The the the clients Have you seen the testimonials have you heard a story have you have you Did you see What kind of path they they needed to take to get their results right", "lines": [708, 712]},
+        "prerequisites": {"status": "explicit", "text": "Documented client results produced by an identifiable approach.", "quote": "What makes you different Is the client results that's one Okay And the unique mechanism that got your clients the specific result", "lines": [682, 685]},
+        "ordered_steps": {"status": "explicit", "text": "1) Talk to the clients who got results; 2) review testimonials and stories; 3) map the path they took; 4) identify what is unique about that strategy versus others; 5) create a name that clicks immediately.", "quote": "And then you get a better understanding of this specific strategy that they that they've used and what's unique about that strategy That others aren't really doing And then you create a name around that", "lines": [713, 715]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "explicit", "text": "Do not brand around a mechanism (e.g. AI) that was never used to produce the results.", "quote": "This angle of AI Which they never even use the leverage for for the client results But he wanted to unique mechanism right and he wanted to stand up and He was marketing it with a completely flop", "lines": [699, 703]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "A name that does not reflect the real method is 'not a unique mechanism'.", "quote": "Right doesn't really make sense. That's not a unique mechanism that we're talking about", "lines": [707, 707]},
+        "numerical_assumptions": {"status": "explicit", "text": "Counter-example coach 'makes 10 grand a month' (698); host's 'recurring high tick' aims at '10k plus from every single client recurring' (718-719). Context.", "quote": "That's what I do that's my game I want to be I want to get paid 10k plus From every single client recurring right", "lines": [717, 719]},
+        "rights_approval": {"status": "not_applicable", "reason": "Positioning work."},
+        "artifacts": {"status": "explicit", "text": "A named unique mechanism.", "quote": "It it has to be a name where it it needs to click People need to understand immediately when they hear that name that okay that's for me right", "lines": [687, 688]},
+        "success_evidence": {"status": "inferred", "text": "The name resonates and the campaign does not flop (contrast with the AI example).", "reason": "Lines 703-707.", "lines": [703, 707]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p15",
+      "source_variant_note": "Client-network prospecting (735-877): ask clients for referrals (they rarely follow through), so go through the client's Instagram following, find fitting prospects, ask the client 'do you know this guy?', offer the client 5% of any resulting deal to send an intro text, then send a video pitch; host claims an 80% close rate; repeat through each new client's network; Patrick Bet-David's 50-person relationship list and value-first approach (783-830); ask even non-buyers for referrals (831-845). The host labels this 'corruption' and 'by any means' (779-781, 873-876) and tells members they can leverage his community's achievements (868-870). Spec guardrails: the client's confirmation is required (746-749), the 5%/80% are examples, referral requests need consent and no hidden kickback, and 868-870 is not an invitation to contact the programme host.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Once the member has at least one client; used to find the next prospects through that client's network.", "quote": "What you can do is literally go to your clients following okay You go to your clients following you don't you don't you can ask them And have a referral system in place and tell them hey if you do you know someone can you refer me to someone That might Benefit from my services", "lines": [735, 739]},
+        "member_inputs": {"status": "inferred", "text": "Access to the client's public following list; the client's confirmation of the relationship; an agreed referral incentive; a video pitch.", "reason": "Lines 743-755.", "lines": [743, 755]},
+        "prerequisites": {"status": "explicit", "text": "The client confirms they know the prospect and agrees to make the intro.", "quote": "You make sure that you let your client know That hey, do you know this guy? Do you know him? Yeah, I do man. That's my body. I saw him on the on the mastermind", "lines": [746, 749]},
+        "ordered_steps": {"status": "explicit", "text": "1) Review the client's following for fitting businesses; 2) ask the client whether they know the person; 3) offer the client a referral share (example 5%) for an intro text; 4) client texts the prospect; 5) send a personalized video pitch; 6) after closing, repeat through the new client's network; 7) ask non-buyers at the end of a call whether they know someone who could benefit.", "quote": "Isn't hey, bro. Can you can you can you can you do me a heads up? If I if we if we deal occurs from from this one right I'll give you five percent Right, I'll give you five percent of the deal you incentivize them can you send them a text Can you let them know that I send them a perfect post video pitch", "lines": [750, 754]},
+        "decisions": {"status": "explicit", "text": "If the client will not proactively refer, work the following list yourself and ask about specific people; with non-buyers, ask for a referral.", "quote": "But most of the time they don't really want to you know Used too much energy To think about someone yeah, and it slips their mind sometimes right So you want to take it and you want to take it into your own hands you want to go to their following", "lines": [740, 743]},
+        "exceptions": {"status": "explicit", "text": "Cold outreach to strangers is discouraged in favour of warm intros.", "quote": "There is no way that you got that you're going to talk to people that really don't know you and literally hate you For coming into there", "lines": [777, 778]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Proceed only after the client confirms the relationship and agrees to introduce; any referral payment must be disclosed and agreed.", "reason": "Lines 746-753 show the client's confirmation and the incentive being offered openly to the client.", "lines": [746, 753]},
+        "numerical_assumptions": {"status": "explicit", "text": "5% of the deal as referral incentive (752-753, example); '80% closing rate' (759, host's claim); PBD's list of 50 people (793); PBD's $3.2M real-estate contact and quarter-billion exit (790, 816, anecdotes).", "quote": "Bro 80% closing rate 80% bro", "lines": [759, 759]},
+        "rights_approval": {"status": "explicit", "text": "The client's confirmation and agreement to text the prospect are required; the referral fee is the member's own spend commitment.", "quote": "Can you let them know that I send them a perfect post video pitch", "lines": [754, 754]},
+        "artifacts": {"status": "explicit", "text": "Prospect list from the client's following; intro text from the client; video pitch.", "quote": "You're looking to build a list of clients of a list of people to reach out to send video pitches to This is what you do nothing else", "lines": [773, 774]},
+        "success_evidence": {"status": "explicit", "text": "Host claims 80% close on warm intros; anecdotal.", "quote": "Easy percent right because you leverage what you leverage the relationship now what happens you close this guy", "lines": [760, 760]}
+      },
+      "unsafe_or_rejected": [
+        "lines 779-781, 873, 876: 'it's called corruption ... We get rich by any means' - framing of relationship leverage; rejected language; referral incentives must be disclosed and lawful.",
+        "line 759: '80% closing rate' - unsupported claim.",
+        "lines 868-870: 'You guys can leverage my my my my school community Achievements ... I will say hey. No, no seriously. It's my guy' - members citing the host's community as proof; not an authorization to contact the programme host on a prospect's behalf.",
+        "lines 941-945: buy followers / 'blue tick' pressure (see p12)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/jkdlko33hn.txt#p16",
+      "source_variant_note": "Personal brand vs client work (985-1118): the host is 'extremely biased' toward client results (social proof) over own marketing, yet says a personal brand is necessary to survive; YouTube is for attracting students - post twice a week, show client results, be yourself and talk to people like you (1045-1065, 1075-1096); he models offers he himself would buy (1093-1103). Includes an age stereotype (1068-1071) and name-drops members; the spec's 'genuine adaptation, not copying people or false case history' is a guardrail.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When deciding how much to invest in a personal brand versus client delivery; YouTube/personal content is for attracting students, client results for attracting clients.", "quote": "Exactly and I'm not saying don't don't build your personal brand where you have to build your personal brand Like without a personal brand these days where you won't survive You won't survive to be fully transparent. That's why Doing the YouTube videos or whatever do that, right? You will you will attract students YouTube is for students YouTube is for students", "lines": [1045, 1050]},
+        "member_inputs": {"status": "inferred", "text": "Real client results to show; the member's authentic voice and the audience that resembles them.", "reason": "Lines 1058-1061, 1075-1080.", "lines": [1058, 1080]},
+        "prerequisites": {"status": "inferred", "text": "Some client results exist to feature.", "reason": "Lines 1017-1021, 1061.", "lines": [1017, 1061]},
+        "ordered_steps": {"status": "explicit", "text": "1) Prioritize client results; 2) post on YouTube about twice a week with advanced content, vlogs and client results; 3) be yourself and speak to people like you; 4) build/model offers you would buy yourself.", "quote": "Well, if you post consistently two times a week on YouTube And you talk about some advanced stuff you talk about some good stuff You've vlog You show people your clients results and all the world", "lines": [1058, 1061]},
+        "decisions": {"status": "explicit", "text": "Own results = marketing; others' results = social proof; choose where to focus accordingly.", "quote": "When you when you are your biggest case study When you make all the money, okay, and you flex your own results It's marketing If you got other people results That's social group", "lines": [1017, 1021]},
+        "exceptions": {"status": "explicit", "text": "Do not force a formal persona; speak as you naturally do.", "quote": "Don't try to force and just be formal and this is not enough talk to where you talk, bro", "lines": [1080, 1080]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Two YouTube posts a week (1058); host pays 'five grand' a month to a mentor who 'helps 40 businesses' to 'a million dollars a month' (1007-1009, anecdote); 'When Alex made 700 grand' (1029, anecdote).", "quote": "And I pay like five grand of fucking month To stay in there is because he helps 40 businesses skill to a million dollars a month", "lines": [1007, 1009]},
+        "rights_approval": {"status": "inferred", "text": "Showing client results publicly requires the client's permission; not addressed in the body.", "reason": "Line 1061.", "lines": [1061, 1061]},
+        "artifacts": {"status": "explicit", "text": "YouTube videos (educational, vlog, client results).", "quote": "You're telling inspirational stories um like inspiration a little bit of educational Done", "lines": [1052, 1053]},
+        "success_evidence": {"status": "inferred", "text": "Students who want to be like you follow and buy; a landmark client case study 'opens everything up'.", "reason": "Lines 1054-1056, 1027-1028.", "lines": [1027, 1056]}
+      },
+      "unsafe_or_rejected": [
+        "lines 1068-1071: 'we don't attract people That are six years old Gray hair trying to start an agency. They will never buy from me' - age stereotyping of prospects; rejected as discriminatory screening.",
+        "lines 1101-1107: 'I just modeled it, bro because I would buy it' / 'he modeled success ... I modeled it from someone else' - acceptable as learning from offers, never as copying others' proprietary work or presenting borrowed case history as one's own."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

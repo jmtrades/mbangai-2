@@ -1,0 +1,343 @@
+{
+  "source_id": "C/abuktn4plz.txt",
+  "raw_sha256": "7128c0a47b9feabb30f6408bd177e4235b35693de74468e479573694815eb823",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 03",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Auto-transcribed group coaching call. The main speaker is unnamed and refers to Jeremy as a third-party mentor: 'Jeremy shared transparently with me' (line 63); 'the inner circle now with Jeremy is 10k a month' (line 114); 'a mentor of my just like Jeremy told me' (line 167). The speaker is therefore NOT Jeremy Haynes. Other people named: students Isaac (75, 206), Rochelle (161-162), Remess (203, 209); influences Tom Brady (32-42), Ty Lopez (212), Jason Fladlien transcribed as 'Jason Flallie'/'Jason Fletting' (151, 187), JJ (180, 229), Devon (15), 'camera and England' (128). Attribution is mixed and the speaker is unidentified.",
+    "Heavily degraded transcript. Unusable or near-unusable ranges: lines 3-10 (fragments), 14 (repeated 'T.'), 65, 136, 199, 296-297 (mixed foreign-language garbage), 300-301, 304-308, 383-387 (repeated 'It was a great call'). Many mid-passage words are mis-transcribed ('dulled'/'doubt'/'down' for 'dialed', 'hoax' for probably 'hooks' at 120, 'short rate' idiom elsewhere). Quotes below keep the transcribed words.",
+    "The speaker repeatedly says there are 'no rules' and endorses copying others' landing pages and slides (lines 226-239); this is recorded under unsafe_or_rejected, not as a procedure field.",
+    "Profanity and slurs throughout (e.g. 'retards', lines 164, 217-223, 240); noted as tone, not content."
+  ],
+  "procedures": [
+    {
+      "id": "C/abuktn4plz.txt#p01",
+      "source_variant_note": "The body urges listeners to 'funnel hack' competitors obsessively (watch webinars daily, read all emails, study the greatest), rewatch their own 'game footage', use the SOPs and sales-call recordings they already have, and reshoot ads from the best competitor angles. The spec's qualifiers 'ethical' and 'reuse validated principles rather than unfocused motion' are the spec author's framing; the body's own wording is 'mimics success' (78) and shades into outright copying (see unsafe). Not a step-by-step procedure; an exhortation with examples.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to coaches/offer owners on the call who feel stuck or under-performing and are not yet studying competitors and top performers daily.",
+          "quote": "Most of you guys, you guys do webinars, right? But you guys don't even opt in for how the webinars you just watch them as many as you can every single week like it's a fucking World Cup or something. You guys should be watching webinars almost daily funnel hacking the shit out of people.",
+          "lines": [
+            27,
+            31
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Access to competitors' public funnels (webinars, emails), the member's own recorded sales calls and existing SOPs, their ad performance (e.g. CPL), and their own content footage.",
+          "reason": "Lines 48-52 (join webinars, read emails), 75-77 (Isaac's $25 CPL, competitors' angles), 100 (rewatch own game footage), 121-122 (SOPs and recorded sales calls).",
+          "lines": [
+            48,
+            122
+          ]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "The source names no preconditions; it assumes the listener already runs offers, ads or webinars."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "Unordered in the source: 1) watch top competitors' webinars almost daily and opt in to their funnels; 2) read all their emails and new material; 3) study the greatest in the niche and list the attributes behind their success (139-142); 4) rewatch your own 'game footage' for details (100); 5) take the best competitor angles and reshoot your ads (76-78); 6) use the SOPs and your recorded sales calls you already have (121-122); 7) for a webinar, study top webinars and build your own slides to the best of your ability (151-153).",
+          "quote": "Pro you could fucking fun on hack the shit out of all your double competitors took all the best angles Re-should the ads Right and just mimics success",
+          "lines": [
+            76,
+            78
+          ]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No conditional branches; the exhortation applies to everyone on the call."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "The speaker never says to stop or wait; the opposite ('there's no rules', 228)."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Anecdotal figures, none are rules: Devon stuck '16 months' (17; '160 months' at 16 is a transcription error); Isaac's CPL $25 (75); Jeremy's inner circle $10k/month (114); 'killed 100 companies' (117, rhetorical); Jeremy's prior output 2 YouTube videos/week (174-175), now 2 actions/day from 3 lead magnets (173), +$150K from Instagram (174), stuck at $700-800K/month (176); speaker began funnel hacking 'a week ago' (98).",
+          "quote": "Isaac you had a cpl of 25 dollars, right? Yeah, yeah",
+          "lines": [
+            75,
+            75
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "The source never addresses rights to others' material; it treats copying as rule-free (see unsafe_or_rejected)."
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "Reshot ads using competitor angles; a webinar slide deck; YouTube video analysing a top offer's success attributes.",
+          "reason": "Lines 76-78 (reshoot ads), 139-141 (YouTube video about replicating a top offer), 152-153 (make the slides).",
+          "lines": [
+            76,
+            153
+          ]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "The speaker's claimed results (e.g. Jeremy's +$150K from Instagram) are offered as evidence; no metric or window for the listener is defined.",
+          "reason": "Lines 173-176 narrate another person's revenue change after changing actions; nothing is specified for measurement.",
+          "lines": [
+            173,
+            176
+          ]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 120-122: 'take all the S.O.P.s that we have ... take the sales calls of all of the people' — using other people's recorded sales calls for content without consent is implied; not adopted.",
+        "lines 150-153: 'take Jason Flallie's old webinars on YouTube ... I just turn it into the slide' — turning a named person's webinar into one's own slides (copying proprietary work)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/abuktn4plz.txt#p02",
+      "source_variant_note": "The spec's statement ('rights, safety, approvals and member constraints remain') is a product-policy gloss with no counterpart in the body. The body says the opposite at length ('there's no fucking rules guys there's none', 233-234). This record exists to log the rejected material at 157, 206-239 and 270-295.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "not_applicable",
+          "reason": "The body does not contain this procedure; it is the reviewer's/spec author's constraint on the material listed under unsafe_or_rejected."
+        },
+        "member_inputs": {
+          "status": "not_applicable",
+          "reason": "No procedure in the body."
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "No procedure in the body."
+        },
+        "ordered_steps": {
+          "status": "not_applicable",
+          "reason": "No procedure in the body."
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No procedure in the body."
+        },
+        "exceptions": {
+          "status": "not_applicable",
+          "reason": "No procedure in the body."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "The body contains no stop/hold language; its direction is 'do whatever it takes' (60) and 'there's no rules' (228-234)."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Hyperbole, not rules: '13 caffeine pills before the webinar' (157); 'one million dollars a day from just copying' attributed to Ty Lopez's anecdote (212-214); 'five clients in 90 days' as an example of a heavy guarantee others give (263).",
+          "quote": "I could be popping 13 caffeine pills before the webinar and it's fucking keep going.",
+          "lines": [
+            157,
+            157
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "The body disclaims rights considerations rather than requiring them (226-239)."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "None."
+        },
+        "success_evidence": {
+          "status": "not_applicable",
+          "reason": "None."
+        }
+      },
+      "unsafe_or_rejected": [
+        "line 157: 'popping 13 caffeine pills before the webinar' — unsafe stimulant hyperbole; not coaching content.",
+        "lines 212-214: anecdote that someone makes a million dollars a day 'from just copying the shit out of everything ... that is successful online' presented as the model to follow.",
+        "lines 226-229: 'I can copy the whole fucking landing base from bro that are already making money ... take the fucking slides from JJ I don't care' — copying others' proprietary pages and slides.",
+        "lines 228-236: 'everyone skips the line bro ... there's no rules into the shit ... it doesn't feel right to copy the person that is already successful doing that shit the fuck all of that shit' — explicit dismissal of rules/ethics around copying.",
+        "lines 237-239: 'the landlord is gonna come for you bro if you don't pay rent if you can't feed your kids' — financial-desperation pressure as motivation.",
+        "lines 94-95: 'they can't even breathe if they don't get the money today ... do whatever the fork they need to do' — desperation framing.",
+        "lines 278-281: 'None of you guys have murder on your minds in the fucking fields ... Not stealing shit' — violent/criminal hyperbole as a standard of effort.",
+        "lines 270-272: 'get yourself some extra money, get the VA' — spend advice without regard to the member's budget (mild; recorded for completeness)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/abuktn4plz.txt#p03",
+      "source_variant_note": "Two threads in 244-295: (a) remember and publicise your own wins and case studies (changed bio, made a YouTube video, got an inbound DM, 244-255); (b) a sample negotiation pitch with explicit payment-before/after-launch and rising-percentage terms (285-292). The spec adds 'not fabricated guarantees or financial desperation pressure' — a gloss; the body itself contains both a money-back guarantee pitch (189-193) and a 'half a million in 30 days' claim (181), which are logged under unsafe.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when a member has real wins/case studies they are not surfacing in their bio and content, and when pitching a new client on commercial terms.",
+          "quote": "you forget all of your wins in your case studies even the micro wins you don't mention them you don't make an intentional content about them you don't milk this shit",
+          "lines": [
+            247,
+            249
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The member's actual case studies and micro wins; their profile/bio; for the pitch, the proposed fee, launch timeline and percentage terms.",
+          "reason": "Lines 246-250 (case studies, bio), 288-291 (pay me this amount, before/after launch, percentage goes higher).",
+          "lines": [
+            246,
+            291
+          ]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Real wins exist to publicise; a prospect in conversation for the pitch.",
+          "reason": "Lines 246-248 presuppose past wins; 284-287 refer to a prospect who could have been signed last week.",
+          "lines": [
+            246,
+            287
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "Wins: 1) recall your case studies and micro wins; 2) change your bio to reflect them; 3) make a YouTube video/content about them; 4) respond to resulting inbound DMs. Pitch (sample): 1) ask what would need to be true for the prospect to feel safe; 2) state intent to make money in the first week; 3) propose a fee with payment split before and after launch; 4) propose a percentage that rises over the year; 5) ask 'Does that sound fair? We can negotiate'; 6) adjust terms and close.",
+          "quote": "I changed the bio in my ship I made a YouTube video everything was doubt I was like okay this is it bro",
+          "lines": [
+            250,
+            251
+          ]
+        },
+        "decisions": {
+          "status": "inferred",
+          "text": "Negotiation branch: if the prospect objects, renegotiate the terms ('Okay, no, no, no. I think that this and this ... Okay, let's do the terms like this way').",
+          "reason": "Lines 290-291 model a counter-offer loop.",
+          "lines": [
+            290,
+            291
+          ]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "All anecdotal: 'half a million dollars in the first 30 days' for client JJ (181); a $35k fee with money-back if not recouped after the first webinar (190-193); realisation 'three days ago' (244); 'five clients in 90 days' as an example of others' heavy guarantees (263).",
+          "quote": "we made we made him half a million dollars in the first 30 days you know how fast I made him that money back on the first fucking webinar",
+          "lines": [
+            181,
+            182
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "No approval or sign-off step is mentioned for publishing case studies or agreeing terms."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Updated bio; a YouTube video about wins; a verbal/negotiated term sheet (fee before/after launch, rising percentage).",
+          "quote": "Pay me this amount of money. It's fine. We do what we have before launch, after the launch and I will make even more and then the percentage year goes higher here. Does that sound fair? We can negotiate.",
+          "lines": [
+            288,
+            290
+          ]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Inbound collaboration DM after updating bio/video (anecdote); signing the client. No metric or window.",
+          "reason": "Lines 252-255 report a DM and a call booked after the change; 283-285 a client that could have been signed.",
+          "lines": [
+            252,
+            285
+          ]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 180-181: 'you could literally give a done for you client to guarantee ... we made him half a million dollars in the first 30 days' — outcome guarantee framed around an unverified claim.",
+        "lines 189-193: pitch 'if I don't make your money back ... I'll just give you your money back bro you just get your 35k back ... we will make that back in the first 30' — revenue guarantee; not adopted as a procedure.",
+        "line 294: 'neuralistic program the whole shit out of fucking view' (likely 'neuro-linguistic program') — manipulative framing of the prospect."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/abuktn4plz.txt#p04",
+      "source_variant_note": "Lines 296-378 are a 'reframe': do uncomfortable tasks (filming, posting) immediately and quickly rather than sitting with them; example of recording ad scripts on a phone while walking around (330-341); 'look at your account and ask if you look like one of these people' (357-361); book recommendation (371-372). The spec's 'reflect on real constraints and seek useful review' and 'speed cannot erase gates' are the spec author's additions; 'review' appears only at line 185 (outside this range).",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when a member is slow to film/post content or overthinks scripts and delays action.",
+          "quote": "the reason why I'm stuck on taking actions because I overthink like oh what's the best script",
+          "lines": [
+            203,
+            204
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "A written ad script and a phone/camera.",
+          "reason": "Lines 334-337: 'I got the ads scripts ... I pulled up my phone mic here, boom, I just started recording'.",
+          "lines": [
+            334,
+            337
+          ]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Scripts already exist (the example had 'the new ads for base 44' scripted).",
+          "reason": "Lines 330-334.",
+          "lines": [
+            330,
+            334
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Turn the camera on and shoot immediately; 2) shoot quickly and get it out of the way; 3) do not sit with it or revisit it for hours; 4) send/get the ads back the same half hour; 5) repeat the reframe each time.",
+          "quote": "Bro, put your camera on the shoot. Shoot quickly, man. Good quick. Get it out of the way, bro. Fast. You don't want to sit with it and deal with it.",
+          "lines": [
+            315,
+            320
+          ]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Single path."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None; the passage argues against waiting."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "'got the ads back in the same half an hour' (anecdote, not a target).",
+          "quote": "Boom, got the ads back in the same half an hour, bro, done.",
+          "lines": [
+            341,
+            341
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "Not addressed."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Phone-recorded ad videos from scripts.",
+          "quote": "I got the ads scripts. You know what I did? I pulled I pulled up my phone mic here, boom, I just just started recording",
+          "lines": [
+            334,
+            337
+          ]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No measure beyond the task being done quickly."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

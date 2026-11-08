@@ -1,0 +1,109 @@
+{
+  "source_id": "C/9wlvrbobnq.txt",
+  "raw_sha256": "07cc109a7fb92ae91c45ae3d3668105209b538eb50acd4c24ae4b92a9cae7768",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 09",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or named author. First-person coaching transcript ('I've worked with so many sales teams', line 5). Speaker unnamed.",
+    "Transcript contains auto-transcription slips: 'call phone' (line 40) and 'call from' (line 112) likely 'call funnel'; 'DSL' (line 127) likely 'VSL'; 'hydro' (line 118) = 'Hydra'. Meaning recoverable; not degraded.",
+    "The 2,000 → 5% → 100 → 5 arithmetic (lines 37-48) is given as 'for example' for 'one specific line' and is an illustration, not a baseline.",
+    "Lines 11-14 and 155 advise swapping out / getting rid of closers showing 'fat cat' behaviour after a two-week ramp; this is an employment decision in the source, recorded as a numerical/decision point but flagged in source_notes as not an automatic rule for the product."
+  ],
+  "procedures": [
+    {
+      "id": "C/9wlvrbobnq.txt#p01",
+      "source_variant_note": "Body contrasts 'fat cat closers' (only talk to calendar-scheduled people, 27-28) with 'real salespeople' who do outbound prospecting, follow up and keep the CRM updated (15-23). Spec summary ('CRM discipline and proactive work beyond booked appointments') matches. The spec's 'consented' is a gloss; the body does not mention consent.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to any sales team/closer; the behaviour to want is talking to as many funnel people as possible, not only calendar-booked calls.", "quote": "These are the salespeople that are enthused to get the opportunity to talk to as many people as possible in the funnel.", "lines": [16, 18]},
+        "member_inputs": {"status": "inferred", "text": "A CRM and a funnel with contactable leads beyond the booked calendar.", "reason": "The behaviour described requires a CRM to update (22) and people in the funnel to reach (17-21).", "lines": [17, 22]},
+        "prerequisites": {"status": "inferred", "text": "A sales team or closer exists whose behaviour can be observed.", "reason": "Lines 11-14 address 'your closers'.", "lines": [11, 14]},
+        "ordered_steps": {"status": "explicit", "text": "1) Reach out to people in the funnel (outbound prospecting). 2) Follow up with people. 3) Constantly update the CRM. 4) If a closer only wants to talk to scheduled people, train that behaviour out of them.", "quote": "And they aren't afraid to do outbound prospecting as well, you know, reaching out to people following out with people and constantly like making sure that they update the CRM,", "lines": [19, 22]},
+        "decisions": {"status": "explicit", "text": "If closers are not performing / show fat-cat behaviour: swap them out, or give them two weeks to ramp up again or they are out.", "quote": "So if your closers aren't performing, swap them out real quick, all right? If you see this behavior or give them two weeks to ramp up again or they're out, okay?", "lines": [11, 14]},
+        "exceptions": {"status": "unknown", "reason": "The source gives no case where the behaviour is acceptable."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/wait rule in the source."},
+        "numerical_assumptions": {"status": "explicit", "text": "Two weeks (duration) ramp-up window before removal; stated as the speaker's rule of thumb.", "quote": "give them two weeks to ramp up again or they're out", "lines": [13, 14]},
+        "rights_approval": {"status": "inferred", "text": "Outbound contact and employment decisions (removing a closer) are involved; the source does not discuss permission or consent for either.", "reason": "Lines 11-14 (remove closers) and 19-21 (outbound) describe actions without any approval step.", "lines": [11, 21]},
+        "artifacts": {"status": "inferred", "text": "An up-to-date CRM.", "reason": "Line 22.", "lines": [22, 22]},
+        "success_evidence": {"status": "inferred", "text": "More conversations and more money for the business; no metric or window given here.", "reason": "Lines 31-33 say fat-cat behaviour 'constrains them from getting a lot more money'.", "lines": [31, 33]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9wlvrbobnq.txt#p02",
+      "source_variant_note": "Body describes the 'Hydra' strategy: make people fill out a form (start timing, liquid capital, contact info, additional questions) BEFORE they hit the VSL landing page, so salespeople can reach out in real time by text or call to many more people than the few who book (54-73, 116-131). Spec summary matches on the form-before-page point; the spec's 'distinct events / no implicit contact consent' is a spec gloss not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a headline → VSL → scheduled-call funnel where few visitors press play and fewer book; the source says people today want contact in real time rather than watching the whole VSL.", "quote": "People aren't pressing play anymore. They aren't watching the whole DSL anymore. They just want to get in contact and learn more about the business in real time,", "lines": [126, 129]},
+        "member_inputs": {"status": "explicit", "text": "Form questions: when they want to get started, what they have liquid for the offer (e.g., if raising capital), contact information, additional questions.", "quote": "yeah, when are you looking to get started? What do you have liquid for this offer? For example, if you're really raising capital, like the contact information, and some additional questions.", "lines": [61, 65]},
+        "prerequisites": {"status": "explicit", "text": "An existing funnel: headline, VSL, scheduled call.", "quote": "you have a headline, you have the VSL, you have the scheduled call, okay?", "lines": [35, 36]},
+        "ordered_steps": {"status": "explicit", "text": "1) Place a form before the landing page. 2) Ask start timing, liquid capital, contact info and additional questions. 3) Salespeople reach out in real time via text or call to everyone who filled the form (and to those who pressed play). 4) Convert them in conversation.", "quote": "They fill out the form first before they hit the landing page with simple questions like,", "lines": [57, 73]},
+        "decisions": {"status": "inferred", "text": "Reach out to people who either press play or fill out the lead form (both groups are contact targets).", "reason": "Lines 53-54 name both groups.", "lines": [53, 54]},
+        "exceptions": {"status": "unknown", "reason": "The source gives no case where the form should not come first."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/wait rule."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example: 2,000 page visitors; 5% press play on average for one specific funnel → 100 plays; → 5 booked calls; Hydra yields 'even 20 times' the contactable people. All example figures for one line, not a rule.", "quote": "Let's say there are 2,000 people hitting the page, right? 2K people, okay? And in this specific case, like for one specific line that we have a call phone for, they have 5% on average of people that press play,", "lines": [37, 48]},
+        "rights_approval": {"status": "inferred", "text": "The plan is to text or call everyone who submits the form; the body does not mention consent language on the form or opt-in for contact.", "reason": "Lines 120-122 and 130-131 describe outreach via text/call without a consent step.", "lines": [120, 131]},
+        "artifacts": {"status": "explicit", "text": "A lead/qualification form placed before the landing page.", "quote": "the hydro where we make people fill out the lead form before they even hit the landing page,", "lines": [118, 119]},
+        "success_evidence": {"status": "explicit", "text": "Salespeople have many more people (source: 'even 20 times') to reach out to than the handful who book; no measurement window stated.", "quote": "we have at least like, even 20 times the people that the real sales person can reach out to", "lines": [69, 71]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9wlvrbobnq.txt#p03",
+      "source_variant_note": "This is not a procedure; it is the worked example 2,000 → 5% → 100 plays → 5 bookings used to show how few people a fat-cat closer talks to. The body frames it as 'for example' and 'one specific line'. Spec summary (example, not baseline) matches.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Illustrative arithmetic, not an applicable procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Illustration only."},
+        "prerequisites": {"status": "not_applicable", "reason": "Illustration only."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps; a calculation."},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "No branch."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Illustration only."},
+        "numerical_assumptions": {"status": "explicit", "text": "2,000 page hits (count, example); 5% press-play rate 'on average' for 'one specific line' (rate, example); 100 plays (count, derived); 5 scheduled calls (count, example; the 5% play→book step is implied not stated). Not a member baseline.", "quote": "So there are 5% of people that press play and that means that there are only 100 people that press the play button from the 2,000 people that hit the page, right? So that means that only five people from that actually schedule a call.", "lines": [43, 48]},
+        "rights_approval": {"status": "not_applicable", "reason": "Illustration only."},
+        "artifacts": {"status": "not_applicable", "reason": "Illustration only."},
+        "success_evidence": {"status": "not_applicable", "reason": "Illustration only."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9wlvrbobnq.txt#p04",
+      "source_variant_note": "Body: closers who only talk to prospects who watched the video, send unwatched prospects back, or tell them to come back after watching are showing fat-cat behaviour; the salesperson should sell them anyway using real sales skills (83-103). Spec summary matches ('no forced-video dismissal').",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a prospect shows up to a call without having watched the VSL.", "quote": "even if they come up on the call and they show up and they haven't watched the video, it's up to you to get your real sales skills out, right?", "lines": [93, 95]},
+        "member_inputs": {"status": "not_applicable", "reason": "Behavioural rule for the salesperson; no member inputs."},
+        "prerequisites": {"status": "inferred", "text": "A booked call with a prospect who may not have watched the video.", "reason": "Lines 93-94.", "lines": [93, 94]},
+        "ordered_steps": {"status": "explicit", "text": "1) Do not require video viewing as a precondition. 2) Encourage prospects to watch, but if they show up unwatched, sell them on the call anyway. 3) Convert them. 4) Eradicate the behaviour of sending prospects back or deferring them.", "quote": "or they even send them back, or they tell them, yeah, come back later when you watch the video or whatever. Like I've seen some weird behaviors when it comes to this. So make sure that you eradicate this.", "lines": [89, 103]},
+        "decisions": {"status": "explicit", "text": "Watched vs not watched: either way, proceed with the sales conversation.", "quote": "But that shouldn't even matter, man.", "lines": [89, 89]},
+        "exceptions": {"status": "unknown", "reason": "No exception given; the source says 'no excuses' (line 97)."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do NOT send unwatched prospects back or tell them to come back later after watching.", "quote": "they only like watch, talk to people that watch the video, or they even send them back, or they tell them, yeah, come back later when you watch the video or whatever.", "lines": [98, 101]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 83-103."},
+        "rights_approval": {"status": "not_applicable", "reason": "No permission issue; a booked prospect on a call."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "inferred", "text": "The prospect is converted on the call regardless of video viewing; no metric.", "reason": "Line 96 'make sure that you convert them'.", "lines": [95, 96]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9wlvrbobnq.txt#p05",
+      "source_variant_note": "Body (132-168): real salespeople talk to as many people as possible, set and exceed KPIs, outbound and follow up; those without 'that fire' are fat-cat closers to 'get rid of' (155). The spec summary's separation of 'performance targets/training' from 'automatic employment decisions' is a spec gloss; the body does tie them together ('get rid of them'). Recorded faithfully with the employment decision under decisions.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to anyone in the sales team, or the member themself, who shows fat-cat behaviour; the fix is to adopt high-volume outreach and KPIs.", "quote": "if you see any of these behaviors inside of your sales team or yourself, make sure that you change from a fat cat closer into a real salesperson.", "lines": [157, 160]},
+        "member_inputs": {"status": "inferred", "text": "KPIs set by/for each salesperson and a process that lets them reach many people.", "reason": "Lines 149-150 and 163.", "lines": [149, 163]},
+        "prerequisites": {"status": "explicit", "text": "A process exists through which salespeople can reach out to as many people as possible.", "quote": "they need to have a process where they can reach out to as many people as possible.", "lines": [149, 150]},
+        "ordered_steps": {"status": "explicit", "text": "1) Talk to as many people as possible. 2) Have as many conversations as possible. 3) Set KPIs for yourself. 4) Exceed those KPIs. 5) Avoid being a cashier. 6) Train your people to do the same.", "quote": "Talk to as many people as possible, have as many conversations as possible, set KPIs for yourself, exceed these KPIs as well, and avoid being a cashier, right?", "lines": [161, 164]},
+        "decisions": {"status": "explicit", "text": "If a salesperson does not have 'that fire', the source classes them as a fat-cat closer and says to get rid of them (employment decision in the source).", "quote": "If they don't have that fire, they're a fat cat closer, get rid of them.", "lines": [154, 155]},
+        "exceptions": {"status": "unknown", "reason": "No exception given."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'20 times more people' to talk to (multiplier, rhetorical example tied to the Hydra arithmetic).", "quote": "to talk to 20 times more people, right?", "lines": [141, 141]},
+        "rights_approval": {"status": "inferred", "text": "Removing team members is an employment action the source treats as the owner's call; no approval or process step is given.", "reason": "Line 155.", "lines": [155, 155]},
+        "artifacts": {"status": "inferred", "text": "Personal/team KPIs.", "reason": "Line 163.", "lines": [163, 163]},
+        "success_evidence": {"status": "explicit", "text": "KPIs are met and exceeded; conversations maximised. No window stated.", "quote": "set KPIs for yourself, exceed these KPIs as well", "lines": [163, 163]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "source_id": "C/9uiyg8f14w.txt",
+  "raw_sha256": "512897a93e02277620fcce48b594287dd76c1ec3fcad79d91ac9af411a204739",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 04",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or named author in the body. First-person speaker (\"helped us a ton for our clients and ourselves as a salesman\", lines 1-2) is an unnamed sales trainer; do not assert sole authorship.",
+    "Auto-transcript: \"IMS\" (line 13) is almost certainly \"iMessage\"; \"short rate\" (lines 32, 48) is almost certainly \"show rate\". Treated as degraded wording, not fixed in quotes.",
+    "Lines 5-9 are an opinion about phone brands (\"People just perceive you as poor if you have an Android\") - recorded under unsafe_or_rejected, not as a procedure field.",
+    "The spec summary's p02 (test supported media delivery/quality) and p03 (show-rate lift is unverified anecdote) do not exist in the body as procedures; they are spec-author guardrails/notes."
+  ],
+  "procedures": [
+    {
+      "id": "C/9uiyg8f14w.txt#p01",
+      "source_variant_note": "Body frames this as a sales best practice: a salesperson films a short selfie video and sends it over iMessage/WhatsApp to follow up or remind a prospect. Single path, no conditional variants. Spec summary matches the body except that the body presents it as mandatory for the speaker's own salespeople (\"they have to do it\", line 46), not merely 'ongoing behavior'.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Used by salespeople when following up with or reminding prospects: to get them to hop on a call, take an action, or watch a video.", "quote": "this best practice is made to follow up with people and remind people as well.", "lines": [11, 12]},
+        "member_inputs": {"status": "inferred", "text": "A phone capable of recording and sending video notes (body says iPhone); the prospect's iMessage/WhatsApp contact; the reminder or next action to communicate.", "reason": "Body names the device and channels and the kinds of reminders, but never lists inputs as such.", "lines": [5, 25]},
+        "prerequisites": {"status": "inferred", "text": "An existing conversation/booking with the prospect that there is something to remind them of (a call, an action, a video to watch).", "reason": "Reminders presuppose a prior touchpoint; the body does not state prerequisites explicitly.", "lines": [23, 25]},
+        "ordered_steps": {"status": "explicit", "text": "1) Take out the phone. 2) Film a 10-30 second selfie video reminding the prospect to hop on a call / take an action / watch a video. 3) Send it as a video note via iMessage or WhatsApp. 4) Do this every time you communicate.", "quote": "a salesperson takes out the time to take out the phone and film a 10 to 30 seconds selfie video to remind them to hop on a call or to get something from them or for them to take an action or to watch a video", "lines": [13, 37]},
+        "decisions": {"status": "not_applicable", "reason": "Single path; the body offers no branches beyond choice of channel (iMessage or WhatsApp, line 13)."},
+        "exceptions": {"status": "unknown", "reason": "The body gives no case where the selfie video should not be sent."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body never says to stop or wait."},
+        "numerical_assumptions": {"status": "explicit", "text": "10 to 30 seconds video length (rule of thumb); 'multiple five figures' monthly client fees (line 44) is the speaker's own pricing anecdote, not a rule.", "quote": "film a 10 to 30 seconds selfie video", "lines": [24, 24]},
+        "rights_approval": {"status": "inferred", "text": "Sending a video to a prospect is an outgoing contact action; the body treats it as the salesperson's own act and names no approval. Under product rules it requires member approval before any outgoing message.", "reason": "The body does not discuss permission; this is the reviewer's reading of the action type.", "lines": [13, 25]},
+        "artifacts": {"status": "explicit", "text": "A short selfie video / video note sent over iMessage or WhatsApp.", "quote": "We use video notes or selfie videos through IMS or to WhatsApp.", "lines": [13, 13]},
+        "success_evidence": {"status": "explicit", "text": "Claimed higher connection rate and show rate ('short rate', transcript); no numbers, no measurement window - anecdotal.", "quote": "it significantly increases the connection rate.", "lines": [30, 35]}
+      },
+      "unsafe_or_rejected": [
+        "lines 5-9: instructs buying an iPhone and not using Android because 'People just perceive you as poor if you have an Android these days' - device-purchase pressure and a class-based insult; not a procedure field.",
+        "lines 45-46: presented as a compulsory requirement for the speaker's clients' salespeople ('they have to do it'); the product should offer it, not mandate it."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9uiyg8f14w.txt#p02",
+      "source_variant_note": "The spec summary's 'test actual supported media delivery/quality' does not exist in the body. The nearest body content is the claim that video to Android 'just looks bad' (lines 6-8) and the channel mention on line 13. This is a spec-author guardrail, not a source procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "No such procedure in the body; only an opinion that Android video quality looks bad (lines 6-8)."},
+        "member_inputs": {"status": "not_applicable", "reason": "Procedure not present in the body."},
+        "prerequisites": {"status": "not_applicable", "reason": "Procedure not present in the body."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Procedure not present in the body."},
+        "decisions": {"status": "not_applicable", "reason": "Procedure not present in the body."},
+        "exceptions": {"status": "not_applicable", "reason": "Procedure not present in the body."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Procedure not present in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures attach to this clause."},
+        "rights_approval": {"status": "not_applicable", "reason": "Procedure not present in the body."},
+        "artifacts": {"status": "not_applicable", "reason": "Procedure not present in the body."},
+        "success_evidence": {"status": "not_applicable", "reason": "Procedure not present in the body."}
+      },
+      "unsafe_or_rejected": [
+        "lines 5-9: 'get yourself an iPhone. Don't use Android... People just perceive you as poor' - rejected as a requirement; the product must not mandate a device or repeat the insult."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9uiyg8f14w.txt#p03",
+      "source_variant_note": "Not a procedure. The spec summary records that the claimed show-rate lift is an unverified anecdote. The body does make the claim (lines 30-36, 48) with no figures or evidence; 'short rate' is a transcript rendering of 'show rate'.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "This clause is a note about evidence quality, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not a procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "numerical_assumptions": {"status": "unknown", "reason": "The body gives no number for the claimed lift; 'significantly', 'to the roof', 'insane' (lines 30-36) only."},
+        "rights_approval": {"status": "not_applicable", "reason": "Not a procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Not a procedure."},
+        "success_evidence": {"status": "degraded", "text": "The body claims connection rate and 'short rate' (show rate) rise; unquantified, no window, transcript wording garbled.", "reason": "Auto-transcript renders 'show rate' as 'short rate'; the claim itself is anecdotal.", "lines": [30, 36]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

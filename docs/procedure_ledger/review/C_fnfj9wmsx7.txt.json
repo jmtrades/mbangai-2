@@ -1,0 +1,76 @@
+{
+  "source_id": "C/fnfj9wmsx7.txt",
+  "raw_sha256": "8760efb460140181d165d17b359594c18f543be5ce571142f1c0cb7877344d51",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 10",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or 'this is by' statement; a first-person auto-transcribed talking-head video ('make sure to watch the next video see you then' line 65). Speaker unnamed. Title in pack header is 'How To Raise The Value Of The Price (MGO metadata)' which is pack metadata, not body text.",
+    "Transcript is run-on and unpunctuated throughout but meaning is recoverable; lines 26, 36, 43, 50, 63 are single-word fragments.",
+    "The body's only evidence of effect is anecdotal: 'They could be sold way faster' (33), 'I have some great feedback from students and from clients' (51), 'it works extremely well' (64). No measured lift anywhere.",
+    "All prices in the body ($40,000 offer, $300,000 Lamborghini) are the speaker's illustrations, not the member's price.",
+    "Profanity present (lines 6-7); irrelevant to procedure content."
+  ],
+  "procedures": [
+    {
+      "id": "C/fnfj9wmsx7.txt#p01",
+      "source_variant_note": "Body matches the summary: state the price first (lines 2, 8-9), then check position/fit and offer to walk through why it costs that (10-17); if the prospect agrees, present features which now justify the already-known price (20-27). The contrast case (features first, price last = 'cliffhanger'/sticker shock) is at 34-48 and 58-61. The $40k and $300k figures are the speaker's examples.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies in a sales conversation at the point of discussing price for a high-ticket offer; the speaker's rule is to state the price at the start rather than after the feature presentation.", "quote": "Okay, I always tell the price upfront. I always tell them", "lines": [1, 2]},
+        "member_inputs": {"status": "inferred", "text": "The actual price of the member's offer; the list of real features/value points that justify it.", "reason": "Line 9 has the speaker state a concrete price; lines 23-25 have the features follow the price as justification. The body does not name any other input.", "lines": [9, 25]},
+        "prerequisites": {"status": "inferred", "text": "A fixed, known price for the offer that can be stated in one sentence.", "reason": "The whole technique depends on being able to say 'the price of this offer is X' immediately (line 9).", "lines": [8, 9]},
+        "ordered_steps": {"status": "explicit", "text": "1) State the price plainly ('the price of this offer is 40 grand'). 2) Acknowledge sticker shock and check the prospect usually has that amount liquid or can get funding. 3) Ask: 'what if I show you why we charge this price and why it makes sense; would that make sense, or is it too much?' 4) If they say 'walk me through it', present feature after feature; each one now justifies the known price. 5) Prospect concludes 'makes sense why you charge 40 grand'.", "quote": "Justifies to them. Okay. Okay. It makes sense. Why does that price because now you tell them a feature He tell them another feature tell them another feature and another feature and another feature and now", "lines": [8, 27]},
+        "decisions": {"status": "explicit", "text": "After the price, the prospect either (a) asks to be walked through the justification, in which case present features, or (b) says it is too much and they are not in a position to move forward, in which case the conversation ends there.", "quote": "Would that make sense for you or is it too much of a sticker shock and Yeah, you don't really have it and you're not in the position to to move forward with us", "lines": [14, 20]},
+        "exceptions": {"status": "explicit", "text": "Do NOT do the reverse (present all features first and reveal the price last): the price then lands as a cliffhanger with nothing left to support it.", "quote": "When you don't tell them the price right now you tell them how amazing the product is okay", "lines": [34, 48]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "If the prospect does not have the money and is not in a position to move forward, stop; do not push the justification.", "quote": "Yeah, you don't really have it and you're not in the position to to move forward with us It's it.", "lines": [17, 18]},
+        "numerical_assumptions": {"status": "explicit", "text": "$40,000 ('40 grand') example offer price (lines 9, 25); $300,000 example Lamborghini price (lines 54, 58, 60). Both are illustrations, not the member's price and not a rule.", "quote": "Yeah, man, the the price of this offer is 40 grand", "lines": [9, 60]},
+        "rights_approval": {"status": "unknown", "reason": "The body names no approval, discount authority or pricing sign-off; it assumes the seller already knows and may state the price."},
+        "artifacts": {"status": "not_applicable", "reason": "The procedure is a verbal talk-track; the body names no document, page or script produced."},
+        "success_evidence": {"status": "explicit", "text": "Anecdotal only: prospects say 'makes sense', are sold faster, and students/clients report good feedback. No measured close-rate lift or time window is given.", "quote": "Price first people truly appreciate it. I have some great feedback from students and from clients", "lines": [33, 64]}
+      },
+      "unsafe_or_rejected": [
+        "line 13: speaker assumes prospects 'can get approved for plenty of funding options' - a presumption about financing, not advice the product should give; do not turn into a financing suggestion or assume approval (coercive debt/spend risk)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/fnfj9wmsx7.txt#p02",
+      "source_variant_note": "Body supports this as a sub-step of p01: after stating the price the speaker checks the prospect's actual position (liquid funds or funding approval, lines 11-13) and gives them an explicit out ('or is it too much of a sticker shock and ... you're not in the position to move forward', 16-18). The body does state as a generalisation that prospects 'usually' have the money or 'can get approved for plenty of funding options' (12-13); that is the speaker's assumption, not an instruction to arrange financing.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Immediately after the price is stated and sticker shock is acknowledged; the seller checks the prospect's actual ability before continuing.", "quote": "Just but just want to make sure people Like usually have that amount Liquid or they can get approved for plenty of funding options when it comes to that", "lines": [10, 13]},
+        "member_inputs": {"status": "inferred", "text": "The prospect's own statement of whether they have the amount liquid or can obtain funding, and whether they want to proceed.", "reason": "Lines 12-13 and 16-17 make the prospect's position and choice the deciding input; the seller asks rather than assumes.", "lines": [12, 17]},
+        "prerequisites": {"status": "inferred", "text": "The price has already been stated (p01 step 1).", "reason": "The check follows directly from the stated price and sticker shock at lines 9-10.", "lines": [9, 10]},
+        "ordered_steps": {"status": "explicit", "text": "1) State the price. 2) Note that people usually have sticker shock. 3) Check that the prospect has that amount liquid or can get approved for funding. 4) Ask whether seeing the justification would make sense, or whether it is too much and they cannot move forward. 5) Proceed only on a yes.", "quote": "But what if I show you that? Why we we charge this price point and why it makes sense to invest that type of money with us Would that make sense for you or is it too much of a sticker shock and", "lines": [9, 20]},
+        "decisions": {"status": "explicit", "text": "Prospect says 'walk me through it' -> continue to justification; prospect says it is too much / not in position -> end.", "quote": "Then if they say like okay, bro, like walk me to it walk me to it see and now They know the price and everything that follows", "lines": [16, 21]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no case where the ability check is skipped or done differently."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "If the prospect does not have the funds and is not in a position to move forward, stop.", "quote": "Yeah, you don't really have it and you're not in the position to to move forward with us It's it.", "lines": [17, 18]},
+        "numerical_assumptions": {"status": "explicit", "text": "$40,000 example price (line 9). Example only.", "quote": "Yeah, man, the the price of this offer is 40 grand", "lines": [9, 9]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not say whether offering or discussing funding options requires any approval; it only asserts such options exist (line 13)."},
+        "artifacts": {"status": "not_applicable", "reason": "Verbal check only; nothing produced."},
+        "success_evidence": {"status": "unknown", "reason": "The body does not say how to tell the ability check worked; the only evidence (33, 51, 64) is anecdotal and about the price-first approach as a whole."}
+      },
+      "unsafe_or_rejected": [
+        "line 13: 'they can get approved for plenty of funding options' - presumes financing approval; record only as the speaker's assumption, never as a step that suggests or arranges debt for the prospect."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/fnfj9wmsx7.txt#p03",
+      "source_variant_note": "This is a product rule written by the spec author ('known actual prices/fees must survive safety cleanup while unknown prices remain explicitly unknown'); no such procedure exists in the body. What the body does establish: no measured lift (only anecdotes at 33, 51, 64), and all figures are the speaker's examples (40k, 300k). Fields below record only what the body supports.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Product-side data rule, not a body procedure; the body contains no trigger for it."},
+        "member_inputs": {"status": "inferred", "text": "If a price-first talk track is built for a member, the member's actual price must be supplied; the body's $40k/$300k are not it.", "reason": "The body's price (line 9) is the speaker's own offer; nothing in the body gives a member price.", "lines": [9, 9]},
+        "prerequisites": {"status": "not_applicable", "reason": "No body procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No body procedure; the rule is the spec author's."},
+        "decisions": {"status": "not_applicable", "reason": "No body procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "No body procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "No body procedure."},
+        "numerical_assumptions": {"status": "explicit", "text": "$40,000 ('40 grand', lines 9, 25) and $300,000 ('three hundred thousand dollars' / '300 grand', lines 54, 58, 60) are the speaker's examples, not member prices and not rules.", "quote": "It's three hundred thousand dollars. I go in there and I learn about", "lines": [9, 60]},
+        "rights_approval": {"status": "not_applicable", "reason": "No body procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "No body procedure."},
+        "success_evidence": {"status": "explicit", "text": "Not established: the body offers only the speaker's anecdote that it 'works extremely well' and people appreciate it; no measurement, rate or window.", "quote": "Price of front highly recommended for me it works extremely well people really appreciate me being upfront and keeping it 100 with them", "lines": [33, 64]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

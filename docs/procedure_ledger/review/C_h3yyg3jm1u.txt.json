@@ -1,0 +1,177 @@
+{
+  "source_id": "C/h3yyg3jm1u.txt",
+  "raw_sha256": "bd0596612f7232695ae2353f356d0ea14064df72c9bdc8e58ee9519df0dbbfb2",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 12",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Group coaching call with several unnamed speakers; the host says the usual host 'Zag' swapped days (line 7). Participants referenced: Isaac, Ben, Ted, David, 'Nauru', 'Shanao'. Line 26 'and bang program look like the best program' is a participant naming the programme (likely 'MBang'); programme hosting is not authorship. Authorship not established.",
+    "Heavily degraded transcript. Garbled/filler ranges: 1-6, 16-20, 27, 38-56, 59-64, 76-82, 90-93, 100-102, 119-140, 149-158, 200-216 (line-broken dictation), 224-230, 257-258, 263-268, 288, 295-306, 314-317, 341, 400-407.",
+    "Spec title 'Financial Modeling & Outcome Based Selling (MGO metadata)' is metadata; the body never states a title.",
+    "The body contains advice to buy followers and a verification badge (274-282) and to push outreach hard while avoiding account blocks (290-292); recorded under p06 unsafe_or_rejected and not turned into procedure fields."
+  ],
+  "procedures": [
+    {
+      "id": "C/h3yyg3jm1u.txt#p01",
+      "source_variant_note": "Lines 29-37: the call opens by reviewing the action plan set on the previous call, looking at last week's numbers and actions, deciding what to change, and - if the schedule is stretched - removing unimportant things; the host also checks whether a member has done the financial model. Lines 14-15 state that in this model you do not need many clients to grow, just to be good for the specific client. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "At the weekly check-in, for members who received an action plan the previous week.", "quote": "we already on the previous call, we talked about specific action plan that they needed to implement. So we're just going to, you know, reflect and look back at the numbers and the access that they've been taking from last week.", "lines": [29, 31]},
+        "member_inputs": {"status": "inferred", "text": "Last week's numbers and the actions actually taken; the member's current schedule; the financial model if done.", "reason": "Lines 30-35.", "lines": [30, 35]},
+        "prerequisites": {"status": "explicit", "text": "The member was expected to have built the financial model discussed previously.", "quote": "So I hope you did the financial model that I talked about.", "lines": [35, 35]},
+        "ordered_steps": {"status": "explicit", "text": "1) Reflect on last week's numbers and actions. 2) Decide what actually needs to change. 3) If the schedule is stretched, remove the things that are not important. 4) For new members, build their plan.", "quote": "base of that, we can see, okay, what do we actually need to change? And if you stretch on the schedule, you just need to remove specific things that are not really important and then go from there.", "lines": [32, 34]},
+        "decisions": {"status": "explicit", "text": "If the schedule is over-stretched, cut non-essential activities.", "quote": "if you stretch on the schedule, you just need to remove specific things that are not really important", "lines": [32, 33]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'we don't need that 20 clients' (14) - rhetorical, not a target.", "quote": "we don't need the, we don't need that 20 clients or we don't need more clients to actually grow.", "lines": [14, 14]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "The member's financial model.", "quote": "So I hope you did the financial model that I talked about.", "lines": [35, 35]},
+        "success_evidence": {"status": "inferred", "text": "Last week's numbers compared with the plan; no metric or threshold given.", "reason": "Lines 30-32.", "lines": [30, 32]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/h3yyg3jm1u.txt#p02",
+      "source_variant_note": "Lines 65-75: a closer lost ready buyers who were saying yes by continuing to reframe, over-explain, and pre-handle objections the prospects had not raised. Lesson stated as a diagnosis, not as a scripted rule. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "On a closing call when the prospect is already agreeing.", "reason": "Lines 71-72 describe prospects saying 'yes, yes, yes' while the closer kept reframing.", "lines": [71, 72]},
+        "member_inputs": {"status": "inferred", "text": "Call recordings/outcomes showing where ready buyers were lost.", "reason": "The diagnosis came from reviewing what happened on the calls.", "lines": [70, 75]},
+        "prerequisites": {"status": "not_applicable", "reason": "Diagnostic observation; nothing must pre-exist."},
+        "ordered_steps": {"status": "inferred", "text": "When the buyer is ready, stop reframing and close; do not install new beliefs or pre-handle objections the prospect has not raised.", "reason": "Reading of the diagnosis at 71-75.", "lines": [71, 75]},
+        "decisions": {"status": "not_applicable", "reason": "Single lesson."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold further explanation once the prospect signals they want to buy.", "reason": "Line 72 ('they just wanted to buy the shit ... so they could have just bought it').", "lines": [72, 72]},
+        "numerical_assumptions": {"status": "explicit", "text": "Client-specific examples: target $15k this week (65); prospects with minimum $20k to invest, mostly ~$4k average (69). Not rules.", "quote": "And everyone also has like minimum 20k to invest already mostly like 4k, you know on average", "lines": [69, 69]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "not_applicable", "reason": "None produced."},
+        "success_evidence": {"status": "inferred", "text": "Closes landing from the DM-set calls; the weekly $15k target.", "reason": "Lines 65-68.", "lines": [65, 68]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/h3yyg3jm1u.txt#p03",
+      "source_variant_note": "Lines 141-220: show prospects that they need the least effort for the most result, using visuals (report, screen share, Zoom whiteboard) (141-148); personalized Loom: start with their page, say what you would do with a webinar, go through profile and bottlenecks, show the outcome, end with the financial model of what they are missing, then book a call (159-176); first ask permission to send the Loom so the prospect commits to watching (179-194); later, a VA can send the initial messages after scraping/segmenting profiles, ~2 hours/day for ~$50 (195-220). Spec summary matches; the spec's 'no cheap-labor procurement or scraping permission' is a policy caution against the VA passage.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When prospecting a target niche (e.g. real estate creators) with personalized video outreach.", "quote": "I've got their Instagram. It's just the case of now like actually creating that Lune video", "lines": [160, 162]},
+        "member_inputs": {"status": "inferred", "text": "Prospect's Instagram profile, page and website; their visible bottlenecks; a rough financial model of their missed revenue; a list of prospects.", "reason": "Lines 160-175, 193.", "lines": [160, 193]},
+        "prerequisites": {"status": "unavailable", "reason": "The referenced 'called video page SOP' (165) and the host's prior message about Loom structure (161) are not in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Open the conversation and ask permission before sending the Loom. 2) Loom: start on their page, say what you would do with a webinar, review profile and bottlenecks, look at the website, show the outcome. 3) End with a financial model of what they are missing (e.g. with X webinar attendees). 4) Book them for a call. 5) Make the visual simple (report, screen share or Zoom whiteboard). 6) Later, delegate first-touch messages to a VA once you have the reps.", "quote": "you want to basically like lure them in and then basically ask permission to send it so that when you start it, they really like, they have more often, they have to keep their own word basically because you just ask them like, hey, you know, if I send this over", "lines": [181, 183]},
+        "decisions": {"status": "explicit", "text": "Do first messages yourself now; delegate to a VA at a later stage.", "quote": "that's maybe on a later stage because right now you really have to get the reps in yourself, but we have like a VA that's like sending out like these initials, like the first messages and stuff", "lines": [195, 197]},
+        "exceptions": {"status": "explicit", "text": "Do not spend the whole day making Looms for 50 people before anything is sent; secure the permission first.", "quote": "like if you do that already for like 50 people on your list, then you've been doing that all day and you haven't even sent anything to anyone", "lines": [193, 194]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold the Loom until the prospect agrees to receive it.", "reason": "Lines 181-183.", "lines": [181, 183]},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: 50 people on the list (193); VA working about two hours a day for about $50 (217-220) - speaker's own arrangement, not a rule.", "quote": "and they do this like maybe two hours a day that said you give him like working I don't know 50 bucks.", "lines": [216, 220]},
+        "rights_approval": {"status": "explicit", "text": "Prospect's permission is asked before sending the Loom.", "quote": "ask permission to send it", "lines": [181, 182]},
+        "artifacts": {"status": "explicit", "text": "Personalized Loom video; a financial model for the prospect; optional visual via report/screen share/Zoom whiteboard.", "quote": "Zoom has also functionality that you can just like you have a whiteboard in Zoom itself. You can just draw on that.", "lines": [147, 148]},
+        "success_evidence": {"status": "inferred", "text": "Reply rate on hooks and calls booked.", "reason": "Lines 198-199 and 176.", "lines": [176, 199]}
+      },
+      "unsafe_or_rejected": [
+        "lines 207-208: outreach process 'needs scraping' of Instagram profiles - platform-terms risk; not to be automated",
+        "lines 217-220: VA paid about $50 for ~2 hours/day of outreach - low-pay labour procurement presented as a model"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/h3yyg3jm1u.txt#p04",
+      "source_variant_note": "Lines 222-256: build the financial model on a monthly basis (e.g. $42k), check that daily actions make sense against the math, work backward step by step (how to get interest, how to get a reply) from the number to hit (222-245); pricing: setup fee with lower percentage or retainer with higher percentage, adjusted case by case (251-256). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a member needs a monthly financial model to check whether daily actions add up.", "quote": "So my financial model was, it was 42k. Did this, like on a monthly basis", "lines": [222, 222]},
+        "member_inputs": {"status": "inferred", "text": "Monthly revenue goal; current daily actions and their counts; relevant metrics per step.", "reason": "Lines 222-235.", "lines": [222, 235]},
+        "prerequisites": {"status": "not_applicable", "reason": "Starting exercise; nothing must pre-exist."},
+        "ordered_steps": {"status": "explicit", "text": "1) Put the monthly number on paper. 2) Go reverse, step by step: how many clients, how to get them interested, how to get them to respond. 3) Check daily actions against the math. 4) After signing, discuss next steps (making them money) and the fee structure.", "quote": "So you have to go reverse and you need like step by step how do I get them interested? Okay, how do I get them to respond to me?", "lines": [236, 239]},
+        "decisions": {"status": "explicit", "text": "Fee structure: higher setup fee -> lower percentage; retainer -> higher percentage; adjust by case.", "quote": "if you do have a higher set of feet, the percentage can be lower. If you have a retainer, the percentage goes higher.", "lines": [254, 255]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: $42k monthly model (222); retainer could be lowered to ~$4k if setup is $10k, or ~$3k with a higher percentage (251-252). Illustrative.", "quote": "And then if it becomes a retainer, you can lower that a little bit to maybe 4K if you charge to 10K or maybe like a 3K and then maybe a higher percentage, but you kind to have to play with it.", "lines": [251, 253]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "The financial model on paper.", "quote": "We have to have the math on paper like how does it look like was", "lines": [231, 231]},
+        "success_evidence": {"status": "inferred", "text": "Daily actions 'actually make sense' against the math.", "reason": "Lines 225-227.", "lines": [225, 227]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/h3yyg3jm1u.txt#p05",
+      "source_variant_note": "Lines 307-338: show prospects their path to a target (e.g. 150) using their AOV, volume, show rate and close rate; low AOV implies heavy volume or upsells (307-313); try $5k pricing, go lower if needed but not too low (322-324); model 10 clients x $5k = $50k and reverse-engineer calls at 25/20/15% close rates, three scenarios because accuracy is never 100% (326-334); execute daily to accumulate real averages (335-338). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting your own client-acquisition targets and pricing, and when showing a prospect how they can hit their number.", "quote": "So instead of doing the math on okay, I need to have five clients, do the math on I need to sign 10 clients.", "lines": [326, 327]},
+        "member_inputs": {"status": "inferred", "text": "Prospect's AOV, lead volume, show rate, close rate; your own price point and close-rate assumptions.", "reason": "Lines 308-312, 329-331.", "lines": [308, 331]},
+        "prerequisites": {"status": "not_applicable", "reason": "Planning exercise."},
+        "ordered_steps": {"status": "explicit", "text": "1) Map the prospect's AOV, volume, show and close rates to their target; if AOV is low, plan volume or upsells. 2) Price at $5k; go lower if needed but not too low. 3) Model 10 clients x $5k = $50k upfront. 4) Reverse-engineer calls needed at 25%, 20% and 15% close rates - three scenarios. 5) Determine show rate to get bookings needed. 6) Execute and accumulate data to find your actual averages.", "quote": "For me to sign 10 clients, how many calls would I need if my close rate is 25%, if my close rate is 20%, if my close rate is 15%, you know, so you always want to be creating three scenarios", "lines": [330, 332]},
+        "decisions": {"status": "explicit", "text": "If the prospect cannot pay $5k, go lower - but not too low.", "quote": "If they really can't, you can go lower, maybe before, but don't go too low in your case, because you don't want the big clientele.", "lines": [323, 324]},
+        "exceptions": {"status": "explicit", "text": "If the AOV is low (e.g. $1,000), reaching the target needs 'crazy volume' or upsells.", "quote": "if you see the AOV is a thousand bucks, then it's going to take subtype to get to the hundreds for them as well. So there we need like some crazy volume or something. So we have some upsells in there.", "lines": [311, 313]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not underprice to the point of losing long-term; avoid 'shooting yourself in the foot'.", "reason": "Lines 320-324.", "lines": [320, 324]},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: target '150' (307, unit unclear); AOV $1,000 (311); five closes to start (313); price $5k (322); 10 clients x $5k = $50k (327-329); close-rate scenarios 25%/20%/15% (330-331); accuracy 'will never be 100%' (332).", "quote": "you always want to be creating three scenarios, just that because the accuracy will never be 100%, obviously, right", "lines": [331, 332]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "Three-scenario financial model.", "quote": "you make three scenarios, determine the show rate, which will then show you how many", "lines": [335, 336]},
+        "success_evidence": {"status": "explicit", "text": "Accumulate daily data to learn the actual average rates.", "quote": "So you accumulate data on that. So you can see what your actual average is.", "lines": [338, 339]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/h3yyg3jm1u.txt#p06",
+      "source_variant_note": "Lines 338-345 (with the setup at 259-263): if you send ~50 initial messages a day but the apply/booking rate is low, diagnose the transition - how to bridge replies to bookings, what curiosity or incentive to create - rather than only sending more messages; also fix the profile. The nearby passage 269-293 (profile positioning, buying followers and a blue tick, 'go ham' on outreach while avoiding blocks) is recorded under unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When daily outreach is going out but replies are not converting into booked calls.", "quote": "So let's say you send out 50 initial messages per day. And you did that. But your apply rate was really low.", "lines": [339, 340]},
+        "member_inputs": {"status": "inferred", "text": "Daily message count, reply/apply rate, booking rate.", "reason": "Lines 339-342.", "lines": [339, 342]},
+        "prerequisites": {"status": "inferred", "text": "Outreach running at a steady daily volume for long enough to have data.", "reason": "Lines 337-339 ('do that for a good day. So you accumulate data').", "lines": [337, 339]},
+        "ordered_steps": {"status": "explicit", "text": "1) Run the daily volume and collect data. 2) If apply rate is low or people reply but do not book, examine the bridge to booking: what curiosity or incentive gets them on a call. 3) Also fix the profile as discussed previously.", "quote": "Okay, how do you actually bridge them to actually book in how do you create that specific curiosity or how do you create that incentive for them to hop on a call, which in the first place?", "lines": [342, 342]},
+        "decisions": {"status": "inferred", "text": "Low apply rate vs replies-without-booking point to different fixes (message hook vs booking bridge).", "reason": "Lines 340-342 separate the two symptoms.", "lines": [340, 342]},
+        "exceptions": {"status": "inferred", "text": "Simply sending more messages is rejected as the fix.", "reason": "Lines 259-263 present 'just send more messages' and the host's 'No, you just look at the' before degraded text.", "lines": [259, 263]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not default to more volume before diagnosing the booking transition.", "reason": "Lines 259-263, 342.", "lines": [259, 342]},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: 50 initial messages per day (339-340); '100 people applying' (262) in the rejected more-volume argument.", "quote": "So let's say you send out 50 initial messages per day.", "lines": [339, 340]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "Revised booking bridge (message/incentive) and profile.", "reason": "Lines 342-345.", "lines": [342, 345]},
+        "success_evidence": {"status": "inferred", "text": "Apply and booking rates observed over the daily volume.", "reason": "Lines 338-342.", "lines": [338, 342]}
+      },
+      "unsafe_or_rejected": [
+        "lines 274-282: 'you can even do the blue tick and buy followers ... if you have to buy a couple thousand followers and buy the blue tick, just to get the high response' - bought followers / purchased verification as false credibility (fake crowds)",
+        "lines 290-292: 'go ham on the outreach, make sure your account doesn't get blocked though' - pushing outreach volume to the edge of platform restrictions",
+        "lines 277-280: 'that's why women wear makeup ... when the lights turn on ... you look like a guy' - demeaning analogy used to justify a 'perceived value game'"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/h3yyg3jm1u.txt#p07",
+      "source_variant_note": "Lines 352-399: the host does not use scripts but frameworks (357-358); create a gap/pain so the prospect feels they need help (360-362); compare them to bigger players using the same strategy (364-369, 'played into his ego'); read what each person values - time or money - and play into it (371-374); see leads as real people with real problems (376); for now focus on booking calls, not on the close (379-380). A participant adds value selling: understand situation and values, keep asking why until the deeper answer, then present yourself as the solution so 'they can't really say no' (388-399). The spec's 'voluntary exploration not cannot-say-no pressure' is a caution against 396-399.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "On closing calls; frameworks rather than scripts.", "quote": "Obviously, we we don't work with scripts and these things like I don't believe in that to be honest But we do believe in specific frameworks", "lines": [357, 358]},
+        "member_inputs": {"status": "inferred", "text": "The prospect's current situation, what they value (time, money), and comparable bigger players in their niche.", "reason": "Lines 364-374, 390-392.", "lines": [364, 392]},
+        "prerequisites": {"status": "inferred", "text": "Calls booked (the host says to focus on bookings first).", "reason": "Lines 379-380.", "lines": [379, 380]},
+        "ordered_steps": {"status": "explicit", "text": "1) Understand the prospect's current situation and what they value. 2) Tap into that value; keep asking why they value it and what happens if they do not have it, past surface answers. 3) Show the gap between where they are and where they want to be; compare to bigger players using the strategy. 4) Present your offer as the way to what they value.", "quote": "the first thing I want to understand is their current situation and what they value. Once you know what they value, tap into that so much and keep asking them why they value that and what happens if you don't have that.", "lines": [390, 394]},
+        "decisions": {"status": "explicit", "text": "Play into time if they value time; into money if they value money.", "quote": "If they value time, they can play into that. If they value only money or something, that you can also play into that.", "lines": [373, 374]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "For a new member, do not worry about the close yet; focus on getting calls booked.", "reason": "Lines 379-380.", "lines": [379, 380]},
+        "numerical_assumptions": {"status": "explicit", "text": "'5K' price point referenced in the member's worry (353). Example only.", "quote": "a struggle for me is probably going to be pissing people on the 5K or from Mike.", "lines": [352, 353]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "not_applicable", "reason": "Conversational framework; nothing produced."},
+        "success_evidence": {"status": "inferred", "text": "Booked calls announced in the group chat; closes when reached.", "reason": "Lines 380-382.", "lines": [380, 382]}
+      },
+      "unsafe_or_rejected": [
+        "lines 396-399: 'keep doing it until you get ... a deeper answer ... then you put it in which is literally you and they can't really say no' - engineered inability to refuse (pressure)",
+        "lines 364-369: comparing the prospect to 'big fish' and 'played into his ego' to close - ego manipulation",
+        "line 42: 'acting a little bit slow or a little bit gay' - slur used in passing"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/h3yyg3jm1u.txt#p08",
+      "source_variant_note": "Lines 408-411: the host usually delays releasing the call recording so people show up live, but will send this one to a particular member immediately after the live. An operational anecdote about the programme's own recordings, not a member procedure; it grants nothing about recording rights generally.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Programme-internal: when to release the recording of a live call.", "quote": "usually I wait a little bit because the people they need to show up live, because otherwise they'll be just going to sit back and I'm just going to watch the recording.", "lines": [408, 410]},
+        "member_inputs": {"status": "not_applicable", "reason": "Host's own decision; no member input."},
+        "prerequisites": {"status": "not_applicable", "reason": "Anecdote."},
+        "ordered_steps": {"status": "explicit", "text": "Default: hold the recording for a while after the live. This instance: send it to the named member right at the end of the live.", "quote": "But for you daughter, I'm going to send it. I'm going to send it right at the end of the live, literally.", "lines": [410, 411]},
+        "decisions": {"status": "explicit", "text": "Delay release (to encourage live attendance) vs immediate release for a specific person.", "quote": "usually I wait a little bit because the people they need to show up live", "lines": [408, 409]},
+        "exceptions": {"status": "not_applicable", "reason": "The immediate send is itself the exception recorded above."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "unknown", "reason": "Nothing about consent of participants to recording or distribution is stated; this anecdote is not a general permission."},
+        "artifacts": {"status": "explicit", "text": "The call recording.", "quote": "I'm just going to watch the recording.", "lines": [409, 410]},
+        "success_evidence": {"status": "not_applicable", "reason": "Anecdote."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

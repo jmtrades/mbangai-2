@@ -1,0 +1,530 @@
+{
+  "source_id": "C/impbk3d8kd.txt",
+  "raw_sha256": "abfaaee59359585fc27ba3730bc58b7c9e42c54e2a26f4268d793166bad2b7fe",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 13",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or author statement. Recorded group call led by a first-person host speaking from Dubai (lines 2, 557) to mastermind members named Walter/'Water' (26, 203-205, 325, 664), Sergio (207, 523, 809), Harris (412), 'voter' (764, 786) and 'Saria' (103, 123). The host refers to himself once as 'Ann Bang' (line 397, a transcription of the host's name) and to a separate 'Jeremy' whose programme he and members are in (lines 801, 826-828: 'Jeremy's trying to become the best media buyer in the world. I'm not.'). The host is therefore not Jeremy; no surname for either is in the text.",
+    "Mixed influences named: 'Ty Lopez' / 'Tylopas' as a paid mentor (lines 16-19, 733), plus many named third parties in anecdotes (James of 'hard knocks', Andy Bain, Joey Bravo, Mobisa, Wesley Ademas, Marcel Mehlis, Sadia Khan, 'Mr. Thank you'). None are authors of the teaching.",
+    "Degraded passages: lines 764-774 are garbled ('adosway. I'm sorry. That's why people always guess things like that...'); lines 70 ('100,000%'), 186 ('a hundred thousand percent') and 111 ('1000%') are rhetorical. Line 147-151 repeats the 'Facebook hire' anecdote found in C/phtuyxn4wj.txt.",
+    "Most figures are the host's anecdotes about his own deals, spend and contacts, not member rules.",
+    "The DM read aloud at lines 86-93 contains claims ('I do one million dollar info launches', 'I work with some of the biggest brands') that are the host's own; any member using such a template must only state what is true of them.",
+    "Spec p08 is not a procedure; lines 55, 60-61 ('you're not hungry enough', 'you're not broken up') and 689-690 ('I'll be rich fucking forever') are motivational rhetoric and are recorded as such."
+  ],
+  "procedures": [
+    {
+      "id": "C/impbk3d8kd.txt#p01",
+      "source_variant_note": "Body: 'resourcefulness' as the route to big clients: four self-audit questions (lines 33-38, 349-352, 818-819); after signing and serving a client well, give them a selfish reason to refer their network (52-59); map who you know and who they know, including clients and closers (117-121, 494-506, 629-645); build warm-introduction chains with incentivised intermediaries (77-108); react to a target's stories only when relevant, not spam (95-97, 113); attend events, collect numbers, connect people for free to build goodwill (195-257); write down the people you want to work with (183-187). The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when trying to land bigger clients; continuously, and especially right after signing any client.",
+          "quote": "For me, every single time I sign one client, I immediately know that, okay, I do a good job for this one. Like, I will make sure that they are incentivized to bring me their whole fucking line of fucking people that they know",
+          "lines": [52, 53]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Existing clients and their networks; the member's own contact list and followers; closers and their contacts; events to attend; a written list of target people.",
+          "reason": "Each is named as something to ask or check (117-121, 183-185, 494-506, 629-645) rather than listed as inputs.",
+          "lines": [117, 645]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "The referring client must genuinely be happy with the service.",
+          "quote": "Did I give them a selfish reason to help me help their people as well? If they're really happy with the service.",
+          "lines": [58, 59]
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "1) Regularly ask: what did I not check, who did I not talk to, what questions did I not ask, what are my blind spots (and what could have gone faster). 2) After signing a client and doing good work, give them an incentive to refer their circle. 3) Ask clients, closers and contacts who they know; check who follows your targets. 4) Use a chain of warm introductions (client -> intermediary -> target), incentivising the intermediary. 5) Follow up with the target and engage with their content only when relevant. 6) Go to events, take numbers, connect people for free and build goodwill. 7) Write down the people you want to work with and sweep your contact list asking for introductions.",
+          "reason": "The body gives these as examples and exhortations scattered across 33-257 and 494-658, never as a numbered sequence; order is my reading.",
+          "lines": [33, 658]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Even when a deal did not happen, ask that person for introductions and offer a percentage; be intentional about who you pursue.",
+          "quote": "hey, yo, I know that we didn't work out with each other or we didn't find a middle ground or whatever. Hey, do you maybe know someone? You know, I said, I'll just, I'll just, I'll just make sure you're true looked after. Of course, like I'll give you a percentage or whatever, man.",
+          "lines": [655, 658]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not spam: react to stories only when relevant; it is strategy, not volume.",
+          "quote": "Of course, react to her stories when it's relevant, right? Not just fucking spam. But I'm very intentional with who I want to work with right now.",
+          "lines": [96, 97]
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Do not resort to mass messaging.",
+          "reason": "'It's not about the most hard working that I fucking sent it spam a thousand messages' rejects that approach; no formal stop rule.",
+          "lines": [113, 116]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "All host anecdotes: paid Ty Lopez 125k for 45 minutes a month (18); target grew from ~150k to ~1M in six months (98); Facebook hire works only with 1M/month spenders for six months (149-151); '10x actions' (131); Ty Lopez paid $250,000 for a coffee with a billionaire (733); 150 people a member could talk to (795); inner-circle member doing 300k/month (801); watches ~200k and ~400k, owner making ~1B/year (587, 602-604).",
+          "quote": "Bro, I paid him 125k to speak with him for 45 minutes a month, you know.",
+          "lines": [18, 801]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Using a client's name to get access, and paying referral incentives to clients or intermediaries, require the client's consent and a commercial agreement; the body treats both as the host's own moves.",
+          "reason": "'I leverage my client's name to be in contact with the hard knocks guys' (82) and 'I will incentivize James' (108) appear without any permission step.",
+          "lines": [82, 108]
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "A notebook list of target people; an outreach DM; a contact-list sweep asking for introductions.",
+          "reason": "The host describes 'my notebook here. I write down the people that I want to work with' (182-185), reads a DM (86-93) and tells members to go through their contacts (629-639).",
+          "lines": [86, 639]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Big clients signed and a full pipeline; no metric or window.",
+          "reason": "Line 528 ('his pipeline is full') and 199 ('I signed some fucking huge shit') are the only outcomes offered.",
+          "lines": [199, 528]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 82-108: gaining access by leveraging a client's name and incentivising an intermediary; permitted only with that client's agreement and truthful claims in the message (the read-aloud DM at 86-93 asserts the host's own track record)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/impbk3d8kd.txt#p02",
+      "source_variant_note": "Body (lines 355-405): use ChatGPT for the four questions and for perspective: ask it to role-play a named figure ('an AI version of Donald Trump') to stress-test a real-estate contract, investment and ROI (361-379, 'It's not 100% but it's close to it'); for ads, prompt it as a world-class marketer embodying named copywriters (Schwartz, Bernays, Ogilvy) specialising in the niche to write five hooks, then tweak the output yourself (385-405). The spec summary matches; the named-person role-play is recorded under unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when the member wants more options or outside perspective on a deal, or is writing ad hooks.",
+          "quote": "If you have some people that you want to hear opinions from or whatever. Bro, you can tell chat GPT right now. I said, hey, I have a big project coming up.",
+          "lines": [360, 362]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "The deal materials (contract, investment, expected ROI); the niche; the principles/frameworks to apply.",
+          "quote": "I will go over the contract. I'll go over the investment. I'll go over the ROI that is possibly to bring me.",
+          "lines": [372, 374]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "None stated beyond access to ChatGPT."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Describe the project to the AI and ask it to role-play an expert perspective over the contract, investment and ROI. 2) For ads, prompt it as a world-class marketer applying the named copywriters' principles, specialised in your niche, and ask for the five best hooks. 3) Review the output, add your own angle from experience, and tweak until it fits.",
+          "quote": "Write me the five best fucking hooks that could ever be written with the principles of these books. What? It gives me fucking five-banger hooks. And then me, myself, I tweak it as well",
+          "lines": [361, 405]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No branches; the same approach is applied to deals and to ads."
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Treat the AI output as approximate, not final; the human tweak is required.",
+          "quote": "It's not 100% but it's close to it.",
+          "lines": [379, 379]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Ask for five hooks (394); output 'not 100%' accurate (379); '10 options' when weighing a deal (775). Illustrative counts.",
+          "quote": "Give me 10 options. Okay, I like this one.",
+          "lines": [379, 775]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "No permission issue is raised in the body; see unsafe_or_rejected for the named-person role-play."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A deal analysis from the role-play; five ad hooks, then the member's tweaked version.",
+          "quote": "I get like a whole fucking. It's not 100% but it's close to it.",
+          "lines": [378, 396]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "The member judges the tweaked hook 'perfect' based on prior experience; no measurement.",
+          "reason": "Lines 401-407 describe subjective satisfaction only.",
+          "lines": [401, 407]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 366-375 and 388-392: prompting an AI to 'become an AI version of Donald Trump' or to 'embody' named copywriters. Private role-play for analysis is not public impersonation, but the output must never be presented as those named people's actual advice or endorsement; recast as generic framework analysis."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/impbk3d8kd.txt#p03",
+      "source_variant_note": "Body (lines 284-292, 419-447): structure big deals to find a middle ground: propose one test launch, a set fee to cover the team, milestones after which the engagement continues, meet in person periodically, 'make it fair'. A member confirms the milestone-based approach (442-447). The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when a big prospect likes you but a full engagement is not yet agreed; use a pilot/milestone structure to close.",
+          "quote": "Structure deals in a way where you find the middle ground. Hey, let's do one test launch. And then we see whatever happens after.",
+          "lines": [284, 286]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The member's team cost to cover with a set fee; proposed milestones; willingness to travel/meet in person.",
+          "reason": "'Just pay me the set of feet to cover my team' (287) and 'we meet once a month even in person' (432) presume these.",
+          "lines": [287, 432]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Relationship and likeability come first; the deal talk follows.",
+          "quote": "Because now they like you before you even talk about it.",
+          "lines": [292, 292]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Propose a single test launch or first webinar. 2) Ask for a set fee that covers the team. 3) Define a milestone; if hit, continue working together. 4) Offer to meet in person (e.g. monthly) to keep the bond. 5) Frame it as fair for both sides.",
+          "quote": "Just pay me the set of feet to cover my team or do this and do that. And then we do a deal structure where we do the first webby. We we hit this milestone. We continue to work together and boom.",
+          "lines": [285, 290]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Pilot/milestone deal instead of chasing a full upfront commitment.",
+          "quote": "find the middle ground and then do like a revenue. Like a mindset, milestone based deal. Right. milestone based deal is where it's at.",
+          "lines": [444, 447]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Meeting cadence 'once a month' in person (432); a member 'pushed him 7k' where a milestone could have been added (764, partly garbled). Examples only; no fee figures given.",
+          "quote": "we meet once a month even in person to really make sure that the bond is good",
+          "lines": [432, 764]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "The set-up fee and milestone terms are a contract the member and client must agree; the body gives no actual terms.",
+          "reason": "The structure is described conversationally without any specific terms.",
+          "lines": [284, 290]
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "A pilot/milestone deal proposal.",
+          "reason": "Implied by the structure; no document is named.",
+          "lines": [284, 290]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "The deal gets signed ('you make the puzzle fit'); no metric.",
+          "reason": "Line 291 is the only outcome statement.",
+          "lines": [291, 291]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/impbk3d8kd.txt#p04",
+      "source_variant_note": "Body (lines 692-749, 775-779): if you have cash, pay a high-value prospect for an hour of their time and pitch in it, or fly to them; the commitment itself signals seriousness ('the pitch is already in the money'). Lines 777-779 add the mindset 'if I want to work with this person, I will work with them. No matter what'. The spec's points (not authority to buy; cannot override a no) are guard-rails; the body does not discuss a prospect declining.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when the member has spare cash and wants access to a big prospect who sells their time or is hard to reach by message.",
+          "quote": "Someone that was charging by the hour. Spade him a little money. Hey, can I pitch you?",
+          "lines": [698, 700]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Cash to pay for the prospect's hour (and travel); the prospect's hourly rate.",
+          "quote": "How much would it cost to have an hour with this person? There you go. Just pay for a call with the prospect.",
+          "lines": [708, 710]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "The prospect sells their time (or is reachable in person); the member is 'sitting on cash'.",
+          "reason": "Lines 692-698 set both conditions.",
+          "lines": [692, 698]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Find what an hour of the prospect's time costs. 2) Pay for it (or fly to them). 3) Use the hour to pitch.",
+          "quote": "Hey, I want to pay you for an hour of your time. Any fish? What's more powerful? You doing that or you sending a message?",
+          "lines": [702, 711]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Paid call or in-person visit versus a message; the amount is secondary to the signal.",
+          "quote": "Or let me pay this guy fucking 200 500 bucks or a thousand or whatever they charge for. Doesn't matter.",
+          "lines": [776, 777]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "The body gives no stop condition; it does not address a prospect who declines."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Illustrative amounts: ~$500 for an hour, compared to paying Facebook $500 for one qualified lead (717, 726-727); 200/500/1000 (776); Ty Lopez paid $250,000 for a coffee (733); a 14-hour flight to meet in person (756). All anecdotes.",
+          "quote": "It's like paying Facebook for 500 bucks for one qualified lead, you know.",
+          "lines": [717, 756]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Paying for time and travel are the member's own spending decisions; the 'no matter what' mindset (778) does not license pursuing someone who has said no.",
+          "reason": "The body frames spend as the host's choice and never addresses a refusal.",
+          "lines": [696, 779]
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "No deliverable; a paid meeting."
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "The prospect hears you out and respects the commitment; no measurement.",
+          "reason": "Lines 737 and 746-749 describe the expected reaction only.",
+          "lines": [737, 749]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 777-779: 'if I want to work with this person, I will work with them. No matter what' is a conviction statement; it must not be read as permission to keep pursuing a prospect after they decline."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/impbk3d8kd.txt#p05",
+      "source_variant_note": "Body (lines 824-843, 860-880): asked whether he caps clients like 'Jeremy' (reported by a member as 10-15 max), the host says he scales with a team instead: marketing helper/media buyer, copywriter, sales director (client sales-team strategy and operations), sales manager, setter manager, HR, head of recruitment, executive assistant; hire A-players who could run their own business; frame deals as projects and clients as partners; judge only on results. The 10-15 figure is a member's report of a third party, not this source's teaching.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when a member asks whether to cap client count or keep taking high-quality clients; the host's answer is to scale with a specialised team.",
+          "quote": "Are you going to like capital any clients? Are you just going to keep taking as many high quality people as you can?",
+          "lines": [824, 829]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "A-player candidates per role and projects big enough to attract them.",
+          "reason": "'they are all so good that they can go by themselves' (838) and 'This is a million dollar opportunity even for you alone' (870-871) presume these.",
+          "lines": [837, 871]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Large projects to offer upside on.",
+          "reason": "The pitch to hires rests on 'a million dollar opportunity' (870-871).",
+          "lines": [869, 872]
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "1) Build specialised roles rather than doing everything yourself. 2) Hire A-players who could succeed independently. 3) Pitch them on being part of a big project rather than a salary. 4) Frame deals as projects and clients as lifetime partners. 5) Manage by results only.",
+          "reason": "The roles are listed at 829-843 and the framing at 860-880 in a Q&A, not as steps.",
+          "lines": [829, 880]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Cap clients (the reported 10-15 approach) versus scale with a team; the host chooses the team.",
+          "quote": "Because I obviously watched Jeremy stuff and he says he does like 10 to like 15 max at a time. So I'm just like, how are you working that? Are you just going to keep on running it up? Jeremy's trying to become the best media buyer in the world. I'm not.",
+          "lines": [826, 828]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Team members may do their own things outside the projects as long as they deliver results.",
+          "quote": "If you bring your results, I don't give a fuck, bro.",
+          "lines": [873, 876]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Reported third-party cap of 10-15 clients (826-827, member's report); sales director on two million-dollar launches (834-835); sales manager who scaled his own sales agency to a million a month (835-836); a salaried alternative of 'like 15 grand a month' (868). Anecdotes.",
+          "quote": "I have a sales manager who already skilled his own agency, his own sales agency before to have a million a month.",
+          "lines": [826, 868]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Hiring, role definition and compensation are the member's employment decisions; the body gives no contractual detail.",
+          "reason": "Roles and 'full time on them' (863) are described without terms.",
+          "lines": [829, 868]
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "An org structure of specialised roles and per-project team assignments.",
+          "reason": "Implied by the role list; nothing is prescribed as a document.",
+          "lines": [829, 843]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Results delivered per project; capacity to keep taking clients. No metric.",
+          "reason": "'The world only gives the fuck about results' (879-880) is the stated criterion.",
+          "lines": [875, 880]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/impbk3d8kd.txt#p06",
+      "source_variant_note": "Body (lines 844-859): team members get a piece of the upside; percentages depend on the project (as low as 5-10%); each department has a percentage and breaks it down again; on the host's biggest project, after the creator takes their share the remainder becomes 'the new 100%', of which the host keeps ~70% and pays the team from the rest. The 70% is an example on one project, not a rule, and it is a share of the post-creator remainder, not of client gross. The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when paying a project team (copywriter, marketer, sales roles) on an upside basis.",
+          "quote": "Oh, bro, I incentivized them with a piece of the upside, for sure. So they're percentages will like of what the results they drive? Oh yeah, yeah, for sure.",
+          "lines": [845, 846]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Project revenue, the creator's/client's share, the list of departments, and the margin the member wants to keep.",
+          "reason": "The waterfall at 855-859 and 'how much money do I want to make out of this' (850) require these.",
+          "lines": [848, 859]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "An upside-based deal with the client/creator from which shares can be carved.",
+          "reason": "'I have the creator that just gets displayed and ... that becomes the new 100%' presumes a revenue-share deal.",
+          "lines": [855, 857]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) From project revenue, the creator/client takes their share. 2) Treat the remainder as the new 100%. 3) Decide the share you keep (host example ~70%). 4) Assign a percentage to each department from the rest. 5) Within each department, break the percentage down again per person. 6) Set all of this from how much you want to make on the project.",
+          "quote": "that becomes the new 100%. See. Yeah. That's then my 70% and I pay my team the the remainders.",
+          "lines": [847, 859]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Percentages vary per project; 5-10% is the low end for an individual.",
+          "quote": "About five, 10%. No, it really depends on the project. It can be as low as that, but you have a percentage for each department.",
+          "lines": [847, 848]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Individual share as low as 5-10% (847); host keeps about 70% of the post-creator remainder on his biggest project (853, 857-859, example); hypothetical 'a hundred gram from a client' (858); salaried alternative 15 grand/month (868).",
+          "quote": "on the biggest project that I'm working on right now. I'm getting like 70, 70%.",
+          "lines": [847, 868]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Revenue-share compensation is a contract with each team member and depends on the client deal; the body gives no contract, currency, refund or employment-law detail.",
+          "reason": "The waterfall is explained verbally in a Q&A with no terms.",
+          "lines": [845, 859]
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "A percentage waterfall per project and department.",
+          "reason": "Implied by 'every single department, you break down the percentages again'.",
+          "lines": [848, 849]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No outcome measure is given for the compensation structure."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/impbk3d8kd.txt#p07",
+      "source_variant_note": "Body (lines 887-898): the host tells mastermind members they can use 'my links' to do transactions (a payment/financing arrangement whose details were sent in the group, not in the body) and to immediately contact every prospect who struggled with paying; he says he made 'a hundred bands' the same week, and a member reports sending a 4k link. The terms, provider, fees and availability are not in the body (unavailable). The spec's 'no pressured debt' is a guard-rail.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Mastermind members with prospects for whom money/payment was the blocker.",
+          "quote": "Every single person in the mass of mind right now can use my links as well to fucking do do the transactions.",
+          "lines": [888, 889]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The host's links (shared in the group chat) and a list of prospects who stalled on payment.",
+          "reason": "'once I send that that message in the group, you should immediately talk to every single person that has struggles with paying' presumes both.",
+          "lines": [891, 892]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Mastermind membership; the link message having been shared in the group.",
+          "quote": "Immediately once she's once once I send that that message in the group, you should immediately talk to every single person that has struggles with paying",
+          "lines": [888, 892]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Receive the host's transaction links from the group. 2) Go back to every prospect who struggled to pay. 3) Offer the link to complete the transaction.",
+          "quote": "Hit up the whole list, man. Did you guys do that?",
+          "lines": [888, 894]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Single instruction."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Host 'made a hundred bands' (~100k) the same week after getting the option (893, anecdote); a member sent a link 'for like 4k' (897, pending).",
+          "quote": "I made a hundred bands immediately after the same week, bro.",
+          "lines": [893, 897]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Using the host's payment/financing links involves a third-party arrangement whose terms, fees, approval criteria and availability are not in the body; both the member and the paying prospect must agree to those terms.",
+          "reason": "Only 'my links' and 'the transactions' are mentioned; no provider or terms appear.",
+          "lines": [888, 889]
+        },
+        "artifacts": {
+          "status": "unavailable",
+          "reason": "The links and their terms were sent in a group chat message (line 891) that is not in the body."
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Transactions completed via the links (host's 100k week; a member's 4k pending).",
+          "quote": "he sent me the link for like 4k. So hopefully that goes through.",
+          "lines": [893, 898]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 891-894: 'talk to every single person that has struggles with paying ... Hit up the whole list' pushes a financing/payment option at prospects who already said money was the issue. Recorded as pressured-debt risk; not adopted as a step, and never without the prospect's informed agreement to the financing terms."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/impbk3d8kd.txt#p08",
+      "source_variant_note": "The spec summary clause 'Broad motivational shame / assured wealth / millionaire claims not operational facts' is a note about the body's register, not a procedure. Relevant lines: 55 ('you're not hungry enough'), 60-61 ('you're not broken up'), 136-139 (self-belief), 689-693 ('I'll be rich fucking forever ... I'm sitting on cash'). These are rhetoric and self-claims; no fields are recorded.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Not a procedure; motivational rhetoric (lines 55, 60-61, 689-693)."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not a procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No operational figures; wealth claims are unverified self-statements."},
+        "rights_approval": {"status": "not_applicable", "reason": "Not a procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Not a procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not a procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 55, 60-61: shaming members who did not ask for referrals ('you're not hungry enough', 'you're not broken up'); rhetoric, not a rule.",
+        "lines 689-693: 'I'll be rich fucking forever ... I'm practically done' are the host's wealth claims and are not operational facts."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

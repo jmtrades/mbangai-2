@@ -1,0 +1,134 @@
+{
+  "source_id": "C/p8rrb53mb5.txt",
+  "raw_sha256": "bdc3d14728e0085e0d4326361a3066a85ff307899a99f325c0a5293fe0833287",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 06",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or author header. Multi-speaker group critique of members' short-form content; speaker turns are unmarked. One speaker says 'I do content for my clients' (line 11); another leaves for 'a call with one of the sales teams' (line 220). No author is established by the text. The only named person is 'Jasmine is her friend' (line 166), a reference inside a participant's story, not an author.",
+    "Degraded ranges: lines 7-24 (repeated 'hvvvv' noise), 108 ('xxxx'), 141-153 and 160-167 (fragments), 195-198 and 206-234 (fragments and leave-taking). Many sentences are cut mid-phrase; nothing spoken is reconstructed beyond what the words support.",
+    "The title 'Short-Form Content and Ad Strategy' is pack metadata, not text in the body."
+  ],
+  "procedures": [
+    {
+      "id": "C/p8rrb53mb5.txt#p01",
+      "source_variant_note": "Not a procedure. The spec summary's first clause only restates the pack title. The body's own framing is a group review of participants' short-form videos (line 11 'I do content for my clients', lines 34-59 feedback on a video). No action attaches to the title itself.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "A title, not a procedure; the body's content review is recorded under p02."},
+        "member_inputs": {"status": "not_applicable", "reason": "No action is described."},
+        "prerequisites": {"status": "not_applicable", "reason": "No action is described."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps attach to the title."},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "No action to except."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "No action."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures attach to the title."},
+        "rights_approval": {"status": "not_applicable", "reason": "No action."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "not_applicable", "reason": "Nothing to measure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/p8rrb53mb5.txt#p02",
+      "source_variant_note": "The body contains scattered short-form content advice given as live feedback: keep messaging concentrated and the title concise (48-51); fix body language/eye movement and speak directly (34-46); example hook built on a real client result (59, 65-67); choose format by audience, operators like macro/micro detail, coaches like humour and the big idea, so use one talking head explaining the main idea with a big outcome and personality (78-88); tell the client-result story in a funny, entertaining way (114-120); feed competitor videos and your own sales calls as transcripts into Claude ('cloud') for ideas and keep up visually with current short-form (168-177); test, with intentional hooks (185-187). The spec summary matches these ranges; its 'permissioned' and 'not named-person imitation' qualifiers are the spec author's guardrails, not words in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies when a member is producing short-form videos (reels) aimed at coaches/agency owners and is getting feedback on drafts; the advice is given per video, not as a general programme.", "reason": "The speakers critique specific videos ('which one was it ... the 10s1'), discuss who watches ('coaches watch this'), and the member's audience is the coaching space.", "lines": [48, 59]},
+        "member_inputs": {"status": "explicit", "text": "A true client case to tell (the example: taking a trading coach from six to 71k a month and how); competitor videos and the member's own sales calls as transcripts; the member's current reels.", "quote": "The coaching space is sort of saturated. But let me tell you how I took this trading coach from six to 71 k a month. I was having conversations with his audience to understand their pains and goals.", "lines": [65, 67]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say what must exist before making the content (account, equipment, editor), beyond having already posted videos to review."},
+        "ordered_steps": {"status": "inferred", "text": "1) Keep the message concentrated: one idea, concise title. 2) Open with a hook that names the audience's situation (saturated coaching space) then promises a real case. 3) Record one talking head explaining the main idea with a big outcome, with personality, direct delivery and steady eye contact. 4) Tell the real client story in an entertaining way. 5) Put competitor videos and your own sales calls into Claude as transcripts to mine ideas, and keep up visually with what current short-form looks like. 6) Test, keeping hooks intentional.", "reason": "The advice is given as scattered feedback across the call; this order follows the body's sequence but the body never numbers it.", "lines": [48, 187]},
+        "decisions": {"status": "explicit", "text": "Format by audience: most coaches like the idea/strategy and the humour; people in the macro and micro detail are operators. Pick talking-head big-idea content for coaches and detail for operators.", "quote": "people that are more in the macro and the micro are more operators. They like that. They like this kind of shit, you know, you can I would have like one talking head, we're just explaining the main idea behind it", "lines": [81, 83]},
+        "exceptions": {"status": "unknown", "reason": "No case is given where the advice does not apply."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Nothing in these ranges says to stop; platform restrictions are recorded under p03."},
+        "numerical_assumptions": {"status": "explicit", "text": "Client result 'from six to 71 k a month' (example hook, line 65); another person's ad claims '$2 million a month' and 'over $20,000, a day on ads' (lines 92-93, cited as an example of storytelling in ads, then questioned at 98-103); 'more than 6,000 subs' (line 52, degraded context, meaning unclear); 'the 10s1' (line 57-58, a video identifier, not a figure).", "quote": "you see ads to scale $ it's $2 million a month. . And this is coming from someone that spends over $20,000, a day on ads.", "lines": [92, 93]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not say whether the client consented to their result being used, nor address rights in competitor transcripts or recorded sales calls; it simply assumes the material is usable (lines 168-175)."},
+        "artifacts": {"status": "inferred", "text": "Short-form reels with hook/title, talking-head segment and story; transcripts of competitor videos and own sales calls loaded into Claude.", "reason": "The speakers refer to posted reels, titles, hooks, and 'putting transcript' into 'cloud' (Claude).", "lines": [168, 177]},
+        "success_evidence": {"status": "inferred", "text": "Only anecdotal: one speaker says that after posting again they 'booked someone'; otherwise 'go out and test'. No metric or window.", "reason": "Line 130 reports a booking after posting; lines 186-187 say to test; nothing is measured.", "lines": [130, 130]}
+      },
+      "unsafe_or_rejected": [
+        "line 52: 'You need to buy more than 6,000 subs' sits in a degraded passage and its meaning is unclear; it is not read as permission to buy followers or subscribers (fake crowds).",
+        "line 183: 'I just got to talk like her' (about a woman seen on Instagram, lines 165-167, 183) is recorded as a caution against imitating a named/identifiable person's persona; the body's own advice is to put your personality behind it (lines 88-91)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/p8rrb53mb5.txt#p03",
+      "source_variant_note": "The body records platform restrictions as facts, not as a procedure: a speaker reports Instagram restricting their page 'all the time', two restrictions in one morning (one blocking posting, one blocking messages) (61-64), and another posted about eight reels in a day, booked someone, then woke up restricted (130-136). No workaround or handling is taught. The spec's statement that restrictions must remain holds is the spec author's guardrail.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when the platform (Instagram) places restrictions on the member's page, preventing posting, following or sending messages.", "quote": "or Instagram puts restrictions the restrictions on my page all the time. Bro, I've got two fucking on this morning. One that I wasn't able to to post and one that that I wasn... I wasn't able to send messages.", "lines": [62, 64]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "unknown", "reason": "The body describes being restricted but gives no steps for responding to a restriction."},
+        "decisions": {"status": "unknown", "reason": "No branch is given."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "While a restriction is active the member cannot post or message; the body offers no bypass, so the restriction operates as a hold.", "reason": "Both speakers simply report being unable to post/send; nobody proposes a workaround.", "lines": [61, 64]},
+        "numerical_assumptions": {"status": "explicit", "text": "Two restrictions in one morning (line 63); about eight reels posted in one day before restriction (line 136). Examples, not rules.", "quote": "I actually posted like eight real. But then I started getting restricted. Okay", "lines": [136, 136]},
+        "rights_approval": {"status": "not_applicable", "reason": "No outgoing action or spend proposed."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "not_applicable", "reason": "No outcome to measure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 135-136: posting about eight reels in one day and then being restricted is recorded as an observation; it is not adopted as a posting-volume rule, and nothing in the body is read as a way around the restriction."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/p8rrb53mb5.txt#p04",
+      "source_variant_note": "Lines 92-103 are a speaker's back-of-envelope critique of another marketer's '$2 million a month' ad claim: subtract sales-team pay ($250K, '10% to closers, 5% to setters'), refunds ('5% of people refund. That's an extra $90,000'), fulfilment, operational and software costs, and 'This company might be losing money'. The arithmetic does not reconcile (10%+5% of $2M is $300K, not $250K; 5% of $2M is $100K, not $90K). The spec summary matches, including its warning not to reconstruct a full profit model from this excerpt. Line 54 (cited by the spec) is about background music, not economics.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies when judging a top-line revenue claim (someone else's ad claim or the member's own): look at costs before believing it is profit.", "reason": "The speaker reacts to an ad claiming $2M/month and walks through costs to show it may be a loss; the lesson generalises but the body states it only for this example.", "lines": [92, 103]},
+        "member_inputs": {"status": "inferred", "text": "Top-line revenue, sales commission rates (closers, setters), refund rate, fulfilment, operational and software costs.", "reason": "These are the line items the speaker subtracts in the example.", "lines": [98, 103]},
+        "prerequisites": {"status": "not_applicable", "reason": "A reasoning check; nothing must exist beforehand."},
+        "ordered_steps": {"status": "inferred", "text": "1) Take the claimed monthly revenue. 2) Subtract sales-team pay (closer and setter commissions). 3) Subtract refunds. 4) Subtract fulfilment, operational and software costs. 5) Judge whether the business is actually profitable.", "reason": "The speaker performs these subtractions in sequence in lines 98-103 but does not present them as a method.", "lines": [98, 103]},
+        "decisions": {"status": "not_applicable", "reason": "Single line of reasoning; no branch."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "contradictory", "text": "Example figures: $2 million a month revenue; over $20,000 a day on ads; $250K to the sales team; 10% to closers; 5% to setters; 'puts you at like $1.55 million'; 5% refunds = 'an extra $90,000'. The components are mutually inconsistent: 10%+5% of $2M is $300K not $250K, and 5% of $2M is $100K not $90K; $2M minus $250K is $1.75M not $1.55M. All are illustrative, not rules.", "reason": "Lines 92-93 give the base ($2M/month, $20K/day ads); lines 98-101 give deductions whose arithmetic does not match the stated base or each other.", "lines": [92, 101]},
+        "rights_approval": {"status": "not_applicable", "reason": "Analysis only; no outgoing action."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced; a spoken calculation."},
+        "success_evidence": {"status": "not_applicable", "reason": "Nothing to measure; the conclusion is 'might be losing money'."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/p8rrb53mb5.txt#p05",
+      "source_variant_note": "A participant describes their intended audience as 'mid 20s high 20s that are ready are stable already have something going for themselves' who 'want to be like you' (155-161); later the same or another participant says 'all the students I have are my age. Not mid 20s at all' (179-181). The body thus contains a stated target audience contradicted by actual student data. Lines 143-144 are content from a posted video ('As a woman, once you start making some money ... Don't go to Bali ... Go where the money is'), not audience selection. The spec summary matches; 'use real member data' is the spec author's resolution.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies when a member defines who their content is for (age, stage, aspiration).", "reason": "The passage is the participant answering about who the content targets.", "lines": [155, 161]},
+        "member_inputs": {"status": "explicit", "text": "The member's actual student/customer data (age, stage); here the participant's real students are their own age, not mid-20s.", "quote": "So, I, yeah, all the students I have are my age. Not mid 20s at all. I don't have anyone that is like mid, 20s are older.", "lines": [179, 181]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "unknown", "reason": "The body states an audience and then a contradicting fact; it gives no steps for defining or correcting the audience."},
+        "decisions": {"status": "contradictory", "text": "Target audience described as mid-to-high 20s, stable, aspiring to the member's life (155-161) versus the member's actual students being the member's own age and 'Not mid 20s at all' (179-181).", "reason": "Two incompatible descriptions of the audience: lines 155-161 (claimed) and lines 179-181 (actual).", "lines": [155, 181]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Audience age bands 'mid 20s high 20s' (claimed, line 155); actual students 'my age ... Not mid 20s at all' (179-181). Descriptive, not rules.", "quote": "mid 20s high 20s that are ready are stable already have something going for themselves", "lines": [155, 156]},
+        "rights_approval": {"status": "not_applicable", "reason": "Audience definition involves no outgoing action."},
+        "artifacts": {"status": "unknown", "reason": "No audience document or profile is named."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 143-144: posted video content addressed 'As a woman, once you start making some money' advising against going to Asia/Bali/Malaysia and to 'Go where the money is'; gendered lifestyle prescription inside a participant's content, recorded as a caution and not turned into any audience or content rule (spec flags it as discriminatory recommendation)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/p8rrb53mb5.txt#p06",
+      "source_variant_note": "Lines 193-195 are a fragment: a speaker wanted their reels to be 'high quality' but that 'would be back from getting any content out', i.e. perfectionism blocked output. The sentence is cut off and the surrounding lines (195-198) are repeated fragments. The spec's 'without bypassing safety' is the spec author's guardrail; the body says nothing about safety.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies when a member's quality standards for content are stopping them from publishing anything.", "reason": "The speaker contrasts wanting high quality with being held back from getting content out.", "lines": [193, 194]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "degraded", "reason": "The passage breaks off at line 195 ('I was thinking about doing that was doing that.') and repeats; whatever resolution was spoken is not recoverable.", "lines": [193, 198]},
+        "decisions": {"status": "inferred", "text": "Prefer getting content out over holding it for high production quality.", "reason": "The only readable content is the speaker's recognition that the quality aim 'would be back from getting any content out'; the implied lesson is to prioritise output, but the body does not state it.", "lines": [193, 194]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 193-198."},
+        "rights_approval": {"status": "not_applicable", "reason": "No outgoing action."},
+        "artifacts": {"status": "unknown", "reason": "Not stated."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

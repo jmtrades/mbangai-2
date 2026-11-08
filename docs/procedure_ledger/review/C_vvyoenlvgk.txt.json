@@ -1,0 +1,82 @@
+{
+  "source_id": "C/vvyoenlvgk.txt",
+  "raw_sha256": "1d1173e9bcb53626ef671cd07d5d6152e5b12cb408d95480ebb0a3022b5a5dfb",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 04",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or named author. First-person speaker is an unnamed sales-team trainer who references \"my sales people\" (line 20) and \"one client\" (line 28). Do not assert sole authorship.",
+    "Mixed influence claimed but unnamed: \"My mentor's mentor was at one point the boss of Samsung in the US\" (line 30) - unverifiable anecdote; the Friday personal hour (lines 31-35) is attributed to that person, not to the speaker.",
+    "Line 1 is a stray fragment (\"I.\"); line 6 \"morale-hyde\" is garbled transcript. Otherwise readable.",
+    "The body's overall stance is that managers should cross personal boundaries, mandate gym attendance, and treat personal life as a revenue input. The spec summary's 'voluntary / non-clinical / member-chosen' framing is the spec author's safe reinterpretation, not what the body says. Recorded as a contradiction between body and spec in p01, and the body's unsafe elements are listed under unsafe_or_rejected.",
+    "Spec summary procedures p02 and p03 are spec-author guardrails that do not appear in the body."
+  ],
+  "procedures": [
+    {
+      "id": "C/vvyoenlvgk.txt#p01",
+      "source_variant_note": "The body teaches (a) personal balance - gym, clean food, mental inputs, home/workspace environment (lines 2-6); (b) a weekly one-hour non-business personal/spiritual/health session, attributed to a third party (lines 30-35); (c) stepping in as a mentor when a salesperson has personal issues (lines 10-12, 45-48). The spec summary's 'voluntary' and 'optional member-chosen cadence' are NOT in the body: the body makes the gym compulsory (line 20) and tells the manager to cross boundaries (lines 15, 27). The cadence (weekly Friday hour) is described, not offered as a choice.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to business owners running a sales team (and to themselves) when performance drops and the cause may be in someone's personal life.", "quote": "the people that aren't performing a sales team or even yourself as a business owner, it all comes down to your personal life.", "lines": [7, 9]},
+        "member_inputs": {"status": "unknown", "reason": "The body names no inputs the member must supply; it describes attitudes and habits only."},
+        "prerequisites": {"status": "inferred", "text": "The member has salespeople or other people inside their organization.", "reason": "The closing instruction is addressed to someone with salespeople (lines 45-46).", "lines": [45, 46]},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep yourself balanced: gym, clean food, right mental inputs, right environment at home and workspace (2-6). 2) Watch for personal events (loss, health, breakup) behind performance drops (9-10, 16-18, 24-25). 3) Step in as a mentor figure and be a person to talk to (10-12, 46-48). 4) Optionally hold a weekly non-business hour on personal/spiritual/health topics (31-35, attributed to a third party).", "quote": "Step in. Step in. Make them step up as well. Transfer your energy or morale into them. Get them up. Remind them of the reasons that they need to push forward.", "lines": [2, 48]},
+        "decisions": {"status": "not_applicable", "reason": "No branches; the body gives a single stance."},
+        "exceptions": {"status": "contradictory", "text": "Body says managers should NOT keep distance and should cross personal boundaries; the spec summary frames the practice as voluntary and boundary-respecting.", "reason": "Lines 13-15 and 27 ('always good to just cross that boundary and just go personal with them') vs the spec summary's 'Voluntary non-clinical' and 'REJECT cross personal boundaries 15/27'. The body and spec are incompatible on this point.", "lines": [13, 27]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body never says to stop or hold; it says the opposite (lines 15, 26-27)."},
+        "numerical_assumptions": {"status": "explicit", "text": "One hour per week (Friday) for the non-business personal session - described as a third party's practice, an example not a rule; weekly mental-state form in football (line 41) is an anecdote.", "quote": "you would literally have one hour every single week dedicated to that.", "lines": [31, 35]},
+        "rights_approval": {"status": "inferred", "text": "Discussing an employee's personal life, health or relationships requires that person's consent; the body gives none and instead says consent/boundaries do not matter.", "reason": "Reviewer reading; the body contains no consent or permission language (lines 15, 27 say to ignore boundaries).", "lines": [15, 27]},
+        "artifacts": {"status": "unknown", "reason": "No artifact is produced; the body describes conversations and a weekly session only."},
+        "success_evidence": {"status": "inferred", "text": "The body ties the practice to protecting revenue and close rate; no measurement or window given.", "reason": "Lines 18-19 and 22-26 say revenue and close rate 'take a hit' otherwise; this is the implied outcome measure.", "lines": [18, 26]}
+      },
+      "unsafe_or_rejected": [
+        "lines 13-15, 26-27: tells managers to cross personal boundaries ('you shouldn't give a fuck'; 'just cross that boundary and just go personal with them') - rejected as a procedure.",
+        "lines 20-21: compulsory gym attendance and 'I can't accept any weakness' - coercive standard imposed on staff; potential employment discrimination.",
+        "line 28: a client 'literally tracks the macros of their sales people' - surveillance of private health data; rejected.",
+        "lines 38-43: football anecdote of mandatory weekly mental-state forms and being sent to a mental coach - surveillance of mental health; must not become a CRM field or performance input.",
+        "lines 22-26: treating breakups, mental fatigue and family events as performance inputs the manager must 'address' - rejected as performance inference from protected personal data."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/vvyoenlvgk.txt#p02",
+      "source_variant_note": "Spec-author guardrail ('personal issues are not required CRM fields or performance inference'). The body contains no such rule; it argues the reverse - that personal events directly drive close rate and revenue and must be addressed (lines 22-26). Not a source procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "exceptions": {"status": "contradictory", "text": "Body says personal issues DO determine performance and revenue and must be acted on; spec says they must not be inferred from or recorded.", "reason": "Body lines 22-26 vs spec summary line 5 of the pack header.", "lines": [22, 26]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 22-26: body instructs inferring performance from personal/mental-health events - rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/vvyoenlvgk.txt#p03",
+      "source_variant_note": "Spec-author guardrail (real medical/mental-health specialist, consented minimal notes, no logging of protected data). The body's only related content is a football anecdote about being sent to 'the mental coach' (line 43). No procedure in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "unknown", "reason": "The body never mentions consent, privacy, notes or deletion."},
+        "artifacts": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 39-43: mandatory mental-state questionnaires routed to a mental coach (anecdote) - rejected as clinical/mental-health surveillance by a non-clinician."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,210 @@
+{
+  "source_id": "C/tk5140uyu9.txt",
+  "raw_sha256": "b1e4658fd38b8550fdd37c617b24e3ddcb8b57daaefe0ce59927860068e6a398",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 02",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Auto-transcribed group training call titled 'Financial Model Mastery' (pack title). Single unnamed host; several unnamed members share wins (9-79) and ask questions (322-370, 375, 383-402, 517-523). No byline or 'this is by' statement. Members/others named in passing: Zane (68, 318), Richard Mill (75, probably Richard Mille), Andy Bain (353, cited for a commission structure), Antwerp FC (43). Authorship UNKNOWN.",
+    "Degraded ranges (unusable): 6-8 (foreign characters, fragments), 11-14, 56 ('5,000,000,000,000'), 136-139 (repeated 'Now I'm going to talk about what I can'), 151-152 (repeated 'I think I'll do it'), 229-233, 273-274, 290-297 (repeated 'percent of which you'll leave'), 360 ('ub.'), 427-458 (the word 'This,' repeated ~30 times — content on rep ramp lost), 459 (nonsense), 467-480 (repeated 'Okay.'), 487-488, 512-513. The spec summary's cited gaps 137-139 and 427-458 are confirmed.",
+    "Formula error in the body: line 101 defines collected dollars per booked call as calls divided by average sale price, which is dimensionally inverted; line 103 then quotes the metric in dollars ($500/$1,000/$1,500 per call), consistent with cash collected divided by booked calls. Recorded as contradictory under p02.",
+    "Spec summary clauses p03, p04 and p08 refer to repository code (diagnostic.py), a 'row 54/07' and a product policy; none of these appear in the body.",
+    "The host makes two absolute forecasting claims the body does not support: \"I can exactly say how much money will be coming? by the end of this week by the end of this month exactly\" [278,280] and \"No one is going to say no bro\" [300,301]. Recorded as overclaims, not procedures."
+  ],
+  "procedures": [
+    {
+      "id": "C/tk5140uyu9.txt#p01",
+      "source_variant_note": "Lines 80-95: businesses at 10K-50K/month scale by brute force (close as many deals as possible, hire, see what breaks); the host says scaling is a choice made from the numbers: know your minimum ROAS before scaling, how to scale the sales team, and how to ramp reps to KPI in time. He polls the room on whether they know their minimum ROAS (transcribed 'row as'); the transcript at 93 suggests a '4x' threshold ('for X') but is garbled. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a business (typically 10K-50K/month) is deciding whether and when to scale ad spend or the sales team; applies before any scaling decision.", "quote": "Making 10k, 20, 30, 40, 50 you can do that by brute force right and most of the people that I talk to you that are doing these numbers like 40, 50.", "lines": [80, 84]},
+        "member_inputs": {"status": "explicit", "text": "The member's current ROAS, the metrics that make it up (collected dollars per booked call, number of calls), sales-team capacity and rep ramp time.", "quote": "You literally look at your numbers and say okay, yeah, it's time to scale.", "lines": [84, 101]},
+        "prerequisites": {"status": "explicit", "text": "Visibility into the metrics that compose ROAS; a known minimum ROAS threshold.", "quote": "You need to know what the minimum row has is that you need to see before you.", "lines": [90, 95]},
+        "ordered_steps": {"status": "explicit", "text": "1) Stop treating scaling as random/brute force. 2) Know your minimum ROAS before scaling. 3) Know how to scale the sales team and ramp reps to KPI in time. 4) Look at the numbers (ROAS and collected dollars per booked call) and decide to scale only when they say so.", "quote": "in terms of scaling scaling is a choice. It's not something that you do randomly. You literally look at your numbers and say okay, yeah, it's time to scale.", "lines": [80, 101]},
+        "decisions": {"status": "explicit", "text": "Scale only when ROAS is at or above the member's minimum; the host polls whether members' ROAS is at '4x' or not (garbled).", "quote": "Does anyone know what the what the minimum row has is that you need to see before you scale for.", "lines": [90, 94]},
+        "exceptions": {"status": "explicit", "text": "Do not scale by brute force (closing as many deals as possible and seeing what breaks).", "quote": "They think that they can still scale with brute force.", "lines": [82, 84]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold scaling when the minimum ROAS is not met or when the metrics composing it are not visible.", "reason": "Lines 90-95 make knowing the minimum ROAS a precondition; line 95 ties problems to lack of visibility.", "lines": [90, 95]},
+        "numerical_assumptions": {"status": "degraded", "text": "Revenue bands 10K-50K/month (80, illustrative). The minimum ROAS threshold is spoken as 'for X' (93), plausibly 4x, but the transcript is too garbled to confirm.", "reason": "Line 93 'Is it for X type of one in the chat of your row as is for X or not' is not reliably readable.", "lines": [80, 93]},
+        "rights_approval": {"status": "inferred", "text": "Scaling ad spend and hiring reps are spend/employment decisions; the body frames them as the owner's choice based on numbers, with no separate approval step.", "reason": "Lines 87-89.", "lines": [87, 89]},
+        "artifacts": {"status": "inferred", "text": "A ROAS/metrics overview (the financial model introduced later).", "reason": "Lines 95-101 lead into the two metrics and the model.", "lines": [95, 101]},
+        "success_evidence": {"status": "inferred", "text": "ROAS at or above the minimum threshold; visibility of the metrics that make it up.", "reason": "Lines 90-95.", "lines": [90, 95]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tk5140uyu9.txt#p02",
+      "source_variant_note": "Lines 96-109: the host names the two metrics he always watches — ROAS and collected dollars per booked call — and defines the latter at line 101 as 'the number of calls that we have divided by the average sales price', which is inverted (that would be calls per dollar). Line 103 immediately gives the metric as $500/$1,000/$1,500 per booked call, i.e. dollars, which only follows from cash collected divided by booked calls. The spec summary's correction is right; the body is internally inconsistent.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever computing or quoting collected dollars per booked call, one of the two core metrics for scaling decisions.", "quote": "There are two specific metrics that I always look at and you guys know already. Is the row as. Is the row as and the collected dollars per. Booked call", "lines": [96, 100]},
+        "member_inputs": {"status": "explicit", "text": "Total cash collected and number of booked calls for the period (and average sale price, which the body's inverted formula names).", "quote": "You need to know the number of calls your collected dollars for book", "lines": [101, 108]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say what data system supplies these numbers."},
+        "ordered_steps": {"status": "not_applicable", "reason": "A metric definition, not a sequence."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not implement the formula as spoken at line 101 (calls / average sale price); compute cash collected / booked calls so the result is in dollars as the body's own examples require.", "reason": "Line 101 vs line 103 are dimensionally inconsistent; only cash/calls yields the $500-$1,500 per call examples.", "lines": [101, 103]},
+        "numerical_assumptions": {"status": "contradictory", "text": "Formula at 101: calls divided by average sales price. Example values at 103: $500, $1,000, $1,500 collected per booked call. The examples are in dollars, which the stated formula cannot produce; the intended metric is cash collected divided by booked calls.", "reason": "Lines 101 and 103 conflict.", "lines": [101, 103]},
+        "rights_approval": {"status": "not_applicable", "reason": "Metric definition."},
+        "artifacts": {"status": "inferred", "text": "The metric as a line in the financial model.", "reason": "Lines 103-108 treat it as a number to know by heart.", "lines": [103, 108]},
+        "success_evidence": {"status": "not_applicable", "reason": "Metric definition."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tk5140uyu9.txt#p03",
+      "source_variant_note": "Spec-author clause about repository code (diagnostic.py lines 145-149 computing (cash/calls)/(spend/calls)). Not in the body; the cited range [145,149] falls on the body's text about B/C players and the ramping team, which is unrelated. All fields unknown.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "Refers to code, not to the body."},
+        "member_inputs": {"status": "unknown", "reason": "Not in the body."},
+        "prerequisites": {"status": "unknown", "reason": "Not in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "Not in the body."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Numbers are code line references."},
+        "rights_approval": {"status": "unknown", "reason": "Not in the body."},
+        "artifacts": {"status": "unknown", "reason": "Not in the body."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tk5140uyu9.txt#p04",
+      "source_variant_note": "Spec-author clause about a code label ('>=3 scale' at diagnostic.py:149) and a 'row 54/07' gate. Not in the body. The nearest body content is the host's insistence that scaling is a numbers-driven choice (87-95, p01) and that ad-spend increases must be matched by rep capacity (170-180, p06). All fields unknown.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "Refers to code/ledger rows, not to the body."},
+        "member_inputs": {"status": "unknown", "reason": "Not in the body."},
+        "prerequisites": {"status": "unknown", "reason": "Not in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "Not in the body."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "The body itself gates scaling on knowing minimum ROAS and having call capacity (reps ramped) before spend increases; any 'scale' signal should be read as advice conditioned on those gates.", "reason": "Lines 90-95 and 173-180.", "lines": [90, 180]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "'54/07' and '>=3' are not body figures."},
+        "rights_approval": {"status": "unknown", "reason": "Not in the body."},
+        "artifacts": {"status": "unknown", "reason": "Not in the body."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tk5140uyu9.txt#p05",
+      "source_variant_note": "Lines 110-135: for a new client or no data, model three scenarios (underperforming, conservative, ambitious), always from realistic expectations (do not assume 100% show rate); tweak one variable at a time, choosing the easiest/fastest to move (show rate via emails, selfie videos, confirmation page, backend selling) rather than slow ones (new VSL). Lines 196-219: more sensitivity examples (click rate 1.5% to 3% doubles funnel flow; spend 50K to 100K doubles 270 to 540 'with all the statistics that we have'; click rate 2.5% gives 900K). Line 279: host claims he can say 'exactly' how much money comes in by week/month end. Spec summary matches, including that linear scaling is assumed, not guaranteed.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When onboarding a new client, doing this for the first time, or when historical numbers are not yet available; and continuously when deciding which KPI to work on.", "quote": "if you don't really have your. Your numbers yet and you have a new client or you doing this for the first time. You always have these three scenarios which is under performing conservative or ambitious right.", "lines": [109, 111]},
+        "member_inputs": {"status": "explicit", "text": "Current or assumed show rate, close rate, click-through rate, ad spend, average cash collected; the list of available levers and how fast each can be executed.", "quote": "I judge it of the speed at which it can be executed the action.", "lines": [113, 135]},
+        "prerequisites": {"status": "inferred", "text": "A financial model (spreadsheet) in which variables can be changed; the host later promises to share his in the group (375-379).", "reason": "Lines 122-129 describe changing cells; 375-379 the model to be shared.", "lines": [122, 379]},
+        "ordered_steps": {"status": "explicit", "text": "1) Build three scenarios: underperforming, conservative, ambitious, from realistic expectations. 2) Change one variable at a time and read the effect on bottom line (e.g. show rate 50% to 80% adds ~500K, 1.1M to 1.6M; close rate 15% to 20%). 3) Pick the variable that is easiest and fastest to move (show-rate levers: emails, selfie videos, confirmation page, backend selling) over slow levers (new VSL, 5 days of editing). 4) Repeat the sensitivity exercise for click rate and spend to see the KPIs to target.", "quote": "Now one of the principles I.e. where I always change one specific variable I'm going to sit here and tweak every single one. I look at one specific metric and say what is the easiest thing to double.", "lines": [111, 135]},
+        "decisions": {"status": "explicit", "text": "Lever choice is by speed of execution: fast levers (show-rate best practices) before slow ones (re-record VSL). Scenario choice: conservative is the base for planning; ambitious is for upside.", "quote": "Do I have to sit back and record a whole new VSL have the editors to edit it and then in five days I can I can. Can fucking upload the Vs no.", "lines": [130, 135]},
+        "exceptions": {"status": "explicit", "text": "Do not model unrealistic inputs such as 100% show rate.", "quote": "say you're like hey what if the show rate is fucking a hundred percent what would it change about about about the. Life calls and the average catch collected that we that we will have by the end of the month. No, I will look at okay what is conservative for me?", "lines": [114, 118]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop condition stated for the modelling exercise."},
+        "numerical_assumptions": {"status": "explicit", "text": "Worked examples, not rules: show rate 50% to 80% adds 500K, collected 1.1M to 1.6M (122-127); close rate 15% to 20% (128); 5 days to re-cut a VSL (133); click rate 1.5% to 3% doubles funnel flow (198-203); spend 50K to 100K, revenue 270 to 540 'with all the statistics that we have' (205-212) — assumes linear scaling; click rate 2.5% gives 900K (215-218); 70% corporate/show rate hypothetical (196); 85% show rate minimum claimed if all best practices done, one member at 34% (259-261); 90% show rate last month (292); 50K/week lost from an unsolved 10% issue (502-503).", "quote": "If I change this, let's say now, instead of 50 K, I spend our 100 degrees. We make 270. We would double to 540, right? With this specific row as with all the statistics that we have.", "lines": [122, 218]},
+        "rights_approval": {"status": "not_applicable", "reason": "Modelling only; no spend occurs until acted on (spend decisions are p01/p06)."},
+        "artifacts": {"status": "explicit", "text": "A financial model with three scenarios and sensitivity tweaks; the host's model to be shared in the group.", "quote": "Can you send the financial model that you had in the group? Yeah. It's coming.", "lines": [111, 377]},
+        "success_evidence": {"status": "explicit", "text": "Clarity on which KPI to focus on and the projected effect; the host's claim of 'exactly' forecasting weekly/monthly cash is an overclaim (forecasts are projections).", "quote": "Then I can see you are changing and and playing with the sensitivity of the business and knowing exactly what KPI should look for.", "lines": [129, 280]}
+      },
+      "unsafe_or_rejected": [
+        "lines 278-280: 'I can exactly say how much money will be coming... exactly' — a forecast is not certainty; never present modelled cash as guaranteed to a member or client.",
+        "lines 205-212: doubling spend is modelled as doubling revenue 'with all the statistics that we have'; ad response is not guaranteed linear; record as an assumption."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tk5140uyu9.txt#p06",
+      "source_variant_note": "Lines 140-180: when calendar slots are the bottleneck, scale the sales team via an always-on hiring process; separate the stabilized team (calls allocated) from the ramping cohort, which performs at ~70-75% of a stabilized rep (the gap is the 'performance index' / revenue leakage); ramp reps as fast as possible with a high-friction vetting process; capacity example: a rep takes 90 calls/month, so if a spend increase books an extra 100 or 180 calls, two extra reps must be ramped by month end. The spec summary's note that 100 extra calls needs ceil(100/90)=2 reps and real availability is a correct reading of the arithmetic; the body says 'two' for both 100 and 180. Lines 15-23 (a win) add a 30-day ramp-to-KPI target. Lines 427-458 are lost.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When the funnel needs more calendar slots than the current sales team can take, and whenever ad spend is about to rise.", "quote": "We need more slots on the calendar. We scale the sales team. So we hire more sales reps.", "lines": [140, 140]},
+        "member_inputs": {"status": "explicit", "text": "Per-rep monthly call capacity (example 90), current rep count and which reps are stabilized vs ramping, projected extra calls from the planned spend, each rep's close rate and collected dollars per booked call.", "quote": "if they can take 90 calls, boom, I'm good. I know that, OK, if I skill at spend with this specific, with this number, boom, then we book an extra 100 calls.", "lines": [170, 177]},
+        "prerequisites": {"status": "explicit", "text": "An automated, continuous hiring funnel and a ramp-up system that gets reps to KPI quickly; a high-friction vetting process.", "quote": "So what you also need to have is some sort of automated hiring fun or process that constantly hires and we can constantly hire and attract top sales talent predictably.", "lines": [141, 169]},
+        "ordered_steps": {"status": "explicit", "text": "1) Track two groups separately: the stabilized team that receives call allocation and the ramping team. 2) Measure each rep's close rate and collected dollars per booked call; the gap between ramping and stabilized reps is the performance index (lost revenue). 3) Build a system to ramp reps to KPI as fast as possible (30 days max in the host's client example). 4) Know per-rep call capacity (e.g. 90/month). 5) Before increasing spend, compute the extra calls it will book and hire/ramp enough reps (e.g. two for +100 or +180 calls) to be stabilized by month end. 6) Let go of reps who do not stabilize; keep hiring.", "quote": "Or we book an extra 180 calls, boom, then I need an extra two sales people by the end of this month to be fucking ramped up to be stabilized into KPI.", "lines": [140, 180]},
+        "decisions": {"status": "explicit", "text": "Hire when projected calls exceed stabilized capacity; number of hires = extra calls / per-rep capacity, rounded up, plus ramp lead time. Whether to release a rep depends on reaching KPI (see p07 for the sales-cycle exception).", "quote": "I know that, OK, if I skill at spend with this specific, with this number, boom, then we book an extra 100 calls.", "lines": [170, 180]},
+        "exceptions": {"status": "explicit", "text": "Do not scale spend aggressively without knowing call capacity and having a hiring/ramp process ('things will break').", "quote": "Bro, where's your hiring process? Where's the systems to get ramped people into KPI faster faster? Like, what is that? What is the call capacity like?", "lines": [178, 192]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold spend increases until the required reps are hired and ramped; do not treat a ramping rep as full capacity.", "reason": "Lines 173-180 (reps must be stabilized before capacity is counted) and 153-154 (ramping reps at 70-75%).", "lines": [153, 180]},
+        "numerical_assumptions": {"status": "explicit", "text": "Ramping reps at ~70-75% of a stabilized rep's capacity (153); 90 calls per rep per month (170-172, example); extra 100 or 180 calls needs two extra reps (174-177; 100/90 rounds up to 2, 180/90 = 2); ramp to KPI within 30 days (19-23, host's client engagement); organizations at 200K-300K/month lacking visibility (190-191); anecdotal $1M deal for a $25M/year company's sales ramp (15-25).", "quote": "And the order, right, can take 90 calls in a month.", "lines": [15, 191]},
+        "rights_approval": {"status": "inferred", "text": "Hiring and releasing reps are employment decisions and spend increases are budget decisions; the body gives no approval step.", "reason": "Lines 140-142, 167, 176-177.", "lines": [140, 177]},
+        "artifacts": {"status": "inferred", "text": "A capacity plan (calls per rep, reps needed by date), a hiring funnel, a ramp-up/KPI tracking system per rep, a vetting process.", "reason": "Lines 141-142, 157-158, 168-169, 176-178.", "lines": [141, 178]},
+        "success_evidence": {"status": "explicit", "text": "Reps reach KPI (stabilized) within the ramp window; capacity matches booked calls; the performance-index gap (lost revenue) closes.", "quote": "So you can look at the KPI, the close rate at this sales rep has, and they collect the dollars for book call. And this one, every single thing in between is literally lost revenue.", "lines": [157, 162]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tk5140uyu9.txt#p07",
+      "source_variant_note": "Lines 383-423: a member asks how long to give a closer before removing them; host says two weeks to get back into KPI, 'it's done' otherwise — then immediately qualifies: the rep must be ramped and have pipeline maturity (contacts, leads in their sales cycle); if the sales cycle is three weeks or a month and the closer is in their first two or three weeks, firing them is 'the mistake of firing him too early'. The spec summary's reading that 404-423 is an explicit exception that qualifies the two-week discipline at 393 is correct. Lines 427-458 (continuation) are lost.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When judging whether a closer/rep should be kept or released based on KPIs after onboarding.", "quote": "Oh, this guy I'm going to kick him out. Like, for example, the closer. What's like? How long do you give them? And what's the minimum?", "lines": [383, 392]},
+        "member_inputs": {"status": "explicit", "text": "The rep's KPI status, time since onboarding, pipeline maturity (contacts/leads in cycle), and the business's actual sales-cycle length.", "quote": "You need to be fully aware of what the sales cycle is.", "lines": [404, 412]},
+        "prerequisites": {"status": "explicit", "text": "Knowledge of the sales cycle length; the rep must have been ramped and given pipeline time.", "quote": "So what's going to be the point is that you should be able to really be ramped up and have some have some pipeline maturity", "lines": [404, 406]},
+        "ordered_steps": {"status": "explicit", "text": "1) After a KPI review, give the closer two weeks and name the things to fix. 2) If they are not back in KPI after two weeks, release them and hire again. 3) Before applying (2), check pipeline maturity and sales-cycle length: a rep in their first two-three weeks of a 30-day cycle cannot yet show closes, so do not fire on the two-week rule.", "quote": "Two weeks. If he doesn't, if he doesn't, uh, like we sort back into KPI, then it's not wrong. It's done. You should get on ASAP.", "lines": [392, 423]},
+        "decisions": {"status": "explicit", "text": "If sales cycle is short and the rep is ramped: apply the two-week KPI rule. If the sales cycle is ~30 days (or three weeks) and the rep is within it: wait for pipeline maturity before judging.", "quote": "If you're ever sales cycle is fucking three weeks. And you don't, you, you're not aware of it. Or it's fucking one month. And your closer is in closing in the first two weeks and the first three weeks. And you get pissed off. Then, and you fire him like.", "lines": [414, 423]},
+        "exceptions": {"status": "explicit", "text": "Do not fire a closer at two weeks when the sales cycle is 30 days and their pipeline has not matured.", "quote": "You, you, you, you, you will make the mistake of firing him too early. While your sales process in your sales cycle is 30 days.", "lines": [420, 421]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Hold any release decision until the rep has had at least one full sales cycle with a mature pipeline.", "quote": "So that's extremely important. Pipeline maturity.", "lines": [404, 424]},
+        "numerical_assumptions": {"status": "explicit", "text": "Two weeks to return to KPI (host's practice); sales cycle examples of three weeks and one month / 30 days ('for example'); '100 things they were doing wrong' is hyperbole (394).", "quote": "For example, it's 30 days for example.", "lines": [393, 422]},
+        "rights_approval": {"status": "inferred", "text": "Releasing a rep is an employment action; the body treats it as the owner's call and gives no process or legal consideration.", "reason": "Lines 387, 401-402, 419-420.", "lines": [387, 420]},
+        "artifacts": {"status": "inferred", "text": "A per-rep KPI review with a dated two-week improvement list and a record of sales-cycle length/pipeline stage.", "reason": "Lines 392-395 and 407-409.", "lines": [392, 409]},
+        "success_evidence": {"status": "explicit", "text": "The rep is back in KPI by the end of the window measured over at least one sales cycle.", "quote": "like we sort back into KPI, then it's not wrong.", "lines": [399, 400]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tk5140uyu9.txt#p08",
+      "source_variant_note": "Spec-author clause ('owner/support actually ask needed specific offers; no 30/90-day universal cash certainty'). Not stated in the body. The related body content is the host's overclaims of exact forecasting (278-280) and 'no one is going to say no' when shown the model (299-302), and a member's expectation of hitting 10K this week (69). The body does not give any 30- or 90-day universal cash promise, and it does not describe asking owners/support for offers. Fields mostly unknown; the overclaims are recorded.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "The clause is a product policy, not a body statement."},
+        "member_inputs": {"status": "unknown", "reason": "Not in the body."},
+        "prerequisites": {"status": "unknown", "reason": "Not in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "Not in the body."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not present modelled cash as certain for any window; the body's own 'exactly' forecast and 'no one is going to say no' are overclaims that the product should not repeat.", "reason": "Lines 278-280 and 299-302 are absolute statements with no supporting data in the body.", "lines": [278, 302]},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's goal: 10K this week from six booked calls (69); one win: $1M engagement (24-25), 10K deal with 15% rev share (27-28). None is a universal cash promise.", "quote": "For free videos in process build with self-anal like six calls also booked right now for today so I think I will hit this week 10k.", "lines": [24, 69]},
+        "rights_approval": {"status": "unknown", "reason": "Not in the body."},
+        "artifacts": {"status": "unknown", "reason": "Not in the body."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [
+        "lines 299-302: 'They see the numbers they see the financial models... No one is going to say no bro' — presenting a model as a closing certainty; rejected as a guarantee."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tk5140uyu9.txt#p09",
+      "source_variant_note": "Lines 322-370: a member asks how to pay closers (commission, fixed, employee, freelancer). Host: 10% commission only; the member's client uses a base fee that lowers when the month is strong; the member prefers closers set up as their own businesses (freelancers) but notes friction; host says skip that friction, take them on as closers on a full-commission structure 'or the structure that Andy Bain uses', start with commission only since the member already does 50K/month; cold callers, by contrast, need a base fee for security; if KPIs are missed, remove them quickly and keep recruiting. The spec summary's note that lawful terms/employment status are needed is a product safeguard not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When deciding compensation and engagement structure for closers and cold callers.", "quote": "I have a question. Your closers, how can you pay them in the best way? How do you do that? Do you pay it a commission? Do you give them a fixed amount?", "lines": [322, 325]},
+        "member_inputs": {"status": "inferred", "text": "The role (closer vs cold caller), the business's current revenue level and lead flow (a 'well oiled machine' at 50K/month), the jurisdiction's rules on contractor vs employee.", "reason": "Lines 355-359 condition the recommendation on the member's revenue and role type; 330-346 raise the Netherlands/freelancer context.", "lines": [330, 366]},
+        "prerequisites": {"status": "explicit", "text": "For commission-only to be fair, the business must already supply steady booked calls ('a well oiled machine').", "quote": "Because you guys are already doing 50k a month, so they're already in a well oiled machine.", "lines": [356, 357]},
+        "ordered_steps": {"status": "explicit", "text": "1) For closers in an established pipeline: pay commission only (host uses 10%), or an alternative structure (Andy Bain's). 2) Avoid adding friction such as requiring closers to form their own companies before earning. 3) For cold callers: provide a base fee for security. 4) If KPIs are not met, remove quickly and keep recruiting.", "quote": "I would just take them on, it's closers, pay them a fully commission structure, or the structure that Andy Bain uses. It's also very interesting. But I would start with commission only.", "lines": [327, 370]},
+        "decisions": {"status": "explicit", "text": "Closers (warm, booked calls): commission only. Cold callers: base fee plus commission. Freelancer vs employee is left to the member; the host sees forcing freelancer setup as friction.", "quote": "In terms of cold colors, like they would need that shit. Like some sort of a base fee. 100% Okay. So they have some security.", "lines": [327, 366]},
+        "exceptions": {"status": "explicit", "text": "Commission-only is not appropriate for cold callers or where the lead machine is not yet running.", "quote": "So you guys shouldn't really do that shit because you guys are working with cold colors in the past.", "lines": [358, 363]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Release reps who do not hit KPIs (subject to the sales-cycle caveat in p07).", "quote": "But if they don't hit KPIs and other stuff, you kick them out ASAP. But you need to keep looking for new talent.", "lines": [369, 370]},
+        "numerical_assumptions": {"status": "explicit", "text": "10% commission (host's practice); member's business at 50K/month (condition for commission-only). Examples, not rules.", "quote": "I give them a 10% commission. Only that. Only commission. Only commission.", "lines": [327, 356]},
+        "rights_approval": {"status": "inferred", "text": "Compensation structure and contractor/employee classification are legal and payroll decisions for the owner; the body gives no compliance guidance.", "reason": "Lines 336-346 discuss freelancer vs employee without any legal reference.", "lines": [336, 346]},
+        "artifacts": {"status": "inferred", "text": "A compensation agreement per role (commission %, base fee if any).", "reason": "Implied by 327-366; nothing written is specified.", "lines": [327, 366]},
+        "success_evidence": {"status": "inferred", "text": "Reps hit KPIs; otherwise they are replaced.", "reason": "Lines 369-370.", "lines": [369, 370]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tk5140uyu9.txt#p10",
+      "source_variant_note": "Lines 517-523: a member asks whether retargeting ads (from a named SOP transcribed as 'hammered them') can point to a WhatsApp group or a Skool community; host says yes, it is in that SOP near the end. The referenced SOP is external and not in the body, so the procedure is unavailable here. The spec summary's constraints (only eligible, consented, permissioned channels; no posting) are product safeguards, not body text.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When choosing the destination for retargeting ads, specifically whether a WhatsApp group or Skool community can be the destination.", "quote": "so for the hammered them retargeting ads could you add like like a destination for like the whatsapp group group or like a school community like we have with a bunch of people", "lines": [517, 518]},
+        "member_inputs": {"status": "unavailable", "reason": "The details live in the referenced SOP, which is not in the body."},
+        "prerequisites": {"status": "unavailable", "reason": "Referenced SOP not in the body."},
+        "ordered_steps": {"status": "unavailable", "reason": "The host points to the SOP ('somewhere at the end') rather than describing steps."},
+        "decisions": {"status": "explicit", "text": "The host confirms a group/community destination is permitted ('yeah of course'); specifics deferred to the SOP.", "quote": "yeah of course of course normally in the SOP it says it as well do you have the hammered them SOP or not", "lines": [519, 523]},
+        "exceptions": {"status": "unavailable", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "unavailable", "reason": "Not in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "Driving ad traffic into a WhatsApp group or community involves adding people to a messaging group; it should only use channels the people have opted into. The body does not address consent.", "reason": "Lines 517-523 mention the destinations without any consent language.", "lines": [517, 523]},
+        "artifacts": {"status": "inferred", "text": "Retargeting ad set with a group/community destination.", "reason": "Lines 517-518.", "lines": [517, 518]},
+        "success_evidence": {"status": "unavailable", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

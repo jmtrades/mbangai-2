@@ -1,0 +1,859 @@
+{
+  "source_id": "S/challenge_funnel.txt",
+  "raw_sha256": "d3a63aa06af6b7f04d6390048770901116881d18d18b6e01dc59a80f5d7866f9",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 02",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Byline present: \"Presented By Jeremy Haynes\" [2,2] under the title \"Challenge Funnel Mastery SOP\" [1,1]. 'Presented by' is a presenter/programme credit; the body is written in first person ('I', 'we', 'our $4 million challenge') and refers to 'Codie' as the challenge host whose dashboard the author does not have (1315, 1897, 3881), so the author is the marketer/operator behind Codie's 'Main Street Millionaire Live' event, consistent with Haynes. Attribution: Jeremy Haynes as presenter/author, with case material about Codie's event. Mixed contributions: the landing-page examples section (2644-2716) is credited to \"Zach Hesterberg who owns paidevents.com\" [2645,2645] with his own first-person intro quoted at 2716; the MC referral names \"Brett Kaufman\" with an email address [1902,1903]; named supporting speakers Josh Troy, Lloyd, Dan Martell (1942-1989); Nick as MC (1912).",
+    "Earnings disclaimer appears twice, verbatim, at 15-27 and 5392-5401: no guarantees, all numbers illustrative, testimonials not typical. Every figure in this SOP must be read under that disclaimer.",
+    "Case-study figures are the author's/clients' claims: $4M challenge (226, 335-350), 9-day land-flipping challenge $1.5M (559), Zach Hesterberg's client events (2648-2701, one with revenue blank '$___k' at 2655). None is independently verified in the body.",
+    "Internal inconsistencies: early-bird price ladders differ between Section 2 (397-416: $49-$79 / $59-$99 / $99-$199 and $299-$399), Section 5 (1041-1097: $79 / $99 / $129 / $199 / $399 / $299-$499) and the 8-week timeline (1118: $49-$69); week spans for 'extended early bird' are weeks 5-6 at 387/1132 but 'Weeks 6-7' in the heading at 1060; payment plan '3 payments of $67' is said to feel smaller than $199 but totals $201 (2796); 3-pay $3,500 x 3 = $10,500 and 6-pay $1,750 x 6 = $10,500 for a $10,000 offer (4106-4107); team capacity arithmetic '25 calls per day ... 6 days a week, that's 600 calls during the 3-day event' does not compute (4702).",
+    "Unavailable embedded material: the financial model spreadsheet link (321, 524), images/screenshots (blank lines 300, 324, 377, 422, 529, 709, 817, 931, 1108, 1270, 1276, 2332, 2367-2379, 2591-2598, 2719, 3435, 4687) including the warm-audience stack image at 2595-2598, inner-circle call videos (463), and all example URLs at 2648-2689. Lines 2367-2380 are tab/blank artefacts.",
+    "Document is a clean Google-Docs export: BOM at line 1, table of contents 35-219, many blank spacer lines. No garbled text."
+  ],
+  "procedures": [
+    {
+      "id": "S/challenge_funnel.txt#p01",
+      "source_variant_note": "The disclaimer at 15-27 is repeated verbatim at 5392-5401. It is the governing constraint on every number in the document. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to every figure, projection, testimonial and result quoted anywhere in this SOP or reused from it.", "quote": "nothing on this page or any of our websites or emails is a promise or guarantee of future earnings. Any financial numbers referenced here, or on any of our sites or emails, are simply estimates or projections or past results, and should not be considered exact, actual or as a promise of potential earnings – all numbers are illustrative only.", "lines": [21, 21]},
+        "member_inputs": {"status": "not_applicable", "reason": "Disclaimer; nothing supplied."},
+        "prerequisites": {"status": "not_applicable", "reason": "Disclaimer."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Disclaimer."},
+        "decisions": {"status": "not_applicable", "reason": "Disclaimer."},
+        "exceptions": {"status": "not_applicable", "reason": "Disclaimer."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Never present any figure from this SOP as a promise or typical result; testimonials are not typical; the member must do their own due diligence before investing.", "quote": "Results may vary and testimonials are not claimed to represent typical results. All testimonials are real. These results are meant as a showcase of what the best, most motivated and driven clients have done and should not be taken as average or typical results.", "lines": [24, 27]},
+        "numerical_assumptions": {"status": "explicit", "text": "None given; the clause declares all numbers in the document illustrative.", "quote": "all numbers are illustrative only.", "lines": [21, 21]},
+        "rights_approval": {"status": "not_applicable", "reason": "Disclaimer."},
+        "artifacts": {"status": "not_applicable", "reason": "Disclaimer."},
+        "success_evidence": {"status": "not_applicable", "reason": "Disclaimer."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p02",
+      "source_variant_note": "The body presents its case data as 'real numbers' (318, 329) but the disclaimer (21, 24) classes them as past results/illustrative. The spec summary's reading (claims, not verification, not member facts) follows directly. Primary case figures at 226 and 335-350; third-party client figures at 2648-2701.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever the $4M challenge metrics, the 9-day $1.5M example, or Zach Hesterberg's client event figures are cited.", "quote": "Here are the real numbers from our most recent major challenge funnel:", "lines": [329, 329]},
+        "member_inputs": {"status": "not_applicable", "reason": "Constraint on reuse of source figures."},
+        "prerequisites": {"status": "not_applicable", "reason": "Constraint."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Constraint."},
+        "decisions": {"status": "not_applicable", "reason": "Constraint."},
+        "exceptions": {"status": "not_applicable", "reason": "Constraint."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not present these case figures as verified, typical, or as the member's own; label them as the author's reported past results.", "reason": "Line 21 ('simply estimates or projections or past results') and 24 (not typical) govern lines 329-350 and 2648-2701; line 2655 even leaves a revenue figure blank.", "lines": [21, 2701]},
+        "numerical_assumptions": {"status": "explicit", "text": "Author's case: $292,000 ad spend; $554,800 ticket revenue (1.9x ROAS); 6,000+ registrations; 70% show rate; AOV $100-$200; $3.4M challenge revenue; ~$600K front end; $4M total; $10,000 main offer; $2,000 deposit; $8,000 collected by phone; 85% of revenue from the challenge (335-357). Intro restates $3.4M + ~$600K, 1.9x ROAS on just shy of $300K (226). 9-day real-estate challenge: $40,000 program, ~$1.5M (559). Hesterberg clients: $9/$7/$1 tickets, 184-12,593 tickets sold, $42k-$7.1M back-end cash, $6k-$25k offers, ~$26k ad spend (2649-2701). All are reported claims.", "quote": "* Total ad spend: $292,000 * Ticket sales revenue: $554,800 (1.9x ROAS) * Total registrations: 6,000+ people * Show rate: 70% (paid challenge)", "lines": [226, 2701]},
+        "rights_approval": {"status": "inferred", "text": "Third-party client names, URLs and figures (2648-2701) belong to those clients and to Zach Hesterberg; reuse would need their permission.", "reason": "Lines 2645 and 2713 credit the examples to Hesterberg; the body gives no licence.", "lines": [2645, 2713]},
+        "artifacts": {"status": "not_applicable", "reason": "Constraint."},
+        "success_evidence": {"status": "not_applicable", "reason": "Constraint."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p03",
+      "source_variant_note": "Section 1 (245-316): when to use (layup-deal sales teams, high ticket $5K+, info products, high-ticket services) and when not (sales team already converts cold/warm leads; low ticket under $3,000 unless direct checkout; regulated industries), resource reality check (team of five roles, 6-8 weeks prep, $200K-$500K ads), market timing, and a five-question decision framework. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Before committing to a challenge funnel: the member's offer, sales process, team, timeline and ad budget are tested against the five-question framework.", "quote": "Before we dive into the tactical execution of challenge funnels, we need to get crystal clear on when you should and shouldn't use this strategy.", "lines": [246, 246]},
+        "member_inputs": {"status": "explicit", "text": "Offer price point; whether the sales process needs extensive education; team roles available (technical, ads, support, content, MC); time available (2-3 months); ad budget ($200K+); regulatory constraints; market saturation.", "quote": "1. Do you have a high-ticket offer ($5K+)? If no, probably not worth it. 2. Does your sales process require extensive education? If no, stick with simpler funnels. 3. Do you have the team and resources to execute properly? If no, build these first. 4. Can you commit 2-3 months to the process? If no, wait until you can. 5. Are you prepared to spend $200K+ on advertising? If no, start smaller.", "lines": [306, 310]},
+        "prerequisites": {"status": "explicit", "text": "A team (technical, ads, support, content creators, MC); 6-8 weeks of preparation time; $200K-$500K advertising budget; not cash-strapped.", "quote": "You need to be prepared to spend $200K-$500K in advertising over the promotion period, depending on your goals and market. This isn't a strategy for businesses that are bootstrapping or cash-strapped.", "lines": [276, 289]},
+        "ordered_steps": {"status": "explicit", "text": "1) Check fit: layup-deal sales team, high-ticket ($5K+), info product or education-heavy service. 2) Check disqualifiers: sales team already converts without education; low ticket; regulated industry. 3) Resource check: five roles, 6-8 weeks, $200K-$500K. 4) Market timing: saturation and audience sophistication. 5) Answer the five decision questions; proceed only if all yes.", "quote": "If you answered yes to all of these questions, challenge funnels could be a game-changer for your business. If you answered no to any of them, focus on building those capabilities first, or consider other funnel strategies.", "lines": [247, 313]},
+        "decisions": {"status": "explicit", "text": "Any 'no' in the five-question framework means do not proceed (build capability, start smaller, or use another funnel). Low-ticket exception: under $3,000 only with direct-to-checkout, otherwise push to sales calls.", "quote": "The amount of work required to execute a proper challenge funnel rarely justifies the effort for products under $3,000 unless you are doing direct to check out.", "lines": [271, 313]},
+        "exceptions": {"status": "explicit", "text": "Do not use when your setters/closers already convert cold/warm leads; when the offer is low ticket without massive scale/backend; in highly regulated industries where claims and results cannot be shown.", "quote": "If your sales team can consistently convert cold or warm leads without extensive education, stick with what's working. Don't overcomplicate things just because challenge funnels sound sexy.", "lines": [262, 274]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Hold if any decision question is 'no'; hold if bootstrapping/cash-strapped.", "quote": "If you answered no to any of them, focus on building those capabilities first, or consider other funnel strategies.", "lines": [289, 313]},
+        "numerical_assumptions": {"status": "explicit", "text": "$5,000+ high-ticket threshold (254, 306); $500 product 'probably doesn't work' (254); under $3,000 rarely justified (271); client at $1.6M/month without challenges (265); 6-8 weeks prep (286); $200K-$500K ads (289), $200K+ (310); 2-3 months commitment (309); 2-3 year 'dark' period (291). Thresholds are the author's guidance, not universal rules (see p04).", "quote": "We typically spend 6-8 weeks preparing for a major challenge funnel.", "lines": [254, 310]},
+        "rights_approval": {"status": "inferred", "text": "Committing $200K+ of ad spend and hiring a team are owner budget/employment decisions; the body frames them as the member's readiness, not as approvals.", "reason": "Lines 276-289 and 310.", "lines": [276, 310]},
+        "artifacts": {"status": "inferred", "text": "A go/no-go decision; no document specified.", "reason": "Lines 302-313.", "lines": [302, 313]},
+        "success_evidence": {"status": "not_applicable", "reason": "Gate, not an outcome."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p04",
+      "source_variant_note": "The body's thresholds are not uniform: $5K+ main offer (254, 306, 596), under $3,000 only with direct checkout (271), 2-day format for under $5,000 (541), $25K+ for extended formats and $200+ tickets (565, 1024), ticket under $50 'people don't value it' (1015). The Hesterberg examples (2648-2701) then show $1-$9 tickets with $1k-$25k offers working. The spec's instruction not to hardcode a universal $50/$5k/$200k minimum is correct.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When choosing ticket price and judging whether the main-offer price justifies a challenge; thresholds depend on format, direct-checkout vs sales-call, and the operator's model.", "quote": "Quick set of examples from a long time Jeremy’s Inner Circle member Zach Hesterberg who owns paidevents.com and runs paid and free challenges for clients all the time very profitably:", "lines": [2645, 2645]},
+        "member_inputs": {"status": "inferred", "text": "Main-offer price, whether sales close by call or direct checkout, audience sophistication, and whether a third-party operator model (low ticket) is being followed.", "reason": "Different thresholds attach to these variables at 254, 271, 541, 565, 1015-1024, 2649-2701.", "lines": [254, 2701]},
+        "prerequisites": {"status": "not_applicable", "reason": "Pricing guidance, not a procedure with prerequisites."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Guidance values; the pricing procedure is p10."},
+        "decisions": {"status": "explicit", "text": "Author's model: ticket $50-$99 sweet spot, $100-$199 for sophisticated audiences or heavy bonuses, $200+ only for $25K+ offers or exclusive-event positioning; under $50 discouraged. Alternative model (Hesterberg): $1-$9 tickets for 2-5 day events with $6k-$25k back ends.", "quote": "$200+: Only works for very high-ticket main offers ($25K+) or when you're positioning as an exclusive event rather than a challenge.", "lines": [1015, 1024]},
+        "exceptions": {"status": "explicit", "text": "Low-ticket main offers are acceptable only with direct checkout or massive scale/backend; the $1-$9 ticket examples contradict the under-$50 rule and show it is not universal.", "quote": "* $9 tickets - 5 Day Event - 246 tickets sold - $225k attributable back end cash collected", "lines": [271, 2649]},
+        "refusal_hold_conditions": {"status": "contradictory", "text": "The body says tickets under $50 fail (1015) yet showcases $1, $7 and $9 ticket events as very profitable (2649-2690). Do not encode a fixed minimum; the member chooses the model.", "reason": "Lines 1015 and 2649-2690 conflict.", "lines": [1015, 2690]},
+        "numerical_assumptions": {"status": "explicit", "text": "$5K+ (254, 306, 596); under $3,000 (271); under $5,000 for 2-day (541); $25K+ (565, 1024); $5,000-$25,000+ for 3-day (553); ticket bands under $50 / $50-$99 / $100-$199 / $200+ (1015-1024); $79-$199 with early bird $49-$99 (589); Hesterberg: $9, $7, $1 tickets; $25k, $15k, $15-20k, $6k, $12-15k offers; $1k/2k/3k offers (2649-2701). All illustrative.", "quote": "We typically price paid challenges between $79-$199, with early bird pricing starting at $49-$99.", "lines": [589, 2701]},
+        "rights_approval": {"status": "unknown", "reason": "No approval language; pricing is the owner's choice."},
+        "artifacts": {"status": "not_applicable", "reason": "Guidance values."},
+        "success_evidence": {"status": "inferred", "text": "The body's test is whether front-end revenue plus back-end cash justify spend; Hesterberg's examples report back-end cash per event as the measure.", "reason": "Lines 2649-2690 report 'attributable back end cash collected'.", "lines": [2649, 2690]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p05",
+      "source_variant_note": "Section 2 (317-524): five monetization points, lump-sum model, 6-8 week burn window with a week-by-week timeline, pricing economics, OTO structure, break-even/moderate/aggressive scenarios, ROI expectations, and a cash-flow warning about refunds/chargebacks. The spreadsheet model (321, 524) is a link not present in the body. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When modelling the economics of a challenge before launch and when planning cash through the 6-8 week burn window.", "quote": "Here's what most people don't understand about challenge funnel economics: you're going to have a significant burn window where ad dollars are going out and no revenue is coming in. This window is typically 6-8 weeks for the promtion cycle.", "lines": [379, 380]},
+        "member_inputs": {"status": "inferred", "text": "Ad budget, ticket prices by phase, expected AOV and OTO take rates, main-offer price and deposit structure, premium tier, expected refund/chargeback rate, available cash runway.", "reason": "These are the variables listed across 335-350, 394-457, 465-492, 521.", "lines": [335, 521]},
+        "prerequisites": {"status": "explicit", "text": "Enough cash to fund 6-8 weeks of ad spend without revenue covering it.", "quote": "If you can't handle 6-8 weeks of pure ad spend without revenue fully covering your ad spend, you're not ready for challenge funnels.", "lines": [392, 392]},
+        "ordered_steps": {"status": "explicit", "text": "1) Copy the financial model spreadsheet. 2) Map the five revenue streams: tickets, registration upsells, main offer, premium tier, post-challenge upsells. 3) Lay out the burn timeline: weeks 1-4 steep early bird, weeks 5-6 regular early bird (still net negative unless AOV exceeds cost per sale), weeks 7-8 challenge and main revenue event, week 9+ backend. 4) Model pricing phases and OTO contributions to AOV. 5) Model conservative (lose on front end), moderate (tickets cover ads), aggressive (tickets exceed ads) scenarios; plan for moderate, aim for aggressive, treat conservative as worst case. 6) Plan cash flow allowing for refunds and chargebacks before spending challenge revenue.", "quote": "We always aim for the aggressive scenario but plan for the moderate scenario. The conservative scenario should be your absolute worst-case planning.", "lines": [321, 524]},
+        "decisions": {"status": "explicit", "text": "Scenario planning branch (conservative/moderate/aggressive); run 2 OTOs by default, optionally a 3rd.", "quote": "OTO 3: $400-$600 (we generally only run 2 upsells, but you can add a 3rd)", "lines": [444, 492]},
+        "exceptions": {"status": "explicit", "text": "Do not treat the main revenue as daily revenue; it arrives over 3-5 days after the challenge as sales calls execute.", "quote": "You're optimizing for a massive revenue event that happens over 3-5 days following the challenge as the sales calls get executed.", "lines": [374, 374]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not proceed if you cannot fund the burn window; do not spend challenge revenue before accounting for refunds and chargebacks.", "quote": "Many businesses get into trouble because they don't account for the extended burn period or they spend the challenge revenue before accounting for refunds and chargebacks.", "lines": [392, 521]},
+        "numerical_assumptions": {"status": "explicit", "text": "Burn window 6-8 weeks (380); weeks 1-4/5-6/7-8/9+ (386-389); early bird $49-$79 = 60-70% of tickets, extended $59-$99 = 20-25%, final $99-$199 regular / $299-$399 VIP = 10-15% (397-416); OTO1 $100-$150 at 10-25% adding $15-$37 AOV; OTO2 $200-$300 at 5-15% adding $16-$45; OTO3 $400-$600 at 5-10% adding $20-$60; call booking 10-20% (428-456); ROI 200-400% within 30 days, 400-800% at 90 days, 800-1500% annual (497-513); revenue event over 3-5 days (374). All illustrative/author's data.", "quote": "* 200-400% return on total ad spend * Includes ticket sales and main offer sales * Realized within 30 days of challenge", "lines": [374, 513]},
+        "rights_approval": {"status": "inferred", "text": "Ad budget and cash runway are owner decisions; the spreadsheet is a shared template requiring 'Make A Copy'.", "reason": "Lines 321, 392, 521.", "lines": [321, 521]},
+        "artifacts": {"status": "explicit", "text": "A copied 3-Day Challenge Funnel Financial Model spreadsheet with scenarios and cash-flow plan.", "quote": "3 Day Challenge Funnel Financial Model, make sure to press File -> Make A Copy", "lines": [321, 524]},
+        "success_evidence": {"status": "explicit", "text": "Front-end profitability before the main pitch; ROI realised within 30/90/365 days against the scenario ranges.", "quote": "We were profitable on the front-end before the main pitch", "lines": [356, 513]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p06",
+      "source_variant_note": "Line 356 says front-end profitability 'means you essentially have unlimited ad spend'; line 478 says in the moderate scenario 'Main offer sales are pure profit'. Section 18 (4391-4401) defines ROI with full cost components (ads, platform, team, content, fulfillment). The spec's reading that the later definition qualifies the earlier shorthand is correct; the body never reconciles them explicitly.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When interpreting front-end ROAS or 'pure profit' statements and deciding ad spend ceilings.", "quote": "We were profitable on the front-end before the main pitch (this is huge if you can pull it off, means you essentially have unlimited ad spend to drive as many people that you can into the challenge funnel)", "lines": [356, 356]},
+        "member_inputs": {"status": "explicit", "text": "All cost components: advertising/marketing, platform/technology, team/labor, content creation, fulfillment/delivery.", "quote": "* Advertising and marketing costs * Platform and technology costs * Team and labor costs * Content creation costs * Fulfillment and delivery costs", "lines": [4394, 4401]},
+        "prerequisites": {"status": "not_applicable", "reason": "Interpretive constraint."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Interpretive constraint; ROI computation is p32."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "contradictory", "text": "'Unlimited ad spend' (356) and 'pure profit' (478) are shorthand; ROI per 4391-4401 subtracts total costs. Spend remains bounded by team capacity (4702), cash runway (392, 521) and the metric ceilings in p36. Do not treat front-end ROAS above 1 as licence for unbounded spend.", "reason": "Lines 356/478 versus 4391-4401, 4702 and 4757.", "lines": [356, 4401]},
+        "numerical_assumptions": {"status": "explicit", "text": "ROAS = Total Revenue / Total Advertising Spend (4388); ROI = (Total Revenue - Total Costs) / Total Costs x 100 (4391). Formulae, not figures.", "quote": "ROI Calculation: ROI = (Total Revenue - Total Costs) ÷ Total Costs × 100", "lines": [4388, 4391]},
+        "rights_approval": {"status": "inferred", "text": "Any decision to raise ad spend on the strength of front-end ROAS is a budget decision for the owner.", "reason": "Line 356 frames it as opportunity, not authorisation.", "lines": [356, 356]},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "explicit", "text": "ROI computed on total costs, not ad spend alone.", "quote": "Understanding your return on investment helps you scale profitably:", "lines": [4385, 4401]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p07",
+      "source_variant_note": "Lines 1180-1222: conservative/realistic/optimistic forecasts with assumed registration %, show rate, conversion and refund rate; the author's $4M challenge forecasts ($2.5M/$3.5M/$5M) and actual ($4M). Spec summary matches: these are assumptions.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting revenue goals and planning the business around a challenge.", "quote": "You need realistic revenue forecasts to plan your business and measure success. Here's how I forecast challenge revenue:", "lines": [1181, 1181]},
+        "member_inputs": {"status": "explicit", "text": "Registration goal, assumed show rate, assumed conversion to main offer, assumed refund rate, for each of three scenarios.", "quote": "* Assume 50% of registration goal * Assume 60% show rate * Assume 5% conversion to main offer * Plan for 20% refund rate", "lines": [1187, 1208]},
+        "prerequisites": {"status": "inferred", "text": "The financial model (p05) and a registration goal.", "reason": "Scenarios are percentages of a registration goal (1187, 1196, 1205).", "lines": [1187, 1205]},
+        "ordered_steps": {"status": "explicit", "text": "1) Build conservative (50% of goal, 60% show, 5% conversion, 20% refunds), realistic (75%, 70%, 8%, 15%) and optimistic (100%, 80%, 12%, 10%) forecasts. 2) Plan the business around conservative; aim for realistic; treat optimistic as everything-perfect.", "quote": "Always plan your business around the conservative forecast, but aim for the realistic forecast. The optimistic forecast is what you'll hit when everything goes perfectly.", "lines": [1184, 1211]},
+        "decisions": {"status": "explicit", "text": "Which forecast governs planning (conservative) versus targets (realistic).", "quote": "Always plan your business around the conservative forecast, but aim for the realistic forecast.", "lines": [1211, 1211]},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not present any forecast as guaranteed ROI; the disclaimer (21) applies and the body itself labels them assumptions.", "reason": "Lines 1187-1208 use 'Assume' throughout; line 21 forbids guarantees.", "lines": [21, 1208]},
+        "numerical_assumptions": {"status": "explicit", "text": "Conservative 50%/60%/5%/20%; realistic 75%/70%/8%/15%; optimistic 100%/80%/12%/10% (1187-1208). Author's case: forecasts $2.5M/$3.5M/$5M, actual $4M (1217-1222). All assumptions/examples.", "quote": "* Conservative: $2.5 million total revenue * Realistic: $3.5 million total revenue * Optimistic: $5 million total revenue", "lines": [1187, 1222]},
+        "rights_approval": {"status": "not_applicable", "reason": "Planning exercise."},
+        "artifacts": {"status": "inferred", "text": "Three-scenario forecast in the financial model.", "reason": "Lines 1184-1208.", "lines": [1184, 1208]},
+        "success_evidence": {"status": "explicit", "text": "Actual revenue landing between realistic and optimistic.", "quote": "We hit $4 million, which was between realistic and optimistic - exactly where you want to be.", "lines": [1222, 1222]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p08",
+      "source_variant_note": "Section 3 (525-748): 2-day vs 3-day (recommended) vs 5-9 day; paid vs free vs hybrid (free admission with $99 VIP / $299 premium; model 10-15% show for hybrid); live vs recorded vs hybrid (recorded rarely works, acceptable as backup/replay/evergreen); positioning as challenge/virtual event/masterclass; industry-specific formats. Spec summary matches; 'never falsely present recorded as live' is inferred from 657-674, not stated verbatim.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When choosing duration, paid/free/hybrid, live/recorded/hybrid, and positioning for a specific offer, audience and industry.", "quote": "Not all challenges are created equal. The format you choose will dramatically impact your results, your workload, and your profitability.", "lines": [526, 526]},
+        "member_inputs": {"status": "explicit", "text": "Offer complexity and price, audience education needs and disposable income, sales-team strength, content depth available, industry (info product, high-ticket service, e-commerce, B2B).", "quote": "The key is matching your format to your audience's expectations, attention span, and buying psychology.", "lines": [562, 748]},
+        "prerequisites": {"status": "inferred", "text": "For paid: a clear purchasable outcome and a $5K+ main offer; for extended: content to fill 5-9 days.", "reason": "Lines 592-598 and 562-568.", "lines": [562, 598]},
+        "ordered_steps": {"status": "explicit", "text": "1) Choose duration: 2-day for simple offers under $5,000; 3-day (recommended) for $5,000-$25,000+; 5-9 day for $25,000+ or complex topics. 2) Choose paid (70%+ show, $79-$199) vs free (30-40% show, needs larger numbers and aggressive follow-up) vs hybrid (free + $99 VIP / $299 premium; model 10-15% show and low day-over-day retention). 3) Choose live (gold standard) vs recorded (backup/replay/evergreen only) vs hybrid. 4) Choose positioning word (challenge / virtual event or live training / masterclass or workshop). 5) Adjust for industry.", "quote": "However make sure you model out an extremely low show rate (10%-15% as example) with low day over day retention rates.", "lines": [531, 748]},
+        "decisions": {"status": "explicit", "text": "Duration by offer price and complexity; paid when there is a clear purchasable outcome, $5K+ offer and disposable income; free when struggling to sell tickets, strong setter team, sophisticated skeptical market, or exceptional content; live preferred, recorded only as backup/replay/evergreen; positioning by audience intimidation level.", "quote": "Free challenges work best when: * You're struggling to sell the challenge * You have a killer sales team, and setter team that can help drive up the show rate", "lines": [538, 706]},
+        "exceptions": {"status": "explicit", "text": "Recorded 'challenges' rarely work as the live event; use recordings only as backup, replay or evergreen. Extended formats bring higher cost, logistics and dropout.", "quote": "Some people try to run \"challenges\" with pre-recorded content, but this rarely works as well (currently).", "lines": [572, 665]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not present pre-recorded material as a live session; the body positions recorded content strictly as backup/replay/evergreen or openly recorded segments within a hybrid.", "reason": "Lines 657-674 list recorded uses as backup, replay, evergreen and 'recorded guest interviews and case studies' inside a live event; nothing licenses passing recordings off as live.", "lines": [657, 674]},
+        "numerical_assumptions": {"status": "explicit", "text": "2-day: 2-3 hours per day, offers under $5,000 (535-541); 3-day: 2-3 / 3-4 / 2-3 hours, offers $5,000-$25,000+ (547-553); extended 5-9 days, 3-4 hours/day, $40,000 program, ~$1.5M (556-559), $25,000+ (565); paid show 70%+ vs free 30-40% (583); paid price $79-$199, early bird $49-$99 (589); hybrid $99 VIP / $299 premium, model 10-15% show (629-633). Illustrative.", "quote": "* Much higher show rates (70%+ vs. 30-40% for free)", "lines": [535, 633]},
+        "rights_approval": {"status": "unknown", "reason": "Format choice; no approval language."},
+        "artifacts": {"status": "inferred", "text": "A chosen format specification (days, hours, paid/free tiers, live/recorded mix, positioning name).", "reason": "Lines 531-748.", "lines": [531, 748]},
+        "success_evidence": {"status": "explicit", "text": "Show rate (70%+ paid) and conversion on the main offer; the author's 3-day paid 'virtual event' positioning is cited as what produced $4M.", "quote": "This 3 day model is what we used for the $4 million challenge, and it's what I recommend for most high-ticket offers between $5,000 and $25,000+.", "lines": [553, 706]}
+      },
+      "unsafe_or_rejected": [
+        "line 569: 'Your sales people suck and need spoon fed deals to close them' is a flippant criterion; recorded as the author's opinion, not a rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p09",
+      "source_variant_note": "Section 4 (754-1005): teach a complete, valuable fraction of the main offer; get people 'into the game'; naming frameworks; specific/achievable outcome promises; topic validation (audience research, market research, validation tests); give what/why, tease how/when, reserve who/where; urgency/scarcity levers with an explicit 'don't create fake scarcity' rule at 1005. Spec summary matches. 'Never withhold safety-critical prerequisites' is a spec safeguard, not body text.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When developing the challenge concept, name, promises and topic before building content or pages.", "quote": "The concept of your challenge is everything. Get this wrong, and no amount of great execution will save you.", "lines": [756, 756]},
+        "member_inputs": {"status": "explicit", "text": "The main offer's full curriculum (to select a fraction); audience survey data, FAQ themes, popular content; competitor topics; Google Trends/TikTok/Amazon signals; test ad/landing page/email/poll results; existing buyer motives.", "quote": "* Survey your existing audience about their biggest challenges * Look at what questions you get asked most frequently * Analyze your most popular content and identify themes * Check what your competitors are teaching", "lines": [888, 914]},
+        "prerequisites": {"status": "explicit", "text": "Validated demand for the topic before committing.", "quote": "Before you commit to a challenge topic, you need to validate that there's demand for it.", "lines": [885, 885]},
+        "ordered_steps": {"status": "explicit", "text": "1) Pick a complete, valuable fraction of the main offer that gets real results. 2) Design for action during the challenge, not comprehensive teaching. 3) Name it (outcome-, process- or transformation-focused). 4) Write primary (achieve), secondary (feel) and tertiary (avoid) promises that are specific and achievable within the challenge. 5) Validate demand: audience research, market research, validation tests. 6) Balance depth: give what/why, tease how/when, reserve who/where. 7) Build real urgency/scarcity: time-based, quantity-based, opportunity-based.", "quote": "Give Away the \"What\" and \"Why\": * What they need to do * Why it's important * What results they can expect Tease the \"How\" and \"When\":", "lines": [757, 1005]},
+        "decisions": {"status": "explicit", "text": "Naming style choice (outcome / process / transformation); urgency lever choice (time / quantity / opportunity); validation method choice.", "quote": "Outcome-Focused Names: * \"Million Dollar Business Challenge\" * \"30-Day Authority Challenge\" * \"6-Figure Launch Challenge\"", "lines": [823, 993]},
+        "exceptions": {"status": "explicit", "text": "Do not teach everything; do not overpromise or underpromise; do not give away too much or too little; do not create fake scarcity.", "quote": "The key is to make the urgency real and relevant. Don't create fake scarcity - create real reasons why acting now is better than acting later.", "lines": [776, 1005]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Hold the concept until demand is validated and until promises are achievable within the timeframe; refuse fake scarcity.", "quote": "Your outcome promises need to be specific, believable, and achievable within the challenge timeframe. Overpromise and you'll have disappointed attendees who won't buy.", "lines": [858, 1005]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example promise 'at least 3 potential businesses' (864); example names with '30-Day', '6-Figure', 'Million Dollar' (826-828). Illustrative.", "quote": "\"By the end of this challenge, you'll have identified at least 3 potential businesses you could buy and know exactly how to evaluate whether they're good opportunities.\"", "lines": [826, 864]},
+        "rights_approval": {"status": "inferred", "text": "Validation tests include running small paid ads, posting on social and emailing the list — spend and outbound actions on the member's accounts.", "reason": "Lines 909-913.", "lines": [909, 913]},
+        "artifacts": {"status": "explicit", "text": "Challenge concept, name, promise set, validation data, content-depth map, urgency plan.", "quote": "Here's the framework I use: Primary Promise (What they'll achieve):", "lines": [861, 1002]},
+        "success_evidence": {"status": "explicit", "text": "Validation signals: test-ad interest, opt-in rates, social engagement, email open/click, poll responses; during the challenge, attendees actually taking the first actions (e.g. analysing real businesses by Day 2).", "quote": "Notice that by the end of Day 2, people were actually looking at and analyzing real businesses. They were in the game.", "lines": [814, 913]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p10",
+      "source_variant_note": "Section 5 (1006-1179): pricing psychology bands, early bird framework ($79 super early bird week 1, $99 weeks 2-4), extended early bird $129 (heading says weeks 6-7; the 8-week timeline says weeks 5-6), final week $199/$399 and last 48 hours $299/$499, the 8-week timeline (super early bird $49-$69 in weeks 1-2), buffers (timeline, pricing, content). Prices differ from Section 2 (397-416). The spec's instruction to pick an owner-approved schedule rather than infer one canonical tariff is correct; the 'secretly extend a last chance' prohibition is inferred from 1005 and 1070.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting the ticket price ladder and the 8-week promotion calendar, 8 weeks before the challenge date.", "quote": "You start driving ticket sales immediately, 8 weeks out from your challenge date.", "lines": [1111, 1111]},
+        "member_inputs": {"status": "explicit", "text": "Challenge date; chosen price points per phase; bonuses to add at each increase; quantity caps for super early bird; backup dates; content buffer.", "quote": "The key is to add value when you increase price. Don't just raise the price - add bonuses, additional training, or exclusive access that justifies the increase.", "lines": [1041, 1178]},
+        "prerequisites": {"status": "inferred", "text": "Existing audience to announce super early bird to; ad creative ready for weeks 3-4; 1-2 weeks of buffer built in.", "reason": "Lines 1044, 1126, 1158.", "lines": [1044, 1158]},
+        "ordered_steps": {"status": "explicit", "text": "1) Weeks 1-2: super early bird to existing audience, limited quantity. 2) Weeks 3-4: main ad launch at early bird price, scale spend. 3) Weeks 5-6: extended early bird with added bonuses, scarcity, testimonials, objection content. 4) Weeks 7-8: punishment pricing, maximum urgency, last-chance promotions, then deliver. 5) Add 1-2 weeks buffer, backup dates, backup pricing and extra content.", "quote": "Weeks 1-2: Super Early Bird Launch * Immediate ticket sales launch to existing audience * Super early bird pricing ($49-$69)", "lines": [1110, 1179]},
+        "decisions": {"status": "explicit", "text": "Price per phase is chosen within bands; a 48-hour last-minute tier is optional; pricing may be adjusted based on early results (backup strategies).", "quote": "* Have backup pricing strategies if initial approach doesn't work * Plan for different scenarios (high demand vs. low demand) * Build in flexibility to adjust based on early results", "lines": [1164, 1170]},
+        "exceptions": {"status": "explicit", "text": "Do not keep early bird too long or jump price too sharply; do not raise price without adding value.", "quote": "They either keep the early bird price too long (leaving money on the table) or they jump the price too dramatically (creating sticker shock).", "lines": [1061, 1076]},
+        "refusal_hold_conditions": {"status": "contradictory", "text": "The body gives three different ladders ($49-$79 / $59-$99 / $99-$199 & $299-$399 at 397-416; $79 / $99 / $129 / $199 / $399 / $299-$499 at 1041-1097; $49-$69 at 1118) and two week spans for extended early bird (weeks 5-6 at 387 and 1132; 'Weeks 6-7' at 1060). No single canonical tariff exists; the schedule must be set explicitly by the owner. A 'last chance' that is later extended would be fake scarcity (1005).", "reason": "Lines 397-416 vs 1041-1097 vs 1118; 387/1132 vs 1060.", "lines": [387, 1132]},
+        "numerical_assumptions": {"status": "explicit", "text": "Bands under $50 / $50-$99 / $100-$199 / $200+ (1015-1024); super early bird $79, first 100-500 spots (1041-1045); early bird $99 = 60-70% of sales (1050-1056); extended $129 (1067); final $199 regular, $399 VIP (1081-1089); last 48 hours $299/$499 (1097); timeline super early bird $49-$69 (1118); buffer 1-2 weeks (1158). All illustrative and mutually inconsistent across sections.", "quote": "Last-Minute Price (Final 48 Hours): $299/$499", "lines": [1015, 1158]},
+        "rights_approval": {"status": "inferred", "text": "Price changes and the promotion calendar are owner decisions; ad spend scaling in weeks 3-4 is a budget decision.", "reason": "Lines 1126-1127 and 1164-1170.", "lines": [1126, 1170]},
+        "artifacts": {"status": "explicit", "text": "An 8-week promotion calendar with price phases, bonuses per phase, buffer dates, backup pricing and backup content.", "quote": "Timeline Buffers: * Add 1-2 weeks to your ideal timeline * Have backup dates if you need to postpone", "lines": [1110, 1179]},
+        "success_evidence": {"status": "explicit", "text": "Share of ticket sales by phase (early bird ~60-70%), momentum waves, and registrations maximised across the timeline.", "quote": "This timeline allows you to build a massive audience, warm them up properly, and create multiple waves of urgency that maximize registrations and revenue.", "lines": [1056, 1150]}
+      },
+      "unsafe_or_rejected": [
+        "lines 1077-1105: 'punishment pricing' that 'captures desperate last-minute registrations' is pressure framing; acceptable only as a genuine, pre-announced price schedule, never as a fake deadline (1005)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p11",
+      "source_variant_note": "Two arithmetic/disclosure points. Line 2796: '\"Just 3 payments of $67\" (feels smaller than $199)' totals $201. Lines 4106-4107: 3-pay $3,500 x 3 = $10,500 and 6-pay $1,750 x 6 = $10,500 against a $10,000 headline (4045, 3875). The body does not flag either; the spec's instruction to disclose totals is a safeguard consistent with the disclaimer's honesty stance.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever a payment plan is presented for the ticket or main offer.", "quote": "Payment Plan Options: For higher-priced challenges, offer payment plans:", "lines": [2793, 2793]},
+        "member_inputs": {"status": "inferred", "text": "The true total of each plan, any plan premium or fees, and the pay-in-full discount.", "reason": "Lines 2796-2798 and 4106-4107 give instalments whose totals exceed the headline price.", "lines": [2796, 4107]},
+        "prerequisites": {"status": "not_applicable", "reason": "Disclosure constraint."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Constraint on presentation."},
+        "decisions": {"status": "explicit", "text": "Plan options: 3 payments of $67; pay in full and save $50; 0% interest plan (2796-2798); 3-pay for main offer, 6-pay for premium (4106-4107).", "quote": "* 3-pay option for main offer ($3,500 x 3) * 6-pay option for premium offers ($1,750 x 6)", "lines": [2796, 4107]},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "contradictory", "text": "3 x $67 = $201, not $199; 3 x $3,500 = $10,500 and 6 x $1,750 = $10,500, not the $10,000 headline. The total payable and any plan premium must be disclosed; do not imply the instalment plan equals the headline price.", "reason": "Lines 2796 and 4045/4106-4107.", "lines": [2796, 4107]},
+        "numerical_assumptions": {"status": "explicit", "text": "3 x $67 (= $201) vs $199; save $50 pay-in-full; 0% interest; $3,500 x 3 and $1,750 x 6 (= $10,500 each) vs $10,000 main offer. Examples.", "quote": "* \"Just 3 payments of $67\" (feels smaller than $199)", "lines": [2796, 4107]},
+        "rights_approval": {"status": "inferred", "text": "Payment plan terms, late-payment policies and collection procedures (4109-4110) are contractual terms needing owner decision and lawful disclosure.", "reason": "Lines 4103-4110.", "lines": [4103, 4110]},
+        "artifacts": {"status": "inferred", "text": "Payment plan table on the order form with totals.", "reason": "Lines 2793-2798, 4081-4088.", "lines": [2793, 4088]},
+        "success_evidence": {"status": "not_applicable", "reason": "Disclosure constraint."}
+      },
+      "unsafe_or_rejected": [
+        "lines 2796 and 4106-4107: instalment figures that silently exceed the headline price; presenting them without the total would be misleading pricing."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p12",
+      "source_variant_note": "Section 6 (1223-1542): platform selection (Zoom Pro/Business, webinar add-on 500+, breakouts, recording, CRM integration), alternatives, dashboard/resource hub elements and tools, team roles, registration/payment processing, Zoom security and breakout configuration, recording and backup systems, CRM/email/analytics integration (Hyros, UTM/tags). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "During pre-launch setup of platform, hub, team, registration/payment, Zoom configuration, backups and integrations.", "quote": "The technical execution of your challenge can make or break the entire experience.", "lines": [1224, 1224]},
+        "member_inputs": {"status": "explicit", "text": "Expected audience size; branding assets; CRM and email platform; payment processor accounts; registration data for breakout pre-assignment; team members for each role; backup hardware/internet.", "quote": "Platform Requirements Checklist: * Supports your expected audience size * Reliable with minimal downtime * Easy registration and access process", "lines": [1257, 1267]},
+        "prerequisites": {"status": "explicit", "text": "Integrations planned before building; customer journey mapped.", "quote": "The key is to plan your integrations before you start building. Map out the customer journey and identify every touchpoint where data needs to be captured and actions need to be triggered.", "lines": [1542, 1542]},
+        "ordered_steps": {"status": "explicit", "text": "1) Select platform meeting the requirements checklist (Zoom recommended; webinar add-on for 500+). 2) Build the member dashboard (schedule, links, workbooks, replays, community, support, bonuses) with secure login, mobile-responsive, CRM-integrated. 3) Assign team roles (host, MC/co-host, technical director, support, marketing manager, content creator). 4) Set up registration and payment (multiple processors, minimal fields, trust signals, checkout upsells, confirmation and onboarding emails). 5) Configure Zoom: branding, waiting room, registration required, host-only screen share, mute all by default, breakout rooms pre-assigned and named by segment. 6) Set recording (local primary, cloud, external, audio-only) and backup delivery (second Zoom, FB/YouTube Live, prerecorded, phone line) plus hardware/internet/power backups. 7) Integrate CRM (contact creation, tagging, follow-up, attribution), email and analytics (UTM, pixel, per-channel funnel tags, Hyros).", "quote": "Security Settings: * Waiting room enabled to prevent Zoom bombing * Registration required for access * Attendee authentication if needed * Screen sharing restricted to host only * Chat settings configured for your needs * MUTE ALL turned on by default", "lines": [1226, 1542]},
+        "decisions": {"status": "explicit", "text": "Platform choice (Zoom vs WebinarJam/GoToWebinar/FB Live/YouTube Live); dashboard tool (WordPress membership, Kajabi, ClickFunnels, Teachable, custom); payment processors; breakout segmentation criteria (purchase, engagement, ticket tier, time zone, business type).", "quote": "Segmentation Criteria: * Purchase behavior (bought vs. didn't buy) * Engagement level (active vs. passive) * Price sensitivity (VIP vs. general admission) * Geographic location (time zones) * Business type or experience level", "lines": [1248, 1463]},
+        "exceptions": {"status": "explicit", "text": "WebinarJam/EverWebinar less reliable for live; FB Live limited control; YouTube Live limited interaction.", "quote": "* WebinarJam/EverWebinar: Good for automated sequences but less reliable for live events", "lines": [1251, 1254]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not go live without backups for recording, delivery, hardware, internet and power, and without security settings enabled.", "reason": "Lines 1421-1429 and 1465-1495 ('You need backup systems for everything').", "lines": [1421, 1495]},
+        "numerical_assumptions": {"status": "explicit", "text": "Webinar add-on for 500+ attendees (1230, 1415). Named vendors are historical recommendations.", "quote": "* Webinar add-on for larger audiences (500+ people)", "lines": [1230, 1415]},
+        "rights_approval": {"status": "inferred", "text": "Subscribing to platforms/processors and connecting CRM/analytics are account and spend actions; the body names tools but authorises nothing (see p13).", "reason": "Lines 1226-1232, 1387-1395, 1531-1539.", "lines": [1226, 1539]},
+        "artifacts": {"status": "explicit", "text": "Configured Zoom/webinar account; member dashboard; role assignments; registration/checkout flow; breakout plan; recording/backup plan; integration map.", "quote": "Essential Dashboard Elements: * Challenge schedule and access links * Workbooks and resources for download * Replay access (if provided) * Community access (Facebook group, Slack, etc.) * Support contact information * Bonus materials and upsells", "lines": [1280, 1542]},
+        "success_evidence": {"status": "inferred", "text": "Flawless delivery with no derailment; the body offers no metric beyond that.", "reason": "Line 1224.", "lines": [1224, 1224]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p13",
+      "source_variant_note": "Spec-author clause: named providers/plans in the body (Zoom Pro/Business and webinar add-on 1229-1230; WebinarJam, GoToWebinar 1251-1252; Kajabi, ClickFunnels, Teachable 1305-1308; Stripe, PayPal, Authorize.net, 2Checkout, Whop, Fanbasis 1390-1395; Zapier, ActiveCampaign, HubSpot, Google Analytics, Hyros 1534-1539; Google Optimize, Optimizely, VWO, Unbounce 2906-2910; Hotjar, Crazy Egg 2944; Amex Plum 4693) are historical recommendations. The body makes no claim about current availability.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever a tool, plan tier or provider named in the body is considered for use.", "quote": "Tools for Dashboard Creation: * WordPress with membership plugin: Most flexible, requires technical knowledge * Kajabi: All-in-one solution, higher cost but easier setup", "lines": [1302, 1306]},
+        "member_inputs": {"status": "not_applicable", "reason": "Verification constraint."},
+        "prerequisites": {"status": "inferred", "text": "Current verification of each provider's availability, plan features and pricing before relying on it.", "reason": "The body's descriptions (e.g. 'Google Optimize (free)' at 2906) are dated snapshots.", "lines": [1251, 2910]},
+        "ordered_steps": {"status": "not_applicable", "reason": "Constraint."},
+        "decisions": {"status": "not_applicable", "reason": "Provider choice is the member's (p12)."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not subscribe, pay, or auto-connect any named provider on the strength of this text; treat every provider claim as unverified until checked.", "reason": "The body lists tools with brief opinions and no dates or terms (1251-1254, 1305-1309, 1390-1395, 1534-1539, 2906-2910).", "lines": [1251, 2910]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures tied to providers beyond 'free' at 2906 and '500+' at 1230."},
+        "rights_approval": {"status": "inferred", "text": "Any subscription or connection is an owner-approved spend/account action.", "reason": "Lines 1229, 1387-1395.", "lines": [1229, 1395]},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p14",
+      "source_variant_note": "Line 1315 states the author does not have (and will not share) the dashboard used on Codie's challenge. Any claim to a cloned original would be false. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever a member asks for or a product offers 'the' dashboard from the $4M challenge.", "quote": "You could also build this out in clickfunnels as an example, and no, I do not have the dashboard we used on Codies challenge funnel, don’t ask.", "lines": [1315, 1315]},
+        "member_inputs": {"status": "not_applicable", "reason": "Negative fact."},
+        "prerequisites": {"status": "not_applicable", "reason": "Negative fact."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Negative fact."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Never claim to provide or clone the original Codie dashboard; build one from the element list at 1280-1299 instead.", "quote": "no, I do not have the dashboard we used on Codies challenge funnel, don’t ask.", "lines": [1315, 1315]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "inferred", "text": "The original dashboard belongs to Codie's business and is not licensed here.", "reason": "Line 1315 and 1312 ('we used a custom WordPress dashboard').", "lines": [1312, 1315]},
+        "artifacts": {"status": "not_applicable", "reason": "None provided."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p15",
+      "source_variant_note": "Section 7 (1548-1895): Day 1 (opening, community, problem agitation, framework, homework, social proof), Day 2 (recap, deep dive, live demo/case study, Q&A, multi-layered proof, vulnerability, pre-pitch psychology, main pitch with 7-part offer structure, objection handling, urgency, CTA), Day 3 (energy, advanced content, segmentation into high-earner session / main audience repitch / buyer affirmation room), psychological progression, engagement techniques, depth balance. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When scripting and running the three live days of a 3-day challenge.", "quote": "Let me show you the exact architecture that generated $4 million in revenue.", "lines": [1550, 1550]},
+        "member_inputs": {"status": "explicit", "text": "Personal story, signature framework, real case studies (successes and failures), student success stories with results, homework tasks, main offer components and price, bonuses, guarantee, premium offer for high earners.", "quote": "* Share success stories from previous students * Show specific results and outcomes * Address common concerns or objections", "lines": [1555, 1799]},
+        "prerequisites": {"status": "inferred", "text": "Section 6 infrastructure (breakout rooms for Day 3 segmentation) and real proof assets.", "reason": "Day 3 requires separating high earners, non-buyers and buyers into rooms (1769-1799); Day 2 requires real case studies (1640-1664).", "lines": [1640, 1799]},
+        "ordered_steps": {"status": "explicit", "text": "Day 1: opening 15-20m; community building 20-30m; problem agitation/reframe 30-45m; framework 45-60m; action items 15-30m; social proof 15-20m (no pitch). Day 2: recap 10-15m; advanced deep dive 60-90m; live demo/case study 45-60m; Q&A 30-45m; multi-layered proof 30-45m; vulnerability 15-20m; pre-pitch psychology 20-30m; main pitch 45-60m (transition lines, authority recap, 7-part offer: problem, solution, value stack, proof, pricing/urgency, risk reversal, CTA; objection handling; urgency; next steps). Day 3: energy 15-20m; advanced content 45-60m; segmentation 30-45m: high-earner exclusive session with premium offer, main-audience repitch, buyers moved to affirmation room.", "quote": "Day 1 is all about getting people into the right mindset, building community, and introducing your framework. This is not the day to pitch - this is the day to serve and establish authority.", "lines": [1551, 1799]},
+        "decisions": {"status": "explicit", "text": "Day 3 routing: high earners to exclusive session; non-buyers to repitch; buyers to affirmation room immediately after purchase.", "quote": "Buyer Affirmation and Retention: * Move buyers to separate room immediately after purchase * Congratulate them on their decision * Reduce buyer's remorse with additional value", "lines": [1769, 1799]},
+        "exceptions": {"status": "explicit", "text": "No pitching on Day 1; the value stack must not use inflated prices; the pitch must feel like a continuation of education.", "quote": "3. Value Stack: Present all components and their individual values (DO NOT do the stupid outdated tactic where you add a bunch of super inflated prices to things, just show what comes with the offer and the outcomes that specific component of the value stack offers in terms of why it’s valuable)", "lines": [1552, 1713]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not pitch before Day 2's credibility is built; do not inflate value-stack prices.", "quote": "This is not the day to pitch - this is the day to serve and establish authority.", "lines": [1552, 1713]},
+        "numerical_assumptions": {"status": "explicit", "text": "Segment durations as listed (15-20, 20-30, 30-45, 45-60, 10-15, 60-90 minutes); change speaker/format every 20-30 minutes (1856). Illustrative timings.", "quote": "* Change speakers or formats every 20-30 minutes", "lines": [1555, 1856]},
+        "rights_approval": {"status": "inferred", "text": "Student success stories with specific revenue numbers (1660-1664, 1714) require those students' consent to be shared; the body does not mention it.", "reason": "Lines 1608-1609, 1660-1664, 1714.", "lines": [1608, 1714]},
+        "artifacts": {"status": "explicit", "text": "Three day-scripts with timed segments, homework assignments, pitch script with 7-part offer presentation, Day 3 room plan.", "quote": "Offer Presentation Structure: 1. Problem Acknowledgment: \"You now realize this is more complex than you thought\" 2. Solution Introduction: \"Here's exactly how we solve this for our students\"", "lines": [1708, 1717]},
+        "success_evidence": {"status": "explicit", "text": "Attendees reach the Day 3 mindset ('I need to take action now', 'I can't do this alone'); buyers converted on Day 2 and repitched on Day 3; reduced buyer's remorse.", "quote": "Day 3: Decision and Commitment * \"I need to take action now\" * \"I can't do this alone\" * \"This is my opportunity\" * \"I'm ready to invest in myself\"", "lines": [1822, 1828]}
+      },
+      "unsafe_or_rejected": [
+        "lines 1565 and 3338: creating an 'us vs. them' mentality is a manipulation framing; recorded, not adopted as an instruction.",
+        "lines 1769-1779: separating 'high-income prospects' for premium pricing requires income data; see p41 on consent and not exposing others' financial status."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p16",
+      "source_variant_note": "Section 8 (1896-2060): MC role (energy, technical coordination, engagement, transitions, crisis), supporting experts (credibility by association), sales head (Josh Troy), product head (Lloyd), external authority (Dan Martell), guest coordination (briefing, content review, scripted transitions, backups, follow-up alignment), community spotlights, scripts, energy mapping. Also a vendor referral for an MC (Brett Kaufman, email at 1903). Spec summary matches; 'no fake presenters / no contacting the vendor' are product constraints.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When staffing the live event with an MC and supporting speakers and coordinating their messaging.", "quote": "Instead of just having Codie present for 3 days straight, we created a cast of experts that built credibility, provided variety, and positioned our offer from multiple angles.", "lines": [1897, 1897]},
+        "member_inputs": {"status": "explicit", "text": "An MC (ideally not the host), internal experts (sales head, product head), external authorities, real community members with results, scripts for each, energy map.", "quote": "Each supporting character needs a clear script and role:", "lines": [2025, 2040]},
+        "prerequisites": {"status": "explicit", "text": "Pre-event briefing calls and content review for all speakers; backup plans per speaker.", "quote": "Pre-Event Briefing: All speakers need to understand the overall message, the audience, and their specific role in the journey. We hold briefing calls to align everyone on objectives and messaging.", "lines": [1994, 2003]},
+        "ordered_steps": {"status": "explicit", "text": "1) Appoint an MC to manage energy, technical aspects, chat, transitions and crises. 2) Select supporting experts: sales head (deal analysis, results, process, Q&A), product head (methodology, own stories, technical training, community), external authority (third-party credibility), community members (relatable proof). 3) Brief all speakers; review content; script introductions, content outlines, transitions, CTA alignment and backups. 4) Map energy across the event and assign high-energy speakers to open/close. 5) Coordinate follow-up so all speakers support one CTA.", "quote": "Transition Planning: We script the transitions between speakers to ensure smooth flow and consistent energy. Backup Planning: We have backup plans for every speaker in case of technical issues or last-minute problems.", "lines": [1898, 2060]},
+        "decisions": {"status": "inferred", "text": "The host may MC themselves but it is better not to (283); which experts to include depends on what credibility angle is missing.", "reason": "Lines 283 and 1926-1941.", "lines": [283, 1941]},
+        "exceptions": {"status": "explicit", "text": "Speaker content that conflicts with the narrative or competes with the main offer is cut; every speaker must serve the main objective.", "quote": "Call-to-Action Alignment: How they'll support the main offer without competing with it.", "lines": [1997, 2060]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "All speakers and community spotlights must be real people with real results; the body's whole rationale is genuine credibility by association (1929, 2014).", "reason": "Lines 1929 and 2014 ('Real results from real people').", "lines": [1929, 2014]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this section."},
+        "rights_approval": {"status": "explicit", "text": "External experts and community members appear by agreement; the MC referral includes a third party's email address which should not be contacted or republished without purpose and consent.", "quote": "If you need a great MC - Brett Kaufman has experience with this and can help.", "lines": [1902, 1903]},
+        "artifacts": {"status": "explicit", "text": "Speaker roster, briefing notes, per-speaker scripts (intro, outline, transitions, CTA, backup), energy map.", "quote": "Introduction Script: How they'll be introduced, their credentials, and why they're there.", "lines": [2028, 2057]},
+        "success_evidence": {"status": "inferred", "text": "Variety and sustained engagement; consistent messaging; prospects moved toward the main offer.", "reason": "Lines 1932 and 2060.", "lines": [1932, 2060]}
+      },
+      "unsafe_or_rejected": [
+        "lines 1958: positioning the host as 'the ultimate authority' via a deliberate hierarchy is a persuasion device; acceptable only where the credentials claimed are true."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p17",
+      "source_variant_note": "Section 9 (2061-2321): workbook structure (cover 1-3, daily sections 4-20+, resources 21-30+), hub tree with drip and ticket-tier access, templates/frameworks/action items, fillable PDF features, post-challenge delivery (week 1, weeks 2-4, months 2-12), value stacking examples, QA, bonus/upsell integration. Spec summary matches; 'bounded post-event access' and 'no invented ongoing access' are inferred constraints.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When producing the workbook, resource hub and post-challenge deliverables.", "quote": "The workbook and resources you provide can make or break your challenge experience.", "lines": [2062, 2062]},
+        "member_inputs": {"status": "explicit", "text": "Brand design, learning objectives per day, frameworks, templates (evaluation worksheets, spreadsheets, checklists), tool list, glossary, FAQ, homework, roadmaps; hub platform with login and drip.", "quote": "Templates: * Business evaluation worksheets * Deal analysis spreadsheets * Due diligence checklists * Financial modeling templates * Negotiation scripts and frameworks", "lines": [2067, 2175]},
+        "prerequisites": {"status": "explicit", "text": "Secure, mobile-responsive hub with drip release and ticket-tier access control.", "quote": "Access Control: * Drip content release based on challenge schedule * Different access levels for different ticket types * Secure login and password protection * Mobile-responsive design", "lines": [2136, 2143]},
+        "ordered_steps": {"status": "explicit", "text": "1) Build the workbook: cover/intro, daily sections (objectives, concepts, notes, action items, reflection), resource section. 2) Organise the hub by day with workbook, replay, bonuses, action items, templates, case studies, implementation guide, community, support, bonuses. 3) Add fillable/interactive elements. 4) Deliver post-challenge: week 1 replays/bonuses/guides/community/support; weeks 2-4 follow-up training, advanced templates, Q&A; months 2-12 updates, alumni, referral. 5) Position value truthfully. 6) QA content, technical, user feedback (see p18). 7) Integrate main-offer information and application links.", "quote": "Daily Sections (Pages 4-20+): Each day should have its own section with: * Learning objectives for the day * Key concepts and frameworks * Note-taking space for each segment * Action items and homework * Reflection questions", "lines": [2063, 2321]},
+        "decisions": {"status": "explicit", "text": "Access level by ticket type; drip by schedule; which post-challenge phases to offer.", "quote": "* Different access levels for different ticket types", "lines": [2139, 2229]},
+        "exceptions": {"status": "explicit", "text": "Resources must not become distractions; do not use fillable 'digital signature fields for commitments' or social sharing without purpose (listed as options).", "quote": "Done wrong, they become distractions that reduce focus and engagement.", "lines": [2062, 2197]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Only promise post-challenge access actually configured (replays, community duration, months 2-12 updates); the long-term list at 2222-2229 is an option set, not an entitlement.", "reason": "Lines 2198-2229 describe possible deliverables; the dashboard element list says 'Replay access (if provided)' (1285).", "lines": [1285, 2229]},
+        "numerical_assumptions": {"status": "explicit", "text": "Workbook pages 1-3 / 4-20+ / 21-30+ (2067-2088); post-challenge windows week 1, weeks 2-4, months 2-12 (2202-2222); 30-day plans, 90-day roadmaps (2173-2174); value-stack example $500/$200/$300/$100 = $1,100 for $99 (2237-2241); comparison $2,000+, $500/hour, $300 (2247-2249). Illustrative.", "quote": "* Challenge training: $500 value * Workbook and templates: $200 value * Bonus materials: $300 value * Community access: $100 value * Total value: $1,100 for $99", "lines": [2067, 2249]},
+        "rights_approval": {"status": "inferred", "text": "Hosting member data in a hub requires secure login and privacy handling; 'social sharing capabilities' (2197) should be opt-in.", "reason": "Lines 2141, 2197.", "lines": [2141, 2197]},
+        "artifacts": {"status": "explicit", "text": "Workbook PDF (fillable), resource hub, templates, checklists, roadmaps, replays, implementation guide, bonus materials.", "quote": "Main Dashboard ├── Welcome & Getting Started ├── Day 1 Resources", "lines": [2115, 2134]},
+        "success_evidence": {"status": "explicit", "text": "Engagement, retention and perceived value that justify pricing; resources better than most paid products.", "quote": "Your workbook and resources should be better than most people's paid products.", "lines": [2062, 2321]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p18",
+      "source_variant_note": "Lines 2258-2289: QA with content review (editing, technical accuracy, legal/compliance, brand, UX), technical testing (downloads, mobile, links, speed, backups), and user feedback (beta groups, feedback loops, versioning). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Before releasing any workbook, resource or hub content.", "quote": "Quality Control and Testing Your resources need to be flawless:", "lines": [2258, 2259]},
+        "member_inputs": {"status": "explicit", "text": "Draft resources, legal/compliance reviewer, brand guidelines, beta testers.", "quote": "* Beta testing with small groups * Feedback collection and implementation", "lines": [2265, 2289]},
+        "prerequisites": {"status": "not_applicable", "reason": "QA is itself the gate."},
+        "ordered_steps": {"status": "explicit", "text": "1) Content review: multiple edit/proof rounds, technical accuracy, legal and compliance, brand consistency, UX testing. 2) Technical testing: downloads/access, mobile, links/functionality, load speed, backups. 3) User feedback: beta test with small groups, implement feedback, continuous improvement, regular revisions, version control.", "quote": "Content Review Process: * Multiple rounds of editing and proofreading * Technical accuracy verification * Legal and compliance review * Brand consistency check * User experience testing", "lines": [2262, 2289]},
+        "decisions": {"status": "not_applicable", "reason": "Single checklist."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not release resources that have not passed legal/compliance and technical testing.", "reason": "Line 2259 'need to be flawless' and the checklist at 2265-2279.", "lines": [2259, 2279]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "explicit", "text": "Legal and compliance review is a required step.", "quote": "* Legal and compliance review", "lines": [2267, 2267]},
+        "artifacts": {"status": "explicit", "text": "Reviewed, versioned resources with test records and feedback log.", "quote": "* Version control and tracking", "lines": [2285, 2289]},
+        "success_evidence": {"status": "inferred", "text": "No broken downloads/links, mobile-compatible, feedback incorporated across versions.", "reason": "Lines 2275-2289.", "lines": [2275, 2289]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p19",
+      "source_variant_note": "Two explicit honesty rules: 1713 (no inflated value-stack prices) and 3876 (stack components sell at the listed prices). These constrain the value-stack examples at 2234-2249 ($1,100 for $99) and 2770-2780 ($1,600 for $99, including a '$500 value' 1-on-1 deal review) and the comparison claims at 2247-2249. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever a value stack or comparison price is shown on a page or in a pitch.", "quote": "Unlike a traditional “value stack” these specific components of the offer stack actually sell for the prices regularly that you see here listed, rather than being one of those turkey boys that just makes up random super inflated prices for shit they sell in their stack.", "lines": [3876, 3876]},
+        "member_inputs": {"status": "inferred", "text": "The real standalone selling price (or documented cost) of each component listed in a stack.", "reason": "Line 3876 requires components to 'actually sell for the prices'.", "lines": [3876, 3876]},
+        "prerequisites": {"status": "not_applicable", "reason": "Constraint."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Constraint on p15/p21 outputs."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not assign inflated values; show what is included and why it is valuable. The example values at 2237-2241 and 2776-2780 are templates that must be replaced with justified figures.", "quote": "DO NOT do the stupid outdated tactic where you add a bunch of super inflated prices to things, just show what comes with the offer and the outcomes that specific component of the value stack offers in terms of why it’s valuable", "lines": [1713, 1713]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example stacks: $500 + $200 + $300 + $100 = $1,100 for $99 (2237-2241); $500 + $200 + $300 + $100 + $500 = $1,600 for $99 (2776-2780); main offer stack $5,000 + $2,000 + $1,000 + $1,000 + $2,000 + $1,000 = $12,000 for $10,000 (3869-3875); comparisons $2,000+, $500/hour, $300 (2247-2249). Illustrative and subject to 1713/3876.", "quote": "* Bonus: 1-on-1 Deal Review ($500 value) Total Value: $1,600 Your Investment Today: Just $99\"", "lines": [2237, 3875]},
+        "rights_approval": {"status": "not_applicable", "reason": "Constraint."},
+        "artifacts": {"status": "not_applicable", "reason": "Constraint."},
+        "success_evidence": {"status": "not_applicable", "reason": "Constraint."}
+      },
+      "unsafe_or_rejected": [
+        "lines 2247-2249: comparison claims ('Other business courses charge $2,000+', 'Consultants charge $500/hour') are unverified; using them requires evidence."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p20",
+      "source_variant_note": "Sections 10-11 (2327-2641): four ad frameworks with example copy, creative testing (5-10 concepts, $100-$5,000/day per ad set, 3-5 days, cost per purchase), iteration, segment messaging (beginner/experienced/high-income), platform notes, asset types, tracking metrics, audience stacks (warm image missing at 2595-2598; cold limited by age/geo; 1% lookalikes; interest stack), segmentation. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When building and running paid traffic for the ticket-sales promotion.", "quote": "Your advertising creative is what determines whether you'll spend $300K to make $4 million or $300K to lose your ass.", "lines": [2329, 2329]},
+        "member_inputs": {"status": "explicit", "text": "5-10 ad concepts across frameworks (event, behind-the-scenes, challenge, transformation); video and image assets; copy variations; CTAs; audience data for lookalikes (buyers, high-ticket buyers, call show-ups, low-ticket buyers); ICP traits for interest stack; pixel/UTM/CRM setup.", "quote": "Lookalike stack which is a bunch of 1% lookalike audiences like buyers, highest ticket buyers, people who showed up for sales calls, top low ticket buyers, etc", "lines": [2388, 2606]},
+        "prerequisites": {"status": "explicit", "text": "Tracking in place: pixel, GA goals, UTMs, CRM attribution, call tracking.", "quote": "Tracking Setup: * Facebook Pixel implementation * Google Analytics goals * UTM parameter tracking * CRM integration for attribution * Phone call tracking if applicable", "lines": [2564, 2571]},
+        "ordered_steps": {"status": "explicit", "text": "1) Create 5-10 materially different concepts across frameworks, formats and CTAs. 2) Test at $100-$5,000/day per ad set for 3-5 days; judge on cost per purchase and registration quality; scale winners, kill losers. 3) Iterate controlled variations (headline vs visual), UGC, seasonal. 4) Message by segment and platform. 5) Target: warm stack, cold broad with age/geo limits, 1% lookalike stack, interest stack; start narrow and expand on data. 6) Track cost per registration, registration-to-show, show-to-purchase, CLV and ROAS by source; adjust budgets daily, rotate creative, expand audiences.", "quote": "Testing Methodology: * Start with small budgets ($100-$5,000/day per ad set) * Test for 3-5 days to gather data * Look at cost per purchase, not just clicks * Analyze quality of registrations  * Scale winners and kill losers quickly", "lines": [2381, 2641]},
+        "decisions": {"status": "explicit", "text": "Platform-specific choices (FB/IG long vs short copy, video, retargeting; YouTube intent/channel/keyword; Google short direct; LinkedIn B2B lead forms); segment messaging (beginner / experienced / high-income); scale vs kill by cost per purchase.", "quote": "The key to successful audience targeting is starting narrow and expanding based on data.", "lines": [2423, 2641]},
+        "exceptions": {"status": "explicit", "text": "Do not judge on clicks alone; do not copy formats blindly across platforms.", "quote": "* Look at cost per purchase, not just clicks", "lines": [2400, 2400]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold scaling of any ad set whose cost per purchase or registration quality is poor after the 3-5 day test.", "reason": "Lines 2398-2402.", "lines": [2398, 2402]},
+        "numerical_assumptions": {"status": "explicit", "text": "$292,000 total spend incl. AdWords and TikTok (2336); 5-10 concepts (2388); $100-$5,000/day per ad set (2398); 3-5 day tests (2399); 1% lookalikes (2603); example copy '5,000+ entrepreneurs', '$50 million worth of businesses', '72 hours', '$500K+ annually' (2344-2463). Illustrative.", "quote": "There was money spent on Adwords and a bit on Tik Tok as well for this case study challenge I’ve been referencing totalling $292,000 on ad spend ^", "lines": [2336, 2603]},
+        "rights_approval": {"status": "inferred", "text": "All ad spend and budget changes are owner budget decisions; the body gives ranges but no approval step.", "reason": "Lines 2398, 2577.", "lines": [2398, 2577]},
+        "artifacts": {"status": "explicit", "text": "Ad concepts, creative assets (video, image, copy, CTA variants), ad sets by audience stack, tracking configuration, performance reports by source.", "quote": "Video Assets: * Talking head videos (personal connection) * Screen recording demos (showing process) * Testimonial videos (social proof)", "lines": [2512, 2581]},
+        "success_evidence": {"status": "explicit", "text": "Cost per registration by source, registration-to-show, show-to-purchase, CLV by source, ROAS for ticket spend and whole challenge.", "quote": "* Cost per registration by source * Registration to show rate by source * Show rate to purchase rate (the ticket vs upsell) * Customer lifetime value by source * Return on ad spend (ROAS) (for both ticket ad spend, and entire challenge)", "lines": [2557, 2561]}
+      },
+      "unsafe_or_rejected": [
+        "lines 2344, 2350, 2463: example ad claims ('Join 5,000+', '$50 million worth of businesses', 'earning $500K+') are templates; using such numbers requires the member's own verified figures.",
+        "lines 2595-2598: the warm-audience stack is an image not in the body; do not infer its contents."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p21",
+      "source_variant_note": "Section 12 (2725-3007 excluding the SEO and A/B sub-blocks recorded in p22/p23): above-the-fold elements, headline formulas, form optimisation, price anchoring and value stacking, urgency elements, payment plans, social proof types/placement/optimisation, mobile-first, CRO priorities, single vs multi-step vs hybrid. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When building or optimising the challenge registration/ticket page.", "quote": "Challenge registration pages are different from webinar or course pages because you're selling an experience and a transformation, not just information.", "lines": [2725, 2725]},
+        "member_inputs": {"status": "explicit", "text": "Outcome headline, mechanism subheadline, hero image/video, testimonials with photos and full names, logos, guarantee, price and anchor, payment options, security badges.", "quote": "Above the Fold Elements: * Clear, compelling headline that states the outcome * Subheadline that explains the mechanism or process * Hero image or video that shows the experience * Registration form (keep it simple - name, email, payment) * Clear call-to-action button * Trust indicators (testimonials, logos, guarantees)", "lines": [2728, 2736]},
+        "prerequisites": {"status": "explicit", "text": "Real testimonials with specific results, photos and names; secure checkout.", "quote": "* Include photos and full names for credibility", "lines": [2806, 2828]},
+        "ordered_steps": {"status": "explicit", "text": "1) Above the fold: outcome headline, mechanism subhead, hero, minimal form, CTA, trust indicators. 2) Form: name/email/payment only, single column, clear labels and errors, autofill/validation, multiple payment options, security badges. 3) Pricing: anchor, value stack, urgency elements, payment plans. 4) Social proof placed in hero, by section, before pricing, near form, footer. 5) Mobile-first: single column, large buttons, under 3 seconds, Apple/Google Pay. 6) CRO: baseline by source, prioritise headlines/CTAs, form, proof, pricing, structure; weekly/monthly/quarterly/annual cadence. 7) Test single vs multi-step vs hybrid flow.", "quote": "Optimization Priority: 1. High-impact, low-effort changes (headlines, CTAs) 2. Form optimization (fields, layout, flow) 3. Social proof enhancement (testimonials, case studies) 4. Pricing and offer optimization (positioning, urgency) 5. Page structure and flow (content organization)", "lines": [2728, 3007]},
+        "decisions": {"status": "explicit", "text": "Single-page (lower price, mobile) vs multi-step (higher price, qualification) vs hybrid (info, payment, upsells); test with your audience.", "quote": "Single-Page Registration: * Pros: Simple, fast, fewer abandonment points * Cons: Can feel overwhelming, less qualification * Best for: Lower-priced challenges, mobile traffic", "lines": [2980, 3007]},
+        "exceptions": {"status": "explicit", "text": "Minimise distractions and external links; avoid extra form fields.", "quote": "* Minimal distractions and external links", "lines": [2754, 2862]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Proof shown must be real and specific (disclaimer 24 'All testimonials are real'); value stacks subject to p19.", "reason": "Lines 24, 2806-2831, 1713.", "lines": [24, 2831]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example headline 'in 90 Days', '5,000+' (2748); anchor '$2,000+' vs '$99 (Early Bird - Regular Price $199)' (2767); stack $1,600 for $99 (2776-2780); over 60% mobile traffic (2833); load under 3 seconds (2841); value proposition within 5 seconds (2860); 7% conversion loss per second (2912). Illustrative/claimed.", "quote": "Over 60% of your traffic will likely be mobile, so mobile optimization is critical:", "lines": [2748, 2912]},
+        "rights_approval": {"status": "inferred", "text": "Testimonials with photos and full names require consent; secure checkout handles payment data.", "reason": "Lines 2806, 2828, 2863.", "lines": [2806, 2863]},
+        "artifacts": {"status": "explicit", "text": "Registration page with form, pricing block, proof, mobile layout; CRO baseline and test log.", "quote": "Registration Form Optimization: * Minimize required fields (name, email, payment only) * Use single-column layout for mobile optimization * Clear field labels and error messaging", "lines": [2751, 2759]},
+        "success_evidence": {"status": "explicit", "text": "Conversion rate (registrations/visitors), cost per registration, registration quality (show rates), mobile vs desktop, source performance, time on page/bounce.", "quote": "* Conversion rate (registrations/visitors) * Cost per registration * Quality of registrations (show rates) * Mobile vs. desktop performance", "lines": [2895, 2900]}
+      },
+      "unsafe_or_rejected": [
+        "line 2790: 'Social proof of others registering' and 2786 countdown timers must reflect real registrations and real deadlines (1005)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p22",
+      "source_variant_note": "Lines 2926-2934: technical SEO list (meta tags/descriptions, event schema, SSL, mobile, clean URLs, fast server). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When publishing the registration page.", "quote": "Technical SEO Considerations:", "lines": [2926, 2926]},
+        "member_inputs": {"status": "inferred", "text": "Page metadata, event details for schema, hosting with TLS.", "reason": "Lines 2929-2934.", "lines": [2929, 2934]},
+        "prerequisites": {"status": "not_applicable", "reason": "Checklist."},
+        "ordered_steps": {"status": "explicit", "text": "Apply: proper meta tags and descriptions; event schema markup; SSL certificate; mobile-friendly design; clean URL structure; fast server response.", "quote": "* Proper meta tags and descriptions * Schema markup for events * SSL certificates for security * Mobile-friendly design * Clean URL structure * Fast server response times", "lines": [2929, 2934]},
+        "decisions": {"status": "not_applicable", "reason": "Checklist."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None in this block."},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "SEO-configured page with event schema and TLS.", "reason": "Lines 2929-2934.", "lines": [2929, 2934]},
+        "success_evidence": {"status": "inferred", "text": "PageSpeed Insights, GTmetrix, Pingdom uptime, GA behaviour, heat maps (2940-2944).", "reason": "Lines 2937-2944.", "lines": [2937, 2944]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p23",
+      "source_variant_note": "Lines 2866-2910: A/B testing — one element at a time, 'statistical significance (usually 1-2 weeks)', at least 100 conversions per variation, similar traffic conditions, documentation; tools listed include Google Optimize (free), Optimizely, VWO, Unbounce, ClickFunnels. The spec notes that 1-2 weeks/100 conversions does not guarantee significance and that tool availability is unverified (Google Optimize has been discontinued; the body does not know this).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When running split tests on the registration page.", "quote": "A/B Testing Frameworks and Metrics Continuous testing is essential for optimization:", "lines": [2866, 2867]},
+        "member_inputs": {"status": "explicit", "text": "Elements to test (headlines, hero, pricing, CTA, form, proof, length), traffic volume, a testing tool.", "quote": "Elements to Test: * Headlines and subheadlines * Hero images and videos * Pricing presentation and positioning * Call-to-action buttons (text, color, size)", "lines": [2870, 2879]},
+        "prerequisites": {"status": "explicit", "text": "Enough traffic for at least 100 conversions per variation under similar conditions.", "quote": "* Use at least 100 conversions per variation * Test during similar traffic conditions", "lines": [2887, 2888]},
+        "ordered_steps": {"status": "explicit", "text": "1) Test one element at a time. 2) Run until significance (body: usually 1-2 weeks, 100+ conversions per variation). 3) Keep traffic conditions similar. 4) Document all tests and results.", "quote": "* Test one element at a time for clear results * Run tests for statistical significance (usually 1-2 weeks) * Use at least 100 conversions per variation * Test during similar traffic conditions * Document all tests and results for future reference", "lines": [2885, 2889]},
+        "decisions": {"status": "explicit", "text": "Tool choice among Google Optimize, Optimizely, VWO, Unbounce, ClickFunnels (availability unverified).", "quote": "Testing Tools: * Google Optimize (free) * Optimizely (advanced features) * VWO (visual editor) * Unbounce (landing page builder with testing) * ClickFunnels (built-in split testing)", "lines": [2903, 2910]},
+        "exceptions": {"status": "not_applicable", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not declare a winner on the 1-2 week / 100-conversion heuristic alone; require an actual significance calculation. Do not treat the tool list as current.", "reason": "Line 2886 says 'usually' and gives a duration as a proxy for significance; the tool at 2906 is a dated recommendation (see p13).", "lines": [2886, 2906]},
+        "numerical_assumptions": {"status": "explicit", "text": "1-2 weeks (heuristic); 100 conversions per variation (minimum heuristic). Not statistical guarantees.", "quote": "* Run tests for statistical significance (usually 1-2 weeks)", "lines": [2886, 2887]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "explicit", "text": "Documented test log with results.", "quote": "* Document all tests and results for future reference", "lines": [2889, 2889]},
+        "success_evidence": {"status": "explicit", "text": "Lift in conversion rate / cost per registration with significance.", "quote": "Key Metrics to Track: * Conversion rate (registrations/visitors) * Cost per registration", "lines": [2892, 2897]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p24",
+      "source_variant_note": "Section 13 (3013-3304): backend selling best practices referenced (Hammer Them remarketing, value-dense emails, setter practices, confirmation page — external SOPs), communication sequences (confirmation, welcome days 1-3, week-before, day-of), reminder schedules by email/SMS/social/push, pre-event value, registration-time engagement, day-of logistics, show-rate tracking by segment, access simplification, incentives/accountability/FOMO. Spec summary matches; 'non-coercive' is a product qualifier.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "From registration through event start, to maximise show rate.", "quote": "Show rate is one of the most critical metrics for challenge success. You can have perfect content and offers, but if people don't show up, none of it matters.", "lines": [3015, 3015]},
+        "member_inputs": {"status": "explicit", "text": "Event details and time zones; welcome video; success story; prep guide; technical instructions; community group; incentives and live-only bonuses; registration data by source/date/ticket/segment.", "quote": "Registration Confirmation (Immediate): * Immediate confirmation email with event details * Calendar invite with correct time zones * Access instructions and login information * What to expect and how to prepare * Social media group invitation", "lines": [3029, 3036]},
+        "prerequisites": {"status": "unavailable", "reason": "The body requires following four external SOPs (Hammer Them remarketing, value-dense emails, setter best practices, confirmation page) at 3018-3024 which are not in this document."},
+        "ordered_steps": {"status": "explicit", "text": "1) Immediate confirmation (email, calendar invite with time zone, access, prep, group invite). 2) Welcome sequence days 1-3 (personal video, success story, behind-the-scenes/prep). 3) Week-before: 7/5/3/1 days (checklist, proof, technical, final access). 4) Day-of: morning, 1 hour, 15 minutes, at start. 5) Optional SMS (1 day, 1 hour, 15 min), social posts, push. 6) Deliver pre-event value (training, worksheet, community, Q&A collection). 7) Day-of logistics: test equipment 2-4 hours before, team briefing 1 hour before, waiting room. 8) Track show rate overall and by source/date/ticket/segment; adjust. 9) Simplify access (multiple join methods, direct links, support). 10) Incentives (live-only bonuses), accountability (public commitment, buddies, check-ins), FOMO (limited replays).", "quote": "Email Reminder Schedule: * 7 days before: Detailed preparation email * 3 days before: Excitement and social proof * 1 day before: Final details and access info * 4 hours before: \"Starting today\" reminder * 1 hour before: \"Starting soon\" with link * 15 minutes before: \"Join now\" final reminder", "lines": [3025, 3304]},
+        "decisions": {"status": "explicit", "text": "SMS only if phone numbers are held; push only if an app exists; replay policy (limited or none) chosen for FOMO.", "quote": "SMS Reminder Strategy (if you have phone numbers):", "lines": [3078, 3297]},
+        "exceptions": {"status": "explicit", "text": "Neither over- nor under-communicate.", "quote": "Most people fuck this up by either over-communicating or under-communicating. Here's the framework that works:", "lines": [3026, 3026]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Accountability measures (public commitment, social sharing of attendance) and personalised outreach must remain voluntary; the body lists them as options without coercion language, and reminder channels are conditional on the member holding the contact data.", "reason": "Lines 3078, 3095, 3284-3291.", "lines": [3078, 3291]},
+        "numerical_assumptions": {"status": "explicit", "text": "70% show rate achieved (3015); reminder timings 7/5/3/1 days, 4h/1h/15m (3050-3083); equipment test 2-4 hours before, briefing 1 hour before (3175, 3193); waiting room 15 minutes before (3311). Author's schedule, illustrative.", "quote": "Our $4 million challenge achieved a 70% show rate, which was crucial to our success.", "lines": [3015, 3193]},
+        "rights_approval": {"status": "inferred", "text": "Every reminder is an outbound message; SMS/push require lawful consent (see p25); community invitations and social posts are the member's channels.", "reason": "Lines 3029-3100.", "lines": [3029, 3100]},
+        "artifacts": {"status": "explicit", "text": "Confirmation/welcome/pre-event/day-of email sequences, SMS/push schedules, pre-event training and worksheet, waiting-room assets, show-rate dashboard by segment.", "quote": "Metrics to Track: * Overall show rate (attendees/registrations) * Show rate by registration source * Show rate by registration date * Show rate by ticket type (VIP vs. general) * Show rate by demographic segments", "lines": [3210, 3217]},
+        "success_evidence": {"status": "explicit", "text": "Show rate overall and by segment, compared across campaigns and over time.", "quote": "* Overall show rate (attendees/registrations)", "lines": [3213, 3227]}
+      },
+      "unsafe_or_rejected": [
+        "lines 3287-3290: 'Public commitment in community' and 'Social sharing of attendance and participation' can pressure attendees; keep voluntary.",
+        "line 3583: 'Build community and peer pressure' as a momentum tactic; recorded, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p25",
+      "source_variant_note": "Line 3078 conditions SMS reminders only on 'if you have phone numbers'. The body says nothing about SMS consent. The spec's rule that possession of a number is not consent is a legal safeguard the body omits.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Before sending any SMS reminder.", "quote": "SMS Reminder Strategy (if you have phone numbers): * 1 day before: Simple reminder with time * 1 hour before: \"Starting soon\" with link * 15 minutes before: \"Join now\" final push", "lines": [3078, 3083]},
+        "member_inputs": {"status": "inferred", "text": "Documented SMS opt-in per registrant, not merely a phone number.", "reason": "The body's only condition (3078) is possession of numbers, which omits consent.", "lines": [3078, 3078]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not state consent requirements."},
+        "ordered_steps": {"status": "explicit", "text": "SMS at 1 day, 1 hour and 15 minutes before.", "quote": "* 1 day before: Simple reminder with time * 1 hour before: \"Starting soon\" with link * 15 minutes before: \"Join now\" final push", "lines": [3081, 3083]},
+        "decisions": {"status": "explicit", "text": "Send SMS only if phone numbers are held (body); product adds: and consent exists.", "quote": "SMS Reminder Strategy (if you have phone numbers):", "lines": [3078, 3078]},
+        "exceptions": {"status": "unknown", "reason": "Not addressed."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not send SMS on the basis of a stored number alone; require explicit SMS consent.", "reason": "Body gives no consent step; registration form fields are 'name, email, payment' (2734, 2754), so phone collection and consent are not even in the default flow.", "lines": [2754, 3078]},
+        "numerical_assumptions": {"status": "explicit", "text": "Three SMS touches (1 day, 1 hour, 15 minutes).", "quote": "* 15 minutes before: \"Join now\" final push", "lines": [3081, 3083]},
+        "rights_approval": {"status": "inferred", "text": "SMS marketing consent is a legal prerequisite the body omits.", "reason": "Line 3078.", "lines": [3078, 3078]},
+        "artifacts": {"status": "inferred", "text": "SMS reminder sequence.", "reason": "Lines 3078-3083.", "lines": [3078, 3083]},
+        "success_evidence": {"status": "inferred", "text": "Show rate by communication channel (3225).", "reason": "Line 3225.", "lines": [3225, 3225]}
+      },
+      "unsafe_or_rejected": [
+        "line 3078: sending SMS merely because numbers are held, without consent, would violate messaging consent rules; refused as written."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p26",
+      "source_variant_note": "Lines 3238-3269: minimise login requirements, provide direct links that don't require additional logins, multiple access methods (web, app, phone), backup access. The body does not reconcile 'direct links without logins' with the earlier security settings (registration required, authentication, waiting room at 1418-1429) and the secure hub login (1296, 2141). The spec's 'signed scoped links instead of insecure public access' is a product resolution of that tension.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When designing how attendees join the live sessions.", "quote": "Your technical setup affects how easy it is for people to attend:", "lines": [3239, 3239]},
+        "member_inputs": {"status": "inferred", "text": "Registrant identity/ticket tier, platform join links, phone dial-in, support contacts.", "reason": "Lines 3245-3259.", "lines": [3245, 3259]},
+        "prerequisites": {"status": "explicit", "text": "Tested across devices and browsers; support available.", "quote": "* Test across different devices and browsers * Have technical support readily available", "lines": [3248, 3249]},
+        "ordered_steps": {"status": "explicit", "text": "1) Choose reliable, user-friendly platform. 2) Minimise login/access requirements. 3) Provide multiple ways to join (phone, computer, mobile; web, app, phone). 4) Provide direct links. 5) Backup access if primary fails. 6) Real-time support.", "quote": "Access Simplification: * Direct links that don't require additional logins * Clear, simple joining instructions * Multiple access methods (web, app, phone) * Backup access options if primary fails * Real-time technical support during event", "lines": [3242, 3259]},
+        "decisions": {"status": "not_applicable", "reason": "Single checklist."},
+        "exceptions": {"status": "not_applicable", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "contradictory", "text": "'Direct links that don't require additional logins' (3255) sits against 'Registration required for access', 'Attendee authentication if needed' and waiting room to prevent Zoom bombing (1424-1426) and the hub's secure login (1296, 2141). Resolve by issuing per-registrant links that carry entitlement without exposing an open public link; do not drop ticket-tier access control for convenience.", "reason": "Lines 3255 vs 1424-1426, 2139-2141.", "lines": [1424, 3255]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "inferred", "text": "Access design affects security of paid entitlements and attendee privacy.", "reason": "Lines 1424-1429, 2139-2141.", "lines": [1424, 2141]},
+        "artifacts": {"status": "inferred", "text": "Join instructions, per-registrant links, dial-in details, backup access plan.", "reason": "Lines 3252-3258.", "lines": [3252, 3258]},
+        "success_evidence": {"status": "inferred", "text": "Fewer access issues and higher show rate.", "reason": "Lines 3239, 3269.", "lines": [3239, 3269]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p27",
+      "source_variant_note": "Section 14 (3305-3619): opening sequences, engagement (chat, polls, Q&A, breakouts, incentives), technical troubleshooting/backups, breakout room management, real-time adaptation (including 'Offer Adaptation': adjusting pricing, bonuses, urgency, payment terms live at 3503-3510), team communication, multi-day energy, post-session follow-up. The spec flags that live price/bonus/payment changes need a new bound approval; the body treats them as host discretion.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "During each live session, from waiting room to post-session follow-up.", "quote": "Live event management is where everything comes together. You can have perfect content and strategy, but poor execution will kill your results.", "lines": [3306, 3306]},
+        "member_inputs": {"status": "explicit", "text": "Music, welcome/countdown assets, polls, Q&A plan, breakout pre-assignments and hosts, backup hardware/connections, team Slack channel, role assignments, recap emails.", "quote": "Room Setup and Configuration: * Pre-assign rooms based on registration data * Clear naming and organization * Appropriate room sizes for interaction * Host assignments for each room * Backup hosts in case of issues", "lines": [3441, 3448]},
+        "prerequisites": {"status": "explicit", "text": "Backup systems (hotspot, second computer, alternative platforms, phone line, prerecorded content) and a dedicated technical support person.", "quote": "Backup Systems: * Secondary internet connection (mobile hotspot) * Backup computer with identical setup * Alternative streaming platforms ready * Phone conference line for audio backup * Pre-recorded content for emergencies", "lines": [3405, 3418]},
+        "ordered_steps": {"status": "explicit", "text": "1) Waiting room 15 min before (music, chat instructions, countdown, proof). 2) Opening 10 min (energy, welcome, quick wins, expectations); community 10-20; expectations 20-30. 3) Engage via chat, polls, Q&A, breakouts, homework, recognition and prizes. 4) Monitor engagement, drop-off, questions, energy, technical issues; adapt content pacing. 5) Run breakouts by segment with hosts and consistent messaging. 6) Handle technical failures via backups with clear audience communication. 7) Coordinate team on a private channel with escalation. 8) Maintain energy day to day. 9) Post-session: recap, homework, preview, replays; between sessions: email takeaways, community, one-on-one outreach to key prospects; pre-next-session reminders.", "quote": "Opening Energy Sequence (First 10 minutes): * High-energy music and movement * Enthusiastic welcome and excitement * Acknowledgment of attendance and commitment * Quick wins and immediate value * Set expectations for the experience ahead", "lines": [3307, 3619]},
+        "decisions": {"status": "explicit", "text": "Real-time content adaptation (extend/shorten, add/remove, pacing); breakout segmentation (buyers/non-buyers, VIP/general, experience, time zone, interests); the body also lists live offer adaptation (price, bonuses, urgency, payment terms).", "quote": "Offer Adaptation: * Adjusting pricing based on audience response * Adding or removing bonuses based on engagement * Changing urgency and scarcity based on conversion * Modifying payment terms based on feedback * Customizing offers for different segments", "lines": [3493, 3510]},
+        "exceptions": {"status": "not_applicable", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Live changes to price, bonuses, payment terms or scarcity (3503-3510) are commercial changes; they must not be made ad hoc by an operator without a fresh owner decision, and changing 'urgency and scarcity based on conversion' risks fake scarcity (1005).", "reason": "Lines 3503-3510 versus 1005 and the pre-approved pricing schedule of p10.", "lines": [1005, 3510]},
+        "numerical_assumptions": {"status": "explicit", "text": "Waiting room 15 minutes before; opening 10 minutes; community minutes 10-20; expectations 20-30 (3311-3341). Illustrative.", "quote": "Pre-Event Waiting Room (15 minutes before start):", "lines": [3311, 3341]},
+        "rights_approval": {"status": "inferred", "text": "Prizes/giveaways, one-on-one outreach to key prospects (3605), and live offer changes are member decisions and outbound actions.", "reason": "Lines 3389, 3503-3510, 3605.", "lines": [3389, 3605]},
+        "artifacts": {"status": "explicit", "text": "Run-of-show, waiting-room assets, polls, breakout plan, backup plan, team channel, escalation procedure, post-session emails.", "quote": "Communication Channels: * Private Slack or chat channel for team * Clear roles and responsibilities * Real-time updates and coordination * Escalation procedures for issues * Post-event debriefing and feedback", "lines": [3525, 3532]},
+        "success_evidence": {"status": "explicit", "text": "Chat engagement and sentiment, attendance and drop-off, participation, recovered momentum after issues.", "quote": "Audience Response Monitoring: * Chat engagement and sentiment * Attendance and drop-off rates * Q&A questions and concerns * Energy levels and participation * Technical issues and problems", "lines": [3483, 3490]}
+      },
+      "unsafe_or_rejected": [
+        "lines 3506-3508: adjusting pricing and 'changing urgency and scarcity based on conversion' during the event is manipulation risk; any such change needs a new, explicit owner approval and must be truthful."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p28",
+      "source_variant_note": "Spec-author clause: community replies, participant recognition, notifications and between-session outreach described at 3357, 3386-3390, 3592-3616 are outbound communications. The body describes them as engagement tactics without any approval framing.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever the event team posts in community, acknowledges participants, sends notifications, or reaches out to prospects between sessions.", "quote": "Between-Session Engagement: * Email follow-up with key takeaways * Community challenges and discussions * Social media engagement and sharing * One-on-one outreach to key prospects * Additional resources and value delivery", "lines": [3599, 3606]},
+        "member_inputs": {"status": "inferred", "text": "Approved message content and the list of recipients/prospects.", "reason": "Lines 3602-3606.", "lines": [3602, 3606]},
+        "prerequisites": {"status": "unknown", "reason": "Body does not state."},
+        "ordered_steps": {"status": "explicit", "text": "Acknowledge participants in chat; recognise active participants; post recaps and homework; email takeaways; run community discussions; one-on-one outreach to key prospects; send reminders before the next session.", "quote": "Chat Engagement: * Regular questions and polls * Acknowledgment of specific participants * Encouragement of sharing and interaction", "lines": [3353, 3616]},
+        "decisions": {"status": "not_applicable", "reason": "None stated."},
+        "exceptions": {"status": "not_applicable", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "These are real messages to real people; none should be automated or sent on the product's own initiative without the member's go-ahead, and one-on-one outreach must respect refusals.", "reason": "Lines 3357, 3605, 3612 describe outbound touches with no consent or approval language.", "lines": [3357, 3612]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "inferred", "text": "All are outbound communications from the member's accounts.", "reason": "Lines 3592-3616.", "lines": [3592, 3616]},
+        "artifacts": {"status": "inferred", "text": "Community posts, recognition messages, recap emails, reminders.", "reason": "Lines 3592-3616.", "lines": [3592, 3616]},
+        "success_evidence": {"status": "inferred", "text": "Attendance and engagement at the next session.", "reason": "Line 3586.", "lines": [3586, 3586]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p29",
+      "source_variant_note": "Section 15 (3620-3824) Day 2 pitch execution: technical competence (SDE calculations, real listings), multi-layered proof with named examples, transition lines ('47 checkpoints', Monday night calls, Marcus story), Q&A objection framework (acknowledge, educate, demonstrate, reassure, redirect), authority, desire building. Section 16 (3830-4001): $10,000 main offer with $2,000 deposit and $8,000 by phone, value stack at real prices, Dominion premium ($25,000+ / $35,000 annual) with application, exclusive session, 70-90% customers main / 10-30% revenue premium. Section 17 (4002-4231): congruent OTO frameworks, price anchoring 25/50/75%, order flow, payment options, 3-pay/6-pay, fulfillment for digital/physical/service, downsells and recovery. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Day 2 pitch and the offer architecture (main, deposit/balance, premium tier, OTOs, downsells) for a high-ticket challenge.", "quote": "Day 2 is where you transition from pure education to sales execution. This is the most critical day because you need to build massive credibility and authority while delivering your main pitch.", "lines": [3621, 3621]},
+        "member_inputs": {"status": "explicit", "text": "Real deal analyses and models; verified student results across geographies and backgrounds; main offer components and real prices; deposit amount and balance collection process; premium offer with application criteria; congruent OTOs; payment options; fulfillment systems; downsell offers.", "quote": "Main Offer Structure: For our challenge, the main offer was a $10,000 business acquisition training program with the following structure:", "lines": [3837, 3846]},
+        "prerequisites": {"status": "explicit", "text": "Technical competence demonstrated before pitching; proof assets; checkout with multiple payment options and secure processing.", "quote": "Before you can sell anything, you need to establish yourself as the absolute authority in your space. Day 2 is where you demonstrate your expertise through technical competence and deep knowledge.", "lines": [3623, 4088]},
+        "ordered_steps": {"status": "explicit", "text": "1) Open Day 2 with the most technical content (real analyses, models). 2) Methodology deep dive; reveal problem complexity. 3) Layer proof: international, local, diverse, specific numbers. 4) Transition: acknowledge complexity, introduce support system, show community value, calibrate confidence. 5) Q&A: select strategic questions; acknowledge-educate-demonstrate-reassure-redirect. 6) Present main offer ($10K; $2K deposit now, $8K by phone; payment plans; full-pay bonuses; value stack at real prices). 7) Day 3: premium offer via exclusive session and application. 8) Order flow: main purchase, order bump, OTO1 (25%), OTO2 (50%), OTO3 (75%), downsell. 9) Payment: cards, PayPal, plans, bank transfer, crypto; 3-pay/6-pay; billing and collection policies. 10) Fulfil digital immediately; physical with shipping/returns; services with scheduling and progress. 11) Recover declined upsells via downsells, email, retargeting, calls.", "quote": "Upsell Sequence Strategy: 1. Main offer purchase 2. Order bump (small, related item) 3. OTO 1 (complementary service) 4. OTO 2 (advanced training) 5. OTO 3 (done-with-you service) 6. Downsell (if they decline OTO)", "lines": [3626, 4231]},
+        "decisions": {"status": "explicit", "text": "Upsell framework choice (what's missing / faster results / advanced level / support system); downsell when OTO declined; premium only for qualified high earners via application; payment plan for qualified buyers.", "quote": "When someone declines an upsell, offer alternatives: Downsell Options: * Lower-priced version of the same offer * Payment plan for the original upsell * Different but related product * Future purchase discount * Referral incentive program", "lines": [4004, 4186]},
+        "exceptions": {"status": "explicit", "text": "Upsells must be congruent, not random products; value stack components must sell at the listed prices; focus on helping customers rather than extracting money.", "quote": "The key to successful OTO strategy is providing genuine value that enhances the customer's main purchase. Focus on helping them succeed faster and easier rather than just trying to extract more money.", "lines": [4005, 4231]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "No pre-checked charges, hidden subscriptions or compelled purchases are described; 'Automatic billing and collection', 'Late payment policies' and 'Collection strategies for failed payments' (4108-4110) and 'Phone calls for high-value prospects' (4194) must be lawful, disclosed and non-coercive. Refunds are not automatic (see p34).", "reason": "Lines 4108-4110 and 4189-4196 name collection and recovery without terms; the disclaimer and 1713/3876 set the honesty standard.", "lines": [4108, 4196]},
+        "numerical_assumptions": {"status": "explicit", "text": "Pitch examples: 47 checkpoints, 12 deal structures, 200+ resources, 500+ community members (3725, 3812, 3818); proof examples: 6 businesses/$2M portfolio, team 3 to 12, revenue doubled in 18 months, $500K to $1.2M, 4 to 15 employees (3667-3685). Offer: $10,000 main, $2,000 deposit, $8,000 by phone (3851-3852); stack $12,000 for $10,000 (3869-3875); Dominion $25,000+ annually (3887) and $35,000 annual (3905) — two figures; exclusivity '$1M+ annually' (3934); 70%-90% of customers main, 10%-30% revenue premium (3962-3963); OTOs 30-50% AOV lift (4003); OTO prices $2,500/$5,000/$7,500 = 25/50/75% (4046-4048); 3-pay $3,500, 6-pay $1,750 (4106-4107). All examples; Dominion price inconsistent (25K+ vs 35K).", "quote": "* $2,000 deposit during the challenge (this was HUGE to drive conversions) * Remaining $8,000 collected via phone call", "lines": [3667, 4107]},
+        "rights_approval": {"status": "inferred", "text": "Student stories with names and figures (3667-3685, 3737) need consent; income qualification for premium ('$1M+ annually') collects sensitive data; payment plans, late fees and collections are contractual terms; crypto acceptance is a finance decision.", "reason": "Lines 3667-3685, 3934, 4096-4110.", "lines": [3667, 4110]},
+        "artifacts": {"status": "explicit", "text": "Day 2 pitch script and proof deck, main offer page with deposit checkout, premium application, exclusive session plan, order form with bumps/OTOs/downsells, payment plan terms, fulfillment workflows, recovery sequences.", "quote": "Order Form Elements: * Clear product descriptions and benefits * Social proof and testimonials * Urgency and scarcity elements * Multiple payment options * Security badges and guarantees", "lines": [4081, 4088]},
+        "success_evidence": {"status": "explicit", "text": "Upsell conversion by offer, AOV increase, revenue per customer, CLV impact, refund rates by product; buyers moved to affirmation; remaining balances collected by phone.", "quote": "Key Metrics: * Upsell conversion rates by offer * Average order value increase * Revenue per customer * Customer lifetime value impact * Refund rates by product", "lines": [4201, 4208]}
+      },
+      "unsafe_or_rejected": [
+        "lines 3748-3753: 'Strategic Q&A Selection' — choosing only questions that lead to the offer; acceptable only if genuine objections are also answered honestly.",
+        "lines 3821 and 5214: 'Interest rates are favorable' market-timing urgency is a time-bound claim that must be true when said.",
+        "line 4100: accepting cryptocurrency and 4109-4110 collections for failed payments are finance/legal decisions, not defaults."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p30",
+      "source_variant_note": "Line 444 says the author generally runs two upsells with an optional third; Section 17's sequence (4073-4078) shows three OTOs plus a bump and downsell, and 4046-4048 prices three. The number of OTOs is therefore contextual, as the spec says.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When deciding how many OTOs to place after the ticket or main purchase.", "quote": "OTO 3: $400-$600 (we generally only run 2 upsells, but you can add a 3rd)", "lines": [444, 444]},
+        "member_inputs": {"status": "inferred", "text": "Congruent products available for OTO slots and expected take rates.", "reason": "Lines 428-449 and 4008-4037.", "lines": [428, 4037]},
+        "prerequisites": {"status": "not_applicable", "reason": "Design choice."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Covered by p29."},
+        "decisions": {"status": "explicit", "text": "Default two OTOs (ticket funnel); optional third; Section 17 models three plus bump and downsell for the main offer.", "quote": "Price Anchoring Strategy: * Main offer: $10,000 * OTO 1: $2,500 (25% of main offer) * OTO 2: $5,000 (50% of main offer) * OTO 3: $7,500 (75% of main offer)", "lines": [444, 4048]},
+        "exceptions": {"status": "explicit", "text": "Only congruent upsells; no random products.", "quote": "The key is congruency. Each upsell should be a logical extension of the main challenge topic, not random products you're trying to push.", "lines": [460, 460]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "Ticket-funnel OTOs: $100-$150 (10-25%), $200-$300 (5-15%), $400-$600 (5-10%) (428-449); main-offer OTOs 25/50/75% of $10,000 (4046-4048). Examples.", "quote": "OTO 1: $100-$150 * Complementary training or resource * 10-25% conversion rate * Adds $15-$37 to AOV", "lines": [428, 4048]},
+        "rights_approval": {"status": "not_applicable", "reason": "Design choice."},
+        "artifacts": {"status": "inferred", "text": "OTO pages in the checkout flow.", "reason": "Lines 4073-4078.", "lines": [4073, 4078]},
+        "success_evidence": {"status": "explicit", "text": "AOV contribution per OTO and conversion rate per OTO.", "quote": "* Adds $20-$60 to AOV", "lines": [449, 4205]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p31",
+      "source_variant_note": "The business-acquisition content (SDE at 3636, due diligence checkpoints 3725, tax/legal strategies 3929, deal review 3845) is the subject matter of the author's case-study offer, used as examples of how to demonstrate competence. The SOP teaches challenge funnels, not business buying, tax or legal advice. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever the body's business-buying examples are read: they illustrate the technique (demonstrate real expertise) for the member's own domain.", "quote": "For our business buying challenge, Lloyd walked through actual SDE (Seller's Discretionary Earnings) calculations, showed real business listings, and analyzed actual deals. This wasn't theoretical - it was practical, technical content that demonstrated deep expertise.", "lines": [3636, 3636]},
+        "member_inputs": {"status": "inferred", "text": "The member's own domain-specific technical content to substitute for the acquisition examples.", "reason": "Line 3626 generalises: 'Start Day 2 with your most technical, detailed content.'", "lines": [3626, 3636]},
+        "prerequisites": {"status": "not_applicable", "reason": "Interpretive note."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Interpretive note."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not treat this SOP as a source for tax, legal, or deal-buying advice; the 'Sophisticated tax and legal strategies' line (3929) is a premium-session topic label, not instruction.", "reason": "Lines 3636, 3725, 3929 are examples inside a funnel SOP.", "lines": [3636, 3929]},
+        "numerical_assumptions": {"status": "explicit", "text": "'47 different checkpoints' (3725, 3812); '12 different deal structures', 'over 200 resources' (3812). Pitch examples, not taught content.", "quote": "\"Now, as you can see, there's a lot more to this than most people realize. The due diligence process alone has 47 different checkpoints that need to be verified.\"", "lines": [3725, 3812]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p32",
+      "source_variant_note": "Section 18 (4237-4542): KPI families (registration, engagement, conversion, revenue, quality), attribution models, source quality, segment analysis, CLV formula, ROAS/ROI with cost components, cohorts, feedback, competitive benchmarking, decision framework. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After the challenge, to analyse performance and plan the next one.", "quote": "The real learning happens after your challenge ends. The data you collect and analyze determines whether your next challenge will be more successful or whether you'll repeat the same mistakes.", "lines": [4239, 4239]},
+        "member_inputs": {"status": "explicit", "text": "Registrations and cost by source; show/attendance/chat/homework/community data; buyers by source, ticket type, segment; revenue, AOV, upsells; refunds, satisfaction, implementation, referrals; all cost components; survey and interview feedback; competitor data.", "quote": "Registration Metrics: * Total registrations by source * Cost per registration by channel * Registration conversion rate by traffic source * Registration quality score (based on show rates) * Time to registration (how long from first touch)", "lines": [4244, 4291]},
+        "prerequisites": {"status": "inferred", "text": "Tracking and attribution set up before launch (p12, p20).", "reason": "Lines 1520-1528, 2564-2571.", "lines": [1520, 2571]},
+        "ordered_steps": {"status": "explicit", "text": "1) Compile KPIs by family. 2) Attribute revenue (first/last/multi/time-decay/position) and compare source quality. 3) Analyse conversion by demographic, behavioural, psychographic segment. 4) Compute CLV and ROAS/ROI with all costs. 5) Cohort and trend analysis; forecasting. 6) Collect and analyse feedback. 7) Benchmark competitors. 8) Identify gaps, prioritise, form hypotheses, test, implement and measure.", "quote": "Decision Framework: * Identify key performance gaps * Prioritize improvement opportunities * Develop hypothesis for testing * Design experiments and tests * Implement changes and measure results", "lines": [4240, 4542]},
+        "decisions": {"status": "explicit", "text": "Attribution model choice; optimisation priority order (high-impact low-effort, CRO, experience, cost, revenue).", "quote": "Optimization Priorities: 1. High-impact, low-effort improvements 2. Conversion rate optimization 3. Customer experience enhancement 4. Cost reduction and efficiency 5. Revenue and value maximization", "lines": [4296, 4529]},
+        "exceptions": {"status": "explicit", "text": "Do not collect data without a decision attached.", "quote": "The key to successful performance analysis is focusing on actionable insights rather than just collecting data. Every metric should lead to a decision or action that improves your next challenge.", "lines": [4542, 4542]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Report settled revenue net of refunds/chargebacks (521, 4287) rather than gross; ROI must include all cost components (4394-4401).", "reason": "Lines 521, 4287, 4391-4401.", "lines": [521, 4401]},
+        "numerical_assumptions": {"status": "explicit", "text": "Formulae only: ROAS = revenue / ad spend (4388); ROI = (revenue - costs) / costs x 100 (4391); CLV = AOV x frequency x lifespan - CAC (4373).", "quote": "ROAS Calculation: ROAS = Total Revenue ÷ Total Advertising Spend", "lines": [4373, 4391]},
+        "rights_approval": {"status": "inferred", "text": "Segmenting by gender, income and other demographics (4334-4338) processes personal data and must be lawful and minimised.", "reason": "Lines 4331-4338.", "lines": [4331, 4338]},
+        "artifacts": {"status": "explicit", "text": "Post-challenge performance report, attribution analysis, segment and cohort analyses, CLV/ROI figures, feedback summary, hypothesis list.", "quote": "Feedback Analysis: * Sentiment analysis and scoring * Common theme identification * Priority ranking for improvements * Action item development * Follow-up and communication", "lines": [4468, 4475]},
+        "success_evidence": {"status": "explicit", "text": "Improvement in KPIs over cohorts and across challenges.", "quote": "Trend Analysis: * Performance improvement over time", "lines": [4426, 4429]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p33",
+      "source_variant_note": "Line 4373 gives CLV = (AOV x Purchase Frequency x Customer Lifespan) - CAC. Units are unspecified (frequency per period, lifespan in periods), and the result is revenue less acquisition cost, not profit (no margin, refunds or delivery cost). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When calculating CLV for the challenge funnel.", "quote": "CLV Calculation: CLV = (Average Order Value × Purchase Frequency × Customer Lifespan) - Customer Acquisition Cost", "lines": [4373, 4373]},
+        "member_inputs": {"status": "explicit", "text": "AOV, purchase frequency, customer lifespan, CAC; components include initial purchase, upsells, repeats, referrals, retention/churn.", "quote": "CLV Components: * Initial purchase value * Upsell and cross-sell revenue * Repeat purchase behavior * Referral value generation * Retention and churn rates", "lines": [4363, 4373]},
+        "prerequisites": {"status": "inferred", "text": "Consistent period units for frequency and lifespan and a definition of whether CLV is gross revenue or margin.", "reason": "Line 4373 leaves units and margin undefined.", "lines": [4373, 4373]},
+        "ordered_steps": {"status": "explicit", "text": "Compute AOV x frequency x lifespan, subtract CAC; then optimise AOV (upsells), frequency (new offers), lifespan (retention), CAC (optimisation), referrals.", "quote": "CLV Optimization: * Increase average order value through upsells * Improve purchase frequency with new offers * Extend customer lifespan through retention * Reduce acquisition costs through optimization * Maximize referral value through programs", "lines": [4373, 4383]},
+        "decisions": {"status": "not_applicable", "reason": "Single formula."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not label the formula's output as settled net profit; it is gross revenue less CAC with unspecified units. Apply margin, refunds and delivery costs before calling it profit.", "reason": "Line 4373 versus cost components at 4394-4401 and refund planning at 521.", "lines": [4373, 4401]},
+        "numerical_assumptions": {"status": "explicit", "text": "Formula only; no units given.", "quote": "CLV = (Average Order Value × Purchase Frequency × Customer Lifespan) - Customer Acquisition Cost", "lines": [4373, 4373]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "CLV figure by source/segment.", "reason": "Lines 4326, 4360.", "lines": [4326, 4373]},
+        "success_evidence": {"status": "inferred", "text": "Rising CLV across cohorts.", "reason": "Lines 4376-4383.", "lines": [4376, 4383]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p34",
+      "source_variant_note": "Section 19 (4543-4682): refund prevention (clear expectations, buyer qualification incl. income verification, immediate value, engagement), service SLAs (email 4h, technical 2h, billing 1h, urgent 30m, emergency immediate), refund handling (acknowledge within 2h, empathy, clarify, solutions before refund, follow up), solution-first alternatives, enumerated refund criteria, early-warning and win-back. The author claims under 5% refunds (4544). The spec notes lawful refund rights override the body's solution-first friction and limited criteria; the body does not mention legal rights.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "From purchase onward: preventing refunds, serving customers, handling refund requests, and retaining at-risk buyers.", "quote": "Refunds are inevitable in high-ticket challenge funnels, but how you handle them determines whether they become expensive lessons or opportunities to build stronger relationships.", "lines": [4544, 4544]},
+        "member_inputs": {"status": "explicit", "text": "Course descriptions and outcomes, timeline/effort, inclusions/exclusions; qualification questions; onboarding quick wins; support team trained; refund policy and criteria; engagement/payment alerts.", "quote": "Clear Expectations Setting: * Detailed course descriptions and outcomes * Realistic timeline and effort requirements * Clear investment and commitment levels * Honest about challenges and difficulties * Transparent about what's included and excluded", "lines": [4549, 4556]},
+        "prerequisites": {"status": "explicit", "text": "Transparent terms set before purchase; support team trained in product, service skills, conflict resolution and empathy.", "quote": "Team Training and Development: * Product knowledge and expertise * Customer service skills and techniques * Problem-solving and conflict resolution * Empathy and emotional intelligence * Continuous training and improvement", "lines": [4549, 4618]},
+        "ordered_steps": {"status": "explicit", "text": "1) Set clear expectations and qualify buyers. 2) Deliver immediate value and ongoing engagement. 3) Meet response SLAs. 4) On refund request: acknowledge within 2 hours, empathise, ask clarifying questions, offer solutions (support, extension, different program, partial refund with access, plan adjustment), follow up. 5) Decide refunds on criteria (unresolved technical issues, medical/family emergencies, misaligned expectations despite clear communication, financial hardship, defects/delivery failures). 6) Early-warning alerts and interventions; win-back offers for at-risk customers.", "quote": "Initial Response Framework: 1. Acknowledge quickly (within 2 hours) 2. Express empathy and understanding 3. Ask clarifying questions about their concerns 4. Offer solutions before considering refund 5. Follow up to ensure satisfaction", "lines": [4546, 4682]},
+        "decisions": {"status": "explicit", "text": "Refund granted when a listed criterion applies; otherwise alternatives offered first.", "quote": "Refund Decision Criteria: * Legitimate technical issues we couldn't resolve * Medical or family emergencies * Misaligned expectations despite clear communication * Financial hardship situations * Product defects or delivery failures", "lines": [4643, 4650]},
+        "exceptions": {"status": "unknown", "reason": "The body does not say when the solution-first step should be skipped (e.g., statutory cooling-off); it is silent on legal refund rights."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Solution-first handling and the enumerated criteria cannot override a customer's lawful refund/cancellation rights or the guarantee the pitch itself promised (1716, 5228 '30 days ... refund every penny'); never pressure a customer out of a refund they are entitled to.", "reason": "Lines 4633-4650 impose friction and limited criteria; 1716 and 5228 promise a guarantee; the body never reconciles them or mentions law.", "lines": [1716, 5228]},
+        "numerical_assumptions": {"status": "explicit", "text": "Under 5% refund rate claimed (4544); SLAs: email 4h, technical 2h, billing 1h, urgent 30 min, emergency immediate (4594-4598); acknowledge refund request within 2h (4626); planning refund rates 10-20% (1190-1208). Author's standards/claims.", "quote": "Response Time Standards: * Email inquiries: Within 4 hours * Technical issues: Within 2 hours * Billing questions: Within 1 hour * Urgent problems: Within 30 minutes * Emergency situations: Immediate response", "lines": [4544, 4626]},
+        "rights_approval": {"status": "inferred", "text": "Refund terms are contractual and subject to consumer law; 'Income and commitment verification' (4564) collects sensitive financial data requiring consent; partial refunds and plan adjustments are owner decisions.", "reason": "Lines 4564, 4636-4650.", "lines": [4564, 4650]},
+        "artifacts": {"status": "explicit", "text": "Published terms and expectations, qualification questionnaire, SLA policy, refund handling protocol, early-warning alerts, win-back campaign.", "quote": "Early Warning System: * Low engagement alerts * Missed milestone notifications * Support ticket patterns * Community participation drops * Payment issues or delays", "lines": [4655, 4662]},
+        "success_evidence": {"status": "explicit", "text": "Refund rate (author: under 5%), customer satisfaction, first-contact resolution.", "quote": "Our $4 million challenge had less than a 5% refund rate because of our proactive approach to customer service and refund management.", "lines": [4544, 4608]}
+      },
+      "unsafe_or_rejected": [
+        "lines 4633-4640: 'Before processing any refund, offer alternatives' applied to every request, with refunds limited to five criteria (4646-4650), conflicts with the pitched 30-day risk-free guarantee (5228) and with statutory rights; recorded as friction to be overridden by law and by the guarantee actually promised."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p35",
+      "source_variant_note": "Lines 4655-4672: early-warning triggers (low engagement, missed milestones, ticket patterns, participation drops, payment issues) and interventions (personal outreach from success team, resources, peer mentoring, bonus content, 1-on-1 coaching). The body frames outreach as the intervention; the spec notes it is a proposed support action, not permission to contact.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a buyer shows early-warning signs of disengagement or payment trouble.", "quote": "Early Warning System: * Low engagement alerts * Missed milestone notifications * Support ticket patterns * Community participation drops * Payment issues or delays", "lines": [4655, 4662]},
+        "member_inputs": {"status": "inferred", "text": "Engagement and payment data per customer; a success team; approved outreach messages.", "reason": "Lines 4658-4672.", "lines": [4658, 4672]},
+        "prerequisites": {"status": "inferred", "text": "Customer consented to be contacted as part of the program (support relationship).", "reason": "Outreach at 4668 is to existing customers; the body does not state consent terms.", "lines": [4668, 4668]},
+        "ordered_steps": {"status": "explicit", "text": "1) Detect alert. 2) Intervene: personal outreach, additional resources, peer mentoring, bonus content, 1-on-1 coaching. 3) If still at risk: special offers, exclusive content, leadership attention, success stories, recognition.", "quote": "Intervention Strategies: * Personal outreach from success team * Additional support and resources * Peer mentoring and accountability * Bonus content and value * One-on-one coaching sessions", "lines": [4665, 4682]},
+        "decisions": {"status": "inferred", "text": "Escalation from intervention to win-back when risk persists.", "reason": "Lines 4675-4682 follow 4665-4672.", "lines": [4665, 4682]},
+        "exceptions": {"status": "unknown", "reason": "Body gives none (e.g., customer who asked not to be contacted)."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "An alert is a prompt to propose support, not authorisation to contact; respect any customer opt-out and do not use payment-delay data to pressure.", "reason": "Lines 4655-4672 give no consent or opt-out handling.", "lines": [4655, 4672]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No thresholds given for 'low engagement' or 'missed milestone'."},
+        "rights_approval": {"status": "inferred", "text": "Outreach is an outbound contact; offers in win-back are commercial decisions.", "reason": "Lines 4668, 4678.", "lines": [4668, 4678]},
+        "artifacts": {"status": "inferred", "text": "Alert rules, intervention playbook, win-back offers.", "reason": "Lines 4655-4682.", "lines": [4655, 4682]},
+        "success_evidence": {"status": "inferred", "text": "Retention of at-risk customers; reduced refunds.", "reason": "Line 4652.", "lines": [4652, 4652]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p36",
+      "source_variant_note": "Section 20 (4683-4800): deleverage risk (60-day cards such as Amex Plum, multiple business managers/ad accounts/payment methods, Facebook invoicing net-30, team capacity), stress test with a larger cohort, recognise the winning format and do not change it, week-by-week scaling (start uncomfortable, double at weeks 3-4 if quality/show rates hold, scale until something breaks, push to max), metrics with show rate above 60%, ceiling signs after 2-3 months, then systematise. Spec summary matches; it rejects 'spend until it breaks', unapproved credit, and multiple-account practices.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After a challenge format has produced real conversion rates and the member wants to scale promotion.", "quote": "The most critical skill in challenge funnel scaling is recognizing when you've found your winning challenge format. This is the moment when your challenge content, structure, and pitch sequence start working and you see real conversion rates.", "lines": [4718, 4718]},
+        "member_inputs": {"status": "explicit", "text": "Prior cohort results (conversion, show rate), team capacity (closer calls/day), cash/credit arrangements, ad accounts, current registration volume.", "quote": "If you normally get 1,000 registrations for your challenges, run one with 2,000 registrations and see what happens.", "lines": [4693, 4707]},
+        "prerequisites": {"status": "explicit", "text": "Risk deleveraged (cash flow terms, redundant accounts, invoicing) and a stress test of a larger cohort completed.", "quote": "Before you scale your challenge promotion, you need to stress test your current systems with a smaller challenge first. This means running a challenge at your current maximum capacity to see what breaks.", "lines": [4690, 4704]},
+        "ordered_steps": {"status": "explicit", "text": "1) Deleverage risk: payment terms, redundant business managers/accounts, invoicing, known team capacity. 2) Stress test at double the usual registrations; find what breaks (platform, closers, fulfillment, follow-up). 3) Recognise the winning format; freeze content, pitch, structure, supporting characters. 4) Weeks 1-2: spend to fill team capacity; weeks 3-4: double spend if quality and show rates hold, add closers; weeks 5-6: scale until something breaks or a ceiling; weeks 7-8: maximum spend. 5) Run the identical challenge. 6) Watch cost per registration, daily show rate (above 60%), cost per call, close rate, attendee quality; a significant decline is the ceiling. 7) After 2-3 months at the ceiling, systematise and develop new topics.", "quote": "The key metrics to watch during challenge scaling: * Cost per registration * Show rate for each day (should stay above 60%) * Cost per call booked from the challenge * Close rate during and after the challenge * Quality of challenge attendees", "lines": [4689, 4800]},
+        "decisions": {"status": "explicit", "text": "Double spend only if registration quality is good and show rates are high; stop scaling and systematise only after a definitive ceiling (unprofitable spend, quality drop, team maxed, saturated market).", "quote": "Signs you've hit a challenge scaling ceiling: * You can't spend more money on challenge promotion profitably * Challenge registration quality drops no matter what you do * Your team is maxed out during challenges and adding more people doesn't help * The market is saturated with your challenge topic", "lines": [4735, 4769]},
+        "exceptions": {"status": "explicit", "text": "Do not change content, pitch, structure or supporting characters while scaling.", "quote": "Don't fucking do this. Whatever challenge format got you the breakthrough results is what needs to continue happening until you hit the next ceiling.", "lines": [4727, 4779]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Hold when any key metric declines significantly or show rate falls below 60%; never scale beyond team capacity during the event.", "quote": "If any of these metrics start declining significantly, you've found your ceiling or you need to fix something in your challenge promotion process.", "lines": [4702, 4757]},
+        "numerical_assumptions": {"status": "explicit", "text": "$200K-$500K promotion (4690); $4,000/day to $11,000/day shrinks payment timeline 25 to 9 days; 60-day card terms (4693); $50K+/week spend (4696); net-30 invoicing (4699); 25 calls/day, 6 days/week, '600 calls during the 3-day event' (4702, arithmetic fails); stress test 1,000 to 2,000 registrations (4707); show rate above 60% (4751); 2-3 months before declaring a ceiling (4759); $100K vs $4M difference attributed to promotion (4797). Illustrative.", "quote": "If you're spending $4,000 a day promoting your challenge and want to scale to $11,000 a day, your payment timeline shrinks from 25 days to 9 days before hitting a hypothetical limit.", "lines": [4690, 4797]},
+        "rights_approval": {"status": "inferred", "text": "Credit cards with 60-day terms, Facebook invoicing and multiple ad accounts are financial and platform-policy decisions requiring the owner and compliance with platform terms; every spend increase is a budget approval.", "reason": "Lines 4693-4699, 4732-4741.", "lines": [4693, 4741]},
+        "artifacts": {"status": "inferred", "text": "Capacity plan, stress-test findings, frozen challenge playbook, scaling schedule and metric dashboard.", "reason": "Lines 4702-4757.", "lines": [4702, 4757]},
+        "success_evidence": {"status": "explicit", "text": "Metrics hold (cost per registration, show above 60%, cost per call, close rate, quality) as spend rises; ceiling identified only after 2-3 months.", "quote": "You only move from \"scale mode\" to \"systematize mode\" when you've definitively hit a ceiling with your challenge promotion. This means you've tried pushing harder for 2-3 months and the challenge numbers just won't go higher.", "lines": [4747, 4759]}
+      },
+      "unsafe_or_rejected": [
+        "lines 4696: 'multiple Facebook business managers, multiple ad accounts, and multiple payment methods' so promotion survives 'one account issue' is a platform-restriction evasion tactic; refused.",
+        "lines 4693 and 4699: taking on 60-day credit cards and ad-platform invoicing to fund spend is debt/credit advice; recorded, not recommended without the owner's independent financial decision.",
+        "lines 4738, 4800: 'scale until something breaks' / 'promote it until it breaks' is reckless-spend framing; bounded by the metric ceilings at 4750-4757 and team capacity at 4702."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p37",
+      "source_variant_note": "Line 4702: 'If your closers can handle 25 calls per day during the challenge, 6 days a week, that's 600 calls during the 3-day event.' 25 calls x 3 days = 75 per closer; 600 would need 8 closers over 3 days, or 25 x 6 x 4 weeks = 600 per closer per month. The closer count is missing. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When computing how many registrations/calls the team can absorb before scaling promotion.", "quote": "Team Capacity for Challenge Volume: Before you scale your challenge promotion, you need to know your team's maximum capacity for the challenge itself.", "lines": [4702, 4702]},
+        "member_inputs": {"status": "inferred", "text": "Number of closers, calls per closer per day, days of calling after the event, shifts/availability.", "reason": "Line 4702 omits the closer count that its arithmetic requires.", "lines": [4702, 4702]},
+        "prerequisites": {"status": "not_applicable", "reason": "Arithmetic caveat."},
+        "ordered_steps": {"status": "inferred", "text": "Capacity = closers x calls per closer per day x actual calling days in the post-event window; compare to projected booked calls before setting spend.", "reason": "Reconstructed from 4702 and 374 (sales calls executed over 3-5 days after the challenge).", "lines": [374, 4702]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "contradictory", "text": "The body's example (25/day, 6 days/week, 600 calls in a 3-day event) does not compute; do not reuse the 600 figure. Compute from named closer count and real shifts.", "reason": "Line 4702 arithmetic: 25 x 3 = 75, 25 x 6 = 150; 600 requires an unstated multiplier.", "lines": [4702, 4702]},
+        "numerical_assumptions": {"status": "contradictory", "text": "25 calls/day; 6 days/week; 600 calls; 3-day event (4702) — inconsistent as written. Revenue event spans 3-5 days post-challenge (374).", "reason": "See above.", "lines": [374, 4702]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "Capacity calculation.", "reason": "Line 4702.", "lines": [4702, 4702]},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p38",
+      "source_variant_note": "Line 4735: 'Week 3-4 of Promotion: If your registration quality is good and show rates are high, double your ad spend.' During promotion weeks 3-4 the event has not happened, so 'show rates' can only mean prior cohorts' show rates (or pre-event engagement proxies). The spec's reading is correct; the body conflates them.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "At weeks 3-4 of the 8-week promotion when deciding whether to double spend.", "quote": "Week 3-4 of Promotion: If your registration quality is good and show rates are high, double your ad spend. Add more closers for the challenge if needed, but don't change the challenge content or structure.", "lines": [4735, 4735]},
+        "member_inputs": {"status": "inferred", "text": "Registration quality indicators (source mix, engagement with welcome sequence) and pinned prior-cohort show rates by source.", "reason": "Line 4735 requires a show rate that cannot yet exist for the current event; prior data (3213-3217 by source/date/ticket) is the only available evidence.", "lines": [3213, 4735]},
+        "prerequisites": {"status": "inferred", "text": "At least one prior cohort with recorded show rates, or an explicit 'unknown'.", "reason": "Lines 4735 and 4718 (format already proven).", "lines": [4718, 4735]},
+        "ordered_steps": {"status": "explicit", "text": "If registration quality is good and (prior) show rates are high: double spend; add closers; keep content unchanged.", "quote": "If your registration quality is good and show rates are high, double your ad spend.", "lines": [4735, 4735]},
+        "decisions": {"status": "explicit", "text": "Double spend vs hold, conditioned on quality and show rate.", "quote": "If your registration quality is good and show rates are high, double your ad spend.", "lines": [4735, 4735]},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "contradictory", "text": "The condition references a show rate for an event not yet held; hold unless prior-cohort evidence (pinned, by source) supports it, otherwise state the show rate is unknown.", "reason": "Line 4735 versus the timeline where the event occurs in weeks 7-8 (388, 1141-1147).", "lines": [388, 4735]},
+        "numerical_assumptions": {"status": "explicit", "text": "Double ad spend at weeks 3-4; show rate 'above 60%' threshold elsewhere (4751).", "quote": "* Show rate for each day (should stay above 60%)", "lines": [4735, 4751]},
+        "rights_approval": {"status": "inferred", "text": "Doubling spend is a budget approval.", "reason": "Line 4735.", "lines": [4735, 4735]},
+        "artifacts": {"status": "not_applicable", "reason": "Decision rule."},
+        "success_evidence": {"status": "inferred", "text": "Actual show rate at the event confirming or refuting the prior-cohort assumption.", "reason": "Lines 3213-3227.", "lines": [3213, 3227]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p39",
+      "source_variant_note": "Section 21 (4806-5143): diagnosis/solution tables for low registrations, poor show rates, low engagement, poor conversion, technical failures (with recovery incl. compensation/make-good offers), team coordination, market factors, support overwhelm, quality control, cash-flow problems. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a monitored metric or operation fails at one of the predictable failure points.", "quote": "Even with perfect planning, challenge funnels can fail at predictable points.", "lines": [4808, 4808]},
+        "member_inputs": {"status": "inferred", "text": "Metric readings (registration rate, show rate, engagement, conversion), incident reports, support volumes, cash position.", "reason": "Each subsection begins with a symptom (4810, 4855, 4900, 4945, 4990, 5022, 5054, 5076, 5098, 5120).", "lines": [4810, 5120]},
+        "prerequisites": {"status": "explicit", "text": "Constant metric monitoring and pre-written action plans.", "quote": "The key to successful troubleshooting is early identification and rapid response. Monitor your key metrics constantly and have action plans ready for common problems.", "lines": [5143, 5143]},
+        "ordered_steps": {"status": "explicit", "text": "For each failure: diagnose among listed causes, then apply the matching solution set. Low registrations: traffic quality, landing page, offer. Poor show: communication, value, access. Low engagement: content, presentation, interaction. Poor conversion: authority, offer, pitch. Technical: prevention, then immediate communication, switch to backup, transparent acknowledgment, make-good offers, follow-up. Team: roles, rehearsals, protocols, backups. Market: contextual messaging, pricing/timeline adjustments. Support overwhelm: staffing, self-service, automation, escalation. Quality: audits, standards, training. Cash: conservative forecasting, monitoring, expense control, diversification, risk management.", "quote": "Recovery Procedures: * Immediate communication to audience * Quick switch to backup systems * Transparent problem acknowledgment * Compensation and make-good offers * Post-event follow-up and resolution", "lines": [4809, 5143]},
+        "decisions": {"status": "explicit", "text": "Branch by symptom (clicks but no registrations; registered but no attendance; attend but no participation; attend but no purchase; technology failure; team failure; external factors; support overload; quality slip; cash problems).", "quote": "Low Registration Rates When your ads are getting clicks but not converting to registrations:", "lines": [4809, 4810]},
+        "exceptions": {"status": "not_applicable", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Make-good offers and compensation (5019), pricing adjustments (5071) and timeline modifications (5072) are owner-authorised proposals, not automatic actions.", "reason": "Lines 5019, 5071-5072.", "lines": [5019, 5072]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in Section 21."},
+        "rights_approval": {"status": "inferred", "text": "Compensation, pricing and timeline changes require owner approval; transparent audience communication during failures is required.", "reason": "Lines 5016-5020, 5070-5072.", "lines": [5016, 5072]},
+        "artifacts": {"status": "inferred", "text": "Troubleshooting playbook with diagnosis/solution tables; incident communications; make-good offers.", "reason": "Lines 4809-5143.", "lines": [4809, 5143]},
+        "success_evidence": {"status": "inferred", "text": "Recovery of the failing metric; resolution confirmed in post-event follow-up.", "reason": "Lines 5020, 5052.", "lines": [5020, 5052]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p40",
+      "source_variant_note": "Section 22 (5144-5322): commitment/consistency (public chat commitments, progressive commitments, identity, written goals '42% more likely'), social proof ('Over 5,000', Dan Martell quote, 'In the last 10 minutes, 47 people'), scarcity ('expires at midnight', '23 spots'), loss aversion and risk reversal ('30 days risk-free'), reciprocity ('consultants charge $5,000'), anchoring ('$50,000-$100,000', '$200,000 MBA', 'recoups within 90 days'), dissonance resolution, stories (Sarah, cubicle/Porsche, 'thinking about it for 5 years'), frame control, and the closing authenticity rule at 5322. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When writing pitch and page language; every trigger is subject to the authenticity rule and the earnings disclaimer.", "quote": "The key to using psychological triggers effectively is authenticity. These techniques should enhance your genuine desire to help people, not manipulate them into buying something that won't benefit them.", "lines": [5322, 5322]},
+        "member_inputs": {"status": "inferred", "text": "True figures for any count, deadline, spot limit, price anchor, guarantee or student story used.", "reason": "Every example at 5153-5319 contains a specific claim that must be true for the member.", "lines": [5153, 5319]},
+        "prerequisites": {"status": "explicit", "text": "The offer must genuinely benefit the buyer.", "quote": "These techniques should enhance your genuine desire to help people, not manipulate them into buying something that won't benefit them.", "lines": [5322, 5322]},
+        "ordered_steps": {"status": "not_applicable", "reason": "A menu of techniques, not a sequence."},
+        "decisions": {"status": "explicit", "text": "Choice among trigger families (commitment, social proof, scarcity, loss aversion, reciprocity, anchoring, dissonance, story, frame), each with example lines.", "quote": "Progressive Commitment: Start with small commitments and build to larger ones: * Day 1: Commit to attending all 3 days * Day 2: Commit to completing homework assignments * Day 3: Commit to taking action on what they've learned", "lines": [5156, 5161]},
+        "exceptions": {"status": "explicit", "text": "Never manipulate someone into a purchase that won't benefit them; scarcity must be genuine.", "quote": "Scarcity and Urgency Psychology Create genuine urgency and scarcity:", "lines": [5204, 5322]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Refuse any trigger whose factual content is not true for the member: live registration counts, spots left, midnight deadlines, consultant/MBA anchors, '42% more likely', 'recoups within 90 days', 'three students have already put offers', named stories. Financial-pressure lines (5217, 5222, 5225, 5231) are not to be used.", "reason": "Lines 5173, 5181, 5193, 5208, 5211, 5225, 5256-5265 state specific claims; 5322 and 21 forbid manipulation and earnings promises.", "lines": [21, 5322]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example-only: 90 days (5153, 5265); 42% more likely (5173, unsourced); 5,000 (5181); 10 years (5187); 47 in 10 minutes (5193); 23 spots, next quarter (5211); 30 days risk-free (5228); $5,000 framework (5239); $50,000-$100,000 consultants (5256); $200,000 MBA (5259); $500,000 average revenue, less than 2% (5262); 60-hour weeks, three businesses (5287); 5 years (5299); 60 days (5305).", "quote": "\"Write down your #1 goal for this challenge in your workbook. Studies show you're 42% more likely to achieve goals you write down.\"", "lines": [5153, 5305]},
+        "rights_approval": {"status": "inferred", "text": "Quoting Dan Martell (5187) and telling named student stories (5287) require permission; any guarantee (5228, 5313) is a contractual commitment the owner must honour (see p34).", "reason": "Lines 5187, 5228, 5287, 5313.", "lines": [5187, 5313]},
+        "artifacts": {"status": "inferred", "text": "Pitch/page copy employing chosen triggers.", "reason": "Lines 5150-5319.", "lines": [5150, 5319]},
+        "success_evidence": {"status": "explicit", "text": "Higher conversion when applied correctly (author's claim).", "quote": "These advanced techniques can dramatically increase your conversion rates when applied correctly.", "lines": [5145, 5145]}
+      },
+      "unsafe_or_rejected": [
+        "line 5193: 'In the last 10 minutes, 47 people have registered' — live counts must be real; fabricated counts are fake crowds.",
+        "line 5225: 'three of our students have already put offers on businesses' while you deliberate — must be true; otherwise fabricated proof.",
+        "lines 5217, 5222, 5231, 5273: financial-pressure and 'redirecting money from low-yield investments' lines are coercive spend framing; refused.",
+        "line 5265: 'The average student recoups their investment within 90 days' is an earnings claim barred by the disclaimer unless substantiated.",
+        "line 5173: '42% more likely' statistic is unsourced; do not repeat as fact.",
+        "line 5228: '30 days to try it risk-free ... refund every penny' must be honoured literally if used (conflicts with p34 criteria)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p41",
+      "source_variant_note": "Consent/minimisation is a spec-author safeguard assembled from body items that collect or expose personal data: public chat commitments (5153), digital signature fields (2187), social sharing (2197, 3290), medical/family emergency refund criteria (4647), income verification (4564), high-earner segmentation by income (1775, 3934), demographic segmentation incl. gender (4334-4338), recording (1232, 1471-1475), separate rooms for buyers/non-buyers/high earners (1795, 3454). The body never discusses consent, privacy, or what breakout assignment reveals.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever the event collects commitments, income or medical information, records sessions, shares attendee content, or segments attendees into visible rooms by purchase or income.", "quote": "Segmentation Strategy: * Buyers vs. non-buyers * VIP vs. general admission * Experience levels (beginner, intermediate, advanced) * Geographic regions or time zones * Specific interests or goals", "lines": [3451, 3458]},
+        "member_inputs": {"status": "inferred", "text": "A consent and data-minimisation plan covering recording notices, opt-in for sharing, voluntary commitments, handling of income/medical data, and room naming that does not expose financial status.", "reason": "The body lists the data uses (1449-1463, 2187, 2197, 4564, 4647, 5153) without any consent step.", "lines": [1449, 5153]},
+        "prerequisites": {"status": "unknown", "reason": "The body states no consent prerequisites."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Constraint over other procedures."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not record without notice; do not compel public commitments or social sharing; do not collect income or medical details beyond what is necessary and consented; do not name or assign rooms in a way that reveals who bought or who is 'high-earner' to others.", "reason": "Lines 1450 ('Name rooms clearly (VIP, Buyers, General, etc.)') and 1795 expose purchase status; 1775 and 3934 segment by income; 4564 verifies income; 4647 uses medical/family emergencies; 5153 solicits public commitments.", "lines": [1450, 5153]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "inferred", "text": "Consent required for recording, sharing, testimonials, income/medical data; privacy law applies to demographic segmentation.", "reason": "Lines 1232, 2197, 4334-4338, 4564, 4647.", "lines": [1232, 4647]},
+        "artifacts": {"status": "inferred", "text": "Consent notices, privacy-safe room naming scheme, data-minimisation checklist.", "reason": "Derived from the constraint.", "lines": [1449, 1463]},
+        "success_evidence": {"status": "not_applicable", "reason": "Constraint."}
+      },
+      "unsafe_or_rejected": [
+        "line 1450 and 1795: naming a breakout room 'Buyers' and moving buyers to it 'immediately after purchase' reveals other attendees' purchase/financial status; refused as written.",
+        "line 4564: 'Income and commitment verification' as a routine qualification step collects sensitive financial data without stated consent or purpose limitation."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/challenge_funnel.txt#p42",
+      "source_variant_note": "Conclusion (5328-5362) lists mindset commitments: genuine commitment to student success, value before asking, patience and iteration (5344), invest in quality, long-term relationship. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Framing for the whole programme: expect multiple iterations rather than first-attempt perfection.", "quote": "You must be patient and persistent. Challenge funnels take time to build and optimize. Don't expect perfection on your first attempt. Plan for multiple iterations and continuous improvement.", "lines": [5344, 5344]},
+        "member_inputs": {"status": "not_applicable", "reason": "Mindset statement."},
+        "prerequisites": {"status": "not_applicable", "reason": "Mindset statement."},
+        "ordered_steps": {"status": "explicit", "text": "Commit to students' success; deliver massive value before asking; plan for iterations; invest in quality people, technology and content; focus on lifetime relationship; implement systematically without skipping steps.", "quote": "This SOP gives you the roadmap, but your execution and commitment will determine your results. Study it, implement it systematically, and don't skip steps because they seem difficult or time-consuming.", "lines": [5338, 5356]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "explicit", "text": "If the operator is only trying to extract money, the funnel fails.", "quote": "You must be genuinely committed to your students' success. If you're just trying to extract money from people, they'll sense it, and your funnel will fail.", "lines": [5338, 5338]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not judge the approach on a single attempt; do not promise a million-dollar outcome (5362) given the disclaimer.", "reason": "Lines 5344 and 5362 versus 21.", "lines": [21, 5362]},
+        "numerical_assumptions": {"status": "explicit", "text": "'$4 million challenge' and 'millions in revenue' as the author's reference results; 'first million-dollar challenge funnel' as aspiration (5329, 5359, 5362). Not promises.", "quote": "Now stop reading and start building. Your first million-dollar challenge funnel is waiting for you to create it.", "lines": [5329, 5362]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "explicit", "text": "Improvement across iterations; customer lifetime value rather than initial sale.", "quote": "The real money in challenge funnels comes from customer lifetime value, not just the initial purchase. Build relationships that last.", "lines": [5344, 5350]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

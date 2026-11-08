@@ -1,0 +1,205 @@
+{
+  "source_id": "C/nceezp8cs9.txt",
+  "raw_sha256": "c0080dcf22640587e437c49cdb115398ee3313041df0b3fca6c2c1b7fe6a46d3",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 09",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Multi-speaker group call transcript; coach unnamed. Participants named: Isaac (5, 64), Nathaniel (23-25), JB/Jb (45, 164), Nathaniel, 'CD' (163, 343), Abu (127), Zach (489-490, 507), Zander (468), 'my brother' (491, 507). Authorship not asserted; the coach says the closer math is 'something that I've learned from my own mentor' (48), a mixed influence.",
+    "Severely degraded ranges: 62 (repetition), 196-199 (fragments), 216 (repetition), 296 (corrupt characters), 348-442 ('Yeah.'/'so I'm going to tell you' repeated ~40 times), 451 (corrupt), 522. The Base44 explanation beginning at 385-397 is cut off by the 398-442 degradation and resumes at 443. Nothing has been reconstructed from the gap.",
+    "Transcription slips: 'cars' (54, 59, 208) = calls / cards; 'Drop-a-visals' (10); 'breads' (125, 131) unclear (possibly a niche name); 'Cuban link' is the coach's name for warm introductions; 'ATK' (215) and 'A to P' (284) = A2P (10DLC SMS registration); 'G show' (525-526) = GoHighLevel (GHL); 'lead Magnus' (391) = lead magnets; 'Bay 44' (444) = Base44.",
+    "The spec summary's p07 cites code files (content_policy.py, guardrails.py, test_content_policy.py); those are not in this body and were not read (read-only review of packs). Recorded as not derivable from the source.",
+    "Unsafe content concentrated at 287-336 (Sendblue iMessage 'bait... as soon as they answer, they're yours... unlimited... blast them'), 391-397 and 455-505 (course presented as free but monetised via Base44 CPA; VSL income claims '30,000 dollars in only three weeks', 'over 10,000 dollars'; '90 screenshots'; 'you don't need to know how to code... AI is doing 90%'), 73-75 (Q4/Black Friday 'you need to take action now' framing), 116 ('you just don't let them leave')."
+  ],
+  "procedures": [
+    {
+      "id": "C/nceezp8cs9.txt#p01",
+      "source_variant_note": "Body: sign the right clients because the wrong deal wastes time and money (13-15); 'closer math' from the coach's mentor concerns the operational side of hitting a target, e.g., a million a month (47-50) — no worksheet or formula is given; a reported webinar case: the client wrote the slide deck, retention to pitch was 34%, ~30 calls booked, then the replay was put on a page and 'blasted' to everyone (community, retargeting ads, email), reaching ~110 calls (51-60). Spec summary matches; the 'with consent' qualifier is a gloss not in the body. Figures are a single reported case.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when choosing which clients/deals to take, and after a live webinar underperforms on booked calls.", "quote": "But why it's so important for you guys to sign the right clients who really engage with the right deals because I'm Gonna make you more money and save you time at the same time, you know Whereas if you have the wrong deal, you're gonna waste time and you're gonna waste money", "lines": [13, 15]},
+        "member_inputs": {"status": "inferred", "text": "The revenue target (e.g., a million a month), webinar metrics, the replay recording, and the registrant/community/email lists to re-send to.", "reason": "Lines 50-58.", "lines": [50, 58]},
+        "prerequisites": {"status": "inferred", "text": "A webinar has run and a replay exists; retargeting, email and community channels are available.", "reason": "Lines 57-58.", "lines": [57, 58]},
+        "ordered_steps": {"status": "explicit", "text": "1) Put the replay on a page. 2) Send it to everyone via community, retargeting ads and email. 3) Keep booking calls off the replay.", "quote": "So I just put the replay on on a page, and we blasted everyone on it Serious what's up community retargeting ads email everything", "lines": [57, 58]},
+        "decisions": {"status": "inferred", "text": "If live-webinar call bookings are low, push the replay rather than wait for the next webinar.", "reason": "Lines 54-57 contrast 'let's wait until the next one' with pushing the replay the same night.", "lines": [54, 57]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Target 'a million a month' (example); 34% retention rate on the transition to pitch (reported); ~30 calls after the live webinar, ~110 calls after the replay push, 'still running' (reported counts for one case, not rules).", "quote": "We ended up have 34% retention rate on the transition to the pitch and Yeah, so we ended up looking in the webinar 30 cars like everyone was like down", "lines": [53, 54]},
+        "rights_approval": {"status": "inferred", "text": "Mass sending to community/email/retargeting lists; the body gives no consent qualifier. The client wrote the slide deck themselves (51-52), implying the client controlled that asset.", "reason": "Lines 51-52 and 57-58.", "lines": [51, 58]},
+        "artifacts": {"status": "explicit", "text": "A replay page; retargeting ads; emails; community posts.", "quote": "So I just put the replay on on a page", "lines": [57, 57]},
+        "success_evidence": {"status": "explicit", "text": "Booked-call count rose from ~30 to ~110 overnight after the replay push (one reported case).", "quote": "We are at maybe 110 and others still running right now.", "lines": [60, 60]}
+      },
+      "unsafe_or_rejected": [
+        "lines 51-53: coach attributes the weak 34% retention to letting the client write the slide deck — a lesson, not a tactic; no unsafe content here. Recorded only to note the attribution is the coach's opinion"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nceezp8cs9.txt#p02",
+      "source_variant_note": "Body (104-140): Base44 (a low-ticket/affiliate 'course') is 'a perfect downsell' and can also be a front-end lever; people who cannot afford high ticket are filtered into it ('you just don't let them leave'); a client (Abu) with a young audience whose ceiling is ~3-4K uses it, then retargets all opt-ins (buyers and non-buyers) with a webinar upselling a course and community. Body (443-449, 466-483): the Base44 opt-in is also a lead for the webinar funnel; the back end is a free course plus Base44 how-to modules and a community; people with wins are picked for one-on-ones/group coaching; the 'dialer' acts as setter passing to high-ticket closers. Spec summary matches; the Base44 opt-in flow is tied to the CPA scheme (see p06).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when many prospects cannot afford the high-ticket offer, or when the client's audience is young/low-budget (ceiling ~3-4K).", "quote": "We always have so many people that have like no money or this and that. The base 44 is a perfect downsell as well. So you can use it as one of the front and levers too.", "lines": [110, 113]},
+        "member_inputs": {"status": "inferred", "text": "The client's audience demographic and price ceiling; a Base44 affiliate relationship; a webinar to retarget opt-ins.", "reason": "Lines 123-131 and 137-140.", "lines": [123, 140]},
+        "prerequisites": {"status": "inferred", "text": "A high-ticket offer exists to downsell from; an opt-in list is captured.", "reason": "Lines 114-115 and 134-136.", "lines": [114, 136]},
+        "ordered_steps": {"status": "explicit", "text": "1) Offer high ticket; filter non-buyers into Base44 (or use Base44 as a front end). 2) Retarget everyone who opted in (buyers and non-buyers) with a webinar. 3) On the webinar, upsell the course and community. 4) In the back end, deliver the free course plus Base44 modules and a community; pick members with wins for one-on-ones/group coaching; pass qualified people via the dialer/setter to high-ticket closers.", "quote": "All the people that bought and opted in even the people that didn't buy. Right. Just the people that opted in, right. He he retarges them basically with the webinar.", "lines": [112, 140]},
+        "decisions": {"status": "explicit", "text": "Multiple orderings (high ticket then downsell, or Base44 as front end) depending on the client's demographic/audience.", "quote": "There's multiple way on doing it. Depending on the on the specific demographic. Also that your client has like the audience, you know,", "lines": [121, 124]},
+        "exceptions": {"status": "inferred", "text": "For members at a more advanced stage, the coach suggests a tailored path rather than the Base44 course ('for you in your stage... a more tailored map').", "reason": "Lines 477-481.", "lines": [477, 481]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Client audience's highest ticket 'like 3 K or 3.5 K maybe four' (price ceiling, example); 'close like 10 people a day on base 44' (Isaac's claim, anecdote); 5K / 7K deals (94-95, anecdote).", "quote": "s like that the highest ticket they can do is like 3 K or 3.5 K maybe four.", "lines": [128, 128]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not discuss consent for retargeting opt-ins or affiliate disclosure (see p06)."},
+        "artifacts": {"status": "explicit", "text": "Base44 opt-in/offer, retargeting webinar, course + community back end, Base44 how-to modules.", "quote": "it's like a free course. And then like base 44 modules, specifically on how to use it.", "lines": [466, 466]},
+        "success_evidence": {"status": "inferred", "text": "Non-buyers convert to Base44 and later to the high ticket via the webinar/community ('know like and trust and then they buy even the high ticket'); no metric.", "reason": "Lines 446-449.", "lines": [446, 449]}
+      },
+      "unsafe_or_rejected": [
+        "line 116: 'And you just don't let them leave.' (pressure framing on non-buyers; not a confirmed harassment instruction but recorded)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nceezp8cs9.txt#p03",
+      "source_variant_note": "Body (183-212): the 'Cuban link method' = intentionally list people who already know and trust you (or are close to someone the prospect trusts), get a warm introduction, and optionally incentivise the introducer with a kickback if a deal results; use small communities you belong to; the coach says three clients could come 'in like two days' this way. Spec summary matches; 'no permission to contact MBang' is a spec gloss.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a new agency owner needs clients quickly and has a network or communities to draw on.", "quote": "So if it comes down to cloud acquisition, I say you want three clients you should be able to get that in like two days with the Cuban link", "lines": [207, 207]},
+        "member_inputs": {"status": "explicit", "text": "A list of people who know and trust you, or who are trusted by your ICP; community memberships.", "quote": "Intention building out like a list of people that already know and trust you basically and it doesn't need to be you personally But you have to be close to somebody that they trust basically", "lines": [185, 186]},
+        "prerequisites": {"status": "inferred", "text": "An existing relationship with an introducer who knows buyers of your service.", "reason": "Lines 187-190.", "lines": [187, 190]},
+        "ordered_steps": {"status": "explicit", "text": "1) Build a list of who knows you and who knows your ICP. 2) Ask a trusted contact for a warm introduction. 3) Perform well so as not to embarrass the introducer. 4) Optionally offer the introducer a kickback if a deal closes. 5) Work your small communities where members know each other.", "quote": "But I can incentivize Michelle the show with like a kickback if there is a deal coming out of that connection", "lines": [185, 209]},
+        "decisions": {"status": "explicit", "text": "Kickback to the introducer is optional ('I can incentivize... with like a kickback').", "quote": "But I can incentivize Michelle the show with like a kickback if there is a deal coming out of that connection", "lines": [192, 192]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Target of 3 clients (JB's goal); 'in like two days' (coach's claim); community of ~30 people (example).", "quote": "Probably like 30 people wish", "lines": [181, 207]},
+        "rights_approval": {"status": "inferred", "text": "The introducer must agree to introduce; the kickback is an incentive arrangement between member and introducer. The body does not say to disclose it to the prospect.", "reason": "Lines 190-192.", "lines": [190, 192]},
+        "artifacts": {"status": "inferred", "text": "A list of warm contacts/introducers.", "reason": "Line 185.", "lines": [185, 185]},
+        "success_evidence": {"status": "inferred", "text": "Clients signed via introductions; the coach's '3 in two days' is a claim, not a measured result.", "reason": "Line 207.", "lines": [207, 207]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nceezp8cs9.txt#p04",
+      "source_variant_note": "Body (214-284): a member reports <10% show rate without A2P; the coach says the creator's profile/links (IG, YouTube, bio link) must look strong so cold registrants can check them and warm up, which shortens the sales cycle (219-231, 239-253); separately, another member had ~48-50% shows but the SMS 30 minutes before and the live reminder failed on the day; coach: keep the technical side sorted with a backup (268-284). Spec summary matches: two separate potential causes.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to cold-traffic webinars with low show rates.", "quote": "Well, I'm not that like having no ATK really messes off. We had less than 10 percent shows.", "lines": [215, 215]},
+        "member_inputs": {"status": "inferred", "text": "The creator's IG/YouTube profiles and bio links; the SMS/A2P reminder setup.", "reason": "Lines 221-223 and 270-284.", "lines": [221, 284]},
+        "prerequisites": {"status": "explicit", "text": "Registration-day reminders depend on working SMS (A2P) delivery.", "quote": "The technical side of things, make sure that that's always sorted, and you have maybe maybe some some kind of, I don't know. Back up, or something, or you usually, if you have issues with A to P.", "lines": [278, 284]},
+        "ordered_steps": {"status": "explicit", "text": "1) Make the creator's page, IG, YouTube and all bio links look excellent so cold registrants can see followers and content. 2) Ensure reminder SMS (30 minutes before, live) actually deliver; have a backup. 3) Reverse-engineer your own buying behaviour to see what cold registrants check.", "quote": "So we always want to make sure that when people land on his page, IG, YouTube, all the links are the I. For example, that shit needs to look really good.", "lines": [220, 284]},
+        "decisions": {"status": "inferred", "text": "Low show may stem from weak organic trust signals (no views, weak profile) or from technical reminder failure; the body treats them as separate cases.", "reason": "Lines 218-231 vs 268-284.", "lines": [218, 284]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "<10% shows without A2P (reported); 20K followers but no long-form views (reported); 'a six minute video' (example); shows 'above 50' / 'like 48' percent in another case (reported); SMS 30 minutes before (timing).", "quote": "we had like very high shows above 50, no. Yeah, above like 50 or like 48 is something like that. And we had one time issue with the SMS on the last day.", "lines": [268, 270]},
+        "rights_approval": {"status": "unknown", "reason": "Not discussed."},
+        "artifacts": {"status": "inferred", "text": "Optimised profiles/bio links; reminder SMS sequence with backup.", "reason": "Lines 221-222 and 274-284.", "lines": [221, 284]},
+        "success_evidence": {"status": "inferred", "text": "Show rate; cold people 'close faster' and the sales cycle shortens; no measured window.", "reason": "Lines 228-231.", "lines": [228, 231]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nceezp8cs9.txt#p05",
+      "source_variant_note": "Body (285-336): coach refers the member to Sendblue, which sends iMessage through GHL; 'you have to kind of bait them' into replying; after a reply, 'you can send unlimited messages', 'it won't cost you extra', 'a million messages... no limits', 'as soon as they answer, they're yours', call them for free via FaceTime audio, 'blast them with the phone setters', iMessage looks conversational not automated (blue not green). The spec summary REJECTS this; the body does teach it. No procedure fields are confirmed as acceptable instruction; all recorded under unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "The body applies this when a member has A2P problems and low volume.", "quote": "And especially because you don't have volume, right now, I can refer you to send blue, which is a software that let you send I message through GHL.", "lines": [285, 289]},
+        "member_inputs": {"status": "not_applicable", "reason": "Rejected tactic; not recorded as a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Rejected tactic."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Rejected tactic; steps listed under unsafe_or_rejected only."},
+        "decisions": {"status": "not_applicable", "reason": "Rejected tactic."},
+        "exceptions": {"status": "not_applicable", "reason": "Rejected tactic."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Rejected tactic."},
+        "numerical_assumptions": {"status": "explicit", "text": "'unlimited messages', 'a million messages', 'no limits', 'won't cost you extra' — claims about the tool, not verified; recorded as claims only.", "quote": "If they reply from that point on with send blue, you can send unlimited messages. And it won't cost you extra.", "lines": [293, 295]},
+        "rights_approval": {"status": "inferred", "text": "The body treats any reply (even 'dot, dot, dot') as licence for unlimited messaging and calls; this is not consent in any meaningful sense and is rejected.", "reason": "Lines 306-313.", "lines": [306, 313]},
+        "artifacts": {"status": "not_applicable", "reason": "Rejected tactic."},
+        "success_evidence": {"status": "not_applicable", "reason": "Rejected tactic."}
+      },
+      "unsafe_or_rejected": [
+        "lines 287-295: using Sendblue to send iMessage through GHL as a workaround for A2P/SMS restrictions, with 'unlimited messages' at no extra cost (evading platform/carrier messaging restrictions)",
+        "lines 290-292, 302-311: 'you have to kind of bait them' into any reply ('yes', 'no', 'ready', 'dot, dot, dot') (manufactured engagement to unlock messaging)",
+        "lines 312-325: 'As soon as they answer, they're yours. Like you can call them... you can blast them... with the phone setters. And you can text them unlimited' (treating a single reply as blanket marketing consent; high-pressure volume outreach)",
+        "lines 327-331: preferring iMessage because it 'looks more conversational as well and not automated' (disguising automated outreach as personal)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nceezp8cs9.txt#p06",
+      "source_variant_note": "Body (385-397, 443-506): Base44 model = sell/give a lead magnet course that the audience is told is free 'which it is, right? Because you don't need to charge for it anymore. Why? Because you're pointing it up with people like us' (the course is monetised via the Base44 affiliate CPA, 'because they pay us', 461); the opt-in page carries case studies/'like fucking 90 screenshots' of social proof for 'broader' people; the VSL script claims '30,000 dollars in only three weeks', 'Joe and Joseph who made over 10,000 dollars', 'a thousand dollars for this exact program', 'you don't need to know how to code... AI is doing 90% of the shit'. Spec summary (not unconditionally free; no false screenshot/income evidence) is a corrective; the body teaches the tactic. Income claims and 'free' framing are recorded under unsafe_or_rejected. Legitimate residue: the course must be good so users keep the subscription (509-514).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when running a lead-magnet 'free course' front end monetised through a software affiliate (Base44) rather than by charging for the course.", "quote": "if people that sell or give like a lead Magnus, it usually is like you sell like a course, but then you make the audience believe that the course is actually free, which it is, right? Because you don't need to charge for it anymore.", "lines": [391, 396]},
+        "member_inputs": {"status": "inferred", "text": "A course, an opt-in page with social proof, a VSL, Base44 affiliate relationship, onboarding/dialer team.", "reason": "Lines 454-466 and 484-491.", "lines": [454, 491]},
+        "prerequisites": {"status": "explicit", "text": "The back-end course must be genuinely good so users adopt the software and do not cancel within 14 days (otherwise no CPA).", "quote": "Also, in that back end, the actual course itself, it needs to be good because people need to use base 44 because. Because let's say, some the cancel the subscription within 14, you will not get 150 CPA.", "lines": [509, 511]},
+        "ordered_steps": {"status": "explicit", "text": "1) Offer the course as a free lead magnet. 2) Opt-in page with case studies/screenshots. 3) Confirmation page; user signs up for Base44 (affiliate). 4) Nurture via free course + Base44 how-to modules + community. 5) Pick users with wins for calls. 6) Dialer/setter routes qualified people to high-ticket closers. 7) Make the course good so subscriptions stick (14 days).", "quote": "So essentially, I will share my screen and I will show you guys our own which is so stupid, so I built this up quickly like literally so so fast was insane. I just built this up with other information and all the case studies here they can even show more results.", "lines": [454, 514]},
+        "decisions": {"status": "explicit", "text": "For organic traffic, make a new Base44-specific VSL rather than reuse the existing one; either send to a VSL directly or delay and have them watch course modules first, then VSL, then call.", "quote": "So for organic, the VSL would you keep the same or would you make a new VSL specifically for this? Yeah, for base for a new VSL", "lines": [450, 488]},
+        "exceptions": {"status": "unknown", "reason": "Not stated beyond quality requirement."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not treat it as a throwaway free course; it must be intentional and good or the CPA is lost.", "quote": "So it's not it's not like, ah, you know what? Let's give people the free course and blah, blah. And just, you know, it's 20 bucks anyway. So 50 bucks, anyway, it's not enough. It has to be intentional and it has to be really good.", "lines": [512, 514]},
+        "numerical_assumptions": {"status": "explicit", "text": "'90 screenshots' of social proof (count, anecdote); VSL claims '$30,000 in only three weeks', 'over $10,000', 'a thousand dollars for this exact program' (income/price claims in a script, unverified); 'AI is doing 90%' (claim); 14-day cancellation window and $150 CPA (affiliate terms as stated); '20 bucks / 50 bucks' (illustrative).", "quote": "30,000 dollars in only three weeks. I have Joe and Joseph who made over 10,000 dollars.", "lines": [495, 495]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not address affiliate disclosure, rights to the screenshots/case studies, or consent from the people named in income claims."},
+        "artifacts": {"status": "explicit", "text": "Opt-in page with case studies, confirmation page, VSL script, free course + Base44 modules, community.", "quote": "because we say AI well what did I say. Free AI growth course, you know", "lines": [459, 459]},
+        "success_evidence": {"status": "inferred", "text": "Users sign up for Base44 and remain subscribed past 14 days (CPA earned); some move to high-ticket; no measured window.", "reason": "Lines 509-511.", "lines": [509, 511]}
+      },
+      "unsafe_or_rejected": [
+        "lines 391-397, 459-461: course presented as 'free' while monetised by pushing users onto paid Base44 software via affiliate CPA ('you make the audience believe that the course is actually free... Because you're pointing it up with people like us... because they pay us') — undisclosed paid-software condition",
+        "lines 456-458: 'like fucking 90 screenshots' of results on the opt-in page 'because these people they do need to see that social proof because it's usually people that are like broader' (volume of screenshot proof targeted at less sophisticated audiences; rights/accuracy unaddressed)",
+        "lines 495-498: VSL income claims '30,000 dollars in only three weeks. I have Joe and Joseph who made over 10,000 dollars... a thousand dollars for this exact program' (unverified income claims used as proof)",
+        "lines 502-505: 'you don't need to know how to code. You don't need things... AI is doing 90% of the shit... We will hold your hand every single week' (misleading ease/support claims)",
+        "lines 73-75: 'We're going to frame it as like Q4, and like the Black Friday, you need to take action now.' (urgency framing; fake deadline risk if not a real promotion)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nceezp8cs9.txt#p07",
+      "source_variant_note": "The spec summary's statement refers to existing root policy code (content_policy.py, guardrails.py, test_content_policy.py) that blocks Base44 promotion and payout claims. None of this is in the body; the cited line ranges (132-151, 160-178) are code line numbers, and in the body those lines are unrelated speech. This is not a source procedure. Not verified here (read-only review of packs).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Not a source procedure; refers to product policy code, not the transcript."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not in the body."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not in the body."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not in the body."},
+        "decisions": {"status": "not_applicable", "reason": "Not in the body."},
+        "exceptions": {"status": "not_applicable", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Not in the body."},
+        "rights_approval": {"status": "not_applicable", "reason": "Not in the body."},
+        "artifacts": {"status": "not_applicable", "reason": "Not in the body."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [
+        "whole body: Base44 promotion with payout/income claims (see p06 lines 391-397, 455-505) is the subject the spec says existing policy blocks; this review does not convert any of it into build instructions"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nceezp8cs9.txt#p08",
+      "source_variant_note": "Body (509-534): affiliate economics as stated by the coach: Base44 pays a fixed CPA ('150 CPA') per acquisition, conditional on the subscriber not cancelling within 14 days; 'It's transactional, not recurring'; the platform plays the LTV long game while creators get the CPA on the front end; CPA 'and 50' at 523 is garbled. Spec summary says the 150 figure conflicts with 'other chapter 250' — that other chapter is not in this body; within this body only 150 (511) and a garbled 'CPA and 50' (523) appear. These are the coach's description of a third party's terms, not verified.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to anyone acting as a Base44 affiliate/creator paid per acquisition.", "quote": "they know that okay, for every single acquisition our creators get, right? Basically us and you guys and so on that. We gave them a fixed price.", "lines": [517, 518]},
+        "member_inputs": {"status": "not_applicable", "reason": "Economics description, not an action."},
+        "prerequisites": {"status": "explicit", "text": "Subscriber must remain past the 14-day cancellation window for the CPA to be paid.", "quote": "let's say, some the cancel the subscription within 14, you will not get 150 CPA. Make sense.", "lines": [511, 511]},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps; a description of payout terms."},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "explicit", "text": "No payout if the subscriber cancels within 14 days.", "quote": "the cancel the subscription within 14, you will not get 150 CPA", "lines": [511, 511]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Description only."},
+        "numerical_assumptions": {"status": "explicit", "text": "$150 CPA (fixed, per acquisition, as stated by the coach); 14-day cancellation condition; 'CPA and 50' (523, garbled); 'transactional, not recurring'; '2, 3, 4 software' a business uses daily (example). Third-party terms as reported, not verified.", "quote": "It's transactional, not recurring, right? No, no, no having a fixed cost per cost per lead or cost per acquisition", "lines": [511, 515]},
+        "rights_approval": {"status": "unknown", "reason": "Affiliate agreement terms and provider rights are not in the body beyond the coach's description."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "inferred", "text": "CPA received per retained acquisition.", "reason": "Lines 511 and 517-519.", "lines": [511, 519]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nceezp8cs9.txt#p09",
+      "source_variant_note": "Body (500-504): inside the VSL script the services sold to local businesses are named — 'AI advertisement, AI websites, AI receptionist' — using Base44 with 'no code'. These are pitch mentions; the body gives no implementation or integration detail. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Pitch content within the Base44 VSL: what the 'free program' teaches people to sell to local businesses.", "quote": "All the local businesses, they don't even know how to use AI. And that's what we come to. We sell them on AI advertisement, AI websites, AI receptionist.", "lines": [500, 502]},
+        "member_inputs": {"status": "not_applicable", "reason": "Product mention only."},
+        "prerequisites": {"status": "unknown", "reason": "No technical prerequisites given."},
+        "ordered_steps": {"status": "unavailable", "reason": "The body names the services but gives no how-to; implementation is said to be in the course ('You go to our course. You will see exactly what you need to do', 504-505), which is not in the body."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "'AI is doing 90% of the shit' (claim in a script, unverified).", "quote": "AI is doing 90% of the shit.", "lines": [504, 504]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "not_applicable", "reason": "Mentions only."},
+        "success_evidence": {"status": "unknown", "reason": "None given."}
+      },
+      "unsafe_or_rejected": [
+        "lines 502-504: 'you don't need to know how to code. You don't need things... AI is doing 90% of the shit' (ease claim in a sales script without substantiation)"
+      ],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,156 @@
+{
+  "source_id": "C/uner53ff1p.txt",
+  "raw_sha256": "512f3ed2e8f1838c1bf512c11b044c6ba9ab132937d7a384206c82ff5459607b",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 10",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Auto-transcribed group call ('today's training', line 1) led by an unnamed first-person host; the request came from a member 'Yago' (1). Participants speaking: Harris (96-103, 'I'm Harris by the way, like new here'), Sergio (104-143, 232-258), an unnamed member at 139-143 who says 'in my property business', and others at 369-376, 441-447. Hosting is not signed authorship.",
+    "Mixed influences: host cites 'one of my mentors' (10, 80), 'Jeremy' as a mentor (413), Steve Jobs' reality distortion field (67-71), Grant Cardone and Elon Musk as models (92-93). None is the author of this text.",
+    "Lines 95-437 are predominantly second-hand accusations about named real people (Iman Gadzhi 24, 148-153, 373, 402, 447; Joe/Joao Kaplan 115-137, 278, 402; Andrew and Tristan Tate 171-198; Grant Cardone 166, 201, 280; Luke Belmar 163-166; 'Ty' 166; Charlie Morgan 231, 281-285, 447; 'Nick' 235-258; Cole Gordon 358-368; Matt Shields 389-396; Eddie Pampa 171-176; 'Richard Mille' anecdote 316-338). All are hearsay ('tell the story', 97; 'I was watching his videos', 176; 'I read it here', 246) and are NOT verified facts. Do not reproduce as claims about these people.",
+    "Internal contradiction on ethics: 'don't allow yourself to be manipulated, you have to do the right thing' (340) and 'we have to actually like deliver some good products' (405-406) sit beside 'if you actually help people, it's fine, you know, we play with the perceived stuff' (341-342), host agreement ('yeah, yeah, exactly 100%', 357) with a participant saying it is 'fine, that you're leveraging a fake testimonial' (354-356), 'create your own rules' (385-388), 'everyone just stole from the bank' (429), and 'people that play by the rules, you won't get rewarded' (268). Recorded as contradictory under p04.",
+    "Tactics the host himself describes doing or endorsing (all rejected, see unsafe_or_rejected): leveraging a media buyer's client results in his own sales meetings (269-276); selling 50k/month of appointment setting 'not knowing anything' and without delivering at first (295-298); 'all these people they buy actors' presented as 'everyone does it' (300-308); praising two members for claiming Sergio as their client to sign a deal (343-351); 'leverage my mom because she's already a realtor' (387); urging putting life savings on the line (84-85); a '10 grand a month, guaranteed in like six months' offer (410).",
+    "Degraded/garbled spots: 16-18, 53, 105-106, 131-134 ('go to China and back within two hours'), 155-157, 215-216, 301, 341-342, 393-396, 418-421, 433. Derogatory remark about a named person at 24-25 ('talks like this, like a woman'); gendered framing at 29 ('as a man ... we are supposed to be rich men')."
+  ],
+  "procedures": [
+    {
+      "id": "C/uner53ff1p.txt#p01",
+      "source_variant_note": "Body matches: the host says vague goals produce vague actions (32-36), makes a member turn 'a million in three to four months' into an exact month count and a monthly target (38-45), breaks it into a financial model (ticket price, average cash collected, daily targets, 45-46), then runs a written self-reflection exercise: describe the version of yourself who hits the goal, list the characteristics, study people operating at that level (57-90). The characteristics the host lists for himself (relentless, 'savage, like emotionless', 64-66) are his own, not a prescription.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member (or their client) lacks urgency or does random, unprioritised work; the body attributes this to an unclear goal.", "quote": "the goal is clear because right now, if you don't really have like, clarity on exactly what you want out of life, or in a certain time frame, and it's vague as hell, that's where your actions will become vague too.", "lines": [1, 36]},
+        "member_inputs": {"status": "explicit", "text": "A revenue goal with an exact time frame, the ticket price, the current average cash collected, and from these the daily targets.", "quote": "Break it down on financial models. What's the ticket price? What's your average cash collected right now? Break it down, daily targets, tap, tap, tap, tap, tap. Make it real.", "lines": [38, 46]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say what must exist before the exercise beyond having some goal in mind."},
+        "ordered_steps": {"status": "explicit", "text": "1) Make the goal exact: amount and the precise number of months. 2) Break it into the monthly figure (e.g. 330k over three months). 3) Build the financial model: ticket price, average cash collected, daily targets. 4) Define ICP, tactics and plan. 5) Ask who you need to become to hit it; write down the characteristics of that version of yourself. 6) Study people operating at that level (body language, tonality, how they articulate and inspire) and adopt the traits; the person, not the number, is the goal.", "quote": "What do I, who do I need to become to be able to hit that? Okay, I need to become this, this, this, this, and this is the exact exact exercise that I did.", "lines": [32, 90]},
+        "decisions": {"status": "explicit", "text": "Force a single time frame: three months or four months, not a range, because the monthly target differs.", "quote": "Because what is it? Is it three months? Or is it four months? It's a huge difference.", "lines": [38, 45]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "All member/speaker examples: 'a million in the next three to four months' (38-41); 330k in three months (44-45); host's goal 'ten mill' in six months (48-49); exercise done 'like 20 times' (59); '10 million euros' version of self (60-62); operating account 'below six figures' trigger (16-17); mentor calls once every two months (10-11).", "quote": "If you want to do it on three months, you need to make three hundred and thirty grand in the next three months.", "lines": [10, 62]},
+        "rights_approval": {"status": "not_applicable", "reason": "Personal planning exercise; no outgoing, spend or third-party action in this passage."},
+        "artifacts": {"status": "explicit", "text": "A financial model with monthly and daily targets; a written list of the characteristics of the goal-version of oneself.", "quote": "I write down the exact characteristics that I would need, and I would need to become", "lines": [45, 63]},
+        "success_evidence": {"status": "inferred", "text": "Sharper, prioritised daily actions; no metric or window is stated.", "reason": "Lines 36-37 claim 'the clearer the goal, the sharper the actions'; nothing in the passage measures it.", "lines": [32, 37]}
+      },
+      "unsafe_or_rejected": [
+        "lines 84-85: 'take the bigger risks that are needed. I really put your life savings and ... on the light to really make it happen' - coercive spend/risk advice; do not adopt.",
+        "lines 24-25: derogatory remark about a named person ('he talks like this, like a woman') - discriminatory framing, not teaching content.",
+        "lines 16-18: self-description of 'so many money driven actions in a day that I would literally puke' as a desirable belief - not a procedure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/uner53ff1p.txt#p02",
+      "source_variant_note": "The summary is accurate: lines 95-437 are a catalogue of stories about named gurus (hidden contracts and impossible guarantee conditions 115-143; refund windows shorter than the course 150-153; 'blood money' and manipulation 171-198; a 90-day programme that 'washes' clients 204-230; a 'scammer' thread 235-258; the host's own borrowed-results and sold-before-delivering anecdotes 269-276, 295-298; buying actors for testimonials 300-307, 391-396; an FTC action against a closer-placement offer 358-368; an Amazon automation offer 414-427). None of it is a procedure and none is verified. Fields are not applicable except the figures, which are recorded as alleged.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Narrative/hearsay passage, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Narrative/hearsay passage, not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Narrative/hearsay passage, not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps are taught; the passage recounts what others allegedly did."},
+        "decisions": {"status": "not_applicable", "reason": "Narrative/hearsay passage, not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Narrative/hearsay passage, not a procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "The passage contains no stop/wait instruction; the host's 'do the right thing' line (340) is recorded under p04."},
+        "numerical_assumptions": {"status": "explicit", "text": "All alleged or anecdotal, none verified: 30 bands paid (117); 5 clients in 90 days / six months, free work six months, refund after six months, 'two hours' condition (119-131); 50,000 cold calls (138); 20 lawsuits in a year (146); two-week refund window vs 3.5 weeks of material (151-153); 200 (164); 150,000 in 2022 (176); 8 grand war room (187); 25 grand savings (196); 90-day programme, 10k mentorship, five creatives a day (205-209); two years of savings (217-218); 700K a week, 70 people a week, 10 a day (224-225); 44 million in client results (271); 300 appointments in 90 days (278); 9.4% refund rate (282); 50k a month (295-298); 400,000 IG followers (344); 17 years old (345); 10k a month, 3 million a month (364-368); 40 testimonials / 25 actors (392-394); 10 grand a month in six months (410); two years (415); 2.7 million a month (417); 15 grand (420); 64 girlfriends (314); 13 years ago (322).", "quote": "Antarctica, go back, to get the, he has like a 9.4% like refund rate, how come,", "lines": [117, 420]},
+        "rights_approval": {"status": "not_applicable", "reason": "Narrative/hearsay passage, not a procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Narrative/hearsay passage; the contracts and testimonials described belong to third parties."},
+        "success_evidence": {"status": "not_applicable", "reason": "Narrative/hearsay passage, not a procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 126-131: contract shown only after payment and a guarantee condition impossible to meet - hidden/impossible guarantee (described as done by a third party; rejected).",
+        "lines 150-153: refund window (two weeks) deliberately shorter than the time needed to finish the material - predatory refund design (third party; rejected).",
+        "lines 113-114: host tells people without testimonials to 'Go find testimonials, man. Go find them' in a passage that later endorses buying actors - fabricated proof; rejected.",
+        "lines 184-198: described manipulation of vulnerable buyers ('take their cash', 'last drop of savings') - coercive spend; hearsay about third parties; rejected.",
+        "lines 269-276: host leveraged his media buyer's '44 million' client results in his own sales meeting to close deals - borrowed results presented as own proof; rejected.",
+        "lines 295-298: host 'scaled ... to 50k a month and I didn't deliver a single appointment to anyone, I just talked with conviction' - selling without ability to deliver; rejected.",
+        "lines 300-308: 'all these people they buy actors ... everyone does it' - fake testimonials/actors; rejected.",
+        "lines 391-396: '40 testimonials from actors', '25 actors to go, and then they close people' - fabricated proof; rejected.",
+        "lines 358-368: a closer-placement offer described as 'not FTC compliant' and 'banned', continued 'with setters now, same thing' - evading a restriction; rejected.",
+        "lines 101-103: using religion ('I'll answer on the day of judgment') to close a sale - manipulation; the body itself condemns it; rejected.",
+        "lines 281-285: contract clauses designed so buyers cannot claim the refund, 'selling to insecure people' - hidden guarantee (third party; rejected)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/uner53ff1p.txt#p03",
+      "source_variant_note": "This is the spec author's product rule, not body content. The body supports it only in the sense that every claim in 95-437 is framed as a story someone told ('Can you tell the story, short', 97; 'I was watching his videos', 176; 'I read it here in here somewhere', 246) with no documents shown in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies to every claim about a named third party in lines 95-437: treat as unverified hearsay, not permission or fact.", "reason": "The body's own framing is second-hand: participants are asked to 'tell the story' (96-97, 104-105, 116-118) and the host cites videos and an exposé account (161-168, 176) rather than evidence.", "lines": [95, 437]},
+        "member_inputs": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "The alleged figures are recorded under p02."},
+        "rights_approval": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Product rule, not a body procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/uner53ff1p.txt#p04",
+      "source_variant_note": "Line 340 does say 'don't allow yourself to be manipulated, you have to do the right thing', and 405-409 say to actually deliver good products and that the host checks his are good. But the same host immediately qualifies it: 'if you actually help people, it's fine, you know, we play with the perceived stuff' (341-342), agrees that leveraging a fake testimonial is fine if you help the client (354-357), and praises members who claimed another member as their client (343-351). The 'do right' instruction therefore coexists with endorsement of deceptive proof; recorded as contradictory.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member encounters or is tempted by the manipulation tactics described in the call: recognise them, don't be manipulated, do the right thing.", "quote": "don't allow yourself to be manipulated, you have to do the right thing,", "lines": [339, 341]},
+        "member_inputs": {"status": "inferred", "text": "The member's own product or offer and evidence it actually delivers.", "reason": "Lines 407-409 ask whether the member checks that their products are actually good.", "lines": [405, 409]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Recognise the tactics. 2) Do not let yourself be manipulated. 3) Do the right thing. 4) Make sure the product you sell is actually good.", "quote": "Now, we have to do good, we have to actually like deliver some good products, man. Like that's for sure.", "lines": [339, 409]},
+        "decisions": {"status": "contradictory", "reason": "Lines 340 and 405-406 instruct doing the right thing and delivering good products; lines 341-342 ('if you actually help people, it's fine, you know, we play with the perceived stuff'), 354-357 (host agrees 'exactly 100%' that leveraging a fake testimonial is fine if you help the client), 343-351 (praising members for using another member's name as their client) and 385-388 ('create your own rules ... leverage my mom because she's already a realtor') license deceptive proof. The body does not resolve which governs.", "lines": [339, 388]},
+        "exceptions": {"status": "explicit", "text": "The body's own stated exception - deception about proof is acceptable if you then help the client - is recorded here only to show what the source says; it is rejected (see unsafe_or_rejected).", "quote": "now I always say bro, if you actually help people, it's fine, you know, we play with the perceived stuff and you know, levers, like the two boys,", "lines": [341, 342]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not be manipulated; do the right thing.", "quote": "don't allow yourself to be manipulated, you have to do the right thing,", "lines": [340, 340]},
+        "numerical_assumptions": {"status": "explicit", "text": "Host's upcoming offer: '10 grand a month, guaranteed in like six months and even earlier' (410) - an income guarantee, unverified, example of the host's own offer.", "quote": "launching is like a tech offer, where it's 10, 10 grand a month, guaranteed in like six months", "lines": [409, 411]},
+        "rights_approval": {"status": "unknown", "reason": "No approval step named."},
+        "artifacts": {"status": "not_applicable", "reason": "No artifact produced."},
+        "success_evidence": {"status": "unknown", "reason": "The body does not say how to tell a product is good beyond the host's assertion 'I make sure that's a good product' (409)."}
+      },
+      "unsafe_or_rejected": [
+        "lines 341-342: 'if you actually help people, it's fine ... we play with the perceived stuff' - licence for deceptive perception management; rejected.",
+        "lines 343-351: two members told a prospect that Sergio was their client to sign a deal; host calls it 'funny as hell' and praises creating their own rules - fabricated client proof; rejected.",
+        "lines 354-357: participant: 'it's fine, that you're leveraging a fake testimonial, but you're actually going to help the guy'; host: 'yeah, yeah, exactly 100%' - fake testimonials endorsed; rejected.",
+        "lines 385-388: 'create your own rules ... leverage my mom because she's already a realtor' - borrowed credibility; rejected.",
+        "line 410: '10 grand a month, guaranteed in like six months' - income guarantee needing verified proof and owner approval; not a member fact.",
+        "line 429: 'even in Monopoly, man, everyone just stole from the bank, you know, like he creates your own rules' - rule-breaking framed as normal; rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/uner53ff1p.txt#p05",
+      "source_variant_note": "Product rule ('terms visible BEFORE payment, versioned eligibility, fair refund deadline') is the spec author's. The body only narrates the negative case: a seller who refused to show the contract until after payment (126-127), whose guarantee turned out to carry an impossible condition (129-134), which a participant calls misrepresentation you 'could sue them over' (140-143). Note the story's own inconsistency: 'five clients within the next 90 days' (119) versus 'five clients guaranteed for the next six months' (121-122, 128-129); the participant corrects himself to six months.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies whenever an offer carries a guarantee or contract: the body's example shows the harm when the contract is withheld until after payment and the guarantee condition cannot be met.", "reason": "Lines 118-143 are the only passage on guarantees/contracts and present the hidden-contract case as a trap.", "lines": [118, 143]},
+        "member_inputs": {"status": "not_applicable", "reason": "Product rule; the body supplies no member inputs."},
+        "prerequisites": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "The body narrates a bad example; it gives no steps for drafting or presenting terms."},
+        "decisions": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not reproduce a contract that is hidden until after payment or a guarantee whose eligibility condition is impossible; the body treats these as a trap and possible misrepresentation.", "reason": "Lines 126-127 describe the rule 'you can't see the contract until after you pay'; 131-134 the impossible condition; 140-143 a participant calls it misrepresentation one could sue over.", "lines": [126, 143]},
+        "numerical_assumptions": {"status": "explicit", "text": "Alleged third-party terms, not member facts: 30 bands paid (117); five clients within 90 days (119) / within six months (121-122, 128-129); work free for six months; refund after six months (129-130); 'within two hours' eligibility condition (131).", "quote": "We saw a contract and the client and the guarantee was actually five clients guaranteed for the next six months. If not, we'll work for free for six months. And if not, we'll refund after six months.", "lines": [117, 131]},
+        "rights_approval": {"status": "inferred", "text": "A guarantee and its contract are commitments the owner must approve and the buyer must be able to read before paying; the body shows the consequence of the opposite.", "reason": "Lines 126-130 show payment demanded before the contract was visible; lines 140-143 treat forced pay-and-sign as misrepresentation.", "lines": [126, 143]},
+        "artifacts": {"status": "explicit", "text": "The contract containing the guarantee clause (third party's).", "quote": "Can I see the contract? And they were like, you need to have skin in the game to see a contract and isn't that. And they had us a rule that you can't see the contract until after you pay.", "lines": [126, 127]},
+        "success_evidence": {"status": "not_applicable", "reason": "Product rule, not a body procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 126-134: contract withheld until after payment and guarantee eligibility impossible to satisfy - hidden/impossible guarantee; never reproduce.",
+        "lines 281-285: refund clauses designed to be unreachable ('go through Antarctica, go back') - hidden guarantee; rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/uner53ff1p.txt#p06",
+      "source_variant_note": "This is a note about the codebase search ('No matching contract_version/guarantee eligibility/prepayment/refund deadline workflow located ... adjacent term/refund/payment features not proof'), not a procedure and not anything in the body. Nothing in lines 1-457 corresponds to it.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Implementation-status note by the spec author; no body content."},
+        "member_inputs": {"status": "not_applicable", "reason": "Implementation-status note; no body content."},
+        "prerequisites": {"status": "not_applicable", "reason": "Implementation-status note; no body content."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Implementation-status note; no body content."},
+        "decisions": {"status": "not_applicable", "reason": "Implementation-status note; no body content."},
+        "exceptions": {"status": "not_applicable", "reason": "Implementation-status note; no body content."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Implementation-status note; no body content."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Implementation-status note; no body content."},
+        "rights_approval": {"status": "not_applicable", "reason": "Implementation-status note; no body content."},
+        "artifacts": {"status": "not_applicable", "reason": "Implementation-status note; no body content."},
+        "success_evidence": {"status": "not_applicable", "reason": "Implementation-status note; no body content."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "source_id": "C/tmdpupt9jv.txt",
+  "raw_sha256": "ef6cc338262578928353142f4b5510d899fe4d638faf86562645c341bc914922",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 12",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. First-person trainer, unnamed. In the dealership analogy the speaker refers to himself as 'Mr. Anbang' (lines 81, 83); this is a transcription of a name and is not asserted as authorship.",
+    "The speaker refers to a drawn diagram ('I drew a couple of examples here', 'Let me draw this here', lines 8-10, 43) that is not in the body - visual content unavailable.",
+    "Line 65 'they don't train their set as well or not' is garbled (likely 'setters well enough')."
+  ],
+  "procedures": [
+    {
+      "id": "C/tmdpupt9jv.txt#p01",
+      "source_variant_note": "Body frames setter+closer vs closer-only as conditional on the closer's daily activity. Two illustrated cases: (a) closer already at high activity and new lead volume added - closer hits a ceiling, setter needed (13-20); (b) business starting from zero - week one needs no follow-up, closer-only suffices, but from week two follow-ups compound weekly until the closer cannot cope and a setter is ideal (21-63). The spec summary matches; 'not universal hire on week 2' is a fair reading of lines 30-35.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when deciding between a setter-plus-closer model and a closer-only model; the decision depends on the closer's daily activity.", "quote": "Is do we go with a setter plus a closer model or the closer only? Now, in this specific case, it heavily depends on the daily activity that the closer has.", "lines": [4, 7]},
+        "member_inputs": {"status": "inferred", "text": "The closer's daily activity load: scheduled calls on the calendar, new daily leads to reach out to, and follow-ups owed to past weeks' leads; incoming lead volume from ads.", "reason": "These are the three activities the source says accumulate (57-61) and the ceiling signal (13-20).", "lines": [13, 61]},
+        "prerequisites": {"status": "inferred", "text": "Ads running on a test budget generating leads; a closer in place taking scheduled calls.", "reason": "The scenario starts with 'we have a test budget' and leads being added to the closer's calendar.", "lines": [11, 29]},
+        "ordered_steps": {"status": "explicit", "text": "1) Start with the test budget and observe the closer's daily activity. 2) If activity is already high and adding leads pushes the closer to a ceiling, a setter is needed. 3) If starting from zero, week one the closer only takes scheduled calls (no follow-ups). 4) From week two the closer has scheduled calls, new daily leads and follow-ups from prior weeks; this compounds weekly. 5) When follow-up becomes an operational drag, bring in a setter.", "quote": "So this becomes very like an operational drag for them. And then it's ideal to get a setter in.", "lines": [62, 63]},
+        "decisions": {"status": "explicit", "text": "Setter needed when the closer cannot handle the compounded follow-up load (example: week-one leads still owed in week six); closer-only suffices while the closer merely takes planted scheduled calls.", "quote": "So in this specific case, you will see very fast that they would need a setter, right? Because the daily activity, like they can't handle following up with the leads of week one when they are in week six, for example, right?", "lines": [50, 54]},
+        "exceptions": {"status": "explicit", "text": "Week one of a from-zero start: no follow-up or old-lead outreach is needed, so no setter yet.", "quote": "In week one, nothing much happened. It doesn't need to follow up with people. It doesn't need to reach out to old leads in the past.", "lines": [32, 34]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not add a setter while the closer only needs to take the scheduled calls planted in the calendar.", "reason": "Lines 26-35 describe that state as not needing additional work.", "lines": [26, 35]},
+        "numerical_assumptions": {"status": "explicit", "text": "Test budget of $200-$300 per day (speaker's practice, example not rule); 'week six' as an example of accumulated follow-up load.", "quote": "We come in, we have a test budget of either like 2 to 300 bucks a day.", "lines": [12, 12]},
+        "rights_approval": {"status": "inferred", "text": "Hiring a setter is an employment decision and the test budget is ad spend; the source states no approval step for either.", "reason": "Implied by the actions; absent from the text.", "lines": [12, 63]},
+        "artifacts": {"status": "inferred", "text": "A setter role added to the team; a closer calendar of scheduled calls.", "reason": "Outputs of the described structure.", "lines": [26, 63]},
+        "success_evidence": {"status": "inferred", "text": "Signal to act: closer's daily activity reaches a threshold/ceiling and follow-ups from prior weeks go unhandled. No metric or measurement window is given.", "reason": "Lines 17-20 and 52-54 describe the ceiling and the unmanageable backlog as the indicator.", "lines": [17, 54]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tmdpupt9jv.txt#p02",
+      "source_variant_note": "Spec-author constraint ('approved resource-aware capacity threshold with real backlog not just ad volume'; 'no indefinite retention/outreach without consent'). The body supports only the capacity-threshold idea (17-20) and the compounding backlog (36-54); nothing in the body addresses consent, retention or approval.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "The threshold notion applies when judging whether the closer has hit an activity ceiling.", "reason": "Lines 17-20 describe a 'specific threshold' in the closer's activity.", "lines": [17, 20]},
+        "member_inputs": {"status": "not_applicable", "reason": "Spec-author gloss; the body adds nothing beyond p01's inputs."},
+        "prerequisites": {"status": "not_applicable", "reason": "Spec-author gloss; see p01."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No separate procedure in the body; the threshold is part of p01."},
+        "decisions": {"status": "not_applicable", "reason": "See p01."},
+        "exceptions": {"status": "not_applicable", "reason": "See p01."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body says nothing about consent, outreach limits or retention; the spec's 'no indefinite retention/outreach without consent' has no source text."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No separate figures; see p01."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed in the body."},
+        "artifacts": {"status": "not_applicable", "reason": "Spec-author gloss."},
+        "success_evidence": {"status": "not_applicable", "reason": "Spec-author gloss."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tmdpupt9jv.txt#p03",
+      "source_variant_note": "Line 12 states the speaker's own starting test budget of $200-$300/day. It is descriptive of their practice, not an instruction to the member, and the body says nothing about who approves spend.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "At the initial start of working a client's funnel, the speaker runs a daily test budget.", "quote": "In this specific case, when we initially start, OK? We come in, we have a test budget of either like 2 to 300 bucks a day.", "lines": [11, 12]},
+        "member_inputs": {"status": "not_applicable", "reason": "A reported figure, not a procedure requiring inputs."},
+        "prerequisites": {"status": "not_applicable", "reason": "Reported figure only."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps; a single stated budget figure."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "$200-$300 per day test budget (USD/day); the speaker's example practice, not a rule or a permission.", "quote": "we have a test budget of either like 2 to 300 bucks a day.", "lines": [12, 12]},
+        "rights_approval": {"status": "unknown", "reason": "The source does not say who approves the budget; the figure is not authorization."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tmdpupt9jv.txt#p04",
+      "source_variant_note": "Body: the common mistake is untrained setters (64-65). Via the dealership analogy, when a setter cannot answer a product question they should extract more detail from the prospect, pass it to the actual salesperson, who 'will reach out immediately after this call' with the answer (84-98). Setters are trained to position themselves as helpful experts (101-105). Transition to setter/closer only once setters can answer questions 'extremely quick' (115-117). The spec's 'don't invent stock/answer or false immediate reply promise' is a caution; the body itself does promise an immediate reach-out.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a business moves to a setter+closer model and the setter is the first point of contact (follow-up or new daily leads) and may face questions they cannot answer.", "quote": "But the mistake that most businesses make is that they don't train their set as well or not.", "lines": [64, 65]},
+        "member_inputs": {"status": "inferred", "text": "Offer/product details setters must know; the identity of the closer/salesperson to hand off to; the prospect's specifics (e.g. colour, size in the analogy).", "reason": "The handoff passes prospect specifics to 'the actual sales person'.", "lines": [87, 98]},
+        "prerequisites": {"status": "explicit", "text": "A setter/closer model being adopted; setters trained before taking over first contact.", "quote": "So make sure when you transition into a setter closer model, that the setter is trained and can answer these questions extremely quick.", "lines": [115, 117]},
+        "ordered_steps": {"status": "explicit", "text": "When a setter does not know the answer: 1) ask for more detail about what the prospect wants; 2) record and pass that information to the actual salesperson the prospect will speak to; 3) the salesperson reaches out right after the call with the answer. Train setters to do this and to position themselves as experts who are helping.", "quote": "I always train my setters to extract more data from them. And they can tell me something like, oh yeah, for sure, like is this any specific color that you're looking for any specific size, then I can extract more data from you, get this information and give it to the people, the actual sales person that you're going to talk to", "lines": [89, 94]},
+        "decisions": {"status": "explicit", "text": "If the setter knows the answer, answer; if not, extract more data and hand off rather than lose the sale.", "quote": "if the setter is trained well enough, and even if they didn't know the answer to that question, I always train my setters to extract more data from them.", "lines": [87, 89]},
+        "exceptions": {"status": "unknown", "reason": "The source gives no case where the extract-and-handoff pattern should not be used."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not transition into the setter/closer model until the setter is trained and can answer questions quickly.", "quote": "So make sure when you transition into a setter closer model, that the setter is trained and can answer these questions extremely quick.", "lines": [115, 117]},
+        "numerical_assumptions": {"status": "explicit", "text": "'$20, $23,000' - cost of a Lamborghini spoiler/'speedtail' in the analogy (USD); illustrative only, not a business figure.", "quote": "And the speedtail can cost over like $20, $23,000, right?", "lines": [71, 71]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed; no permissions or sign-offs are mentioned."},
+        "artifacts": {"status": "inferred", "text": "Setter training on data-extraction and handoff; the extracted prospect details passed to the closer.", "reason": "Outputs of the described practice.", "lines": [89, 107]},
+        "success_evidence": {"status": "inferred", "text": "Prospect feels helped and the sale is not lost at first contact; no metric or window.", "reason": "'I feel helped' (99-100) and 'you can lose the sale right then and there' (114) are the stated outcomes.", "lines": [99, 114]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tmdpupt9jv.txt#p05",
+      "source_variant_note": "Spec-author constraint ('genuine handoff acknowledgement/readback/native IDs and owner role, no credential sharing or auto-contact'). The body's only handoff content is lines 93-98 (setter gives info to the salesperson, who reaches out after the call). Nothing about readback, IDs, credentials or automation exists in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec-author gloss; the body's handoff is covered in p04."},
+        "member_inputs": {"status": "not_applicable", "reason": "Spec-author gloss."},
+        "prerequisites": {"status": "not_applicable", "reason": "Spec-author gloss."},
+        "ordered_steps": {"status": "inferred", "text": "Setter passes extracted information to the salesperson; salesperson contacts the prospect after the call.", "reason": "Only handoff content in the body, lines 93-98.", "lines": [93, 98]},
+        "decisions": {"status": "not_applicable", "reason": "None in body."},
+        "exceptions": {"status": "not_applicable", "reason": "None in body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Body says nothing about credential sharing or automated contact."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed in body."},
+        "artifacts": {"status": "not_applicable", "reason": "Spec-author gloss."},
+        "success_evidence": {"status": "not_applicable", "reason": "Spec-author gloss; no readback concept in body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tmdpupt9jv.txt#p06",
+      "source_variant_note": "Lines 66-83 are an analogy (ordering a Lamborghini spoiler from a dealership whose setter cannot answer an inventory question) used to illustrate p04. It is not a procedure and contains no member action.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Illustrative analogy, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Analogy."},
+        "prerequisites": {"status": "not_applicable", "reason": "Analogy."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Analogy; the lesson it supports is recorded in p04."},
+        "decisions": {"status": "not_applicable", "reason": "Analogy."},
+        "exceptions": {"status": "not_applicable", "reason": "Analogy."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Analogy."},
+        "numerical_assumptions": {"status": "explicit", "text": "'$20, $23,000' spoiler cost - analogy figure, not a business number.", "quote": "And the speedtail can cost over like $20, $23,000, right?", "lines": [71, 71]},
+        "rights_approval": {"status": "not_applicable", "reason": "Analogy."},
+        "artifacts": {"status": "not_applicable", "reason": "Analogy."},
+        "success_evidence": {"status": "not_applicable", "reason": "Analogy."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,370 @@
+{
+  "source_id": "S/confirmation_page.txt",
+  "raw_sha256": "08bd7fda6bb15e2c6975fc4a3687e1c98f5f56edc7702dbcdf7da023816ff748",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 13",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Byline present: 'Confirmation Page Best Practices SOP' / 'Presented By Jeremy Haynes' (lines 1-2) and sign-off '—Jeremy Haynes' (line 346). Sole named author in the text; no other authors or influences named.",
+    "Audience statement at line 10: 'Made For: Personal Brands, High Ticket Product or Service Businesses, Digital Marketers, Entrepreneurs, and Anyone looking to scale their business using call funnels, webinars, low ticket to high ticket ascension strategies, and challenge funnels.'",
+    "Written SOP with table of contents (lines 14-31); clean text, no degradation. Deep indentation in the body is formatting only.",
+    "Section 9 'Examples' (lines 347-353) lists six public URLs, one annotated '(improved show rate 30%)' (line 349). They were read as text only, not visited; nothing about their current content is verified.",
+    "The SOP repeatedly stresses genuine proof ('Are their Trustpilot reviews genuine or fake?' line 106; 'real customers' line 263; 'Quoting Real Data' line 267). The '0.7% dispute rate after 5,000 transactions' (line 268) and '9 out of 10 ... 1 out of 10' (line 139) are sample phrasings, not facts about any member's business.",
+    "Section 7's title '\"Hammer Them\" Content' (line 290) cross-references another SOP in the same library (S/hammer_them.txt)."
+  ],
+  "procedures": [
+    {
+      "id": "S/confirmation_page.txt#p01",
+      "source_variant_note": "Body: sections 1-2. The confirmation page must acknowledge the booking/opt-in, address immediate objections and guide the prospect's 'modern due diligence' (lines 36-45); section 2 lists the six question categories prospects research (legitimacy, price, risk, timeline, success expectations, outside perspectives; lines 51-110), the platforms they use (Reddit, Google, YouTube/social; lines 119-134) and five narrative-control best practices (lines 136-159) with the expected outcomes (161-166). The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to the page a prospect lands on immediately after booking a call, registering for a webinar or joining a challenge in any funnel; for personal brands, high-ticket businesses and anyone using call/webinar/ascension/challenge funnels.",
+          "quote": "When you push people through any funnel—be it a call funnel, webinar registration, or challenge funnel—the confirmation page is the first place they land after taking action.",
+          "lines": [37, 37]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Honest knowledge of your fail/success split and what you do for those who fail; what exists about you on Reddit, Google and YouTube; third-party review profiles (Trustpilot, BBB), endorsements, Stripe/PayPal dispute-rate screenshots; the real terms of any guarantee.",
+          "reason": "Each best practice at 137-155 depends on these facts being supplied truthfully; the SOP lists what to show, not inputs as such.",
+          "lines": [137, 155]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "A funnel with a booking or opt-in step that lands on a page you control, and awareness of any negative pages or threads about you.",
+          "reason": "'the confirmation page is the first place they land after taking action' (37) and 'If a high-ranking negative page exists, assume your prospect will see it' (130) presume both.",
+          "lines": [37, 130]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "Page purpose: 1) acknowledge the action (confirm they booked/opted in); 2) address immediate objections; 3) accelerate and guide due diligence. Narrative-control practices: 1) acknowledge the downside (state your real fail rate and what you do about it); 2) show them where to look (encourage checking Reddit/reviews, add a mini-video on interpreting what they will find); 3) highlight third-party verification (Trustpilot/BBB, endorsements, dispute-rate screenshots); 4) contextualise guarantees (how and why they work, what happens if someone is unhappy, bankruptcy fear); 5) use breakout videos and testimonials.",
+          "quote": "Acknowledge the Action: Confirm they successfully booked or opted in.",
+          "lines": [39, 159]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Conditional on what exists: if you have a fail rate/segment that does not succeed, disclose it; if a high-ranking negative page exists, proactively mention and reframe it; if you have strong Trustpilot/BBB reviews, a known endorser, or a low dispute rate, show them.",
+          "quote": "If a high-ranking negative page exists, assume your prospect will see it. Proactively mention and reframe it.",
+          "lines": [130, 151]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not use a bare 'Thanks, see you soon' page; do not merely state 'we have a money-back guarantee' without explaining how it works.",
+          "quote": "Modern Best Practice: Skip the useless “Thanks, see you soon” approach. Instead, equip them with what they need to feel confident in showing up.",
+          "lines": [45, 155]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "The SOP gives no stop/wait condition for this section."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Sample disclosure '10% fail rate' / '9 out of 10 people thrive, while 1 out of 10 doesn't' (line 139, illustrative wording, not a fact); prospects arrive '80% convinced' leaving 'the final 20%' for the call (line 166, heuristic); six categories of prospect questions (lines 52-110, structural).",
+          "quote": "If you have a 10% fail rate or a certain segment of people who don’t succeed, be transparent. “We see about 9 out of 10 people thrive, while 1 out of 10 doesn’t due to [reasons]. Here’s what we do in those cases…”",
+          "lines": [139, 166]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Showing payment-processor screenshots, third-party reviews and named endorsements presumes they are real and that you may display them; the SOP does not discuss permissions.",
+          "reason": "Line 151 says to 'literally show the screenshot' of Stripe/PayPal dispute rates and to name endorsers without any consent step.",
+          "lines": [149, 151]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Confirmation page content: a mini-video on how to interpret search results about you, review links/screenshots, dispute-rate screenshot, a guarantee explanation, breakout videos and testimonials.",
+          "quote": "Tag on a mini-video: “Here’s how to interpret what you’ll see if you search us on Google or Reddit.”",
+          "lines": [145, 159]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Higher show rates, shorter sales cycles and better deal flow (prospects ~80% convinced before the call). No window stated here; show-rate thresholds are in section 6 (p05).",
+          "quote": "Higher Show Rates: When all the “Is this legit?” jitters are calmed, they’re more likely to keep that appointment.",
+          "lines": [161, 166]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/confirmation_page.txt#p02",
+      "source_variant_note": "Body: section 3, the main confirmation video at the top of the page does four things in order (welcome/thanks; explain you will guide their due diligence; address major risks/objections including worst cases; redirect to breakouts/testimonials), with a suggested line and tone notes (lines 176-190). The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to the primary video placed at the very top of every confirmation page.",
+          "quote": "At the very top of your confirmation page, include a short, primary video that does four things:",
+          "lines": [177, 177]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The major risks/objections for your offer, including worst-case scenarios, and any negative or doubtful points already circulating about you.",
+          "reason": "Items 3 and the tone note require these ('Addresses major risks or objections'; 'If something's out there that spooks prospects, say so').",
+          "lines": [182, 190]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "The breakout videos and testimonials the video redirects to must exist on the page.",
+          "reason": "Item 4 redirects to 'breakout videos, testimonials, etc.'.",
+          "lines": [184, 184]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Welcome and thank them briefly. 2) Explain you will help them do due diligence and guide their research. 3) Address major risks or objections without shying away from worst cases. 4) Redirect them to the breakout videos, testimonials and other info on the page.",
+          "quote": "1. Welcomes & Thanks them (briefly). 2. Explains you’ll help them do due diligence and guide their research. 3. Addresses major risks or objections, not shying away from worst-case scenarios. 4. Redirects them to further info on the page: breakout videos, testimonials, etc.",
+          "lines": [178, 184]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "If something negative or doubtful about you is circulating, say so in the video and frame it.",
+          "quote": "Own any negative or doubtful points: If something’s out there that spooks prospects, say so and frame it properly.",
+          "lines": [190, 190]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "No hype or fluff; be transparent.",
+          "quote": "Be transparent: People can smell hype and fluff from a mile away.",
+          "lines": [188, 188]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No rates, prices or durations in lines 176-190; 'short' is unquantified and 'four things' is structural."
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "None mentioned."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "One short primary video with the suggested line about helping them research.",
+          "quote": "Pro Tip: State plainly, “I’m here to help you do your research so that by the time we speak, you know exactly whether this is for you.”",
+          "lines": [186, 186]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Not stated within section 3; the SOP's outcomes for guided research (higher show rate, shorter cycle) apply.",
+          "reason": "Section 2.5 (161-166) gives the outcomes for the page as a whole; section 3 names none.",
+          "lines": [161, 166]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/confirmation_page.txt#p03",
+      "source_variant_note": "Body: section 4. Short (1-5 minute) topic-labelled breakout videos directly under the main video; topics chosen from closers' objections, downside/skepticism questions and public criticism; each video titled clearly, opens with the question, answers with evidence, invites further review, stays under 5 minutes; clustered under the main video, ordered by priority, mentioned in the main video (lines 195-243). The spec summary matches; 'no forced order or hidden direct answer' is the spec's gloss.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to the block directly below the main confirmation video on every confirmation page.",
+          "quote": "Immediately below your main confirmation video, embed short breakout videos (1–5 minutes) that tackle the key questions your future buyers have. Label each video by its specific topic, so they can jump to the sections that matter most.",
+          "lines": [196, 196]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Closers' list of objections that eat time or kill deals; downside/skepticism questions; public reviews and 'scam' threads; evidence per topic (dispute rate, refund-policy screenshot, worst-case story).",
+          "quote": "Sales Calls & Applications: Talk to your closers; ask what objections eat up time or kill deals.",
+          "lines": [211, 228]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "The main confirmation video exists (breakouts sit under it and are mentioned in it); access to closers or application data.",
+          "reason": "Placement and topic-selection instructions presume both (196, 211, 243).",
+          "lines": [196, 243]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "Select topics: 1) ask closers which objections cost time or deals; 2) include downside/skepticism questions; 3) mine public reviews and criticism for points to clarify. Craft each video: 1) title clearly; 2) open with the question; 3) answer with evidence; 4) invite further review (more breakouts or raise it on the call); 5) keep under 5 minutes. Place: cluster under the main video as 'Common Questions'; order by priority; mention them in the main video.",
+          "quote": "3. Answer with Evidence * Show your dispute rate, a screenshot of your refund policy, or a quick story about how you handled a worst-case scenario. 4. Invite Further Review",
+          "lines": [210, 243]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Ordering: put the most-asked topic (e.g. cost) first or most prominent.",
+          "quote": "Order by Priority: If cost is the #1 query, make that breakout the first or most prominent.",
+          "lines": [241, 241]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not avoid the uncomfortable questions; do not ramble past five minutes.",
+          "quote": "Address Downside & Skepticism: “What if it’s not right for me? What if the results aren’t as promised?” Don’t avoid these; embrace them.",
+          "lines": [213, 236]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Breakout length 1-5 minutes, 'Under 5 Minutes' (lines 196, 234); repetitive Q&A 'normally chews up half the sales call' (line 204, figurative); '$X' / '$XXXX' are placeholders for the member's price (lines 200, 220).",
+          "quote": "5. Keep It Short (Under 5 Minutes)",
+          "lines": [196, 234]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "None mentioned for the videos themselves; evidence shown must be the member's own data."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A set of titled breakout videos (e.g. 'What If It Doesn't Work?', 'Why It Costs $XXXX', 'Our Real Success Rate') arranged in a grid or list under the main video.",
+          "quote": "Cluster Them right under the main video in a grid or bullet list: “Common Questions” or “Important Topics Before Our Call.”",
+          "lines": [220, 239]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Prospects show up warmer and better prepared with less repetitive Q&A on the call; trust increases. Measurement via show rate is in section 6 (p05).",
+          "quote": "You eliminate repetitive Q&A that normally chews up half the sales call, so they show up warmer and better prepared.",
+          "lines": [204, 208]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/confirmation_page.txt#p04",
+      "source_variant_note": "Body: section 5. Show three tiers of proof (home-run, average/mid-level, worst-case/less-than-ideal), encourage real customers to post on Reddit, post genuine video interviews, and quote real data such as dispute/refund rates (lines 248-268). The '0.7% dispute rate after 5,000 transactions' is sample wording. The spec's '90/10' belongs to line 139 (p01), not this section, and 'permission/privacy' is the spec's addition; the body does not discuss consent.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to the testimonials/trust-asset section of the confirmation page, for any member with customer results to show.",
+          "quote": "Modern prospects don’t just want “highlight-reel” testimonials. They want the full picture:",
+          "lines": [249, 249]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Genuine examples at three levels (big wins, average wins, someone who barely broke even but found value); real customers willing to post or be interviewed; actual dispute/refund-rate data.",
+          "quote": "If you have an example of someone who barely broke even or didn’t see insane gains but still found value, sharing it builds immense trust.",
+          "lines": [250, 268]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Real customers with real outcomes across the range, and payment-processor data to quote.",
+          "reason": "Every item is conditioned on having genuine material ('If you have an example', 'If yours is low').",
+          "lines": [260, 268]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Show home-run success stories. 2) Show average or mid-level wins. 3) Show a worst-case / less-than-ideal example that still found value. 4) Encourage real customers to post about their experience on Reddit. 5) Post quick, genuine video interviews with customers. 6) Quote real data such as your dispute/refund rate.",
+          "quote": "Dispute/Refund Rates: If yours is low, call it out. “0.7% dispute rate after 5,000 transactions.” That’s tangible social proof.",
+          "lines": [250, 268]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Include the worst-case example if you have one; quote the dispute rate if yours is low.",
+          "quote": "Dispute/Refund Rates: If yours is low, call it out.",
+          "lines": [260, 268]
+        },
+        "exceptions": {
+          "status": "inferred",
+          "text": "Do not rely on highlight-reel testimonials alone.",
+          "reason": "Line 249 contrasts 'highlight-reel' with 'the full picture'; stated as a contrast, not a prohibition.",
+          "lines": [249, 249]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "'0.7% dispute rate after 5,000 transactions' is a sample sentence illustrating how to quote real data; it is not a fact about any member's business. Three tiers of testimonial (structural).",
+          "quote": "“0.7% dispute rate after 5,000 transactions.” That’s tangible social proof.",
+          "lines": [268, 268]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Publishing customer testimonials, Reddit posts and video interviews requires those customers' consent; the SOP presumes genuine, voluntary participation but does not mention permission or privacy.",
+          "reason": "'Encourage real customers to post' and 'Post quick, genuine conversations with customers' are instructions involving third parties with no consent step in the text.",
+          "lines": [263, 265]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Three-tier testimonial set; customer Reddit posts; customer video interviews; a quoted dispute/refund-rate statistic.",
+          "quote": "Video Interviews: Post quick, genuine conversations with customers who walk through their journey.",
+          "lines": [250, 268]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Increased perceived honesty and trust; no metric or window.",
+          "reason": "'increases perceived honesty' (256) and 'builds immense trust' (260) are the only outcomes given.",
+          "lines": [256, 260]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/confirmation_page.txt#p05",
+      "source_variant_note": "Body: sections 6-8 and the action items. Ongoing optimisation: listen to closers for new objections and film new breakouts; address negative threads leads mention; track application-to-call show rate and revisit the page if it drops under ~70%; refresh quarterly (lines 273-285). Follow-up synergy: value-dense emails linking breakouts/trust assets; short- and long-form retargeting on Facebook/Instagram/YouTube so a prospect 2-3 days out sees multiple pieces; 24-hour, 2-hour and 10-minute reminders plus a possible final check, pointing back to the page (lines 290-304). Section 8 claims show rates climbing from 50-60% to 80%+ and more paid-in-full closes (lines 309-316). The spec summary matches; no guaranteed 80% is stated, it is a claimed result.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies continuously once the confirmation page is live: when closers report a new objection, when show rate drops, quarterly, and in every reminder/retargeting touch between booking and call.",
+          "quote": "They’ll be the first to know if a new objection is popping up. Make a new breakout video for it.",
+          "lines": [275, 275]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Closers' feedback on new objections and negative threads; application-to-call show-rate and drop-off data; email, SMS/call and ad-platform channels.",
+          "quote": "Application > Call: If half the people who book never show, you might need more trust assets or better clarity on cost.",
+          "lines": [274, 302]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Show-rate tracking from application to call; an email/text reminder system; retargeting audiences on Facebook/Instagram/YouTube; the confirmation page and breakouts to point back to.",
+          "reason": "Each instruction presumes the channel or data exists; the SOP does not list them as prerequisites.",
+          "lines": [279, 304]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Listen to closers; film a new breakout for each new objection. 2) If leads mention negative threads, address them on the page. 3) Track show rate and drop-off from application to call. 4) If show rate falls under ~70%, revisit the confirmation content and breakouts. 5) Refresh the page quarterly with new segments. 6) Send value-dense emails that link to breakouts and trust assets. 7) Retarget with short- and long-form content on Facebook/Instagram/YouTube so a prospect 2-3 days out sees multiple pieces. 8) Send 24-hour, 2-hour and 10-minute reminders, possibly a final-check call or text. 9) When someone says they 'haven't seen it', point them back to the page. Action items: upgrade the page, sync follow-up to it, monitor show rate and patch repeated objections into breakouts.",
+          "quote": "Standard best practice: 24-hour reminder, 2-hour reminder, and 10-minute reminder. Possibly even a “final check” call or text.",
+          "lines": [274, 343]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "If about half of bookers no-show, add trust assets or clarify cost; if show rate drops under ~70%, revisit content; if the call is 2-3 days out, run multiple short retargeting pieces.",
+          "quote": "If you drop under a ~70% show rate, revisit your confirmation content and breakout videos.",
+          "lines": [280, 299]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Reminder emails must not be bare 'don't forget your call' messages; do not 'set and forget' the page.",
+          "quote": "Go beyond “Don’t forget your call.”",
+          "lines": [285, 292]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Threshold: revisit content if show rate drops under ~70% (282); 'half the people who book never show' as a warning sign (280); refresh quarterly (284); call 2-3 days out (299); reminders at 24 hours, 2 hours and 10 minutes before (302); claimed outcome: show rates 'climbing from 50–60% to 80%+' (311, a claim, not a guarantee); example site 'improved show rate 30%' (349, unverified).",
+          "quote": "Using a transparent confirmation page + short breakout videos + retargeting and email sequences = show rates climbing from 50–60% to 80%+.",
+          "lines": [280, 311]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Sending emails, texts and reminder calls and running retargeting ads require the prospect's contact consent and an ad budget; the SOP treats these as standard practice without a sign-off step.",
+          "reason": "Sections 7.1-7.3 instruct outbound contact and paid retargeting with no mention of permission or budget.",
+          "lines": [291, 304]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "New breakout videos; value-dense reminder emails; short- and long-form retargeting content; 24h/2h/10min text/call reminders; a refreshed page each quarter.",
+          "quote": "Link back to breakout videos or highlight key trust assets (case studies, average results, big wins, or partial wins).",
+          "lines": [275, 304]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Show rate measured from application to call (target above ~70%, claimed 80%+), fewer unanswered questions on calls and more paid-in-full commitments; monitored continuously and refreshed quarterly.",
+          "quote": "When people know your price, your average/worst-case scenarios, and your guarantees, they arrive with fewer unanswered questions.",
+          "lines": [279, 316]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

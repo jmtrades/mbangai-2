@@ -1,0 +1,719 @@
+{
+  "source_id": "S/venus_fly_trap.txt",
+  "raw_sha256": "12db74db5a211d805d899d66f6144f4af383b44a7b82922eabf0a7c65b903ad9",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 08",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Byline present: line 1 'Venus Fly Trap Ad Strategy', line 2 'Presented by Jeremy Haynes of Megalodon Marketing'. 'Presented by' is a presenter credit; the document is written in first person ('I like to keep a consistent set of content', line 39) consistent with that presenter, but no other author is named.",
+    "Mixed influences by example: the sample videos are hosted on third-party Facebook pages - DanLokOfficial (lines 62-64, 75-81, 92-99), TheJeremyHaynes (115), coachleehaight (116) and shortened fb.me links (119-149). These are examples, not co-authorship. None of the external links were opened by this review.",
+    "Unavailable content: line 39 refers to 'the part of the image with the big circle' (diagram not in body); line 52 refers to a separate 'Creating, Posting and Promoting Social Media Content' document not in body; all example videos are external.",
+    "Typos left as-is: 'bias's' (13, 23), 'comoe time' (33), 'hooks and angels' (85), 'need manage' (88). Lines 3-8, 11-12 etc. are blank spacing lines.",
+    "Internal inconsistency on video count: line 23 says 'pick 3 videos in total, for videos 1, 2 and 3' while lines 85 and 88 require 3-5 forms of video 3 with 3 categories as the minimum (3.1/3.2/3.3). Internal inconsistency on cold vs warm: line 111 says conversion ads go only to warmed audiences, while lines 118 and 121 give conversion-ad formats 'for people who don't know you'."
+  ],
+  "procedures": [
+    {
+      "id": "S/venus_fly_trap.txt#p01",
+      "source_variant_note": "The full Venus Fly Trap sequence as the body frames it: cold audience sees pitch-free value content (video 1 authority/social proof, video 2 brand promise/positioning, video 3.x category/belief content) run with Engagement and Video Views (ThruPlay) objectives; viewers are captured with the Facebook audience tool; then 3-5 conversion-ad variations and retargeting videos go to the warm audience only; a 10-20 piece 'content cycle bin' keeps running to warm audiences. The spec summary's chain matches the body, with the count caveats recorded in p02/p03.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "For personal brands, companies and anyone with high-quality social content who wants to move cold audiences to warm before pitching, on Facebook/Instagram (also lists Twitter, LinkedIn, YouTube for posting reach).",
+          "quote": "Personal Brands, Companies, And Anyone with High Quality Social Media Content That Wants To Post and Maximize Reach On Multiple Social Media Channels, Including Facebook, Instagram, Twitter, LinkedIn and Youtube.",
+          "lines": [
+            10,
+            10
+          ]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "3 sequence videos (1-3 min) posted to the Facebook page; 3-8 belief/objection videos; 3-5 direct-response hooks/angles; 3-5 retargeting videos; 10-20 ongoing content pieces; ideal-buyer targeting criteria.",
+          "quote": "Ideally you’re going to create 3-5 different hooks and angles to execute on for the direct response ads, and 3-5 retargeting videos with different hooks and angles as well.",
+          "lines": [
+            29,
+            29
+          ]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Facebook Ads Manager, the Facebook audience tool, and Facebook and Instagram pages/posts to capture engagers and video viewers.",
+          "quote": "with engagement campaigns and video view objectives in the Facebook ads manager, and then leveraging the Facebook audience tool to capture video viewers and those interacted with your Facebook and Instagram pages and posts.",
+          "lines": [
+            16,
+            16
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Pick videos 1, 2, 3 (1-3 min) and post to the Facebook page (23); 2) select 3-8 belief/objection videos (26); 3) create 3-5 DR hooks and 3-5 retargeting videos (29); 4) run video 1 to cold ideal-buyer audiences with Engagement + Video Views/ThruPlay, no CTA (54-58); 5) run video 2 for brand promise/positioning (67-71); 6) run video 3.1-3.3 category content (84-88, 102-107); 7) run conversion ads 1-3 only to the warmed audience (110-111, 154-159); 8) run retargeting ads 1-5 (125, 139, 162-179); 9) keep 'More Videos' 4-11 running to warm audiences (182-211).",
+          "quote": "You’re creating a video sequence for ideal future customers to go through, and then you’re running your direct response conversion ads and retargeting at them after they go from not knowing you, to knowing you from this strategically laid out set of videos.",
+          "lines": [
+            20,
+            20
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "For video 3, test 3-5 forms of category content, one per buyer category/motive, with 3 categories as the minimum.",
+          "quote": "With video 3 you should test 3-5 different forms of ‘category content’.",
+          "lines": [
+            85,
+            85
+          ]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Sequence videos carry no pitches or calls to action; conversion ads must not go to cold audiences, only to those warmed by the sequence.",
+          "quote": "These only go in front of the people that you’ve just taken from cold, to ‘warm audiences’ now with from leveraging the content sequence you deployed.",
+          "lines": [
+            111,
+            111
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Hold the pitch until the audience has gone through the content sequence; avoid over-pitching so people are not conditioned to ignore the ads.",
+          "reason": "Lines 20 and 111 sequence conversion ads after the content; line 183 warns against over pitching.",
+          "lines": [
+            111,
+            183
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "3 sequence videos; 1-3 min length; 3-8 belief videos; 3-5 DR hooks; 3-5 retargeting videos; 3-5 category variants, 3 categories minimum; 10-20 content-cycle pieces; cost per engagement/video view averaging $.01-$.02 vs conversion campaigns $.50-$2.00 (historical averages, undated); 10-second view goal; 1.8 seconds average feed dwell ('currently'); ~20 deep buying motives; CTA formats 60 s, 2 min, 15 s; 3-4 problems and 3-4 results per CTA video; 4 retargeting videos, 2 story videos. The cost figures and 1.8 s are claims, not rules.",
+          "quote": "due to cost per engagement and cost per video views averaging to $.01-$.02 whereas conversion campaigns that take users you’re targeting off of FB or IG, costs an average of $.50-$2.00",
+          "lines": [
+            36,
+            36
+          ]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Running paid engagement, video-view and conversion campaigns requires ad spend on the member's ad account; the body assumes the budget and names no approval step.",
+          "reason": "Lines 16 and 36 presuppose paid campaigns in Ads Manager; no approval language anywhere.",
+          "lines": [
+            16,
+            36
+          ]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Labeled videos (1, 2, 3.1-3.3, More Videos 4-11), conversion ads 1-3, retargeting ads 1-5, each paired with its Facebook objective.",
+          "quote": "Each one will be labeled with the objective you need to pair it with in Facebook, being labeled as ‘Video Views’ “Engagement” or ‘Conversions” which each represent the actual objective in the Facebook Ads Manager.",
+          "lines": [
+            49,
+            49
+          ]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Video 1: viewers reaching 10 seconds. Overall: lower cost per conversion than cold DR, higher buy probability, and accumulated views/likes/comments/shares as social proof. No measurement window given.",
+          "quote": "Your goal is to get them to 10 seconds of the video, because the average amount of time spent on a post in the news feed is currently 1.8 seconds.",
+          "lines": [
+            58,
+            58
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/venus_fly_trap.txt#p02",
+      "source_variant_note": "Line 23 instructs picking '3 videos in total, for videos 1, 2 and 3'; lines 84-107 then split video 3 into 3.1, 3.2, 3.3, line 85 says to test 3-5 forms, and line 88 says 3 categories is the minimum number of video 3s. So the sequence is at least 5 videos (1 + 1 + 3), not 3 files. The spec summary's instruction to preserve phase/category counts rather than flatten to 3 files matches the body.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "When assembling the initial sequence videos.",
+          "quote": "You are going to pick 3 videos in total, for videos 1, 2 and 3 and post them to your Facebook page.",
+          "lines": [
+            23,
+            23
+          ]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Video 1, video 2, and at least three category variants of video 3 (one per business category/buyer motive).",
+          "quote": "That’s why you see 3.1, 3.2, and 3.3 - because 3 categories is the minimum amount of video 3’s you’re going to need.",
+          "lines": [
+            88,
+            88
+          ]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "The member must know their product/service categories and buyer motives to produce the 3.x variants.",
+          "reason": "Line 88's example (mindset, marketing, accounting courses) ties each 3.x to a category.",
+          "lines": [
+            85,
+            88
+          ]
+        },
+        "ordered_steps": {
+          "status": "contradictory",
+          "text": "Line 23: 3 videos total. Lines 85 and 88: video 3 alone needs 3-5 variants, minimum 3. Record as 3 phases with phase 3 holding 3-5 videos.",
+          "reason": "Line 23 ('3 videos in total') is incompatible with lines 85-88 ('test 3-5 different forms' / '3 categories is the minimum amount of video 3's').",
+          "lines": [
+            23,
+            88
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Number of video-3 variants: 3 to 5, one per category.",
+          "quote": "With video 3 you should test 3-5 different forms of ‘category content’.",
+          "lines": [
+            85,
+            85
+          ]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not market to only one buyer type.",
+          "quote": "It wouldn’t sell as much just as your products won’t sell as much if you only market towards 1 buyer.",
+          "lines": [
+            85,
+            85
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "contradictory",
+          "text": "3 videos total (23) vs 3-5 video-3 variants with 3 minimum (85, 88); 1-3 minutes per video (23, 55); 'likely have 20 different deep buying motives' (85, an estimate).",
+          "reason": "See ordered_steps; both counts are stated as instructions.",
+          "lines": [
+            23,
+            88
+          ]
+        },
+        "rights_approval": {
+          "status": "not_applicable",
+          "reason": "Count/structure only; spend and publishing are covered in p01."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Videos 1, 2, 3.1, 3.2, 3.3 (and up to 3.5).",
+          "quote": "Video 3.2: Engagement Objective & Video View Objective Optimized For Thruplay See 3.1 explanation",
+          "lines": [
+            102,
+            103
+          ]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No measure specific to the count of videos."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/venus_fly_trap.txt#p03",
+      "source_variant_note": "Two distinct content pools: (a) after the 3 sequence videos, 3-8 videos that manage beliefs/objections before the DR ads hit (line 26); (b) an ongoing 'content cycle bin' of 10-20 strategic pieces run to warm audiences indefinitely (line 39), echoed as 'More Videos 4-11' (lines 182-211, eight slots). The spec summary is right that these are separate stages with separate counts.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "(a) applies once the 3 sequence videos exist; (b) applies continuously to all warm audience members, including while they are being pitched.",
+          "quote": "After you’ve got your 3 videos, you’re going to select 3-8 videos that help to manage the beliefs and the future objections the potential buyers will have",
+          "lines": [
+            26,
+            26
+          ]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "3-8 belief/objection videos; 10-20 pieces of strategic content for the content cycle.",
+          "quote": "This is typically done with 10-20 different pieces of strategic content that we run engagement campaigns and video view campaigns towards warm audience traffic to keep people warmed up, engaged and consistently framed.",
+          "lines": [
+            39,
+            39
+          ]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "The initial 3-video sequence must already be in place.",
+          "quote": "In addition to the initial video sequence, I like to keep a consistent set of content to manage beliefs and handle future objections in front of all warm audience members.",
+          "lines": [
+            39,
+            39
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) After the initial 3 videos, select 3-8 belief/objection videos (26); 2) run them to warm audiences with Engagement + Video Views objectives; 3) keep 10-20 content pieces cycling to warm traffic (39); 4) continue 'More Videos' while pitching so ads are not ignored (183).",
+          "quote": "This step ensures that while your ideal customers are now being pitched, that they are also having value-driven content kept in front of them to retain an omnipresent effect, and to ensure they do not become conditioned to ignore your ads from over pitching.",
+          "lines": [
+            183,
+            183
+          ]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No branch; both pools are always used."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Do not pitch without value content alongside, to avoid ad fatigue.",
+          "reason": "Line 183 frames the content cycle as the guard against audiences being 'conditioned to ignore your ads from over pitching'.",
+          "lines": [
+            183,
+            183
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "3-8 belief videos (26); 10-20 content-cycle pieces (39); 'More Videos 4' through '11' lists 8 slots (182-211). All 'typically'/'ideally' figures, not hard rules.",
+          "quote": "This is typically done with 10-20 different pieces of strategic content",
+          "lines": [
+            39,
+            39
+          ]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Ongoing engagement/video-view campaigns imply continuing ad spend; no approval step in the body.",
+          "reason": "Line 39 describes running campaigns continuously.",
+          "lines": [
+            39,
+            39
+          ]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "The content cycle bin (10-20 pieces) and More Videos 4-11.",
+          "quote": "We call this the content cycle bin. It’s the part of the image with the big circle of FB and IG content circling a user.",
+          "lines": [
+            39,
+            39
+          ]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Audiences stay 'warmed up, engaged and consistently framed' and do not tune out ads; no metric given.",
+          "reason": "Lines 39 and 183 state the intent, not a measure.",
+          "lines": [
+            39,
+            183
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/venus_fly_trap.txt#p04",
+      "source_variant_note": "The body's only view-duration criterion is the 10-second goal for video 1 against a 1.8-second average feed dwell (line 58). The '>15s viewer criterion' and '3s exclusion' in the spec summary come from other sources, not this body. The keyword tool's '15' figure here is the 15-second length of Instagram-story CTA videos (lines 134, 139), not a viewer criterion.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to video 1 run at cold audiences.",
+          "quote": "You are targeting cold audiences with video 1, all audiences targeted should be the same audiences you would use for a direct response marketing campaign.",
+          "lines": [
+            58,
+            58
+          ]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "The same ideal-buyer audiences the member would use for a DR campaign.",
+          "quote": "Target your ideal future buyers. Always remember that these people do not know you, and they do not care about you.",
+          "lines": [
+            58,
+            58
+          ]
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "Metric definition; prerequisites are in p01."
+        },
+        "ordered_steps": {
+          "status": "not_applicable",
+          "reason": "This item defines a goal metric, not steps."
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No branch."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "The body does not compare its 10-second goal with other thresholds; the '>15s' and '3s' criteria are not in this source."
+        },
+        "refusal_hold_conditions": {
+          "status": "not_applicable",
+          "reason": "Metric only."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "10 seconds watched (goal for video 1); 1.8 seconds average time on a news-feed post ('currently', undated claim). Separately, 15 seconds is the length of Instagram-story CTA videos (134, 139), not a viewer threshold.",
+          "quote": "Your goal is to get them to 10 seconds of the video, because the average amount of time spent on a post in the news feed is currently 1.8 seconds.",
+          "lines": [
+            58,
+            58
+          ]
+        },
+        "rights_approval": {
+          "status": "not_applicable",
+          "reason": "Metric only."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "Metric only."
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Cold viewer reaches 10 seconds of video 1.",
+          "quote": "Your goal is to get them to 10 seconds of the video",
+          "lines": [
+            58,
+            58
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/venus_fly_trap.txt#p05",
+      "source_variant_note": "Every content video is labeled 'Engagement Objective & Video View Objective Optimized For Thruplay' (54, 67, 84, 102, 106, 182-210), while the pitch is under 'Conversion Ad 1' (110-111). Line 49 states three objective labels (Video Views, Engagement, Conversions), but the Conversion Ad and Retargeting Ad headings do not carry an explicit objective label; the conversion objective is implied by the heading and line 49.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when setting up each campaign in Ads Manager: pair each video with its named objective.",
+          "quote": "You’re going to need the following videos below. Each one will be labeled with the objective you need to pair it with in Facebook",
+          "lines": [
+            49,
+            49
+          ]
+        },
+        "member_inputs": {
+          "status": "not_applicable",
+          "reason": "Configuration rule; inputs are the videos listed in p01."
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Facebook Ads Manager access.",
+          "quote": "which each represent the actual objective in the Facebook Ads Manager.",
+          "lines": [
+            49,
+            49
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Videos 1, 2, 3.x and More Videos: run under Engagement objective and Video Views objective optimized for ThruPlay; 2) Conversion Ads 1-3 and Retargeting Ads 1-5: run as the pitch (Conversions objective per line 49).",
+          "quote": "Video 1: Engagement Objective & Video View Objective Optimized For Thruplay",
+          "lines": [
+            54,
+            54
+          ]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Fixed mapping, no branch."
+        },
+        "exceptions": {
+          "status": "inferred",
+          "text": "Conversion/retargeting ads are the only items not under engagement/video-view objectives.",
+          "reason": "Lines 110-111 and 154-179 are the only headings without the ThruPlay label.",
+          "lines": [
+            110,
+            111
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "not_applicable",
+          "reason": "Configuration rule."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures specific to objectives."
+        },
+        "rights_approval": {
+          "status": "not_applicable",
+          "reason": "Covered in p01."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Campaigns per video with the matching objective.",
+          "quote": "Video 2: Engagement Objective & Video View Objective Optimized For Thruplay",
+          "lines": [
+            67,
+            67
+          ]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No objective-level metric beyond the 10-second goal (p04)."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/venus_fly_trap.txt#p06",
+      "source_variant_note": "Line 111 restricts conversion ads to warmed audiences. Lines 117-149 then list CTA-ad formats, two of which are titled for 'people who don't know you' (118, 121). The spec summary treats these as general format examples that do not override the warm-only rule; the body itself does not say so, so the two passages are recorded as contradictory on audience temperature.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "contradictory",
+          "text": "Line 111: conversion ads go only to warmed audiences. Lines 118 and 121: 60-second and 2-minute CTA videos are 'for people who don't know you'.",
+          "reason": "Line 111 ('These only go in front of the people that you've just taken from cold, to warm audiences') vs lines 118/121 ('60 second video for people who don't know you', '2 minute video for people who don't know you').",
+          "lines": [
+            111,
+            121
+          ]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "3-4 problems of the ideal customer, the free thing or product, and 3-4 results; a button/link CTA.",
+          "quote": "Make a 60 second video going over the problems your ideal customer or client has. 3-4 problems, then talk about your free thing or product being available and go right into the results (3-4 results) the person gets if they take action by pressing the button in the bottom right corner or by clicking the link above.",
+          "lines": [
+            118,
+            118
+          ]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Within the Venus strategy, the audience should already have been warmed by the content sequence.",
+          "reason": "Lines 20 and 111.",
+          "lines": [
+            20,
+            111
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "CTA video format: 1) state 3-4 problems; 2) present the free thing or product; 3) state 3-4 results/solutions; 4) tell them to press the button or link. The 2-minute version may be told as a story in the same format.",
+          "quote": "2 minute video for people who don't know you - 3-4 problems, free thing or product being available, 3-4 results or solutions that happen when the person takes action by pressing the button in the bottom corner or by pressing the link above. You can also story tell plugging the same format.",
+          "lines": [
+            121,
+            121
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Format choices: 60-second feed video, 2-minute feed video, 15-second vertical story video (swipe up), retargeting videos, or a 'you didn't buy, come back' call-out video.",
+          "quote": "2 15 second vertical video for instastories - These need to be quick, your call to action is for them to swipe up, and you're either quickly covering 1-2 problems and the solution or results (1-2) being possible by swiping up, or creatively get them to swipe up to get xyz.",
+          "lines": [
+            134,
+            134
+          ]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Within this strategy, do not run the pitch at cold audiences.",
+          "quote": "These only go in front of the people that you’ve just taken from cold, to ‘warm audiences’ now with from leveraging the content sequence you deployed. Simple direct response marketing.",
+          "lines": [
+            111,
+            111
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated for the CTA formats."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "3-5 conversion-ad variations (111); 60-second and 2-minute formats; 3-4 problems and 3-4 results; 15-second story videos with 1-2 problems/results; 4 retargeting videos; 2 story retargeting videos. Format examples, not rules.",
+          "quote": "Now you’re going to make your pitch. Create 3-5 variations, use different hooks and angles.",
+          "lines": [
+            111,
+            111
+          ]
+        },
+        "rights_approval": {
+          "status": "not_applicable",
+          "reason": "Covered in p01 (ad spend)."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Conversion Ads 1-3 (each a hook/angle variation).",
+          "quote": "Conversion Ad 2: See conversion ad 1 description.",
+          "lines": [
+            154,
+            155
+          ]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No conversion metric or window is given."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/venus_fly_trap.txt#p07",
+      "source_variant_note": "Line 36 states average costs ($.01-$.02 per engagement/video view vs $.50-$2.00 for off-platform conversion campaigns) as the economic rationale. The figures are undated averages from the presenter's experience; no data source, period or guarantee is given. The spec summary's 'historical, unverified, no guarantee' is the right reading.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "not_applicable",
+          "reason": "A cost claim, not a procedure."
+        },
+        "member_inputs": {
+          "status": "not_applicable",
+          "reason": "Claim only."
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "Claim only."
+        },
+        "ordered_steps": {
+          "status": "not_applicable",
+          "reason": "Claim only."
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Claim only."
+        },
+        "exceptions": {
+          "status": "not_applicable",
+          "reason": "Claim only."
+        },
+        "refusal_hold_conditions": {
+          "status": "not_applicable",
+          "reason": "Claim only."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Cost per engagement / per video view averaging $.01-$.02; conversion campaigns averaging $.50-$2.00. Presented as averages, undated, no source; not a guarantee.",
+          "quote": "due to cost per engagement and cost per video views averaging to $.01-$.02 whereas conversion campaigns that take users you’re targeting off of FB or IG, costs an average of $.50-$2.00",
+          "lines": [
+            36,
+            36
+          ]
+        },
+        "rights_approval": {
+          "status": "not_applicable",
+          "reason": "Claim only."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "Claim only."
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Lower advertising cost and lower cost per conversion are the claimed outcomes; the body offers no measurement.",
+          "reason": "Lines 33 and 36 assert the benefit without data.",
+          "lines": [
+            33,
+            36
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/venus_fly_trap.txt#p08",
+      "source_variant_note": "Line 139 says non-takers 'are going to be retargeted until they do' (take action). The body sets no frequency cap, opt-out, buyer suppression or time bound; the only limiting idea is line 183's warning about audiences becoming 'conditioned to ignore your ads from over pitching'. The spec summary's requirement that retargeting be bounded by consent/frequency/buyer suppression is a spec-author constraint, not body text.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "When someone has seen a giveaway or product/offer and not taken action.",
+          "quote": "if someone doesn't take action on a giveaway or a product/offer, they are going to be retargeted until they do.",
+          "lines": [
+            139,
+            139
+          ]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Retargeting creative: 15-second vertical story videos telling them to swipe up and why; feed retargeting videos that go deeper on problems and relate them to the solution; knowledge of actions taken (viewed offer page, watched ad).",
+          "quote": "Also feel free to call out actions you know they've taken like viewed offer pages, watched ad videos, seen these things several times but haven't taken action yet to better themselves, etc.",
+          "lines": [
+            125,
+            125
+          ]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Retargeting audiences built from offer-page viewers and ad-video viewers via the Facebook audience tool.",
+          "reason": "Line 16 describes capturing viewers/engagers; line 125 assumes knowledge of viewed pages and videos.",
+          "lines": [
+            16,
+            125
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Build 4 feed retargeting videos that story-tell or call out problems in more detail and relate them to the solution (125); 2) build 2 story retargeting videos under 15 seconds telling them to swipe up and why (139); 3) optionally a 'you didn't buy, come back and take action' call-out video (144); 4) run Retargeting Ads 1-5 (162-179).",
+          "quote": "In under 15 seconds be sure to tell them to swipe up to take action on getting the thing that they forgot to take action on and why in under 15 seconds.",
+          "lines": [
+            139,
+            139
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Retargeting styles: story-tell, direct call-out, or deeper problem exploration; feed vs story placement.",
+          "quote": "4 retargeting videos - Story tell, directly call out, or bring up different problems the potential customer, client, or lead are experiencing but go into detail on it more, and then relate it the solution and results they could get with the thing they've seen but haven't taken action on yet.",
+          "lines": [
+            125,
+            125
+          ]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "The body gives no condition to stop retargeting (purchase, opt-out, frequency); 'until they do' is the only bound."
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Avoid over-pitching that conditions audiences to ignore ads; implies a practical cap on pitch frequency.",
+          "reason": "Line 183.",
+          "lines": [
+            183,
+            183
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "4 feed retargeting videos; 2 story retargeting videos; under 15 seconds for story videos; 3-4 results reminded in the call-out video (144). Format examples.",
+          "quote": "2 retargeting videos for insta stories 15 seconds and vertical",
+          "lines": [
+            139,
+            139
+          ]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Retargeting spend and use of viewer/visitor audiences are on the member's ad account; the body names no approval or consent step.",
+          "reason": "Lines 16 and 139 assume the audiences and campaigns exist.",
+          "lines": [
+            16,
+            139
+          ]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Retargeting Ads 1-5.",
+          "quote": "Retargeting Ad 1: See conversion ad 1 description.",
+          "lines": [
+            162,
+            163
+          ]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "The person takes the action (swipe up / buy); no rate or window.",
+          "reason": "Line 139's 'until they do'.",
+          "lines": [
+            139,
+            139
+          ]
+        }
+      },
+      "unsafe_or_rejected": [
+        "line 139: 'they are going to be retargeted until they do' - unbounded retargeting with no frequency cap, buyer suppression or opt-out; must not be implemented as stated.",
+        "line 144: 'Call them out creatively on the fact that they didn't do what they needed to do to get themselves to the state where they get the 3-4 results' - guilt-based call-out copy; use only non-shaming reminders."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

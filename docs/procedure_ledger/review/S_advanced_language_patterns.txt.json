@@ -1,0 +1,107 @@
+{
+  "source_id": "S/advanced_language_patterns.txt",
+  "raw_sha256": "f7169b75ca5f8f58dd16edefd44e8404ffb1cdd1bc93f870b74f3eabee921776",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 12",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Attribution: the body is a digest of a named third-party book. Line 5: 'Larry McLaughlin's \"Advanced Language Patterns Mastery\" offers a comprehensive framework of Neuro-Linguistic Programming (NLP) language patterns'. The digest's own author is unnamed ('Let me break down the core concepts', line 5). No Haynes byline or header. Mixed influences: McLaughlin (throughout) and Milton Erickson (line 40).",
+    "Title lines 1 and 4: 'Advanced Language Patterns' / 'Advanced Language Patterns Mastery: NLP Principles for Modern Marketing'.",
+    "The body is marketing-digest prose; its effectiveness claims (e.g. line 129 'driving higher conversion rates') are not evidenced in the text.",
+    "Many example copy lines contain unverified claims or urgency devices; these are listed under unsafe_or_rejected per procedure rather than turned into fields."
+  ],
+  "procedures": [
+    {
+      "id": "S/advanced_language_patterns.txt#p01",
+      "source_variant_note": "Body lists ten numbered patterns in order (lines 7, 17, 25, 30, 39, 44, 48, 53, 59, 64), each with a 'Marketing Application' and example copy. It is a catalogue, not a step sequence; the only conditional is that mind-reading statements work 'When based on market research' (46). The spec summary's list matches the headings.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when writing persuasive marketing communications (copy for headlines, emails, VSLs, ads, product descriptions, order forms, FAQs).", "quote": "Let me break down the core concepts and demonstrate how they can be applied to create more effective marketing communications today.", "lines": [5, 5]},
+        "member_inputs": {"status": "inferred", "text": "The offer and its truthful claims (results, user counts, timelines), genuine testimonials/case studies, the real objections to address, and market research on the audience.", "reason": "Each pattern's example presupposes such content; pattern 6 explicitly requires market research.", "lines": [10, 63]},
+        "prerequisites": {"status": "inferred", "text": "For mind-reading statements, prior market research; otherwise none stated.", "reason": "Line 46 conditions pattern 6 on research; the other patterns state no prerequisite.", "lines": [46, 46]},
+        "ordered_steps": {"status": "explicit", "text": "Ten patterns, in source order: 1) presuppositions (7-16); 2) modal operators (17-24); 3) verb tense shifting (25-29); 4) submodality/sensory language (30-37); 5) Milton Model vagueness (39-43); 6) mind reading statements (44-47); 7) embedded commands (48-52); 8) conversational postulates (53-57); 9) sleight of mouth reframes (59-63); 10) context vs meaning reframing (64-67). Presented as a menu, not a sequence.", "quote": "1. The Power of Presuppositions Presuppositions are implicit assumptions embedded in language that must be accepted for the statement to make sense.", "lines": [7, 8]},
+        "decisions": {"status": "inferred", "text": "Pattern choice by purpose: urgency/possibility/necessity via modal operators (19-23); objections via sleight of mouth (61); features-as-benefits via context reframing (66); mind reading only with research (46).", "reason": "Each 'Marketing Application' names the situation the pattern suits; no explicit decision tree.", "lines": [9, 67]},
+        "exceptions": {"status": "explicit", "text": "Mind-reading statements are presented as working only when grounded in market research.", "quote": "Marketing Application: When based on market research, these create strong rapport:", "lines": [46, 46]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The source gives no stop or do-not-use conditions for any pattern."},
+        "numerical_assumptions": {"status": "explicit", "text": "All figures are example copy, not rules: 'thousands' of users (10, 13); 'within a week' and 'within 30 days' (24); 'seven figures this year' (28); '3-payment plan' (56); '18 different patterns' in the book (60); book 'written in the early 1990s' (5).", "quote": "Email 4: \"You will see results within 30 days\" (certainty)", "lines": [24, 24]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed. Using testimonials/case studies (27-29, 51) would require rights, which the source does not mention."},
+        "artifacts": {"status": "explicit", "text": "Example copy for: landing page headline (16), email sequence (24), testimonial/case study and VSL script (28-29), ad creative (37), product description (42), Facebook ad (47), email closing (51), order form (56), FAQ section (63), feature description (67).", "quote": "Example for landing page headline: \"Discover why our clients continue to achieve record-breaking conversion rates with our proven system.\"", "lines": [16, 16]},
+        "success_evidence": {"status": "inferred", "text": "Higher conversion/click-through rates are claimed as the outcome; no measurement or window is given.", "reason": "Lines 72 and 129 assert the effect without evidence.", "lines": [72, 129]}
+      },
+      "unsafe_or_rejected": [
+        "lines 10-15: example presupposes 'thousands have made it part of their daily routine' and 'remarkable results' - fabricated proof/fake crowd if the numbers are not true",
+        "line 20: 'You must act before midnight' offered as an urgency device - fake deadline if no real deadline exists",
+        "line 24: 'You will see results within 30 days' (certainty) - guaranteed-result claim",
+        "line 28: template testimonial 'I was struggling with lead generation before finding this system' - invented testimonial if presented as real",
+        "lines 49, 120, 122: commands that 'speak directly to the unconscious mind' and presuppositions 'accepted unconsciously' as a way to avoid resistance - covert manipulation framing",
+        "lines 55-57: conversational postulates 'create the illusion of choice' and assume the purchase - assumed consent"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/advanced_language_patterns.txt#p02",
+      "source_variant_note": "Lines 68-116 map patterns to funnel stages (lead generation 69-74; sales conversions 76-83; customer retention 85-88) and give a worked five-email sequence (90-116). The spec summary matches. The email example includes scarcity language ('filling quickly', 'a few spots') and a named case ('Andrew') that are flagged below.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when building assets for lead generation, sales conversion and customer retention stages of a digital funnel.", "quote": "Implementation in Modern Digital Marketing For Lead Generation:", "lines": [68, 69]},
+        "member_inputs": {"status": "inferred", "text": "The stage assets to be written: lead magnet, ad copy, landing page, sales page, VSL script, email sequence, checkout page, onboarding emails, upsell copy.", "reason": "Each numbered item names the asset the pattern is applied to.", "lines": [70, 88]},
+        "prerequisites": {"status": "inferred", "text": "Familiarity with the ten patterns (lines 7-67).", "reason": "The implementation section applies the patterns defined earlier.", "lines": [7, 67]},
+        "ordered_steps": {"status": "explicit", "text": "Lead generation: 1) lead magnets with open-ended suggestions/future pacing; 2) ad copy with presuppositions; 3) landing pages with embedded commands and mind reading (70-74). Sales conversions: 1) sales pages with presuppositions, modal operators, submodality language; 2) VSLs structured by tense shifts; 3) email sequences each built on a different pattern with sleight-of-mouth objection handling; 4) checkout with conversational postulates (77-83). Retention: 1) onboarding emails with cause-effect statements; 2) upsells with reversed presuppositions (86-88). Worked example: five-email sequence (90-116).", "quote": "VSLs (Video Sales Letters): Structure the script using verb tense shifts—move problems to the past, solutions to the present, and benefits to the future.", "lines": [79, 79]},
+        "decisions": {"status": "explicit", "text": "Pattern assigned by stage/asset; each email in a sequence uses a different pattern.", "quote": "Email Sequences: Build each email around a different language pattern, systematically addressing objections using sleight of mouth patterns.", "lines": [81, 81]},
+        "exceptions": {"status": "unknown", "reason": "No stage or audience is excluded in the source."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example copy figures only: 'five proven strategies' (70); 'what worked even 12 months ago' (94); 'conversion rates double, then triple' (103); 'a few spots' and 'this week' (114); 'this month' (112). Not rules.", "quote": "The digital landscape has already shifted dramatically, and what worked even 12 months ago is quickly losing effectiveness.", "lines": [94, 94]},
+        "rights_approval": {"status": "unknown", "reason": "Sending email sequences and running ads are outgoing actions; the source does not discuss consent, list permission or approval."},
+        "artifacts": {"status": "explicit", "text": "A five-email sequence with subject lines and bodies (Emails 1-5), plus the stage assets listed above.", "quote": "Practical Example: Full Email Sequence Using These Principles", "lines": [90, 90]},
+        "success_evidence": {"status": "inferred", "text": "'higher conversion rates and better customer relationships' asserted; no measurement or window.", "reason": "Line 129 states the claimed outcome.", "lines": [129, 129]}
+      },
+      "unsafe_or_rejected": [
+        "lines 114-115: 'Our calendar for strategy sessions is filling quickly this week, but I've set aside a few spots' / 'before they're all claimed' - fake scarcity if not literally true",
+        "line 108: 'That's exactly what Andrew thought before his e-commerce store implemented our framework' - named case presented as real; invented testimonial if copied as a template",
+        "line 83: checkout copy that assumes the order is complete ('Would you like to complete your order now') - presumptive close/assumed consent",
+        "line 88: 'How might NOT upgrading actually cost you more in the long run?' - loss-pressure upsell framing"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/advanced_language_patterns.txt#p03",
+      "source_variant_note": "Spec-author prohibition ('presupposed thousands of users, guaranteed timelines, fake testimonials, invented scarcity and assumed consent remain forbidden'). The body does not contain this rule; on the contrary its examples use exactly these devices (10-15, 24, 28, 56-57, 114-115). Recorded as a spec constraint that contradicts the body's examples.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec-author policy; no body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "prerequisites": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Spec-author policy; the body teaches the opposite devices."},
+        "decisions": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "exceptions": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Spec-author policy; the body states no refusal conditions."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Figures belong to p01/p02."},
+        "rights_approval": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "artifacts": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "success_evidence": {"status": "not_applicable", "reason": "Spec-author policy."}
+      },
+      "unsafe_or_rejected": [
+        "lines 10-15, 24, 28, 56-57, 114-115: the body's own examples use presupposed user counts, guaranteed timelines, template testimonials, assumed purchase and scarcity - the devices this spec clause forbids"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/advanced_language_patterns.txt#p04",
+      "source_variant_note": "Spec-author priority statement ('buyer agency, specificity, uncertainty and facts take priority over manipulative examples'). Not in the body. The body's takeaways argue the reverse: 'The Unconscious Mind Drives Decisions' (120) and 'Presuppositions Are More Powerful Than Claims' (122), recommending embedding points so they are 'accepted unconsciously'.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec-author policy; no body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "prerequisites": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "decisions": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "exceptions": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "artifacts": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "success_evidence": {"status": "not_applicable", "reason": "Spec-author policy."}
+      },
+      "unsafe_or_rejected": [
+        "lines 120-122: 'The Unconscious Mind Drives Decisions' / 'embed your key points as presuppositions that are accepted unconsciously' - teaches bypassing conscious evaluation; conflicts with buyer agency",
+        "line 128: 'guide prospects through a carefully designed psychological journey' - manipulation framing"
+      ],
+      "implementation_links": []
+    }
+  ]
+}

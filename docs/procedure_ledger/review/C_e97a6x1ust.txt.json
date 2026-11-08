@@ -1,0 +1,175 @@
+{
+  "source_id": "C/e97a6x1ust.txt",
+  "raw_sha256": "285d4096825a8c565543f2d4816db96244872bb64bfe07f8fe383859d7af2963",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 07",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or author statement. Auto-transcribed group coaching call; the host is unnamed and refers once to 'my mentor' without a name: 'so what a person you have also learned from my mentor the last call, but it's called our funnel' (lines 246-248). Participants by first name: 'Moosa' (lines 9, 267-269), 'Ben' (line 97), 'Isaac', 'Ivano' (lines 354-355), 'David' (line 279, in a football analogy). Author not established.",
+    "Degraded ranges: lines 1-21 (pre-call chatter), 30-39, 58-70 (repeated 'I agree'), 120-137 (repeated 'Yeah.'), 162-185 (editor anecdote, fragmentary), 223-228, 236-238, 303-304 (repeated). Transcription substitutions: 'Aspen' = ad spend (lines 142-145), 'Russia' = rev share (lines 144-145), 'closures' = closers (lines 253, 272-274), 'AODs, AOCs' = EODs (line 384), 'Jackson' = objection (lines 324, 344).",
+    "Internal number inconsistency in the rev-share example (lines 140-145): with 1M revenue, 100k ads and 200k to the sales team, net is 700k (line 142); line 144 says rev share 'on the 800k instead of a 1 million' after deducting ad spend, but 1M minus 100k ads is 900k, which line 145 then gives as the only-ad-spend case. Recorded as contradictory under p02.",
+    "Unavailable content: the host's financial model / 'closer map' spreadsheet shown on screen (lines 119-120, 248-249, 286-293) is not in the body; 'maybe I can make a template' (line 160) is an offer, not a provided artifact.",
+    "Several passages are rejected rather than recorded as procedure: a Facebook ad-account ban workaround via insider contacts (lines 211-217), continuing outreach after being blocked (lines 229-242), and telling a motivational story that 'doesn't even need to be true' (lines 365-369)."
+  ],
+  "procedures": [
+    {
+      "id": "C/e97a6x1ust.txt#p01",
+      "source_variant_note": "Body lines 52-95: the host asks a new member for their individual target; the member says '50 to 100K' from a current 10-20K/month; the host pushes for intention ('Big difference between 50 and 100') and a date; the member settles on 'end of October'. Lines 108-110: early-stage owners can wear all hats; delegation grows with the offer. Matches spec summary.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member states a vague goal: the host requires a specific number and a date. Also applies to early-stage offers where the owner does everything until volume justifies delegation.", "quote": "Interesting. I forgot to ask you by what time? You want to hit that? that vague target of yours.", "lines": [52, 95]},
+        "member_inputs": {"status": "explicit", "text": "Current monthly revenue, a single target figure, and a deadline.", "quote": "I need to get to like 50 to 100 K right now. I'm floating at the like 20, like 20 K mark, 10 to 20 K like what depending on what day of the week it is,", "lines": [53, 54]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) State the individual revenue target as one number, not a range. 2) Attach a specific deadline ('by the end of next month. So the end of October'). 3) In the beginning, wear all hats to build momentum; delegate more as the offer grows.", "quote": "the bigger the offer is, the more like delegation you would need, but in the beginning, you can pretty much wear all hats just to make sure that you guys confer and have like momentum going out quick,", "lines": [52, 110]},
+        "decisions": {"status": "explicit", "text": "Delegate vs do it yourself depends on offer size: small/early -> owner does everything; bigger -> delegate.", "quote": "the bigger the offer is, the more like delegation you would need, but in the beginning, you can pretty much wear all hats", "lines": [108, 110]},
+        "exceptions": {"status": "explicit", "text": "A vague range ('50 to 100') or 'next January'-style target is not accepted; make it precise.", "quote": "Big difference between 50 and 100.", "lines": [60, 64]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Goal-setting; no stop condition."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member examples, not rules: current 10-20K/month; target 50-100K; another member's 150K months / 200K goal (lines 71-72); another's target '20,000,000' (line 103, likely transcription of 20k); rev share '35% with sales management' on a 30k deal (lines 114-116); '120 K to like 200 K a month on email only' and 'base and 1%' (lines 46-49).", "quote": "Yeah, my ref share is 35% with sales management.", "lines": [46, 116]},
+        "rights_approval": {"status": "not_applicable", "reason": "No permission or spend in this clause."},
+        "artifacts": {"status": "inferred", "text": "A stated target figure with a date.", "reason": "Lines 92-95.", "lines": [92, 95]},
+        "success_evidence": {"status": "inferred", "text": "Hitting the stated number by the stated date; no measurement method beyond the target itself.", "reason": "Lines 94-95.", "lines": [94, 95]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/e97a6x1ust.txt#p02",
+      "source_variant_note": "Body lines 138-159: the host's rev-share deal check. Before agreeing a rev share, lay out where the revenue goes: ad spend, sales team commissions (example: sales manager 5%, setter 5%, closer 10% = 200k on 1M), processing fees, leaving 700k; decide whether rev share is taken on gross, after ad spend, or after ad spend and team; state the resulting fee in cash terms and ask the client if they are comfortable paying it; proceed only on an unhesitating yes. The example math is internally inconsistent at line 144 (800k vs 900k). Spec summary's 'written' base is not in the body; the host describes stating it on the call.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when structuring a rev-share deal with a client, especially as deal sizes grow.", "quote": "The deals are a little bit smaller so it wouldn't matter that much But when it becomes down to like even if you give somebody a million It kind of breaks their heart to give like 100k of that million", "lines": [138, 159]},
+        "member_inputs": {"status": "explicit", "text": "Projected revenue, ad spend, sales-team commission percentages, processing fees, and the proposed rev-share percentage.", "quote": "So let's say we spend 100k on ads and the sales team sales manager gets 5% set of 5% and the closer 10%", "lines": [140, 143]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated beyond having the deal under discussion."},
+        "ordered_steps": {"status": "explicit", "text": "1) Model the revenue split: ads, sales team commissions, agency share, processing fees. 2) Decide the rev-share base (gross vs after ad spend vs after ad spend and team). 3) Tell the client the actual cash figure they would pay. 4) Ask whether they are comfortable paying it. 5) If yes without hesitation, run it.", "quote": "The pay is the red share and we tell them straight up like are you are you going to be comfortable like here's the number Are you going to be comfortable paying us hundreds something hundred forty grand And if they say yes without hesitation there you say okay cool. Let's run it", "lines": [138, 151]},
+        "decisions": {"status": "explicit", "text": "Rev-share base: on gross, after ad spend only, or after ad spend and sales team; the choice changes the fee materially as numbers grow. Proceed only on a comfortable yes.", "quote": "Aspen that we deduct the not sales team, then we would take 900 so that's a really big difference Especially when the numbers become bigger", "lines": [144, 151]},
+        "exceptions": {"status": "inferred", "text": "If the client hesitates at the cash figure, the deal is not 'healthy'; the body implies not running it as is.", "reason": "Lines 147-151 condition go-ahead on an unhesitating yes.", "lines": [147, 151]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold the deal if the client is not comfortable with the stated fee.", "reason": "Line 151.", "lines": [149, 151]},
+        "numerical_assumptions": {"status": "contradictory", "text": "Example: 1M revenue; 100k ads; commissions 5% manager + 5% setter + 10% closer = 200k; 700k remaining before processing fees; example fee 'hundred forty grand'. Line 144 says after ad spend the base is 800k but line 145 says deducting only ad spend gives 900k; 1M - 100k = 900k, so line 144's 800k is inconsistent. 'bag of 150 grand' (line 157) is rhetorical.", "reason": "Lines 140-145 give conflicting bases for the same deduction.", "lines": [140, 157]},
+        "rights_approval": {"status": "explicit", "text": "The client must explicitly agree to the fee figure before the deal runs.", "quote": "Are you going to be comfortable paying us hundreds something hundred forty grand And if they say yes without hesitation there you say okay cool. Let's run it", "lines": [150, 151]},
+        "artifacts": {"status": "inferred", "text": "A deal-economics breakdown; the host offers to make a template (not provided).", "reason": "Lines 138-145 and 160.", "lines": [138, 160]},
+        "success_evidence": {"status": "explicit", "text": "The deal is 'healthy' and the client does not resent paying the fee later.", "quote": "And that's how we determine like a cool. This is going to be a healthy deal", "lines": [147, 148]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/e97a6x1ust.txt#p03",
+      "source_variant_note": "The spec summary's 'Resolve exact agreed gross/net base, never copy silent erroneous settlement' is the spec author's remedy for the inconsistent example in lines 140-145; the body does not say this in these words. The nearest body text is the host's concern about 'silent' commission disputes: 'some silent thoughts Commission when when we said like an invoice' (line 148). Recorded as inferred.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies whenever a rev-share percentage is agreed: the base (gross / net of ads / net of ads and team) must be explicit to avoid later disputes when invoicing.", "reason": "Lines 144-151 show the base changes the fee by 100k+ and the host wants it stated up front.", "lines": [144, 151]},
+        "member_inputs": {"status": "inferred", "text": "The agreed base definition and the deduction list.", "reason": "Lines 139-145.", "lines": [139, 145]},
+        "prerequisites": {"status": "not_applicable", "reason": "Constraint on p02, not a separate action."},
+        "ordered_steps": {"status": "inferred", "text": "1) Name the base explicitly. 2) Confirm the cash figure with the client. 3) Do not rely on the body's example math (which is inconsistent at line 144) as a settlement formula.", "reason": "Derived from lines 144-151 and the inconsistency noted in p02.", "lines": [144, 151]},
+        "decisions": {"status": "not_applicable", "reason": "Covered in p02."},
+        "exceptions": {"status": "not_applicable", "reason": "None beyond p02."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not invoice on an unstated base.", "reason": "Line 148 warns of silent commission problems at invoice time.", "lines": [148, 148]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Figures recorded under p02."},
+        "rights_approval": {"status": "inferred", "text": "Client agreement to the base and figure.", "reason": "Lines 149-151.", "lines": [149, 151]},
+        "artifacts": {"status": "not_applicable", "reason": "None beyond p02."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/e97a6x1ust.txt#p04",
+      "source_variant_note": "Body lines 248-300: the host's 'closer map' financial model: reverse from a revenue target through show rate and close rate to booked calls per closer per day, using the team's actual working schedule (not 24/7; e.g. Mon-Sat, 26 working days), to derive how many closers/setters are needed and when to hire; includes a what-if slider (one fewer webinar, close rate 25% vs 30%) and three static scenarios; produces a client summary showing what the collective needs to hit the target, including holidays by country. Matches spec summary; the example rates are illustrative.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when planning sales-team capacity to hit a revenue target, for a high-ticket funnel where webinar attendees book sales calls; re-run in real time when conditions change (cancelled webinars, close-rate shifts).", "quote": "So you have to do the actual capacity of hours that they that they will work", "lines": [248, 266]},
+        "member_inputs": {"status": "explicit", "text": "Revenue target and AOV; show rate; close rate; each closer's actual working days; booked calls per closer per day; country holidays; number of webinars planned.", "quote": "let's say the to show paid for those calls is 70% with all the back and selling best best practices and then the closure is 25% we have closures taking calls from Monday to Saturday", "lines": [269, 298]},
+        "prerequisites": {"status": "inferred", "text": "Actual (not assumed) schedule data from the team and current funnel rates.", "reason": "Lines 260-266 insist on actual capacity rather than assuming 24/7.", "lines": [260, 266]},
+        "ordered_steps": {"status": "explicit", "text": "1) Set the revenue target. 2) Enter the team schedule (which days each closer works). 3) Apply show rate and close rate to compute calls needed. 4) Divide by booked calls per closer per day and working days to get closers needed and hiring timing. 5) After launch, compare reality and move people around. 6) Use the what-if slider for fewer webinars or different close rates. 7) Review the three scenarios. 8) Send the client a summary of what the collective needs to hit the target for the month.", "quote": "we have 26 working days in a month we we need eight book calls per closer per day so that means that we need three closures for this for the specific webinar funnel", "lines": [248, 300]},
+        "decisions": {"status": "explicit", "text": "If a webinar is cancelled or close rate drops, re-run and decide between more ad spend, more calls, or more closers; if close rate rises, call waiting prospects to fill spots.", "quote": "now we know exactly that okay cool we need we ive even more at spend or we need more calls we need more closures", "lines": [277, 292]},
+        "exceptions": {"status": "explicit", "text": "Do not assume everyone works 24/7; some work six days, so use actual hours.", "quote": "people on the sales team team they don't even work 247 like usually we have people that work 247 like literally monitor to Sunday because they're like hungry sales people", "lines": [260, 266]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example values, not rules: show rate 70% (with best-practice confirmation), close rate 25%, Mon-Sat schedule, 26 working days/month, 8 booked calls per closer per day, 3 closers needed; what-if close rate 30% vs 25%, 'one webinar less'; AOV 10k example (line 252); US holiday 4th of July (line 298); member's claimed 60% close rate (line 306).", "quote": "what if slider is basically like okay what if we do one less you do one weapon or less because this happened what if the close way is instead of 25% and I see the close is 30%", "lines": [252, 306]},
+        "rights_approval": {"status": "inferred", "text": "The client summary is sent to the client; hiring decisions follow from the model. The body treats sending as the host's own practice; approval is not discussed.", "reason": "Lines 294-300.", "lines": [294, 300]},
+        "artifacts": {"status": "explicit", "text": "The closer-map financial model (spreadsheet) with team schedule, what-if slider, three scenarios, and a client summary.", "quote": "that's why I call it the closer map essentially like a financial maybe I can plug in your guys specific numbers", "lines": [286, 295]},
+        "success_evidence": {"status": "explicit", "text": "Clarity for the client (reduced anxiety) and hitting the monthly target; measured by tracking actual calls, shows and closes against the model.", "quote": "boom clarity the client sees like okay cool man this guy he's honest shit and and he's not he's not anxious", "lines": [300, 302]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/e97a6x1ust.txt#p05",
+      "source_variant_note": "Spec summary clause 'Honest client summaries are drafts pending outgoing permission' is the spec author's constraint. In the body (lines 294-301) the host produces a client summary from the model and sends it so the client sees the plan and is not anxious; nothing in the body frames it as a draft awaiting permission.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After the capacity model is built, a monthly summary goes to the client.", "quote": "a client summary of what it would what we would need as a collective to hit a specific target so we know exactly the numbers", "lines": [294, 295]},
+        "member_inputs": {"status": "inferred", "text": "The model outputs: closers, working days, sales days, holidays, calls needed.", "reason": "Lines 295-298.", "lines": [295, 298]},
+        "prerequisites": {"status": "inferred", "text": "The closer-map model (p04) is complete.", "reason": "Line 294 'there you can talk to your client and give the guy a summary'.", "lines": [293, 294]},
+        "ordered_steps": {"status": "explicit", "text": "1) Compile the summary from the model. 2) Send it to the client as the plan for hitting the month's target.", "quote": "and I sent it to you client and he's a plan this how we get a gonna hit our target for the month September boom clarity", "lines": [294, 300]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body does not say to wait for permission before sending; the spec author's 'pending outgoing permission' is not in the text."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Figures recorded under p04."},
+        "rights_approval": {"status": "unknown", "reason": "The body shows the host sending directly; no approval step is described."},
+        "artifacts": {"status": "explicit", "text": "A client summary document/message.", "quote": "a client summary of what it would what we would need as a collective to hit a specific target", "lines": [294, 295]},
+        "success_evidence": {"status": "explicit", "text": "Client is clear and not anxious about what is going on.", "quote": "have you guys ever felt like your client is just like anxious because he doesn't know what's going on", "lines": [300, 303]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/e97a6x1ust.txt#p06",
+      "source_variant_note": "Body lines 305-378: a member reports a closer with a 60% close rate who keeps losing deals to the 'wife objection' and who discounted a 2.5k package to 2k because he 'felt bad'. The host says: review the actual calls; dig for the real reason behind objections (the host asserts wife objections are 'not a real reason'); find out why the closer discounts; a data-driven price change is acceptable but a feelings-driven one is not; frame the closer to believe objections stem from the prospect not believing the outcome is attainable; switch that belief with an example story. The host says the story 'doesn't even need to be true in some cases' (line 367) which is rejected. The spec summary's 'spouse consultation can be genuine' is the spec author's correction of the host's claim.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a closer repeatedly loses deals to the same objection or is discounting without authorisation.", "quote": "he keeps hanging up with this wife objection every single time so it's like okay did it it just beat him later he doesn't get deposit it doesn't get nothing", "lines": [305, 311]},
+        "member_inputs": {"status": "explicit", "text": "Call recordings, the closer's stated reasons for discounting, package prices, and deal data.", "quote": "Yeah. And like have you seen they're the actual calls too?", "lines": [314, 314]},
+        "prerequisites": {"status": "inferred", "text": "Access to the closer's calls and deal records.", "reason": "Line 314.", "lines": [314, 314]},
+        "ordered_steps": {"status": "explicit", "text": "1) Review the actual calls. 2) Train the closer to dig for the real reason behind the stated objection. 3) Ask the closer why he discounted; confront side-by-side, not attacking. 4) Accept a price change only if data shows prospects are not paying and velocity is tanking; reject a feelings-based discount. 5) Frame the closer to understand that objections usually mean the prospect does not believe the outcome is attainable for them, and work on switching that belief.", "quote": "Yeah you kind of have to confront him with that but in a way where you're like side to side not like you the attacking him basically you know.", "lines": [314, 378]},
+        "decisions": {"status": "explicit", "text": "Discount reason: data-driven (acceptable) vs feelings-driven (not acceptable). If the prospect genuinely lacks money, calculate a deposit instead of cutting price.", "quote": "But if the reason was because of the data and he sees that people are not like paying as maybe a little bit too much and it tanks the velocity of people coming in. Okay, then it's a data driven decision right there. But if it's like feeling and stuff like no.", "lines": [342, 375]},
+        "exceptions": {"status": "explicit", "text": "Do not cut the price because the closer feels bad.", "quote": "So I can clearly, I told him, I said, we're not doing this anymore.", "lines": [330, 333]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no condition for accepting a prospect's no; it treats the wife objection as not real (line 326-327), which is recorded as a caution."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's figures: 60% close rate (claimed); packages 2.5K and 5K; discounted to 2K.", "quote": "We have a 2.5 K package and obviously a 5 K package. And then at times, like at the beginning of the month, which is very, very bad at first, he started cutting down to like 2 K instead of the 2.5 K package,", "lines": [306, 331]},
+        "rights_approval": {"status": "explicit", "text": "The closer may not change price unilaterally; the owner decides and told him 'we're not doing this anymore'.", "quote": "And I was like, what are you doing? So I can clearly, I told him, I said, we're not doing this anymore.", "lines": [332, 333]},
+        "artifacts": {"status": "inferred", "text": "Call review notes, a coaching conversation with the closer, a reaffirmed price policy.", "reason": "Lines 314-378.", "lines": [314, 378]},
+        "success_evidence": {"status": "inferred", "text": "Closer stops discounting and handles the objection; fewer lost deals. No metric given.", "reason": "Lines 307-311 describe the failure; success is its reversal.", "lines": [307, 311]}
+      },
+      "unsafe_or_rejected": [
+        "lines 365-369: 'you can tell a story doesn't even need to be true in some cases. you can pick a random name that was exactly like this guy' - invented personal story presented as true; rejected.",
+        "lines 326-327 and 345-346: 'wife and stuff, it's not that's not a real reason' and 'frame him into believing that objections don't even, objections are not even real' - treating a spouse-consultation or affordability objection as always fake; recorded as caution, not adopted.",
+        "lines 341-342: pushing a deposit when the prospect 'doesn't have money' - pressure on a stated inability to pay; caution."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/e97a6x1ust.txt#p07",
+      "source_variant_note": "Body lines 371-375: a price change is legitimate only when driven by data (prospects not paying, velocity down), not by the closer's feelings. The spec summary adds 'needs owner authorization'; the body implies this via the owner stopping the discount (lines 332-333) but does not state it as a rule.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when someone proposes lowering a package price.", "quote": "But if the reason was because of the data and he sees that people are not like paying as maybe a little bit too much and it tanks the velocity of people coming in. Okay, then it's a data driven decision right there.", "lines": [371, 375]},
+        "member_inputs": {"status": "inferred", "text": "Conversion/velocity data at the current price.", "reason": "Lines 373-374.", "lines": [373, 374]},
+        "prerequisites": {"status": "inferred", "text": "Enough deals at the current price to see a pattern.", "reason": "Line 373-374 refers to seeing that people are not paying.", "lines": [373, 374]},
+        "ordered_steps": {"status": "inferred", "text": "1) Check whether the discount reason is data (non-payment, lower velocity) or feeling. 2) If data, consider the change as a business decision. 3) If feeling, refuse and coach the closer.", "reason": "Lines 371-375 contrast the two cases; the body does not give numbered steps.", "lines": [371, 375]},
+        "decisions": {"status": "explicit", "text": "Data-driven -> acceptable; feeling-driven -> not.", "quote": "But if it's like feeling and stuff like no.", "lines": [373, 375]},
+        "exceptions": {"status": "not_applicable", "reason": "Covered by the decision."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Refuse feelings-based discounts.", "quote": "But if it's like feeling and stuff like no. He's doing this and then feeling the wind like what the fuck you know.", "lines": [375, 376]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Figures recorded under p06."},
+        "rights_approval": {"status": "inferred", "text": "Price changes are the owner's call, not the closer's.", "reason": "Lines 332-333 show the owner overriding the closer's discount.", "lines": [332, 333]},
+        "artifacts": {"status": "not_applicable", "reason": "Decision rule, no artifact."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/e97a6x1ust.txt#p08",
+      "source_variant_note": "Body lines 381-438: sales culture: reps must fill end-of-day reports because the data drives decisions; chase missing EODs daily (message, then call); avoid over-hiring setters/closers when lead flow is low because it demotivates even good people; onboarding must set clear expectations: learn what the rep wants and fears, show the numbers/targets that get them there, be honest that a new YouTube-launched offer will have low lead flow at first ('are you willing to eat glass for the first month'), explain how management works, and build a winning culture. Matches spec summary; 'without income guarantees' is the spec author's gloss, consistent with the host's warning that promising 20k leads to churn.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to running a sales team day to day: EOD reporting, hiring pace relative to lead flow, and rep onboarding.", "quote": "Now I want to go into a little bit of the culture and everything and the tolerance, right?", "lines": [381, 382]},
+        "member_inputs": {"status": "inferred", "text": "EOD report format, current lead flow, each rep's stated wants/fears, realistic earnings numbers for the offer.", "reason": "Lines 384-389, 409-411, 414-419.", "lines": [384, 419]},
+        "prerequisites": {"status": "inferred", "text": "An EOD reporting system exists and lead-flow data is known.", "reason": "Lines 384-386 and 409.", "lines": [384, 409]},
+        "ordered_steps": {"status": "explicit", "text": "1) Require EODs daily; before day end message the chat, and call anyone who has not filled it in. 2) Size the team to lead flow; do not over-hire when flow is low. 3) Onboarding: ask what the rep wants and does not want; show the targets that get them there; be explicit that early lead flow will be low and ask if they are willing to grind the first month; explain how management will respond to missing reports. 4) Build momentum and a winning culture so people stay.", "quote": "I'm just like every single day like before the day ends I said the message in chat. If they haven't done it, I let you build them. I call them up.", "lines": [381, 438]},
+        "decisions": {"status": "explicit", "text": "If lead flow is low (e.g. offer just launching on YouTube), hire fewer and set lower earnings expectations; if a closer wants 20k but that is unrealistic, say so at onboarding or they will leave.", "quote": "Because let's say you have a closer and he says yeah I want to make 20k but you yourself know that okay cool. That can happen ... maybe in the 20k. He didn't set the expectation right. He's going to leave.", "lines": [409, 430]},
+        "exceptions": {"status": "explicit", "text": "Do not over-hire relative to lead flow.", "quote": "if you're over hire or you bring too many people and the lead flows low is going to be demotivating for the sales team. And that is going to be affecting even the people that are actually good,", "lines": [409, 411]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's offers: '6 K followers', '1.5 K subscribers' (startup trading offers, lines 400); example closer wanting '20k' (line 428); 'first month' of eating glass (line 427); 'million dollar month target' and 'after four months' as culture illustration (lines 434-437). All illustrative.", "quote": "Are you willing to eat the glass for the first month for example.", "lines": [400, 437]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal management practice; no external permission. Hiring decisions are the owner's."},
+        "artifacts": {"status": "inferred", "text": "EOD reports; an onboarding expectations conversation/script.", "reason": "Lines 384-395 and 413-430.", "lines": [384, 430]},
+        "success_evidence": {"status": "explicit", "text": "Reps still there after months, filling out everything, momentum maintained.", "quote": "after four months you turn back. You know, you know the same people still there momentum is still going on. People are filling out. Everything that needs to be done.", "lines": [436, 438]}
+      },
+      "unsafe_or_rejected": [
+        "lines 211-217 (outside this procedure's range but in the body): member describes getting an ad account unbanned faster via 'connections' with 'reps within Facebook' after a 'black hat' ban - platform-restriction workaround; recorded, not adopted.",
+        "lines 229-242: member blocked by three prospects using the 'Cuban link' method; host: 'obviously we don't care about getting blocked don't get me wrong, but you want to be smart with it' - continuing outreach after blocks; recorded, not adopted.",
+        "lines 218-221: plan to 'snipe out reach everyone who put in like three or four or five K' on the opt-in budget question - targeting by self-declared budget is qualification, not rejected; noted for consent/data-use."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

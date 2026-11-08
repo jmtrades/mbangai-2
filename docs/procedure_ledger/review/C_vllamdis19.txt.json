@@ -1,0 +1,156 @@
+{
+  "source_id": "C/vllamdis19.txt",
+  "raw_sha256": "4c5cf931f1b675fcfe127e0907953776e9fb4dea7dbaf99e712da9ed8674a385",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 10",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Auto-transcribed group coaching call led by an unnamed first-person host; members addressed include Isaac (23); clients named Jordan (33, 121, 238, 365) and David (365). Hosting is not signed authorship.",
+    "Mixed influence recorded: 'One of the lessons that the Thai Lopez gave me on my one-on-one call with him was that he said Elon Musk is on time on everyone's ass' (line 27); 'Jordan Lee and Jacob in Jeremy's group, they hit 5.5 million a month' (199). These are named third parties, not authors of this text.",
+    "Degraded ranges: 1-2, 14, 49-51 (repeat), 75-78 (repeat), 141-144, 155, 181-183, 232-237 (garbled percentages), 241-243, 301, 323-326, 372-375 ('Let's go' loop), 391-398, 411-413, 430-443.",
+    "Tool names garbled: 'look or studio' / 'Luchar Studio' (41-42, 54-55) = Looker Studio; 'AI embankment' (411) unclear.",
+    "Statements that are NOT agent behaviour (recorded under p01 unsafe_or_rejected): firing 90% of the sales team overnight (36-37, 64), 'I will shoot motherfuckers' (62), 'I will shoot you, man' (436), feeling 'personally disrespected' by no-shows (112).",
+    "Internal tension on certainty: 'what we are doing basically is gambling' (101-103, 350) versus 'Zero uncertainty ... You know exactly what comes in by the end of the month' (361-362). Recorded as contradictory under p02 success_evidence.",
+    "Promotion-cycle figures overlap: 'you want to do 30 days up to 14 days' for a first webinar (389) versus 'minimum promotion cycle is seven days ... 14 to seven days' for warm-only (400-403) and 'bigger ... than 30 days' when mixing cold (404). Readable as conditional variants, not a single rule; see p06."
+  ],
+  "procedures": [
+    {
+      "id": "C/vllamdis19.txt#p01",
+      "source_variant_note": "Body matches the summary chain: track every sales and marketing metric daily on a dashboard (38-58); look at the metrics before any action (72); find the metric that broke and apply if-this-then-that rules (181-184, 226-232); ask three questions - strong points, how fast can the bottleneck be fixed, what is easiest to double - plus which metric has the highest impact (79-84, 348-349); hit one thing and make sure it never comes back (257-259); execute same day (351); focus on one action, then wait and observe (367); if all metrics are fine, spend more (277-278).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies whenever an operator is about to take action on a high-ticket offer's funnel or sales process; metrics come first.", "quote": "Okay, before we take any actions, you always look at the metrics first.", "lines": [72, 72]},
+        "member_inputs": {"status": "explicit", "text": "Daily metrics: upcoming calls, closes, closer performance, lead sources, show rate, close rate, and the marketing metrics (CPL, click-through, opt-in, play rate, retention).", "quote": "Like, what are we doing? What are the upcoming calls? What are we closing? How are the closest performing? Where do the leads come from? See what I mean? What is the show rate? What's the close rate?", "lines": [38, 53]},
+        "prerequisites": {"status": "explicit", "text": "A tracking dashboard (Looker Studio recommended, or a Google Sheet to start) and a financial model.", "quote": "So, Google Luchar Studio, you can even start with a Google Sheet and track everything manually as well.", "lines": [54, 57]},
+        "ordered_steps": {"status": "explicit", "text": "1) Track every sales and marketing metric daily. 2) Before any action, look at the metrics. 3) Identify which metric broke. 4) Ask: what are my strong points, how fast can I fix the bottleneck, what is easiest to double, and which metric has the highest impact. 5) Choose one intervention and execute it the same day. 6) Make sure that problem never comes back; wait and observe. 7) Reassess; if all metrics look fine, spend more money.", "quote": "So, you have to analyze things and ask yourself three questions. What are my strong points? How fast can I get the bottleneck done? And what is the easiest to double?", "lines": [38, 367]},
+        "decisions": {"status": "explicit", "text": "If-this-then-that rules per metric: click-through rate tanks -> test new hooks, body copy, clear CTA; CPL bad -> change the ads (marketing side); show/close rate bad -> sales-side fixes (personalised videos, accountability); all metrics fine -> increase spend.", "quote": "If this then that rules when it comes to metrics. If this specific metric fucking tanks, this is what needs to happen. Link, click to rate is fucked. Hey, we need to test new hooks.", "lines": [181, 278]},
+        "exceptions": {"status": "explicit", "text": "Do not respond to a weak metric with a slow, heavy fix (new VSL, new script, studio booking, creator's calendar) when speed of execution matters; do not chase many fixes at once.", "quote": "Let's record a whole new VSL, write a whole new script and fucking book a studio. And have the creator involved and look at his calendar. That's fucking stupid.", "lines": [83, 88]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not make or discuss decisions without the math (metrics overview and financial model) behind them.", "quote": "You shouldn't have a conversation with people and about decisions with no math behind it.", "lines": [72, 283]},
+        "numerical_assumptions": {"status": "explicit", "text": "Speaker's examples, not rules: show rate 33% over the past four days (60-61); firing 90% of the sales team, keeping five (36-37, 64); '5.5 million a month' (199); 'shy of 25k from ... first million dollar month', prior month '440 bands', doubled in one month (203-205); click-through switched to 'two-two percent' so 'every other metric will double' (234-235); 'two thousand' spend (320); 'two Q&A group calls instead of one' (208-209).", "quote": "hey, in the past four days, the short rate is fucked. It's 33% in my mind, I'm going crazy.", "lines": [36, 320]},
+        "rights_approval": {"status": "explicit", "text": "Paying for Looker Studio is a spend the member either makes themselves or sells the client on; increasing ad spend when metrics are fine is a budget decision.", "quote": "So, make sure that you run it up and you invest in yourself into doing this or you have your client buy it and sell your client on it.", "lines": [56, 57]},
+        "artifacts": {"status": "explicit", "text": "A metrics dashboard (Looker Studio or Google Sheet), a financial model, and a set of if-this-then-that rules.", "quote": "Like, yeah, you can see, like, we have everything on a dashboard. Just everything when it comes to metrics, we have every single specific metric that we track.", "lines": [38, 54]},
+        "success_evidence": {"status": "explicit", "text": "The targeted metric moves (e.g. click-through up, downstream metrics follow); after one action, wait and watch the metric before the next.", "quote": "Focus on one action when it's done. Wait.", "lines": [234, 367]}
+      },
+      "unsafe_or_rejected": [
+        "lines 36-37, 64: 'I'm firing fucking 90% of the whole sales team tomorrow' as a reaction to a four-day show-rate dip - management impulse, not a procedure; do not adopt.",
+        "line 62 ('I will shoot motherfuckers') and line 436 ('I will shoot you, man'): violent/threatening language toward team members - never agent behaviour.",
+        "line 112: 'if someone doesn't show up, I feel personally disrespected' - emotional framing, not a rule for handling no-shows."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/vllamdis19.txt#p02",
+      "source_variant_note": "Body matches: when a client has no metrics yet, build a financial model with assumed targets (e.g. $10 cost per lead, collect 500k), spend to acquire data, then rebuild the model on real data (322-334). The body also asserts 'zero uncertainty' (361-362) which conflicts with its own 'we are gambling' framing (101-103, 350); the spec summary's caution is justified by the body itself.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when the member or their client has no metrics yet (new offer, no spend history).", "quote": "also good one what do you do when you don't have any metrics when your client doesn", "lines": [322, 323]},
+        "member_inputs": {"status": "inferred", "text": "Target cost per lead, target cash collected, assumed funnel rates, planned spend.", "reason": "Lines 326-328 name a target CPL and a collection target as the model's inputs; line 320 names a spend amount.", "lines": [320, 328]},
+        "prerequisites": {"status": "explicit", "text": "A financial model must exist before anything else.", "quote": "Because financial model is one thing that has to be there 24-7. The first thing that I do is, okay, where's the financial model?", "lines": [286, 289]},
+        "ordered_steps": {"status": "explicit", "text": "1) Build a financial model from assumed metrics and a target. 2) Spend and observe the real metrics. 3) Rebuild a more accurate model from the acquired data. 4) Keep iterating to remove randomness.", "quote": "by doing a financial model and then when you spend the dollars and you see the metrics and get some data acquisition now you can make more accurate financial models based on the data the existing data", "lines": [322, 334]},
+        "decisions": {"status": "inferred", "text": "If the model shows the engagement is not worth the effort (e.g. a $500 offer with 20 buyers), step back or reposition; the body offers this as an illustration, not an instruction.", "reason": "Lines 292-302 walk through the $500 example; line 304 says 'I'm not saying right now that you should do that'.", "lines": [292, 305]},
+        "exceptions": {"status": "explicit", "text": "The $500-offer walk-through is an example only; the speaker does not know the listener's metrics.", "quote": "For example, I'm not saying right now that you should do that, but I don't know about your metrics at all.", "lines": [304, 305]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not proceed with a new offer or decision until the financial model is done.", "quote": "Did you make a financial model on your new investment offer? No, you probably didn't yet.", "lines": [286, 290]},
+        "numerical_assumptions": {"status": "explicit", "text": "All examples: $10 cost per lead target and 'collect at least 500k' (327-328); $500 offer, 20 people (292-296); '2 million' and '2 grand for a month' (300-302); 'two thousand' spend (320); 'offer will die in two weeks' as a non-math guess (308).", "quote": "cosplay of ten ten dollars and this financial model if you hit hit these metrics boom boom boom boom we should collect at least 500 500k that's how you do it that's how you", "lines": [292, 328]},
+        "rights_approval": {"status": "unknown", "reason": "Spending to acquire data (329) is implied to be the operator's or client's money, but the body names no approval step."},
+        "artifacts": {"status": "explicit", "text": "A financial model (initial, then data-based revisions).", "quote": "Do a financial model. How many people do I need on the wedding, right? And like I said, you gamble.", "lines": [286, 399]},
+        "success_evidence": {"status": "contradictory", "reason": "Lines 361-362 claim 'Zero uncertainty ... You know exactly what comes in by the end of the month', while lines 101-103 and 350 say 'what we are doing basically is gambling ... professional gamblers that gamble with the highest probabilities'. The body therefore both denies and asserts uncertainty; the measurable outcome it does name is that later models become 'more accurate' as data arrives (330).", "lines": [101, 362]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/vllamdis19.txt#p03",
+      "source_variant_note": "Body matches: after booking, the setter qualifies and gathers background, then introduces the closer in a group chat with a video note; the closer sends a welcome video note referencing the call time and invites questions; the team answers questions in the group and drops videos addressing the concerns the prospect wrote in the calendar form (132-157). Line 158 says to 'guess where they are' when concerns are unarticulated - the body itself calls it a guess, so these are hypotheses, not facts.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies between a booked call and the call itself, for high-ticket offers with a setter and a closer.", "quote": "The closer the setter introduces the closer to the prospect.", "lines": [126, 132]},
+        "member_inputs": {"status": "explicit", "text": "The prospect's answers in the calendar/booking form, background gathered by the setter, the call time, and a library of videos addressing common concerns.", "quote": "Hey, I looked at your information that you filled out in the calendar, and it looked like you have this specific problem, not like you have these concerns in this and this and this and this and this. I'll drop some videos.", "lines": [138, 157]},
+        "prerequisites": {"status": "inferred", "text": "A booked call; defined setter and closer roles; a group chat channel; pre-made videos; the sales team trained on the routine.", "reason": "Lines 128-136 define the roles, 31 names the WhatsApp group chat, 156-157 the videos, 160 says the team must be trained once.", "lines": [31, 160]},
+        "ordered_steps": {"status": "explicit", "text": "1) Setter calls the prospect, qualifies, asks the right questions, gets background. 2) Setter opens a group with the prospect and closer and sends a video note introducing the closer. 3) Closer sends a welcome video note referencing the call time and invites questions. 4) Answer as many questions as possible in the group. 5) Reference the booking-form answers and drop videos addressing those concerns. 6) Where concerns are unstated, offer answers to what you guess they are thinking. 7) Train the sales team on this once.", "quote": "And then he sends a video note inside of the group and says, hey, I put you inside of the group with my guy. He's the sales manager or the closer the consultant on our offer. And he's going to take it over from here.", "lines": [132, 160]},
+        "decisions": {"status": "explicit", "text": "If the prospect does not articulate concerns, guess their stage and address what you guess; otherwise respond to what they wrote in the form.", "quote": "Even if they don't articulate it, you can say, you can, you can guess where they are and give them answers to what you're guessing to what he is thinking and that specific moment in the sales process.", "lines": [156, 159]},
+        "exceptions": {"status": "inferred", "text": "When volume is too high for the owner to record the video notes, the setters and closers record them instead.", "reason": "Lines 121-124 raise the owner-capacity case and answer 'the sales guys'.", "lines": [121, 124]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example only: 'call tomorrow 9 p.m.' (149) and 'even five minutes of time' (151).", "quote": "I see that we have a call tomorrow 9 p.m.", "lines": [149, 152]},
+        "rights_approval": {"status": "unknown", "reason": "Adding a prospect to a group chat and messaging them is described without any mention of consent or approval."},
+        "artifacts": {"status": "explicit", "text": "A per-prospect group chat; setter and closer video notes (selfie videos); pre-recorded concern-specific videos.", "quote": "Addressing that specific problem that you just talked about, right? And then boom, boom, bro, you can personalize these things and give them answers to those questions.", "lines": [145, 157]},
+        "success_evidence": {"status": "explicit", "text": "Claimed outcomes: show and close rate problems disappear, sales cycle shortens, the call becomes only about payment; asserted, not measured.", "quote": "And once they show up on a call, the call is only to discuss how they're going to pay.", "lines": [163, 172]}
+      },
+      "unsafe_or_rejected": [
+        "lines 163-164: 'you can never have a problem with your short rate or fucking close rates ... Never' - an absolute outcome claim; do not restate as a guarantee."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/vllamdis19.txt#p04",
+      "source_variant_note": "The summary's 'root conversation audit' corresponds to lines 367-372: when execution is slow (e.g. the creator is not prioritising, or at line 34 a client 'too slow because he's on a tour'), find the source of the issue and audit whether you actually asked the creator about his reasons, showed him the financial model, discussed what the money is for and his goals. The body presents this as a chain of yes/no self-questions, not a formal audit document.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when something is not being executed fast enough by a client or creator, or when the member feels lost about what to do.", "quote": "Always look for the source of the issue. Was the source and then you take action.", "lines": [367, 371]},
+        "member_inputs": {"status": "inferred", "text": "What the member has actually asked and shown the creator (reasons, financial model, goals, use of the money).", "reason": "Lines 371-372 list these as the questions the member must answer about their own conversations.", "lines": [371, 372]},
+        "prerequisites": {"status": "inferred", "text": "A financial model to show the creator.", "reason": "Line 371 asks 'Did I show him a financial model so that he can see it in the first place?'", "lines": [371, 371]},
+        "ordered_steps": {"status": "explicit", "text": "1) Get clarity on every metric for every client. 2) Find the core problem / source before acting. 3) Ask yourself: did I talk to him about his reasons, does he see the money, did I show him the financial model, what will he do with the money, what are his goals, did I have the conversation that makes him take it seriously. 4) Where the answer is no, have that conversation. 5) Then act.", "quote": "Did I have this conversation with him to take things more serious? Right. To help him prioritize the right things.", "lines": [367, 372]},
+        "decisions": {"status": "explicit", "text": "Each yes/no answer tells you the next action: a 'no' is the thing to do first.", "quote": "Did I do all these things? Yes. No. Okay. Well, I know I know what to do now.", "lines": [372, 372]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not run optimistically in one direction before getting clarity on the numbers and the core problem.", "quote": "Get the core problem first instead of running one direction all optimistically and shit get clarity first.", "lines": [369, 370]},
+        "numerical_assumptions": {"status": "explicit", "text": "'50% of you guys don't even have an overview' (369) - speaker's estimate, not a rule.", "quote": "Look at the numbers first because I'm sure 50% of you guys don't even have an overview of what's happening.", "lines": [369, 369]},
+        "rights_approval": {"status": "unknown", "reason": "No approval step named."},
+        "artifacts": {"status": "inferred", "text": "The financial model shown to the creator; no written audit artifact is named.", "reason": "Line 371 is the only artifact reference.", "lines": [371, 371]},
+        "success_evidence": {"status": "unknown", "reason": "The body does not say how to tell the conversation worked beyond 'I know what to do now' (372)."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/vllamdis19.txt#p05",
+      "source_variant_note": "Body matches: a single anecdote (260-268) - putting the webinar link in the SMS led people to watch on phones and conversion collapsed. The body draws the lesson 'little shit like that, you have to pay attention' (268-270); it does not state a universal rule banning mobile links.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "One observed case: sending the webinar link by SMS for a high-ticket webinar.", "quote": "One mistake, mistake that we made as well one time was the link of the webinar in the SMS.", "lines": [260, 261]},
+        "member_inputs": {"status": "inferred", "text": "Which channel carries the webinar link and the device split of viewers.", "reason": "Lines 261 and 265 identify SMS delivery and phone viewing as the variables.", "lines": [260, 265]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "inferred", "text": "Avoid putting the webinar link in the SMS reminder so attendees do not default to watching on their phones; watch for small details like this.", "reason": "The body narrates the mistake and its effect (260-266) and generalises only to 'pay attention' (268-270); no steps are given.", "lines": [260, 270]},
+        "decisions": {"status": "inferred", "text": "If conversion drops after a delivery change, look at viewing device as a cause.", "reason": "Lines 262-265 attribute the drop to phone viewing; the body gives no other condition.", "lines": [262, 266]},
+        "exceptions": {"status": "inferred", "text": "This is one case for one offer; the body does not claim it holds universally or address accessibility.", "reason": "Line 260 frames it as 'one mistake ... one time'; nothing generalises it.", "lines": [260, 268]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figure; the effect is described only as 'the whole conversion went to shit' (263)."},
+        "rights_approval": {"status": "not_applicable", "reason": "No permission-requiring action; a delivery-channel choice."},
+        "artifacts": {"status": "explicit", "text": "The SMS reminder carrying the webinar link.", "quote": "the link of the webinar in the SMS.", "lines": [261, 261]},
+        "success_evidence": {"status": "explicit", "text": "Observed conversion change after the SMS link (unquantified).", "quote": "Bro, the whole fucking conversion went to shit, bro.", "lines": [262, 265]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/vllamdis19.txt#p06",
+      "source_variant_note": "Body gives conditional promotion cycles: first webinar '30 days up to 14 days' (388-390); warm-only audience minimum seven days, ideally 14 to 7 days (400-403); mixing in cold / making it bigger means more than 30 days (404); after the first, go straight into the next with a ~10-14 day cycle, then more frequently, and once a week when cold (415-421); fund cold webinars from profits (422-423). The cycle depends on audience and resources, not a fixed calendar. The member's own dates (the 19th, the 29th, 13 days) are planning examples.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when planning when to pitch and how long to promote a webinar, especially the first one.", "quote": "Well, for the webinar, especially if it's the first one, like you want to do 30 days up to 14 days in between that, you can start.", "lines": [384, 390]},
+        "member_inputs": {"status": "inferred", "text": "Whether the audience is warm-only or blended with cold, the registrant target from the financial model, calendar constraints, and profits available to fund cold webinars.", "reason": "Line 399 asks the registrant target; 400-404 condition the cycle on warm vs mixed; 412-418 use the member's dates; 422-423 name profits as funding.", "lines": [399, 423]},
+        "prerequisites": {"status": "explicit", "text": "A financial model stating how many registrants are needed.", "quote": "Do a financial model. How many people do I need on the wedding, right? And like I said, you gamble.", "lines": [399, 399]},
+        "ordered_steps": {"status": "explicit", "text": "1) Financial model: how many registrants do I need. 2) Pick the promotion cycle: warm-only 7-14 days (never under 7); blended/bigger launch more than 30 days. 3) Heat up the email list during the cycle. 4) Collect as many registrants as possible - longer cycle, more registrants. 5) Run the webinar, then immediately plan the next (around 10-14 days). 6) Increase frequency; once cold, run weekly. 7) Fund cold-audience webinars from profits.", "quote": "Okay, I know that the minimum promotion cycle is seven days when it comes to, okay, I'm going to target people. Seven days is the minimum.", "lines": [399, 423]},
+        "decisions": {"status": "explicit", "text": "Warm audience only -> 14 to 7 days; mixing everything / warm plus cold to make it bigger -> more than 30 days; cold stage -> once a week.", "quote": "That's it. Am I going to mix everything and warm call to make it bigger from than 30 days.", "lines": [400, 421]},
+        "exceptions": {"status": "inferred", "text": "The cycle is resource-conditional: a bigger cold push needs profits to fund it and a longer runway; the dates are set by audience and money, not a fixed calendar.", "reason": "Lines 408-410 tie length to registrant yield; 422-423 tie cold webinars to profits earned first.", "lines": [408, 423]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not promote for less than seven days.", "quote": "Seven days is the minimum.", "lines": [400, 401]},
+        "numerical_assumptions": {"status": "explicit", "text": "7 days minimum; 14 to 7 days warm-only; 30 days up to 14 days for a first webinar (389); more than 30 days blended; next webinar ~10 days then 14 days; cold = once a week. Member planning examples: the 19th (13 days promotion), the 29th (413, 418).", "quote": "Yeah, well, like you want to do 14 days, 14 days, and I'll get it more on more frequently and then go over on the until cold. When you go cold, it's once a, once a week... it's once a week cold.", "lines": [388, 421]},
+        "rights_approval": {"status": "explicit", "text": "Cold-audience webinars are funded from profits already earned - a spend decision for the member/client.", "quote": "You usen use some of thel the profits that you get that you got from work to fund the cold audience webinars.", "lines": [422, 423]},
+        "artifacts": {"status": "explicit", "text": "A promotion calendar, the email-list warm-up sequence, the webinar itself.", "quote": "Let's get for a bigger one on the 14 with a 14-day promotion cycle and then start heating up the email list and whatnot.", "lines": [405, 418]},
+        "success_evidence": {"status": "explicit", "text": "Number of registrants collected; no target given beyond the financial model's requirement.", "quote": "It's a race to get as many registrants as possible.", "lines": [408, 410]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/vllamdis19.txt#p07",
+      "source_variant_note": "The body only states that the member has a 30k email list to re-engage (21-22, '10% on it' garbled) and later advises 'heating up the email list' during the promotion cycle (407) and asks when to pitch and how many days to re-engage (384-386). Nothing in the body addresses whether the list is consented or current; the spec summary's caution is a product rule, not source text.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member has an existing email list and wants to use it to drive webinar registrations.", "quote": "We have a 30k email list, which I want to ask you about later on at the end of the call,", "lines": [21, 22]},
+        "member_inputs": {"status": "inferred", "text": "List size and its current engagement; the webinar date and promotion cycle.", "reason": "Line 21 gives the size, line 22 a garbled engagement figure ('10% on it'), lines 384-386 ask about sequence timing.", "lines": [21, 386]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say whether the list must be consented, current or segmented before use."},
+        "ordered_steps": {"status": "explicit", "text": "1) Set the promotion cycle (see p06). 2) Heat up the email list during the cycle. 3) Pitch the webinar to the list to collect registrants.", "quote": "Let's get for a bigger one on the 14 with a 14-day promotion cycle and then start heating up the email list and whatnot. And then get it from there.", "lines": [384, 408]},
+        "decisions": {"status": "unknown", "reason": "The body does not branch on list state."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body does not say when not to email the list; consent and currency are not discussed."},
+        "numerical_assumptions": {"status": "explicit", "text": "30k email list (21); '10% on it' (22, meaning unclear in the transcript). Member facts for this member only.", "quote": "on how to react, on how to react about that, but yeah, yeah, really trying to run it up, we've got 10% on it, so we're going to make", "lines": [21, 22]},
+        "rights_approval": {"status": "unknown", "reason": "The body never mentions permission to email the list or its origin; any consent requirement comes from product rules, not this source."},
+        "artifacts": {"status": "inferred", "text": "An email warm-up/promotion sequence for the webinar.", "reason": "Lines 384-385 ask 'what the sequence should look like' and 407 says 'heating up the email list'.", "lines": [384, 407]},
+        "success_evidence": {"status": "inferred", "text": "Registrants collected from the list.", "reason": "Lines 408-410 make registrant count the goal of the promotion.", "lines": [408, 410]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

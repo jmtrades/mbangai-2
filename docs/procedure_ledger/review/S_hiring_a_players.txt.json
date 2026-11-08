@@ -1,0 +1,151 @@
+{
+  "source_id": "S/hiring_a_players.txt",
+  "raw_sha256": "2eda48fee307e9d93758de15cf64f4c9def02d60003438b4dc6a3ab648929a3e",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 02",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header author, or 'this is by' statement anywhere in the body. The title is \"HIRING A–PLAYERS SOP\" [1,1]. The text is in first person (\"This scorecard has been a game-changer not just for the people I’m hiring\" [33,33]; \"I’ve filled up every position in my company from my network, Facebook, Instagram, and youtube!\" [85,85]) but the speaker is never named. Authorship is UNKNOWN; do not attribute to any named person.",
+    "The scorecard section (lines 38-68: mission, outcomes, competencies, requirements) closely follows the 'Who: The A Method for Hiring' scorecard structure (Smart & Street); the body does not cite that or any other source, so this is an unattributed borrowed framework. Record as mixed/unattributed influence, not original.",
+    "Spec summary clauses p06 and p07 refer to repository code (hiring.py, test_hiring.py) and are not in this body at all.",
+    "Line 1 begins with a BOM. Formatting has many blank lines and indentation artefacts (Google Docs export) but no garbled or truncated text."
+  ],
+  "procedures": [
+    {
+      "id": "S/hiring_a_players.txt#p01",
+      "source_variant_note": "The body opens with two 'facts' (lines 6-20): people act in their own interest, so incentivize them on accomplishment of business goals; and lack of clarity degrades A players. Line 15 makes a universal claim ('Find me a company that is dying and I’ll find you a company that has a poor incentive structure'); the spec summary correctly declines to treat it as a rule. This is a principles preamble, not a stepwise procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member wants to grow their team / hire; these principles frame every later step.", "quote": "If you want to grow your team, it’s crucial that you’re aware of the facts below:", "lines": [6, 6]},
+        "member_inputs": {"status": "inferred", "text": "The member must know their business goals (to tie incentives to their accomplishment) and be able to state clearly what the role must achieve.", "reason": "Line 12 ties incentives to 'the accomplishment of your business goals'; line 20 requires clarity, which presupposes the member can articulate it.", "lines": [12, 20]},
+        "prerequisites": {"status": "unknown", "reason": "Beyond having a business with goals, the body does not state prerequisites for this preamble."},
+        "ordered_steps": {"status": "explicit", "text": "1) Accept that people act in their own best interest; 2) align them by incentivizing properly, based on accomplishment of your business goals; 3) give clarity, because lack of clarity turns an A player into a B player.", "quote": "If you want them to be aligned with your goals and vision, simply incentivize them properly and based on the accomplishment of your business goals.", "lines": [9, 20]},
+        "decisions": {"status": "not_applicable", "reason": "Principles only; no branch."},
+        "exceptions": {"status": "not_applicable", "reason": "No exception stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "The body asserts that nothing below an A player should be allowed in a great company; read as a standard, not a screening rule, and never as grounds for protected-trait screening.", "reason": "Line 20 states the standard; the body does not define 'A player' by any protected characteristic, and the later scorecard defines fit by mission/outcomes/competencies/requirements (38-68).", "lines": [20, 20]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 6-20."},
+        "rights_approval": {"status": "inferred", "text": "Designing incentive/compensation structures is an owner decision; the body does not name an approver.", "reason": "Line 12 instructs incentivizing based on business goals; nothing in the text assigns authority.", "lines": [12, 12]},
+        "artifacts": {"status": "not_applicable", "reason": "No artifact produced by the preamble; the incentive plan appears later as the 'compensation plan' in the hiring video (103)."},
+        "success_evidence": {"status": "unknown", "reason": "Line 15 offers only the anecdotal correlation between dying companies and poor incentives; no measure given."}
+      },
+      "unsafe_or_rejected": [
+        "line 15: 'Find me a company that is dying and I’ll find you a company that has a poor incentive structure' is a universal, unevidenced claim; recorded as the author's opinion, not a rule the product should state as fact."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hiring_a_players.txt#p02",
+      "source_variant_note": "Body lines 30-68 describe the Hiring Scorecard with four components in order: Mission, Outcomes (4 to 8, ranked), Competencies, Requirements (non-negotiables). The spec summary matches. The body does not call the competencies 'job-related' in those words; it says they define how the hire is expected to operate and flow from mission and outcomes. The spec's cited range [4,8] is just the '4 to 8' count mis-parsed as lines; the real range is 54-58.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Before hiring for any role: write a scorecard so you are crystal clear what the hire must accomplish; the body names unclear expectations as the first failure point of hiring.", "quote": "The first failure point of hiring is not being crystal clear about what you really want the person you hire to accomplish.", "lines": [40, 40]},
+        "member_inputs": {"status": "explicit", "text": "The member supplies: why the job exists (mission in plain language), the 4-8 outcomes the role must achieve ranked by importance, the competencies (how they should operate, culture and role fit), and the must-have requirements.", "quote": "Make a list of things that the person must have, know in order to be considered for the role.", "lines": [47, 68]},
+        "prerequisites": {"status": "inferred", "text": "The member must have decided the role exists and understand its core purpose and the company culture the competencies must fit.", "reason": "Line 38 says scorecards describe competencies that fit the culture of the company and the role; line 47 asks why the job exists.", "lines": [38, 47]},
+        "ordered_steps": {"status": "explicit", "text": "1) Mission: write an executive summary of the job's core purpose in plain language. 2) Outcomes: list 4 to 8 outcomes ranked by importance, such that achieving them makes it unreasonable not to accomplish the mission. 3) Competencies: define how the hire is expected to operate, flowing from mission and outcomes. 4) Requirements: list non-negotiables the person must have or know to be considered.", "quote": "You should provide a list of 4 to 8 outcomes, ranked by order of importance, which if achieved will make it unreasonable for them not to accomplish the core purpose or the mission of their job.", "lines": [47, 68]},
+        "decisions": {"status": "not_applicable", "reason": "Single sequence; no conditional branch in the scorecard section."},
+        "exceptions": {"status": "not_applicable", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "The mission is only meaningful if written in plain language; a scorecard that is not crystal clear fails at the first failure point.", "quote": "For a mission to be meaningful, it has to be written in plain language.", "lines": [40, 51]},
+        "numerical_assumptions": {"status": "explicit", "text": "4 to 8 outcomes (a rule of the method, not an example).", "quote": "a list of 4 to 8 outcomes, ranked by order of importance", "lines": [58, 58]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not say who approves the scorecard."},
+        "artifacts": {"status": "explicit", "text": "A Hiring Scorecard with four sections: Mission, Outcomes (ranked), Competencies, Requirements.", "quote": "Scorecards describe the mission for the position, outcomes that must be accomplished, and competencies that fit with both the culture of the company and the role.", "lines": [30, 68]},
+        "success_evidence": {"status": "inferred", "text": "The author's own experience: the scorecard clarified expectations for hires and for the author; no measured outcome.", "reason": "Line 33 is testimonial only.", "lines": [33, 33]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hiring_a_players.txt#p03",
+      "source_variant_note": "Body lines 69-85: source A players the way you do outbound prospecting (volume, right channels); avoid Upwork-type sites; prefer Facebook groups (preferably paid ones) and the member's network of agency owners/coaches/consultants/online business owners; author's own hires came from network, Facebook, Instagram, YouTube. The spec summary is accurate. The 'preferably paid' group recommendation implies a spend that the body does not quantify.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When sourcing candidates for a role after the scorecard exists.", "quote": "WHERE TO SOURCE A PLAYERS:", "lines": [69, 74]},
+        "member_inputs": {"status": "inferred", "text": "Access to the member's own network (fellow agency owners, coaches, consultants, online business owners) and social accounts (Facebook groups, Instagram, YouTube); knowledge of where their target A players 'hang'.", "reason": "Lines 77-85 name these channels and ask the member to put themselves in the candidate's shoes.", "lines": [74, 85]},
+        "prerequisites": {"status": "inferred", "text": "An outbound prospecting process to mirror; membership in (or willingness to join) relevant Facebook groups.", "reason": "Line 74 says to source the same way you do outbound prospecting; line 82 recommends groups, preferably paid.", "lines": [74, 82]},
+        "ordered_steps": {"status": "explicit", "text": "1) Treat sourcing like outbound prospecting: focus on volume and the right channels. 2) Ask where your target A players hang out / their preferred environment. 3) Look in Facebook groups (preferably paid) and leverage your network of agency owners, coaches, consultants, online business owners. (Author's channels: network, Facebook, Instagram, YouTube.)", "quote": "I recommend looking for A-players in Facebook groups ( preferably paid ones) and also leveraging your network of fellow agency owners/coaches/consultants, online business owners.", "lines": [74, 85]},
+        "decisions": {"status": "explicit", "text": "Channel choice depends on where the specific A players for that role hang out; the author recommends groups and network over freelance marketplaces.", "quote": "you need to put yourself in their shoes and ask yourself where the A players hang at, what is the preferred environment?", "lines": [77, 77]},
+        "exceptions": {"status": "explicit", "text": "Do not rely on Upwork-type websites for A players (author's stated opinion, not a proven rule).", "quote": "A  big mistake I see people making all the time is to try and look for A players on websites like Upwork", "lines": [77, 77]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop condition for sourcing."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in the sourcing section."},
+        "rights_approval": {"status": "inferred", "text": "Joining paid Facebook groups is a spend and needs the member's approval; posting in groups or to the member's network is outbound contact on their accounts and needs their go-ahead. The body names neither.", "reason": "Line 82 says 'preferably paid ones'; lines 82-85 describe outreach via the member's own channels.", "lines": [82, 85]},
+        "artifacts": {"status": "inferred", "text": "A candidate pipeline / list of sourced applicants; the body does not name a document.", "reason": "The section produces candidates who then enter the hiring VSL and application process (92-124).", "lines": [74, 95]},
+        "success_evidence": {"status": "inferred", "text": "Author's anecdote that every position in their company was filled from network, Facebook, Instagram and YouTube; no measured rate or window.", "reason": "Line 85 is a personal claim, not a metric.", "lines": [85, 85]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hiring_a_players.txt#p04",
+      "source_variant_note": "Body lines 92-107: use a hiring evergreen VSL to filter A players so you do not spend time talking to 20-100 candidates. Two video types: (1) walk through the scorecard and share the compensation plan (works for most roles); (2) sell the person on why they should work for you (needed for loom creators, sales roles, performance-paid/non-guaranteed incentive roles, and high-churn roles). The spec summary's 'truthful' qualifier is not in the body; the body says 'literally sell the person'. Record truthfulness as an inferred constraint, not a source command.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When attention from sourcing has produced many candidates and you need to filter A players from B/C candidates before interviews.", "quote": "You’ll need to generate attention, a lot of it before you find the right people and when you do, you definitely don’t waste it talking to 20-100 candidates, so I recommend leveraging a hiring vsl to filter through the A players from the Bs,Cs,etc.", "lines": [95, 95]},
+        "member_inputs": {"status": "explicit", "text": "The completed scorecard and the real compensation plan (type 1); for type 2, the genuine reasons a candidate should choose this company over other opportunities.", "quote": "Where you simply go over the scorecard and share the compensation plan with the candidates, which will do the job for most of the roles.", "lines": [103, 105]},
+        "prerequisites": {"status": "inferred", "text": "Scorecard (p02) and compensation plan must exist; a channel to host/send an evergreen video.", "reason": "Type 1 video 'goes over the scorecard' and 'the compensation plan' (103); 'evergreen video sales letters' (92) implies a hosted recording.", "lines": [92, 103]},
+        "ordered_steps": {"status": "explicit", "text": "1) Decide which of the two hiring-video types the role needs. 2) Type 1: record a video going over the scorecard and sharing the compensation plan. 3) Type 2: record a video selling the candidate on why they should work for you rather than hundreds of other opportunities. 4) Use the video as an evergreen filter before spending time on candidates.", "quote": "There are two types of hiring videos:", "lines": [92, 107]},
+        "decisions": {"status": "explicit", "text": "Type 1 (scorecard + compensation) for most roles. Type 2 (sell why work here) for loom creators, sales roles, roles where incentive is not guaranteed / paid on performance, and roles with known high churn.", "quote": "This one is needed for Roles like loom creators, sales roles, roles where the incentive is not guaranteed/ paid on performance and where we know that the churn rate is pretty high.", "lines": [103, 107]},
+        "exceptions": {"status": "not_applicable", "reason": "The branch above is the only variation; no 'do not do this' case stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "The type 2 video must not overpromise; any earnings or 'why work here' claims must be true. The body does not say this; it is a constraint read in from the fact that the video presents the compensation plan and recruits for performance-paid roles.", "reason": "Lines 103-107 describe presenting compensation and selling the opportunity; nothing in the body authorises invented earnings, so truthfulness is the only safe reading.", "lines": [103, 107]},
+        "numerical_assumptions": {"status": "explicit", "text": "20-100 candidates (illustrative volume you would otherwise talk to, not a rule).", "quote": "you definitely don’t waste it talking to 20-100 candidates", "lines": [95, 95]},
+        "rights_approval": {"status": "inferred", "text": "Publishing a hiring video and disclosing a compensation plan is the member's call; the body names no approver.", "reason": "Line 103 has the member share the compensation plan with candidates.", "lines": [103, 103]},
+        "artifacts": {"status": "explicit", "text": "A hiring evergreen video sales letter (one of two types).", "quote": "Leveraging hiring evergreen video sales letters", "lines": [92, 107]},
+        "success_evidence": {"status": "inferred", "text": "Fewer unqualified candidates reach you (the video filters A from B/C); no metric or window given.", "reason": "Line 95 states the purpose as filtering; nothing measures it.", "lines": [95, 95]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hiring_a_players.txt#p05",
+      "source_variant_note": "Body lines 110-124: application process = role questions via a Google Form; ask every candidate for a 2-3 minute Loom video (their story, why they should be considered); wait a few days to batch applications and review all at once; pick one to three for interview (sales roles differ, unspecified) and hire the best. The spec summary adds 'accessible alternative/consent' for the Loom; the body says nothing of the sort, so that is a product-side safeguard, not a source rule. The spec's cited range [1,3] is a mis-parse of '2-3min'.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When candidates respond to the hiring video / sourcing and must be screened before interview.", "quote": "APPLICATION PROCESS:", "lines": [110, 113]},
+        "member_inputs": {"status": "explicit", "text": "A few role-related questions for the form; the decision of how many days to wait; the shortlist choice (1-3 candidates).", "quote": "We simply get each candidate to answer a few questions related to the role that they’re applying for, you can leverage a google form for the questions.", "lines": [113, 124]},
+        "prerequisites": {"status": "inferred", "text": "A Google Form (or equivalent) and a way for candidates to submit Loom links; the role's scorecard to write role-related questions.", "reason": "Line 113 names a Google Form; line 116 requires a Loom video; questions are 'related to the role'.", "lines": [113, 116]},
+        "ordered_steps": {"status": "explicit", "text": "1) Have each candidate answer a few role-related questions (Google Form). 2) Ask every candidate for a 2-3 minute Loom video sharing their story and why they should be considered. 3) Wait a few days to collect as many applications as possible, then review everything at once. 4) Pick one to three people for interview (sales roles are handled differently) and hire the best one.", "quote": "I normally will pick one to three people for an interview ( for sales roles, it’s different) and hire the best one.", "lines": [113, 124]},
+        "decisions": {"status": "explicit", "text": "Shortlist size 1-3 for interview, except sales roles, for which the body says only that it is different.", "quote": "( for sales roles, it’s different)", "lines": [124, 124]},
+        "exceptions": {"status": "explicit", "text": "Sales roles do not follow the 1-3 interview shortlist; the body does not say what they follow instead.", "quote": "for sales roles, it’s different", "lines": [124, 124]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not review applications one by one as they arrive; hold for a few days and review in one batch.", "quote": "I usually wait for a few days to make sure that we get as many applications as possible and then review everything at once!", "lines": [121, 121]},
+        "numerical_assumptions": {"status": "explicit", "text": "2-3 minute Loom video (rule of the method); 'a few days' wait (unspecified); one to three interviewees (author's norm).", "quote": "asking every candidate to make a 2-3min loom video sharing their story, why they should be considered for the role, etc.", "lines": [116, 124]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not address candidate consent, data handling for video submissions, or who approves the hire; it only says the author hires the best one."},
+        "artifacts": {"status": "explicit", "text": "An application form (Google Form) with role questions; candidate 2-3 minute Loom videos; an interview shortlist of 1-3.", "quote": "you can leverage a google form for the questions", "lines": [113, 124]},
+        "success_evidence": {"status": "inferred", "text": "Time saved in screening ('This will save you so much time!'); no measured outcome.", "reason": "Line 116 asserts time savings only.", "lines": [116, 116]}
+      },
+      "unsafe_or_rejected": [
+        "line 116: requiring a video from every candidate with no stated alternative could disadvantage candidates who cannot record video; the body offers no accommodation. Not a source instruction to discriminate, but recorded so the product adds an accessible alternative rather than enforcing the video as a hard gate."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hiring_a_players.txt#p06",
+      "source_variant_note": "The spec summary clause describes repository code (hiring.py lines 74-104 and 143-161; test_hiring.py 25-73). None of this is in the source body; the cited range [74,104] happens to fall on the body's sourcing/VSL text (74-104) but is a code reference, not a source citation. All fields unknown; nothing here is a source procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "The clause refers to code files, not to anything in the body."},
+        "member_inputs": {"status": "unknown", "reason": "Not in the body."},
+        "prerequisites": {"status": "unknown", "reason": "Not in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "Not in the body."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not in the body. (The body contains no protected-trait filter or evidence-quote rule; those are code-side safeguards.)"},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No source figures; the numbers are code line references."},
+        "rights_approval": {"status": "unknown", "reason": "Not in the body."},
+        "artifacts": {"status": "unknown", "reason": "Not in the body."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hiring_a_players.txt#p07",
+      "source_variant_note": "Spec-author gap statement about the codebase (existing components are not a dedicated mission/ranked-outcomes/hiring-VSL/onboarding implementation). Not in the body. What the body does describe that would be needed for such an implementation is recorded under p02 (scorecard), p04 (hiring VSL) and p05 (application process). The body contains no onboarding content at all.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "Spec-author clause about implementation coverage; not in the body."},
+        "member_inputs": {"status": "unknown", "reason": "Not in the body."},
+        "prerequisites": {"status": "unknown", "reason": "Not in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "Not in the body."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "unknown", "reason": "Not in the body."},
+        "artifacts": {"status": "unknown", "reason": "Not in the body. The body never mentions onboarding."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

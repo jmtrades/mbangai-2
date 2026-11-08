@@ -1,0 +1,58 @@
+{
+  "source_id": "C/4df7qfxw9e.txt",
+  "raw_sha256": "c2ef306bd231e1aa3aa1341d424f13eab76ee9fb2b622429ad8dd705c276ef3c",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 05",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or 'this is by' statement anywhere in the body. The speaker is an unnamed group-call host; members named in passing are Isaac and Ivano (lines 73-75). Do not assert an author.",
+    "Lines 1-13 are member small talk and a member's own update (a member says he is writing a daily plan document, lines 7-10); not host teaching.",
+    "Degraded ranges: lines 27-30 repeat 'It's a story.'; lines 31-36 are fragments; line 37 repeats 'is the big'; lines 38-65 are transcription noise ('I-h-h-h-...'). The four-factor scoring framework announced at line 25 is lost after factor one (line 26).",
+    "Lines 66-88 are a mindset/urgency fragment (be 'disgusted' with your situation, take 'insane' volume of actions, ask the group chat). Lines 89-92 instruct members to post wins (small or big) in the community.",
+    "The title's '$100k+/mo' figure does not appear anywhere in the body."
+  ],
+  "procedures": [
+    {
+      "id": "C/4df7qfxw9e.txt#p01",
+      "source_variant_note": "The body frames this as a group-call lesson on making better data-driven decisions by focusing on the right problems (lines 14-17), prioritised on a weekly basis (line 20), scored ('chord', transcription) against four factors (lines 24-25), of which only the first survives: revenue impact of solving the bottleneck (line 26). The spec summary matches what survives; the other three factors cannot be recovered from the body.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies when a member decides what to work on next (weekly prioritisation) and wants to pick the problem whose solution moves revenue most; the body addresses members on a group scaling call.", "reason": "Lines 14-17 announce the topic as better data-driven decisions and solving the right problems; line 20 places it on a weekly basis. No stage, traffic or offer condition is stated.", "lines": [14, 20]},
+        "member_inputs": {"status": "inferred", "text": "A list of candidate bottlenecks/problems and, for each, an estimate of the revenue impact of solving it.", "reason": "Line 26 asks 'If I solve this bottlene, what is the revenue, the impact?', which presumes the member has named bottlenecks and can estimate impact. Other inputs for the lost factors are unknown.", "lines": [24, 26]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say what must exist before scoring (no tracking sheet, data source or metric set is named; 'data driven' at line 15 is not elaborated)."},
+        "ordered_steps": {"status": "explicit", "text": "1) On a weekly basis, prioritise. 2) Score each candidate problem against four factors. 3) Factor one: if I solve this bottleneck, what is the revenue impact? Factors two to four are lost to transcription noise (lines 27-65).", "quote": "we do is basically what we do is chord, so basically what we do is chord based on these four things. If I solve this bottlene, what is the revenue, the impact?", "lines": [25, 26]},
+        "decisions": {"status": "degraded", "reason": "The scoring is itself a decision rule, but the body gives only one of the four criteria (line 26); lines 27-65 are garbled, so the remaining criteria and any thresholds cannot be read.", "lines": [25, 65]},
+        "exceptions": {"status": "unknown", "reason": "The body never says when not to apply the scoring or when to do it differently."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/wait condition is stated in the readable portion."},
+        "numerical_assumptions": {"status": "explicit", "text": "'four things' = four scoring factors (line 25); '25k lead' (line 21) is a fragment from a member example, context lost, not a rule. No rates or durations survive.", "quote": "based on these four things", "lines": [21, 25]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal prioritisation only; no outgoing contact, spend, publishing or client-facing action is named in the readable portion."},
+        "artifacts": {"status": "inferred", "text": "A weekly ranked/scored list of bottlenecks (the output of the four-factor scoring).", "reason": "Lines 20-26 describe scoring problems weekly; no named document, sheet or template is given in the body.", "lines": [20, 26]},
+        "success_evidence": {"status": "unknown", "reason": "The body does not say how to know the prioritisation worked; line 35-36 'this is how you actually speed up things' is a claim without a measure or window."}
+      },
+      "unsafe_or_rejected": [
+        "lines 68-70: 'you have to be really disgusted. Not in a bad way that you need to hate yourself, but almost almost there' — self-directed contempt as a motivational device; not turned into a procedure field.",
+        "lines 81-84: 'the amount of actions that you take on the day-to-day basis for you should be insane' — undefined volume pressure with no measure; recorded, not adopted as a rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4df7qfxw9e.txt#p02",
+      "source_variant_note": "Not a procedure in the body. The spec author's statement records a source-quality fact: four scoring factors are announced at line 25 and only factor one (revenue impact, line 26) survives before the transcript degrades at lines 27-65. The remaining readable fragments (66-92) are mindset exhortation, 'look for leverage everywhere' (line 81), ask questions in the group chat (85-88), and post wins in the community (89-92). None of these reconstructs the missing factors.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "This ledger entry is a degradation notice, not a procedure; the only applicability is that factors two to four must not be invented."},
+        "member_inputs": {"status": "not_applicable", "reason": "No procedure; nothing for the member to supply."},
+        "prerequisites": {"status": "not_applicable", "reason": "No procedure."},
+        "ordered_steps": {"status": "degraded", "reason": "Lines 27-30 repeat 'It's a story.', 31-36 are fragments, 37 repeats 'is the big', 38-65 are 'I-h-h-h' noise; the three missing factors cannot be read.", "lines": [27, 65]},
+        "decisions": {"status": "degraded", "reason": "Same degraded range; no criteria survive.", "lines": [27, 65]},
+        "exceptions": {"status": "not_applicable", "reason": "No procedure."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not fill in factors two to four from the title or from generic prioritisation frameworks; treat them as missing.", "reason": "This follows from the degraded range (27-65), not from any source words; it is a review constraint.", "lines": [25, 65]},
+        "numerical_assumptions": {"status": "explicit", "text": "'four things' (line 25) is the only figure; the count of factors is announced but the factors are not.", "quote": "chord based on these four things", "lines": [25, 25]},
+        "rights_approval": {"status": "not_applicable", "reason": "No action is described."},
+        "artifacts": {"status": "inferred", "text": "The readable tail instructs members to post wins ('even the small wins') in the group so others see them (lines 89-92); this is a community post, not a scoring artefact.", "reason": "Lines 91-92 say members 'can put it in there because other people in the group will see'; it is the only concrete output in the tail.", "lines": [89, 92]},
+        "success_evidence": {"status": "not_applicable", "reason": "No procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 68-70: self-hate-adjacent motivational framing ('you need to hate yourself, but almost almost there'); recorded for the whole source, not a product tactic."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

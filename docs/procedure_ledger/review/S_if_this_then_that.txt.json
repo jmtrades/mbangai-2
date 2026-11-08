@@ -1,0 +1,374 @@
+{
+  "source_id": "S/if_this_then_that.txt",
+  "raw_sha256": "2bc9e78ea11774070052adc35286abe74ee62aa4653a5109c208f8da05dd8c95",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 12",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Attribution: line 2 'Presented By Jeremy Haynes' under the title 'If This, Then That Rules For Advertising - Standard Operating Procedure' (1); the embedded Venus Fly Trap (170) and Harvester (381) sections each carry 'Presented by Jeremy Haynes of Megalodon Marketing'. First-person throughout ('I learned a key lesson', 403). 'Presented By' is a presenter credit; recorded as Haynes-presented, Megalodon Marketing. Line 5 'Department: Media Buyer / Advertiser'.",
+    "Three documents are concatenated: the If-This-Then-That SOP (1-166), the Venus Fly Trap ad strategy (169-379) and The Harvester ad strategy (380-605).",
+    "Unavailable content: blank image placeholders at 173, 384, 460, 482, 497, 505, 528, 545, 579 and 'trust icons like this' (136-137); external links to example videos (Dan Lok 230-267, Haynes/Lee Haight 283-284, fb.me examples 287-317, Instagram/Vimeo 439-442, Brad Lea 517-519); referenced trainings 'DSP - Digital Skill Pack' and 'high ticket agency course' (66); 'Creating, Posting and Promoting Social Media Content' document (220); YouTube link for closers (150); third-party tools audaccelerator (455), connectio.io (535), Manychat (511), useproof.com (135), shakr.com/canva.com (51).",
+    "Dated context: the CPA bid-cap tactic is tied to Q4 2020 (84); platform behaviour claims (1,000,000 audience threshold 79; 180-day retargeting cap 576; 1.8-second average attention 226; 53%/83% attention statistics 428) are undated assertions.",
+    "Internal contradictions: line 50 'Never turn something off that is profitable' vs line 95 'once approved you shut off the $200/day campaign'; line 191 '3 videos in total' vs line 256 '3 categories is the minimum amount of video 3's'; line 451 audiences 'up to 365 days' vs line 576 retargeting 'capped at 180 days ... FB limits our ability to target past'; heading 282 'after people are warmed up' vs items 286/289 'for people who don't know you'."
+  ],
+  "procedures": [
+    {
+      "id": "S/if_this_then_that.txt#p01",
+      "source_variant_note": "Problem - Low Conversions (26-40). Body: find the bottleneck by reading ad CTR/click volume and each funnel step's conversion rate (ClickFunnels dashboard ideal), compute rates per step, factor upsells, then focus on the choke point and repeat until KPIs are met. Worked numbers: 100/1000 = 10%; 12/98 = 12.2%; 2/12 stated as 16% (actual 16.67%, rounding). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a funnel's conversions are low; the first move is to locate the bottleneck.", "quote": "The first step if this happens is to find the bottleneck in the funnel", "lines": [29, 29]},
+        "member_inputs": {"status": "explicit", "text": "Ads manager access; login to analytics tools; login to the funnel builder/website; per-step funnel data and ad CTR/click volume.", "quote": "* Ads manager access * Login access to any analytic tools * Login access to any funnel builder tools or wherever websites can be edited", "lines": [21, 23]},
+        "prerequisites": {"status": "explicit", "text": "Ideally a ClickFunnels funnel so step data is visible in the dashboard.", "quote": "Ideally you’re using clickfunnels so you can see the data in the dashboard easily for each step of the funnel", "lines": [32, 32]},
+        "ordered_steps": {"status": "explicit", "text": "1) Look at ad data (CTR, total clicks). 2) Look at each funnel step's data. 3) Compute each step's conversion rate (opt-in page -> opt-in; webinar page -> order page; order form -> purchase). 4) Factor in upsells. 5) Identify the choke point. 6) Put attention on the choke point; repeat until desired KPI rates are met end to end.", "quote": "This requires looking at the ad data like CTR and total click volume, and then looking at each step of data for all steps throughout the funnel", "lines": [30, 30]},
+        "decisions": {"status": "inferred", "text": "Attention goes to whichever step is the choke point; the choice depends on the computed rates.", "reason": "Lines 39-40 direct effort to the identified choke point.", "lines": [39, 40]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Rule: good CTR is above 2% (31). Worked example figures: 1,000 visitors, 100 opt-ins = 10% (33); 98 webinar-page visitors, 12 to order page = 12.2% (34-35); 2 purchases of 12 stated as 16% (37; exact value 16.67%, a rounding not an error of method).", "quote": "that means there is a 16% conversion rate from order form to purchase, 2 divided by 12 to get 16%", "lines": [37, 37]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "A per-step conversion-rate breakdown identifying the choke point.", "reason": "Output of steps 30-39.", "lines": [30, 39]},
+        "success_evidence": {"status": "explicit", "text": "Desired KPI conversion rates met at every step from ad to final funnel step.", "quote": "and then repeat this until the desired KPI conversion rates are met throughout the entire process of ads to end step in the funnel", "lines": [40, 40]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p02",
+      "source_variant_note": "Problem - CTR less than 2% (43-51). Body: rotate new creatives every 72 hours until CTR exceeds 2% (headlines, body copy, images/videos, dynamic vs static); caveat: if ads are profitable while under 2%, do not change the creatives - duplicate the campaign and test new audiences instead; 'Never turn something off that is profitable'. Tools shakr.com/canva.com for clients short on assets. Spec summary matches; '72h/2% not universal statistical proof' is a spec gloss.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a funnel's ad click-through rate is below 2% during the testing phase.", "quote": "If you’re click through rate on a given funnel is too low, sub 2%, then this problem is relatively simple to solve", "lines": [46, 46]},
+        "member_inputs": {"status": "inferred", "text": "New headlines, body copy, images or videos; knowledge of whether the campaign is currently profitable.", "reason": "Lines 48-49.", "lines": [48, 49]},
+        "prerequisites": {"status": "inferred", "text": "The ad is in its testing phase.", "reason": "Line 48 'in the testing phase of an ad'.", "lines": [48, 48]},
+        "ordered_steps": {"status": "explicit", "text": "1) Rotate in new creatives every 72 hours. 2) Vary headlines, body copy, images/videos, dynamic vs static. 3) Continue until CTR exceeds 2%. 4) If assets are scarce, use tools like shakr.com or canva.com to produce variations.", "quote": "You need to rotate in new creatives on an every 72 hour basis until the CTR is higher than 2%", "lines": [47, 47]},
+        "decisions": {"status": "explicit", "text": "If the ads are profitable despite sub-2% CTR: do not change the creatives; duplicate the campaign and test new audiences with the same creative.", "quote": "One important caveat to mention, is that if you’re ads are profitable and still below sub 2% CTR, there is no need to change the creatives in that given campaign, it’d be best to duplicate that campaign, test new audiences with the same creative to see if it will also be profitable or have a higher CTR than 2%", "lines": [49, 49]},
+        "exceptions": {"status": "explicit", "text": "Profitable creatives are exempt from the rotation rule.", "quote": "Never turn something off that is profitable", "lines": [50, 50]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not turn off anything that is profitable.", "quote": "Never turn something off that is profitable", "lines": [50, 50]},
+        "numerical_assumptions": {"status": "explicit", "text": "2% CTR threshold (46-49) and 72-hour rotation cadence (47) - stated as rules of thumb.", "quote": "You need to rotate in new creatives on an every 72 hour basis until the CTR is higher than 2%", "lines": [47, 47]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "New creative variants; optionally a duplicated campaign with new audiences.", "reason": "Lines 48-49, 51.", "lines": [48, 51]},
+        "success_evidence": {"status": "explicit", "text": "CTR above 2%.", "quote": "until the CTR is higher than 2%", "lines": [47, 47]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p03",
+      "source_variant_note": "Problem - Learning Limited (54-71). Body: learning limited means too few conversions for the optimization event. Options: relaunch the ad set (ABO) if you got close to the weekly conversion threshold (60-61); if way short, fix the funnel bottleneck (p01) then relaunch (62); if pivots fail, test new audiences with the best creatives (63-64); run cyclic campaigns - duplicate the campaign optimized for each successive funnel event (65-70). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When an ad set enters the learning-limited phase on Facebook or AdWords.", "quote": "If you enter the learning limited phase of an ad set, it is Facebook or Adwords indicating to you that you do not have a sufficient amount of conversions for whatever you’re optimizing your campaigns for.", "lines": [57, 57]},
+        "member_inputs": {"status": "inferred", "text": "The number of conversions achieved vs the weekly threshold; best-performing creatives so far; funnel standard events available.", "reason": "Lines 60-69.", "lines": [60, 69]},
+        "prerequisites": {"status": "unavailable", "reason": "The cyclic-campaign method is taught in 'DSP - Digital Skill Pack' and 'the high ticket agency course' (66), not in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) If close to the weekly conversion count, relaunch the ad set. 2) If far short, go to the low-conversions procedure, fix the bottleneck, relaunch as a new test. 3) If still no results after pivots, test new audiences with the best creatives. 4) Alternatively run cyclic campaigns: duplicate the campaign optimized for each step up the funnel (e.g. purchase -> add to cart -> view content; schedule call -> submit application -> lead).", "quote": "Process one would be to simply relaunch that ad set if you’re optimizing for ad set budget optimization IF you got close to the numbers of conversions in a week you need to hit to exit said learning phase", "lines": [60, 60]},
+        "decisions": {"status": "explicit", "text": "Near the threshold -> relaunch; way short -> funnel diagnosis first; no results after pivots -> new audiences; cyclic campaigns as an additional route.", "quote": "If you were way short of the number you needed to hit to exit the learning phase, then you need to consider going over the first problem in this SOP, which is to find the bottleneck throughout your funnel and fix it - and then intend to relaunch after as another test", "lines": [62, 62]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "inferred", "text": "The weekly conversion threshold to exit learning is the platform's, not stated numerically; 'missed by only a few conversions' (61).", "reason": "Lines 60-61 refer to the platform threshold without a number.", "lines": [60, 61]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "Duplicated campaigns each optimized for a different standard event.", "quote": "The intention of a cyclic campaign is to run campaigns optimized for each step of the funnel leveraging a different standard event relative to the step of the funnel.", "lines": [67, 67]},
+        "success_evidence": {"status": "explicit", "text": "Exiting the learning phase faster with more reach and more cost-effective conversions.", "quote": "This will ultimately help you get more data throughout all steps of the funnel, and will help you exit the learning phase faster so you can get more reach and a higher volume of cost effective conversions for whatever you’re attempting to advertise", "lines": [70, 70]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p04",
+      "source_variant_note": "Problem - CPA too high (74-96). Body causes and fixes: audience under 1,000,000 with auto bidding -> widen, or drop budget 20% then rescale 10-20% daily, or try manual bid (78-82); hyper-competitive demographics (Q4 2020 example) -> manual bid cap stepping up $10 every 2 hours and budget increased by each conversion's cost (83-92); scaling auto-bid campaigns more than 10-30%/day -> duplicate at the new budget and shut off the old once approved (93-95); test audiences (96). Spec summary matches, including the conflict between 95 (shut old campaign) and 50 (never turn off profitable).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When cost per action is too high for the campaign's optimization event.", "quote": "When your cost per action is too high for whatever you’re optimizing your campaigns for, there are a lot of variables that could be causing this issue, we will go through them in this step together for troubleshooting", "lines": [77, 77]},
+        "member_inputs": {"status": "inferred", "text": "Audience size; bidding type; daily budget; target CPA/KPI; competitive context.", "reason": "Lines 78-96.", "lines": [78, 96]},
+        "prerequisites": {"status": "not_applicable", "reason": "Troubleshooting applies to a live campaign; nothing else must pre-exist."},
+        "ordered_steps": {"status": "explicit", "text": "1) Check audience size; if under ~1M with auto bidding, widen it; if not possible drop daily budget 20% until CPA falls, then rescale 10-20% daily; or run a manual bid test. 2) For hyper-competitive demographics, run manual bid campaigns (e.g. $200/day, $50 cap), monitor reach every 2 hours, raise the cap $10 when reach throttles, raise daily budget by each conversion's cost; duplicate into broad audiences. 3) If CPA jumped after scaling, scale by duplicating the campaign at the new budget and shutting off the old once approved. 4) Test other audiences for lower CPA.", "quote": "If that’s not possible, then considering dropping the daily budget 20% until CPA is lower and then scaling back up again 10-20% daily until desired CPA is conditioned", "lines": [81, 81]},
+        "decisions": {"status": "explicit", "text": "Small audience -> widen / lower budget / manual bid; hyper-targeted -> bid-cap stepping; scaled too fast -> duplicate-and-replace; otherwise test audiences.", "quote": "The solution if you want to scale a campaign from let’s say $200/day to $1,000/day is to duplicate out the $200/day campaign and set the budget on the newly created campaign to $1,000/day, once approved you shut off the $200/day campaign so you avoid audience overlap", "lines": [95, 95]},
+        "exceptions": {"status": "contradictory", "text": "Line 95 instructs shutting off the old (working) $200/day campaign after the duplicate is approved; line 50 says never turn off something profitable. The body does not reconcile them.", "reason": "Line 50 'Never turn something off that is profitable' vs line 95 'once approved you shut off the $200/day campaign so you avoid audience overlap'.", "lines": [50, 95]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Avoid scaling an auto-bid campaign's daily budget by more than 10-30% at once.", "quote": "Any campaign that leverages automated bidding and is scaled more than 10-30% in a given daily budget increase is susceptible to drastic increases in CPA costs.", "lines": [94, 94]},
+        "numerical_assumptions": {"status": "explicit", "text": "Audience under 1,000,000 people as the small-audience threshold (79); drop budget 20%, rescale 10-20% daily (81); example $200/day with $50 bid cap, check every 2 hours, raise cap $10 (85-89); first conversion at $40 -> budget to $240 (88); 10-30% daily scaling limit (94); $200/day -> $1,000/day duplicate example (95). Context: Q4 2020 (84).", "quote": "We switched to manual bid campaigns, and would run a campaign at $200/day as an example budget with a $50/bid cap, and every 2 hours I’d monitor reach of those campaigns", "lines": [85, 85]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed ('once approved' at 95 refers to platform ad approval, not member sign-off)."},
+        "artifacts": {"status": "inferred", "text": "Manual-bid campaign(s); duplicated higher-budget campaign; audience tests.", "reason": "Lines 82-96.", "lines": [82, 96]},
+        "success_evidence": {"status": "explicit", "text": "CPA at the desired level; reach throttling signals the bid-cap range is exhausted.", "quote": "Once the reach stopped or got throttled again, we knew that we cleared out everyone that day available in the bid cap range and we’d bump it another $10/bid cap to clear out the next range of higher cost customers", "lines": [89, 89]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p05",
+      "source_variant_note": "Spec-author caution that the 1,000,000-audience threshold (79) and the Q4 2020 bid tactics (84-92) are dated/unverified and not platform law. The body presents them as rules/experience without dates other than 'Q4 of 2020'.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec-author caution; the underlying tactics are recorded in p04."},
+        "member_inputs": {"status": "not_applicable", "reason": "Spec-author caution."},
+        "prerequisites": {"status": "not_applicable", "reason": "Spec-author caution."},
+        "ordered_steps": {"status": "not_applicable", "reason": "See p04."},
+        "decisions": {"status": "not_applicable", "reason": "See p04."},
+        "exceptions": {"status": "not_applicable", "reason": "See p04."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "See p04."},
+        "numerical_assumptions": {"status": "explicit", "text": "1,000,000-person audience threshold (79) and the Q4 2020 context (84) - undated/dated assertions, not verified platform rules.", "quote": "In Q4 of 2020 there was a tense election where swing voters and swing states were being targeted aggressively", "lines": [84, 84]},
+        "rights_approval": {"status": "not_applicable", "reason": "Spec-author caution."},
+        "artifacts": {"status": "not_applicable", "reason": "Spec-author caution."},
+        "success_evidence": {"status": "not_applicable", "reason": "Spec-author caution."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p06",
+      "source_variant_note": "This id carries the spec's cautions on the no-show section (99-118): a collected phone number is not SMS consent, and the 'audience of at least 100' claim is unverified. The no-show procedure itself has no separate id, so it is recorded here. Body: 20% or less no-shows good, 30% ok, above 35% unacceptable (102); audit automation and add testimonials/resell to reminders (103-105); text reminders and collect phone in the scheduler (106-107); closer sends a custom video text immediately after application/booking, from iPhone or via DM (108-111); $5-$10/day retargeting campaign to booked callers, needs 100+ audience (112-114); confirmation step with VSL and testimonials (115-117); combination keeps no-shows under 20% (118).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When the no-show rate on scheduled calls is high (above ~30-35%).", "quote": "20% or less no show rate is good, 30% is ok, anything above 35% is unacceptable and costing you or your clients big money", "lines": [102, 102]},
+        "member_inputs": {"status": "inferred", "text": "Current reminder automation; testimonials; a phone-number field in the scheduler; the closer's ability to record video texts; a small daily retargeting budget; a confirmation-page VSL.", "reason": "Lines 103-117.", "lines": [103, 117]},
+        "prerequisites": {"status": "explicit", "text": "For the retargeting step, an audience of at least 100 scheduled callers in the window.", "quote": "Needs to be an audience of at least 100 to work, so really only effective if you have more than 100 callers in a given period of time between scheduled and the call itself for this audience", "lines": [114, 114]},
+        "ordered_steps": {"status": "explicit", "text": "1) Audit the marketing automation; rewrite reminders as a resell with testimonials. 2) Add text reminders; collect phone number in the scheduler. 3) Closer sends a real custom video text immediately after the application or booking (iPhone, or via social DM). 4) Run a $5-$10/day retargeting campaign to booked callers with 'here's what to expect' content (needs 100+ audience). 5) Add a confirmation step with a VSL on what to expect plus testimonials.", "quote": "Send a video text IMMEDIATELY after an application OR scheduled call comes in from the closer", "lines": [108, 108]},
+        "decisions": {"status": "explicit", "text": "No iPhone -> send the video via social DMs instead; fewer than 100 callers -> retargeting step is ineffective.", "quote": "Can also be sent over DMs to the persons social media if the closer doesn’t have an iPhone so there’s no excuses not to send a video message", "lines": [111, 111]},
+        "exceptions": {"status": "explicit", "text": "Retargeting step only when the booked-caller audience exceeds 100.", "quote": "so really only effective if you have more than 100 callers in a given period of time", "lines": [114, 114]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; consent for SMS is not addressed (spec caution)."},
+        "numerical_assumptions": {"status": "explicit", "text": "No-show benchmarks 20% good / 30% ok / 35%+ unacceptable (102); retargeting $5-$10 per day (113); minimum audience 100 (114); combined result 'below 20%' (118). Benchmarks are asserted, not evidenced.", "quote": "This is a low budget daily spend campaign that takes $5-$10 that increases the overall effectiveness of each scheduled caller before they show up", "lines": [113, 113]},
+        "rights_approval": {"status": "unknown", "reason": "Texting applicants and running retargeting imply consent/spend; the body does not address SMS consent or budget approval."},
+        "artifacts": {"status": "explicit", "text": "Rewritten reminder sequence with testimonials; text reminders; custom video texts; a small retargeting campaign; a confirmation page with VSL and testimonials.", "quote": "This should have VSL that explainers what to expect on the call and congratulating them on getting a step closer to solving or dealing with X", "lines": [116, 116]},
+        "success_evidence": {"status": "explicit", "text": "No-show rate held below 20%.", "quote": "All of this in combination generally keeps the no shows below 20%", "lines": [118, 118]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p07",
+      "source_variant_note": "Problem - many add-to-carts, few sales (121-137). Body: dynamic product retargeting via catalog feed (125-126); green CTA buttons (127); support email/phone and address on page (128-129); short tweet-style testimonials (130); FAQ as objection handling (131); product visuals and influencer/customer unboxing videos (132); live chat (133); clear or free shipping (134); social-proof popups via useproof.com / ClickFunnels 'digital table rush' (135); trust icons (136-137); each adds single-digit % (137). Spec summary matches; uplift claims are unevidenced in the body; the proof-popup item is flagged.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When an e-commerce order form/checkout gets many add-to-carts but few purchases.", "quote": "Typically most order forms or check out pages lack general best practices for conversion rate optimization, this will act as a list of what to do so you get some ideas of actions to implement to get more people buying", "lines": [124, 124]},
+        "member_inputs": {"status": "inferred", "text": "Product catalog and categories; testimonials; support email/phone; business address; FAQ content; product visuals/unboxing videos; shipping terms; store platform (Shopify/WooCommerce etc.).", "reason": "Lines 125-136.", "lines": [125, 136]},
+        "prerequisites": {"status": "explicit", "text": "For dynamic product retargeting, a Shopify store or a Facebook/Google marketing-partner platform with a catalog feed.", "quote": "If you’re running a Shopify store, or a site with another Facebook or google marketing partner like marketo or woocommerce, you can set up a catalog feed that takes all the products and products categories and allows you to run “dynamic product retargeting ads”", "lines": [125, 125]},
+        "ordered_steps": {"status": "explicit", "text": "1) Set up a catalog feed and dynamic product retargeting (viewed / added-to-cart / purchased for cross-sell). 2) Use green CTA buttons. 3) Add support email, phone and address. 4) Add short testimonials. 5) Add an FAQ. 6) Add product visuals and unboxing videos. 7) Add live chat bottom-right. 8) Show clear shipping times or free shipping. 9) Consider social-proof popups. 10) Add trust icons. Stack them for combined effect.", "quote": "Having an FAQ section acts as a digital objection handling section where you can address the objections customers may have in a list to increase conversions", "lines": [131, 131]},
+        "decisions": {"status": "inferred", "text": "Shipping-time/free-shipping item applies to physical products; dynamic retargeting depends on platform support.", "reason": "Lines 125 and 134 condition those items.", "lines": [125, 134]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Each item adds 'single digit increases in conversion % rates' (137) - asserted, not evidenced.", "quote": "All of these can add single digit increases in conversion % rates, in combination with one another these are hyper effective", "lines": [137, 137]},
+        "rights_approval": {"status": "unknown", "reason": "Use of influencer/customer unboxing videos and testimonials needs rights; not addressed in the body."},
+        "artifacts": {"status": "explicit", "text": "Catalog feed and dynamic retargeting ads; CTA buttons; support/address block; testimonials; FAQ; visuals/videos; live chat; shipping info; proof popups; trust icons (image unavailable).", "quote": "Adding trust icons like this can help:", "lines": [136, 136]},
+        "success_evidence": {"status": "explicit", "text": "Incremental conversion-rate increases per item, compounding in combination.", "quote": "All of these can add single digit increases in conversion % rates", "lines": [137, 137]}
+      },
+      "unsafe_or_rejected": [
+        "line 135: useproof.com / ClickFunnels 'digital table rush' popups that 'show everyone else who is buying' - fake-crowd proof if the displayed activity is not real; use only with genuine, current data",
+        "line 127: green CTA button 'for higher conversion rates' and line 129 address 'has also been showed to increase user trust' - unverified universal uplift claims (recorded, not unsafe)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p08",
+      "source_variant_note": "Problems: scheduled calls not closing (140-150) and leads not framed properly (153-166). Body: causes are framing, lead quality, lead quantity or closer quality; test new hooks if confident in the audience, new audiences if not; increase spend on working campaigns to expose the real problem; closer training via a YouTube link (150). Framing: audit the whole campaign as a customer would - ads, funnel, videos, schedule a call or phone the business like a secret shopper, note everything (156-159); common gaps: missing VSLs, generic reminders (160-162); add framing content throughout (Venus Fly Trap / Harvester) (163-166). Spec summary matches; the secret-shopper booking is flagged.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When many calls are scheduled but few close, or when leads arrive poorly framed.", "quote": "This has to do with framing, lead quality, lead quantity or closer quality generally more than anything else", "lines": [143, 143]},
+        "member_inputs": {"status": "inferred", "text": "Current hooks and audiences; the full campaign (ads, funnel, videos, automation); closer call recordings/skills.", "reason": "Lines 145-149, 156-160.", "lines": [145, 160]},
+        "prerequisites": {"status": "not_applicable", "reason": "Diagnostic; applies to a running campaign."},
+        "ordered_steps": {"status": "explicit", "text": "1) Decide whether the audience is right; if yes test new hooks, if no test new audiences with the same hooks and re-gauge lead quality. 2) Increase spend on successful campaigns for a larger sample; run successful ads alongside new audience campaigns. 3) Address closer skills (external video). 4) Audit the campaign as a customer: ads -> funnel -> videos -> booking/call; note what is off in the automation. 5) Fix common gaps (VSLs on pages, well-written follow-up copy). 6) Add framing content at all stages (Venus Fly Trap / Harvester).", "quote": "Best to go through it like a customer you want to sell", "lines": [157, 157]},
+        "decisions": {"status": "explicit", "text": "Confident in audience -> new hooks; not confident -> new audiences, same hooks.", "quote": "For this, you’ll want to test new hooks if you’re sold you’re getting in front of the right people", "lines": [146, 146]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 140-166."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "Audit notes of the customer journey; added VSLs and rewritten follow-up copy; framing content.", "reason": "Lines 158-166.", "lines": [158, 166]},
+        "success_evidence": {"status": "inferred", "text": "Improved lead quality and close rate; no metric or window stated.", "reason": "Lines 147-148.", "lines": [147, 148]}
+      },
+      "unsafe_or_rejected": [
+        "line 158: 'schedule out a call or call the business ... like secrets shoppers would do' - creating test bookings in a live sales pipeline; must be clearly labeled so it does not become a fake booking",
+        "line 150: closer best practices delegated to an external YouTube video - unavailable content"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p09",
+      "source_variant_note": "Venus Fly Trap (169-379). Body: take cold audiences through content with no pitch or CTA (engagement + video-view objectives), capture viewers/engagers as warm audiences, then run direct-response and retargeting ads at them (181-188). Assets: videos 1-3 (1-3 min) posted to the Facebook page (191); 3-8 belief-management videos (194); 3-5 DR hooks and 3-5 retargeting videos (197); content cycle bin of 10-20 pieces for warm audiences (207). Video 1 = authority/social proof/broad value, no CTA, goal 10-second view (222-226); video 2 = brand promise/positioning (235-239); video 3.1-3.3 = category content, at least 3 categories (252-256); conversion ads 1-3 and retargeting ads 1-5 (278-347); more videos 4-11 ongoing (350-379). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Personal brands and companies with high-quality social content wanting to warm cold audiences before pitching, across Facebook, Instagram, Twitter, LinkedIn and YouTube.", "quote": "The intention of the Venus Fly Trap ad strategy, is to get future buyers of products indoctrinated from not knowing you (cold audience), to knowing about you and having the right bias’s, beliefs and objections handled before and during presenting offers in conversion campaigns.", "lines": [181, 181]},
+        "member_inputs": {"status": "explicit", "text": "3 sequence videos (1-3 minutes), 3-8 belief/objection videos, 3-5 direct-response ads with different hooks, 3-5 retargeting videos, 10-20 content-cycle pieces; a Facebook page and ads account.", "quote": "You are going to pick 3 videos in total, for videos 1, 2 and 3 and post them to your Facebook page. Ideally they are 1-3 minutes in length.", "lines": [191, 191]},
+        "prerequisites": {"status": "unavailable", "reason": "Content creation best practices are delegated to 'the Creating, Posting and Promoting Social Media Content document' (220), not in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Post videos 1, 2 and 3 to the Facebook page. 2) Run video 1 (authority/social proof/broad value, no CTA) to cold ideal-buyer audiences with engagement and ThruPlay video-view objectives. 3) Run video 2 (brand promise/positioning) likewise. 4) Run 3-5 category-content variants as video 3.1-3.3 to manage beliefs. 5) Build warm audiences from video viewers and page/post engagers. 6) Run conversion ads 1-3 (3-5 hook variations) only to the warm audiences. 7) Run retargeting ads 1-5. 8) Keep 'more videos' 4-11 cycling to warm audiences for ongoing belief management.", "quote": "You’re creating a video sequence for ideal future customers to go through, and then you’re running your direct response conversion ads and retargeting at them after they go from not knowing you, to knowing you from this strategically laid out set of videos.", "lines": [188, 188]},
+        "decisions": {"status": "inferred", "text": "Number of video-3 variants depends on the number of product categories/buying motives (minimum 3).", "reason": "Lines 253-256.", "lines": [253, 256]},
+        "exceptions": {"status": "explicit", "text": "Videos 1-3 and the content bin carry no pitches or calls to action.", "quote": "Video 1 is meant to establish the authority bias, social proof bias, and to establish something of very broad value, absolutely no call to actions. Ideal length is 1-3 min.", "lines": [223, 223]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not pitch or add CTAs in the cold-audience content phase.", "quote": "with no pitches or call to actions, with engagement campaigns and video view objectives in the Facebook ads manager", "lines": [184, 184]},
+        "numerical_assumptions": {"status": "explicit", "text": "3 sequence videos of 1-3 minutes (191); 3-8 belief videos (194); 3-5 DR hooks and 3-5 retargeting videos (197); cost per engagement/video view $.01-$.02 vs conversion clicks $.50-$2.00 (204); 10-20 content-cycle pieces (207); 10-second view goal vs 1.8-second average attention (226); 3-5 category variants, ~20 buying motives, minimum 3 categories (253-256). Cost and attention figures are undated assertions.", "quote": "Lastly, you’re lowering your advertising costs significantly, due to cost per engagement and cost per video views averaging to $.01-$.02 whereas conversion campaigns that take users you’re targeting off of FB or IG, costs an average of $.50-$2.00", "lines": [204, 204]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "Video 1, Video 2, Videos 3.1-3.3, Conversion Ads 1-3, Retargeting Ads 1-5, More Videos 4-11, warm custom audiences.", "quote": "Each one will be labeled with the objective you need to pair it with in Facebook, being labeled as ‘Video Views’ “Engagement” or ‘Conversions” which each represent the actual objective in the Facebook Ads Manager.", "lines": [217, 217]},
+        "success_evidence": {"status": "inferred", "text": "Lower conversion costs and higher buy probability among warm audiences; social proof from views/likes/comments; no metric or window stated.", "reason": "Lines 201 and 210 state the claimed outcomes.", "lines": [201, 210]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p10",
+      "source_variant_note": "Count clarification: line 191 says 'pick 3 videos in total, for videos 1, 2 and 3', but lines 252-256 expand video 3 into 3.1, 3.2 and 3.3 with '3 categories is the minimum amount of video 3's', implying at least five sequence videos. Recorded as an internal inconsistency; the spec's 'don't pretend exactly 3 assets total' is correct.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Clarification of p09's asset count, not a separate procedure."},
+        "member_inputs": {"status": "contradictory", "text": "Either 3 sequence videos (191) or 1 + 1 + at least 3 category videos (252-256).", "reason": "Line 191 '3 videos in total' vs line 256 '3 categories is the minimum amount of video 3's you're going to need'.", "lines": [191, 256]},
+        "prerequisites": {"status": "not_applicable", "reason": "See p09."},
+        "ordered_steps": {"status": "not_applicable", "reason": "See p09."},
+        "decisions": {"status": "not_applicable", "reason": "See p09."},
+        "exceptions": {"status": "not_applicable", "reason": "See p09."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "See p09."},
+        "numerical_assumptions": {"status": "contradictory", "text": "3 videos total (191) vs minimum 3 variants of video 3 alone (256).", "reason": "Lines 191 and 256 give incompatible counts.", "lines": [191, 256]},
+        "rights_approval": {"status": "not_applicable", "reason": "See p09."},
+        "artifacts": {"status": "explicit", "text": "Videos 3.1, 3.2 and 3.3 each 'See 3.1 explanation'.", "quote": "That’s why you see 3.1, 3.2, and 3.3 - because 3 categories is the minimum amount of video 3’s you’re going to need.", "lines": [256, 256]},
+        "success_evidence": {"status": "not_applicable", "reason": "See p09."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p11",
+      "source_variant_note": "Count and threshold details inside Venus Fly Trap: 10-second view goal for video 1 given 1.8-second average attention (226); 3-8 belief videos (194), 3-5 DR hooks/retargeting videos (197), 10-20 content-cycle pieces (207), ~20 buying motives (253). The Harvester later uses ThruPlay at 15 seconds (445) - a different metric, not a contradiction. The spec's 'actual stage audiences / provider threshold verify' and 'adapt resources' are glosses.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Targeting cold ideal-buyer audiences with video 1; the same audiences you would use for direct response.", "quote": "You are targeting cold audiences with video 1, all audiences targeted should be the same audiences you would use for a direct response marketing campaign.", "lines": [226, 226]},
+        "member_inputs": {"status": "inferred", "text": "Cold audience definitions; the inventory of videos at each count.", "reason": "Lines 194, 197, 207, 226.", "lines": [194, 226]},
+        "prerequisites": {"status": "not_applicable", "reason": "Detail of p09."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Detail of p09."},
+        "decisions": {"status": "inferred", "text": "Content counts are ranges to be sized to the business's buying motives and categories.", "reason": "Lines 194, 197, 207, 253 give ranges tied to motives.", "lines": [194, 253]},
+        "exceptions": {"status": "not_applicable", "reason": "Detail of p09."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Detail of p09."},
+        "numerical_assumptions": {"status": "explicit", "text": "10-second view goal; 1.8-second average time on a post (226, undated claim); 3-8 belief videos (194); 3-5 DR and 3-5 retargeting (197); 10-20 content-cycle pieces (207); 'likely have 20 different deep buying motives' (253). Harvester ThruPlay = 15 seconds (445) is a separate metric.", "quote": "Your goal is to get them to 10 seconds of the video, because the average amount of time spent on a post in the news feed is currently 1.8 seconds.", "lines": [226, 226]},
+        "rights_approval": {"status": "not_applicable", "reason": "Detail of p09."},
+        "artifacts": {"status": "not_applicable", "reason": "Detail of p09."},
+        "success_evidence": {"status": "inferred", "text": "10-second view on video 1 as the engagement target.", "reason": "Line 226.", "lines": [226, 226]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p12",
+      "source_variant_note": "Conversion/retargeting ad formats (278-317): under 'Great CTA Videos for after people are warmed up' (282) the list includes '60 second video for people who don't know you' and '2 minute video for people who don't know you' (286, 289) - cold-audience CTA formats placed under a warm heading; also 4 retargeting videos (293), 2 story videos (302), 2 story retargeting videos that retarget 'until they do' take action (307), and a 'you didn't buy' call-out video (312). Spec summary correctly notes the cold-CTA examples must not leak into the no-CTA intro and that opt-out/term limits should override 'retargeted until they do'.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When building the pitch and retargeting creatives for warmed-up audiences.", "quote": "Now you’re going to make your pitch. Create 3-5 variations, use different hooks and angles. These only go in front of the people that you’ve just taken from cold, to ‘warm audiences’ now with from leveraging the content sequence you deployed.", "lines": [279, 279]},
+        "member_inputs": {"status": "inferred", "text": "3-4 problems and 3-4 results of the offer; the free thing/product; knowledge of actions the lead has taken (viewed pages, watched videos).", "reason": "Lines 286-312.", "lines": [286, 312]},
+        "prerequisites": {"status": "inferred", "text": "Warm audiences built from the content sequence.", "reason": "Line 279.", "lines": [279, 279]},
+        "ordered_steps": {"status": "explicit", "text": "Formats: 1) 60-second video: 3-4 problems, the free thing/product, 3-4 results, CTA button/link. 2) 2-minute version, optionally storytelling. 3) 4 retargeting videos: detail problems, relate to the solution, call out actions taken but not completed. 4) 2 vertical 15-second story videos with swipe-up CTA. 5) 2 story retargeting videos. 6) 'You didn't buy, come back' call-out video.", "quote": "60 second video for people who don't know you - Make a 60 second video going over the problems your ideal customer or client has. 3-4 problems, then talk about your free thing or product being available and go right into the results (3-4 results) the person gets if they take action by pressing the button in the bottom right corner or by clicking the link above.", "lines": [286, 286]},
+        "decisions": {"status": "explicit", "text": "Format by placement and audience state: feed videos (60s / 2min), retargeting videos, 15-second vertical stories, story retargeting, non-buyer call-outs.", "quote": "2 15 second vertical video for instastories - These need to be quick, your call to action is for them to swipe up", "lines": [302, 302]},
+        "exceptions": {"status": "contradictory", "text": "The heading says these are for 'after people are warmed up' (282) but the first two formats are labeled 'for people who don't know you' (286, 289).", "reason": "Line 282 vs lines 286 and 289.", "lines": [282, 289]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Source position: retarget non-responders until they act (no stop condition given in the body; opt-out and audience-window limits are not mentioned here).", "quote": "if someone doesn't take action on a giveaway or a product/offer, they are going to be retargeted until they do.", "lines": [307, 307]},
+        "numerical_assumptions": {"status": "explicit", "text": "60-second and 2-minute videos; 3-4 problems and 3-4 results; 4 retargeting videos; 2 x 15-second vertical story videos; 2 story retargeting videos (286-307).", "quote": "2 retargeting videos for insta stories 15 seconds and vertical", "lines": [307, 307]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "Conversion Ads 1-3 and Retargeting Ads 1-5 in the listed formats.", "quote": "Conversion Ad 2: See conversion ad 1 description.", "lines": [322, 323]},
+        "success_evidence": {"status": "unknown", "reason": "No metric stated for the ad formats."}
+      },
+      "unsafe_or_rejected": [
+        "line 307: 'they are going to be retargeted until they do' - indefinite retargeting of non-responders with no opt-out or time limit (pressure after non-response)",
+        "line 312: 'Call them out creatively on the fact that they didn't do what they needed to do' - shaming call-out framing in retargeting"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p13",
+      "source_variant_note": "The Harvester (380-605). Body: for advertisers at scale, 'not for small advertisers with low budgets' (403, 406). Sequence: 2-3 video 1s (<60s, curiosity/authority/social proof) via engagement + ThruPlay campaigns to cold ideal audiences (435-448); build warm audiences in 5-day increments to 365 days (451); Content Cycle Bin 1 to the 3-5-day warm audience, frequency KPI 3-5 (464-479); DR ads and retargeting ads to the days 5-30 warm audience, 5-10 variations per placement, plus Content Cycle Bin 2 (485-504); on opt-in, Messenger + email automation with a 2-day trust funnel of 10-20-minute videos (511-525); on-demand webinar, test it (532); time-on-page retargeting (535-542); non-buyer retargeting sequence at 5-7-day intervals with 20+ creatives up to 180 days (549-576); customers: 3-5 days of customer-only content via thank-you-page audience, no upsell (581-587); Content Cycle Bin 3 to days 5-180 customers (590-596); upsell at 15-45 days (599). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Brands and companies with high-quality content operating at scale who want an evergreen, multi-stage ad system; explicitly not for low-budget advertisers.", "quote": "I learned a key lesson the hard way at scale that lead me to creating this ad strategy out of a need for more customers to convert at scale that would remain an evergreen solution for heavy clients. Use this wisely, not for small advertisers with low budgets.", "lines": [403, 403]},
+        "member_inputs": {"status": "inferred", "text": "2-3 short intro videos; 20-25 belief-shaping videos per cycle bin; 5-10 DR/retargeting variations per placement; a lead magnet or webinar; Messenger (Manychat) and email automation; 10-20-minute trust videos; 20+ retargeting creatives for non-buyers; customer-education content; budgets at scale.", "reason": "Lines 438-445, 473-476, 491, 504, 511-514, 567-573, 584.", "lines": [438, 584]},
+        "prerequisites": {"status": "explicit", "text": "Warm audiences set up (website traffic, FB/IG interactions, custom audiences) in 5-day increments up to 365 days.", "quote": "Set up these audiences with different date ranges, like 5 days, 10 days, and every 5 day increments up to 365 days.", "lines": [451, 451]},
+        "ordered_steps": {"status": "explicit", "text": "1) Run 2-3 video 1s to cold ideal audiences with engagement and ThruPlay campaigns. 2) Build warm audiences in 5-day increments. 3) Content Cycle Bin 1 to the 3-5-day warm audience, aiming at frequency 3-5. 4) DR ads (webinar/lead magnet) and retargeting ads, 5-10 variations per placement, to the 5-30-day warm audience, plus Content Cycle Bin 2. 5) On opt-in, Messenger and email automation; 2-day trust funnel of 10-20-minute videos with light CTA. 6) Webinar with on-demand option (test it); time-on-page retargeting audiences. 7) Non-buyer retargeting sequence: ad sets 5-7 days apart, 20+ hooks, up to 180 days; same in email/Messenger. 8) Customers: 3-5 days of customer-only content, no upsell. 9) Content Cycle Bin 3 to customers days 5-180. 10) Upsell 15-45 days after purchase.", "quote": "The goal KPI should be a frequency of 3-5 in these 3-5 days of showing them content.", "lines": [470, 470]},
+        "decisions": {"status": "explicit", "text": "Use the shorter audience window to shorten the sales cycle or if budget is thin (479); CTA to schedule a call if that is the offer model (525); upsell timing 15-45 days depends on product type (599).", "quote": "Use the shorter amount of days if you want to crunch the sales cycle or are on a thinner budget.", "lines": [479, 479]},
+        "exceptions": {"status": "explicit", "text": "Not for small advertisers with low budgets.", "quote": "Use this wisely, not for small advertisers with low budgets.", "lines": [403, 403]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not upsell new customers during the first 3-5 days.", "quote": "Target your thank you page website traffic for a 3-5 day duration and solely treat them like a customer, don’t try to upsell them yet as this process is going to increase your chances of converting them and will also lower attrition rate on recurring products if you execute this step.", "lines": [587, 587]},
+        "numerical_assumptions": {"status": "explicit", "text": "Claims: DR converts ~2% and burns 98% (391, 412); ~100X less spend, $.001-$.02 per view/engagement vs ~$1.00 per click, 100X-1000X further (415-418, 425); open rates 'near 100%' (428); 53% of internet attention on social, 83% consuming video (428). Parameters: video 1 under 60 seconds (438); 2-3 video 1s; ThruPlay = 15 seconds (445); audiences 5/10/.../365 days (451); bin 1 window 3-5 days, frequency 3-5 (470); up to 20 videos in a bin (476); DR audience days 5-30 (494); 5-10 variations per placement (491); 20-25 videos in bin 2 (504); 2-day trust funnel, 10-20-minute videos (514); page-time buckets 30s/2/5/10/60/90 min (539-542); up to 25 reasons to buy, 20+ hooks (558, 567); 5-7-day intervals, up to 180 days (570-576); customer-only 3-5 days (587); bin 3 days 5-180 (590); upsell 15-45 days (599). Claims are undated assertions, not evidence.", "quote": "The average cost of a video view, thru play, or cost per engagement is going to be around $.001-$.02 while your competition is going to be spending an average of $1.00 driving people to their website, meaning your dollar is literally going 100X-1000X further than their dollar.", "lines": [418, 418]},
+        "rights_approval": {"status": "inferred", "text": "Email and Messenger follow-up depend on the lead opting in (511); third-party tools (audience builder 455, connectio 535, Manychat 511) are purchases the body recommends without approval steps.", "reason": "Lines 455, 511, 535.", "lines": [455, 535]},
+        "artifacts": {"status": "explicit", "text": "Video 1s; warm audience set; Content Cycle Bins 1-3; DR and retargeting ad sets per placement; Messenger/email automations; trust-funnel videos; webinar; time-on-page audiences; non-buyer retargeting sequence; customer-education content; upsell campaign.", "quote": "‘Cycle Bin’ refers to a group of videos that we are going to put in front of specific audiences that frame them, shape their beliefs and viewpoints, and increase our probability that they will respond to our offers and direct response ads.", "lines": [467, 467]},
+        "success_evidence": {"status": "inferred", "text": "Frequency 3-5 over 3-5 days for bin 1 (470); webinar attendance rate (532); lower attrition on recurring products (587). No overall measurement window.", "reason": "Lines 470, 532, 587.", "lines": [470, 587]}
+      },
+      "unsafe_or_rejected": [
+        "lines 570-576: non-buyer retargeting 'until they get targeted with the ad that makes them convert' for up to 180 days - prolonged pressure on non-buyers; no opt-out mentioned",
+        "line 428: 'your open rates are going to be near 100%' - unverifiable reach claim",
+        "line 455: link to a paid third-party audience tool (Adrian Morrison) - tool purchase recommended inside the SOP"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p14",
+      "source_variant_note": "Line 590: Content Cycle Bin 3 targets thank-you-page visitors for days 5-180 by creating a 180-day audience and excluding a days 1-5 audience. The spec's 'not one generic campaign' is a reading of the partition/exclusion mechanics (also 470/479 bin 1 = 3-5 days; 494 DR = days 5-30; the day-5 boundary overlaps and is not resolved in the body).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After the 3-5-day customer-only window, when moving customers into ongoing content.", "quote": "After you’ve treated them like a customer, this person is going to be supercharged to interact with your brand.", "lines": [590, 590]},
+        "member_inputs": {"status": "inferred", "text": "Thank-you-page traffic audience definitions.", "reason": "Line 590.", "lines": [590, 590]},
+        "prerequisites": {"status": "inferred", "text": "Pixel/tracking on the thank-you page to build the audiences.", "reason": "Implied by 'thank you page website visitors'.", "lines": [587, 590]},
+        "ordered_steps": {"status": "explicit", "text": "1) Create a 180-day thank-you-page audience. 2) Create a 1-5-day thank-you-page audience. 3) Target the 180-day audience excluding the 1-5-day audience with Content Cycle Bin 3.", "quote": "The audience now being targeted with Content Cycle Bin 3 is thank you page website visitors for days 5-180 which you can do by having an audience created for 180 days and excluding an audience of days 1-5.", "lines": [590, 590]},
+        "decisions": {"status": "not_applicable", "reason": "Single mechanic."},
+        "exceptions": {"status": "inferred", "text": "The day-5 boundary is shared by adjacent windows (bin 1 'days 3-5', DR 'days 5-30', customer 'days 1-5' then '5-180'); the body does not say which window owns day 5.", "reason": "Lines 470, 479, 494, 587, 590.", "lines": [470, 590]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "180-day audience; 1-5-day exclusion; resulting days 5-180 window.", "quote": "having an audience created for 180 days and excluding an audience of days 1-5", "lines": [590, 590]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "Two thank-you-page audiences (180-day, 1-5-day) and the Bin 3 campaign using the exclusion.", "quote": "thank you page website visitors for days 5-180", "lines": [590, 590]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p15",
+      "source_variant_note": "Lines 535-542: time-on-page audiences (via connectio.io) let you retarget by how long a person stayed on the webinar page (under 30 seconds, under 2/5/10 minutes, over 60/90 minutes). Line 587: thank-you-page visitors are treated as customers. The spec's cautions - page dwell is not proof the media was watched; thank-you-page visit is not a payment receipt - are correct readings; the body treats both as proxies without saying so.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When following up webinar-page visitors contextually by where they stopped.", "quote": "That way you can have audiences set up to enable you contextually speak to the person based on where they stopped in the webinar process.", "lines": [535, 535]},
+        "member_inputs": {"status": "inferred", "text": "Time-on-page tracking (third-party tool), creative per time bucket.", "reason": "Lines 535-542.", "lines": [535, 542]},
+        "prerequisites": {"status": "unavailable", "reason": "Depends on connectio.io/connectretarget (535), an external tool not described in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Set up time-on-page audiences. 2) Under 30 seconds: retarget with creative calling out not staying, drive back to the live room. 3) Under 2/5/10 minutes: contextual follow-up. 4) Over 60/90 minutes: drive to the sales page.", "quote": "On page for less than 30 seconds -> follow up via retargeting with creative that calls them out on not staying to watch, hit them with a few different angles on what you cover and drive them back to the live room", "lines": [539, 539]},
+        "decisions": {"status": "explicit", "text": "Creative chosen by time bucket (short stay -> bring back; long stay -> sales page).", "quote": "This can also be was on page for more than 60 min, 90 min, and those ads can drive them to the sales page.", "lines": [542, 542]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Time buckets: under 30 seconds; under 2, 5, 10 minutes; over 60, 90 minutes (539-542).", "quote": "On page for less than 2 min, 5 min, 10 min, etc for whatever you contextually want to follow up with.", "lines": [540, 540]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "Time-on-page audiences and bucket-specific retargeting creatives; thank-you-page customer audience.", "quote": "Have audiences set up through https://connectio.io/connectretarget/ to be able to retarget people based on the time they spent on the page.", "lines": [535, 535]},
+        "success_evidence": {"status": "inferred", "text": "More people watching the webinar -> more revenue (asserted); dwell time is used as the proxy for watching and thank-you-page visit as the proxy for purchase.", "reason": "Lines 541 and 587 rely on these proxies without verification.", "lines": [541, 587]}
+      },
+      "unsafe_or_rejected": [
+        "line 539: creative that 'calls them out on not staying to watch' - shaming call-out framing"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p16",
+      "source_variant_note": "Line 451 instructs building warm audiences 'every 5 day increments up to 365 days'; line 576 says retargeting is 'capped at 180 days ... because that's when FB limits our ability to target past'. These conflict. The 3-5-day bin-1 window (470, 479) adjoins the 5-30-day DR window (494) at day 5 without a stated rule. The spec's reading is correct; no current API/platform capability is established by the body.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Consistency note on p13's audience windows."},
+        "member_inputs": {"status": "not_applicable", "reason": "See p13."},
+        "prerequisites": {"status": "not_applicable", "reason": "See p13."},
+        "ordered_steps": {"status": "not_applicable", "reason": "See p13."},
+        "decisions": {"status": "not_applicable", "reason": "See p13."},
+        "exceptions": {"status": "inferred", "text": "Day-5 boundary between bin 1 (3-5 days) and DR (5-30 days) is ambiguous.", "reason": "Lines 470/479 vs 494.", "lines": [470, 494]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "See p13."},
+        "numerical_assumptions": {"status": "contradictory", "text": "Audience windows up to 365 days (451) vs a 180-day platform cap (576).", "reason": "Line 451 'every 5 day increments up to 365 days' vs line 576 'capped at 180 days ... FB limits our ability to target past'.", "lines": [451, 576]},
+        "rights_approval": {"status": "not_applicable", "reason": "See p13."},
+        "artifacts": {"status": "not_applicable", "reason": "See p13."},
+        "success_evidence": {"status": "not_applicable", "reason": "See p13."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p17",
+      "source_variant_note": "Line 532: prefer a webinar funnel with just-in-time/on-demand so attendance rises - 'Always test to be sure this is true for your model and audience.' The spec's 'disclose replay not live' is not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When choosing webinar delivery for the Harvester opt-in step.", "quote": "Ideally you’re leveraging a webinar funnel where the just in time feature or on demand feature is on so they don’t have to schedule at a later date, as attendance rate will increase significantly if on demand is an option.", "lines": [532, 532]},
+        "member_inputs": {"status": "inferred", "text": "Webinar platform with on-demand/just-in-time option; attendance data to test with.", "reason": "Line 532.", "lines": [532, 532]},
+        "prerequisites": {"status": "not_applicable", "reason": "Single recommendation."},
+        "ordered_steps": {"status": "explicit", "text": "1) Enable just-in-time/on-demand. 2) Test whether attendance actually improves for your model and audience.", "quote": "Always test to be sure this is true for your model and audience.", "lines": [532, 532]},
+        "decisions": {"status": "inferred", "text": "Keep on-demand only if the test confirms higher attendance.", "reason": "Line 532.", "lines": [532, 532]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; disclosure of replay vs live is not discussed."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures ('significantly' only)."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "On-demand webinar funnel.", "quote": "a webinar funnel where the just in time feature or on demand feature is on", "lines": [532, 532]},
+        "success_evidence": {"status": "explicit", "text": "Attendance rate, tested for your model and audience.", "quote": "as attendance rate will increase significantly if on demand is an option. Always test to be sure this is true for your model and audience.", "lines": [532, 532]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/if_this_then_that.txt#p18",
+      "source_variant_note": "Lines 409-431: Harvester rationale with large cost/reach claims (~100X less spend, $.001-$.02 vs $1.00, 100X-1000X, open rates near 100%, 53%/83% attention statistics) and line 491 requiring 5-10 variations for every placement. The spec's 'not guarantees' and the caution against mandatory tool purchase / all placements when rights or capability are missing are glosses; the body presents the claims flatly.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Rationale/claims section, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Claims section."},
+        "prerequisites": {"status": "not_applicable", "reason": "Claims section."},
+        "ordered_steps": {"status": "explicit", "text": "The only instruction in this span: build at least 5-10 DR/retargeting variations for each placement (right column, FB feed, IG feed, stories, Messenger, in-stream, marketplace, audience network).", "quote": "Best practices are to have at least 5-10 variations for each placement built out for your direct response ads for both warm traffic and your retargeting ads.", "lines": [491, 491]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "~100X less spend (415); $.001-$.02 per view/engagement vs $1.00 per site click, 100X-1000X (418); 'hundreds of thousands' retargetable in days (425); open rates near 100% (428); 53% of internet attention on social, 83% via video (428); 5-10 variations per placement (491). All undated, unsourced claims.", "quote": "Currently 53% of all attention on the internet goes to social media platforms, and 83% of those consuming content online are doing it with videos.", "lines": [428, 428]},
+        "rights_approval": {"status": "not_applicable", "reason": "Claims section."},
+        "artifacts": {"status": "inferred", "text": "Creative sets per placement.", "reason": "Line 491.", "lines": [491, 491]},
+        "success_evidence": {"status": "unknown", "reason": "The claims are not tied to any measurement the member performs."}
+      },
+      "unsafe_or_rejected": [
+        "lines 415-428: '~100X less', '100X-1000X further', 'open rates ... near 100%' - unverifiable performance guarantees if repeated to members or clients"
+      ],
+      "implementation_links": []
+    }
+  ]
+}

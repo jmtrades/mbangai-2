@@ -1,0 +1,72 @@
+{
+  "source_id": "C/y3e6z6tpr4.txt",
+  "raw_sha256": "17cf18b911c1168fb25d637e6b511e2c3cacfe0a455f413114cb2f8d7497a6ff",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 08",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or 'this is by' statement anywhere in the body. It is an auto-transcribed group call with several unidentified speakers (lines 1-7 are greetings between participants). Authorship cannot be asserted.",
+    "Line 44 'And then like Embang just told me' is a participant reporting what a third person said; 'Embang' is probably a mis-transcription of the host name but the body does not establish that, and it is not signed authorship.",
+    "Degraded ranges: lines 17-27 are fragmentary half-sentences; lines 29-30 are garbled ('so we can review,,,,,,,, and stuff,,,,,'); line 26 is a lone replacement character; lines 47-64 are fragments ('You have a', repeated 'hey'); lines 68-207 are almost entirely 'I.' repeated with a stray 'I's a lot of like seven-figure.' (line 144) and 'I got a message right now.' (line 161). Only lines 8-16, 28, 33-46 and 65-67 carry readable teaching content.",
+    "Lines 6-7 announce that AI topics will be covered in future weeks; nothing in the body describes any AI or agent feature.",
+    "The spec summary's p03 statement ('outside group conversation not permission to contact MBang') has no counterpart in the body; it is a spec-author guardrail, not source text."
+  ],
+  "procedures": [
+    {
+      "id": "C/y3e6z6tpr4.txt#p01",
+      "source_variant_note": "The spec summary bundles three separate readable fragments into one procedure: (a) use the member group to sanity-check plans and content (lines 8-16); (b) a member's back-calculated financial model from a monthly/daily collection target through show-ups and show rate (lines 28, 33-38); (c) advice that a prospect with a nine-to-five can add the offer on top rather than quit (lines 41-44). None of the three is given as a numbered procedure; (b) is a member describing what they did, not the host prescribing it. Fields below record all three with their lines.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Group-review applies whenever a member is working through the materials or on client projects and has a question, feels stuck, or has a plan or content idea to test (e.g. story sequences to attract students). Financial-model part applies when setting a monthly revenue target. Keep-the-job part applies when the prospect already has a nine-to-five income.", "quote": "So when you guys go through the materials or, uh, work on client projects and other stuff, you have questions that you feel like a", "lines": [9, 9]},
+        "member_inputs": {"status": "inferred", "text": "For group review: the plan or draft (e.g. a story sequence/hook) the member intends to post. For the financial model: the monthly target and the daily amount to collect, plus booked-call cost and show rate.", "reason": "Lines 11-15 describe sharing 'this plan here' and a content idea; lines 33-37 describe working back from a monthly target through '20k a day', 'how many people show up' and a show-rate factor.", "lines": [11, 37]},
+        "prerequisites": {"status": "inferred", "text": "Membership in the group where questions are asked; for the model, an existing monthly target.", "reason": "Line 8 refers to 'the group that is there for you guys'; line 33 starts from 'monthly target'.", "lines": [8, 33]},
+        "ordered_steps": {"status": "explicit", "text": "Group review: 1) when stuck or before acting, send the plan to the group ('what you guys think about this plan here?'); 2) group members reply with what they would or would not do and why (e.g. hook not strong enough). Financial model: 1) set the monthly target; 2) step back to the daily collection needed; 3) work out how many people must show up; 4) factor in cost per booked call and the show rate; 5) step back again to the activity needed per day.", "quote": "monthly target. And then you will see like and then you go like step back to see okay if I have to collect, you know, 20k a day that means that I need to have this many people show up, so you don't only calculate the cost of your book, but also like that with a short-rate factor into it.", "lines": [33, 37]},
+        "decisions": {"status": "inferred", "text": "When the prospect already earns from a nine-to-five, position the offer as an add-on ('add on top of it') rather than requiring them to quit.", "reason": "Lines 41-44: 'they're working in a nine to five but they're already making money ... you don't have to like quit all that you can also just add on top of it'. Framed as a sales-conversation choice, not a rule.", "lines": [41, 44]},
+        "exceptions": {"status": "unknown", "reason": "No readable passage says when not to use the group or the model."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The readable text has no stop/wait condition."},
+        "numerical_assumptions": {"status": "explicit", "text": "20k a day collection target (member's example, not a rule); '10 K' at line 51 is an isolated fragment with context lost; 'seven-figure' at line 144 is a fragment inside the degraded range; 'nine to five' (line 41) is a job description, not a figure.", "quote": "okay if I have to collect, you know, 20k a day that means that I need to have this", "lines": [34, 34]},
+        "rights_approval": {"status": "not_applicable", "reason": "No outgoing message, spend, publishing or contact action is prescribed; posting a question to the member group is internal."},
+        "artifacts": {"status": "explicit", "text": "A financial model (member-built); content/story-sequence ideas posted to the group for feedback.", "quote": "I started doing the financial model and I did exactly what and banks said like putting into cloud the messaging the IC", "lines": [28, 28]},
+        "success_evidence": {"status": "unknown", "reason": "Show rate appears only as an input factor to the model (line 37, transcribed as 'short-rate'); the body never states how to tell the model or the group review worked."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/y3e6z6tpr4.txt#p02",
+      "source_variant_note": "Not a procedure. Lines 6-7 are a host announcement that 'the AI stuff' and tracking will be elaborated in the coming weeks. No AI feature, agent capability or training content exists in the body; the spec summary is right that this is future-training talk, not proof of any native feature.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "An announcement about future sessions ('in the next weeks'); it does not apply to any member action now.", "quote": "It was a good call. We'll elaborate more into the AI stuff. Like in the next weeks, you know, track, uh, track and stuff.", "lines": [6, 7]},
+        "member_inputs": {"status": "not_applicable", "reason": "Announcement only; nothing is asked of the member."},
+        "prerequisites": {"status": "not_applicable", "reason": "Announcement only."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps; the content is deferred to future calls that are not in this body."},
+        "decisions": {"status": "not_applicable", "reason": "No branches."},
+        "exceptions": {"status": "not_applicable", "reason": "No procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "No procedure."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 6-7."},
+        "rights_approval": {"status": "not_applicable", "reason": "No action."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "not_applicable", "reason": "No outcome described."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/y3e6z6tpr4.txt#p03",
+      "source_variant_note": "The spec statement ('outside group conversation not permission to contact MBang') does not exist in the body. The only related text is a member saying 'Embang just told me like did you do a nine to five' (lines 44-45), which reports a past conversation and grants nothing. Treat the statement as a spec-author guardrail, not a source procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "No passage in the body describes contacting the host or anyone outside the group."},
+        "member_inputs": {"status": "not_applicable", "reason": "No such procedure in the body."},
+        "prerequisites": {"status": "not_applicable", "reason": "No such procedure in the body."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No such procedure in the body."},
+        "decisions": {"status": "not_applicable", "reason": "No such procedure in the body."},
+        "exceptions": {"status": "not_applicable", "reason": "No such procedure in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body has no stop/hold language about contact; the restriction comes from the spec author."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "unknown", "reason": "The body contains no grant of permission to contact the host or any third party; the mention of 'Embang' at lines 44-45 is a member recounting a conversation, not an authorization."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "not_applicable", "reason": "No outcome described."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

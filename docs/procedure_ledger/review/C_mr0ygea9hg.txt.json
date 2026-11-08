@@ -1,0 +1,319 @@
+{
+  "source_id": "C/mr0ygea9hg.txt",
+  "raw_sha256": "cf4aa41ddeffedfdb3c89327574f4a39990d22f584696874e54992f646385d3f",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 09",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Group call transcript ('webinar master class part one', 104-105). Coach unnamed; members named: Freddie (6, 356, 375, 698), Timo (56), Sergio (102-104, 579-581), Isaac (142, 417, 690), Ted (498, 583), Hector (28), 'Producers' (86-88). The coach credits the closing-enrollments tactic to 'Iman Gazi' (407) and cites 'Brandon Carter' (585) and 'Charlie Morgan' (644) as examples: mixed influences.",
+    "The webinar SOP ('fucking hundred pages long', 217; 'the SOP', 1, 110, 249, 331, 663-670) and the whiteboard ('let me just pull up the right board here', 471) are referenced but not in the body: unavailable. Part two (email sequences, tactical setup) is promised, not present (657-684).",
+    "Denominator inconsistency: 'aim for free to 500 registrants' (199-201; 'free' = three/300) versus 'Let's say 300 to 500 people that show up on the webinar' (233). Recorded as contradictory in p04.",
+    "Transcription slips: 'tanky page' (134) = thank-you page; 'free' (199, 201) = three (hundred); 'reals/rules' (203-204, 530-532) = reels; 'SAP' (249) = SOP; 'pitch-burp' (286); 'scheduled someone to fuck them' (488) is garbled; 'massacles' (519) = masterclasses; 'BSL' (686) = VSL; 'Iman Gazi' (407) = Iman Gadzhi.",
+    "Weekly wins (4-100) are member anecdotes (25% rev share, $20M investments, 15K/month, 50,000, 70K → 250K, looms → 3 calls → 1 close, 100-200 messages); not teaching figures."
+  ],
+  "procedures": [
+    {
+      "id": "C/mr0ygea9hg.txt#p01",
+      "source_variant_note": "The body frames the session as a broad, surface-level overview ('part one'), explicitly not the tactical SOP (102-114, 216-221, 657-670). Spec summary matches. Scope note only.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to members building webinars for clients; the session gives a baseline understanding to pair with the written SOP.", "quote": "But right now, it's just you guys having a better understanding on a surface level, on a broad level. Okay, this is what a webinar and consists of is what it looks like.", "lines": [664, 665]},
+        "member_inputs": {"status": "not_applicable", "reason": "Scope statement."},
+        "prerequisites": {"status": "explicit", "text": "Members are expected to go through the SOP alongside this video.", "quote": "So make sure paired with this video to go through the SOP and just understand on a deeper level what is needed to create a successful webinar.", "lines": [669, 671]},
+        "ordered_steps": {"status": "not_applicable", "reason": "Scope statement; steps are in p02-p15."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "SOP described as 'hundred pages long' (hyperbole); part two promised 'within the next two weeks' / 'next week'.", "quote": "look at the SOP, like fucking hundred pages long.", "lines": [217, 217]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "unavailable", "reason": "The SOP document is referenced, not in the body."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p02",
+      "source_variant_note": "Body (118-167): a webinar is 'a huge sales call' needing framing, education, nurturing; a VSL on the registration page is required and on the thank-you page optional; the VSL briefly explains the mechanism, what the webinar covers, and the promise/transformation, to sell the viewer on showing up; the funnel page carries the big promise (example: 'sign your first wholesale real estate client in 60 days') and the VSL explains why the claim is justifiable. Spec summary matches; 'genuine support... not fabricated income' is a gloss.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to webinar opt-in funnels, especially with cold ad traffic.", "quote": "So why do you want a VSL on the registration page? It's because some of the people will come from a cold traffic.", "lines": [136, 137]},
+        "member_inputs": {"status": "explicit", "text": "The unique mechanism, the topics covered, the promise/transformation, and a justifiable big claim for the funnel page.", "quote": "The VSL you shortly explain what the mechanism is. Right. It's some sort of a mini webinar almost way to the introduction of, okay? This is what you can expect. And this is what we are going to cover inside of the webinar. And this is essentially then the promise or the transformation that you will get.", "lines": [147, 152]},
+        "prerequisites": {"status": "inferred", "text": "A registration page and (optionally) a thank-you page exist.", "reason": "Lines 133-134.", "lines": [133, 134]},
+        "ordered_steps": {"status": "explicit", "text": "1) Put a VSL on the registration page (and optionally on the thank-you page). 2) In the VSL explain the mechanism, what will be covered, and the outcome of attending. 3) State the big promise on the funnel page and let the VSL justify it. 4) CTA: register.", "quote": "So, of course, you need a VSL. You need a VSL on the registration page. And ideally, which is optional, also on the tanky page.", "lines": [132, 165]},
+        "decisions": {"status": "explicit", "text": "Thank-you-page VSL is optional; registration-page VSL is not.", "quote": "And ideally, which is optional, also on the tanky page.", "lines": [134, 134]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example promise 'sign your first wholesale real estate client in 60 days' (illustrative claim).", "quote": "A sign your first wholesale real estate client in 60 days.", "lines": [158, 158]},
+        "rights_approval": {"status": "unknown", "reason": "Not discussed."},
+        "artifacts": {"status": "explicit", "text": "Registration-page VSL; optional thank-you-page VSL; funnel page with promise.", "quote": "You need a VSL on the registration page.", "lines": [133, 133]},
+        "success_evidence": {"status": "inferred", "text": "Interest level raised and registrants show up; the show-up rate is called the most critical statistic (196).", "reason": "Lines 144, 154, 196.", "lines": [144, 196]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p03",
+      "source_variant_note": "Body (168-194): after registering, the registrant is asked to join a group (WhatsApp preferred, Telegram possible) used to nurture with content, personal video notes, polls and pre-framing sales assets, because engagement before the event raises show-up. Spec summary matches; privacy/consent caveats are spec glosses not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies immediately after registration, through to the webinar.", "quote": "Is after they book in after they register. You have the registration button. You want to make sure that you join the group.", "lines": [169, 171]},
+        "member_inputs": {"status": "explicit", "text": "A WhatsApp or Telegram group; video notes from the host; polls; sales assets/pre-framing content.", "quote": "Then the WhatsApp group way to nurture them with more content. You know, you talk to them, send video notes just how I did.", "lines": [181, 182]},
+        "prerequisites": {"status": "inferred", "text": "Registration flow with a join-group step.", "reason": "Lines 169-171.", "lines": [169, 171]},
+        "ordered_steps": {"status": "explicit", "text": "1) After registration, prompt to join the group. 2) Nurture with content and human video notes. 3) Leading up to the webinar send sales assets and pre-framing. 4) Post polls to drive engagement.", "quote": "And then leading up to the call. You just blast them with like sales assets, pre-framing, you know. I made sure that I sent polls inside of the group, you know, to vote and stuff. And to get them to engage.", "lines": [186, 189]},
+        "decisions": {"status": "explicit", "text": "WhatsApp preferred; Telegram acceptable.", "quote": "Ideally, like I like WhatsApp, which you can do telegram to.", "lines": [178, 178]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 168-194."},
+        "rights_approval": {"status": "unknown", "reason": "The body does not address group privacy, visibility of phone numbers, or consent to messaging."},
+        "artifacts": {"status": "explicit", "text": "A pre-webinar WhatsApp/Telegram group with video notes, polls and sales assets.", "quote": "I made sure that I sent polls inside of the group", "lines": [188, 188]},
+        "success_evidence": {"status": "explicit", "text": "Higher likelihood of showing up when people engage before the event.", "quote": "Because the more you have people engaging prior to the call to the call occurred. There's a highly, highly likelihood that they will show up.", "lines": [193, 194]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p04",
+      "source_variant_note": "Body (195-233): show-up rate is the most critical statistic; aim for 300-500 registrants for the first webinars regardless of client size (199-201, 'free' = three hundred); traffic from reels, YouTube descriptions, ads; an email sequence after opt-in (with long-form YouTube plugged in) to drive show-up; then 'Let's say 300 to 500 people that show up' (233). The spec summary correctly flags that registrants and shows are conflated. Marked contradictory. The email sequence is described as there to 'harass them' (210); recorded as unsafe wording.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the first few webinars of any client: registrant target and show-up mechanics.", "quote": "You want to aim for free to 500 registrants, you know, that's healthy for your first couple webinars. No matter how big your client is.", "lines": [199, 200]},
+        "member_inputs": {"status": "explicit", "text": "Traffic mechanisms (reels, YouTube videos with CTAs in descriptions, ads) and an email sequence with long-form YouTube videos.", "quote": "You have YouTube videos where you have the descriptions with call to actions to the webinar. You have your ads, right? That will bring people to the registration page as well. And once they opt in, you need to have an email sequence.", "lines": [205, 208]},
+        "prerequisites": {"status": "inferred", "text": "Organic content and/or ads to drive registrations.", "reason": "Lines 203-207.", "lines": [203, 207]},
+        "ordered_steps": {"status": "explicit", "text": "1) Drive traffic to the registration page via reels, YouTube CTAs, ads. 2) On opt-in, run an email sequence to drive show-up, plugging in long-form videos for nurture. 3) Maximise show-up rate.", "quote": "You want to make people show up at the highest rate as humanly possible, right?", "lines": [196, 213]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "contradictory", "reason": "300-500 'registrants' is the 'sweet spot' (199-201), but line 233 says 'Let's say 300 to 500 people that show up on the webinar'; registrants and attendees are not the same denominator and the body never gives a show-up percentage."},
+        "rights_approval": {"status": "inferred", "text": "Email sequence to opted-in registrants; no consent language in the body beyond opt-in.", "reason": "Line 208.", "lines": [208, 208]},
+        "artifacts": {"status": "explicit", "text": "Reels, YouTube videos with CTAs, ads, post-opt-in email sequence.", "quote": "And once they opt in, you need to have an email sequence.", "lines": [208, 208]},
+        "success_evidence": {"status": "explicit", "text": "Show-up rate as the critical statistic.", "quote": "The show up rate is one of the most critical fucking statistics inside of the whole conversion mechanism.", "lines": [196, 196]}
+      },
+      "unsafe_or_rejected": [
+        "line 210: 'The email sequence is there to literally like harass them to make them show up on the call.' (harassment framing of reminder sequence)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p05",
+      "source_variant_note": "Body (234-334): open by anchoring the specific outcome and topics so people stay; the presentation shifts beliefs toward your mechanism; know who you are speaking to and their real objections; teach through stories and analogies; tell your own origin story to be relatable; keep slides ugly/simple; break limiting beliefs one by one and pre-handle real objections; sell the 'what' (mechanism), not the 'how' (implementation), to avoid an 'illusion of implementation'. Spec summary matches; 'true member story, not teacher impersonation' and 'not permission to withhold paid help' are correctives consistent with the body (the coach tells HIS own story).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the webinar presentation itself, from opening anchor to pre-pitch.", "quote": "So when it comes to the presentation of the webinar, it's important that you understand that these people, they need to be framed from the start that this webinar will get them a specific outcome.", "lines": [235, 237]},
+        "member_inputs": {"status": "explicit", "text": "Knowledge of the audience's specific problem and real objections; the host's own origin story; the mechanism; topics list.", "quote": "The thing that I always like to do is I always think, okay, who am I speaking to? I'm speaking to people that are looking to, you know, charge more.", "lines": [259, 260]},
+        "prerequisites": {"status": "inferred", "text": "A defined unique mechanism and a transformation to promise.", "reason": "Lines 255-257.", "lines": [255, 257]},
+        "ordered_steps": {"status": "explicit", "text": "1) Anchor: state the outcome and topics at the start. 2) Identify the audience's problem. 3) Teach via stories and analogies. 4) Tell your own story of starting from zero. 5) Keep slides plain and relatable. 6) Break limiting beliefs and pre-handle real objections. 7) Sell the mechanism (what), give a little how, not the full implementation. 8) Then pitch.", "quote": "You sell them on the mechanism so you sell them the what, not the how.", "lines": [241, 344]},
+        "decisions": {"status": "explicit", "text": "Give 'a little bit of the how' but not the full SOP; the balance is a marketing choice to avoid prospects trying to implement alone.", "quote": "The webinar, you don't sell the implementation. Right, you can give them a little bit of the how. Right, but you want to wow them.", "lines": [321, 323]},
+        "exceptions": {"status": "explicit", "text": "Do not over-deliver value to the point of creating an 'illusion of implementation'; do not build fancy, polished slides.", "quote": "the mistake that most people make is that they want to provide so much value on the webinar that it creates like a misconception of an illusion of implementation where they will go out themselves and try to do it themselves first and then come back.", "lines": [324, 327]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example anchor 'how you get to your first 30 grand a month' (243-245, example); audience example 'charging people 500 bucks a month' (261, example).", "quote": "I will show you how exactly how you get to your first 30 grand a month, right? Step by step.", "lines": [244, 246]},
+        "rights_approval": {"status": "not_applicable", "reason": "Presentation content; the story is the host's own."},
+        "artifacts": {"status": "explicit", "text": "Webinar slides (plain), an anchoring opener, story set, objection pre-handling segments.", "quote": "Now, we have the slides. We make sure that we tell stories that are relatable.", "lines": [336, 337]},
+        "success_evidence": {"status": "inferred", "text": "Attendees stay through the webinar and beliefs shift; no metric given.", "reason": "Lines 251-253.", "lines": [251, 253]}
+      },
+      "unsafe_or_rejected": [
+        "line 261: audience described as 'fucking brokeies' (demeaning language toward prospects; tone only)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p06",
+      "source_variant_note": "Body (344-403): the pitch should make value look like the Titanic versus a small price; value-stack with bonuses for those who 'take action today'; each bonus should on its own be worth the price and could alone trigger a purchase (examples: a financial-model software; the full case study of 'Alex' who made '700 grand'); bonuses can be outcome breakdowns, software, extras. Spec summary ('bonus must exist/have rights/value/capacity; no fabricated income proof') is a corrective; the body asserts the bonuses it used were real. Line 365 ('feel fucking stupid to not take action') recorded as unsafe.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the pitch segment of the webinar, after objections are handled.", "quote": "Then we go over to the pitch. So the pitch is the most important part.", "lines": [344, 345]},
+        "member_inputs": {"status": "explicit", "text": "The core offer and a set of bonuses each valuable enough to justify the price alone.", "quote": "So the bonuses itself needs to be so valuable that in and of itself, it makes up for the price.", "lines": [372, 372]},
+        "prerequisites": {"status": "inferred", "text": "Credibility and objection handling established earlier in the presentation.", "reason": "Lines 362-364.", "lines": [362, 364]},
+        "ordered_steps": {"status": "explicit", "text": "1) Present the core offer. 2) Stack bonuses for people who act today. 3) Make each bonus a standalone reason to buy. 4) Be creative: client outcome breakdowns, software, extras.", "quote": "So these could be things as a breakdown of a certain outcome of one of your clients. It could be a software, right? Just like I did. It could be some, some additional things, you know?", "lines": [352, 402]},
+        "decisions": {"status": "explicit", "text": "The coach sides with value-stacking via bonuses against the view 'don't value stack and put a price tag to it'.", "quote": "Most people say, hey, don't value stack and put a price tag to it. I believe that the value stacking within the right concept, I talk about bonuses are the right way to go.", "lines": [349, 351]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example bonus: case study of 'Alex' with '700 grand' result; 'worth me laying a grand down' (illustrative perceived value). Not rules.", "quote": "But they think like, oh, 700 grand, what? If I know how the fuck he pulled that off, man, it's worth me laying a grand down.", "lines": [385, 386]},
+        "rights_approval": {"status": "inferred", "text": "Giving away a client's full case study (Alex) and a software as bonuses implies rights to those assets; the body does not discuss permission.", "reason": "Lines 383-384, 390.", "lines": [383, 390]},
+        "artifacts": {"status": "explicit", "text": "Core offer, bonus stack (case-study breakdowns, software, extras).", "quote": "what if I tell them, hey, you get the financial model software with that. Boom, and then I start like fucking stacking up these bonuses,", "lines": [377, 378]},
+        "success_evidence": {"status": "inferred", "text": "A single bonus becomes the 'trigger point' and the attendee buys; qualitative.", "reason": "Lines 379-380, 394-395.", "lines": [379, 395]}
+      },
+      "unsafe_or_rejected": [
+        "line 365: 'Now, it's time to make sure that they feel fucking stupid to not take action at that specific moment.' (humiliation-based pressure)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p07",
+      "source_variant_note": "Body (404-436): two urgency options. (a) 'Real scarcity': close enrollments at a specific time after each webinar and actually refuse latecomers (credited to Iman Gadzhi; the coach's own 7-day mastermind example, 417-423). (b) Lighter, used with clients: bonuses plus a specific discount (e.g., ~$1,000) if the deal closes within 24 hours after the individual sales call. Spec summary matches: alternatives, not to be conflated. Both are presented as genuine, enforced deadlines.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies after every webinar when setting the enrollment window/urgency.", "quote": "And after every single webinar, and this is a new best practice, right? That I want to share is that you want to create real scarcity.", "lines": [404, 405]},
+        "member_inputs": {"status": "explicit", "text": "A real enrollment close date, or a defined post-call discount amount and bonus set.", "quote": "they get the bonuses and they get the discount of like a thousand bucks or whatever it is.", "lines": [433, 433]},
+        "prerequisites": {"status": "inferred", "text": "Willingness to actually enforce the close ('completely against our nature... we don't want to say no to money').", "reason": "Lines 412-414.", "lines": [412, 414]},
+        "ordered_steps": {"status": "explicit", "text": "Option A: 1) announce enrollments close at a specific time; 2) enforce it. Option B: 1) offer bonuses plus a discount for action within 24 hours after the individual sales call; 2) apply only if the deal occurs in that window.", "quote": "So if they take action and it deal occurs in the first 24 hours of after their individual sales call, they get the bonuses and they get the discount of like a thousand bucks or whatever it is.", "lines": [405, 433]},
+        "decisions": {"status": "explicit", "text": "Extreme (close the whole offer after ~a week) vs lighter (24-hour post-call discount), the latter being what the coach does with clients.", "quote": "If you don't want to take it to the extreme, okay? And tell people like, bro, I'm closing down this whole offer after like a week or something. And you want to take it a little bit lighter. And this is what I do with my clients.", "lines": [426, 429]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "If the deadline passes, do not let them in (the coach's own example).", "quote": "Guys, if you don't make a decision within seven days, like I won't let you in. Remember? Bro, I literally would not let you in after this.", "lines": [420, 422]},
+        "numerical_assumptions": {"status": "explicit", "text": "7-day decision window (coach's mastermind example); ~1 week offer close (extreme option); 24 hours after individual call (lighter option); ~$1,000 discount ('or whatever it is'). Examples.", "quote": "they get a specific discount for taking action in the first 24 hours after their sales call individually.", "lines": [420, 433]},
+        "rights_approval": {"status": "inferred", "text": "Discount and enrollment-close decisions belong to the offer owner/client; the coach sets them 'with my clients'.", "reason": "Line 429.", "lines": [429, 429]},
+        "artifacts": {"status": "inferred", "text": "A stated deadline/close and a post-call discount rule.", "reason": "Lines 409-411, 431-433.", "lines": [409, 433]},
+        "success_evidence": {"status": "inferred", "text": "People take action 'right now'; the coach asserts it 'drives human behavior'; no metric.", "reason": "Lines 424, 435.", "lines": [424, 435]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p08",
+      "source_variant_note": "Spec gloss: 'consent/opt-out/ability to decline win' and rejection of humiliation (365), harassment (210, 534) and pressuring financially constrained prospects (459). None of these are source procedures; they are the reviewer-side rejections. The body contains the rejected lines. Recorded here as the consolidated unsafe list.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec corrective, not a source procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not a procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no opt-out or decline handling; only pressure language."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "not_applicable", "reason": "Not a procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Not a procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not a procedure."}
+      },
+      "unsafe_or_rejected": [
+        "line 210: email sequence 'to literally like harass them to make them show up' (harassment framing)",
+        "line 365: make attendees 'feel fucking stupid to not take action' (humiliation pressure)",
+        "line 459: 'They probably have some problems with paying, you know, then you have maybe some funding options that you can deploy... to make sure that you get them over the fence' (steering financially constrained prospects into financing to close)",
+        "lines 534-535: 'you can harass the whole email list and try to squeeze and milk out as many registrants as humanly possible' (harassment framing of list mailing)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p09",
+      "source_variant_note": "Body (448-459): post-webinar nurturing: for the first webinar you must guess objections; after a few webinars the sales calls reveal the real objections; build sales assets, emails, YouTube and short-form content addressing them; a webinar's effect 'can literally last 30 days' (ripple); attendees are 'cooked'; if payment is the issue, funding options may be deployed (rejected, see p08). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies after each webinar to attendees who were on the fence and did not act.", "quote": "Now, after the webinar, what's important is the after nurturing. There are people that were on the fence of taking action, but for some reason they didn't, okay?", "lines": [448, 449]},
+        "member_inputs": {"status": "explicit", "text": "The real objections observed on post-webinar sales calls (or, for the first webinar, best guesses).", "quote": "But once you get a few webinars in and you will get, you start getting sales calls from the webinars. And you start to see that what the real objections are, what was holding people back from taking action on the first webinar, for example.", "lines": [451, 452]},
+        "prerequisites": {"status": "inferred", "text": "Sales calls have occurred from prior webinars to supply objection data (otherwise guess).", "reason": "Lines 450-452.", "lines": [450, 452]},
+        "ordered_steps": {"status": "explicit", "text": "1) Collect real objections from sales calls (guess for the first webinar). 2) Create sales assets and emails addressing them. 3) Distribute via email sequences, YouTube videos, short-form content. 4) Continue through the ~30-day ripple.", "quote": "You can create sales assets, you can write emails that are oriented towards handling these objections to make sure that you scrape all of the people and you put them over the fence from them not taking action on a specific webinar. And we do that through email sequences, we do that through YouTube videos, and we do that through short form content.", "lines": [453, 454]},
+        "decisions": {"status": "explicit", "text": "First webinar: guess objections; later webinars: use observed objections.", "quote": "in the first webinar, you will have to guess a little bit what the objections could be for them not taking action, okay?", "lines": [450, 450]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Webinar effect lasts ~30 days (observational); attendees spent 1-2 hours with you.", "quote": "Because a webinar, its effect, can literally last 30 days.", "lines": [455, 457]},
+        "rights_approval": {"status": "inferred", "text": "Continued emailing of attendees for ~30 days is assumed from registration; no consent discussion.", "reason": "Lines 454-456.", "lines": [454, 456]},
+        "artifacts": {"status": "explicit", "text": "Objection-handling emails, sales assets, YouTube videos, short-form content.", "quote": "You can create sales assets, you can write emails that are oriented towards handling these objections", "lines": [453, 453]},
+        "success_evidence": {"status": "inferred", "text": "Fence-sitters convert during the ripple window; no metric.", "reason": "Lines 453, 456.", "lines": [453, 456]}
+      },
+      "unsafe_or_rejected": [
+        "line 459: offering 'funding options' to prospects who 'probably have some problems with paying' in order to 'get them over the fence' (pressure on financially constrained prospects)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p10",
+      "source_variant_note": "Body (460-467): weekly webinars show diminishing show rates ('face fatigue'); best observed cadence is one big webinar per month mid-month (~15th-16th), Tuesday or Wednesday 6 p.m. CET. Spec summary notes this is context for warm/organic audiences and may differ from cold strategies elsewhere; the body itself states it generally. Observational.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when scheduling recurring webinars for the same audience.", "quote": "Now, when it comes to the next webinars, I've seen that, man, doing a webinar weekly, it almost like makes it lose its magic.", "lines": [460, 460]},
+        "member_inputs": {"status": "not_applicable", "reason": "Scheduling guidance."},
+        "prerequisites": {"status": "not_applicable", "reason": "Scheduling guidance."},
+        "ordered_steps": {"status": "explicit", "text": "1) Run one big webinar per month, mid-month. 2) Schedule Tuesday or Wednesday at 6 p.m. CET.", "quote": "So we've seen what works the best is that you have a webinar once a month, one big one, every single month in the middle of the month. So, around the 15, 16, and we have seen that the best days to do a webinar is either Tuesday at 6 p.m. C.E.T. or Wednesday 6 p.m. C.E.T.", "lines": [465, 466]},
+        "decisions": {"status": "explicit", "text": "Tuesday or Wednesday; monthly rather than weekly.", "quote": "either Tuesday at 6 p.m. C.E.T. or Wednesday 6 p.m. C.E.T.", "lines": [466, 466]},
+        "exceptions": {"status": "explicit", "text": "Avoid weekly cadence due to face fatigue and dropping show rates.", "quote": "You will see the diminishing returns in short rates, they will start to drop dramatically, right? Because it loses its magic, when you see people too much like it has like, they call it face fatigue, right?", "lines": [461, 462]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Once a month; around the 15th-16th; Tuesday/Wednesday 6 p.m. CET (the coach's observed best practice for his audiences; time zone specific).", "quote": "So, around the 15, 16", "lines": [465, 467]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "not_applicable", "reason": "Schedule only."},
+        "success_evidence": {"status": "inferred", "text": "Show rates hold rather than drop; observational.", "reason": "Lines 461, 465.", "lines": [461, 465]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p11",
+      "source_variant_note": "Duplicate of the timing figure in p10: Tuesday/Wednesday 6 p.m. CET is the coach's observed best practice (466), not verified for other time zones. Recorded as a figure.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Figure only; see p10."},
+        "member_inputs": {"status": "not_applicable", "reason": "Figure only."},
+        "prerequisites": {"status": "not_applicable", "reason": "Figure only."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Figure only."},
+        "decisions": {"status": "not_applicable", "reason": "Figure only."},
+        "exceptions": {"status": "not_applicable", "reason": "Figure only."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Figure only."},
+        "numerical_assumptions": {"status": "explicit", "text": "Tuesday or Wednesday at 6 p.m. CET (coach's observed best days/time; example not universal).", "quote": "the best days to do a webinar is either Tuesday at 6 p.m. C.E.T. or Wednesday 6 p.m. C.E.T.", "lines": [466, 466]},
+        "rights_approval": {"status": "not_applicable", "reason": "Figure only."},
+        "artifacts": {"status": "not_applicable", "reason": "Figure only."},
+        "success_evidence": {"status": "not_applicable", "reason": "Figure only."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p12",
+      "source_variant_note": "Body (468-546): organic presence sustains ads/webinars: people see an ad, check IG/TikTok/Facebook/YouTube, get nurtured and later book ('30% up to 50% of the cases', 504); the '7-11-4 rule' (seven hours, 11 touchpoints, four locations) attributed to 'a study of Google' (509-511); for first webinars ads are not required — reels, YouTube videos, comment-to-register CTAs and the email list can produce registrants (527-541; example: a creator with ~10,000 followers getting ~300 organic shows). Spec summary matches; the 30-50% and Google attribution are unverified claims.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to all webinar (and other) funnels: organic content must support paid traffic; ads are optional for first webinars.", "quote": "And I always encourage, even with the first webinars that you want to launch for your clients, you don't necessarily, you don't necessarily need to run ads for them.", "lines": [527, 528]},
+        "member_inputs": {"status": "explicit", "text": "Client's organic channels (IG, TikTok, Facebook, YouTube), reels and videos promoting the webinar, an email list if any.", "quote": "You can just create, write some rules for them, you can write some IG rules, write some YouTube videos to make sure that it promotes the webinar, you know, you can have some call-to-action rules where they need to comment live training if you want to know this specific mechanism and boom, redirect them to a registration page.", "lines": [530, 533]},
+        "prerequisites": {"status": "explicit", "text": "The client must be a 'content machine' with an organic presence.", "quote": "That's why I told you, you have to make your client the content machine, right?", "lines": [502, 502]},
+        "ordered_steps": {"status": "explicit", "text": "1) Build/keep the client's organic presence. 2) Promote the webinar via reels, YouTube and comment-CTA posts. 3) Email the list. 4) Optionally run ads, which the organic presence sustains.", "quote": "Working your ads simultaneously with organic is what makes it work. That's why it's so important for your clients to be content machines and to run ads with that.", "lines": [507, 541]},
+        "decisions": {"status": "explicit", "text": "Ads optional for first webinars; organic-only can suffice for creators with an audience.", "quote": "You actually don't. You don't have to.", "lines": [529, 529]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'30% up to 50% of the cases' book after checking organic (coach's claim, unverified); 7-11-4 rule: 7 hours, 11 touchpoints, 4 locations, attributed to Google (unverified); webinar ~2 hours max; example creator ~10,000 followers → ~300 organic shows; '1.4K' followers for a smaller client (542).", "quote": "That people need to spend seven hours with you on 11 different touch points on four different locations to be able to make their own educated buying decision, right? This is a study of Google.", "lines": [504, 542]},
+        "rights_approval": {"status": "inferred", "text": "Client must agree to become a 'content machine' and to list mailing.", "reason": "Lines 502, 534, 542.", "lines": [502, 542]},
+        "artifacts": {"status": "explicit", "text": "Reels, YouTube videos, comment-CTA posts, email blasts, organic profiles.", "quote": "write some IG rules, write some YouTube videos to make sure that it promotes the webinar", "lines": [530, 531]},
+        "success_evidence": {"status": "explicit", "text": "Registrations/shows from organic (example ~300) and higher conversion when organic nurture precedes the webinar.", "quote": "and get maybe 300 people to show up on the webinar organically only.", "lines": [540, 540]}
+      },
+      "unsafe_or_rejected": [
+        "lines 534-535: 'you can harass the whole email list and try to squeeze and milk out as many registrants as humanly possible' (harassment framing)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p13",
+      "source_variant_note": "Body (556-567): webinars do not provide consistent lead flow (call volume drops after the first week or two), so pair them with a DM strategy or call funnel to make sales linear. Spec summary's 'only if actual resources' is a gloss; the body simply advises pairing.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to any business relying on webinars for calls.", "quote": "Webinars is nice, it will boost up the fucking calls on your webinar. It will boost up the sales right in the first week or two after the webinar occurs of course, but it's not sustainable", "lines": [559, 561]},
+        "member_inputs": {"status": "inferred", "text": "An additional acquisition mechanism (DM strategy or call funnel).", "reason": "Line 564.", "lines": [564, 564]},
+        "prerequisites": {"status": "not_applicable", "reason": "Strategy advice."},
+        "ordered_steps": {"status": "explicit", "text": "1) Run the webinar. 2) Pair it with a DM strategy or call funnel so call volume does not collapse between webinars.", "quote": "So with the webinar, you want to also support it with maybe a DM strategy or a call funnel, you always want to make sure that you have additional acquisition, conversion mechanisms that pair up with the webinar, see.", "lines": [564, 566]},
+        "decisions": {"status": "explicit", "text": "DM strategy or call funnel as the complement.", "quote": "maybe a DM strategy or a call funnel", "lines": [564, 564]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Sales boost lasts 'the first week or two' after a webinar (observational).", "quote": "It will boost up the sales right in the first week or two after the webinar occurs", "lines": [560, 560]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "A DM strategy or call funnel.", "reason": "Line 564.", "lines": [564, 564]},
+        "success_evidence": {"status": "explicit", "text": "Calendar and sales stream become linear.", "quote": "And that makes your calendar and your stream of sales go linear.", "lines": [567, 567]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p14",
+      "source_variant_note": "Body (570-653): unique mechanism = an existing model given a new, self-explanatory name tied to the ICP's outcome ('recurring... I didn't invent that shit, it just sounds new and flashy'; Sergio renaming the ascension funnel 'speed to trust funnel'); back it with client results; the name must make the ICP say 'this is for me' (critique of 'Excel mentorship blueprint' as not fitness-specific); ChatGPT can generate options. Spec summary's caution (must not imply invented science or false income) is a corrective; the body does say 'come up with a fucking stupid name to... make it feel given new' and cites results claims as the proof.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when naming the webinar's unique mechanism / big idea for a specific ICP.", "quote": "So a unique mechanism, first thing that you need to understand is that everyone is doing the same thing. I'm going to give you an understanding of how to come up with unique mechanisms.", "lines": [573, 575]},
+        "member_inputs": {"status": "explicit", "text": "The existing strategy/funnel, the ICP's desired outcome, and client results to cite.", "quote": "You can literally come up with a name of a specific strategy, funnel or specific way of doing things tied to the outcome that people want.", "lines": [590, 591]},
+        "prerequisites": {"status": "inferred", "text": "An actual working method and some client results.", "reason": "Lines 595-600.", "lines": [595, 600]},
+        "ordered_steps": {"status": "explicit", "text": "1) Take the method you actually use. 2) Name it tied to the ICP's outcome so it is self-explanatory. 3) Check the ICP would instantly recognise it is for them. 4) Use client results as proof. 5) Make it the marketing anchor; optionally use ChatGPT for name options.", "quote": "First of all, what I think of the name, it really needs to be self explanatory. Like when they hear it, like, yeah, okay, that makes a fucked up of sense, you know?", "lines": [590, 617]},
+        "decisions": {"status": "explicit", "text": "Name passes if the ICP (e.g., a struggling fitness coach) knows it is for them; otherwise rename (the 'Excel mentorship blueprint' critique).", "quote": "Well, it doesn't tell me that it's for fitness coaches.", "lines": [626, 650]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: 'first 10 grand' as a fitness coach; 'zero to 10k'; client 'only has his offer for like six months and has this many results' (illustrative).", "quote": "Of getting to 10 grand a month, the in the fastest manner in the fitness space right now.", "lines": [589, 621]},
+        "rights_approval": {"status": "inferred", "text": "Citing clients' results in marketing implies permission; not discussed.", "reason": "Lines 595-598.", "lines": [595, 598]},
+        "artifacts": {"status": "explicit", "text": "A named unique mechanism / marketing anchor; optionally a visual workbook of it (622-624).", "quote": "And that becomes your marketing anchor, your marketing angle, okay?", "lines": [605, 605]},
+        "success_evidence": {"status": "inferred", "text": "The ICP recognises the offer as for them 'without the shadow of a doubt'; qualitative.", "reason": "Lines 648-652.", "lines": [648, 652]}
+      },
+      "unsafe_or_rejected": [
+        "lines 576-577, 602-604: 'I didn't invent that shit, it just sounds new and flashy' and 'come up with a fucking stupid name to really drive the point home and to really make it feel given new' (renaming an existing method to appear novel; acceptable only if not claimed as proprietary/novel science)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mr0ygea9hg.txt#p15",
+      "source_variant_note": "Body (690-719): the coach records review videos of members' submitted funnels and ad libraries ('funnel review and ads review document'), uploaded to Kajabi; members ask for DM-script audits; the coach says DMs are personal but a 'conversation audit' can be added, as he audits his setters' conversations daily. Also an anecdote (706-716): a real-estate prospect said he had no funnel; advice: show him a competitor's funnel and say you will build the same or better. Spec summary matches; the audit is of submitted material, not live watching.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member wants feedback on a funnel, ad library, or DM conversation.", "quote": "So you can just upload fucking a whole ad library of one of your clients or whatever. If you want me to audit them, right, your own sales funnel, your own ads and just put them on the funnel review and ads review document.", "lines": [692, 694]},
+        "member_inputs": {"status": "explicit", "text": "The funnel, ads or conversations submitted via the review document.", "quote": "just put them on the funnel review and ads review document", "lines": [694, 694]},
+        "prerequisites": {"status": "inferred", "text": "The member has permission to share the client's funnel/ads for review.", "reason": "Line 693 refers to 'one of your clients'; permission not discussed.", "lines": [692, 693]},
+        "ordered_steps": {"status": "explicit", "text": "1) Submit the funnel/ads (or conversations) to the review document. 2) The coach films a critique video. 3) It is uploaded to Kajabi the next day.", "quote": "I'm filming it today. And then it will be up on the kajabi tomorrow.", "lines": [690, 699]},
+        "decisions": {"status": "explicit", "text": "DM scripts are not templated because conversations are personal; a conversation audit is offered instead.", "quote": "DM scripts because I truly feel like that it's personal, like the personalization of the conversation is just different with everyone, you know. But if you mean like a conversation audit, yeah, yeah, yeah, yeah, yeah, yeah, yeah, yeah, we can add it,", "lines": [702, 704]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Coach audits 'every single conversation every single day' of his setters (practice, not a rule); member got the 'no funnel' objection 'like 10 times' (anecdote).", "quote": "I audit out every single conversation every single day of my setters.", "lines": [716, 719]},
+        "rights_approval": {"status": "unknown", "reason": "Sharing clients' funnels/ads and prospects' DM conversations for review is not addressed in terms of consent."},
+        "artifacts": {"status": "explicit", "text": "Review videos on Kajabi; the funnel/ads review document; conversation audits.", "quote": "I will literally make a whole video critiquing it", "lines": [694, 695]},
+        "success_evidence": {"status": "inferred", "text": "Members' understanding of funnel best practices improves; qualitative.", "reason": "Lines 695-697.", "lines": [695, 697]}
+      },
+      "unsafe_or_rejected": [
+        "lines 713-715: 'show him an example of what the funnel looked like from one of his competitors... I will build you the same fucking stuff even better' (pitching replication of a competitor's funnel; copying risk if taken literally)"
+      ],
+      "implementation_links": []
+    }
+  ]
+}

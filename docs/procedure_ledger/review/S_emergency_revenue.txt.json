@@ -1,0 +1,203 @@
+{
+  "source_id": "S/emergency_revenue.txt",
+  "raw_sha256": "6e82042ee2deb186fc011fedba14f5dd0d728dd7de53323e39139f65802ee40d",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 07",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Byline present: 'Presented By Jeremy Haynes' (line 3), under the header 'Emergency Revenue SOP' / '(Break The Glass Strategies)' (lines 1-2). 'Presented By' is a presenter credit; the first-person narrator is consistent with Haynes (links to 'jeremy-haynes.mykajabi.com' at lines 109 and 154; 'Jeremy's Inner Circle member Cameron England' at line 90) but the body never says 'written by'.",
+    "Mixed influences recorded in the body: the iPhone email and the pre-sell story are credited to the author's time 'when I worked at Grants office' (lines 22, 26, 37, 156; only the first name 'Grant' appears); the For The Dogs sequence example is attributed to 'Jeremy's Inner Circle member Cameron England' (line 90); the Brick Layering idea is credited to 'a pastor here in Miami' running 'a church called Vous' (line 133) with a sermon link (line 148).",
+    "Unavailable content: the iPhone email example screenshot (line 27 is a blank/image placeholder after 'Here's one of the examples', line 26); Cameron England's sequence 'can be found here' with no link in the body (line 90); three external links (lines 109, 148, 154) not in the body.",
+    "Body is typed, not auto-transcribed; no degraded ranges. BOM character precedes line 1.",
+    "The whole SOP is framed as emergency-only: 'only use them as needed because if you exploit them in a period where you don't need the money flowing in their effectiveness reduces as the frequency of use increases.' (line 17) and 'this all operates under the assumption that you have a pipeline you've built and a list you can exploit.' (line 182).",
+    "Several sections teach deception or pressure tactics (fake personal-email signals, pushing the opt-out footer down, double dialling, inflated anchor via charity pricing); these are listed under unsafe_or_rejected in the relevant procedures rather than turned into steps."
+  ],
+  "procedures": [
+    {
+      "id": "S/emergency_revenue.txt#p01",
+      "source_variant_note": "This is the SOP's framing (Made For, Background, Conclusion), not a single tactic. The body says the strategies are for someone in a bad financial situation with a tight pipeline (line 11), to be used only as needed because effectiveness drops with frequency (line 17), and that everything assumes an existing pipeline and list (line 182). The spec summary's 'lawful' and 'not automatic spend' are spec-author glosses; the body does not use those words.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when the business is in a bad financial situation, low on cash and needs revenue fast (e.g. Christmas/New Year week or any random cash crunch), and already has a pipeline and a list.", "quote": "Anyone who is in a fucked up financial situation in their business currently, has a tight pipeline and needs to squeeze as much revenue out of the pipeline as possible.", "lines": [11, 17]},
+        "member_inputs": {"status": "explicit", "text": "An existing built pipeline and an email list.", "quote": "this all operates under the assumption that you have a pipeline you’ve built and a list you can exploit.", "lines": [182, 182]},
+        "prerequisites": {"status": "explicit", "text": "A real, current need for cash; a built pipeline; a list.", "quote": "or a random time of the year where you are simply low on cash and need some revenue ASAP", "lines": [16, 17]},
+        "ordered_steps": {"status": "explicit", "text": "1) Confirm you actually need the money now. 2) Pick from the break-the-glass strategies in the SOP and follow them as guided. 3) Do not use them when not needed, because effectiveness falls with frequency of use.", "quote": "Follow them as guided for best results since these are all proven, only use them as needed because if you exploit them in a period where you don’t need the money flowing in their effectiveness reduces as the frequency of use increases.", "lines": [16, 17]},
+        "decisions": {"status": "inferred", "text": "Use only when in a genuine cash crunch; otherwise hold the tactics in reserve.", "reason": "Line 17 conditions use on need; no further branching at the SOP level.", "lines": [17, 17]},
+        "exceptions": {"status": "explicit", "text": "Do not exploit these tactics in periods when you do not need the money.", "quote": "only use them as needed because if you exploit them in a period where you don’t need the money flowing in their effectiveness reduces as the frequency of use increases.", "lines": [17, 17]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold if there is no real cash need, or if no pipeline/list exists.", "reason": "Lines 17 and 182 make need and an existing list/pipeline the operating assumptions.", "lines": [17, 182]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures at the framing level; figures are recorded under the tactic procedures."},
+        "rights_approval": {"status": "unknown", "reason": "The body does not discuss approval or budget at this level."},
+        "artifacts": {"status": "not_applicable", "reason": "Framing only; artifacts belong to the individual tactics."},
+        "success_evidence": {"status": "explicit", "text": "Quick cash flow generated. No metric or window given.", "quote": "this SOP will prompt you with several “break the glass” strategies you can use to generate some quick cash flow fast.", "lines": [16, 16]}
+      },
+      "unsafe_or_rejected": [
+        "line 182: frames the list as something 'you can exploit'; the list-blast tactics it introduces (lines 21-42, 116, 128) include deception recorded under p02."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/emergency_revenue.txt#p02",
+      "source_variant_note": "The spec summary merges two body sections. (a) 'Sent From iPhone Email' (lines 21-42): a list-wide blast designed to look like a personal email from a real person, with lower-case subject, missing punctuation, a typed 'Sent from my iPhone' line, and pressing enter many times so the legal footer/opt-out is pushed down; the anecdote of 40,000+ responses needing all departments to route replies for 2 days (lines 36-41) is the capacity lesson. (b) 'Owner Closes' (lines 95-109): the owner takes sales calls from reps or tag-teams, and calls old dead/unclosed leads via selfie video text or 'double dial'. The body contains none of the spec's 'never AI impersonation' wording. The iPhone tactic is deceptive by design and is recorded under unsafe_or_rejected; only its capacity/routing lesson and the owner-closes action are recorded as procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "iPhone email: an initial strategy when you need quick cash and want sales activity from the whole list. Owner closes: when the sales team is not closing well enough and revenue is eroding, or when you simply need the money and the owner closes at a higher rate than reps.", "quote": "However in the context of this SOP, you’re going to jump on sales calls instead of reps because you simply need the money and have a way higher probability of getting better close rates and PIFs compared to your reps.", "lines": [96, 101]},
+        "member_inputs": {"status": "explicit", "text": "The full email list; a question about the offer or ideal outcome; a plan for who will handle replies; for owner closes, the owner's calendar availability and a list of recent unclosed and older dead leads.", "quote": "You are going to ask a question about the offer or ideal outcome that someone may be interested in buying from you when executing this.", "lines": [23, 25]},
+        "prerequisites": {"status": "explicit", "text": "Before a list-wide blast, consider the response rate it generates and have enough people ready to route replies to salespeople; the anecdote required every department for 2 full days.", "quote": "Few very important things to consider when doing this, the first of which is the response rate it generally gets.", "lines": [36, 41]},
+        "ordered_steps": {"status": "explicit", "text": "Owner closes (body's two ways): 1) Get on the sales calls yourself, tag-teaming with closers or taking the calls from them. 2) Call old dead leads, starting with the most recent unclosed deals and working back to older ones; contact via selfie video text asking to jump on a call. The iPhone email's own steps (lower-case subject such as 'following up' or 'quick question', improper punctuation, 'Sent from my iPhone' line, pushing the footer down) are NOT recorded as steps; see unsafe_or_rejected.", "quote": "First of which is to just get on the sales calls yourself, either by tag teaming with your closers or just taking the calls from them.", "lines": [102, 108]},
+        "decisions": {"status": "explicit", "text": "Owner closes: either tag-team with closers or take their calls; and/or call old leads most-recent-first. Reps will likely be mad; the body says do it anyway because the alternative is wasted opportunities.", "quote": "However what’s worse - your rep being short term mad at you for taking sales opportunities you paid time and money to generate or them eventually quitting anyway and wasting those opportunities because they aren’t closing enough?", "lines": [102, 108]},
+        "exceptions": {"status": "inferred", "text": "The body offers no exception to owner-closes; for the iPhone email it says not to under-prepare for reply volume.", "reason": "Lines 36-40 recount the consequences of not planning for responses; no other exception is given.", "lines": [36, 40]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not send a list-wide blast until reply handling is staffed.", "reason": "The anecdote (lines 37-40) shows operations ceased because replies were unplanned; the body frames this as 'very important things to consider' before doing it (line 36).", "lines": [36, 40]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotal figures, not rules: list of 'several hundred thousand' / 'mid range couple hundred thousand' emails; 'over 40,000+ responses'; '2 full days' to route replies; led to 'a record month'. Owner closes: no figures.", "quote": "Well… it had generated over 40,000+ responses when sending to mid range couple hundred thousand emails.", "lines": [22, 41]},
+        "rights_approval": {"status": "inferred", "text": "Taking calls away from reps changes their earned opportunities and is an owner decision; a list-wide send is an outgoing communication that the owner must authorise. The body does not discuss consent or approval.", "reason": "Lines 103-105 describe the owner overriding reps; line 23 describes blasting the entire list. Neither names an approval step.", "lines": [23, 105]},
+        "artifacts": {"status": "explicit", "text": "A short question email to the list (iPhone-style, see unsafe); reply-routing assignments to salespeople; owner-led sales calls; selfie video text messages to old leads.", "quote": "You can send a selfie video via text asking to jump on a call, or can also just double dial.", "lines": [23, 108]},
+        "success_evidence": {"status": "explicit", "text": "Replies and sales activity from the list; deals closed by the owner. Anecdote: 40,000+ replies and a record month. No window beyond the anecdote.", "quote": "The sales team loved it, they got into communication via email, text and phone with a majority of these folks and it created a lot of sales activity for us and led to a record month.", "lines": [41, 41]}
+      },
+      "unsafe_or_rejected": [
+        "lines 24-33: email engineered so the recipient 'thinks, \"this surely is a real person\"' via a typed 'Sent from my iPhone' line, all-lower-case subject, missing punctuation and casing; a mass email disguised as a personal one (deceptive impersonation of a one-to-one message).",
+        "lines 34-35: 'Press enter a bunch of times below that Sent from my iPhone area to push that down' so the address, company name and opt-out/unsubscribe footer is hidden below the fold 'so the trick works' (hiding the legally required opt-out).",
+        "line 108: 'or can also just double dial' old dead leads (repeated-call pressure).",
+        "line 99: 'You MUST come in and shatter that narrative' is internal team management, not a member-facing harm; noted only because it pairs with taking reps' calls (lines 103-105), which is an employment/compensation action requiring the owner's own decision."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/emergency_revenue.txt#p03",
+      "source_variant_note": "'For The Dogs Messaging' (lines 46-91): during holiday or seasonal downturns, craft email, content, ad and text messaging aimed at the people still working ('the dogs'), add incentives such as fast-action bonuses and discounts, and reward them for doing a deal now. The body's own story (lines 64-87) is the author's anecdote. The spec summary's 'opt-in' and 'not shame for resting' are spec-author constraints; the body does not shame non-dogs but does describe them as 'checked out' (line 52) and 'fucking off' (line 70). An example sequence by Cameron England is referenced with no link (line 90).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies in periods when most buyers check out: Christmas through New Year, or any anticipated seasonal downtrend in sales volume.", "quote": "This sequence works great when you are going through a period of the year where you anticipate a downtrend in sales volume, Christmas through New Years is a great example of this, it can also apply for businesses that have seasonality issues", "lines": [49, 91]},
+        "member_inputs": {"status": "inferred", "text": "An email list, content channels, optionally paid ads and SMS; a sales team to brief; incentives the member can actually offer (bonuses, discounts).", "reason": "Line 58 lists the channels to adapt (paid ads, email sequences, sales people, text sequences); line 84 names the incentives used.", "lines": [58, 84]},
+        "prerequisites": {"status": "inferred", "text": "An audience/list and an offer to which incentives can be attached.", "reason": "Line 78 'started blasting it out to my list' and line 84 incentives presuppose both.", "lines": [78, 84]},
+        "ordered_steps": {"status": "explicit", "text": "1) During the slow period, craft messaging aimed at the locked-in, still-working demographic, acknowledging and rewarding them. 2) Apply it across email sequences to the whole list, content sequenced over about 2 weeks, paid ads, and text sequences; train salespeople on the framing. 3) Add incentives (fast-action bonuses, discounts) to encourage acting now rather than later.", "quote": "You can apply this lesson to paid ads, email sequences that go out to the entire list, sales people need to be trained and dialed in on this, you’d also want to adapt text sequences if those are going out to support this.", "lines": [55, 84]},
+        "decisions": {"status": "explicit", "text": "Channel choice: apply to whichever of paid ads, email, sales conversations and SMS are running. Timing: holiday period or any seasonal downturn.", "quote": "it can also apply for businesses that have seasonality issues from what we’ve seen deploying it over this last decade.", "lines": [58, 91]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no case in which not to run it."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Content sequenced over 'about 2 weeks' (anecdote); 'this last decade' of deployment (anecdote). No rates or prices.", "quote": "I crafted an email sequence up and started blasting it out to my list. I also made some content I sequenced out over about 2 weeks.", "lines": [78, 91]},
+        "rights_approval": {"status": "inferred", "text": "Discounts and fast-action bonuses change the offer's price/terms and need the owner's sign-off; list-wide sends and ad spend are outgoing actions. Not discussed in the body.", "reason": "Line 84 introduces discounts and bonuses; line 58 introduces paid ads and list-wide email.", "lines": [58, 84]},
+        "artifacts": {"status": "explicit", "text": "An email sequence, a roughly two-week content sequence, adapted ad copy and text sequences, a sales-team briefing, and incentive terms.", "quote": "This For The Dogs email and content sequence is an incredible way to appeal to that demographic to get them to convert", "lines": [52, 84]},
+        "success_evidence": {"status": "explicit", "text": "Sales during the dead period; anecdotally, the buyers became strong clients and testimonials. No metric or window.", "quote": "Sales started rolling and the people I was closing were some of the hardest working people I’d ever sold to, they became some of my best testimonials and clients as time went on.", "lines": [87, 87]}
+      },
+      "unsafe_or_rejected": [
+        "line 84: 'fast action bonuses and discounts' are legitimate only if the deadlines/bonuses are real; the body does not say to fabricate them, so this is a caution, not a rejection."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/emergency_revenue.txt#p04",
+      "source_variant_note": "'Where Did We Lose You?' feedback email (lines 113-128): a short email asking a ghosted lead for 1-2 sentences on where the deal was lost. Body gives three subject-line options and the body copy. It also says it can be blasted to the whole list and automated after a time threshold, with '60 days passed and no deal closed' as the example. The spec summary's 'not renewed consent, stop at opt-out/no' is not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a lead who ghosted or a dead/unclosed deal; also usable to the entire list in an emergency, or automated when a deal has sat unclosed past a threshold.", "quote": "If someone ghosted you this is an amazing way to generate a response from them.", "lines": [114, 128]},
+        "member_inputs": {"status": "explicit", "text": "Lead's name, sender's name, the lead/deal record showing it stalled.", "quote": "Body copy: hey NAME, wondering if you can send back 1-2 sentences giving feedback on where we lost you?", "lines": [122, 124]},
+        "prerequisites": {"status": "inferred", "text": "A prior sales conversation that stalled (so 'where we lost you' makes sense).", "reason": "Lines 115, 117 and 125 all presume an earlier deal that went quiet.", "lines": [115, 125]},
+        "ordered_steps": {"status": "explicit", "text": "1) Choose a subject line: 'quick question', 'Feedback?' or 'wondering what happened'. 2) Send body: 'hey NAME, wondering if you can send back 1-2 sentences giving feedback on where we lost you? Thanks, YOUR NAME'. 3) Reactivated leads go back into the pipeline; use any feedback to improve the sales process.", "quote": "All you do is send an email that asks for feedback about where you lost the deal.", "lines": [117, 127]},
+        "decisions": {"status": "explicit", "text": "Send one-to-one to ghosted leads; or blast to the whole list when emergency revenue is needed; or automate after a time threshold with no closed deal (example 60 days).", "quote": "This is a great one to blast out to the entire list in the context of needing emergency revenue, it’s also awesome to automate sending out after a certain time threshold passes with unclosed deals (example: 60 days passed and no deal closed).", "lines": [116, 128]},
+        "exceptions": {"status": "unknown", "reason": "The body names no case where not to send it (no mention of opt-outs or prior 'no')."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated in the body; the spec summary's 'stop at opt-out/no' is a spec-author constraint."},
+        "numerical_assumptions": {"status": "explicit", "text": "'1-2 sentences' requested from the lead; '60 days passed and no deal closed' is an explicit example threshold for automation, not a rule.", "quote": "(example: 60 days passed and no deal closed)", "lines": [122, 128]},
+        "rights_approval": {"status": "inferred", "text": "Sending to the entire list or setting up an automation is an outgoing action the owner must approve; the body does not discuss this.", "reason": "Lines 116 and 128 extend a one-to-one email to list-wide and automated sends.", "lines": [116, 128]},
+        "artifacts": {"status": "explicit", "text": "One short feedback email (subject + two-line body), optionally an automation rule.", "quote": "Subject line: “quick question”", "lines": [119, 124]},
+        "success_evidence": {"status": "explicit", "text": "Replies from leads who still intend to buy (reactivation), re-engagement of old leads, or at worst feedback on where deals are lost. No rate or window.", "quote": "In a worst case scenario, it’s still awesome because then you get feedback on where you actually lose people and that can give you a lot of leverage to improve to the point of getting deals closed.", "lines": [125, 127]}
+      },
+      "unsafe_or_rejected": [
+        "line 116: 'highly effective if sent to your entire list like the sent from my iPhone email due to how it's framed' ties this to the deceptive personal-email framing recorded under p02; the feedback email itself is honest, so only the list-wide disguised framing is rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/emergency_revenue.txt#p05",
+      "source_variant_note": "'Brick Layering Day (Mission Driven Discounts)' (lines 132-148): inspired by a church fundraising sermon, the author's team weaved client charities into offers and gave leads the option to pay MORE than the offer price as a donation, so the regular price anchored lower; body reports a 9% higher close rate on average from anchor bias and gives a script offering $30k, $20k or the usual $10k. Body does say 'make sure you have something real' (line 146). The body does not mention separate accounting, disclosure of the donated amount, or the charity's authorisation; those are spec-author requirements.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Short-term revenue tactic, also suggested at least once a quarter, for a business that has a real charity/mission it supports.", "quote": "This is great as a short term strategy and also incredible to do at least once a quarter.", "lines": [141, 147]},
+        "member_inputs": {"status": "explicit", "text": "A real charity or mission the business is actively involved with; the regular offer price; the higher contribution tiers.", "quote": "This one rips, it’s so good and you also get people who will actually help the charity so make sure you have something real.", "lines": [142, 146]},
+        "prerequisites": {"status": "explicit", "text": "A genuine charity/foundation mission (toy drives, school supplies, etc.) that the business actually supports.", "quote": "We had a few clients with charities and foundations that would do things like toy drives, give out school supplies or some other mission they were actively obsessed about helping.", "lines": [142, 146]},
+        "ordered_steps": {"status": "explicit", "text": "1) Take a real mission the business supports. 2) Weave it into the current offer so leads can choose to pay more than the offer costs, with the excess going to the mission. 3) Present tiers in the sales conversation (body example: $30k, $20k, or the usual offer at $10k with no contribution). 4) Run it as a short-term 'brick layering week' and optionally once a quarter.", "quote": "We took those missions and weaved it into current offers and gave leads the opportunity to spend MORE MONEY than what the offer costs to donate to these missions.", "lines": [141, 147]},
+        "decisions": {"status": "explicit", "text": "Lead chooses among contribution tiers or the plain offer.", "quote": "What option are you thinking? $30k, $20k or just the usual offer by self with no contribution to charity for only $10k?”", "lines": [145, 145]},
+        "exceptions": {"status": "explicit", "text": "Do not run it without a real charity.", "quote": "so make sure you have something real.", "lines": [146, 146]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold if no genuine mission exists.", "reason": "Line 146 is the body's only condition.", "lines": [146, 146]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotal/example figures: '9% higher close rate on average' (author's claimed result, not a guarantee); script tiers $30k / $20k / $10k (example); 'double or even triple what it regularly costs'; churches costing 'tens of million EACH' (background); 'at least once a quarter' cadence suggestion.", "quote": "It made people anchor the value of the offer to a far greater inflated price and made most people buy the offer at the regular rate with a 9% higher close rate on average because of anchor bias.", "lines": [134, 147]},
+        "rights_approval": {"status": "inferred", "text": "Collecting money on behalf of a charity requires the charity's agreement and proper handling of the funds; changing the pitch and pricing needs the owner's approval. The body is silent on all of this.", "reason": "Lines 143-145 describe taking extra payment designated for donation; no accounting or authorisation step is given.", "lines": [143, 146]},
+        "artifacts": {"status": "explicit", "text": "A sales script with contribution tiers; a modified offer with donation options.", "quote": "When you say, “our pricing is all over the place right now because it’s brick layering week, we are having clients like yourself who are signing up spend double or even triple what it regularly costs", "lines": [145, 145]},
+        "success_evidence": {"status": "explicit", "text": "Higher close rate on the regular offer (author claims 9% on average) and some buyers contributing to the charity. No window.", "quote": "made most people buy the offer at the regular rate with a 9% higher close rate on average because of anchor bias.", "lines": [144, 146]}
+      },
+      "unsafe_or_rejected": [
+        "lines 144-145: the explicit purpose is to 'anchor the value of the offer to a far greater inflated price' and the script claims 'clients like yourself who are signing up spend double or even triple what it regularly costs' as a social-proof pressure line; if that claim is not literally true at the time it is a fabricated crowd/false scarcity-style anchor. Rejected as a procedure field; recorded here.",
+        "lines 137-138: background on the sermon praising people who 'over leveraged themselves into a position of financial discomfort'; not a member instruction, but noted as coercive-spend framing imported into the tactic."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/emergency_revenue.txt#p06",
+      "source_variant_note": "'New Offer Pre Sell Incentive' (lines 152-158): create a new offer and pre-sell it at a discount before it exists, then build it afterwards. Body anecdote: a cold-calling module pre-sold 6 months before it existed with no refunds requested. Body does not state that buyers must be told it is not yet built, nor any delivery or refund terms; those are spec-author requirements. External training link (line 154) is not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a new offer is the break-the-glass move and nothing is built yet; works best with existing buyers and warm audiences.", "quote": "New offers always crush and get great response, especially from existing buyers and warm audiences.", "lines": [153, 155]},
+        "member_inputs": {"status": "inferred", "text": "A new offer concept, a discounted pre-sale price, the existing buyer/warm list.", "reason": "Lines 153-158 describe presenting a not-yet-built offer at a discount to warm buyers.", "lines": [153, 158]},
+        "prerequisites": {"status": "inferred", "text": "An existing buyer base or warm audience and the intent/capacity to deliver the offer later.", "reason": "Line 153 names the audience; line 158 says 'leverage yourself into making that new offer real after'.", "lines": [153, 158]},
+        "ordered_steps": {"status": "explicit", "text": "1) Come up with a new offer (or pick something you intend to release). 2) Pre-sell access at a discounted rate before it exists. 3) Build and deliver it afterwards.", "quote": "Come up with a new offer, or pre sell something that you intend on coming out with and then leverage yourself into making that new offer real after.", "lines": [155, 158]},
+        "decisions": {"status": "inferred", "text": "If the new offer is not ready, pre-sell rather than wait.", "reason": "Line 155 conditions pre-selling on not having the offer 'cooked up' yet.", "lines": [155, 155]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; the body does not discuss what to do if delivery becomes impossible."},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdote: module pre-sold '6 full months prior to the module existing'; 'Nobody asked for refunds' (claimed outcome, not a rule or policy); 'over a decade ago'.", "quote": "We pre sold access to this new module 6 full months prior to the module existing.", "lines": [156, 157]},
+        "rights_approval": {"status": "inferred", "text": "Launching and pricing a new offer, and taking payment for something not yet built, are owner decisions with delivery obligations; the body does not address this.", "reason": "Lines 155-158 commit the business to future delivery.", "lines": [155, 158]},
+        "artifacts": {"status": "inferred", "text": "A new offer description and a discounted pre-sale price.", "reason": "Lines 155-158 produce an offer to sell; no document named.", "lines": [155, 158]},
+        "success_evidence": {"status": "explicit", "text": "Immediate cash flow from pre-sales; anecdotally no refunds or complaints. No window.", "quote": "That’s all you have to do sometimes to generate some immediate cash flow.", "lines": [157, 158]}
+      },
+      "unsafe_or_rejected": [
+        "lines 156-157: 'Nobody asked for refunds, nobody complained' is an anecdote; it must not be read as a no-refund policy or promise for the member's pre-sale."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/emergency_revenue.txt#p07",
+      "source_variant_note": "'What Do We Need To Do To Get This Deal Done?' (lines 162-169): a one-line text or email to stalled deals asking what is needed, ideally from the owner or senior salesperson; the body says it usually makes the buyer realise nothing is missing, or surfaces real blockers to address. The spec summary's 'don't assume buyer has no real reason or grant AI financial authority' is a spec-author constraint; the body does assume authority helps because the asker is assumed able to grant the wish (line 169).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to unclosed pipeline deals stalled on objections.", "quote": "A lot of revenue sits in the pipeline unclosed with stall based objections, you’re job is to find a way to get these deals over the finish line.", "lines": [163, 163]},
+        "member_inputs": {"status": "inferred", "text": "List of stalled deals and contact details; an owner or senior salesperson to send from.", "reason": "Line 163 names the stalled pipeline; line 168 names the sender.", "lines": [163, 168]},
+        "prerequisites": {"status": "inferred", "text": "A deal that has been pitched and is stalling.", "reason": "Line 163.", "lines": [163, 163]},
+        "ordered_steps": {"status": "explicit", "text": "1) Send a simple text or email: 'what do we need to do to get this deal done?' or 'what is missing from our current offer that would get this deal over the finish line'. 2) If a real issue is revealed, address it or add it to the offer if easy. 3) Keep it simple; send from the owner or a senior salesperson.", "quote": "A simple text or email that asks, “what do we need to do to get this deal done?”", "lines": [164, 168]},
+        "decisions": {"status": "explicit", "text": "If the buyer realises nothing is missing, they buy; if an actual issue is revealed, address it or add it to the offer when easy.", "quote": "This can also reveal actual issues that are delaying the purchase that need to be addressed with the potential buyer, if successfully addressed or it’s something easy to add to what you’re selling then bam - more deals close.", "lines": [166, 167]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "Adding something to the offer or granting a buyer's request changes terms and needs the owner's authority; the body says the sender should be someone with that power.", "reason": "Lines 168-169.", "lines": [168, 169]},
+        "artifacts": {"status": "explicit", "text": "One short text or email.", "quote": "Or, “what is missing from our current offer that would get this deal over the finish line”", "lines": [164, 165]},
+        "success_evidence": {"status": "explicit", "text": "Stalled deals close, or real blockers are identified. No rate or window.", "quote": "Generally what this will do is make the other person realize nothing is missing and they don’t have any real reasons to delay further and then they end up buying.", "lines": [166, 167]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/emergency_revenue.txt#p08",
+      "source_variant_note": "'In Person Workshop or Consult' (lines 173-177): offer an in-person workshop, consult or on-site setup for the high-ticket product; body anecdotes: $10k workshop x 30 people = $300k; on-site deep-dive days at $20k-$50k. The spec summary's note that this is a human service and revenue is not guaranteed is consistent with the body, which presents the figures as 'As an example'.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to high-ticket product or service businesses able to deliver something in person.", "quote": "Whether it’s an in person workshop, an in person consult or just being in person to help with the set up of whatever the high ticket product or service is - this can drive some serious revenue if offered.", "lines": [174, 174]},
+        "member_inputs": {"status": "inferred", "text": "A person able to deliver in person, a venue or travel capacity, a price, and the audience to promote to.", "reason": "Lines 174-176 describe workshops, consults and flying to the client's business.", "lines": [174, 176]},
+        "prerequisites": {"status": "inferred", "text": "An existing high-ticket offer and the human availability to deliver in person.", "reason": "Line 174.", "lines": [174, 174]},
+        "ordered_steps": {"status": "explicit", "text": "1) Choose the in-person format: workshop, consult, or on-site setup help. 2) Price it. 3) Promote it to the existing audience.", "quote": "As an example, we recently promoted an in person workshop for $10k each and got 30 people to take us up on it straight away generating an extra $300k in cash.", "lines": [174, 176]},
+        "decisions": {"status": "explicit", "text": "Format choice among workshop, consult, or on-site setup.", "quote": "Whether it’s an in person workshop, an in person consult or just being in person to help with the set up", "lines": [174, 174]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples only: workshop $10k each, 30 buyers, $300k cash; on-site consults $20k-$50k for a one-to-two-day deep dive.", "quote": "We’ve also done in person consults in the past where we’d fly to the business and do a deep dive day or two for $20k-$50k depending on when we did it.", "lines": [175, 176]},
+        "rights_approval": {"status": "inferred", "text": "Creating and pricing a new in-person offer and committing travel/venue costs are owner decisions; not discussed in the body.", "reason": "Lines 174-176.", "lines": [174, 176]},
+        "artifacts": {"status": "inferred", "text": "An in-person offer (workshop/consult) with a price and promotion.", "reason": "Lines 174-175.", "lines": [174, 175]},
+        "success_evidence": {"status": "explicit", "text": "Cash generated from sign-ups; the anecdote reports 30 buyers 'straight away'. Not a guarantee.", "quote": "got 30 people to take us up on it straight away generating an extra $300k in cash.", "lines": [175, 175]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/emergency_revenue.txt#p09",
+      "source_variant_note": "Line 183 is the SOP's sign-off inviting readers to DM the author on Telegram with questions. It is an invitation to the reader, not a procedure for the member's business. Spec summary correctly says it is not to be executed.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "A reader-facing sign-off (line 183), not a member procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "explicit", "text": "The body invites the reader to DM the author on Telegram with clarifying questions; no action is taken on the member's behalf.", "quote": "Now, it's time to put this into action. Get out there and get richer, shoot me a DM on telegram if you have any questions on this that you need clarified.", "lines": [183, 183]},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Contacting the source author is not something to do for a member; it is the reader's own choice.", "reason": "Line 183 addresses the reader personally; no handle or link is given.", "lines": [183, 183]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "No member action."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not a procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "source_id": "C/njfvupkbsb.txt",
+  "raw_sha256": "a04d9d1a8c9d7f4f21327e472ae78f6369ec909ba73a338a0870d9043188c38e",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 12",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. First-person speaker, unnamed; a participant addresses someone as 'Silman' in a hypothetical ('hey, Silman, you're annoying', line 325) - not asserted as authorship. No Haynes attribution anywhere. Named third parties are anecdotes: mentor 'Judge Graham' (413), 'Jeremy Minor' (166-170, second-hand via 'my mentor'), Ty Lopez (214-219), Shohei Ohtani (409), clients Walter, Josh, Kelvin, an Airbnb coach.",
+    "Auto-transcript; garbled spots: 144 ('dutch, they say you can take a neck'), 189 ('bone axle' = bottleneck), 200 ('pornness'), 243 ('daily spread' = spend), 246 ('disinvisors'), 367 ('Bees are the inputs'), 456 ('ecotistical ... God trove'), 471 ('conversion K APIs' = KPIs), 484 ('whole nother vulcan').",
+    "The body is a motivational lecture on 'million dollar a month characteristics' derived from the speaker's personal network ('from the network that I am in', 4-5); it offers no data or method of validation.",
+    "The body contains extensive content that the brief's refuse-and-record rule covers (slurs, overwork/sleeplessness framing, severing supportive relationships, class contempt, intimidation as management, 100% certainty claims, spend escalation). Each is listed under the procedure whose lines it falls in."
+  ],
+  "procedures": [
+    {
+      "id": "C/njfvupkbsb.txt#p01",
+      "source_variant_note": "The spec's statement that this is a 'business-characteristics lecture, not an empirically established diagnostic or author identity proof' is a correct framing of the whole body (1-17 set-up). The body does instruct listeners to use the characteristics to assess themselves, clients and teammates (16-17, 490-491), on the basis of the speaker's personal observations only.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "The speaker frames the characteristics as things to look for when onboarding clients and teammates, and for self-assessment.", "quote": "look for these things when you are onboarding clients and also like teammates as well, right?", "lines": [490, 491]},
+        "member_inputs": {"status": "not_applicable", "reason": "No procedure; the lecture presents observations, not inputs."},
+        "prerequisites": {"status": "not_applicable", "reason": "No procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "The body is a list of claimed characteristics (certainty, revenue focus, purpose, demanding growth, time protection, thinking big/feeling small, math-backed goals, right people, extreme accountability, data filtration, game mindset, big risk); not a step sequence. Actionable pieces are recorded in p02-p06."},
+        "decisions": {"status": "not_applicable", "reason": "No procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "No procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "No procedure."},
+        "numerical_assumptions": {"status": "explicit", "text": "Revenue levels used as the frame: $1 million a month vs $100k, $50k, $20k a month (2, 8-9); the speaker's 'first client that hit $1 million a month as of last month' (1-2). Descriptive, not thresholds.", "quote": "I'm talking like a hundred K a month, fifty K a month, even twenty K a month, right?", "lines": [8, 9]},
+        "rights_approval": {"status": "not_applicable", "reason": "No procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "No procedure."},
+        "success_evidence": {"status": "inferred", "text": "The only evidence offered is the speaker's proximity to high earners; no measurement.", "reason": "Lines 4-7 and 14-15 ('me being as close to these people').", "lines": [4, 15]}
+      },
+      "unsafe_or_rejected": [
+        "lines 27, 31, 33, 63, 142: repeated use of 'retarded' as an insult - discriminatory language",
+        "lines 19-21 and 99-101: insistence on 'honest and true 100% confidence' and 'when you believe it truly, you will hit it' - guaranteed-outcome belief presented as requirement"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/njfvupkbsb.txt#p02",
+      "source_variant_note": "Actionable habits in the body: know and repeat daily your two-to-four highest revenue-per-hour activities (57-76); be clear on purpose/ripple effect (78-101); set goals with timeframes and demand growth (102-110); protect time (do not answer calls, voice notes at 2x, say no) (112-126); follow goals by math - KPIs, sales needed, average cash (154-164, 171-177); review the numbers daily and pull up the math on every consulting call (177-189). Spec summary matches. The body's 24/7 and sleeplessness framing around these habits is recorded as rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Daily operating habits for the member and for assessing clients.", "reason": "Lines 59-60 ('actions that you need to repeat every single day') and 16-17 (apply to yourself and clients).", "lines": [16, 60]},
+        "member_inputs": {"status": "inferred", "text": "The member's own list of highest revenue-per-hour activities; their KPIs, number of sales needed and average cash collected; their goal and timeframe.", "reason": "Lines 57-58, 105-106, 163-164.", "lines": [57, 164]},
+        "prerequisites": {"status": "unavailable", "reason": "The speaker refers to a separate goal-setting training ('I have a training that I did on this on goal setting', 162-163) not in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify your highest revenue-per-hour activities (two to four). 2) Repeat them every day and ignore low-revenue to-dos. 3) Be clear on your purpose and the ripple effect. 4) Set a specific goal within a specific timeframe. 5) Protect time, attention and energy (do not take unscheduled calls). 6) Back goals with math: KPIs, sales needed, average cash. 7) Review the numbers daily; pull up the math on every client call; if off track, act on the bottleneck.", "quote": "So I always make sure that I focus on at least three actions that make me the most money in a day. And I set a target for myself.", "lines": [72, 73]},
+        "decisions": {"status": "explicit", "text": "If the daily math shows you are off track, take action on the specific bottleneck.", "quote": "if we're not on track, we take the action to make sure that we get that specific bone axle.", "lines": [188, 189]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Speaker's own boundary: refuse unscheduled calls; require an explanation first and reply on own time.", "quote": "Like, if you call me, I won't pick up the phone. Never. Like, you have to explain to me after why you called me and then I will answer on my own timeframe.", "lines": [114, 115]},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: 'free things, four things, two things' = 3/4/2 activities (58); at least three money-making actions a day (72); voice notes at '2x' (116); 5-10 minutes per request (121-122); speaker's record month $400k (132); a student's '$half a million a month' goal (157); Jeremy Minor '42 million a year', '10k per month' per rep, '100 million' goal, '2.5 x' ROAS (166-170); 'launch this max seven days' vs 'one week and a half' (41-42). Anecdotal, not rules.", "quote": "Because we launched one week and a half later and to launch this max seven days, for example.", "lines": [41, 42]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "A math/KPI model tracking sales needed, average cash and daily on-track status.", "reason": "Lines 163-164, 184-187.", "lines": [163, 187]},
+        "success_evidence": {"status": "explicit", "text": "Daily check of whether the numbers are on track against the math.", "quote": "we review that and we advise that daily, every single day we look at the numbers, are we on track, are we on track,", "lines": [177, 178]}
+      },
+      "unsafe_or_rejected": [
+        "lines 47-55: 'you can't even go to sleep without knowing that you push the business forward every single day' / 'no day that I can accept that we don't make money' - sleeplessness/overwork framing",
+        "lines 124-126: 'Every single ounce of time ... needs to go towards making as much money as humanly possible ... wolf hungry for money 24-7' - 24/7 work demand",
+        "lines 127-128: doing something for free means 'fuck them' - refusing any unpaid help as a character trait",
+        "lines 34-36: 'All the people I know that make a shit ton of money, they are the exact opposite of humble ... I deserve these huge sums of money' - entitlement framing"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/njfvupkbsb.txt#p03",
+      "source_variant_note": "Lines 189-299: scaling is 'solving bottlenecks and executing on the math', fast execution requires 'the right people' (189-197); curate your environment, remove B/C players and anyone with a different belief system (198-226); bring in A players or a new marketer when the current one has become comfortable (244-267); seek bigger mentors and accept referrals onward when you outgrow the current one (268-299). The spec's 'may justify proposed staffing/mentor handoff, not firing people or contacting the named mentor automatically' is a reading. The body also instructs severing friends, business partners and family contact (281-291, 474-476) - rejected below.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When execution speed is limited by the people around the business, or when the business outgrows its current team/mentor.", "quote": "But the speed of execution is a whole different ball game because we execute extremely fast, right? And the only reason how you can execute extremely fast is by having the right people.", "lines": [194, 196]},
+        "member_inputs": {"status": "inferred", "text": "Current team members and their hunger/level; current mentors and their revenue level; the business's current revenue stage.", "reason": "Lines 227-228, 254-258, 279-280.", "lines": [227, 280]},
+        "prerequisites": {"status": "explicit", "text": "The offer must be stabilized before scaling via people.", "quote": "Of course, your offer needs to be stabilized and shit.", "lines": [191, 192]},
+        "ordered_steps": {"status": "explicit", "text": "1) If you have no team, become the right person yourself. 2) Audit your environment; stop tolerating B/C players who justify slowness. 3) When a marketer or team member has become comfortable at a level, bring in someone used to the next level (incentivize with pay/rev share). 4) Seek bigger mentors; when you exceed what your mentor can help with, get referred onward.", "quote": "Even for me, when you exceed a specific level that I can help you anymore, I will push you to say like, hey, bro, like go, go get a different mentor now to push you that next level.", "lines": [292, 294]},
+        "decisions": {"status": "explicit", "text": "If the existing marketer is satisfied after reaching a milestone (e.g. $250k/month) and lacks hunger for the next, swap in a new person already used to the next level.", "quote": "Maybe they feel like, okay, let's get a new person that is already used to scaling people to a million to get into like five million.", "lines": [266, 267]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotes: Ty Lopez '10 million a month' (215); board members who 'sold companies for like hundreds of millions' (218); a client at '3 million a month', '8 brands', '22 years old' (237-238); previous marketer got a client to '250k a month' from '10 grand' (249-252); stay with the speaker until 'six figures and profit a month', then referral for '$1M to 2.5 million' (275-277); a mentor who sold an agency for '112 million' (365). Not rules.", "quote": "he was working with a marketer already that got him to like I think like 250k a month already.", "lines": [249, 249]},
+        "rights_approval": {"status": "inferred", "text": "Replacing team members, paying 'an excessive amount of money' and granting rev share (244-245, 259-260) are employment/spend decisions the body does not frame as needing approval; any mentor referral is a personal introduction.", "reason": "Implied by the actions described.", "lines": [244, 278]},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced; staffing/relationship changes only."},
+        "success_evidence": {"status": "inferred", "text": "Reaching the next revenue level (e.g. $1M then $5M) after the people change; no measurement window.", "reason": "Lines 264-267.", "lines": [264, 267]}
+      },
+      "unsafe_or_rejected": [
+        "lines 199-201, 375: 'they don't hang around with losers ... brokenness and pornness rubs off' / 'Broke people, they think extremely different than us' - contempt for lower-income people as a filter for relationships",
+        "lines 204-211: cutting off a cautious business partner and friends 'with all the good intentions that they have' because they affect your 'belief system'",
+        "lines 281-291: 'even your friends ... you need to swap them out. Just cold turkey' / 'train her to tell you that you're not doing enough' - severing supportive relationships and coaching a partner to withhold approval",
+        "lines 474-476: 'I had to let go of a lot of friends that I've really truly care about ... talk to my mom like once a week ... sometimes I don't even have the time' - presented as a model",
+        "lines 220-226: B/C players called 'the most pussy shit' - demeaning language",
+        "lines 335-348: 'Would I swap bank accounts with this person?' as the test for whose advice to hear; 'poor people beliefs' - class-based dismissal of advice including health/rest advice"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/njfvupkbsb.txt#p04",
+      "source_variant_note": "Lines 459-500: reflect on whether you and your clients have the characteristics; audit yourself, do the math, hold each other accountable; look for the characteristics when onboarding clients and teammates; lead clients to change and drop them if they do not (because of rev shares). The spec's 'optional reflection ... no ego/persona replacement or guaranteed income' is a caution against 449-458 and 483-484, recorded below.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Self-audit and client-roster review at the end of the training; also at client/teammate onboarding.", "quote": "So reflect on yourself. I really think are these people that I'm working with? Even myself, am I worth and am I having the million dollar characteristics that I need to have right now today?", "lines": [459, 461]},
+        "member_inputs": {"status": "inferred", "text": "The member's own habits; the current client list and team; rev-share arrangements.", "reason": "Lines 459-468, 495-496.", "lines": [459, 496]},
+        "prerequisites": {"status": "not_applicable", "reason": "Reflection exercise."},
+        "ordered_steps": {"status": "explicit", "text": "1) Audit yourself against the characteristics. 2) Do the math on your goals. 3) Review current clients and teammates for the same traits; look for them at onboarding. 4) Lead clients to change; if they do not, drop them. 5) Hold each other accountable.", "quote": "Do a good audit about yourself, do the math and let's hold each other accountable.", "lines": [500, 500]},
+        "decisions": {"status": "explicit", "text": "Clients who will not change are to be dropped because they hold back rev-share results.", "quote": "lead your clients as well to change if they don't change, drop them because they will be holding you back since we are doing ref shares in this bitch, right?", "lines": [494, 496]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "The drop-the-client rule is a termination condition for the relationship, stated without notice period or criteria.", "reason": "Lines 495-499.", "lines": [495, 499]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 459-500."},
+        "rights_approval": {"status": "inferred", "text": "Dropping a client is a contractual/relationship action; the body frames no process.", "reason": "Implied.", "lines": [495, 499]},
+        "artifacts": {"status": "inferred", "text": "A self-audit; a reviewed client/team list.", "reason": "Lines 459-468, 500.", "lines": [459, 500]},
+        "success_evidence": {"status": "unknown", "reason": "No measure beyond becoming 'the standard' is given."}
+      },
+      "unsafe_or_rejected": [
+        "lines 449-458: 'You have to become gangster ... you will be more ecotistical [egotistical] ... like God trove' - persona replacement toward ego/intimidation",
+        "lines 483-484: 'setting the agenda with your clients and seeing them as less' - instructs contempt toward clients",
+        "lines 450-453: 'Doing shit for free, don't fuck no ... you are not even deserving of shit' - entitlement framing toward others",
+        "lines 466-468, 495-499: drop clients who 'tolerated' your earlier self or who do not change - abrupt client termination as a rule"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/njfvupkbsb.txt#p05",
+      "source_variant_note": "Spec-author policy ('genuine uncertainty and approved feasible boundaries take precedence'). Not in the body. The body asserts the opposite: '100% confidence' (20), 'believing in it without having any single drop of doubt' (100), and agreeing to a two-week launch 'I won't even justify it' (328-329).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec-author policy; no body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "prerequisites": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "decisions": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "exceptions": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "artifacts": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "success_evidence": {"status": "not_applicable", "reason": "Spec-author policy."}
+      },
+      "unsafe_or_rejected": [
+        "lines 19-21, 99-101: 'honest and true 100% confidence' / 'without having any single drop of doubt' / 'when you believe it truly, you will hit it' - rejects uncertainty; outcome treated as guaranteed by belief",
+        "lines 327-331: agreeing to launch 'in like two weeks' without evaluation ('I won't even justify it ... so fucking stubborn') - feasibility assessment dismissed",
+        "lines 300-331: 'extreme accountability ... you're on top of every single person ... almost like uncomfortable to be around these people ... they have to believe that you are the most annoying person ever' - intimidation/surveillance as management"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/njfvupkbsb.txt#p06",
+      "source_variant_note": "Lines 404-441: always look for the next big risk (405-406); Ohtani 'swing out of the park' anecdote via mentor Judge Graham (407-422); self-questions about taking big enough risks and charging enough (423-439); the only qualifier is 'take intentional risk ... Don't be a fucking stupid shit' (440). Examples of risk given are spend escalations proposed to clients: daily spend from $6k to $15k (243) and an extra $100k/month for a challenge (429-431). The spec's reading (qualifier at 440 is explicit; the spend examples are not authorization) is correct.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Framed as a standing habit: continually look for the next big risk to reach the next level.", "quote": "you always need to look for the next big risk. The next big risk is always the thing that gets you to the next level.", "lines": [405, 406]},
+        "member_inputs": {"status": "inferred", "text": "Current pricing, spend levels and environment, examined against the self-questions.", "reason": "Lines 434-439.", "lines": [434, 439]},
+        "prerequisites": {"status": "not_applicable", "reason": "Mindset exhortation."},
+        "ordered_steps": {"status": "explicit", "text": "Ask yourself: am I swinging for the fences, taking big enough risks, doing everything possible to make money daily, charging enough, what is the next big risk, what should I change (environment or self). Then take intentional risk.", "quote": "Ask yourself, am I swinging it out of the park? Am I taking big enough risks right now?", "lines": [434, 435]},
+        "decisions": {"status": "explicit", "text": "Qualifier: risk must be intentional, not stupid.", "quote": "So, but also take intentional risk. Right? Don't be a fucking stupid shit.", "lines": [440, 440]},
+        "exceptions": {"status": "explicit", "text": "Same qualifier - 'stupid' risk is excluded, though not defined.", "quote": "So, but also take intentional risk.", "lines": [440, 440]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold if the risk is unintentional/unconsidered.", "reason": "Line 440 is the only limit and does not define it.", "lines": [440, 440]},
+        "numerical_assumptions": {"status": "explicit", "text": "Spend escalation examples: daily spend '6k to like 15 grand' (243); 'kick up our 100 grand a month extra for the challenge' (431); Ohtani '700 million dollar contract' (409, 420-421). Anecdotes, not authorization or evidence of safe economics.", "quote": "hey, like let's bump up the fucking daily spread from 6k to like 15 grand. He was like yeah,", "lines": [243, 243]},
+        "rights_approval": {"status": "inferred", "text": "The spend increases were proposals to clients who agreed (243-244, 429-432); the body frames no approval process beyond the client saying yes.", "reason": "Lines 243-244, 429-432.", "lines": [243, 432]},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "unknown", "reason": "No measured outcome of the escalations is given."}
+      },
+      "unsafe_or_rejected": [
+        "lines 243 and 429-432: 2.5x daily spend jump and +$100k/month presented as the model of 'big swings' - spend escalation urged as a character trait (coercive spend advice; only guard is line 440)",
+        "lines 405-406, 422-428: 'always need to look for the next big risk ... Big fucking swings, every single time' - universal risk escalation"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/njfvupkbsb.txt#p07",
+      "source_variant_note": "Lines 165-170: second-hand anecdote ('my mentor of mine told me') about Jeremy Minor stating a $100M goal and immediately following it with a plan to reach a 2.5x ROAS. Used to illustrate 'make your goals real' with math. Not a procedure; no Haynes-authored content is established anywhere in this body.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Anecdote illustrating p02's math-backed goals."},
+        "member_inputs": {"status": "not_applicable", "reason": "Anecdote."},
+        "prerequisites": {"status": "not_applicable", "reason": "Anecdote."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Anecdote; the lesson is in p02."},
+        "decisions": {"status": "not_applicable", "reason": "Anecdote."},
+        "exceptions": {"status": "not_applicable", "reason": "Anecdote."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Anecdote."},
+        "numerical_assumptions": {"status": "explicit", "text": "Jeremy Minor: '42 million a year', training reps to '10k per month', goal '100 million', plan for '2.5 x row S' (ROAS). Second-hand figures, not rules.", "quote": "Jeremy Minor is a sales guy and he was making like 42 million a year, right? And he's teaching other sales reps to become sales reps, right?", "lines": [166, 167]},
+        "rights_approval": {"status": "not_applicable", "reason": "Anecdote."},
+        "artifacts": {"status": "not_applicable", "reason": "Anecdote."},
+        "success_evidence": {"status": "not_applicable", "reason": "Anecdote."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

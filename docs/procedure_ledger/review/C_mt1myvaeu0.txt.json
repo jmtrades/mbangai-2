@@ -1,0 +1,232 @@
+{
+  "source_id": "C/mt1myvaeu0.txt",
+  "raw_sha256": "e41a6d989ca35e1e362d6e7ed758c779ffda1912412b38a3fc9f403917e10956",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 07",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or author statement. Auto-transcribed group coaching call; the host is unnamed. The host refers to 'my brother' who recorded a Kajabi training ('My brother goes over how we how we do a sales call', lines 430-431) and to 'Zach' as a co-coach (lines 12, 83, 90, 479). Participants by first name: Isaac, Ben (lines 1-2), Ryan, Frank (5-7), 'Rammass' (8), 'Namo' / 'Naro' / 'Nana' (80, 101, 210, likely the same person), 'Lee' (44), 'Emile' (478), 'JJ' (481). 'Alex Ramosa' (line 248) is a transcription of Alex Hormozi, cited as a content example. Author not established.",
+    "Degraded ranges: lines 24-26 (duplicated), 35-45 (fragments), 48-52, 128-137, 145 (repeated 'as'), 173, 258-285 (one word per line, no content), 301-307, 312-323, 337, 384-389, 396-412 (gym anecdote, fragmentary), 449, 464-469 (repeated 'We do the time form'). Spec summary correctly flags these; nothing is reconstructed from them.",
+    "Transcription substitutions: 'club projects' / 'cloud project' = Claude projects (lines 146-147, 161); 'moon videos' = Loom videos (line 14); 'Russia clients' = rev-share clients (line 371); 'sales schools' = sales calls (lines 383, 415); 'Modo' = model (lines 416-417); 'Aspen' absent here; '8k can is n 101' = 8k one-on-one (line 196); 'Cuban link method' (line 117) is a named referral/warm-intro method from this programme.",
+    "Unavailable content: a slide-structure doc with checklist the host promises to send (lines 149-155, 160-162), a Claude-projects SOP (161-162), the Kajabi 'how to conduct the closing call' video (436), the personalised landing-page software seen by the host (97-98), and screen-shares of a client's Instagram (185-191).",
+    "Revenue figures in the body are the host's or members' claims about their own launches ('75k per webinar' goal, '125, 124', '111', '120k in the week', '500k for the first 30 days'); none is a rule or a member fact."
+  ],
+  "procedures": [
+    {
+      "id": "C/mt1myvaeu0.txt#p01",
+      "source_variant_note": "Body lines 27-77: a member runs two webinars this week, one organic-only because the creator refuses ad spend; target 600 sign-ups; messaging is the key for organic; daily CTAs numb an organic audience; the host recounts his own webinar results (goal 75k, did 124/125, 111 when the pitch was disrupted, then 124 again) and says a first launch collecting 50k is fine: it is a learning phase, move quickly, get data, iterate with fast feedback loops. Spec summary matches; the host's numbers are his own claims.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a first or early webinar launch, including organic-only launches where the client will not pay for ads.", "quote": "It's also very important specifically if you do like a first webinar launch, okay?", "lines": [27, 77]},
+        "member_inputs": {"status": "inferred", "text": "The client's audience/channel, whether ad budget is available, the registration target, a closer, and the messaging for the opt-in.", "reason": "Lines 30-38 and 47-51.", "lines": [30, 51]},
+        "prerequisites": {"status": "inferred", "text": "An offer and an opt-in page; a closer able to DM-set and take calls.", "reason": "Lines 37-38 and 49.", "lines": [37, 49]},
+        "ordered_steps": {"status": "explicit", "text": "1) Decide organic vs ads based on the client's willingness to spend. 2) For organic, focus on messaging and avoid daily CTAs that numb the audience. 3) Launch, treat the first result as a learning phase. 4) Collect data and iterate fast. 5) Improve each run.", "quote": "Just it's just just move quick with it get data and then iterate fast fast feedback loops so you can change things and like you know Make make it better every single time", "lines": [47, 77]},
+        "decisions": {"status": "explicit", "text": "Ads vs organic depends on the client ('the guy doesn't want to do ads'); organic requires different CTA cadence.", "quote": "because one thing with organic is that if they see CTA every day, they get numb.", "lines": [49, 55]},
+        "exceptions": {"status": "explicit", "text": "Do not worry if a first launch under-delivers (e.g. 50k vs a higher goal).", "quote": "Even if the launch is like you collect a 50k or something, don't worry about it too much This is like the learning phase.", "lines": [69, 70]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member: 600 sign-up target, '40% show' (fragment, line 39). Host's own results: goal 75k per webinar; achieved 125/124k, then 111k, then 124k; 'collect a 50k' as acceptable first launch; '120k in the week'. All anecdotal.", "quote": "We had the goal to do 75k per webinar. That was our goal. Right from the beginning, we already crushed it, and we did 125, 124.", "lines": [35, 75]},
+        "rights_approval": {"status": "inferred", "text": "Ad spend requires the client's agreement (this client refused).", "reason": "Lines 49-51.", "lines": [49, 51]},
+        "artifacts": {"status": "inferred", "text": "Opt-in page messaging, a webinar, and launch data for iteration.", "reason": "Lines 47-49, 72.", "lines": [47, 72]},
+        "success_evidence": {"status": "explicit", "text": "Revenue per webinar against the goal, measured per launch and improved run over run.", "quote": "Then we did 111 because the pitch was up, like people were experimenting the chat. So it got a little bit fucked. So then we switched that up, we made it better. Then we did, again, 124k.", "lines": [59, 67]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mt1myvaeu0.txt#p02",
+      "source_variant_note": "Body lines 81-93 and 114-125: a member was told by Zach to send personalised videos; the host agrees videos should always be personalised but disagrees on sending them in the first message because people get many Looms; he prefers sending the video as a follow-up and asks what is most efficient. Lines 114-125: if the personalised-page approach is fast, use it; if it takes too long, use the 'Cuban link method' (warm intros via people within reach) as the fastest path. The spec summary correctly records the Zach-vs-host disagreement.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to cold/warm DM outreach by a member trying to sign a first client.", "quote": "Zach told me to try to do more personalized outreach because I was doing what you were saying, saying like I got a video for them the same dude or whatever", "lines": [81, 85]},
+        "member_inputs": {"status": "inferred", "text": "Prospect list, a personalised video per prospect, and a list of warm connections for the Cuban link path.", "reason": "Lines 86-92 and 117-121.", "lines": [86, 121]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Personalise every video. 2) Host's variant: send the first message without the video and use the video as a follow-up; Zach's variant: send it right away. 3) If personalisation is slow, start with warm connections (Cuban link method) as the fastest path.", "quote": "Now the videos I recommend always to do it personalized but I don't recommend to always send it right away", "lines": [86, 119]},
+        "decisions": {"status": "contradictory", "text": "Two coaches give different timing: Zach says send the video anyway up front; the host says send it as a follow-up for efficiency. Second decision: fast personalised pages -> use them; slow -> Cuban link warm path first.", "reason": "Lines 86-92 present both positions without resolution; lines 114-119 give the speed-based branch.", "lines": [86, 119]},
+        "exceptions": {"status": "explicit", "text": "Do not spend excessive time on personalised assets if they slow outreach.", "quote": "But if it's taking too much time with shit, we'll just go go with with the Cuban link method for sure.", "lines": [116, 117]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's example: personalised setup done in 'like 20 minutes' (line 94). Illustrative.", "quote": "Yeah, I mean, I got a set up in class, so I got done like 20 minutes.", "lines": [94, 94]},
+        "rights_approval": {"status": "not_applicable", "reason": "None in this clause."},
+        "artifacts": {"status": "explicit", "text": "Personalised Loom videos; warm-intro requests.", "quote": "like send looms and it's like another guy sending a loom, you know what I, to then send the loom,", "lines": [89, 89]},
+        "success_evidence": {"status": "explicit", "text": "Response rate ('people are more likely to respond'); no figure.", "quote": "last because people are more likely to respond to that so that's what I'm working on right now.", "lines": [85, 85]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mt1myvaeu0.txt#p03",
+      "source_variant_note": "Body lines 97-108: the host describes a tool he saw that generates a personalised landing page per prospect in about a minute: prospect's name as header, a Loom video styled as a VSL with the sender's face thumbnail, the prospect's Instagram, a CTA button ('message me'), and below it the sender's results, or reels/content if no results. The spec summary's 'never fake testimonials' is the spec author's addition; the body gives the no-results alternative (content) rather than a prohibition.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to personalised outreach when the member can build pages quickly (e.g. with a no-code tool).", "quote": "he makes like personalized landing pages for, but like literally one minute. it's already like templatized", "lines": [97, 99]},
+        "member_inputs": {"status": "explicit", "text": "Prospect's name and Instagram, a Loom video for them, a thumbnail of the sender, a CTA, and the sender's results or existing reels/content.", "quote": "and then it will be like the Loom video on the like like a VSL but this is a Loom video and the thumbnail is like me and then like your Instagram or some shit", "lines": [100, 108]},
+        "prerequisites": {"status": "inferred", "text": "A templated page builder (host mentions Base44) and recorded content.", "reason": "Lines 97-99.", "lines": [97, 99]},
+        "ordered_steps": {"status": "explicit", "text": "1) Templatise a page. 2) Insert the prospect's name as header. 3) Embed the Loom video with the sender's face thumbnail. 4) Add the prospect's Instagram. 5) Add a CTA button ('message me'). 6) Below, show results; if none, show reels/content.", "quote": "and then you have like a CTA button that's just gonna say like message me or anything and then below that you have like all your results. Or if you don't have results, you can put like your your reels or your content", "lines": [99, 108]},
+        "decisions": {"status": "explicit", "text": "Results available -> show results; no results -> show reels/content so they see what you are about.", "quote": "Or if you don't have results, you can put like your your reels or your content so they can see actually what you're about.", "lines": [105, 108]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Page generated in 'literally one minute' (host's description of a tool, not a rule).", "quote": "some shit where he makes like personalized landing pages for, but like literally one minute.", "lines": [98, 98]},
+        "rights_approval": {"status": "inferred", "text": "Using a prospect's name and Instagram on a page, and showing clients' results, involve personal data and consent; not discussed in the body.", "reason": "Lines 100-105.", "lines": [100, 105]},
+        "artifacts": {"status": "explicit", "text": "A per-prospect landing page with Loom, thumbnail, Instagram, CTA and proof/content.", "quote": "it's already like templatized and then you just have like the name of like as the hat like the same for example I sent one to you it will say for Naro", "lines": [99, 101]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mt1myvaeu0.txt#p04",
+      "source_variant_note": "The spec summary's 'Name substitution alone is insufficient adaptation' does not appear in the body. The closest body text is the member admitting his earlier videos were generic ('I got a video for them the same dude or whatever', line 84) and the host insisting videos be personalised (line 86). The page tool in p03 does substitute the name, but the body does not critique it. Recorded as inferred from lines 84-86.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies to any personalised outreach asset: personalisation means content made for the prospect, not just their name inserted.", "reason": "Lines 83-86 contrast a generic video with personalised outreach.", "lines": [83, 86]},
+        "member_inputs": {"status": "inferred", "text": "Prospect-specific observations to reference.", "reason": "Implied by 'personalized' (line 86); the body does not enumerate.", "lines": [86, 86]},
+        "prerequisites": {"status": "not_applicable", "reason": "Constraint, not an action."},
+        "ordered_steps": {"status": "unknown", "reason": "The body gives no steps for how to personalise beyond 'do it personalized' (line 86)."},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "inferred", "text": "A generic video sent to everyone does not count as personalised.", "reason": "Lines 84-85.", "lines": [84, 85]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "not_applicable", "reason": "Covered in p02/p03."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mt1myvaeu0.txt#p05",
+      "source_variant_note": "Body lines 139-144: a member has few conversations; the host says to have full data use the 'rule of 100': 100 videos, 100 ads or 100 outreach messages before judging the process, likening it to Facebook's ad learning phase. The spec summary correctly calls it a heuristic; the body presents it as a data-sufficiency rule of thumb.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when deciding whether there is enough data to judge an outreach, content or ad process.", "quote": "So I would say to have like full data on you, it's it's The rule of 100 is like, okay, cool, if you have 100, let's say 100 videos, or 100 ads, or 100 outreach messages, and then you take that specific data.", "lines": [141, 142]},
+        "member_inputs": {"status": "inferred", "text": "Count of attempts (videos, ads, messages) and their outcomes.", "reason": "Line 142.", "lines": [142, 142]},
+        "prerequisites": {"status": "not_applicable", "reason": "Heuristic."},
+        "ordered_steps": {"status": "explicit", "text": "1) Run at least 100 units of the activity. 2) Only then judge the process from the data and decide changes.", "quote": "Now you can make a data, this is a decision, because you have enough data to actually judge the process, basically.", "lines": [142, 144]},
+        "decisions": {"status": "inferred", "text": "Under 100 -> keep going, do not judge; 100+ -> evaluate.", "reason": "Lines 142-143.", "lines": [142, 143]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not change the process before reaching the data threshold.", "reason": "Lines 142-144 and the learning-phase analogy.", "lines": [142, 144]},
+        "numerical_assumptions": {"status": "explicit", "text": "100 videos / 100 ads / 100 outreach messages as the threshold; stated as a rule of thumb.", "quote": "The rule of 100", "lines": [142, 142]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "inferred", "text": "Having 'enough data to actually judge the process'.", "reason": "Line 143.", "lines": [143, 143]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mt1myvaeu0.txt#p06",
+      "source_variant_note": "Body lines 146-172: the host's team makes a separate Claude project per asset type (ad scripts, emails, VSLs, webinars, slide decks) because too many documents in one project loses focus; a doc with the slide structure and a checklist will be sent; slides must be simple and understandable or attendees leave within two minutes; quick slides perform better; the member may tweak slides. The spec summary's 'external project functionality not verified' is correct: the docs and SOP are promised, not present.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when using Claude to produce webinar assets and when building slide decks.", "quote": "we make like a club project for like, let's say ad scripts, emails, via sales. webinars, slide decks, all these things, we make like a separate cloud project for it", "lines": [146, 148]},
+        "member_inputs": {"status": "inferred", "text": "Source documents per asset type; the slide-structure template and checklist (to be sent by the host).", "reason": "Lines 148-155.", "lines": [148, 155]},
+        "prerequisites": {"status": "unavailable", "reason": "The slide-structure doc and checklist (lines 149-155) and the Claude-projects SOP (161-162) are promised, not in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Create a separate Claude project per asset type. 2) Load only that type's documents so the model stays focused. 3) Build slides to the provided structure and run the checklist. 4) Keep slides simple and easy to follow.", "quote": "because for you it seems like too many documents in one, so you have to get them focused on a specific thing, to then build it out,", "lines": [146, 159]},
+        "decisions": {"status": "explicit", "text": "Member may tweak slides as long as they remain efficient and good.", "quote": "Also for you, I think, by the way, you can't tweak the slides however you want. There's no problem. But then if you can stay efficient with things, then we'd rather want that too.", "lines": [164, 167]},
+        "exceptions": {"status": "explicit", "text": "Do not overcomplicate slides.", "quote": "Because at the end of the day, you don't want to overcomplicate anything. Actually, you want to make it very simple for people to understand and to follow along.", "lines": [156, 157]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Attendees leave if they do not understand within 'two minutes' (host's heuristic).", "quote": "if they don't understand it for two minutes they will just turn, they will leave, they will leave the webinar.", "lines": [158, 159]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "explicit", "text": "Per-asset Claude projects; slide deck built to the template with checklist.", "quote": "with like how we structure the slides and stuff. It's very straightforward, not too much. And then at the bottom, there's also like a checklist that you need.", "lines": [153, 155]},
+        "success_evidence": {"status": "explicit", "text": "Attendees follow along and stay; quick simple slides perform better (host's observation).", "quote": "And usually the slides are like fucking quick and stuff. They usually perform better for any reason.", "lines": [168, 169]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mt1myvaeu0.txt#p07",
+      "source_variant_note": "Body lines 174-209: a member's client webinar is in 11 days and unpromoted; the offer is an 8k one-on-one with unlimited calls and three calls a week, 10 spots; the host calls that 'perfect validation' and says if you cannot sell 10 people to this audience, leave the client. Opt-in and confirmation page are done; reels and the confirmation-page video script remain; film today, set expectations with the client tomorrow. Line 196 is garbled ('8k can is n 101'), so the exact offer wording is uncertain. The spec summary's 'no declaring failure from one small launch' is the spec author's caution against line 199.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a small-cohort high-ticket webinar launch used to validate a client offer.", "quote": "Yeah, okay, cool. Now that's that's a perfect validation from I'm not gonna lie.", "lines": [193, 200]},
+        "member_inputs": {"status": "explicit", "text": "Offer price and structure, seat count, client's audience, opt-in and confirmation pages, reels, confirmation-page video script.", "quote": "Now what you said you already had to opt in done. You already have the confirmation page done. And so only what was left is right now getting like the reals done to me.", "lines": [196, 204]},
+        "prerequisites": {"status": "explicit", "text": "Opt-in and confirmation pages built; a date set; the client available to film.", "quote": "And it's in 11 days. But I didn't even start to promote it.", "lines": [176, 203]},
+        "ordered_steps": {"status": "explicit", "text": "1) Confirm the offer (8k one-on-one, 10 spots). 2) Finish the confirmation-page video script tonight. 3) Film everything today/tomorrow. 4) Set expectations with the client on the call tomorrow. 5) Start promoting immediately. 6) Judge validation by whether 10 seats sell.", "quote": "So for you right now in this specific phase, just make sure that you guys are quick.", "lines": [196, 209]},
+        "decisions": {"status": "explicit", "text": "If 10 people cannot be sold to this audience, stop working with the client.", "quote": "But if you cannot sell 10 people, then just leave the guy. Of course, you know, it doesn't, it doesn't make sense to continue.", "lines": [198, 200]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Host also says a slow client should be pushed ('Just call him up... you need money', lines 232-234); no hold condition is given.", "reason": "Lines 230-235.", "lines": [230, 235]},
+        "numerical_assumptions": {"status": "explicit", "text": "Offer 8k; unlimited calls / three calls a week; 10 spots; webinar in 11 days; client available '7th to the 15th September' (lines 226). Member-specific, transcription at line 196 uncertain.", "quote": "Yeah, yeah, I mean, yeah, and yeah, so there's 10 spots to 10 spots. Okay, yeah, the code message is set.", "lines": [176, 226]},
+        "rights_approval": {"status": "inferred", "text": "Client must agree to the timeline and film; expectation-setting call is planned.", "reason": "Lines 206-207.", "lines": [206, 207]},
+        "artifacts": {"status": "explicit", "text": "Opt-in page, confirmation page with video, reels, webinar.", "quote": "Yeah, and yeah, also, you know, the video on the confirmation page, I need to decade it down to confirmation page video script.", "lines": [202, 204]},
+        "success_evidence": {"status": "explicit", "text": "Selling the 10 seats validates the offer.", "quote": "But if you cannot sell 10 people, then just leave the guy.", "lines": [199, 199]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mt1myvaeu0.txt#p08",
+      "source_variant_note": "Body lines 237-250 and 291-300: content is built from ICP problems: each piece solves one problem, with a lead magnet as CTA; the problem goes in the thumbnail, title and first 10 seconds; later, feedback from sales calls and client problems is fed back into front-end content. The host also describes making a YouTube video that is 'broader and a little bit fluff so they don't know what to actually do but they do know that we know' (lines 298-300). The spec summary's 'permissioned' and 'no public personal-data leaks' are spec-author constraints.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to planning content for a client's niche and to continuous improvement once sales calls and clients exist.", "quote": "essentially what we always do, we want to go off of the problems of our ICP and then every single piece of content that we make is like a solution to that problem.", "lines": [237, 239]},
+        "member_inputs": {"status": "explicit", "text": "A list of ICP problems; a lead magnet; later, sales-call feedback and client problems.", "quote": "then we have maybe a lead magnet as a CTA. That's the solution to that problem that you solve for a little bit on that reel.", "lines": [243, 296]},
+        "prerequisites": {"status": "inferred", "text": "Known ICP and niche; for the feedback loop, sales calls or clients already happening.", "reason": "Lines 239-241 and 291-296.", "lines": [239, 296]},
+        "ordered_steps": {"status": "explicit", "text": "1) List the ICP's problems. 2) Make each piece of content a solution to one problem, with the lead magnet as CTA. 3) Put the problem in the thumbnail, title and first 10 seconds. 4) Later, collect feedback from sales calls and client problems and tie it back into front-end content.", "quote": "the thing that you want to think when you make content is like, okay, what problem am I solving for my ICP today?", "lines": [237, 296]},
+        "decisions": {"status": "not_applicable", "reason": "No branch stated."},
+        "exceptions": {"status": "explicit", "text": "Do not give away everything ('Without giving 100.000').", "quote": "You know? Yeah. Without giving 100.000. That's that's mainly in the thumbnail, in the title, and then the first literally 10 seconds of the video.", "lines": [246, 247]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "First '10 seconds' of the video carry the hook (heuristic); Hormozi example 'a hundred million' (anecdote).", "quote": "and then the first literally 10 seconds of the video.", "lines": [247, 249]},
+        "rights_approval": {"status": "inferred", "text": "Using clients' or prospects' problems from calls as public content should not expose identifiable personal data; the body does not address this.", "reason": "Lines 291-297.", "lines": [291, 297]},
+        "artifacts": {"status": "explicit", "text": "Reels/videos each addressing one ICP problem, a lead magnet, and YouTube videos informed by sales feedback.", "quote": "and also when you do have students in or clients in you can take their problems and make content around it as well.", "lines": [243, 297]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated beyond the content being useful to the ICP."}
+      },
+      "unsafe_or_rejected": [
+        "lines 298-300: making content deliberately 'broader and more little bit fluff so they don't know what to actually do but they do know that we know' - intentionally unhelpful content; recorded as caution."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mt1myvaeu0.txt#p09",
+      "source_variant_note": "Body lines 324-351: the host tells a member the only focus is getting calls daily and trying to sell five people a day; package a top-tier high-ticket offer with a lower-end option; use the financial model ('the 1.5 thing') to know how many calls are actually needed, then go hard. The spec summary's 'paid data/withdrawal/retries gated' has no counterpart in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a member with few sales conversations who needs to set daily activity targets from a financial model.", "quote": "and then we want to have that I want to focus on actually getting calls like the only thing you should think about is like, Hey, I need calls today.", "lines": [324, 350]},
+        "member_inputs": {"status": "explicit", "text": "A packaged top-tier offer and a lower-end offer; the financial model inputs to compute calls needed.", "quote": "And then like the 1.5 thing that you was talking about in terms of specific financial model to make sure that you know how many calls you actually would need to,", "lines": [346, 350]},
+        "prerequisites": {"status": "inferred", "text": "A financial model exists (the member confirms one is in place at line 416).", "reason": "Lines 348-349, 416.", "lines": [348, 416]},
+        "ordered_steps": {"status": "explicit", "text": "1) Package the top-tier offer. 2) Use the financial model to compute calls needed. 3) Every day, actively try to sell (host suggests five people a day) and focus on getting calls.", "quote": "You have to come I tried to sell five people today. Like literally because I know a hundred thousand percent last week. You didn't have seven days in a row row that you was trying to sell people.", "lines": [324, 350]},
+        "decisions": {"status": "inferred", "text": "If calls are on the lower-end offer, more are needed.", "reason": "Line 351.", "lines": [350, 351]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'sell five people today'; 'seven days in a row'; 'at least five' (host's challenge figures, not rules); 'the 1.5 thing' (unclear reference to a model). ", "quote": "Because if you did they would have made like at least five.", "lines": [328, 351]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "Packaged offer tiers; a daily call target from the model.", "reason": "Lines 346-350.", "lines": [346, 350]},
+        "success_evidence": {"status": "inferred", "text": "Daily sales conversations and calls booked; sales made.", "reason": "Lines 324-333.", "lines": [324, 333]}
+      },
+      "unsafe_or_rejected": [
+        "lines 361-366: when a prospect says 'not interested', host says follow up anyway and 'pitch him directly with the next response ... we don't care, he just needs to lock you down' - continuing after a refusal; rejected.",
+        "lines 391-393 and 413: member keeps messaging a prospect who left him on seen because 'he knows a few different guys I know ... I'm not letting him go'; host does not object ('you can still follow up') - persistence after non-response; rejected as pressure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mt1myvaeu0.txt#p10",
+      "source_variant_note": "Body lines 415-447: asked how to run a sales call when a financial model is already in place, the host says there is no fixed structure: the pre-call conversation already set what will be covered; on the call, reconnect, then say 'you have this goal in mind, we already mapped out what we want for you', coordinate and get their view, state 'we know that we can get X, Y and Z' backed by 'we've done it before' or 'this system has proved' it; then points to a Kajabi training 'how to conduct the closing call' by the host's brother. Also lines 368-380: on the DFY pipeline, follow up by sending existing YouTube videos that solve ICP problems as value, without pitching. The spec summary's 'not guaranteed X results' and policy note are spec-author constraints.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the member's sales calls after pre-call conversations, and to follow-up with prospects in the pipeline.", "quote": "To be honest we don't really follow a specific structure but to give you going to like because obviously before the call you already spoke about the thing that you want to go cover inside of the call.", "lines": [420, 423]},
+        "member_inputs": {"status": "inferred", "text": "The prospect's stated goal; the plan already mapped for them; proof of past results; a library of problem-solving videos for follow-up.", "reason": "Lines 425-429 and 368-373.", "lines": [368, 429]},
+        "prerequisites": {"status": "explicit", "text": "The agenda was agreed before the call.", "quote": "before the call you already spoke about the thing that you want to go cover inside of the call.", "lines": [422, 423]},
+        "ordered_steps": {"status": "explicit", "text": "1) Open warmly. 2) Restate their goal and the plan already mapped. 3) Coordinate the plan with them and ask what they think. 4) State what you can deliver, backed by prior results or system proof. 5) For follow-up with pipeline prospects, send relevant existing videos as value, not as a pitch. 6) Watch the Kajabi 'how to conduct the closing call' training.", "quote": "like okay cool how it's going to go it's like boom you have this goal in mind we already mapped, mapped out what we want for you and it's just only getting like the stuff you know coordinated with you as well and what you think of it, but we know that we can get X, Y and Z", "lines": [368, 447]},
+        "decisions": {"status": "inferred", "text": "Proof statement depends on what exists: 'we've done it before' vs 'this system has proved'.", "reason": "Lines 428-429.", "lines": [428, 429]},
+        "exceptions": {"status": "explicit", "text": "Follow-up videos should not be pitches: 'I don't have anything for you, but just take it.'", "quote": "And then it's not like being annoying, it's just like, hey, I made this video by the way, which can help you with X, Y Z. Just take it and watch it. I don't have anything for you, but just take it.", "lines": [374, 377]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples inside video titles: 'this many calls', 'clients that pay you 50k' (line 371-372); 'watch it in like 2x speed' (line 447). Illustrative.", "quote": "here's a video on how you can sign, like, Russia clients that pay you 50k", "lines": [371, 372]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "A loose call outline; a set of follow-up videos.", "reason": "Lines 368-373, 420-429.", "lines": [368, 429]},
+        "success_evidence": {"status": "explicit", "text": "Prospects re-engage after repeated value videos ('he knows the shit actually').", "quote": "And then you will see boom at people who start being like, hey, you're this guy, he's been sending me this value back to back to back", "lines": [378, 380]}
+      },
+      "unsafe_or_rejected": [
+        "lines 427-429: 'we know that we can get X, Y and Z ... because we've done it before' - results assurance on a call; acceptable only when the claim is true; recorded as caution.",
+        "lines 470-472: offer framing 'if you choose you'll still walk away with X-1-0 implement ... I'm sure you're not a failure anyways' - fragmentary; possible guilt framing, degraded, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mt1myvaeu0.txt#p11",
+      "source_variant_note": "Body lines 448-461: a member sends 25-30 DMs a day and gets 2-3 responses; the host describes DM outreach as a chain of sells: first sell the response, second sell the call, then sell them to show up, fourth sell the close. The host mislabels the third as 'second cell' (line 459); the spec summary correctly notes four distinct stages and the numbering slip.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to DM outreach pipelines: track each stage separately.", "quote": "So when you look at the conversations and comes to DM outreach, first cell is you have to sell them on the response.", "lines": [457, 457]},
+        "member_inputs": {"status": "explicit", "text": "Daily message count, responses, calls agreed, shows, closes.", "quote": "And how many messages do you send a day again? Well, I've been sending truthfully, I've been sending about 25 to 30 a day.", "lines": [450, 454]},
+        "prerequisites": {"status": "not_applicable", "reason": "Measurement framework."},
+        "ordered_steps": {"status": "explicit", "text": "1) Sell the response. 2) Sell the call. 3) Sell the show-up. 4) Sell the close. Do not think about closing in the first message.", "quote": "Second cell is you have to sell them on the actual call. And then the second cell is it actually on the call. Then it's like selling them to actually show up, you know. Yeah. And then also when they show up, the fourth cell is like getting them closed on the deal.", "lines": [457, 461]},
+        "decisions": {"status": "not_applicable", "reason": "Sequential stages, no branch."},
+        "exceptions": {"status": "explicit", "text": "Do not try to close in the DM.", "quote": "Okay. So always like, okay, don't even think about closing.", "lines": [461, 461]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member: 25-30 DMs/day, 2-3 responses/day (member's own data, not a benchmark).", "quote": "I've been having like two or three a day, at least responses.", "lines": [451, 454]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "A four-stage conversion tracker.", "reason": "Lines 457-460.", "lines": [457, 460]},
+        "success_evidence": {"status": "inferred", "text": "Conversion at each stage: responses per message, calls per response, shows per call, closes per show.", "reason": "Lines 457-460 define the stages; no target rates.", "lines": [457, 460]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "source_id": "C/ce3qns6o7k.txt",
+  "raw_sha256": "6b4bf03ea4450d2da36e341506ccc7260de47ae8ef4f601ac6aec327f56824e2",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 01",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Authorship: no byline, header or 'this is by' statement anywhere in the body. It is an auto-transcribed multi-speaker group call; speakers are unnamed. Names that appear in dialogue are participants or third parties, not authors: 'Embang just sent me a sales coaching' (line 39, apparently a garbled 'MBang'), 'We'll get more to JJ today' (line 47), 'I think Aiden is to do it' (line 61), 'David tomorrow is going to have another call you guys' (line 113), 'end bang the dayed after' (line 115). Programme hosting is not signed authorship; no sole author can be asserted.",
+    "Degraded ranges: lines 44-50 (garbled software name 'sandpossils AI' / 'Sancos', fragmentary), line 56 (looped 'a little bit of a little bit of'), lines 73-84 (filler fragments 'You're. You're. You're. You. You. You', 'here which cause a dream what now'), lines 88-92 (stutter loop 'try to try try to try'). Nothing in those ranges is recoverable as instruction.",
+    "The dashboard/template under discussion is being shown on a shared screen ('I made the template', line 23; 'you can take this exact format. I'll send you guys', line 54). The dashboard's columns, formulas and layout are never described in the body; they are unavailable.",
+    "Internal tension in advice: lines 33-35 tell the member to focus on 'a good profile and a good DM like a good introduction' before content, while line 107 says 'seeing as we're just starting out just focus on trying to post as much as possible'. Recorded under p03 as contradictory.",
+    "Figures 35% (line 55), 10 calls per day (line 60), 10.4 book calls (line 87), 250 (line 91), '1 mil 2 mil 3 mil a month' (line 86), 'three K, four K' / 'two K' (lines 104-105) are all the host's own or a participant's own figures used as examples of reading a dashboard or pricing; none is a measured fact about the member or a universal rule."
+  ],
+  "procedures": [
+    {
+      "id": "C/ce3qns6o7k.txt#p01",
+      "source_variant_note": "The body does contain both halves of the spec summary but as two separate moments: (a) the host disclaims doing the full dashboard build and offers a template (line 23); (b) a member who is 'only doing the outreach' and has no results to show asks whether to make content, and the host answers that the main focus right now should be a good profile and a good DM/introduction (lines 28-35). The member's own content approach (copying what others do, top/middle/bottom of funnel) at 38-42 is the member speaking, not the host's instruction. The spec summary's 'resource-sensitive novice priority' is a fair paraphrase of 33-36 but 'before broad content' is inferred: the host never says 'do not post'.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a member who is at the start, currently doing only outreach, has no results/testimonials to show expertise online yet, and whose prospects lack money; the host's answer is to prioritise profile and DM/introduction quality.", "quote": "So, like I'm writing right now just only doing the outreach.", "lines": [28, 36]},
+        "member_inputs": {"status": "inferred", "text": "The member's current stage (outreach only), whether they have any results/case notes to show, and whether a setter is involved.", "reason": "These are the facts the member volunteers (lines 28-31, 36) that the host's answer rests on; the source never lists inputs as such.", "lines": [28, 36]},
+        "prerequisites": {"status": "unknown", "reason": "The source does not state anything that must already exist before improving profile/DM; it only says the full dashboard will not be built for the member and a template is offered (line 23)."},
+        "ordered_steps": {"status": "explicit", "text": "1) Host sends the dashboard template and his profile link rather than doing the full build. 2) Member focuses on a good profile. 3) Member works on a good DM / good introduction. No further ordering is given.", "quote": "I can't tell what definitely help you, but I think the main thing should focus on on right now is a good profile and a good DM like a good introduction.", "lines": [23, 35]},
+        "decisions": {"status": "inferred", "text": "Branch: if the member has no results to display online (no 'small notes'), prioritise profile/introduction over broad content; the host hedges ('I can't tell what definitely help you').", "reason": "The advice is given in direct reply to the member's statement that they cannot show expertise online (lines 30-31), so the condition is implied rather than stated as a rule.", "lines": [30, 35]},
+        "exceptions": {"status": "contradictory", "reason": "Lines 33-35 prioritise profile and DM; line 107 ('seeing as we're just starting out just focus on trying to post as much as possible') prescribes maximum posting for a starting member. The two cannot both be the rule for the same stage.", "lines": [33, 107]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "The host will not build the full dashboard for members; only the template is provided.", "quote": "I can't do the, I can't do the full thing for you guys, but I made the template.", "lines": [23, 23]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures appear in lines 23-42; the dashboard figures belong to p02."},
+        "rights_approval": {"status": "unknown", "reason": "No permission, budget or rights question is raised in this part of the call."},
+        "artifacts": {"status": "explicit", "text": "A dashboard template (sent by the host) and the host's profile link; implicitly an improved profile and DM/introduction script for the member.", "quote": "I'll send you my profile link.", "lines": [23, 25]},
+        "success_evidence": {"status": "unknown", "reason": "The source gives no measure of a 'good profile' or 'good DM' working."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ce3qns6o7k.txt#p02",
+      "source_variant_note": "The body frames the dashboard as a daily problem-finding tool: look at the sales data (close rate, calls per day), identify the one problem, put full focus on fixing it the next day (lines 51-63). Separately, for targeting, the host says to decide who a given video targets (68-72). For provenance, the host says the only things tracked for high-performing offers are sales data plus where people come from (ads and organic), that Instagram story sequences get a UTM, and that the sequence producing the most leads is the one to make more of (85-98). The member explicitly does not know UTM links (99). The spec summary matches in substance. The 35% / 10.4 / 250 figures are the host's own dashboard readings, not member data.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to any member running an offer who wants to find the actual bottleneck (close rate, booked calls) instead of guessing; the host says the template is for members' own offers and that for high-performing offers only sales data and traffic source are tracked.", "quote": "So I'm going to give you guys this template to use for your own offers, but this really helps us because from it.", "lines": [51, 54]},
+        "member_inputs": {"status": "inferred", "text": "The member's own sales data (close rate, calls booked per day, cost per call), their ad and organic traffic sources, and the UTM-tagged story sequences they run.", "reason": "These are the quantities the host reads off his own dashboard (55-60, 87-91) and the source types he says are tracked (85, 93-98); the source does not list them as member inputs explicitly.", "lines": [55, 98]},
+        "prerequisites": {"status": "inferred", "text": "Having the template, and having traffic sources tagged (UTM on Instagram story sequences) so that lead origin can be read.", "reason": "The provenance reading at 93-98 depends on UTM tagging, which the host describes as something he does; the member does not yet know UTM links (line 99).", "lines": [93, 99]},
+        "ordered_steps": {"status": "explicit", "text": "1) Take the dashboard format for your own offer. 2) Read the key figures (e.g. close rate). 3) Identify the problem. 4) Put full focus the next day into fixing that one problem (e.g. getting to the calls-per-day target). 5) Track only sales data and where people come from (ads, organic). 6) Tag story sequences with a UTM and make more of the sequence that produced the most leads.", "quote": "We know what the problem was Today now we need to put our full focus into fixing that problem I right so now the whole next day we put our full focus into the", "lines": [51, 98]},
+        "decisions": {"status": "explicit", "text": "Which problem to attack is decided by what the dashboard shows (close rate vs. booked calls vs. cost per call). Which story sequence to repeat is decided by which UTM produced the most leads.", "quote": "the most amount of leads now need to make more stories like that", "lines": [57, 98]},
+        "exceptions": {"status": "explicit", "text": "Do not track or focus on anything beyond sales data and traffic source; the host warns it is easy to get distracted by things that do not need focus.", "quote": "it's really easy to get distracted and focus on the stuff that you really don't need to focus on", "lines": [85, 85]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The source names no stop/wait condition in this segment."},
+        "numerical_assumptions": {"status": "explicit", "text": "35% close rate (host's own example reading, line 55); 10 calls per day target (line 60); 10.4 booked calls per day target (line 87); 250 (currency unit not stated; a cost-per-call ceiling for a good return on ad investment, line 91); '1 mil 2 mil 3 mil a month' as the scale claim (line 86). All are the host's own figures used as examples; none is a rule or member data.", "quote": "Your close rate is is 35% now you can see okay.", "lines": [55, 91]},
+        "rights_approval": {"status": "unknown", "reason": "Ad spend is mentioned (return on ad investment, line 91) but no approval, budget cap or permission step is stated."},
+        "artifacts": {"status": "explicit", "text": "The dashboard template (sent to members); UTM-tagged Instagram story sequences; the host's Google-style dashboard is described but its structure is unavailable (screen share).", "quote": "we add a UTM like like store sequence July", "lines": [51, 96]},
+        "success_evidence": {"status": "inferred", "text": "You know it worked when the dashboard lets you directly identify the problem each day; the host says it 'really helped us throughout the last last week'. No window or threshold is given.", "reason": "Line 63 is the only outcome statement and it is anecdotal.", "lines": [63, 63]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ce3qns6o7k.txt#p03",
+      "source_variant_note": "The spec summary's statement ('Adapt focus to actual stage/resources, not generic more-posts prescription') is the spec author's correction, not a procedure found in the body. The body actually contains the generic prescription at line 107 ('just focus on trying to post as much as possible') for a member who is 'just starting out', alongside the earlier targeted advice at 33-35 and 71-72 ('who am I targeting specifically'). The closest body support for stage-sensitivity is the pricing exchange at 104-106 (not charging 3-4K yet because clients lack money; need to dial in messaging first). Recorded as contradictory where the body disagrees with itself.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a member who is just starting out, whose prospects so far did not have 2K, and who wants to raise prices to 3-4K.", "quote": "Is there a reason why you're not doing like three K, four K? Yeah, because I had so far they didn't even have like two K or so.", "lines": [104, 107]},
+        "member_inputs": {"status": "inferred", "text": "Current price point, prospects' ability to pay, and current posting/outreach stage.", "reason": "Drawn from the member's answers at 105-106; not listed by the source.", "lines": [104, 106]},
+        "prerequisites": {"status": "unknown", "reason": "The source does not say what must be true before changing focus or price."},
+        "ordered_steps": {"status": "contradictory", "reason": "Lines 105-106 imply: first dial in messaging, then charge more. Line 107 (apparently another speaker) says: just post as much as possible. Lines 33-35 say: focus on profile and DM first. The body gives no single order.", "lines": [33, 107]},
+        "decisions": {"status": "inferred", "text": "If prospects cannot pay the target price, work on messaging (who is targeted) before raising price.", "reason": "Member's reasoning at 105-106 accepted by the group ('That's good advice', 110) without the host correcting it.", "lines": [105, 110]},
+        "exceptions": {"status": "contradictory", "reason": "Line 107 prescribes volume posting for beginners; lines 33-35 prescribe profile/DM first; line 85 says only sales data and source matter. Incompatible emphases.", "lines": [33, 107]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/wait condition is stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "three K / four K as a suggested price; two K as what prospects so far could not afford (currency not stated). Both are conversational examples, not rules.", "quote": "So I really need to like dial in this messaging thing so I can charge more.", "lines": [104, 106]},
+        "rights_approval": {"status": "not_applicable", "reason": "Pricing one's own offer and choosing what to post involve no third-party permission in the source."},
+        "artifacts": {"status": "unknown", "reason": "The spec lists 'script' but the body names no artifact for this exchange."},
+        "success_evidence": {"status": "unknown", "reason": "No measure is given for when messaging is 'dialed in' enough to charge more."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

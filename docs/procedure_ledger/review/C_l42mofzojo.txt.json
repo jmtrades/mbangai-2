@@ -1,0 +1,314 @@
+{
+  "source_id": "C/l42mofzojo.txt",
+  "raw_sha256": "9ae8a9c70cd9499aebb0af1998612270a3c54d77e48645e5f11d253e111617d1",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 05",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Unnamed host of a group call; refers to 'my brother' (832, 891-897). Members: Sergio ('surgery', 13, 88, 995), Bradley (26, 991), Isaac (41, 81), 'Dad'/'Dat' (7, 48, 102), Cal ('cow', 59). Named influences: Jeremy (207, 935 — the programme's 'Jeremy shit'), Eli (864-878, a webinar operator the host met), Myron Golden (807), Eman Gazi (783), Diago (937). Do not assert an author.",
+    "Lines 1-61 are a wins round (members' claims, e.g. eight clients signed, a client from ~10k to 30k, an 'Accountant AI' build). Lines 749-772 are a played recording of another creator's webinar pitch (first person 'my youngest student was 22', 'What if I have bad credit?'), not the host's own words; 776-778 are the host's gloss on it.",
+    "Transcription renderings kept in quotes: 'webby/webbies' = webinar(s), 'war' (114) = warm, 'life' = live, 'hammerdown strategy' (218, 373, 555) = a named internal strategy, 'asopie'/'S.O.P.' = SOP, 'value-danced/densed' = value-dense, 'bitch people' (701) = pitch people, 'implanted'/'plan someone' = plant someone.",
+    "Referenced but unavailable: the webinar SOP being updated (57, 926), an 'ad fatigue SOP' (188), a show-rate/'hammerdown' SOP (373-375), the retention graph drawn on screen (206-225, 307-311), the recording played at 747-772, and the future challenge-funnel training (781-784, 978-983).",
+    "The body teaches several deceptive or coercive tactics as 'the game': planting a confederate in the audience (234-238), a manufactured '80% of you will fail' claim (272-290), 'edging' attendees with deliberately incomplete information (585-601), fake 'locked in' shout-outs and invented spot scarcity (707-727), 'creator pressure' on question-askers (733-741), booking a fake call to bypass a gatekeeper (943-948), and 'projecting that you are a player even if you're not' (967-968). All are recorded under unsafe_or_rejected and excluded from procedure fields.",
+    "Slur at 207-211 ('gay intro'); derogatory language at 673, 728-729, 959, 964; recorded only."
+  ],
+  "procedures": [
+    {
+      "id": "C/l42mofzojo.txt#p01",
+      "source_variant_note": "The host proposes two webinar types for each client: keep the monthly warm webinar and add weekly cold webinars, 'five webbies in total every single month' (111-133). But the schedule he then gives is cold on Wednesday AND Sunday (134-137), and he recommends cold twice a week while allowing a start at once a week (350-353); twice weekly gives 8-9 cold plus 1 warm, not five. The spec summary catches this. Warm stays once a month or the strategy 'dries out' (449-455), except two warm webinars for two separate offers (414-418).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "For members running webinars for coaching/info clients who currently run at most one warm webinar a month and need sustained monthly revenue.", "quote": "We still want to do the war, but we want to do weekly cold So cold Full four times Cold webinars", "lines": [114, 117]},
+        "member_inputs": {"status": "inferred", "text": "A client creator able to present cold (see p07), an ad budget for weekly cold acquisition, 15-20 creatives (p04), and a closing calendar/closers to receive bookings.", "reason": "Lines 128-131 (ads to new people weekly), 143-148 (calendar for closers), 186-189 (creatives), 327-349 (creator readiness).", "lines": [128, 189]},
+        "prerequisites": {"status": "inferred", "text": "The creator is already comfortable presenting one-to-many (organic lives and warm webinars first); cold webinars are 'black belt'.", "reason": "Lines 327-349 sequence organic -> warm -> cold by creator readiness.", "lines": [327, 349]},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep the monthly warm webinar. 2) Add cold webinars weekly (the host's ideal: Wednesday and Sunday). 3) Start at once a week if needed and increase to twice. 4) Run the cold funnel evergreen (p04) and fill the closers' calendar between events (p03). 5) Keep warm at once a month unless there are two separate offers.", "quote": "Now the differences is between warm and cold because all of this together right that means that we do five webbies in Total every single month, right?", "lines": [132, 133]},
+        "decisions": {"status": "explicit", "text": "Cold cadence: twice a week recommended vs once a week to start, increasing gradually.", "quote": "I recommend doing them twice a week right But you can always start once a week You can start off with this one and then gradually go with this", "lines": [351, 353]},
+        "exceptions": {"status": "explicit", "text": "Do not run warm webinars more than once a month (the audience dries out and you lose money), unless two separate offers justify two warm webinars.", "quote": "I do the warm ones once a month Man You will dry out this fucking strategy And it's pro You will lose money instantly", "lines": [451, 455]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold cold webinars until the creator can present smoothly, pitch at the right times and ignore chat distractions.", "reason": "Lines 342-349 list these as conditions of the cold ('black belt') format.", "lines": [342, 349]},
+        "numerical_assumptions": {"status": "contradictory", "text": "'Five webbies in total every single month' (132-133) vs cold 'once on Wednesday and then once on Sunday' (135-136) and 'twice a week' recommended (351), which yields 8-9 cold plus 1 warm per month. Other figures: host's last webinar collected '44 grand' from 'four pips' (75-76); 'after the 10th webinar' creators are different (83); '500 people... five to seven percent per week' conversion claim (971).", "reason": "Lines 132-133 state five per month; 135-137 and 351 describe a twice-weekly cold cadence; both cannot hold.", "lines": [132, 353]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not say the client approves the added frequency or the ad budget it implies ('It's really just spending more bro', 360); client sign-off is not discussed."},
+        "artifacts": {"status": "explicit", "text": "A monthly warm webinar and weekly (or twice-weekly) cold webinars per client; an updated webinar SOP (outside the body).", "quote": "Run the right repeat successful action, okay, I'm updating the webinar S.O.P. as well after today, so you guys can Implement the new best practices that we're going to talk about today", "lines": [57, 58]},
+        "success_evidence": {"status": "inferred", "text": "Sustained monthly revenue instead of dips (103-110), a calendar kept full for closers (147-148), a shorter sales cycle with more frequent webinars (483-487); no metric or window beyond 'every single week'.", "reason": "Lines 103-110, 147-148, 483-487.", "lines": [103, 148]}
+      },
+      "unsafe_or_rejected": [
+        "lines 360-367: 'It's really just spending more bro The volume negates lock' — more spend as the default answer; recorded, not a rule.",
+        "line 76: 'all like girls and shit really weird' — gratuitous remark about buyers' gender; recorded only."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p02",
+      "source_variant_note": "Cold is defined twice: people who do not know you, 'no like email list, no video viewers... no retargeting people from website visitors or social interactions' (118-127), and 'exclude all the retargeting, email list, customer list, video viewers, website visitors and all social interactions... for it to be truly cold' (457-470). Warm is 'people who know who you are' (160-161). The spec summary's 'native receipt/permission and membership required' is the spec author's constraint; the body only defines cold by exclusion and warm by familiarity.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When building the audience for a cold webinar campaign.", "quote": "What does cold mean? Someone amuses them so they don't know about you basically People that don't don't know who the fuck you are you should come to ads as well", "lines": [118, 120]},
+        "member_inputs": {"status": "inferred", "text": "The client's email/customer lists, video-viewer, website-visitor and social-engagement audiences, to be excluded from cold targeting.", "reason": "Lines 123-127 and 458-470 name these audiences as exclusions.", "lines": [123, 127]},
+        "prerequisites": {"status": "inferred", "text": "The warm audiences exist as targetable custom audiences so they can be excluded.", "reason": "Exclusion presupposes the lists/audiences are built (458-470).", "lines": [458, 470]},
+        "ordered_steps": {"status": "explicit", "text": "1) Build cold targeting. 2) Exclude all retargeting: email list, customer list, video viewers, website visitors, all social interactions. 3) Treat anyone who knows the creator as warm and handle them separately.", "quote": "And cold means You exclude All the retargeting emailless customerless Fucking Video viewers Yeah Yeah website visitors And all social interactions Okay That's excluded all of that To for it to be truly cold", "lines": [458, 470]},
+        "decisions": {"status": "explicit", "text": "Cold vs warm determines the webinar's intro, pitch count and cadence (p05, p06, p01).", "quote": "But there are some differences that we're going to talk about between how you perform a cold webinar and a warm webinar with people That actually don't know who you are and people who know who you are are going to get into that", "lines": [160, 161]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Weekly cold reaches new people 'every single week with seven days out' (129); no other figures.", "quote": "Simultaneous as well because you're targeting new people every single week with seven days out", "lines": [129, 129]},
+        "rights_approval": {"status": "not_applicable", "reason": "Exclusions use the client's own audiences within the ad platform; no third-party permission is named."},
+        "artifacts": {"status": "inferred", "text": "Exclusion audience set for cold campaigns.", "reason": "Lines 458-470.", "lines": [458, 470]},
+        "success_evidence": {"status": "inferred", "text": "Cold weekly webinars grow the client's social presence as new people are reached (128-129); no metric.", "reason": "Lines 128-129.", "lines": [128, 129]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p03",
+      "source_variant_note": "Cold webinars ideally Wednesday and Sunday at 6 p.m. CET (134-137), because mid-week people are not yet tired and 'Sunday nobody does shit' (139-142); the Wednesday event fills the closers' calendar to Saturday and the Sunday event fills it to Wednesday (143-148). This is the host's preference for his (European) clients; time zones, DST and other markets are not discussed, as the spec summary notes.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When scheduling the weekly cold webinars for a client selling via booked calls.", "quote": "Ideally for the cold ones You do them once on Wednesday, right? So once on Wednesday and then once on Sunday ideally at 6 p.m. C.E.T", "lines": [134, 137]},
+        "member_inputs": {"status": "inferred", "text": "The closers' calendar capacity and the audience's working week/time zone.", "reason": "Lines 139-148 reason from the audience's work week and the closers' calendar.", "lines": [139, 148]},
+        "prerequisites": {"status": "inferred", "text": "A closing team whose calendar the webinars feed.", "reason": "Lines 143-148.", "lines": [143, 148]},
+        "ordered_steps": {"status": "explicit", "text": "1) Schedule cold webinar one on Wednesday 18:00 CET. 2) Schedule cold webinar two on Sunday 18:00 CET. 3) Wednesday bookings fill the calendar to Saturday; Sunday bookings fill it to Wednesday, so closers stay booked.", "quote": "We fill the calendar up until Saturday and And on Sunday we fill the calendar up up till Wednesday So the calendar stays full for the closures", "lines": [144, 148]},
+        "decisions": {"status": "explicit", "text": "Avoid end-of-week days (e.g. Friday) when people are tired; mid-week and Sunday preferred.", "quote": "Why is that because throughout the week when you go like Friday or stuff? Some days like that. I guess more like the end of the week people are tired", "lines": [139, 140]},
+        "exceptions": {"status": "unknown", "reason": "No alternative for other time zones, markets or closers' availability is given."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "6 p.m. CET; two cold events per week (Wednesday, Sunday). Host preference, not a tested rule.", "quote": "ideally at 6 p.m. C.E.T", "lines": [137, 137]},
+        "rights_approval": {"status": "not_applicable", "reason": "Scheduling choice; no permission named."},
+        "artifacts": {"status": "inferred", "text": "Webinar schedule and closers' calendar.", "reason": "Lines 134-148.", "lines": [134, 148]},
+        "success_evidence": {"status": "explicit", "text": "The closers' calendar stays full between events.", "quote": "So the calendar stays full for the closures", "lines": [147, 148]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p04",
+      "source_variant_note": "For cold: the ad is evergreen and never states the date, only 'this week's training' (164-172); call it a live training, masterclass or workshop, not a webinar (173-177); the moment the webinar starts, update the funnel to the next date so new registrants land on the next event (180-185); the client should produce 15-20 creatives to rotate against fatigue, and a good evergreen ad is said to fatigue after about a month (186-191). The spec summary's truthfulness and cohort conditions are the spec author's; the body's immediate rollover is what keeps 'this week' true.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When running ads for a recurring cold webinar.", "quote": "When you're running a cold a cold webinar to a cold audience We don't mention the date On the ad The ad that we run, right? Is like is like a evergreen", "lines": [164, 168]},
+        "member_inputs": {"status": "inferred", "text": "15-20 ad creatives from the client; the funnel/registration page with the event date; the event name wording (live training / masterclass / workshop).", "reason": "Lines 173-177, 182-184, 186-189.", "lines": [173, 189]},
+        "prerequisites": {"status": "inferred", "text": "A funnel whose date can be updated at each event start; a creative library ready before fatigue.", "reason": "Lines 180-185 and 186-191.", "lines": [180, 191]},
+        "ordered_steps": {"status": "explicit", "text": "1) Run an evergreen ad with no date, worded as 'this week's live training/masterclass/workshop'. 2) As soon as each webinar starts, update the funnel to the next date. 3) Rotate among 15-20 creatives as fatigue appears. 4) Expect a good evergreen ad to fatigue after roughly a month.", "quote": "As soon as the webinar starts, okay? As soon as the webinar starts on Wednesday or on Sunday The funnel needs to be updated with the next date immediately, okay?", "lines": [180, 182]},
+        "decisions": {"status": "explicit", "text": "Naming: avoid the word 'webinar'; use live training, masterclass or workshop.", "quote": "Join off for this week's training and by the way, we don't say webinar by the way we either call them like live trainings Master classes or like I'm doing right now. I'm calling them workshops, you know", "lines": [173, 175]},
+        "exceptions": {"status": "unknown", "reason": "None stated (warm ads are not addressed here)."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "15-20 creatives per client (186-189); evergreen ad fatigue 'after like a month' if good (190-191). Resource heuristic and observation, not a guaranteed life.", "quote": "Makes like up to 20 creatives like 15 to 20 different ones, right? So that you can switch it up every single time", "lines": [187, 187]},
+        "rights_approval": {"status": "inferred", "text": "The client must agree to produce 15-20 creatives; no approval flow is described.", "reason": "Lines 186-187 'your client signs like Makes like up to 20 creatives'.", "lines": [186, 187]},
+        "artifacts": {"status": "explicit", "text": "Evergreen ad; funnel with rolling next date; creative library of 15-20; an 'ad fatigue SOP' (outside the body).", "quote": "Once one has the ad fatigue. I have an ad fatigue SOB as well as coming up. I was working on this week But make sure that you have like 15 to 20 creatives that you can switch up for the ads", "lines": [188, 189]},
+        "success_evidence": {"status": "inferred", "text": "The cycle keeps running with new registrants every week; fatigue managed by rotation. No metric.", "reason": "Lines 184-185.", "lines": [184, 185]}
+      },
+      "unsafe_or_rejected": [
+        "lines 170-177: 'this week' / 'live workshop' wording is truthful only while the funnel is rolled over immediately (180-185) and the event is actually live; a replay or stale date under that wording would be deceptive."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p05",
+      "source_variant_note": "Cold attendees do not know or care who the creator is, so skip the warm-up framing and open with outcomes: today's topic, a client result, and a promise of live examples, then 'let's jump right in' (192-223). A client used to warm webinars opened with greetings and chat and saw a steep drop-off (196-215). The spec summary's exclusions (slur, 'zero drop-off' claim) refer to 207-211 and 222.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "The opening minutes of a cold webinar.", "quote": "Now when it comes to cold webinars You have to keep in mind these people don't know who the fuck you are They don't know they don't care what you do. What's your story is? Usually what we want to do is jump right into it and not do a lot of framing", "lines": [192, 195]},
+        "member_inputs": {"status": "inferred", "text": "The session topic, one real client result to cite, and the live examples to promise.", "reason": "Lines 216-220 give the template: topic, result, live examples.", "lines": [216, 220]},
+        "prerequisites": {"status": "unknown", "reason": "None stated beyond having real results to cite."},
+        "ordered_steps": {"status": "explicit", "text": "1) Skip greetings/where-are-you-from framing. 2) State today's topic. 3) State a concrete client result. 4) Promise live examples and takeaways. 5) 'Let's jump right in.'", "quote": "Today, we're going to talk about webbies right webbies have been killing it these days We have one client that we took the short-rate for ready from like 30% up to 70% with a hammerdown strategy And today we're going to cover all of these things with life examples at the end to show you guys What you guys can implement and take away from this? Let's jump right in shall we boom done?", "lines": [217, 220]},
+        "decisions": {"status": "explicit", "text": "Cold vs warm intro: warm audiences tolerate familiarity; cold audiences need outcome-first.", "quote": "cold audiences They are not your friend. They don't follow you. They don't know you are whatever you just jump right into it", "lines": [204, 205]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example result in the sample opening: show rate from ~30% to 70% with the 'hammerdown' strategy (218) — an illustrative claim; the drop-off/retention shapes (213, 222-223) are drawn on a graph not in the body.", "quote": "We have one client that we took the short-rate for ready from like 30% up to 70% with a hammerdown strategy", "lines": [218, 218]},
+        "rights_approval": {"status": "inferred", "text": "Citing a client's result in the opening needs that client's permission and must be true; the body does not address it.", "reason": "Line 218.", "lines": [218, 218]},
+        "artifacts": {"status": "inferred", "text": "A cold-webinar opening script (topic, result, promise, jump in).", "reason": "Lines 216-220.", "lines": [216, 220]},
+        "success_evidence": {"status": "inferred", "text": "A gentler retention curve instead of an early cliff; no numbers.", "reason": "Lines 213 and 222-223 contrast the two curves drawn on screen.", "lines": [213, 223]}
+      },
+      "unsafe_or_rejected": [
+        "lines 207-211: 'the gate intro... You would call it like a gay intro' — slur used to mock a greeting-style opening; excluded.",
+        "line 222: 'people won't really drop off' — overstatement; no universal zero-drop-off claim should be made."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p06",
+      "source_variant_note": "On a cold webinar pitch at least three times (226-227). First pitch within the first ~20 minutes: ask permission to take 2-5 minutes for action takers who must leave, then a short Q&A (228-246). Content runs surface -> deeper -> live examples (247-257). Second pitch without asking permission, 2-5 minutes showing what comes with the offer, framed for action takers who want to save time (259-293). Third segment goes deeper with live examples (294-299); final hard pitch at the end (301-303). Retention: ~40-60% at the second pitch, ~30% at the end (307-310). The body also tells members to plant a confederate in the audience (234-238) and to tell attendees '80% of you will fail' (272-273); both are excluded from the fields.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Structuring the pitch sequence of a cold webinar.", "quote": "Would a cold webbie? There's something that we do differently, okay? Let's say we have this graph We pitch at least three times On a cold webbie three times the first time you pitch, right? You ask permission", "lines": [224, 228]},
+        "member_inputs": {"status": "inferred", "text": "The offer and what comes with it; content organised in three deepening segments with live examples; a short Q&A slot.", "reason": "Lines 243-257, 265-266, 296.", "lines": [243, 296]},
+        "prerequisites": {"status": "inferred", "text": "A creator able to pitch at the right times without being distracted (cold-ready).", "reason": "Lines 342-347.", "lines": [342, 347]},
+        "ordered_steps": {"status": "explicit", "text": "1) Within the first ~20 minutes, ask permission to pitch for 2-5 minutes for those who need to leave; pitch; short Q&A. 2) Deliver content from surface level to deeper detail. 3) Second pitch, no permission asked, 2-5 minutes: show what comes with the offer; speak to action takers who want to save time. 4) Third segment: deeper content and live examples, framing each step to hold retention. 5) Pitch hard at the end.", "quote": "You say hey, I know for the ones that need to bounce and I don't really have the time Do I have the permission to pitch you guys right quick to show you guys what what I'm going on with you guys can can Can buy from me, you know the action takers that don't need much time. I just want to bounce after this Can I take can I take like two to five minutes?", "lines": [229, 232]},
+        "decisions": {"status": "explicit", "text": "Who the second pitch addresses: owners who only want the high-level view and buy, and people who want to save time by buying, rather than those who will try to execute alone.", "quote": "There are business owners that don't really want to go in the tactical stuff That just want to know service level what the real moving needles are and say if they want to buy or not And there are the people that Really just want to save time extremely fast and say you know what I like the information I would like just to buy and save my time on to doing this", "lines": [280, 284]},
+        "exceptions": {"status": "inferred", "text": "The three-pitch structure is for cold webinars; a single end pitch is said to fail because only ~30% remain.", "reason": "Lines 305-315.", "lines": [305, 315]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "At least 3 pitches; first pitch 2-5 minutes within the first 10-15/20 minutes (232, 245-246); second pitch 2-5 minutes (265); ~40-60% still present at the second pitch, ~30% at the end (307-310). Host's rules of thumb and sketched curve, not measured data. The '80% of you will fail' line (272-273) is a rhetorical claim with no data.", "quote": "Where at this point is maybe like 30% of people staying at this point here You should have at this second pitch you should have like 40 To 60% of people still there right because it's cold", "lines": [307, 310]},
+        "rights_approval": {"status": "not_applicable", "reason": "Presentation structure; no permission named."},
+        "artifacts": {"status": "inferred", "text": "A cold webinar run-of-show with three pitch points and deepening content segments.", "reason": "Lines 241-303.", "lines": [241, 303]},
+        "success_evidence": {"status": "inferred", "text": "More buyers caught before drop-off than a single end pitch would reach; no metric.", "reason": "Lines 311-315.", "lines": [311, 315]}
+      },
+      "unsafe_or_rejected": [
+        "lines 234-238: 'you want to have someone implanted in the crowd... That ask you strategic questions... so always plan someone in the crowd' — a planted confederate posing as an attendee; fake crowd, REJECTED.",
+        "lines 272-293: telling attendees 'maybe 80% of you guys will fail' and 'there is a low likely that you will succeed' as 'transparency' — an invented statistic used to push purchase; rejected.",
+        "line 302: 'You pitch hard' — pressure framing; recorded only."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p07",
+      "source_variant_note": "Cold webinars are 'the black belts of webinars' (327). A rookie creator should first go live organically to get used to one-to-many, then run organic/warm webinars to people who know them, and only then cold, where delivery must be smooth, charismatic, well-timed and undistracted (328-349). More frequent is better: twice a week recommended, once to start (350-353). The host's reasoning for frequency is 'more money' and 'really just spending more' (354-367). The spec summary's 'no automatic scaling/spend' is the spec author's limit.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a client creator has never run webinars or is still inexperienced presenting one-to-many.", "quote": "If your creator Is still a rookie Any fucking need side wheels and shit You always start off organically that's why I always say like okay If you have a client that never done webbies before", "lines": [328, 332]},
+        "member_inputs": {"status": "inferred", "text": "The creator's experience level; an existing warm audience for the first organic webinars.", "reason": "Lines 328-340.", "lines": [328, 340]},
+        "prerequisites": {"status": "explicit", "text": "For cold: everything must run smoothly — smooth communication, charisma, pitching at the right times, not distracted by the chat.", "quote": "And the cold cold ones is when you are black belt This is everything needs to go smooth He needs to communicate smooth He needs to be charismatic He needs to pitch at the right times He needs he can't be distracted by the chat and shit", "lines": [342, 347]},
+        "ordered_steps": {"status": "explicit", "text": "1) Let the rookie creator go live for a while to feel one-to-many. 2) Run organic webinars to people who already know them. 3) Once used to it, move to cold webinars. 4) Start cold once a week, grow to twice a week.", "quote": "Let them go live for a bit you know To really feel The vibe of again talking one to many a little bit and just to come loose Once they get a little bit of a grip like that boom They can go into Organic webinars first with people that already know them", "lines": [334, 339]},
+        "decisions": {"status": "explicit", "text": "Creator readiness decides organic/warm vs cold; cadence decided once vs twice weekly.", "quote": "I recommend doing them twice a week right But you can always start once a week", "lines": [351, 352]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not run cold webinars until the creator meets the smoothness/charisma/timing conditions.", "reason": "Lines 342-349 make these conditions of the cold format.", "lines": [342, 349]},
+        "numerical_assumptions": {"status": "explicit", "text": "Twice a week recommended, once a week to start (351-352); no durations for the organic phase are given.", "quote": "The freak the more frequently that you do them the better I recommend doing them twice a week right", "lines": [350, 351]},
+        "rights_approval": {"status": "inferred", "text": "The 'spend more / bigger bets' stance (360-367) concerns the client's ad budget; the body does not describe client approval.", "reason": "Lines 360-367.", "lines": [360, 367]},
+        "artifacts": {"status": "inferred", "text": "A creator readiness progression: lives -> organic webinars -> cold webinars.", "reason": "Lines 331-342.", "lines": [331, 342]},
+        "success_evidence": {"status": "unknown", "reason": "No measure of readiness or outcome is given beyond 'the more frequently... the better' (350)."}
+      },
+      "unsafe_or_rejected": [
+        "lines 360-367: 'It's really just spending more bro... We play bigger bets' — scaling spend as the default; not a product rule without client budget sign-off."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p08",
+      "source_variant_note": "Before the webinar, lock in the 'hammerdown' consumption strategy: emails, SMS, breakout videos on the confirmation page, a group chat, the creator interacting and going live (e.g. 90 minutes before on IG) to raise the consumption rate (371-386, 421-433). Every email should be value-dense and push the reader to consume a specific piece of content (387-399). People attend the same webinar two or three times before buying (434-445). Warm webinars once a month, except two if there are two separate offers (414-418). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Between registration and the webinar (and across repeated webinars), to raise registrants' consumption of the creator's content.", "quote": "And even before The webbie We want to have the hammerdown strategy locked in as well Right Where there is an asopie coming up from that And what I mean by that is that We also want to get the consumption rate up", "lines": [371, 377]},
+        "member_inputs": {"status": "inferred", "text": "Email and SMS sequences, breakout videos, a group chat, the creator's availability to interact and go live, and specific content pieces for emails to point to.", "reason": "Lines 378-386, 396-399, 424-429.", "lines": [378, 429]},
+        "prerequisites": {"status": "inferred", "text": "Registrants' contact details collected at opt-in; content pieces exist to send people to.", "reason": "Emails/SMS presuppose registration data (378-379); 396-399 presuppose content.", "lines": [378, 399]},
+        "ordered_steps": {"status": "explicit", "text": "1) Send value-dense emails, each selling one specific piece of content to watch. 2) Send SMS. 3) Put breakout videos on the confirmation page. 4) Run a group chat where the creator interacts. 5) Creator goes live more, e.g. 90 minutes before the webinar on IG. 6) Repeat webinars; accept that content is repetitive and attendees may come 2-3 times before buying.", "quote": "All the emails Should sell them on watching a specific piece of content That they need to go and watch To get their consumption rate up", "lines": [396, 399]},
+        "decisions": {"status": "explicit", "text": "One warm webinar a month, or two if there are two separate offers.", "quote": "Well you can do two webinar Two warm webinars But if there are like two Two separate offers Then you can do that", "lines": [414, 418]},
+        "exceptions": {"status": "explicit", "text": "Emails must not be fluff; only value-dense content pushes.", "quote": "The whole purpose of the email Is to have a value-densed email No fluff, no bullshit", "lines": [388, 390]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Go live 90 minutes before the webinar (428); attendees watch the same webinar 'two to three times' and 'nine hours' before buying (438-441); buyers at the 'third webinar' (403-404). Anecdotal.", "quote": "There are people Going to the same webinar The same one Two to three times And then buy After spending like nine hours On listening to the same shit", "lines": [435, 441]},
+        "rights_approval": {"status": "inferred", "text": "Email and SMS to registrants rely on registration consent; the body does not discuss it.", "reason": "Lines 378-379.", "lines": [378, 379]},
+        "artifacts": {"status": "explicit", "text": "Email sequence, SMS sequence, confirmation-page breakout videos, group chat, IG lives.", "quote": "I mean emails SMSes Having the con on the the breakout videos on the confirmation page Right Having a group chat and the and the creator Interacting with people Going live more", "lines": [378, 384]},
+        "success_evidence": {"status": "inferred", "text": "Higher consumption rate and a shorter sales cycle as people spend more time with the creator; no metric.", "reason": "Lines 386, 483-487.", "lines": [483, 487]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p09",
+      "source_variant_note": "The host says members sell mostly to the general public, not affluent buyers (488-502). General-public webinars can run up to three hours and should go tactical, because that audience loves detail and distrusts presenters who stay high-level (503-509, 526-582); affluent business owners want 90 minutes max and the high-level picture (510-522). But 'go tactical' means 'edge' them: give just enough to create the illusion they could implement, then pull back (585-602). In Q&A answer only questions that add clarity on the product or frame the sale; skip individual-case questions (617-628). The spec summary's limits (no wealth inference, no forced viewing, do not ignore risk/refund/rights questions) are the spec author's; the body's filter would skip such questions.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting webinar length, depth and Q&A handling according to the audience (general public vs affluent owners).", "quote": "Who do we sell to? Do we sell mostly to Affluent demographic Or the general public Who do we sell to? General public Exactly", "lines": [490, 496]},
+        "member_inputs": {"status": "inferred", "text": "Which demographic the client sells to; the tactical content to teach; the framing questions that support the offer.", "reason": "Lines 490-522, 585-602, 627-628.", "lines": [490, 628]},
+        "prerequisites": {"status": "unknown", "reason": "None stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify the demographic. 2) General public: up to ~3 hours, go tactical, take time in Q&A. 3) Affluent owners: 90 minutes max, high-level moving needles, no deep tactics. 4) In Q&A, answer questions that add clarity on the product or frame the sale; pass over individual-case questions.", "quote": "Webby's with the General demographic Can be up to three hours Right The affluent demographic 90 minutes max", "lines": [506, 511]},
+        "decisions": {"status": "explicit", "text": "Demographic -> duration and depth: general public tactical and long; affluent short and high-level.", "quote": "Those are usually business owners that just come in They don't want to get Into like Too much into detail", "lines": [512, 515]},
+        "exceptions": {"status": "explicit", "text": "Not going tactical with the general public backfires: they will think the presenter is full of it.", "quote": "When you don't go tactical With them With the general public The general public will think you're full of shit", "lines": [578, 582]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Up to 3 hours for the general public; 90 minutes max for affluent buyers; host anecdote of 3.5-hour webinars (609). Host opinion, not measured.", "quote": "Like I've done webinars for like three and a half hours and shit", "lines": [609, 609]},
+        "rights_approval": {"status": "not_applicable", "reason": "Presentation design; no permission named."},
+        "artifacts": {"status": "inferred", "text": "Two webinar formats (long tactical vs short high-level) and a Q&A handling rule.", "reason": "Lines 503-522, 617-628.", "lines": [503, 628]},
+        "success_evidence": {"status": "inferred", "text": "Audience trust ('they fell in love with me') and sales; no metric.", "reason": "Lines 607-615.", "lines": [607, 615]}
+      },
+      "unsafe_or_rejected": [
+        "lines 585-602: 'You need to edge them... give them the illusion of Yeah, I can go out and implement the shit But I still need something... that's where you pull back' — deliberately incomplete teaching to manufacture dependence; manipulation, rejected.",
+        "lines 619-628: 'Only answer the questions that are relevant To Them getting more clarity on the product... Don't even entertain... Only answer the framing questions That would sell your product' — would skip legitimate risk, refund or rights questions; not adopted as a filter.",
+        "lines 541-545: attendees who 'don't really have the money' described as 'just there to take' — contempt; recorded only."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p10",
+      "source_variant_note": "Proof is what makes people buy (631-635): show testimonials, screen-share group-chat wins and Instagram, have a buyer speak live (639-645); always tell the story behind each proof so attendees see themselves in it (656-690); tie Q&A answers back to a member's story and outcomes (691-698). At the pitch: add scarcity, CTA to book a call not a checkout (701-706), then call out attendees by name as 'locked in' for 5-10 minutes with high energy, saying spots may be running out (707-727); press anyone who asks a question to book ('creator pressure', 733-741). A played recording (749-772) shows this; the host says it produced 160 booked calls from 700 attendees (776-778). The body itself says 'You don't need to show them... just take your phone... shout some names' (717-718), i.e. the shout-outs need not correspond to real bookings. Those elements are excluded from the fields.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Building the proof section and the closing/CTA segment of a webinar.", "quote": "Let's go over the thing that makes people buy There's one thing that truly makes people buy Proof", "lines": [631, 633]},
+        "member_inputs": {"status": "explicit", "text": "The client's proof inventory: testimonials, videos, biggest results, group-chat wins, people willing to speak live; the stories behind each result; the attendees' objections to weave in.", "quote": "Proof is all we are looking for when when I'm signing a new client How much proof do you have man? Right Show me everything And then we position everything right how many videos you got how many this what is the biggest result", "lines": [650, 654]},
+        "prerequisites": {"status": "inferred", "text": "Real results from people in the audience's position or worse, with their stories known.", "reason": "Lines 647-649, 663-667.", "lines": [647, 667]},
+        "ordered_steps": {"status": "explicit", "text": "1) Collect and position all proof. 2) In the webinar, show testimonials, screen-share group wins and social posts, bring a buyer on to speak. 3) Tell the story behind each proof (where they started, obstacles, where they are now) to sell attendees on themselves. 4) Weave in the excuses/situations holding people back. 5) In Q&A, answer via a member's story and tie back to outcomes. 6) Pitch with scarcity and a CTA to book a call (not checkout).", "quote": "Because we want to get the proof up there we and we don't just show the proof We always tell a story with the proof The proof needs to tell a story man", "lines": [656, 658]},
+        "decisions": {"status": "explicit", "text": "Push attendees to a booked call rather than an on-webinar checkout.", "quote": "We always and I kid you not the one that will do the check out on the webinar. Hey don't don't do that man. That's stupid as fuck Always push them to a call and the way we do it is by telling people", "lines": [705, 706]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Host claims '60% of all the calls come in from' the shout-out close (725) — unmeasured; the played example: a '6K offer' (749), 160 calls booked from 700 attendees (776-778), i.e. booked calls, not purchases or revenue; the shout-out segment runs 5-10 minutes (733).", "quote": "160 160 calls, you know, how many people pulled up to the web hyper 700 this is the game", "lines": [776, 778]},
+        "rights_approval": {"status": "inferred", "text": "Showing testimonials, group-chat wins, members' names and stories, and naming attendees live requires their consent; the body does not address it and tells presenters to name people freely.", "reason": "Lines 639-645, 659-667, 693-696, 707-712.", "lines": [639, 712]},
+        "artifacts": {"status": "explicit", "text": "Proof section (testimonials, screen-shared wins, live buyer), story scripts per proof, Q&A answer pattern, pitch with scarcity and call CTA.", "quote": "You go over the testimonials You go inside of your your your your share your screen You go into the group chat you show wins You go to your Instagram bubble say You have someone in the in the in the in the webinar itself Talking about their experiences", "lines": [639, 644]},
+        "success_evidence": {"status": "inferred", "text": "Booked calls from the webinar (the example reports 160 of 700); no purchase or revenue figure, no window.", "reason": "Lines 774-778.", "lines": [774, 778]}
+      },
+      "unsafe_or_rejected": [
+        "lines 707-723: shouting out attendees by name as 'locked in' and 'I don't really know if there are enough spots left... This is going fast' — fake crowd/fake scarcity; line 717-718 admits 'You don't need to show them... shout some names'; REJECTED.",
+        "lines 733-741: 'If someone asks a genuine question, you say... I don't see that you booked your call yet... put the pressure on him... creator pressure' — pressure applied to every question-asker; rejected.",
+        "lines 728-729: attendees are 'almost like sheep' held back by 'being a pussy' — contempt; recorded only.",
+        "line 751 (played recording): 'the only way for me to be able to sit up here and guarantee your results' — guaranteed results; not reusable.",
+        "lines 673-677, 688-689: 'they're all insecure foxes... This is some almost some devilish shit' — the host's own framing of the psychology; recorded only.",
+        "lines 663-667, 679-682: proof stories must be true and consented; the body gives examples ('driving a Rolls Royce', 'started with their last cash') without any sourcing."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p11",
+      "source_variant_note": "Lines 786-798: rather than running a cold call funnel alone, put the webinar first for cold traffic, then retarget people who registered or interacted with a direct-response call funnel to catch those who fell through the cracks; they are much likelier to act on direct response after the webinar. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When deciding how a call funnel relates to the webinar for cold traffic.", "quote": "The webinars will always sustain the call phones, you know, you can do the webinars and targeting always cold people Instead of just doing a cold fucking Call phone and telling them to book a call with you", "lines": [789, 791]},
+        "member_inputs": {"status": "inferred", "text": "Registrant and engagement audiences from the webinar funnel; a call-funnel ad set to retarget them.", "reason": "Lines 793-796.", "lines": [793, 796]},
+        "prerequisites": {"status": "explicit", "text": "The webinar runs first, in front of the call funnel.", "quote": "But you have the webinar in front and first", "lines": [798, 798]},
+        "ordered_steps": {"status": "explicit", "text": "1) Run the cold webinar funnel. 2) Build audiences of webinar registrants and people who interacted. 3) Run the call funnel as retargeting to those audiences to catch those who did not book.", "quote": "These people don't know you now you can retarget people That signed up for the webby and had social interaction And have the call phone or running To catch these people that fell to the cracks And they are much more likely to take action on your direct response", "lines": [793, 797]},
+        "decisions": {"status": "explicit", "text": "Webinar-first with call funnel behind, rather than a cold call funnel alone.", "quote": "This is it man. Fuck call funnels", "lines": [788, 788]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 786-798."},
+        "rights_approval": {"status": "not_applicable", "reason": "Retargeting the client's own registrants; no third-party permission named."},
+        "artifacts": {"status": "inferred", "text": "A retargeting call-funnel campaign aimed at webinar registrants/engagers.", "reason": "Lines 793-796.", "lines": [793, 796]},
+        "success_evidence": {"status": "inferred", "text": "Higher action rate on the direct-response offer among webinar-warmed people; no metric.", "reason": "Line 797.", "lines": [797, 797]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p12",
+      "source_variant_note": "Challenge funnels are mentioned as a future training with an SOP to come (781-784) and as the next step after webinars ('three day challenge... six figures to a few ms', 978-983). No procedure for challenges is in the body. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Announcement of future content, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "No procedure."},
+        "prerequisites": {"status": "inferred", "text": "The host sequences challenges after webinars have produced social proof.", "reason": "Lines 978-981 'you start like collecting a little bit of social proof with the webinar thing And then you go big... challenges'.", "lines": [978, 981]},
+        "ordered_steps": {"status": "unavailable", "reason": "The challenge-funnel training and SOP are promised for later (781-784); nothing of their content is in the body."},
+        "decisions": {"status": "not_applicable", "reason": "No procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "No procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "No procedure."},
+        "numerical_assumptions": {"status": "explicit", "text": "'free day challenge' (= three-day) and 'six figures to a few ms' (983) — aspirational claim, no basis given.", "quote": "And then you go big bro you go big challenges free day challenge, bro I Collect six figures to a few ms, bro", "lines": [981, 983]},
+        "rights_approval": {"status": "not_applicable", "reason": "No action."},
+        "artifacts": {"status": "unavailable", "reason": "Challenge SOP promised, not present (784)."},
+        "success_evidence": {"status": "not_applicable", "reason": "No procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p13",
+      "source_variant_note": "In the wins round, member Bradley says he built 'a full Accountant AI forum' for a client that he can template for other businesses (29-31). It is a participant's claim, not a taught procedure; no bookkeeping or tax workflow is described. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Member anecdote, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "No procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "No procedure."},
+        "ordered_steps": {"status": "unknown", "reason": "The body gives no steps; only the claim that it was built and could be templated (29-31)."},
+        "decisions": {"status": "not_applicable", "reason": "No procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "No procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "No procedure."},
+        "numerical_assumptions": {"status": "explicit", "text": "The same member's client 'went up to 30k now for this month' (29) and 'from like 10-ish to nine to 30' in 'four or five days', 'Still no ads' (33-34) — member's unverified claim.", "quote": "They've went up to 30k now for this month and I've built out essentially a full Accountant AI forum which I can also essentially template that and put that in other businesses", "lines": [29, 30]},
+        "rights_approval": {"status": "not_applicable", "reason": "No action."},
+        "artifacts": {"status": "unknown", "reason": "An 'Accountant AI forum' is named but not described or shown."},
+        "success_evidence": {"status": "unknown", "reason": "Unverified member claim."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l42mofzojo.txt#p14",
+      "source_variant_note": "The spec statement ('Need static actual webinar generic plan vs strategy acceptance below') is the spec author's note to themselves and does not correspond to any passage in the body. This entry records that, and also records the remaining tactics in the body's closing section (832-983) that no other ledger id covers: pitching webinars at in-person events and to event owners (832-920), the host's 'blue ocean' claims (810-830), and the gatekeeper-bypass and credential-pressure stories (943-968).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "No corresponding passage; the statement is a spec-author note."},
+        "member_inputs": {"status": "not_applicable", "reason": "No procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "No procedure."},
+        "ordered_steps": {"status": "inferred", "text": "Closing-section advice not covered elsewhere: go to in-person events and pitch webinars to successful operators who do not run them (901-920); position done-for-you webinars as the differentiator (85-96, 810-830).", "reason": "Lines 901-920 and 810-830; stated as exhortation rather than steps.", "lines": [810, 920]},
+        "decisions": {"status": "not_applicable", "reason": "No procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "No procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "No procedure."},
+        "numerical_assumptions": {"status": "explicit", "text": "Host's claims: '90% of people they don't run webinars' (825); Eli 'has made clients two million a month three million a month', 'four webinars today', 'two three hundred bands in a day' (870-876); '500 people... convert like five to seven percent per week' (971); client fees '20 bands... 30 bands... 50 bands' (1009). All unverified anecdotes.", "quote": "Because what the webinars and shit like we get 500 people on there you convert like five to seven percent per week", "lines": [971, 971]},
+        "rights_approval": {"status": "not_applicable", "reason": "No action."},
+        "artifacts": {"status": "not_applicable", "reason": "No artefact."},
+        "success_evidence": {"status": "not_applicable", "reason": "No procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 943-948: to reach an owner whose assistant blocked him, the host 'Went through his broken funnel book to call with him and just pitched him straight away' — booking a sales call under false pretences to bypass a gatekeeper; REJECTED.",
+        "lines 960-964: 'I fired a client He got he got the the fucking logins and shit after a week bro Hey, hey, hey, hey, do you want to do this or not' — pressuring a client over credential hand-over; rejected.",
+        "lines 967-968: 'It's projecting that you are a player Even if you're not, bro, it doesn't matter' — claiming expertise one lacks; rejected.",
+        "lines 882-888: 'if you're not ready to make a fuck ton of money... you're not the right person man like I don't need some scaredy-cat people' — pressure framing in client qualification; recorded only.",
+        "lines 922-923: 'I don't know why you guys are Sleeping well at night, bro. We don't have time' — anti-rest exhortation; recorded only.",
+        "lines 950-955: 'apply so much force to get your way in the door... They respect people with the most balls' — persistence past refusal; recorded only."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

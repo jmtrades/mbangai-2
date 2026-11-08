@@ -1,0 +1,661 @@
+{
+  "source_id": "C/phtuyxn4wj.txt",
+  "raw_sha256": "2d3d7c913fe82a53d3d7ca634450624e837c49e2bca6882259c48c0cfd7b0897",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 13",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or author statement. The body is a recorded mastermind group call led by a first-person host who runs a 'quick round of wins' (line 15) and addresses members by name: 'Sergio' (lines 6, 291), 'Bradley' (lines 37, 339-341), and a member transcribed variously as 'the vote' / 'water' / 'voter' (lines 15, 72, 94, 331). Programme hosting only; no named author in the text.",
+    "The host's AI product is transcribed as 'ambank' (lines 172, 200-203), 'AI and back' (line 219) and 'AI and bang' (line 231); these are auto-transcription variants of one name and are not evidence of what the product is called.",
+    "Mixed influence: the host attributes the 'multi-purpose actions' idea to 'Ty' from a one-on-one call (lines 190-198) and name-drops 'Elon' and 'grand cardone' on control (lines 244-245).",
+    "Transcript is readable throughout; profanity is register. Lines 294-299 contain a self-corrected weekday confusion ('I think the jet lag is catching me', line 299), so the specific call-free weekdays cannot be relied on; only the 4-days-calls / 3-days-no-calls split is stable (lines 291-293).",
+    "Most figures in the body are the host's own or members' examples (CPA, retainers, launch goals), not rules for members; the only rule-of-thumb figures are 90/10 (lines 157-167), 8 hours sleep (line 259) and '90 percent of the deals' with a milestone (line 332).",
+    "Spec summary procedures p05 and p08 are not procedures in the body: p05 is a product announcement/referral offer (lines 219-222) and p08 ('Budget and user calendar outgoing gates remain') is the spec author's guard-rail with no body lines."
+  ],
+  "procedures": [
+    {
+      "id": "C/phtuyxn4wj.txt#p01",
+      "source_variant_note": "Body frames this as the host's personal routine: scheduled 'thinking time' three evenings a week plus a Tuesday 'weekly highest revenue audit' asking whether today's highest revenue-driven actions are still the highest given the current situation (lines 48-88). The 90/10 'exploratory rule' (lines 152-168) is a split of the member's own time between repeating winning actions and learning new things; it is not a paid-test budget split, as the spec notes. Dynamic reallocation is illustrated with a member's move from cold calls to a funnel (lines 59-75).",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies weekly to anyone running a business: a scheduled self-audit of which actions make the most money now, re-run every week because revenue-driven actions change as clients and results grow.",
+          "quote": "every single Tuesday I sit down with myself right so I do a weekly highest revenue audit on myself so this is something that you need to schedule in and put a lot of intention to it",
+          "lines": [57, 58]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Where the member's time went in the past week; revenue by activity and by client; current clients, results and resources; what distracted or motivated them.",
+          "reason": "The audit questions at 77-83 and 250-255 require these facts; the body never lists them as inputs.",
+          "lines": [77, 83]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Dedicated thinking time and an audit slot must be scheduled in advance.",
+          "quote": "have a thinking time I have them right now like three times a week like at 10 p.m right like by the end of the day I have my thinking time on Tuesdays on Fridays and on Sundays",
+          "lines": [53, 55]
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "1) Schedule thinking time (host: three evenings a week) and a weekly audit slot (host: Tuesday). 2) Ask: are the highest revenue-driven actions I am doing today still the highest I can do in the current situation? 3) Review where time went last week and what each client/action earns. 4) Decide per task: drop it, offload it to staff, or keep it. 5) Re-bias the coming week heavily toward the money-making actions. 6) Spend ~90% of time repeating proven actions and ~10% on exploring new tools/learning, folding winners back into the 90%.",
+          "reason": "The body gives these elements in this order (53-58, 77-88, 157-168) but as commentary with stories, never as a numbered list; the sequence is my reading.",
+          "lines": [48, 168]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "For each task: is it one I must do, or one that only needs doing and can be offloaded to a staff member? For each client: does one pay more (e.g. via rev share) so another should be dropped or handed to a marketer?",
+          "quote": "is this is this a task that I can do or is it is it just a task that needs to be done and I can be offloaded to a staff member",
+          "lines": [79, 88]
+        },
+        "exceptions": {
+          "status": "inferred",
+          "text": "Do not keep holding on to a comfort-zone, low-leverage action just because it earns something (the 'monkey and the nut' story); release it for a higher-leverage action.",
+          "reason": "The story at 63-75 is told as a warning against clinging to cold calls; the body does not label it an exception.",
+          "lines": [63, 75]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "The body gives no stop/wait condition for the audit itself."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Thinking time 3x/week at about 10 p.m. (Tue/Fri/Sun) and weekly audit on Tuesdays (host's own schedule, example); 90% of time on repeating winning actions, 10% on new learning (stated as a rule); exploratory block 2 to 3 hours max on Saturdays when home (host's example); member was 'close to 10k a month' before joining (anecdote); member wins at 18-22: ~10 CPA leads, 3-4 clients closed this week, 4K unpaid by a bankrupt client (examples).",
+          "quote": "we keep repeating it and we do it for 90% 10% goes to new shit that you need to learn",
+          "lines": [18, 167]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "The audit is a self-review; the body names no permission, budget or sign-off."
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "A weekly list of highest revenue-driven actions and a drop/offload/keep decision per task.",
+          "reason": "The host says he writes notes for himself and asks these questions weekly; no artifact is named.",
+          "lines": [47, 57]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "The member earns more after reallocating (the cold-calls-to-funnel example); no metric or window is stated.",
+          "reason": "'he released it and got on another high revenue driven action and now he's making for more money' is the only outcome offered.",
+          "lines": [74, 75]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/phtuyxn4wj.txt#p02",
+      "source_variant_note": "Body: offload anything that merely needs doing (editing, thumbnails, uploads, ad edits) to cheap help; cut domestic chores entirely (dishes, laundry, cleaning, meal prep done by others); hire people better than you using the 'if the roles were reversed you would work for them' test; train them, then reinvest the freed time into the highest revenue actions and more clients. The spec's 'no automatic hiring / client termination / purchasing domestic services' is a guard-rail, not in the body; the body simply recommends doing these things.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies whenever a task on the member's plate only needs to get done and does not require them personally; also when a member's capacity is consumed by lower-value accounts.",
+          "quote": "you constantly have to assess and think okay am I losing and leaking time and energy to unnecessary stuff like low low income actions",
+          "lines": [96, 97]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "A list of recurring tasks; budget to pay helpers; candidate hires and the standard to judge them against.",
+          "reason": "'you rather pay someone for cheap that can do that for you' (93) and the hiring test (125-127) presume these; not listed in the body.",
+          "lines": [89, 127]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Enough income to pay for help; the host frames it as 'we are rich right we need to act like it'.",
+          "reason": "The chore-offloading advice is explicitly justified by being rich (109-113); the body states no formal prerequisite.",
+          "lines": [109, 113]
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "1) Classify each task: must I do it, or does it just need doing? 2) Offload production chores (editing, thumbnails, uploads, ad edits) to cheap help. 3) Remove domestic chores from your day (meal prep, cleaning, laundry done by others). 4) Hire talent better than you for roles where someone is better; use the 'would you work for them if roles were reversed' test. 5) Train the hire on your process. 6) Put the freed time into the highest revenue-driven action and take on bigger clients.",
+          "reason": "Elements appear at 87-97, 98-105, 124-130, 138-146 in roughly this order; the body never numbers them.",
+          "lines": [87, 149]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Hiring test: take someone on if, with roles reversed, you would work for them; replace yourself wherever someone is better at a position, except where doing it yourself is itself the highest revenue action.",
+          "quote": "we have to make sure that we can replace ourselves with people that are actually talented and that we actually if the roles were reversed you would work for them that's a good framework to think about when you take someone on",
+          "lines": [125, 127]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Keep tasks that are themselves a highest revenue-driven action, e.g. taking your own sales calls.",
+          "quote": "sometimes it can be fucking sales calls right taking your sales calls yourself that could be a highlight revenue driven actions what I still do today",
+          "lines": [147, 148]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Do not edit your own ads/videos; stop doing that.",
+          "quote": "you are going to cut your own ass like to edit your own ads I was like bro don't do that man",
+          "lines": [94, 95]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "All host anecdotes, not rules: has not cleaned his house in ~2 years (102); a launch with a 12 million goal (122); five other clients needing attention (123); new marketing hire 'from Facebook itself' who only works with accounts spending a million a month for six months minimum (127-128); potential one million payout from one launch (132-133).",
+          "quote": "he only works with people that spend a million a month for six months minimum",
+          "lines": [102, 133]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Hiring staff, paying for domestic services and dropping a client are spending/contract decisions for the member; the body treats them as the member's own call and mentions no approval step.",
+          "reason": "The body says 'you rather pay someone' and 'do I need to drop the other one' as the member's decisions; nothing in the text authorises anyone else to make them.",
+          "lines": [79, 93]
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "A task inventory with do/offload decisions; defined helper roles (editor, marketing helper, executive assistant).",
+          "reason": "Roles are named across the body (137, 266, 302-303) but no document is prescribed.",
+          "lines": [87, 137]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Freed time, ability to take on more and bigger clients, 'compounding'. No measurement.",
+          "reason": "Lines 138-140 state the intended result only.",
+          "lines": [138, 140]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/phtuyxn4wj.txt#p03",
+      "source_variant_note": "Body: for YouTube videos, schedule one recording day and record everything needed, rather than recording every day or several times a week (lines 150-152). Brief aside; the spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when the member produces their own (or a client's) YouTube/video content.",
+          "quote": "also like YouTube videos as you always watch film them like don't be retarded and just fucking record every single day or multiple times a week no like schedule out a day record everything you need to record done",
+          "lines": [150, 152]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The list of videos that need recording and a free day.",
+          "reason": "'record everything you need to record' presumes a known list; not stated.",
+          "lines": [151, 152]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Schedule a single recording day. 2) Record everything you need in that day.",
+          "quote": "schedule out a day record everything you need to record done",
+          "lines": [151, 152]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Single instruction, no branch."
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not record every day or multiple times a week.",
+          "quote": "just fucking record every single day or multiple times a week no",
+          "lines": [150, 152]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "One batch day versus recording 'every single day or multiple times a week'; no counts of videos.",
+          "quote": "schedule out a day record everything",
+          "lines": [151, 152]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "None mentioned."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A batch of recorded videos (and, per lines 89-91, editing/thumbnails/upload handled by others).",
+          "quote": "record everything you need to record done",
+          "lines": [151, 152]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No outcome stated beyond saving time."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/phtuyxn4wj.txt#p04",
+      "source_variant_note": "Body gives two linked practices under 'digital leverage': (a) use ChatGPT as a sales trainer giving instant feedback, with a human sales manager running role plays on the flagged points and holding reps accountable, after teaching the team to prompt AI (lines 169-190); (b) record every training/call into a training centre, maintain an objection matrix of common and new objections, use it in role plays, and have new closers watch the library instead of 1:1 onboarding, optionally gating videos (lines 199-218). The host also shares his sales library/SOPs with clients so questions are answered by assets (171-175). The spec summary matches; 'permissioned' is the spec's word, not the body's.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when the member (or their client's sales team) keeps answering the same questions or personally running daily sales training; a 'digital version' of yourself should take that over.",
+          "quote": "if you don't have a digital version of yourself that can help out clients and ask like answer questions in real time you will be stuck answering the same fucking questions 24 7",
+          "lines": [169, 171]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Existing recorded trainings, SOPs, course videos and sales-call recordings to feed the library and the AI.",
+          "quote": "the sales library sales with ambank like I shared them with all my clients all the SOPs they have a question clients ask me a question SOP right client another client asked me good course video done",
+          "lines": [171, 174]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "A human sales manager (need not be an expert) to run role plays and accountability; the team must be taught to prompt AI; recordings of trainings and calls must exist.",
+          "reason": "Each is stated as part of the set-up (181-185, 205-207) rather than as a precondition.",
+          "lines": [181, 207]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Have ChatGPT act as a sales trainer and give the sales team instant feedback. 2) Place a sales manager who runs role plays on the specific points the AI flagged and holds reps accountable for their reps. 3) Teach the team how to prompt AI. 4) Remove yourself from that position. 5) Record every training and every call into a training centre. 6) Build an objection matrix of common and new objections and use it in role plays, one topic per call. 7) New closers watch the training centre instead of receiving 1:1 explanations. 8) Optionally lock/unlock videos to incentivise progress.",
+          "quote": "you can have like chat GPT act like a sales trainer and like give instant feedback to the to the sales team and then place someone right a sales manager that can then do role plays on the specific things that chat GPT gave them feedback on",
+          "lines": [180, 216]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "For each time sink, decide whether to offload it to people, to AI, or both; and where in your business the digital version is applied (e.g. client sales-team training, recorded calls).",
+          "quote": "be highly intentional with your time where is it going right now and can I offload this easy with people or AI or both",
+          "lines": [189, 191]
+        },
+        "exceptions": {
+          "status": "inferred",
+          "text": "The AI gives feedback but does not replace the human accountability layer; a sales manager still runs role plays and ensures reps are done.",
+          "reason": "The body keeps a human in the loop ('the sales manager doesn't even need to be a genius he just need to hold them accountable'); it never says AI alone suffices.",
+          "lines": [181, 184]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "'24 7' (figurative, line 171); Ty 'making fucking 80 million a month' (anecdote, line 193); the host's AI product 'coming up in the next few weeks' (line 200, a timing claim about the host's own product, not a rule).",
+          "quote": "ambank that will be coming up in the next few weeks",
+          "lines": [171, 200]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Recording client sales calls and group calls and feeding them into an AI, and sharing a sales library/SOPs with client teams, presume consent of the people recorded and ownership of the material; the body does not mention asking.",
+          "reason": "'every single call even the call today that's being recorded I'm feeding it straight into AI' and 'record every single call that they have' are stated without any consent step.",
+          "lines": [198, 207]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A training centre of recorded trainings/calls; an objection matrix; AI feedback outputs; shared SOP/sales library; a 'digital version' that answers questions.",
+          "quote": "every single training that we do we put it inside of a training center right with the new objections we create an objection matrix right with all the common objections that we had new objections as well",
+          "lines": [207, 209]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Freed time for revenue actions, better client retention, and new closers onboarding without live calls. No measurement or window.",
+          "reason": "Lines 174-175 and 211-214 describe the intended effects only.",
+          "lines": [174, 214]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/phtuyxn4wj.txt#p05",
+      "source_variant_note": "Not a procedure. The body contains (a) the host's statement that his own AI version ('ambank', transcription of the product name) is coming in the next few weeks and will teach a past digital version of him (lines 199-203, 219), and (b) an offer: members who have 25k can let him know and he will refer them to his people to build an AI version of themselves (lines 219-222). This is an announcement and referral pitch; it conveys no capability, API, licence or purchase authority, and the digital version described is the host's own likeness, which does not license anyone else to impersonate him.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "The offer is addressed to members who want an AI version of themselves and have the cash.",
+          "quote": "if you guys want to have an AI version of yourself let me know as well right when you have the cash when you have fucking 25 bands let me know and we can build your AI AI version of yourself I can just refer it to my people",
+          "lines": [219, 222]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "About 25k in cash ('25 bands') and a request to the host.",
+          "quote": "when you have the cash when you have fucking 25 bands let me know",
+          "lines": [220, 221]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Being on the call / in the group and having the funds.",
+          "reason": "Addressed to 'you guys' on the mastermind call; nothing else stated.",
+          "lines": [219, 222]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Tell the host you want an AI version of yourself (when you have the cash). 2) The host refers you to his people to build it.",
+          "quote": "let me know and we can build your AI AI version of yourself I can just refer it to my people",
+          "lines": [221, 222]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "A single offer; no branches."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Do not take it up until you have the cash.",
+          "reason": "'when you have the cash' gates the offer.",
+          "lines": [220, 221]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "25 'bands' (slang; read as about 25,000 in the host's currency, unit not stated); host's own AI version 'coming up in the next few weeks' (line 200) and 'in the making' (line 219). These are the host's figures about his product, not member rules.",
+          "quote": "when you have fucking 25 bands let me know",
+          "lines": [200, 221]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "A ~25k purchase decision belonging to the member; the body offers a referral, it does not authorise any spend. The host's digital version is of himself; nothing grants others the right to clone his voice or likeness.",
+          "reason": "The text is a pitch ('let me know') and a self-description ('a past version digital version of ambank'), with no licence or permission language.",
+          "lines": [199, 222]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "An AI version of the member (if purchased); the host's own AI version.",
+          "quote": "we can build your AI AI version of yourself",
+          "lines": [221, 221]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No outcome stated."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/phtuyxn4wj.txt#p06",
+      "source_variant_note": "Body: the host stopped training staff daily and instead teaches them to prompt AI so they train themselves, supported by sales managers and a marketing helper on client accounts (lines 184-185, 300-303). Gating training videos ('locking and unlocking') is described as something 'we're also playing with', 'a side note' (lines 215-216), i.e. experimental; the spec's 'must not strip contracted rights' is the spec author's guard-rail, not body text.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when the member is personally training staff every day; replace that with prompting literacy and self-training.",
+          "quote": "I've removed myself from training my staff every single day I'm just learning them how to prompt fucking AI and they train themselves",
+          "lines": [300, 301]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Staff, access to an AI tool, and the member's own prompting know-how to pass on.",
+          "reason": "Required by 'learn your team out to how to prompt AI'; not listed.",
+          "lines": [184, 185]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Teach the team how to prompt AI. 2) Let them train themselves with it. 3) Keep sales managers and a marketing helper to support client accounts. 4) Remove yourself from daily training.",
+          "quote": "you just have to learn your team out to how to prompt AI that's another leverage thing and now he can remove himself from that specific position",
+          "lines": [184, 186]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Single path in the body."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures in lines 184-186 or 300-303."
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Gating ('locking and unlocking') training videos for staff is described as an experiment; any such gating affects what staff can access and is the member's call.",
+          "reason": "Lines 215-216 present it as 'playing with' and 'a side note'; no rights discussion in the body.",
+          "lines": [215, 216]
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "Prompting instructions for staff; self-training routine; (optionally) a gated training library.",
+          "reason": "Implied by the practice; no document is named.",
+          "lines": [184, 216]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "The member no longer spends time on daily staff training.",
+          "reason": "Stated as the host's own result at line 300; not measured.",
+          "lines": [300, 301]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/phtuyxn4wj.txt#p07",
+      "source_variant_note": "Body: proactive/'control' mindset with a forward-looking weekly time review (lines 249-257), then the host's own day: at least 8 hours sleep, a first 2-hour block on the highest revenue-driven action (content varies daily), 15 minutes max with the executive assistant, gym about an hour while replying to students/clients/staff, calls 1-5 p.m., dinner, a second 2-hour block, end around 8 p.m. (lines 258-288). Weekly: 4 days with calls, 3 days without; which weekdays is self-corrected and unreliable (lines 291-299). Never take unscheduled calls (lines 306-310). All times are the host's own example 'when I'm home', not a universal calendar.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to structuring the member's own day and week around dynamic revenue-driven actions, with the schedule revisited weekly; offered as the host's example for members juggling clients and programmes.",
+          "quote": "that's a little bit of my of how I structure my day right always having dynamic revenue driven actions",
+          "lines": [288, 289]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The member's actual availability and calendar, their current list of revenue-driven actions, and support roles (EA, staff) if any.",
+          "reason": "The day is built from these; the body presents the host's own rather than asking for them.",
+          "lines": [258, 289]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "At least eight hours of sleep is blocked first.",
+          "quote": "I have a time block when I sleep at least eight hours because you need to sleep",
+          "lines": [259, 259]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "Weekly: review where time went, what distracted/motivated you, what to do more and less of, and switch habits accordingly. Daily (host's example): 1) sleep 8h+; 2) first 2-hour block on the single highest revenue-driven action for that day; 3) 15 minutes max with the executive assistant; 4) gym ~1 hour, replying to students/clients/staff between sets; 5) 1-5 p.m. accept client/student/staff calls; 6) dinner; 7) second 2-hour block of revenue-driven actions; 8) end around 8 p.m., personal time. Weekly: 4 call days, 3 no-call work days.",
+          "quote": "you wake up the first fucking block of two hours I always do a random revenue driven actions action why random because it always is dynamic maybe it is for a fucking sales call that I need to take at that time I will I will do that maybe it's like waking up and fucking jumping into an add account",
+          "lines": [249, 293]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "The morning block's content is chosen each day (sales call vs ad account vs other) based on what is highest-leverage then; days are split into call days and no-call days.",
+          "quote": "I have like four days out of the week that I'm doing calls I have three days out of the week where I'm not doing any calls I'm just doing work",
+          "lines": [261, 293]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "The schedule applies 'when I'm home'; travel changes it. Mastermind/group calls are exempt from no-call days. The specific weekdays named are unreliable (self-corrected jet-lag confusion).",
+          "quote": "I think the jet lag is catching me but yeah I have the other four days right where I take on also client and staff calls",
+          "lines": [276, 300]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Never take unscheduled/random calls; the caller must text with a good reason first.",
+          "quote": "you don't never never take on random calls from people never do that right when you when you will try to call me and like at a random time or whatever like I don't pick up the fucking phone",
+          "lines": [306, 308]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Host's own example figures: at least 8 hours sleep (rule); first block 2 hours; EA call 15 minutes max; gym about 1 hour max; calls 1 to about 5 p.m.; evening block 2 hours; day ends ~8 p.m., sometimes up to midnight; 4 call days / 3 no-call days per week; put a time constraint on every call (no number).",
+          "quote": "from 1 p.m. to like 5 I'm always accepting calls so when it comes like client calls student calls right staff calls",
+          "lines": [259, 293]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "No permission or sign-off mentioned; the calendar is the member's own."
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "A time-blocked daily calendar and a weekly call-day/no-call-day pattern.",
+          "reason": "The host describes blocks and open/closed calendar days but names no document.",
+          "lines": [258, 305]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Greater efficiency and concision (time-constrained calls described as 'a life hack'); no metric or window.",
+          "reason": "Lines 270-274 state the benefit qualitatively.",
+          "lines": [270, 274]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/phtuyxn4wj.txt#p08",
+      "source_variant_note": "The spec summary clause 'Budget and user calendar outgoing gates remain' is the spec author's guard-rail about the product, not a procedure in the body; no lines are cited and the body contains no corresponding teaching. All fields are not_applicable.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Not a procedure in the body; spec guard-rail with no body lines."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure in the body."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure in the body."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not a procedure in the body."},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure in the body."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure in the body."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not a procedure in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Not a procedure in the body."},
+        "rights_approval": {"status": "not_applicable", "reason": "Not a procedure in the body."},
+        "artifacts": {"status": "not_applicable", "reason": "Not a procedure in the body."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not a procedure in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/phtuyxn4wj.txt#p09",
+      "source_variant_note": "Body: being near max capacity is the position of highest leverage; work up to it, then be detached about new deals (host quotes 20k/month plus 15%) and focus on existing clients and students (lines 312-330). Separately, for every deal including small ones, build in a milestone or an upsell plan ('90 percent should'), e.g. offering to run ads/sales for a coaching client once they reach ~100k/month, and keep a long-term plan with every client (lines 331-343). The ascension is framed as an ask ('I will just fucking ask'), not a forced upsell; the spec's reading matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when the member is near capacity in clients/students (the desired position), and, for the milestone rule, to every deal taken on, including small ones.",
+          "quote": "when you're almost hitting capacity right when you're almost like maxed out in clients in students or whatever that's that's the kind of position that you want to be in",
+          "lines": [312, 314]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Current client/student roster and capacity; each deal's terms; the client's revenue level for the ascension trigger.",
+          "reason": "Needed to judge capacity and the ~100k/month trigger; not listed in the body.",
+          "lines": [312, 338]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "An existing base of clients/students approaching capacity; a higher-tier service to ascend clients into.",
+          "reason": "The detachment and ascension moves both presume these (315-326, 336-341).",
+          "lines": [315, 341]
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "1) Work up to near-max capacity. 2) At that point, price new deals high and stay detached about whether they close. 3) Focus on existing clients and students. 4) Put a milestone or upsell plan into (nearly) every deal, including small ones. 5) When a client hits the milestone (e.g. ~100k/month), ask whether you can come in and run ads/sales for them. 6) Keep a long-term plan for every person you take on.",
+          "reason": "The body gives these as linked remarks (321-330, 331-343) without numbering; the order is my reading.",
+          "lines": [312, 343]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Offer the higher-tier (agency) service to a coaching client once they reach roughly 100k/month and have an offer worth running.",
+          "quote": "it makes sense for me to take you on as a client once you're making like around a hundred G's a month I will happily tell you like hey problem like you know what Bradley man yeah yeah you have a sick offer going on man like would you mind me coming in",
+          "lines": [337, 340]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Still take on more clients if they are quality ones; detachment is about not needing the money, not refusing all deals.",
+          "quote": "I don't need more more clients I don't need more right more quality ones of course but I don't need more not literally",
+          "lines": [316, 317]
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Walk away from a deal that is not worth your time once at capacity.",
+          "reason": "'otherwise it's really not worth my time and I'm happy to like fucking work on my clients accounts' frames declining as acceptable; no hard rule.",
+          "lines": [323, 326]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Host examples: about one million a month from one nine-figure-a-year client (317-318); a new client at 20k a month plus 15% (transcribed 'network pressure', likely net rev share) (319-320); a coaching client paying 1,000 a month (333-334); ascension trigger around 100k a month (337-338). Stated rule: '90 percent of the deals literally 90 percent should have a milestone' (332).",
+          "quote": "like 90 percent of the deals literally 90 percent should have a milestone in there or some sort of a plan to upsell them",
+          "lines": [317, 338]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Ascending a client into a bigger engagement requires the client's agreement; the host frames it as asking permission.",
+          "reason": "'would you mind me coming in and and just run shit for you ... I will just fucking ask'.",
+          "lines": [339, 341]
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "A milestone/upsell plan attached to each client deal; a long-term plan per client.",
+          "reason": "'put a milestone in there or some sort of a plan to upsell them' and 'have a long-term plan with every single person' imply a plan per deal; no document named.",
+          "lines": [331, 343]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Client LTV rises and both parties earn more; no metric or window.",
+          "reason": "'now his LTV goes up he makes more money he's open to pay me more money'.",
+          "lines": [341, 342]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/phtuyxn4wj.txt#p10",
+      "source_variant_note": "Body: an announcement that mastermind members only ('this only is for the mastermind') can white-label the host's agency services at a price point to be disclosed in a group chat, or partner with the agency on a specific client who needs talent (lines 348-358). The terms are not in the body. Not a procedure for members generally; an invitation whose details live elsewhere.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Mastermind members only; relevant when a member has a large client who needs top talent the member lacks.",
+          "quote": "this only is for the mastermind you can white label our services as well so from my agency at a certain price point",
+          "lines": [350, 352]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "A specific client engagement to partner on, and mastermind membership.",
+          "reason": "'let's say you have a fucking huge client that's coming in ... you can always always partner up with us on that specific client'.",
+          "lines": [354, 356]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Must be a mastermind member; staff and inner-circle viewers are excluded.",
+          "quote": "this only for mastermind for so for other people that are watching this maybe the staff or like inner circle people this only is for the mastermind",
+          "lines": [350, 351]
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "1) Host discloses pricing/details in the mastermind group chat. 2) Member with a suitable client partners with the agency on that client or white-labels services.",
+          "reason": "The body says details will be shared in the group; the steps are implied, not given.",
+          "lines": [351, 357]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Two options: white-label all services, or partner on a specific client.",
+          "quote": "you can like white label all services and partner up with us on a specific client",
+          "lines": [353, 354]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Not available to staff or inner-circle members.",
+          "quote": "for other people that are watching this maybe the staff or like inner circle people this only is for the mastermind",
+          "lines": [350, 351]
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Non-mastermind members do not qualify; nothing proceeds until the host shares terms.",
+          "reason": "Eligibility is restricted at 350-351 and terms deferred to the group chat at 352, 357.",
+          "lines": [350, 357]
+        },
+        "numerical_assumptions": {
+          "status": "unknown",
+          "reason": "'at a certain price point' (line 352) is unspecified in the body."
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "A commercial partnership/white-label agreement with the host's agency, on terms not in the body; nothing here authorises contacting the agency on a member's behalf.",
+          "reason": "Terms are deferred to a group chat (352, 357); the body contains only the invitation.",
+          "lines": [351, 357]
+        },
+        "artifacts": {
+          "status": "unavailable",
+          "reason": "The pricing and partnership details are in a group chat message (lines 352, 357) that is not in the body."
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "Only 'expand your portfolio' (line 358); nothing measurable."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

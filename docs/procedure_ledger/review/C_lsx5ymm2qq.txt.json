@@ -1,0 +1,552 @@
+{
+  "source_id": "C/lsx5ymm2qq.txt",
+  "raw_sha256": "e31d542ec2bd88d738f1fe6baaa7f1b390a0ae97d26467f8f9998c19d5678095",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 13",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. A 'weekly masterclass' (line 2) led by a first-person host speaking from Turkey (lines 191-227) and about to travel to Miami (275), with Q&A from members including 'Bradley' (287, 297, 344) and references to 'Sergio' (9, 328). The host mentions 'Jeremy's group' (116), 'Jeremy' as a collaborator to visit (276) and 'the mastermind of Jeremy' (318), so the host is not Jeremy; no surname for the host appears.",
+    "Mixed influences and examples named (not co-authors): 'PR Kurt' / 'Pierre Curry' and friends 'Fredo/Frado' and the 'brass guy' / 'Breast Skills' (16-38, 249-256, 275-276, 303-309), Tatyago/Ted Yago (42, 335), Iman Gadzhi (66-80, 109, 415), Cardinal Mason (84-90, 397-403), Charlie Morgan (98), Grant Cardone, Tai Lopez, Gary Vee (51, 139-149), an unnamed mentor's Grant Cardone email story (140-146), Andrew Tate (185), Ben Bader (276), Wes Watson, Ryan Pineda (289, 371-376), 'him 500' (377-384), 'Rob the Bank' (405-408), Jordan Wells (665-672), Patrick Bet-David (724-731), Joe Rogan (734-747), Troy and Nick (324).",
+    "Degraded passages: lines 100-106 (repeated 'no use' and disconnected phrases), 155 ('rule of free' is probably 'rule of three'), 178-180, 417-418, 538-539 ('go into IT', 'the talk') and 776-779 are garbled or unclear.",
+    "Growth and revenue figures (penthouse friends 3-7k/3k/20k to 100k+/month and 500k, lines 28-37; 4.5 million this month for a member's client, line 349; dental clinic 7-10 million a month, lines 194, 205) are the host's or members' anecdotes, not verified.",
+    "The tool named at lines 517-523 is transcribed 'metrical' and spelled 'C O O L' by the host, i.e. Metricool; its mention is not evidence of current availability or of any integration.",
+    "Spec procedures p08 and p09 are the spec author's guard-rail and an event announcement respectively; recorded as such."
+  ],
+  "procedures": [
+    {
+      "id": "C/lsx5ymm2qq.txt#p01",
+      "source_variant_note": "Body: the personal-brand 'flywheel'. Personal brand is the biggest lever and content-first is the 2025 way to get inbound appointments (1-14); people buy from you because they like you, so be relatable, bring people into your world, talk with (not to) your audience, and know exactly who you are talking to (15-26, 40-41, 59-65, 91-99, 107-134, 337-362); daily content, daily engagement and nurturing are non-negotiable for a brand (136-157, 171-176). The spec summary matches: the 10x results are anecdotes, and the willingness to share personal life is a member decision (40-41, 110-112).",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to the member's own brand and to personal-brand clients; the biggest lever for inbound leads, higher intent and shorter cycles.",
+          "quote": "this weekly masterclass I'm going over the foundations of blowing up building a personal brand when it comes to your clients and either or yourself as well personal brands are is the biggest lever that you can pull on your business",
+          "lines": [1, 4]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Willingness to share yourself daily on camera as a friend; a clear picture of exactly who you are talking to.",
+          "quote": "so we have to ask ourselves this question of okay how are we willing to share ourselves like that on a daily consistent basis for exposure to the world right that's the question",
+          "lines": [40, 42]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "A decided audience and the personal boundaries of what the member will share.",
+          "reason": "'if you know exactly who you're talking to is done' (91) and 'do I have it in me to ... share personal stuff' (110-112) frame both as prior decisions.",
+          "lines": [91, 112]
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "1) Decide whether you (or the client) will show up daily and personally on camera. 2) Define exactly who you are talking to and talk with them in their language. 3) Post daily content. 4) Engage daily: lives, polls, stories, replies; go live around webinars. 5) Humanise: personal stories, humour, client stories, behind the scenes. 6) Treat the brand as a friend to the audience rather than a transactional presence.",
+          "reason": "The elements are spread over 40-41, 59-63, 91-99, 107-112, 136-157 and 171-176 without an explicit order.",
+          "lines": [40, 176]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Two routes to business: cold outreach/hard selling versus content and levers; and two routes to reach: organic brand or heavy paid ads.",
+          "quote": "we have two ways of going about business or we're going to focus on doing cold outreach hard selling right like most of us are doing right now because we don't that we don't have large large personal brands only our clients right or we're going to focus on content and on levers",
+          "lines": [12, 14]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not stay transactional and distant (desk-bound, 'join my webinar'), and do not send automation that reads like a restaurant reminder.",
+          "quote": "So don't have these like these marketing automations where it looks like a fucking restaurant reminder or something, right? That's the fastest way to not relate with someone.",
+          "lines": [181, 183]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Anecdotes, not rules: '10x' (6, 36); three friends at ~3-7k, ~3k and ~20k/month pooled a 6k/month penthouse and reached 100k+/month profit, one ~500k (28-37); dating coach with 1M followers and a 5k offer (43-44); fitness coach webinar with ~80 registrants and 8 [buyers] (56-57); Iman Gadzhi's WhatsApp group under 500 members, ~100 sold, 18k mastermind (67-78); Grant Cardone: send 10 emails a day instead of 2 (141-145); 'rule of free [three]' pieces (154).",
+          "quote": "Send 10 emails a day, you know, just to make sure that you are in front of people's face every single day as often as humanly possible.",
+          "lines": [28, 154]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Sharing family, kids, struggles and client stories is personal disclosure that involves other people; the body does not discuss their consent.",
+          "reason": "Line 53 praises brands that 'involve their kids their struggles insecurities' and 62 'client stories' with no consent step.",
+          "lines": [53, 62]
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "Daily content pieces, lives, stories, polls, personal messages to the audience.",
+          "reason": "Named across 59-62 and 136-157 as what strong brands do; not listed as deliverables.",
+          "lines": [59, 157]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Inbound leads, higher intent, faster conversions and shorter sales cycles; engagement with the audience. No metric or window.",
+          "reason": "Lines 10-11 state the intended effects; the 10x anecdotes are not measurements.",
+          "lines": [9, 11]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 38, 688-691: a creator's Lamborghini crash posted to TikTok going viral is cited as 'overhumanizing'; stunts and crashes are not a content tactic.",
+        "lines 89-95: Cardinal Mason going live 'when he's high' and brands about 'being drunk 24 seven' are cited as relatability; substance use is not a content prescription.",
+        "lines 142-145: 'Send 10 emails a day' is a second-hand Grant Cardone anecdote; recipient permissions, preferences and limits govern cadence.",
+        "lines 184-187: relating by calling people 'retarded', 'gay' or 'fat' (host and Andrew Tate examples) is abusive language and is rejected.",
+        "lines 377-384: 'him 500' talking only to the black community and the remark that 'the old gray hair, the white dude' would not buy describe audience affinity; this must not become a race- or age-based exclusion rule for anyone's marketing."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lsx5ymm2qq.txt#p02",
+      "source_variant_note": "Body: content operations. Big brands use clippers and a content team, batch-film one or two days a week for the month (or two) ahead with several outfits set aside (158-171); the host plans a mix of original reels and clips from long form, money-related only (428-439); post the same clip across TikTok, Instagram, YouTube (and Facebook, X) using a scheduler such as Metricool that posts everywhere at once (393-394, 501-533); lives and stories 'come natural', e.g. go live 19 minutes before a webinar for 30 minutes (171-176). The spec summary matches; the tool mention is not an integration claim.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to anyone committed to daily content for themselves or clients; batching keeps you ahead.",
+          "quote": "And they usually take like one or two days out of the week just to batch film a fuck ton of content. You know, they don't do them like on a daily, no, no, no, no, no, one or two days they batch out the shit ton for the whole month, right?",
+          "lines": [162, 164]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "A content team or clippers/editors; a set of outfits; long-form recordings to clip; social accounts linked into a scheduler.",
+          "quote": "So sometimes like they just they just put some t-shirts aside, you know, some different outfits and they just make a fuck ton of content for the next like month or two, right?",
+          "lines": [158, 166]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Someone (team or editor) to clip, coach editors and schedule posts.",
+          "reason": "Lines 158-161 describe a department that 'takes care of that whole department'; assumed, not stated as a precondition.",
+          "lines": [158, 161]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Block one or two days a week to batch-film a month or more of content, with outfits set aside. 2) Have clippers/editors cut long form into clips; coach the editors; ensure posts go out on time. 3) Mix original reels with clips from long form. 4) Post the same clip across TikTok, Instagram, YouTube (and Facebook/X) via a scheduler like Metricool. 5) Keep lives and stories natural; go live before webinars.",
+          "quote": "You just put your accounts in there and you throw a video on metrical and then it just uploads everything. Yeah. Yeah. That's what you want. Link all your socials.",
+          "lines": [158, 533]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Original reels and clipped long form are both used; the same clip goes to all platforms rather than platform-specific versions.",
+          "quote": "Are you planning on doing like filming actual reals or just taking it from wrong form? Combination of both.",
+          "lines": [428, 505]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "The host's own reels stay money-related, not lifestyle topics like women.",
+          "quote": "I'm not going to talk about women and all that bullshit, you know, like it needs to be money money related.",
+          "lines": [439, 439]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "One or two batch days per week (162-164) producing content for 'the whole month' (164) or 'the next like month or two' (166); go live 19 minutes before a webinar for 30 minutes (174-175); 'rule of free [three]' pieces a day (154). Host's examples.",
+          "quote": "19 minutes before the webby you go live for 30 minutes that's where people rush in that have nothing to do",
+          "lines": [154, 175]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Linking all social accounts into a third-party scheduler grants that tool posting access; the member must decide to use it. The body mentions the tool only as a convenience.",
+          "reason": "'You just put your accounts in there' (528) with no discussion of access or cost.",
+          "lines": [517, 533]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A month-ahead batch of filmed content, clips from long form, original reels, scheduled cross-platform posts.",
+          "quote": "Opinions. Talking about money beliefs, you know, just the shit that I'm always talking about. But then just clipped up from, you know?",
+          "lines": [435, 437]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Staying ahead of the calendar with less stress; omnipresence. No metric.",
+          "reason": "Lines 169-170 and 393-394 state the benefits qualitatively.",
+          "lines": [169, 170]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lsx5ymm2qq.txt#p03",
+      "source_variant_note": "Body: have a unique messaging even for an old idea (e.g. 'freelance brand scaling' for a paid-ads agency; Grant Cardone's '10x') and do not shut up about it (247-263); content mix is a combination of 'yap sessions', behind-the-scenes of the work, educational, inspirational and some life content, not one format (466-498). The spec's 'accurate' is a guard-rail: the body only asks for a fresh framing.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to the member's and clients' positioning and to the planned content mix.",
+          "quote": "Now, next thing, you have to have a unique messaging, doesn't matter if people heard about it before, it needs to be said in a way where it almost sounds new.",
+          "lines": [247, 248]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "What actually provides the life the member lives that the audience wants; the member's work to show behind the scenes.",
+          "reason": "'what is providing that life that you're living right now that they want to live' (257-258) and 'taking people with me, like behind the scenes of the work' (482).",
+          "lines": [257, 482]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Name your angle in a way that sounds new (e.g. 'freelance brand scaling'). 2) Repeat it constantly as your unique angle. 3) Mix formats: raw 'yap sessions', behind-the-scenes of real work (launching a webinar, sending emails, reviewing calls), educational, inspirational and a bit of life.",
+          "quote": "But like more like taking people with me, like behind the scenes of the work. And to their get the value of that makes sense.",
+          "lines": [247, 498]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Not tied to a single format; a combination.",
+          "quote": "But yeah, it's going to be a combination, though. I'm not going to tie down on on on a specific format.",
+          "lines": [478, 479]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Example of another creator's offer: make 10-15 grand a month, pay 4k, sign a few clients at 1k a month (253-256). Illustrative, not the member's figures.",
+          "quote": "you'll make 10 grand a month, 15 grand a month, I'll teach you how to do it, pay me 4k, done",
+          "lines": [253, 256]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "None mentioned; showing client work behind the scenes (484-493) would need client consent, which the body does not address."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A unique messaging/angle statement; content in the five modes (yap, behind-the-scenes, educational, inspirational, life).",
+          "quote": "And then the rest is like it will be educational. Inspirational and also a bit of life.",
+          "lines": [496, 497]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "None stated."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lsx5ymm2qq.txt#p04",
+      "source_variant_note": "Body (lines 490-493, 446-447): the host reviews sales calls to maintain the framing process: upload all sales calls, transcribe them, upload the transcripts to Claude and ask for the most common objections; the objections feed framing content. The spec's requirements (authorised recordings, redaction, tenant binding) are guard-rails not in the body.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when reviewing sales calls to find the objections that content should pre-frame.",
+          "quote": "I'm reviewing some calls right now just to make sure that we have the framing process. Right. I'm now uploading all the sales calls putting him into transcript. Uploading him into Claude and then telling Claude to give me all the most common objections.",
+          "lines": [490, 493]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Recorded sales calls.",
+          "quote": "I'm now uploading all the sales calls putting him into transcript.",
+          "lines": [492, 492]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Sales calls are recorded and available; access to a transcription tool and to Claude.",
+          "reason": "Presumed by the described flow; the body does not mention recording consent.",
+          "lines": [492, 493]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Upload the sales call recordings. 2) Transcribe them. 3) Upload the transcripts to Claude. 4) Ask for the most common objections. 5) Use them in framing content.",
+          "quote": "Uploading him into Claude and then telling Claude to give me all the most common objections.",
+          "lines": [492, 493]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Single path."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures."
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Uploading client sales-call recordings to a third-party AI involves the recorded parties' consent and the client's data; the body does not address either.",
+          "reason": "The flow is stated with no consent or data-handling step.",
+          "lines": [492, 493]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Call transcripts and a list of most common objections.",
+          "quote": "telling Claude to give me all the most common objections",
+          "lines": [493, 493]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "None stated."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lsx5ymm2qq.txt#p05",
+      "source_variant_note": "Body: collaborations are 'the biggest one' for fast growth (263-266): podcasts (one podcast produced the host's last two clients, 269-271), mastermind events and networking, swapping podcast appearances, WhatsApp groups of large brands, collaborations between members (281-297); at the start stick to daily content and do not pitch big shows yet (310-314); DM podcast hosts before travelling (315-317); paid alternatives exist (a service charging 20k for 15 podcasts in 10-12 weeks, 331-333) and heavy paid ads (322-327); choose collaborators whose audience matches yours (448-460). The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies once daily content is established and the member wants to accelerate growth and leads.",
+          "quote": "you can have daily content out, and scale to like a million followers by having this daily consistent content, of course, but if you really want to accelerate your growth and leads coming in, collaborations man",
+          "lines": [264, 266]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Time and travel budget, something worth talking about, a network of peers and hosts, and optionally money for paid placements.",
+          "reason": "'you invest a lot of time flying over to people' (268-269), 'I have some shit to talk about' (320), and the 20k service (332-333).",
+          "lines": [267, 333]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "At the start, daily content first; big-show pitches come later.",
+          "quote": "like, you need to stick to the daily content, I am down, you know, don't go watching this and try to pitch, try to pitch fresh and fit and stuff to jump on, you know, but man, there are some smaller ones as well",
+          "lines": [312, 314]
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "1) Build daily content first. 2) Start with smaller podcasts and peers; expect many no's. 3) DM hosts in places you will travel to and run a 'podcast run'. 4) Attend mastermind events and agree collaborations in person. 5) Swap appearances with peers and join collaboration groups. 6) Pick collaborators whose audience matches your ideal client. 7) Optionally use paid routes (placement services, growth ads).",
+          "reason": "The body lists these practices at 267-333 and 448-460 without numbering them.",
+          "lines": [263, 460]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Organic collaboration versus paid placement (20k for 15 podcasts) or heavy paid ads; collaborate only where the audience fits.",
+          "quote": "there are people out there asking 20 grand, I know someone, you pay him 20 grand, he puts you on 15 podcasts, and like the following 10 weeks or 12 weeks",
+          "lines": [322, 333]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not pitch big shows when starting out; do not collaborate with audiences irrelevant to your offer.",
+          "quote": "Like it doesn't make sense for for you to. I collaborate with with some with some girly shit, some boss bitch. I don't know what's up. You know, that's a nail.",
+          "lines": [312, 457]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Host's last two clients came from one podcast (270-271); paid service: 20k for 15 podcasts over 10-12 weeks (332-333); host spent 25 grand on a trip instead of an 18k mastermind (78, 330); hosts with 300k, 1M and 400k followers (277, 335-336); a member's client at 4.5 million this month (349). Anecdotes.",
+          "quote": "I did one podcast one time, you know how many leads came in from that podcast, what, bro, I signed the last two clients of mine because of the podcasts",
+          "lines": [269, 349]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Paid placement, travel and event fees are the member's spending decisions; introductions to named people are the host's offers, not authorisations.",
+          "reason": "The body describes the host's own spend and network; nothing authorises anyone else.",
+          "lines": [268, 333]
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "Podcast appearances, collaboration content, a list of target hosts.",
+          "reason": "Implied by the practices; nothing is named as a deliverable.",
+          "lines": [269, 317]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Leads and clients attributable to the appearance (host: two clients from one podcast). No window.",
+          "quote": "I signed the last two clients of mine because of the podcasts, bro, what, bro, collaborations is everything",
+          "lines": [270, 271]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 452-457: 'some girly shit, some boss bitch' as the example of an irrelevant collaboration is demeaning language; audience fit is the only legitimate criterion."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lsx5ymm2qq.txt#p06",
+      "source_variant_note": "Body (lines 538-558): asked whether to post reels on the personal account or a separate reels account, the host says both have worked and failed for people he knows, so it must be tested; his own preference is the personal account with a reels section (clips of podcasts, talking in a car, etc.). The spec summary matches: an explicit test, not a global rule.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when deciding where to publish short-form: personal account or a dedicated reels/clips account.",
+          "quote": "But I thought about like I thought about if I should actually post on my personal. I deal to like a lot of people are doing and create a separate juice. Reels account.",
+          "lines": [540, 542]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The member's existing accounts and clip inventory.",
+          "reason": "Presumed by the question; not stated.",
+          "lines": [540, 555]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Test both options. 2) Default to the personal account with a reels section of podcast clips and talking-head clips unless the test says otherwise.",
+          "quote": "So it's a thing that you need to test, you know. That you really need to test. But I would put it on your personal account. Yeah. Have the real section.",
+          "lines": [550, 554]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Personal account versus separate reels account, decided by testing; it has worked for some and failed for others.",
+          "quote": "I know that for people that works very well. Like for the new waters. It worked very well. I know. I know people that tried it and felt like like serious guitar.",
+          "lines": [545, 549]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures."
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "None mentioned."
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "A reels section on the personal account or a separate clips account.",
+          "reason": "Implied by the options.",
+          "lines": [552, 555]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "The body says to test but names no metric."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lsx5ymm2qq.txt#p07",
+      "source_variant_note": "Body (lines 582-656): a member describes a creator posting daily across platforms with no engagement and no specific audience; the host diagnoses distance versus relatability as the problem, contrasts strong and weak brands, and says to coach the client on relatability or get a better client. The spec summary matches: posting daily is not evidence it works, and dropping the client is one option, not automatic.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when a brand (member's or client's) posts consistently but engagement is poor.",
+          "quote": "Yeah, so basically she's doing everything well like posting daily content and all that. But it doesn't seem to just work. And I think it's her system that's broken.",
+          "lines": [610, 612]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Engagement data and a qualitative read of the content (who it speaks to, how relatable it is).",
+          "quote": "There's no engagement at all. Um, so there's something. Um, that just notice on her, you know, account and all that. It just feel like she speak to everyone. And she doesn't have a specific audience.",
+          "lines": [601, 605]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "1) Check engagement, not just posting frequency. 2) Look for distance versus relatability (talking to vs with the audience) and whether the content addresses a specific audience. 3) Compare with strong brands' traits. 4) Coach the client on relatability. 5) If they cannot or will not change, consider a better-fit client.",
+          "reason": "The host's answer at 616-656 is conversational; the steps are my reading.",
+          "lines": [616, 656]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Coach the client on relatability, or move on to a better client.",
+          "quote": "And you need to coach them on that. Or you just need to get a better client.",
+          "lines": [653, 654]
+        },
+        "exceptions": {
+          "status": "inferred",
+          "text": "Daily posting alone does not mean the brand works; engagement decides.",
+          "reason": "The member's own framing (610-611) and the host's 'The engagement is bad. Then. I would like the thing that I talked about today' (618-620).",
+          "lines": [610, 622]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures."
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "None mentioned; ending a client relationship is a member decision the body does not detail."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "A diagnosis, not a deliverable."
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Improved engagement and relatability; no metric.",
+          "reason": "Engagement is the problem named at 601 and 618.",
+          "lines": [601, 618]
+        }
+      },
+      "unsafe_or_rejected": [
+        "line 654: 'Or you just need to get a better client' is one option the host offers, not an automatic client-termination rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lsx5ymm2qq.txt#p08",
+      "source_variant_note": "The spec clause 'Self-expressive writing does not mean pretending AI is a real named human/friend, and does not remove factual uncertainty' is a guard-rail. The body's nearest lines are 353-355, where the host says people he has never spoken to greet him like a friend 'because ... the digital version of myself talk to them'. Recorded as the trigger only; no procedure.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "The body notes that a 'digital version' of the host (his content) makes strangers feel they know him; the spec's guard-rail is that any AI persona must not pretend to be the human.",
+          "quote": "I have people hopping on, right, where we, for example, never spoken to them ever, and I go, I'm back better than you, what's up, bro, right, because I know, like, I've, like, the digital version of myself talk to them, you know",
+          "lines": [353, 355]
+        },
+        "member_inputs": {"status": "not_applicable", "reason": "Guard-rail, not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Guard-rail."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Guard-rail."},
+        "decisions": {"status": "not_applicable", "reason": "Guard-rail."},
+        "exceptions": {"status": "not_applicable", "reason": "Guard-rail."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Guard-rail."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Guard-rail."},
+        "artifacts": {"status": "not_applicable", "reason": "Guard-rail."},
+        "success_evidence": {"status": "not_applicable", "reason": "Guard-rail."}
+      },
+      "unsafe_or_rejected": [
+        "lines 353-355: the 'digital version of myself' here is the host's own content; it does not license an AI to present itself as the host or as a real friend, nor to speak with certainty it does not have."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lsx5ymm2qq.txt#p09",
+      "source_variant_note": "Body (lines 761-773): an announcement that the next mastermind will be in the south of France in June, that the host will 'invest a shit ton of money' in it, and an exhortation to members who want 'a trophy' to push. Not a procedure; no authority to contact or book anyone.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "An event announcement to mastermind members; not a member procedure.",
+          "quote": "For the next mastermind, by the way, it will be in the south of France and come, that will be in June. So just so you guys know",
+          "lines": [762, 765]
+        },
+        "member_inputs": {"status": "not_applicable", "reason": "Announcement."},
+        "prerequisites": {"status": "not_applicable", "reason": "Announcement."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Announcement."},
+        "decisions": {"status": "not_applicable", "reason": "Announcement."},
+        "exceptions": {"status": "not_applicable", "reason": "Announcement."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Announcement."},
+        "numerical_assumptions": {
+          "status": "unknown",
+          "reason": "'a shit ton of money' (769) is unquantified; no dates beyond 'June'."
+        },
+        "rights_approval": {"status": "not_applicable", "reason": "Announcement; nothing here authorises contact, travel or spend."},
+        "artifacts": {
+          "status": "unavailable",
+          "reason": "Event details (dates, venue, cost, eligibility for a 'trophy') are not in the body."
+        },
+        "success_evidence": {"status": "not_applicable", "reason": "Announcement."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "source_id": "C/buesqslwy9.txt",
+  "raw_sha256": "256eb7b480189f7f151e9c07032f6769c971e2341d487206d4881cd2e022e841",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 10",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Auto-transcribed group Q&A call led by an unnamed host who goes member by member ('we're just going to go through every single problem', 20-22). Members: Ben (26, 442-443), Ramesh (48-49), Ryan (94-95, 300, 637), Nero/'Narrow'/'Neuroz' (129-130, 204-207, 268). A guest joins at 96-118, addressed as 'Mr. Richard Millie', who announces a personal-brand content event and says 'this guy who was the marketer of JB' (104) and 'I became the guy in this space when it comes to webinars' (105-106); these are the guest's own claims, unverified. 'Zachary' is addressed at 118. Hosting is not signed authorship.",
+    "Heavily degraded ranges: 1-25, 57-70 ('we started to have a drink' loop), 88-90, 110-112, 196-203, 216-229, 241-259, 337-349, 396-436, 525-529, 551-555, 593-611, 636-664. The body ends mid-question at 691-692 ('when email marketing we use K, are you using like the sequence?'); no answer exists, do not invent one.",
+    "Tool names as transcribed: 'base 44' (28, 31) = Base44 app builder; 'go high level' / 'jhl' / 'G G' / 'GG' (135, 140, 158, 193) = GoHighLevel; 'cloud' (139, 140, 167) = Claude (AI); 'WAP'/'warp' (267) = a financing/payment tool; 'send glue' / 'same blue' (321-324) = SendBlue iMessage tool; 'ATP' (320, 333) = A2P SMS registration; 'school' (448, 502, 530, 560) = Skool; 'embang's editor' (563) unclear; editor 'Enkuz' (631).",
+    "Unassigned content: lines 686-690 say not to prioritise early registrants because people who register early 'are less likely to actually show up to a live event' - the host's heuristic, contextual, not in any spec procedure. Lines 613-614: a member asks whether to 'get rid of' a setter who has a day job; host: 'If he's not, he's not performing, then yeah' - an employment decision, not a procedure.",
+    "Line 93-94: the host explicitly leaves the cause of the failed webinar open (copy, offer, targeting or cost); nothing in the body proves which."
+  ],
+  "procedures": [
+    {
+      "id": "C/buesqslwy9.txt#p01",
+      "source_variant_note": "Lines 26-36 are a brief idea exchange: Ben's fitness-niche asset is 'completely free' right now and he considers building plans with Base44; the host says you could make a journal (eating journal) or plan with it. No procedure, no clinical content; the 'no invented clinical advice' caution is the spec author's, and the body contains none.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "A member in the fitness niche looking for a higher-value free asset considers building a plan/journal app.", "quote": "I'm thinking about maybe linking with, like, base 44, maybe doing it that way potentially as well, because fitness is that possible, like doing like plans or something with, with a base 44?", "lines": [26, 31]},
+        "member_inputs": {"status": "inferred", "text": "The niche (fitness) and what the plan or journal would contain.", "reason": "Lines 29-35 only name the niche and the asset types (journal, eating journal, plan).", "lines": [29, 35]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "inferred", "text": "Single suggestion, not steps: build the free asset as a journal or plan using a no-code builder.", "reason": "Lines 32-36 contain one suggestion and agreement ('I'm so in that'); no sequence is given.", "lines": [32, 36]},
+        "decisions": {"status": "not_applicable", "reason": "No branch in the exchange."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures at 26-36."},
+        "rights_approval": {"status": "unknown", "reason": "Not stated."},
+        "artifacts": {"status": "explicit", "text": "A journal (e.g. eating journal) or a plan, delivered through the builder.", "quote": "you can make it like, like a journal, like a eating journal, or a trading, like a plan, or all of that, you could put it all through", "lines": [33, 35]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/buesqslwy9.txt#p02",
+      "source_variant_note": "Body matches: Ramesh's webinar had CPL about $20 for two days then $36, 150 registrants, 14 live (under 10%, about 9.3%), emails only (52-57). Host raises no SMS as a show-rate cause (71), a client-side setup issue ('his address or like a company name', 79-81, garbled), says presentation and retention were good (83-87), and that the ads/copy/offer/targeting/cost need review without naming which (91-94). Causes are hypotheses, not findings.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Post-mortem of a webinar that underperformed (high CPL, low registrants, under 10% show).", "quote": "Ramesh, I know your webinar, like, during you, you know, you were stressing a bit, and then it didn't go as planned, whatever, so what happened was talking.", "lines": [48, 51]},
+        "member_inputs": {"status": "explicit", "text": "Ad spend, CPL over time, registrants, live attendees, reminder channels used (emails, no SMS), presentation quality and retention.", "quote": "five, cost per range was about $20, like, within the first two days, then it went up to $36. We only had 150 registrants. We had 14 people shopped live, so less than 10% show.", "lines": [52, 57]},
+        "prerequisites": {"status": "inferred", "text": "Funnel metrics tracked so the numbers can be reported.", "reason": "Lines 52-56 presuppose the member knows CPL, registrants and show count.", "lines": [52, 56]},
+        "ordered_steps": {"status": "explicit", "text": "1) Report spend, CPL, registrants, show rate and channels. 2) Check reminder channels (no SMS is a likely show-rate cause). 3) Sort out the client-side setup issue before the next run. 4) Confirm presentation and retention were good. 5) Review the ad videos, copy, offer and targeting to find the bottleneck behind the high cost. 6) Use the client's cash to run another webinar soon.", "quote": "I may be the copy wasn't good or the offer just in team as appealing, or getting targeted to wrong audience, but there's definitely an issue there as well with the high cost.", "lines": [52, 94]},
+        "decisions": {"status": "explicit", "text": "Low show with no SMS points first at reminders; high CPL points at copy, offer or targeting - each a candidate, none confirmed.", "quote": "webinars if you're doing like if you have no SMS because it's like the show he just cooks itself so but what about the client himself I think he's so good", "lines": [71, 94]},
+        "exceptions": {"status": "degraded", "reason": "Lines 79-81 ('maybe it's a problem with his address or like a company name or whatever it is but I would have run webbies without having that sorted') are garbled; the intended instruction (likely 'I wouldn't have run webinars without that sorted') cannot be confirmed."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The only candidate (79-81) is garbled; see exceptions."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member case figures: CPL about $20 in the first two days rising to $36 (53-54); 150 registrants (55); 14 live attendees, under 10% show (56, about 9.3%); 'five' spend (52, unit garbled). Not benchmarks.", "quote": "We only had 150 registrants. We had 14 people shopped live, so less than 10% show.", "lines": [52, 56]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not say who approves re-running ads or the next webinar; 'you use that cash to do another webinar' (75-76) is advice, not an approval step."},
+        "artifacts": {"status": "explicit", "text": "The ad videos to be reviewed on screen share; the email reminders that were used.", "quote": "you look at the ads themselves like the videos themselves we can actually review one of them you can screen share later on once you go through everyone", "lines": [57, 92]},
+        "success_evidence": {"status": "explicit", "text": "Show rate and CPL are the judged metrics; retention during the webinar was high, so delivery is not the suspected failure.", "quote": "honest we had a really high retention of like all people pretty much", "lines": [53, 87]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/buesqslwy9.txt#p03",
+      "source_variant_note": "Lines 95-118 are a guest's announcement: a personal event where members record a podcast and short-form content with him to gain credibility, framed as a 'leverage kind of play' (107). The body supports credibility from genuine collaboration (actually appearing together); nothing licenses claiming an association that did not happen. The guest's self-descriptions (104-106) are his own claims.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Members invited to a personal-brand event to record content with an established figure for credibility.", "quote": "We're going to do a big event. Well, not that big, right? It's kind of a personal event to help people boost up their personal brands.", "lines": [96, 100]},
+        "member_inputs": {"status": "inferred", "text": "The member's attendance and participation in the podcast/content.", "reason": "Lines 101-102 and 113-116 describe what members will do (podcast, content, shared posts).", "lines": [101, 116]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Attend the event. 2) Record a podcast with the guest. 3) Make short-form content together. 4) Share the posts. 5) Use the association as credibility.", "quote": "you guys are going to do a podcast with me. Guys are going to make content with me, as well, right? To give you guys credibility on the map immediately.", "lines": [100, 117]},
+        "decisions": {"status": "not_applicable", "reason": "Single announcement, no branch."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures; 'last year' (109) is an anecdote."},
+        "rights_approval": {"status": "inferred", "text": "Any credibility claim must rest on the member actually appearing with the guest; using his name or content requires his real participation and agreement.", "reason": "Lines 102 and 116 tie credibility to content made together; nothing permits claiming the association without it.", "lines": [101, 116]},
+        "artifacts": {"status": "explicit", "text": "Podcast episode, short-form clips, shared posts.", "quote": "establish personal brand, we're going to make content together.", "lines": [113, 116]},
+        "success_evidence": {"status": "inferred", "text": "Perceived credibility; unmeasured.", "reason": "Line 116 states the aim ('to make sure that you guys guys are credible') with no metric.", "lines": [116, 116]}
+      },
+      "unsafe_or_rejected": [
+        "lines 104-107: credibility by association ('the marketer of JB', 'I became famous') is presented as a 'leverage kind of play'; record only as genuine collaboration - never fabricate or imply an endorsement that did not occur."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/buesqslwy9.txt#p04",
+      "source_variant_note": "Body matches. Two lessons: (a) a French-speaking doctor client insisted on his own slides and wording and performed better even untracked, so be quick and actionable but track metrics (119-128); (b) for Nero's webinar on the 27th: test on phone, fix lag by giving Claude the embedded form code (138-141), optimise for phone (142), add a video on the main registration page and on the post-registration page (145, 168-171), fix odd layout spots (146-147), keep the form on the main page with the 'save my spot' button scrolling to it, two pages only, redirect to confirmation via the form settings (148-182).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Building or reviewing a webinar registration funnel (opt-in page plus confirmation page) ahead of a dated webinar.", "quote": "Yeah, we're gonna run a webinar on 27, and like one quick question I have for you is like, how do I usually let's have the opt-in page right now, we have like the registration page,", "lines": [119, 136]},
+        "member_inputs": {"status": "inferred", "text": "The funnel link, how it behaves on phone and laptop, the form embed code, and the speaker's comfort with the script/slides in their own language.", "reason": "Lines 121-125 (client's own slides and language), 138-141 (lag and form code), 142 (phone).", "lines": [121, 142]},
+        "prerequisites": {"status": "inferred", "text": "A funnel built in GoHighLevel with an embeddable form.", "reason": "Lines 135, 139-140 and 158-161 refer to the form's embed code and the form settings' redirect.", "lines": [135, 161]},
+        "ordered_steps": {"status": "explicit", "text": "1) Let the speaker use slides and words they are comfortable with, but track the metrics. 2) Test the page on phone; if laggy, give the AI the form's embed code to simplify. 3) Optimise for phone. 4) Keep the registration form on the main page; the 'save my spot' button scrolls to it. 5) Two pages only: on submit, redirect to the confirmation page. 6) Add a video to the main registration page and to the post-registration page. 7) Tidy odd layout spots.", "quote": "So what I would change from this is I would keep it simple. Just two pages, the your number of pages I would have the actual form on it, meaning the registration form on it.", "lines": [119, 182]},
+        "decisions": {"status": "explicit", "text": "Form on the main page rather than a separate page, to avoid friction and keep the copy visible.", "quote": "You don't want the form to bring into separate page. because then you're at a friction as well.", "lines": [148, 154]},
+        "exceptions": {"status": "explicit", "text": "If the client wants their own slides and wording in their language, let them; the doctor's own version performed better even without tracking.", "quote": "how to finish this, how to do this quickly, or whatever, and then his ended up being better even though he did less and he wasn't even tracking.", "lines": [121, 128]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Webinar on the 27th (133); two pages (156, 163). Case details, not rules.", "quote": "you can just have two pages only.", "lines": [133, 163]},
+        "rights_approval": {"status": "unknown", "reason": "Not stated."},
+        "artifacts": {"status": "explicit", "text": "Registration page with embedded form, confirmation page, registration video, post-registration video, and funnel example links shared in chat.", "quote": "And then eventually registration video and post registration video, I think those two things are very important.", "lines": [143, 193]},
+        "success_evidence": {"status": "inferred", "text": "Registration conversion with less friction; metrics tracked properly.", "reason": "Lines 127-128 insist on tracking; 149-154 frame the separate page as friction.", "lines": [127, 154]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/buesqslwy9.txt#p05",
+      "source_variant_note": "Body matches: for a trading client who already pays a setter 15% and closer 5-7%, the client normally pays setters/closers and the agency pays a sales manager; make clear whether your percentage (around 20%) is before or after the sales team, run the model, and tell the client the deal structure can change ('not married to the deal').",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Negotiating an agency commission with a client who already has setter and closer commissions.", "quote": "Usually the client pays for the status and folder. if you have a manager of a sales. Usually you pay that like the agency pays that you would pay that.", "lines": [282, 289]},
+        "member_inputs": {"status": "explicit", "text": "Existing commission rates paid to setter and closer, whether a sales manager exists, and the percentage the member wants.", "quote": "So you have to make it clear that he get let's say 15% or he gives 15% already to set it in folder. And because he gets 5% 7% the closer.", "lines": [289, 292]},
+        "prerequisites": {"status": "inferred", "text": "A calculator/financial model to test the percentage.", "reason": "Line 295: 'Do the calculator and see the model for yourself.'", "lines": [295, 295]},
+        "ordered_steps": {"status": "explicit", "text": "1) Establish who pays whom (client pays setters/closers; agency pays a sales manager if any). 2) Note existing commissions. 3) Decide your percentage and whether it is before or after the sales team. 4) Run the calculator/model. 5) Propose around 20%. 6) State that the deal can change as you go.", "quote": "You're doing supposed that you can even try to get 20. 20% after sales team or 20% before sales team. Do the calculator and see the model for yourself. But I would say around that range.", "lines": [282, 299]},
+        "decisions": {"status": "explicit", "text": "20% before the sales team or 20% after; choose by modelling.", "quote": "20% after sales team or 20% before sales team.", "lines": [293, 296]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example figures: setter 15%, closer 5-7%, agency around 20% (290-296). Not fixed rates.", "quote": "I need to figure out what do you want in terms of your percentage usually if it.", "lines": [290, 296]},
+        "rights_approval": {"status": "explicit", "text": "Terms are agreed with the client and openly subject to amendment.", "quote": "the deal structure can change as you move on. No, we're not married to the deal basically.", "lines": [297, 299]},
+        "artifacts": {"status": "inferred", "text": "The commission model/calculator and the agreed deal terms.", "reason": "Line 295 names the calculator; 297-299 the deal.", "lines": [295, 299]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/buesqslwy9.txt#p06",
+      "source_variant_note": "Body matches: a member's pickup-rate SOP sends an SMS from the offer owner's name on opt-in asking the lead to save the number so the iPhone shows 'Maybe: Name' on the call (305-311). It has not been tested (313). Host: the 'maybe' label likely needs a verified number; A2P is fine but test it beforehand; simply getting them to save the number is better; SendBlue (iMessage) achieves the label but is expensive; US pickup is good if you call quickly (316-336). No vendor claim is verified here.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Launching outbound calling to US opt-ins and wanting higher pickup rates via caller identification.", "quote": "Yeah, so just two things one is US pickup rate.", "lines": [301, 307]},
+        "member_inputs": {"status": "inferred", "text": "The offer owner's name, the SMS tool, whether the sending number is verified/A2P registered, and the calling schedule.", "reason": "Lines 306 (owner's name), 317 (verification), 320-333 (A2P vs SendBlue), 335-336 (call timing).", "lines": [305, 336]},
+        "prerequisites": {"status": "explicit", "text": "Caller-name display depends on a verified number or similar; not guaranteed by the SMS alone.", "quote": "I don't think the maybe thing will show unless your number is like verified basically or like there's different ways to do it.", "lines": [316, 317]},
+        "ordered_steps": {"status": "explicit", "text": "1) On opt-in, send an SMS 'hey, it's [offer owner]' asking the lead to save the number. 2) Test beforehand whether the 'Maybe: Name' label actually shows. 3) Use A2P SMS for now; optionally SendBlue for iMessage. 4) Call quickly after opt-in for pickup.", "quote": "So pretty much what the SOP says is as soon as somebody opts in. We basically send them an SMS text saying hey, it's and then we have like the offer owner's name with a short message. But the goal of that is basically ask the lead or the opt in to save the number.", "lines": [305, 336]},
+        "decisions": {"status": "explicit", "text": "A2P SMS (cheaper, label not guaranteed) versus SendBlue iMessage (expensive, shows the label and opens well).", "quote": "The same blue basically it's an SMS tool. - It's pretty expensive in terms of like SMS rates, but it's amazing for pick up rates and answering.", "lines": [320, 333]},
+        "exceptions": {"status": "explicit", "text": "Do not expect the 'maybe' label from plain A2P; test first.", "quote": "The ATP is fine the I would test it out beforehand, but I don't think it's going to show the maybe like you're expecting.", "lines": [312, 320]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "The approach is untested; do not rely on the caller-ID effect until tested.", "quote": "Have you tested have you tested it? No, we haven't tested it.", "lines": [312, 314]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 301-336."},
+        "rights_approval": {"status": "inferred", "text": "Buying an SMS/iMessage tool is a spend decision; sending SMS to opt-ins presumes their consent, which the body does not discuss.", "reason": "Line 325 calls SendBlue 'pretty expensive'; lines 305-307 send SMS on opt-in without mentioning consent.", "lines": [305, 325]},
+        "artifacts": {"status": "explicit", "text": "The pickup-rate SOP and the SMS template from the offer owner's name.", "quote": "and the US I actually have an SOP for the pickup rate.", "lines": [303, 307]},
+        "success_evidence": {"status": "explicit", "text": "Pickup/answer rate on calls; US pickup described as good if called promptly.", "quote": "But in terms of pickup rates. The US is it's pretty good for pickup rates. As long as you're calling within.", "lines": [325, 336]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/buesqslwy9.txt#p07",
+      "source_variant_note": "Ben has two clients in the same niche (fitness). The host's view: no need to tell them at the moment; be honest in your work, put equal effort into both, focus once one scales, never sabotage one for the other (491-498). The body does not discuss confidentiality, contracts or data separation; the spec's boundaries are the spec author's. The non-disclosure stance is recorded as the host's opinion and flagged.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "A member serving two clients in the same niche asks how to handle the conflict.", "quote": "And by the way, with that conflict as well. Like if I If I don't to fitness at the same time.", "lines": [482, 489]},
+        "member_inputs": {"status": "inferred", "text": "The two clients, their niche overlap and current traction.", "reason": "Lines 484-490 establish both are fitness and 'very similar'.", "lines": [484, 490]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "Host's advice: 1) do not raise it with the clients for now; 2) be honest in your work; 3) give both the same effort; 4) once one scales, focus there; 5) never throw one under the bus for the other.", "quote": "Either way, you can as long as you're honest with your work. You, you're going to put in the same effort that you're going to be putting on a boat.", "lines": [491, 498]},
+        "decisions": {"status": "explicit", "text": "When one client scales up, shift focus to that one.", "quote": "And obviously once one of them steals up, you can focus on one of them.", "lines": [495, 495]},
+        "exceptions": {"status": "explicit", "text": "Never disadvantage one client to benefit the other.", "quote": "You're not like trying to throw one other bus to get the other one or whatever..", "lines": [496, 497]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 482-498."},
+        "rights_approval": {"status": "explicit", "text": "The host says disclosure to the clients is not needed at the moment; this is his opinion, not a confidentiality or contract rule, and is flagged below.", "quote": "I don't think you do even need to let the moment. Yeah, because like there's no point, bro.", "lines": [491, 492]},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 491-492: host advises not telling the two same-niche clients about the conflict; do not adopt as a rule - conflicts of interest, confidentiality and data separation are contract matters for the owner, and client data must never be shared across accounts."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/buesqslwy9.txt#p08",
+      "source_variant_note": "Body matches. Ben's ad scripts for a Skool community and a high-ticket offer: write the exact ICP (ICP document, 512-515); target that character; a good ad with retention to the end is what matters (517-522); show a real person/testimonial matching the ICP with a specific before-after (542-557); good editing; run to the community for now (559-561); the script is too punchy to say aloud, make the speaker comfortable, rewrite a little (575-585). Creative review of another member's ad: always something changing on screen, captions, keep viewers to the end, pitch explains why now (615-620); for cold audiences assume first sight, so a professional look builds trust before the webinar page (624-630).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Writing and reviewing paid-ad scripts and creatives for a community offer and a high-ticket offer, especially for cold audiences.", "quote": "So yeah, so I've done I've done a couple of different options, so like there's this one for like the school community.", "lines": [501, 530]},
+        "member_inputs": {"status": "explicit", "text": "A completed ICP document, the client's real testimonials/results, the landing page, and the speaker who will read the script.", "quote": "I mean, like, does he have testimonials that you can show on the ad?", "lines": [512, 546]},
+        "prerequisites": {"status": "explicit", "text": "The ICP document filled in with the exact ideal customer.", "quote": "What I was saying, what I sent in the group as well is the ICT document that I sent guys. So it's so valuable because like you literally write down your exact ideal customer.", "lines": [512, 513]},
+        "ordered_steps": {"status": "explicit", "text": "1) Write down the exact ideal customer. 2) Target that character in every ad. 3) Make the ad good with retention to the end. 4) Mention a real, specific person who matches the ICP and their before-to-after transition, with pictures. 5) Ensure good editing. 6) Check the speaker can say the script comfortably; rewrite if too punchy. 7) In the creative keep something changing on screen with captions, then the pitch explains why now is the opportunity. 8) For cold audiences, assume first sight and look professional so the webinar page converts.", "quote": "I would mention, I would mention someone, someone specific, perfect ICP for who you want to keep targeting.", "lines": [512, 630]},
+        "decisions": {"status": "explicit", "text": "Warm ('real') audiences can take the existing style of video; cold audiences need a professional, quick, informative first impression.", "quote": "But with cold, audience need to assume that people are seeing him to the first time and", "lines": [624, 626]},
+        "exceptions": {"status": "explicit", "text": "If the script is too punchy to speak naturally, rewrite it so the speaker is comfortable.", "quote": "You're struggling a bit because it's like very punchy, bro. It's like this, this, this, this. You need to make sure that he's comfortable as well.", "lines": [575, 582]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "A member split spend across three campaigns (600); 'roughly $6,000' at 606 and 'two hundred shares' at 658 are garbled and not reliable.", "quote": "So I split across three campaigns.", "lines": [600, 606]},
+        "rights_approval": {"status": "inferred", "text": "Featuring a named real client (e.g. 'Adam') with pictures in an ad requires that person's consent and must reflect real results.", "reason": "Lines 546-556 call for real testimonials and a specific named person with pictures; the body does not mention permission.", "lines": [542, 557]},
+        "artifacts": {"status": "explicit", "text": "ICP document, ad scripts (community, paid, high-ticket), landing page, edited video creatives.", "quote": "Through this process is the script and for the paid and then obviously for the main high ticket as well.", "lines": [501, 545]},
+        "success_evidence": {"status": "explicit", "text": "Retention through to the end of the ad and viewers arriving at the webinar page already trusting the creator; no numeric target.", "quote": "And then good retention throughout until the end. That's all all that matters.", "lines": [520, 630]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

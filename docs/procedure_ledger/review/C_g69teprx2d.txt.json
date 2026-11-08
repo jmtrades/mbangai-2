@@ -1,0 +1,76 @@
+{
+  "source_id": "C/g69teprx2d.txt",
+  "raw_sha256": "b3eb44ac522b0882b370fd447583ae67d990a403295bedecbc07ad4eb0c6232e",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 01",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Authorship: no byline, header or 'this is by' statement. Single-speaker auto-transcribed monologue; the speaker describes his own football past ('when I was playing football', line 5) and his own salespeople ('I talk to my salespeople', line 47) but never names himself. Other people are named only as examples of high-energy people: 'grand cardone like Patrick' (line 37). No author can be asserted.",
+    "The body is a motivational talk, not a procedure. Its only action-like instructions are: keep morale/energy high every day (31-32), put on music when energy dips (34, 50), ask salespeople 'how much money are we making today?' (47). Everything else is anecdote (football crowd, stadium music, sound meters, lines 5-28) or generalisation (37-50).",
+    "Unsafe content recorded, not proceduralised: line 36 recommends looking up 'hypomania' as a desirable state ('There's this concept called a hypomania. You can look it up') in the context of making salespeople high energy; lines 42-46 disparage low-energy people ('filthy energy'); line 50 asserts 'only high energy people make money'. These are clinical/mental-health framing and shaming, respectively.",
+    "Transcription quality is fair; minor garbles: 'still seems' (lines 24, 30) likely 'sales teams'; 'little baby' / 'low baby' (lines 34, 50) likely an artist/genre name; 'grand cardone' (line 37)."
+  ],
+  "procedures": [
+    {
+      "id": "C/g69teprx2d.txt#p01",
+      "source_variant_note": "The body does say morale/energy is the second most important job after making money (lines 3, 32) and that the speaker uses music to lift it (34-35), told through a football-crowd anecdote (5-28). The spec summary's framing ('motivational suggestions, not clinical or causal financial proof') is the spec author's guard-rail, not words in the body; the body itself presents energy as causal ('that's what makes or breaks a business', line 48). The procedure as a body-grounded instruction is: watch your own and your team's energy daily; when it dips, use uplifting music.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a business owner who takes sales calls or runs a sales team; alongside selling, keeping morale/energy high is presented as the most important ongoing job.", "quote": "This is the most important things thing besides that is keeping the morale high, right?", "lines": [1, 4]},
+        "member_inputs": {"status": "inferred", "text": "Awareness of current energy level of self and team; a choice of uplifting music.", "reason": "The speaker's only cue is noticing 'the energy is a little bit dying up' (33) and his only tool is music he likes (34); no inputs are listed.", "lines": [33, 35]},
+        "prerequisites": {"status": "not_applicable", "reason": "Nothing must pre-exist; the practice is observational and daily."},
+        "ordered_steps": {"status": "explicit", "text": "1) Every day, check that morale/energy is high for yourself and the team. 2) When you see energy dying down, put on uplifting music (e.g. Afrobeats). 3) Apply the same to your salespeople.", "quote": "Like sometimes like when I see that the energy is a little bit dying up Well, I put on some some little baby, you know or some Afro beats or something Just to make sure the morale is up right and that's the same thing with your salespeople with yourself", "lines": [31, 35]},
+        "decisions": {"status": "inferred", "text": "Single branch: if energy is observed dipping, intervene with music; otherwise nothing.", "reason": "Lines 33-34 are conditional on noticing the dip; no other branch exists.", "lines": [33, 34]},
+        "exceptions": {"status": "unknown", "reason": "The source names no situation where this should not be done."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop or wait condition in the source."},
+        "numerical_assumptions": {"status": "explicit", "text": "Football anecdote only: '90th minute', '120th minute', 'last five minutes', '12th player'. Illustrative, not rules.", "quote": "past the 90th minute and you know that you have to extra time, you know till till like the 120th minute", "lines": [7, 19]},
+        "rights_approval": {"status": "unknown", "reason": "Music is played in a private setting in the anecdote; the source says nothing about licensing or distribution. The spec's 'copyrighted music distribution' concern is not raised in the body."},
+        "artifacts": {"status": "not_applicable", "reason": "No artifact is produced; the practice is behavioural."},
+        "success_evidence": {"status": "inferred", "text": "Energy/morale visibly back up ('the morale is up'); illustrated by the stadium anecdote where tiredness disappears. No metric or window.", "reason": "Lines 20-21 and 35 describe the felt outcome only.", "lines": [20, 35]}
+      },
+      "unsafe_or_rejected": [
+        "line 36: recommends looking up 'hypomania' as a state to cultivate in salespeople (mental-health/clinical framing used as a business tactic)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/g69teprx2d.txt#p02",
+      "source_variant_note": "Lines 37-50 are an assertion, not a procedure: successful people are high energy; you must be high energy to 'vibrate on that frequency' and attract money; low-energy nine-to-five people are 'filthy energy'; 'only high energy people make money'. The spec summary correctly labels it an unsupported generalisation. No step exists to record beyond 'get your energy levels up' (49) and the daily greeting to salespeople (47).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Presented as universal: anyone who wants to make money must be a high-energy person.", "quote": "You need to be a high energy person", "lines": [37, 38]},
+        "member_inputs": {"status": "not_applicable", "reason": "An assertion about personality; nothing is asked of the member beyond energy."},
+        "prerequisites": {"status": "not_applicable", "reason": "None stated; a claim, not a process."},
+        "ordered_steps": {"status": "explicit", "text": "1) Be high energy yourself. 2) Transfer that energy to people so they see you are alive. 3) Greet salespeople with 'how much money are we making today?'. 4) Get your energy levels up (music).", "quote": "Energy is high. I talk to my salespeople. Hey, how much money are we making today? Always make sure the energy is up, right? And that's what makes or breaks a business", "lines": [41, 50]},
+        "decisions": {"status": "not_applicable", "reason": "No branch; a single blanket claim."},
+        "exceptions": {"status": "unknown", "reason": "The source allows no exception; it says 'only high energy people make money' (line 50)."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 37-50."},
+        "rights_approval": {"status": "not_applicable", "reason": "No permission, spend or rights question."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "unknown", "reason": "The causal claim (energy makes or breaks a business) is asserted without any measure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 42-46: labels low-energy people and nine-to-five workers 'filthy energy' and tells listeners to look at such friends as a warning (shaming; implied screening by energy/disposition)",
+        "line 50: 'only high energy people make money' used as a hiring/success criterion (discriminatory generalisation against low-energy or disabled people)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/g69teprx2d.txt#p03",
+      "source_variant_note": "The spec summary's statement ('Tailor sustainable agreed routines/resources and actual team context, not synthetic enthusiasm/fake wins or automatic copyrighted music distribution') does not exist in the body. The body never mentions agreed routines, resources, fake wins or music licensing. It is the spec author's safe substitute for p01/p02. No body lines support it; all fields are unknown or not applicable.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "The body has no procedure matching this statement."},
+        "member_inputs": {"status": "unknown", "reason": "Not in the body."},
+        "prerequisites": {"status": "unknown", "reason": "Not in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "The body contains no steps about agreeing routines or resourcing a team; the closest material is the daily music/energy practice already recorded under p01 (lines 31-35)."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures relate to this statement."},
+        "rights_approval": {"status": "unknown", "reason": "The body says nothing about music rights or distribution; it only describes the speaker playing music himself (lines 34, 50)."},
+        "artifacts": {"status": "unknown", "reason": "Not in the body."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

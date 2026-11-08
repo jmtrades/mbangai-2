@@ -1,0 +1,205 @@
+{
+  "source_id": "C/mhmpbba4ju.txt",
+  "raw_sha256": "5faf36dbb6aa0746247d0d86e2cc0749be1fba4a6f447792953eddf90ea9ff4a",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 05",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. The speaker is the unnamed host of a group call. Line 6 reports others saying 'if I would live with M bank for a month, I would make money', which suggests the host is referred to by the brand-like name 'M bank' (transcription), but this is a third-party reference, not signed authorship. Members named: Enzo (157-158), Daniel (376). Do not assert an author.",
+    "Mixed influences: the host cites Elon Musk's biography ('I just read his book', 17) and retells a Falcon 9 / Mars anecdote (18-37) and a Napoleon anecdote (49-51) as motivational stories; neither is verified in the body and the rocket story is internally confused (Falcon 9, Mars, 'video game simulation', 'eight months').",
+    "The body is one intact read (1-461), no degraded ranges. Lines 336-420 are Q&A with members; 421-452 are housekeeping (financial model sheet, funnel audit series).",
+    "The body repeatedly teaches pressure and contempt as management method (5-8, 123, 206-208, 226-228, 315-321) and at 350-352 the host answers a platform send-limit question with 'Can you make multiple accounts? ... There you go.' These are recorded under unsafe_or_rejected and are not procedures.",
+    "Slur at line 191 ('retarded'); recorded, not repeated in any field text."
+  ],
+  "procedures": [
+    {
+      "id": "C/mhmpbba4ju.txt#p01",
+      "source_variant_note": "The body's productivity method: think in inputs, not outputs (11-14); put a challenging time constraint on every task (39-46) and believe it is possible (195-202); leverage tools to fit the constraint (44, 128-130, 173); when a funnel underperforms, judge whether small iterations have enough impact or a bigger move is needed (56-74, detailed in p03); schedule the work in real calendars and assign owners (102-122); cap time per client account (158-169). The spec summary's 'NOT blanket deadline pressure' is the spec author's limit; the body itself frames the constraint as pressure on everyone (123, 203-209).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to how a member plans and executes any task, daily, for themselves, their team and their clients; the lesson is framed as the host's daily operating frame.", "quote": "So, cool. So, when it comes to productivity and efficiency, right? What efficiency actually means is how can we put very little in and get the most out?", "lines": [11, 11]},
+        "member_inputs": {"status": "inferred", "text": "The task or outcome wanted; a realistic duration estimate to challenge; the tools/tech available to compress it; the calendars of the people who will do the work.", "reason": "Lines 42-46 start from a realistic estimate and challenge it; 44 and 173 lean on tools; 102-103 pull up calendars.", "lines": [42, 173]},
+        "prerequisites": {"status": "explicit", "text": "The person (and team, and client) must believe the time constraint is achievable; without that belief the method is said not to work.", "quote": "No, you have to believe in the time constraint being possible.", "lines": [196, 196]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask what input gives the highest probability of the outcome, rather than fixating on the output (12-14). 2) Put a time constraint on everything, one that challenges rather than a realistic one (40-41). 3) Estimate the realistic time, then ask how it could be done in a fraction (42-46). 4) Leverage-stack tools to fit the constraint (44, 173). 5) Believe in the constraint and schedule it in the calendar (196-203). 6) For client accounts, cap your own working time (e.g. one hour a week, two hours for a launch) and find how to do the same work within it (162-169).", "quote": "One principle, everything you do, I don't care what it is, you put a time constraint on it, every single time on everything you do. And just don't put like a realistic time constraint, no, put a time constraint that challenges you.", "lines": [40, 41]},
+        "decisions": {"status": "explicit", "text": "When a funnel underperforms: small iterations (landing page, ads) whose impact would be minimal vs one bigger move with higher probability of a fast return (the webinar test in p03).", "quote": "Like, I could do so many iterations, okay. I could change the landing page, I could switch up the ads, you know. I could do so many tweets and so many actions, but the impact of the action would be minimal, right.", "lines": [61, 62]},
+        "exceptions": {"status": "inferred", "text": "The constraint is tightened only until real friction appears (the 'sweet spot'); the body does not describe pushing past that point.", "reason": "Lines 97-101 stop the negotiation at the point where the team pushes back and call it the sweet spot.", "lines": [97, 101]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop or wait condition; it explicitly rejects justifications for slowing down (151)."},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples from the host, not rules: slides realistically 'three fourths of a day', target 20 minutes, accept 45 (42-46); one hour per week per client account, max two hours for a launch (162-169); six months to earn 50 grand called too slow, aim for two or three months (185-192); a list of eight tasks given two hours (297-309); 30 cold video pitches sent in a day (311).", "quote": "I would rather fucking try to do it in 20 minutes and get it done in fucking 45, then give myself like three fourth of a day to accomplish that.", "lines": [46, 46]},
+        "rights_approval": {"status": "inferred", "text": "Imposing time constraints on a client's staff and scheduling their calendars (102-110) presumes authority the client has granted; the body does not say that was agreed.", "reason": "Lines 102-110 show the host directing a client's videographer and funnel builder; no mention of the client's agreement to that authority.", "lines": [102, 110]},
+        "artifacts": {"status": "explicit", "text": "For a webinar launch: opt-in funnel, emails, slides, Zapier connections; calendar entries; a task list/board (295-305).", "quote": "Like what do we need to do? Fucking build the opt-in funnel. Like write some emails. You know, build the slides. That's it. And connect some fucking random shit in Zapier.", "lines": [83, 85]},
+        "success_evidence": {"status": "inferred", "text": "Work completed in the compressed window and outcomes such as the webinar case (800 registrants, ~150 grand); no measurement window or metric is defined for the method itself.", "reason": "Lines 66-67 and 157-176 are offered as evidence; they are single anecdotes.", "lines": [66, 67]}
+      },
+      "unsafe_or_rejected": [
+        "lines 5-8, 123, 203-209: 'we are also in competition with each other', 'making everyone uncomfortable', 'Put everyone on the pressure. Every single time' — pressure as method; recorded, not adopted.",
+        "lines 226-228, 273-276, 318: 'Every single person that's holding you back from moving fast, you throw them away' — automatic removal of people who raise objections; rejected.",
+        "lines 315-321: 'If you leave this call today and you don't start acting different... I will literally think less of you' — shaming; not a product mechanism.",
+        "line 191: slur used about the host's own past goal; excluded.",
+        "lines 216-228: 'B and C players' who give 'quite good reasons sometimes' are to be 'eradicated' — equates legitimate objections (risk, compliance, budget) with laziness; rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mhmpbba4ju.txt#p02",
+      "source_variant_note": "Not a procedure. Two motivational anecdotes: Elon Musk's team told ten years for a rocket to go to Mars and land itself, given six months, delivered in eight months by using a 'video game simulation' (18-37); Napoleon restructured an education system in one day during a six-day vacation (49-51). Both are told from memory, unverified, and the rocket story conflates several things. The body's point is only that time constraints force new approaches (34-38).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Anecdotes used as 'stories of inspiration' (15), not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "No procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "No procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No procedure; the lesson drawn is p01 step 2."},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "No procedure."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not present these anecdotes as engineering or historical fact, and do not treat a simulated result as equivalent to a real, authorised production outcome.", "reason": "The anecdotes are unverified and internally inconsistent (Falcon 9 vs Mars vs 'video game simulation', 18-32); this is a review constraint, not source words.", "lines": [18, 51]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotal figures only: 'ten years' estimate, 'six months' demand, 'eight months' delivery (21-30); 'twenty different iterations' (26); Napoleon 'six days' vacation, change 'in just one single day' (49-50). None is a rule or verified.", "quote": "It took them eight fucking months. It took them eight months to pull this off. And you know how they did it?", "lines": [30, 30]},
+        "rights_approval": {"status": "not_applicable", "reason": "No action."},
+        "artifacts": {"status": "not_applicable", "reason": "No artefact."},
+        "success_evidence": {"status": "unknown", "reason": "No verification of either anecdote is offered in the body."}
+      },
+      "unsafe_or_rejected": [
+        "lines 27-28: 'Either you guys do it or I just fucking fire you guys and get a team that can pull it off' — firing as the response to a time estimate, told approvingly; not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mhmpbba4ju.txt#p03",
+      "source_variant_note": "Case story (55-74): for an Airbnb-offer consulting client the host launched a call funnel with a first budget of ~$1,200; after three days, five unqualified leads; rather than iterate, he ran a big webinar test with a $10k test budget, got ~800 registrants and ~150 grand, then planned to repeat the webinar monthly and test the call funnel 'with the house money'. The body says 'I just went out and did that' (66) and never mentions asking the client to approve the $10k test budget; the spec summary's 'needs approval' and 'cannot be house money autospend' are the spec author's constraints.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a newly launched call funnel produces few, unqualified leads in its first days and small tweaks would have minimal impact.", "quote": "In the first three days, five leads came true, fucking thirds, just unqualified shit people. And I immediately thought, yeah, okay, fuck this, right, we're going to launch a fucking webinar fun.", "lines": [58, 59]},
+        "member_inputs": {"status": "inferred", "text": "A client with a consulting engagement and a test budget available; the client's offer and content for the webinar; the funnel's early lead data.", "reason": "Lines 57-63 give the first budget, the lead results, the 10 grand consulting fee and the 10 grand test budget.", "lines": [57, 63]},
+        "prerequisites": {"status": "inferred", "text": "A running call funnel with at least a few days of data, and a client able to fund a larger test.", "reason": "The decision is made after three days of results (58) and depends on a 10 grand test budget (63).", "lines": [57, 63]},
+        "ordered_steps": {"status": "explicit", "text": "1) Launch the call funnel on a first budget (~$1,200). 2) After three days review leads. 3) Judge that iterations (landing page, ads) would have minimal impact. 4) Run one big test: drive people to a webinar with a $10k test budget, aiming for hundreds to a thousand attendees. 5) Collect the result (800 registrants, ~150 grand). 6) Next month, repeat the webinar and, in parallel, test the call funnel using the profit generated.", "quote": "So I was like, man, I can just play a big fucking test drive people to webinar and just have a test budget of 10 grand. So on the webinar, get a couple hundred people, even a thousand people on there, you know.", "lines": [63, 64]},
+        "decisions": {"status": "explicit", "text": "Iterate the call funnel vs pivot to a webinar test (chosen: pivot); test the call funnel again only once there is 'house money' from the webinar.", "quote": "Tweaking stuff a little bit here there. And now, like, doesn't make, doesn't make more sense to now fucking test the call funnel, you know. With the house money that I made these clients, fuck yes.", "lines": [70, 71]},
+        "exceptions": {"status": "unknown", "reason": "No condition is given under which the pivot should not be made."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives none; in particular it does not say to wait for client approval before spending the test budget."},
+        "numerical_assumptions": {"status": "explicit", "text": "Single case, not rules: first budget ~$1,200 (57); 3 days, 5 leads (58); client paid 10 grand consulting (60); 10 grand test budget (63); target 'a couple hundred' to 'a thousand' attendees (64); 800 registrants (66); ~150 grand revenue (67).", "quote": "So I just went out and did that, right. Got them like 800 registrants, right. Clocked out little 150 grand off of that. Client happy, of course, right.", "lines": [66, 67]},
+        "rights_approval": {"status": "inferred", "text": "Spending a $10k test budget and later the client's profits ('house money') on a new test is the client's money and would need the client's sign-off; the body describes the host deciding and acting ('I just went out and did that') without mentioning approval.", "reason": "Lines 63, 66, 71.", "lines": [63, 71]},
+        "artifacts": {"status": "explicit", "text": "A webinar funnel (registration + webinar) and the call funnel it replaced/complements.", "quote": "A new webinar next month. And simultaneously, we can test out the call funnel.", "lines": [73, 73]},
+        "success_evidence": {"status": "explicit", "text": "800 registrants and about 150 grand revenue, client happy, within roughly the first month (the aim was to be paid again next month). One case, no stated window beyond that.", "quote": "And then get a higher probability of getting them a return fast, right, because I want them to pay me the next fucking month.", "lines": [65, 67]}
+      },
+      "unsafe_or_rejected": [
+        "lines 63, 66, 71: deciding and spending a client's $10k test budget and treating the client's profits as 'house money' for further tests, with no client approval described — budget decisions presented as the operator's; recorded, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mhmpbba4ju.txt#p04",
+      "source_variant_note": "Case story (76-130): a client team proposed launching a webinar in a month; the host listed the tasks (opt-in funnel, emails, slides, Zapier) as 'max one day', demanded one day, the team countered with two hours a day for a week, he accepted then pushed to three days where friction appeared ('sweet spot'), pulled up calendars, and assigned work around constraints: slides to be built on a nine-hour flight, the funnel copied from his 40%-opt-in template in 20-30 minutes. The spec summary's 'not guaranteed universal build duration' and 'air travel/rest not forced work' are the spec author's limits; the body does prescribe working on the flight.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a client team proposes a long timeline (e.g. a month) for a build the host considers a day's work.", "quote": "And the conversation came to a point where they were like, yeah, it's okay done in the month. We can do the webinar in the month. What the fuck are you guys talking about? A fucking month to do what, bro?", "lines": [78, 80]},
+        "member_inputs": {"status": "inferred", "text": "The task breakdown for the launch; each team member's calendar and constraints; an existing funnel template to copy.", "reason": "Lines 83-85 list the tasks; 102-105 inspect calendars and travel; 114-115 supply the template.", "lines": [83, 115]},
+        "prerequisites": {"status": "explicit", "text": "A proven webinar-funnel template exists that the funnel builder can copy exactly.", "quote": "I have a full template of webinar funnels that we've used with 40% opt-in rate that you can copy to the tea.", "lines": [114, 115]},
+        "ordered_steps": {"status": "explicit", "text": "1) List the real tasks (opt-in funnel, emails, slides, Zapier). 2) State your own maximum (one day). 3) Propose it; let the team counter (two hours a day for a week). 4) Accept, then tighten to three days; stop where friction appears. 5) Pull up everyone's calendar and schedule the work. 6) Assign each task against its constraint (slides on the flight; funnel from template in 20-30 minutes).", "quote": "So I challenged them to accomplish it in a day to now go over to a week. So I told them, okay, everyone a week, yes? Okay, let's do it in three days. And that was the point where I got people to give me some back, some back, some some friction, you know. And that was a sweet spot.", "lines": [95, 99]},
+        "decisions": {"status": "explicit", "text": "The deadline ladder: 30 days (client) -> 1 day (host) -> 1 week (team, easy yes) -> 3 days (friction = chosen). The friction point decides the deadline.", "quote": "Okay, let's do it in three days. And that was the point where I got people to give me some back, some back, some some friction, you know. And that was a sweet spot.", "lines": [97, 99]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no case where the compression should not be applied; travel and rest are treated as work time (108)."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "30 days proposed vs 1 day vs 2 hours/day for a week vs 3 days (78-101); 9-hour flight (106); template with '40% opt-in rate' (host's claim about his template, 114); funnel copy in 30 or 20 minutes (116-117). All from one case.", "quote": "30 minutes, bro. You can accomplish it in 30 minutes, even 20, right?", "lines": [116, 117]},
+        "rights_approval": {"status": "inferred", "text": "Directing a client's staff (videographer, funnel builder) and their travel time presumes the client has delegated that authority; the body does not say so.", "reason": "Lines 102-112 show the host assigning work to the client's team.", "lines": [102, 112]},
+        "artifacts": {"status": "explicit", "text": "Opt-in funnel (copied from template), email sequence, webinar slides, Zapier automations, scheduled calendar blocks.", "quote": "Like what do we need to do? Fucking build the opt-in funnel. Like write some emails. You know, build the slides. That's it.", "lines": [83, 84]},
+        "success_evidence": {"status": "unknown", "reason": "The body reports the team agreeing to three days (101) and the plan for each task, but not whether the webinar launched on time or its results."}
+      },
+      "unsafe_or_rejected": [
+        "lines 105-110: 'You're going to build the fucking slides on the nine hour flight. There you go, congrats' — assigning work during travel/rest; recorded, not adopted.",
+        "line 123: 'me coming in, making everyone uncomfortable. That's how you do it.' — discomfort as method; recorded only."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mhmpbba4ju.txt#p05",
+      "source_variant_note": "Within the p04 story (131-141): the funnel builder said moving the funnel from HubSpot to GoHighLevel would take long; the host says one Google search found 'a tool out there that can copy the whole outline and just paste it inside of go high level'. The tool is unnamed, its support, permissions, data handling and the correctness of the copied funnel (forms, consent, links, scripts) are not discussed. The spec summary's 'preserve form/consent/validation... draft dry run' is the spec author's requirement, not source words.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a funnel built in HubSpot must be reproduced in GoHighLevel and manual rebuilding is estimated to take long.", "quote": "The funnel guy needed to copy the whole funnel information from HubSpot, and they were using GHL, you know?", "lines": [131, 132]},
+        "member_inputs": {"status": "inferred", "text": "The source funnel in HubSpot and access to the destination GHL account.", "reason": "Lines 131-138 name the two platforms and the copy direction.", "lines": [131, 138]},
+        "prerequisites": {"status": "unknown", "reason": "The tool is unnamed; what accounts, permissions or plans it requires is not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Google-search for a tool that copies the funnel outline. 2) Pick the tool found. 3) Paste/import the outline into GoHighLevel.", "quote": "Google search. There's probably a tool out there that can copy the whole outline, and just paste it inside of go high level, right? One Google search, boom, and we found the tool to do that.", "lines": [136, 139]},
+        "decisions": {"status": "not_applicable", "reason": "Single path; no branch in the source."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body does not say to verify the tool or review the copied funnel before use."},
+        "numerical_assumptions": {"status": "explicit", "text": "'Seconds' for the search (rhetorical); no measured duration for the copy itself.", "quote": "Seconds, a simple Google search.", "lines": [140, 140]},
+        "rights_approval": {"status": "unknown", "reason": "Granting a third-party tool access to the client's HubSpot and GHL accounts, and the tool's licence/terms, are not discussed."},
+        "artifacts": {"status": "inferred", "text": "The funnel reproduced in GoHighLevel.", "reason": "Lines 137-138 describe pasting the outline into GHL; no verification of the result is described.", "lines": [137, 138]},
+        "success_evidence": {"status": "unknown", "reason": "The body says the tool was found (139) but not that the copied funnel was checked or worked."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mhmpbba4ju.txt#p06",
+      "source_variant_note": "Q&A (376-399): a member asks whether to add free communities to the lead list because paid communities (300-400) are running out. Host: talk to as many people as humanly possible, including free communities; target the coaches/owners running them, not the members inside. Spec summary matches. The adjacent Q&A at 340-359 (platform send limits -> 'Can you make multiple accounts?') has no ledger id and is recorded here under unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When the paid-community lead list is nearly exhausted and more leads are needed.", "quote": "Because we are running out of paid communities leads. Okay, there are only like 300 paid communities or something like that 300 to 400.", "lines": [380, 381]},
+        "member_inputs": {"status": "inferred", "text": "A list of free communities and the identity of the coach/owner behind each.", "reason": "Lines 383-385 ask about stacking a free-community list; 392-395 redirect targeting to the owners.", "lines": [383, 395]},
+        "prerequisites": {"status": "unknown", "reason": "Nothing stated beyond having scraped lists (403)."},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep talking to as many people as possible. 2) Add free communities to the list. 3) Target the coaches behind the communities, not the people inside them.", "quote": "People running free communities. You are targeting them. You're not talking, targeting the people inside of the community. You're trying to get the coaches behind the communities.", "lines": [392, 395]},
+        "decisions": {"status": "explicit", "text": "Paid communities only vs also free communities: include free.", "quote": "Even free communities? Of course. Talk to everyone.", "lines": [388, 390]},
+        "exceptions": {"status": "explicit", "text": "Do not target the members inside the community; only the owner/coach.", "quote": "You're not talking, targeting the people inside of the community.", "lines": [394, 394]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "300-400 paid communities (member's estimate of the market, 381); the team currently sends about 20 video pitches a day on a platform limit (343); another member plans to scrape ~500 leads by Monday (66-67 of this body are not this topic; the 500 figure is at 66 in C/9kz5hou4m6, not here).", "quote": "But like right now we're sending like 20 a day.", "lines": [343, 343]},
+        "rights_approval": {"status": "unknown", "reason": "Outreach consent or platform terms for contacting community owners are not discussed."},
+        "artifacts": {"status": "inferred", "text": "An expanded lead list of free-community owners.", "reason": "Lines 383-384 'stack up on leads... stack on a free community list'.", "lines": [383, 384]},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 350-353: to a member asking what to do about platform send limits, the host answers 'Can you make multiple accounts? I guess I can. There you go.' — circumventing a platform's sending restriction with multiple accounts; REJECTED, never a product tactic.",
+        "line 342: a member's belief that LinkedIn allows unlimited sends — unverified claim.",
+        "line 399: 'And if they don't [have money], like, there's more of a reason that they need to sign up with you' — selling to prospects without means; recorded, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mhmpbba4ju.txt#p07",
+      "source_variant_note": "Lines 397-399: the host asserts that people running free communities also have money, and that if they do not, that is 'more of a reason' they need to sign up. The spec statement ('free community is not explicit marketing consent or buyer assets') does not appear in the body; it is the spec author's constraint. This entry records the body's claim and the absence.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Assertion about a prospect segment, not a procedure; the outreach itself is p06."},
+        "member_inputs": {"status": "not_applicable", "reason": "No procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "No procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No procedure."},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "No procedure."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no condition under which a free-community owner should not be approached; the claimed lack of money is treated as a reason to sell harder (399)."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures at 397-399."},
+        "rights_approval": {"status": "unknown", "reason": "Running a free community is not discussed in the body as consent to be marketed to; the body is silent on consent and treats the owners as targets (393-398)."},
+        "artifacts": {"status": "not_applicable", "reason": "No artefact."},
+        "success_evidence": {"status": "unknown", "reason": "The claim that free-community owners 'have money' (397) is unsupported in the body."}
+      },
+      "unsafe_or_rejected": [
+        "line 399: selling to a prospect precisely because they lack money ('more of a reason that they need to sign up with you') — coercive spend framing; rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mhmpbba4ju.txt#p08",
+      "source_variant_note": "Housekeeping (421-427): the host asks everyone to download 'the financial model sheet' so 'we can always make sure that we are on track', under 'extreme accountability'. The sheet's contents are not in the body (unavailable); the spec summary rightly notes the download is a reference, not proof the workbook was read.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "All members, after this call.", "quote": "And that everyone, like, downloaded the financial model sheet. Make sure to do that.", "lines": [421, 422]},
+        "member_inputs": {"status": "unknown", "reason": "What the member enters into the sheet is not stated here (the sheet itself is not in the body)."},
+        "prerequisites": {"status": "inferred", "text": "Access to where the sheet is shared (the programme's platform).", "reason": "The sheet is referred to as already provided (421); the location is not stated in this body.", "lines": [421, 422]},
+        "ordered_steps": {"status": "explicit", "text": "1) Download the financial model sheet. 2) Use it so the programme can check members are on track.", "quote": "That we can always make sure that we are on track. It's all about extreme accountability every single time.", "lines": [426, 427]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures; the sheet's numbers are unavailable."},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal programme resource."},
+        "artifacts": {"status": "unavailable", "reason": "The financial model sheet is a linked/shared file whose contents are not in the body; only its name appears (421)."},
+        "success_evidence": {"status": "inferred", "text": "Members' progress visible against the model ('on track'); no metric or cadence given here.", "reason": "Line 426.", "lines": [426, 427]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/mhmpbba4ju.txt#p09",
+      "source_variant_note": "Announcement (433-452): the host will start a 'funnel audit series': he shares a sheet, members paste their funnel in it, he records a full audit with a Loom and uploads it to Kajabi; purpose is members' funnel knowledge and their ability to articulate value to new clients; members running info products can leverage it too; he will share the sheet by end of day. It is a planned future workflow, not a current tool; the spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Any member who wants their funnel audited, once the sheet is shared (planned 'by the end of the day').", "quote": "I'm going to start a series as well. To do some funnel breakdowns. So I'm going to share a sheet where you guys can just paste your funnel in there.", "lines": [433, 435]},
+        "member_inputs": {"status": "explicit", "text": "The member's funnel (URL/outline) pasted into the shared sheet.", "quote": "So I'm going to share a sheet where you guys can just paste your funnel in there. And I will make a full audit of the funnel, right, with a loop.", "lines": [435, 436]},
+        "prerequisites": {"status": "inferred", "text": "The sheet must have been shared and the member must have a live funnel to submit; Kajabi access to view the audits.", "reason": "Lines 435-437 and 450-451.", "lines": [435, 451]},
+        "ordered_steps": {"status": "explicit", "text": "1) Host shares a sheet. 2) Member pastes their funnel into it. 3) Host records a full audit as a Loom. 4) Host uploads it to Kajabi under 'funnel audit series'. 5) Members use the audits to improve funnels and to articulate value to prospective clients.", "quote": "And I will just upload it in the Kajabi. And I will call it the funnel audit series.", "lines": [437, 438]},
+        "decisions": {"status": "explicit", "text": "Two uses: agency members (articulating value to new clients) and members running their own info products.", "quote": "Or for the ones that are running info products. Your cells, which I highly recommend you to do. You guys can leverage that as well.", "lines": [447, 449]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Sheet to be shared 'by the end of the day' (450); no other figures.", "quote": "So I'm going to share that by the end of the day.", "lines": [450, 450]},
+        "rights_approval": {"status": "inferred", "text": "Submitting a client's funnel for a recorded audit shared to the whole group ('So I can roast you guys') would need that client's consent; the body does not mention it.", "reason": "Lines 435-437 and 451-452.", "lines": [451, 452]},
+        "artifacts": {"status": "explicit", "text": "Shared submission sheet; Loom audit video per funnel; Kajabi uploads under 'funnel audit series'.", "quote": "And I will make a full audit of the funnel, right, with a loop.", "lines": [436, 436]},
+        "success_evidence": {"status": "unknown", "reason": "No outcome measure; the series had not started at recording."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

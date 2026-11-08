@@ -1,0 +1,13 @@
+{
+  "source_id": "C/n16ys5c1t7.txt",
+  "raw_sha256": "25a9b82b0a23259351896b4f5993db5bae3a0071cc9d4cc4e8d97e1a7a709e86",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 13",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Four-line transcript outro, 307 bytes. No byline, header or author statement anywhere in the body; the speaker says only 'what I taught you' (line 4). Authorship cannot be asserted from this text.",
+    "Body is a fragment: it begins mid-sentence ('be a lesson hold yourself to a high high standard', line 1) and ends mid-sentence ('I'll see you in the other', line 4). Treat as degraded/incomplete.",
+    "Content is exhortation only: hold yourself to the standard of 'pro clubs' / 'pro teams' (lines 1-2), 'be hard be less tolerant' (line 3), 'implement every single bit of what I taught you' (line 4). No procedure, step, number, KPI, firing rule or named topic is present, so no procedure records are written for this source.",
+    "The spec summary's reading (fragmentary outro, no actionable procedure) matches the body."
+  ],
+  "procedures": []
+}

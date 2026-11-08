@@ -1,0 +1,332 @@
+{
+  "source_id": "S/direct_response_ad_creation.txt",
+  "raw_sha256": "2ad089b3d281878ea2a2cb8b5d74585982dd3b9c5e2336c5572ff29be62107da",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 01",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Authorship: header line 2 reads 'Presented By Jeremy Haynes' under the title 'Direct Response Ad Creation Framework SOP - Expanded Version' (line 1). The body repeatedly describes itself as derived from a transcript by an unnamed writer: 'One of the biggest takeaways from the transcript is to prioritize “in market” audiences.' (line 50); 'In the transcript, Jeremy often references the 3–4% of your total addressable market' (line 183); 'As Jeremy highlights, “Income claims attract the wrong crowd if used incorrectly' (line 669); and the Part 7 recap is labelled 'Key Quote Recap (in Jeremy’s style):' (line 1211). Attribution is therefore: presented by/derived from Jeremy Haynes, written up by an unnamed expander; the quote recaps are not verified verbatim. No MBang attribution appears.",
+    "Structure: ten Parts. Parts 1-6 and 9-10 match their announced topics. Part 7 was announced as retargeting/'Hammer Them' (lines 1052-1053) but delivers 'Advanced Ad Messaging & Keeping Creatives Fresh' (1070); Part 8 was announced as analytics and funnel data (1206) but delivers 'Expanding Your Direct Response Ad Frameworks' (1222). The promised retargeting and analytics parts are absent. Line 1566 says 'Decide which frameworks (Part 7)' though frameworks are in Part 8.",
+    "Internal numeric inconsistencies (recorded under the relevant procedures): CBO threshold 'at least $100–$300/day' (408) vs 'under ~$300/day, ABO' and 'over $500–$1,000/day, CBO' (952-954); budget increase '10–20% Increase Every 2–3 Days' (960) vs example $120 to $150 (963, a 25% step) vs '20–50% (or up to 2x)' (1042, 1653); significance window '$100–$300/day ... ~48–72 hours' (444) vs '$100-$500/day ... full week minimum' (508); video count 'up to 10 videos, 3–5 headlines' (35) vs 'we recommended 2–4' (422) vs quote '10 videos, 5 headlines' (535).",
+    "Illustrative people and stories (Jane, Sam, Susan the nurse, Dave, Tom, Sarah; '$0 to consistent $8k months', 'first Airbnb with under $5k', 'netting $12k/mo', '300 seasoned investors', '800 people', '50 new success stories a month') are example copy, not facts about any member or client; see unsafe_or_rejected on p08/p09/p13.",
+    "Text is clean (no transcription garbling); heavy indentation whitespace only."
+  ],
+  "procedures": [
+    {
+      "id": "S/direct_response_ad_creation.txt#p01",
+      "source_variant_note": "Body matches: direct response optimises for one immediate measurable action (17-19); prioritise 'in market' (3-4%) over 'needs convinced' (30%) and the cold mass (49-73), with in-market sub-segments and hook patterns (182-305); environment should match the audience's feed but not be faked (107-115); every ad is Hook -> Reasons -> CTA (77-102). The 3-4% / 30% figures are the transcript speaker's estimates, not measured.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to anyone creating direct response video ads for personal brands, high-ticket products/services, digital marketers; start with in-market prospects.", "quote": "Core Lesson: Begin your campaign structure and messaging for in-market prospects.", "lines": [9, 73]},
+        "member_inputs": {"status": "explicit", "text": "The singular next action wanted; the ideal buyer's top 1-2 beliefs and circumstances; sub-segments; the environment/context the audience sees in their feed.", "quote": "Write down your ideal buyer’s top 1–2 beliefs (about your niche) that prove they want what you offer.", "lines": [18, 282]},
+        "prerequisites": {"status": "inferred", "text": "An offer whose category the in-market prospect already believes in.", "reason": "In-market is defined as already sold on the category (50-53, 184-188); the SOP assumes this before writing hooks.", "lines": [50, 188]},
+        "ordered_steps": {"status": "explicit", "text": "1) Define the one immediate measurable action. 2) Identify in-market prospects and their sub-segments. 3) Write hooks that acknowledge the belief they already hold ('you already know', 'you're doing this, but', circumstance openers). 4) Reasons: emotional + logical, 1-2 punchy proof points. 5) CTA with a 'so you can' statement. 6) Place yourself in an environment that matches their feed, without faking.", "quote": "Hook: The first 3–5 seconds that decide whether people keep watching or scroll away.", "lines": [17, 115]},
+        "decisions": {"status": "explicit", "text": "In market -> assume they are sold, pitch your method. Needs convinced -> more 'why' content, higher cost; defer. Cold mass -> not on the table initially. Sub-segments get separate hooks/ad sets.", "quote": "Not on the table initially. Trying to convert them first is ultra-expensive and causes chaotic lead quality.", "lines": [49, 73]},
+        "exceptions": {"status": "explicit", "text": "Do not go after 'needs convinced' or mass-market too early; do not fake the environment.", "quote": "Remember: Don’t overdo it or fake it. Authentic is better than forced “Lambo & Mansion” vibes if that’s not your style or brand.", "lines": [115, 305]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Only after mastering in-market messaging, and only if scaling big, test 'needs convinced' angles.", "quote": "Only later—if you want to scale big—test angles for “maybe real estate is good?” or “maybe trading is good?”", "lines": [301, 305]},
+        "numerical_assumptions": {"status": "explicit", "text": "In market = 3-4% of total addressable audience; needs convinced = 30% (speaker's estimates, not measured); hook = first 3-5 seconds; video 30-90 seconds; example copy figures ($3k-$5k a month, 15-minute protocol, 12-hour workdays) are illustrative.", "quote": "1. In Market (3–4% of your total addressable audience)", "lines": [23, 293]},
+        "rights_approval": {"status": "not_applicable", "reason": "Messaging strategy; no spend or permission step in 17-115 or 182-305."},
+        "artifacts": {"status": "explicit", "text": "Hooks (2-3 per sub-segment), ad scripts (hook/reasons/CTA), short dynamic creative videos (30-60s).", "quote": "Draft 2–3 Hooks That Assume They’re Sold on the Industry", "lines": [280, 330]},
+        "success_evidence": {"status": "explicit", "text": "Higher show-up rates and fewer leads ghosting indicate in-market messaging is working; lead quality per sub-segment.", "quote": "Are your show-up rates higher? Are fewer leads ghosting? That’s a sign you’ve nailed the in-market messaging.", "lines": [330, 334]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p02",
+      "source_variant_note": "Body (30-44, 321-430): supply multiple videos, headlines and body copies and let the platform's Dynamic Creative pick combinations; half short, half long; campaign setup: Conversions objective, CBO on if spending $100-$300/day (else ABO), targeting in-market audiences, exclude purchasers and booked calls, automatic placements (optionally uncheck odd placements for 9:16), Dynamic Creative on, 2-4 videos, 2-3 headlines, 2-3 copies, Learn More / Apply Now button. The spec's contrast with single-variable testing in the Boron digest is correct: this SOP explicitly rejects 'one ad, one guess'. Video counts conflict (35 vs 422).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when launching ad campaigns on Facebook/Instagram/TikTok and similar platforms that offer dynamic creative.", "quote": "Below is a high-level breakdown if you’re using Facebook/Instagram Ads Manager (the approach is similar on other platforms).", "lines": [30, 405]},
+        "member_inputs": {"status": "explicit", "text": "Multiple videos (2-4, or up to 10), 2-3 (or 3-5) headlines, 2-3 (or 3-5) body copies; in-market audience definitions; lists of purchasers and booked calls to exclude; daily budget.", "quote": "Modern Way: You supply multiple variations (e.g., up to 10 videos, 3–5 headlines, 3–5 pieces of body copy), then turn on “Dynamic Creative.”", "lines": [35, 426]},
+        "prerequisites": {"status": "explicit", "text": "At least 2-3 distinct hooks for top in-market sub-segments already drafted.", "quote": "By now, you should have at least 2 or 3 distinct hooks aimed at your top “in market” sub-segments.", "lines": [386, 386]},
+        "ordered_steps": {"status": "explicit", "text": "1) Objective: Conversions (Leads/Scheduled Calls/CompleteRegistration). 2) CBO on if spending at least $100-$300/day, else ABO. 3) Ad set: in-market targeting; exclude purchasers and booked calls; automatic placements (uncheck odd ones for 9:16). 4) Ad level: Dynamic Creative on; upload 2-4 videos, 2-3 headlines, 2-3 body copies; CTA button Learn More or Apply Now. 5) Let the platform combine and serve.", "quote": "Exclude: People who already purchased or scheduled a call.", "lines": [404, 430]},
+        "decisions": {"status": "contradictory", "reason": "Line 408 says switch CBO on at $100-$300/day; lines 952-954 say ABO under ~$300/day and CBO over $500-$1,000/day. Video count: 'up to 10' (35) vs 'we recommended 2–4' (422). Placements: automatic unless 9:16 video, then uncheck some (416).", "lines": [35, 954]},
+        "exceptions": {"status": "explicit", "text": "If new, do not overload with 10 angles; keep it to 2-3 hooks.", "quote": "(If you’re new, keep it simple—don’t overload yourself with 10 angles.)", "lines": [386, 386]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop condition in this range."},
+        "numerical_assumptions": {"status": "explicit", "text": "Up to 10 videos / 3-5 headlines / 3-5 copies (35) vs 2-4 / 2-3 / 2-3 (422-426, 500-504); 30-second short vs 60-90-second long assets (40-42); CBO at $100-$300/day (408); 30-45 seconds for busy pros (390). Recommendations, not platform rules.", "quote": "Campaign Budget Optimization (CBO): Switch it on if you’re spending at least $100–$300/day. Otherwise, Ad Set Budget is fine at lower daily budgets.", "lines": [35, 426]},
+        "rights_approval": {"status": "inferred", "text": "Daily budget and exclusion lists (customer data) are the member's/client's to set and supply; the SOP gives no approval step.", "reason": "Lines 408 and 414 presume a budget and customer lists exist without saying who authorises them.", "lines": [408, 414]},
+        "artifacts": {"status": "explicit", "text": "A dynamic creative campaign (objective, budget setting, ad set with targeting/exclusions/placements, ad with multiple videos/headlines/copies).", "quote": "You now have a test that systematically checks which combos of hook, copy, and headline crush it the hardest.", "lines": [404, 430]},
+        "success_evidence": {"status": "explicit", "text": "Lower costs and higher conversions as the platform serves best-performing variants; measured by CPC, cost per lead, cost per call.", "quote": "Then let Facebook, Instagram, or TikTok combine them to see which synergy kills it on CPC, cost per lead, or cost per call.", "lines": [37, 380]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p03",
+      "source_variant_note": "Spec is correct that the CBO/ABO thresholds are inconsistent: 408 ('Switch it on if you’re spending at least $100–$300/day') vs 951-954 ('under ~$300/day, ABO can give you more control'; 'over $500–$1,000/day, CBO can be more efficient') vs 1040 ('For bigger budgets, try CBO'). Both are presented as rules of thumb, not platform rules.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when choosing between ad-set-level (ABO) and campaign-level (CBO) budget allocation in Meta ads, at setup and when scaling.", "quote": "In Meta (Facebook/Instagram) Ads, you have two main budget allocation systems:", "lines": [935, 936]},
+        "member_inputs": {"status": "explicit", "text": "Total daily spend and the number of ad sets to manage.", "quote": "Downside: More micromanagement. If you have 10 ad sets, you must manually watch and tweak each budget.", "lines": [940, 954]},
+        "prerequisites": {"status": "not_applicable", "reason": "A setting choice; nothing must pre-exist beyond the campaign."},
+        "ordered_steps": {"status": "explicit", "text": "1) Estimate total daily spend. 2) At lower spend choose ABO for control (e.g. best set at $500/day, tests at $50/day). 3) At higher spend choose CBO to let the platform distribute.", "quote": "Good for precise control—e.g., you can keep your best ad set at $500/day and new test sets at $50/day without them starving each other.", "lines": [937, 954]},
+        "decisions": {"status": "contradictory", "reason": "Threshold for CBO is $100-$300/day at line 408 but >$500-$1,000/day at 954 with ABO recommended under ~$300/day at 952. Incompatible cut-offs.", "lines": [408, 954]},
+        "exceptions": {"status": "explicit", "text": "CBO may neglect ad sets you wanted to test.", "quote": "Downside: You lose some fine-grained control, and sometimes the algorithm might “neglect” certain ad sets, even if you wanted to test them.", "lines": [949, 949]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "$100-$300/day CBO threshold (408); under ~$300/day ABO (952); over $500-$1,000/day CBO (954); example $500/day winner and $50/day tests (940). All heuristics in USD/day.", "quote": "As you scale (over $500–$1,000/day), CBO can be more efficient, letting the algorithm optimize in real-time.", "lines": [408, 954]},
+        "rights_approval": {"status": "unknown", "reason": "Budget ownership/approval is not addressed."},
+        "artifacts": {"status": "not_applicable", "reason": "A configuration choice, not a deliverable."},
+        "success_evidence": {"status": "unknown", "reason": "No metric given for whether the ABO/CBO choice was right."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p04",
+      "source_variant_note": "Body (443-444, 506-510): do not pick a winner from 30 clicks or 2 leads; give each variation budget; at low spend run 5-7 days, at $100-$300/day expect differences in ~48-72 hours (444); action steps say small budget ($100-$500/day) needs a full week, bigger ($500+/day) shows trends in 3-4 days (508-510); elsewhere 3-5 days (1161, 1526, 1687). The windows conflict at the $100-$300/day overlap. Spec summary is correct.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when reading early dynamic-creative data and deciding whether a variation has won.", "quote": "You can’t decide a winner off 30 clicks or 2 leads.", "lines": [443, 444]},
+        "member_inputs": {"status": "explicit", "text": "Daily budget level and per-variation clicks/leads/results.", "quote": "If you’re short on daily spend, let it run longer (like 5–7 days).", "lines": [444, 510]},
+        "prerequisites": {"status": "explicit", "text": "Each variation has received a fair share of budget.", "quote": "Pump enough budget so each variation gets a fair shot.", "lines": [444, 444]},
+        "ordered_steps": {"status": "explicit", "text": "1) Set a test window based on budget. 2) Monitor daily but do not kill anything too soon. 3) Only after the window and sufficient volume, decide: swap losers, scale winners, or re-check audience.", "quote": "Monitor the data daily, but don’t kill anything too soon.", "lines": [506, 514]},
+        "decisions": {"status": "contradictory", "reason": "Line 444: at $100-$300/day expect real differences in ~48-72 hours. Line 508: at $100-$500/day you need a full week minimum. Line 510: $500+/day shows trends in 3-4 days. The $100-$300/day band gets both '48-72 hours' and 'full week minimum'.", "lines": [444, 510]},
+        "exceptions": {"status": "explicit", "text": "Do not over-optimise for vanity metrics; cost per lead/scheduled call is the real KPI, with CTR and 3-second views as directional only.", "quote": "Don’t over-optimize for vanity metrics—cost per lead or cost per scheduled call is gold.", "lines": [442, 442]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not declare a winner on 30 clicks or 2 leads; do not kill variations early.", "quote": "You can’t decide a winner off 30 clicks or 2 leads. Pump enough budget so each variation gets a fair shot.", "lines": [444, 512]},
+        "numerical_assumptions": {"status": "explicit", "text": "30 clicks / 2 leads (insufficient sample, example); 5-7 days at low spend; $100-$300/day for ~48-72 hours (444); $100-$500/day needs a full week; $500+/day 3-4 days (508-510); CTR under 0.5% flagged as too generic (440). Heuristics, not statistical thresholds.", "quote": "If budget is small ($100-$500/day?), you need a full week minimum.", "lines": [440, 510]},
+        "rights_approval": {"status": "unknown", "reason": "Spend decisions are assumed; no approval step."},
+        "artifacts": {"status": "not_applicable", "reason": "A reading rule, not a deliverable."},
+        "success_evidence": {"status": "explicit", "text": "Cost per 3-second view (hook strength), cost per result, CTR; a consistent winner has significantly lower cost per result.", "quote": "Cost per 3-Second View: Tells you how well the hook is grabbing attention.", "lines": [435, 451]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p05",
+      "source_variant_note": "Body (434-481): real KPIs are cost per 3-second view, cost per result, CTR; swap/scale/scrub rules; if all variations fail, suspect wrong audience or messaging mismatch; the goal is the angle that lowers cost per lead and draws the warmest, most serious prospects; 'Hammer Them' retargeting only after a variation consistently brings in the right leads. The spec's 'not cheapest lead alone' matches 455 and 481.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when judging which ad variation to keep: cost and lead quality together.", "quote": "Remember: We’re not hunting for “OK” here. We want the angle that absolutely crushes cost per lead and draws the warmest, most serious prospects.", "lines": [455, 455]},
+        "member_inputs": {"status": "explicit", "text": "Per-variation cost per 3-second view, cost per result, CTR; downstream quality signals (show-up, ghosting, sales feedback).", "quote": "Cost per Result (Lead, Appointment, etc.): Ultimately, you want the ad that generates your best leads at the lowest cost.", "lines": [436, 442]},
+        "prerequisites": {"status": "explicit", "text": "A dynamic creative test has run long enough (see p04).", "quote": "Pump enough budget so each variation gets a fair shot.", "lines": [444, 444]},
+        "ordered_steps": {"status": "explicit", "text": "1) Read cost per 3-second view, cost per result, CTR. 2) Swap variations with no attention or 2-3x higher CPL. 3) Scale consistent winners (more budget or duplicate ad set). 4) Scrub losers for lessons. 5) If all fail, re-check audience and messaging. 6) Only then start post-opt-in retargeting.", "quote": "Swap: If a video is getting next to no attention or a sky-high cost per lead (like 2–3x higher than your top ad), kill it or rotate in a new variation.", "lines": [434, 481]},
+        "decisions": {"status": "explicit", "text": "All variations fail -> either wrong audience (needs-convinced or too broad) or messaging mismatch; fix scripts, try different audiences, or dial back hype.", "quote": "Don’t panic. If every angle bombs, one of two things is probably happening:", "lines": [459, 470]},
+        "exceptions": {"status": "explicit", "text": "Do not retarget ('hammer') until a variation consistently brings in the right leads.", "quote": "But you only do that after you find an ad variation that consistently brings in the right leads. Otherwise you’re hammering a bunch of tire-kickers that never buy.", "lines": [481, 481]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Hold retargeting until lead quality is confirmed.", "quote": "So Part 3 is about finding those quality leads first.", "lines": [481, 481]},
+        "numerical_assumptions": {"status": "explicit", "text": "Swap at 2-3x higher CPL than top ad; CTR under 0.5% 'abysmally low'; refresh every 3-4 weeks (488); retargeting 15-20+ pieces (477). Heuristics.", "quote": "Click-Through Rate (CTR) or Link Clicks: Helpful to see if your ad is at least pulling curiosity. If CTR is abysmally low (under 0.5%), your hook or copy might be too generic.", "lines": [440, 488]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "not_applicable", "reason": "Analysis rules; artifacts are the campaign already built."},
+        "success_evidence": {"status": "explicit", "text": "Consistent winner = significantly lower cost per result plus warm, serious prospects; show-up and ghosting rates as quality signals (334, 993).", "quote": "Scale: If you see a consistent winner (cost per result is significantly lower), then feed more budget to the entire campaign.", "lines": [451, 455]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p06",
+      "source_variant_note": "Body (545-599): landing page must mirror the ad (headline echoes hook, hero image of you in the same environment, sub-headline matches CTA); where volume/low-ticket, minimise friction (one step, short form, disclaimers tucked in footer unless compliance demands). (601-645): for high-ticket, add friction: financial qualifier ('set aside at least $1,000 or can access financing'), identity/circumstance qualifier, time/mindset qualifier; caution against overdoing friction. Spec's 'no inferred capital/debt eligibility or universal minimum' is a guard-rail; the body's $5,000 / $1,000 / financing qualifier is example wording and does raise a financing reference.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to every landing page a direct response ad sends to; friction level depends on offer price and desired volume.", "quote": "If you’re selling $5k, $10k, or $50k+ solutions, you don’t want 2,000 random tire-kickers. Instead, you want fewer qualified calls.", "lines": [549, 602]},
+        "member_inputs": {"status": "explicit", "text": "The top-performing ad's hook/promise and environment; offer price; whether volume or quality is the goal; the qualifiers that truly protect your time.", "quote": "Review Your Existing Funnel: Does your headline, sub-head, and hero image echo your top-performing ad’s promise? If not, fix it.", "lines": [704, 706]},
+        "prerequisites": {"status": "explicit", "text": "A top-performing ad whose promise the page must echo.", "quote": "Mirroring the Hook: If your ad’s final CTA says, “Learn how we double monthly rental income,” your headline must echo that", "lines": [564, 564]},
+        "ordered_steps": {"status": "explicit", "text": "1) Headline mirrors the ad's hook/CTA, one bold promise. 2) Hero image/video of you in the same environment; no stock photos. 3) Sub-headline clarifies value and matches the CTA. 4) Decide friction: volume -> one step, short form, extras tucked; high-ticket -> add financial, identity and time qualifiers after the pitch or in an application. 5) Check bounce, time on page, form completion.", "quote": "Avoid Stock Photos: Stock images can kill credibility. A simple photo of you or your actual subject matter is better.", "lines": [562, 712]},
+        "decisions": {"status": "explicit", "text": "Volume/low-ticket -> minimise friction. High-ticket ($5k+) -> add qualifiers; 'No' answers hide the scheduling link or go to a 'not a fit' page.", "quote": "If “No,” either hide the scheduling link or direct them to a “Sorry, not a fit” page.", "lines": [583, 613]},
+        "exceptions": {"status": "explicit", "text": "Do not overdo friction; use only qualifiers that protect your time. Disclaimers go in the footer unless compliance rules demand otherwise.", "quote": "Overdoing friction kills conversions.", "lines": [588, 623]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop condition; disqualified leads are routed, not held."},
+        "numerical_assumptions": {"status": "explicit", "text": "Offer tiers $5k/$10k/$50k+; example qualifier 'Program Is $5,000 ... set aside at least $1,000'; '4–6 hours a week for the next 90 days'; $997 webinar example; 'over 300 seasoned investors', '40-Minute Training', '5-Figure Cashflow' as example copy. All illustrative.", "quote": "“Our Program Is $5,000. Have you set aside at least $1,000 to get started or can access financing?”", "lines": [591, 616]},
+        "rights_approval": {"status": "explicit", "text": "Compliance rules may require disclaimers to be prominent rather than tucked in the footer.", "quote": "Keep the “Extras” Tucked: If you have disclaimers or T&C, link them in the footer, not front-and-center—unless compliance rules demand otherwise.", "lines": [588, 588]},
+        "artifacts": {"status": "explicit", "text": "Landing page (headline, hero, sub-headline, opt-in or application form, qualifiers, footer disclaimers); 'not a fit' page.", "quote": "Opt-in box (name/email) → “Get Instant Access”", "lines": [591, 613]},
+        "success_evidence": {"status": "explicit", "text": "Bounce rate, time on page, form completion; poor page metrics with strong ads indicate funnel misalignment.", "quote": "Next: Watch your bounce rates, time on page, and form completion. If the landing page metrics are poor but the ads are strong, you know funnel misalignment is the culprit.", "lines": [712, 712]}
+      },
+      "unsafe_or_rejected": [
+        "lines 604-606: financial qualifier wording 'or can access financing' nudges prospects toward borrowing to afford a $5,000 program (debt/spend pressure); recorded, not adopted as a required qualifier"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p07",
+      "source_variant_note": "Body (628-645): two layouts. Layout A (two-step: opt-in page then VSL/thank-you page) usually for webinars, live events, lead magnets. Layout B (direct VSL with Apply Now/Schedule a Call) often for $5k-$50k+ call funnels. Best practice: advanced/in-market -> B; quantity/capture all leads -> A with a teaser. The spec correctly says these are conditional alternatives.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when choosing the page layout after the ad click.", "quote": "Whether you do a classic “short opt-in page → VSL page” or “direct VSL on page one,” the principle is the same: ensure the title, bullets, and environment line up with your ad’s big promise.", "lines": [628, 629]},
+        "member_inputs": {"status": "explicit", "text": "Offer type (webinar/event/lead magnet vs. high-ticket call funnel), audience sophistication, and whether quantity or quality of leads is wanted.", "quote": "Often used for call funnels ($5k–$50k+ offers), since you want them to watch your short video, fill out an application, and schedule a time.", "lines": [637, 645]},
+        "prerequisites": {"status": "explicit", "text": "The ad's big promise is fixed so the page can line up with it.", "quote": "ensure the title, bullets, and environment line up with your ad’s big promise.", "lines": [629, 629]},
+        "ordered_steps": {"status": "explicit", "text": "Layout A: 1) Page 1 headline + brief copy + register (name/email/phone). 2) Page 2 VSL / thank-you video. Layout B: 1) Single page with video near top and CTA button (Apply Now / Schedule a Call).", "quote": "Page 1: Headline + Brief Copy → “Register” or “Sign Up,” capturing Name/Email/Phone.", "lines": [631, 643]},
+        "decisions": {"status": "explicit", "text": "Advanced or in-market audience -> Layout B (direct VSL). Quantity / capture all leads -> Layout A with a teaser.", "quote": "Best Practice: If your audience is advanced or “in market,” layout B (straight-to-VSL) can be best. If you’re going for more quantity or want to capture all possible leads, layout A with a “teaser” can work.", "lines": [645, 645]},
+        "exceptions": {"status": "unknown", "reason": "No case where neither layout applies."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "$5k-$50k+ offers as the Layout B use case (example range).", "quote": "Often used for call funnels ($5k–$50k+ offers)", "lines": [643, 643]},
+        "rights_approval": {"status": "not_applicable", "reason": "Layout choice only."},
+        "artifacts": {"status": "explicit", "text": "Either a two-page opt-in + VSL funnel or a single direct-VSL page with application/scheduling CTA.", "quote": "Single page with a video near the top, a clear CTA button: “Apply Now” or “Schedule a Call.”", "lines": [633, 641]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated for layout choice; page metrics at 712 apply generally."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p08",
+      "source_variant_note": "Body: confirmation/thank-you page reinforces the promise, shows short content or testimonials, gives next steps (649-664); compliance: disclaimers in fine print at bottom or after pitch, avoid 'guaranteed returns'/'100% safe', add 'past results do not guarantee future results', disclaim earlier if your region requires (668-675); footer exception 'unless compliance rules demand otherwise' (588); objection handling: gather top 2-4 objections from sales calls, refute with logic/examples or weave into a story, micro-FAQ on page, real testimonials ('Keep them real', 847), planting beliefs post-booking, short ads one objection / long ads 2-3, end on CTA (739-903). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies after opt-in/booking (confirmation page), to any niche needing disclaimers (finance, real estate, trading), and to every ad/funnel that must pre-empt the top 2-4 objections.", "quote": "After they opt in or schedule a call, you’re not done.", "lines": [650, 752]},
+        "member_inputs": {"status": "explicit", "text": "Top 2-4 objections from closers/call recordings (or your last 10-15 calls), real client testimonials (30-60s video, DM/email screenshots), region-specific legal disclaimer requirements.", "quote": "If you’re solo, reflect on your last 10–15 calls—write down repeated themes.", "lines": [757, 761]},
+        "prerequisites": {"status": "explicit", "text": "Real clients with real results to show; knowledge of your region's legal requirements.", "quote": "Short Videos: 30–60 seconds from real clients, placed on your landing page or final “Book a Call” page.", "lines": [843, 845]},
+        "ordered_steps": {"status": "explicit", "text": "1) Confirmation page: reinforce promise, show short content/testimonials, give next steps. 2) Place disclaimers (fine print, after pitch; earlier if region requires); avoid guarantee language. 3) Gather top 2-4 objections from sales calls. 4) Address them briefly in ads (one in short, 2-3 in long) and expand in funnel FAQ/bullets/mini-testimonials. 5) Plant beliefs post-booking via confirmation page/emails. 6) Always end on the CTA.", "quote": "Always finish by pivoting back to your CTA. Don’t let the ad end on an objection answer.", "lines": [649, 868]},
+        "decisions": {"status": "explicit", "text": "Short ad (15-30s) -> one objection; long ad (60-90s) -> 2-3 objections. Disclaim early only if regional law requires; otherwise footer/after pitch.", "quote": "Short Ads (15–30s): Weave in 1 big objection: e.g., time or money. If you attempt 3 or 4 in 30 seconds, it’s a mess.", "lines": [671, 866]},
+        "exceptions": {"status": "explicit", "text": "Do not use 'guaranteed returns' or '100% safe'; do not let testimonials be polished/vague; do not do a 5-minute objection deep dive.", "quote": "Avoid or carefully word phrases like “guaranteed returns” or “100% safe.” Provide disclaimers that “past results do not guarantee future results,” etc.", "lines": [673, 847]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Compliance requirements override the 'tuck it in the footer' default.", "quote": "If you must disclaim earlier (based on your region’s legal requirements), try a subtle text below the fold or a quick line in your VSL.", "lines": [588, 675]},
+        "numerical_assumptions": {"status": "explicit", "text": "2-4 objections; 10-15 calls to review; 20-30 seconds per objection; 1-2 minute thank-you video; 2-3 testimonials; 30-60s testimonial videos; example copy figures ('$3k a month', 'under $5k', '$0 to consistent $8k months', '$12k/mo', '3 properties') are illustrative, not facts.", "quote": "Pro tip: Try to keep each objection handling under 20–30 seconds in a short ad.", "lines": [660, 866]},
+        "rights_approval": {"status": "explicit", "text": "Disclaimers and claim wording must meet compliance; testimonials must be from real clients.", "quote": "As Jeremy highlights, “Income claims attract the wrong crowd if used incorrectly—and can cause compliance nightmares.”", "lines": [669, 847]},
+        "artifacts": {"status": "explicit", "text": "Confirmation/thank-you page with video and testimonials; disclaimers; objection list; ad variations addressing objections; micro-FAQ; post-signup emails.", "quote": "FAQ or Bullet on Funnel Page: Add a short objection-handling snippet or micro-FAQ.", "lines": [657, 879]},
+        "success_evidence": {"status": "explicit", "text": "Higher call/lead quality; leads arrive 'ready to buy, not still on the fence'. No metric or window.", "quote": "By proactively handling objections, you’ll notice a higher call/lead quality.", "lines": [892, 892]}
+      },
+      "unsafe_or_rejected": [
+        "lines 781, 784, 826, 841: named example clients (Jane, Sam, Dave, Susan) with specific income figures are illustrative copy; using them as if real would be fabricated testimonials",
+        "line 857: 'You’ve already chosen to do this—don’t let worry steal your future success.' is pressure copy aimed at preventing reconsideration after booking; recorded, not adopted"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p09",
+      "source_variant_note": "Spec's p09 is the 'real proof' rule at line 847 plus the guard-rail that illustrative stories are not member facts. Body line 847: 'Critical: Keep them real. Overly polished or vague “I made $100k fast!” testimonials feel staged and can amplify skepticism.' Lines 843-845 specify real clients and real DMs/emails. The body does not add a consent step.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies whenever testimonials, case studies or proof are used in ads or funnel.", "quote": "Jeremy frequently references weaving short testimonials or case studies to handle objections:", "lines": [839, 847]},
+        "member_inputs": {"status": "explicit", "text": "Real client videos (30-60s) and real social DMs or email feedback.", "quote": "Screenshot Collages: Real social media DMs or email feedback—quick to skim, high impact.", "lines": [843, 845]},
+        "prerequisites": {"status": "explicit", "text": "Real clients with real results exist.", "quote": "Short Videos: 30–60 seconds from real clients", "lines": [843, 843]},
+        "ordered_steps": {"status": "explicit", "text": "1) Collect real client testimonials and real feedback screenshots. 2) Place them on landing page / book-a-call page or in ads. 3) Keep them specific and unpolished.", "quote": "Critical: Keep them real. Overly polished or vague “I made $100k fast!” testimonials feel staged and can amplify skepticism.", "lines": [843, 847]},
+        "decisions": {"status": "not_applicable", "reason": "Single rule."},
+        "exceptions": {"status": "explicit", "text": "Avoid polished or vague big-number testimonials.", "quote": "Overly polished or vague “I made $100k fast!” testimonials feel staged and can amplify skepticism.", "lines": [847, 847]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "If no real testimonial exists, none should be shown; the body offers no substitute.", "reason": "The body only sanctions 'real clients' (843) and 'Keep them real' (847).", "lines": [843, 847]},
+        "numerical_assumptions": {"status": "explicit", "text": "30-60 second testimonial videos; 5-10 second testimonial snippets in ads (1130); '$100k fast' is an example of a bad testimonial.", "quote": "Just 5–10 seconds of “Hey, it worked for me” can do wonders.", "lines": [843, 1130]},
+        "rights_approval": {"status": "unknown", "reason": "Client permission to use their video, DMs or emails is not mentioned in the body."},
+        "artifacts": {"status": "explicit", "text": "Testimonial videos, screenshot collages, case-study snippets.", "quote": "Screenshot Collages: Real social media DMs or email feedback", "lines": [843, 845]},
+        "success_evidence": {"status": "inferred", "text": "Reduced skepticism; no metric.", "reason": "Line 847 frames the goal as avoiding amplified skepticism.", "lines": [847, 847]}
+      },
+      "unsafe_or_rejected": [
+        "lines 683, 803, 811, 1123-1128: first-person example claims ('netting me 50% more', 'started my first Airbnb with under $5k', '$0 to consistent $8k months', '800 people', '50 new success stories a month') are template copy; stating them about a member who has not achieved them would be invented personal stories"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p10",
+      "source_variant_note": "Body (913-1064): scale only with a verified winner (stable CPL, acceptable funnel metrics) AND back-end capacity (sales team, support/fulfillment); ABO vs CBO; gradual (10-20% every 2-3 days) vs aggressive (doubling) with learning-phase risk; duplication method with overlap risk; fatigue signs (CPL up 20-30%, frequency, sales feedback); audience ceiling (~1M audience saturates around $1k-$2k/day); refresh while scaling; scale in waves ($100 -> $300 -> $500). Numeric conflicts: 10-20% rule (960) vs $120 -> $150 example (963) vs 20-50%/2x (1042) vs 20-50% (1653). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies once a campaign has a stable cost per result for 5-7 days and the back end can absorb more volume.", "quote": "Identify a campaign that’s proven stable for at least 5–7 days.", "lines": [919, 1038]},
+        "member_inputs": {"status": "explicit", "text": "Stable CPL/CPC data, bounce/show/purchase rates, sales-team or fulfilment capacity, audience size, current daily budget.", "quote": "Does your sales team or your own schedule have the capacity to handle, say, double the calls?", "lines": [920, 1000]},
+        "prerequisites": {"status": "explicit", "text": "A verified winner and a funnel that fits it; capacity to handle double the calls or extra fulfilment.", "quote": "If not: fix that first. Scaling leads while the back-end is shaky can crush morale and bloat no-show rates.", "lines": [919, 931]},
+        "ordered_steps": {"status": "explicit", "text": "1) Confirm winner stable 5-7 days. 2) Confirm capacity. 3) Choose ABO or CBO. 4) Increase budget gradually (or duplicate the winning set), watch 2-3 days. 5) Monitor CPL, frequency, audience size, sales feedback. 6) Refresh creative alongside. 7) Scale in waves, letting the team absorb each step.", "quote": "Increase budget by 20–50% (or up to 2x if you’re confident), watch 2–3 days. If performance holds, keep pushing.", "lines": [919, 1046]},
+        "decisions": {"status": "contradictory", "reason": "Gradual increase defined as 10-20% every 2-3 days (960) but the worked example goes $100 -> $120 -> $150 (963, a 25% step); action step says 20-50% or up to 2x (1042); best practices say 20-50% or clone (1653). Aggressive doubling allowed only if funnel is '100% sure' to handle it (966).", "lines": [960, 1653]},
+        "exceptions": {"status": "explicit", "text": "Stop or lower budget if performance flattens or declines; do not quadruple budget in a day; do not scale with a shaky back end.", "quote": "If performance flattens or declines significantly, stop or lower the budget.", "lines": [931, 1058]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not scale until capacity is fixed; hold each wave a couple of days before the next.", "quote": "Hold that for a couple of days to gather enough leads and calls for your team.", "lines": [931, 1033]},
+        "numerical_assumptions": {"status": "explicit", "text": "Stable 5-7 days; 10-20% every 2-3 days (960); $100 -> $120 -> $150 example (963); 20-50% or 2x (1042); CPL creep 20-30% as fatigue sign (989); ~1M audience saturates at ~$1k-$2k/day (1000); waves $100 -> $300 -> $500/day (1032-1033); ABO/CBO thresholds (952-954). All heuristics in USD/day.", "quote": "Example: You spend $100/day. Increase to $120/day for 2 days. If cost per result is still good, go to $150, etc.", "lines": [952, 1046]},
+        "rights_approval": {"status": "inferred", "text": "Budget increases are the owner's decision; the body never states who approves spend, only that the funnel owner must be sure of capacity.", "reason": "Lines 966 and 1042 condition increases on the advertiser's confidence; no approval gate is named.", "lines": [966, 1042]},
+        "artifacts": {"status": "explicit", "text": "Scaled campaign/ad sets, duplicated winner sets, 1-2 refresh variations.", "quote": "Add 1–2 new variations with a different hook or a slight spin.", "lines": [1019, 1025]},
+        "success_evidence": {"status": "explicit", "text": "Cost per result maintained or only slightly increased while spend rises; frequency, audience size, show-up and close rates checked each wave.", "quote": "Goal: Maintain (or only slightly increase) your cost per result while boosting daily spend for a bigger overall net profit.", "lines": [915, 1046]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p11",
+      "source_variant_note": "Body (475-481): after people opt in or schedule, 'hammer them' with 15-20+ short content ads to build familiarity and pre-empt objections, boosting show rates; but only after an ad variation consistently brings in the right leads. Related: confirmation page 'hammer them with short content or testimonials' (653, 733, 852). The promised deeper retargeting Part 7 never appears (1052 vs 1070). Spec's 'not permission to contact every lead' is a guard-rail; body's condition is lead quality, not consent.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies after a prospect opts in or schedules a call, and only once an ad variation is consistently bringing in quality leads.", "quote": "Once people opt in or schedule a call, hammer them with short content ads (15–20+ pieces) to build familiarity, preempt objections, and replicate the sense of “they’ve seen 30 of your videos.”", "lines": [475, 481]},
+        "member_inputs": {"status": "explicit", "text": "A library of 15-20+ short content pieces; the opt-in/booked audience.", "quote": "hammer them with short content ads (15–20+ pieces)", "lines": [477, 477]},
+        "prerequisites": {"status": "explicit", "text": "A validated ad variation producing the right leads.", "quote": "But you only do that after you find an ad variation that consistently brings in the right leads.", "lines": [481, 481]},
+        "ordered_steps": {"status": "explicit", "text": "1) Validate lead quality from the acquisition ad. 2) Build 15-20+ short content ads. 3) Serve them to the opted-in/booked audience before the call. 4) Reinforce on the confirmation page and post-signup emails.", "quote": "This boosts show-up rates, shortens the sales cycle, and ensures they walk into the call warm and trusting you.", "lines": [475, 481]},
+        "decisions": {"status": "inferred", "text": "Quality leads -> hammer; tire-kickers -> do not (fix acquisition first).", "reason": "Line 481 frames the only branch.", "lines": [481, 481]},
+        "exceptions": {"status": "explicit", "text": "Do not hammer an audience of unqualified leads.", "quote": "Otherwise you’re hammering a bunch of tire-kickers that never buy.", "lines": [481, 481]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Hold retargeting until quality acquisition is confirmed.", "quote": "So Part 3 is about finding those quality leads first.", "lines": [481, 481]},
+        "numerical_assumptions": {"status": "explicit", "text": "15-20+ content pieces; 'seen 30 of your videos' as the target impression. Heuristics.", "quote": "replicate the sense of “they’ve seen 30 of your videos.”", "lines": [477, 477]},
+        "rights_approval": {"status": "unknown", "reason": "Consent/opt-in basis for retargeting and emailing leads is not addressed in the body."},
+        "artifacts": {"status": "explicit", "text": "15-20+ short content ads; confirmation-page content; post-signup emails.", "quote": "Use a confirmation page or post-signup emails to:", "lines": [477, 852]},
+        "success_evidence": {"status": "explicit", "text": "Higher show-up rates and shorter sales cycle.", "quote": "This boosts show-up rates, shortens the sales cycle", "lines": [479, 479]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p12",
+      "source_variant_note": "Body (1070-1200): refresh because of fatigue; rotate second-order and minority hooks; keep the body, change the opener and environment; minimal edits (overlays, shorter cut, re-order); update proof numbers and testimonial snippets; seasonal/topical twists; pull real prospect language from sales calls; test tweaks by duplicating the winning campaign with control versions for 3-5 days; micro-splice re-edits; 2-4 week creative calendar with batch shooting. The spec's distinction between 'same body, new opener' and 'genuinely new framework' is supported (1104-1111 vs Part 8).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to scaled ads every 2-4 weeks or sooner when cost per lead/call creeps up.", "quote": "Every 2–4 weeks, check if your cost per lead/call is creeping up.", "lines": [1075, 1181]},
+        "member_inputs": {"status": "explicit", "text": "Current winning script; new proof numbers/testimonial footage; seasonal angles; phrases from recent sales calls.", "quote": "Your closers (or you, if you’re the closer) hear fresh phrases from prospects daily. This is gold for new short ads:", "lines": [1122, 1150]},
+        "prerequisites": {"status": "explicit", "text": "A proven 'majority hook' and winning campaign to use as control.", "quote": "From earlier parts, you likely found a “majority hook” that outperforms everything else.", "lines": [1087, 1087]},
+        "ordered_steps": {"status": "explicit", "text": "1) Pick 1-2 second-order hooks or new angles. 2) Refresh the top ad: new opening line, environment, or updated proof. 3) Duplicate the winning dynamic campaign, swap in new footage, keep original winners as control. 4) Run 3-5 days at moderate budget. 5) Scale if equal or better; revert if worse and iterate monthly. 6) Batch shoot 2-4 videos per session on a 2-4 week cycle.", "quote": "Keep a couple original winning variations as “control” versions.", "lines": [1155, 1200]},
+        "decisions": {"status": "explicit", "text": "New angle performs ~as well or better -> scale it; worse -> revert to old set and keep iterating monthly.", "quote": "If new angles do ~as well or better, great—scale them. If not, revert to your old set but keep iterating monthly.", "lines": [1163, 1163]},
+        "exceptions": {"status": "explicit", "text": "Do not bury watchers in a full 2-minute testimonial; keep refreshes to small changes while 80% of the script stays.", "quote": "Tip: Don’t bury watchers in a full 2-minute testimonial. Just 5–10 seconds of “Hey, it worked for me” can do wonders.", "lines": [1130, 1140]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated beyond revert-on-worse."},
+        "numerical_assumptions": {"status": "explicit", "text": "2-4 week cycle; 3-5 day tests; 2-4 videos per batch, 30-60s each; proof examples '400 students' -> '600', '800 people', '50 new success stories a month' are illustrative; 45s -> 25s cuts; 80% of script unchanged.", "quote": "Let it run for 3–5 days with moderate budget. Compare cost per lead/call.", "lines": [1123, 1188]},
+        "rights_approval": {"status": "inferred", "text": "Updated proof numbers and new testimonial footage must be true and from real clients (per 847); using prospects' quotes from calls is suggested without consent discussion.", "reason": "Lines 1123-1128 and 1146-1148 use new numbers and prospect quotes with no sourcing step.", "lines": [1123, 1148]},
+        "artifacts": {"status": "explicit", "text": "Refreshed ad variations, duplicated test campaign with controls, creative calendar, batch-shot video stash.", "quote": "Film 2–4 short videos in one session, each 30–60 seconds.", "lines": [1155, 1188]},
+        "success_evidence": {"status": "explicit", "text": "Cost per lead/call of new variations vs. control over 3-5 days.", "quote": "Check performance in 3–5 days. If stable or improved, scale. If worse, revert and try the next idea.", "lines": [1200, 1200]}
+      },
+      "unsafe_or_rejected": [
+        "lines 1123-1128: 'bigger numbers' (e.g. 400 -> 600 -> 800 students, '50 new success stories a month') given as refresh examples; inflating proof counts that are not true would be fabricated proof"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p13",
+      "source_variant_note": "Body (1226-1384): frameworks: talking head + B-roll; case-study snapshot (real person's story, 15-30s); demo/screencast; objection-first; Q&A ('feels organic, as though you're responding to real inquiries'); 2-person interview with 'friend, colleague, or actor'; skit/scenario with a fictional 'Sarah'; blend frameworks in dynamic creative; keep Hook -> Body -> CTA and 30-60s. Spec's 'real/permissioned ... clearly fictional skit; no impersonation or staged testimonial' is a guard-rail; the body allows an actor interviewer and a role-play skit without labelling requirements.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when the standard monologue format fatigues or when serving sub-segments that respond to different styles.", "quote": "Bottom line: By rotating frameworks, you keep your messaging fresh without inventing an entirely new pitch.", "lines": [1226, 1234]},
+        "member_inputs": {"status": "explicit", "text": "B-roll footage, a real client case for the snapshot, a screen process for demo, the #1 objection, common user questions, an interviewer, a skit scenario.", "quote": "Interviewer (friend, colleague, or actor) lobs questions: “You claim short-term rentals can double monthly net—explain that.”", "lines": [1240, 1352]},
+        "prerequisites": {"status": "explicit", "text": "A proven Hook -> Body -> CTA structure to keep while changing the body style.", "quote": "Keep your proven “Hook → Body → CTA” structure. Just shift the “Body” to reflect the new style.", "lines": [1380, 1380]},
+        "ordered_steps": {"status": "explicit", "text": "1) Pick at least one new framework (talking head + B-roll, case study, demo, objection-first, Q&A, interview, skit). 2) Keep Hook -> Body -> CTA; change only the body style. 3) Film/edit to 30-60s max. 4) Test in dynamic creative alongside the current best performer.", "quote": "Film or edit it short (30–60 seconds max) to stay direct.", "lines": [1377, 1384]},
+        "decisions": {"status": "explicit", "text": "Tech/step-by-step offers -> demo; strong objection -> objection-first; warm audiences -> Q&A; monologue fatigue -> interview or skit; let the platform route styles to subgroups.", "quote": "Watch results. The platform might push the “Skit” style to certain subgroups, the “Talking Head + B-Roll” to others.", "lines": [1279, 1371]},
+        "exceptions": {"status": "explicit", "text": "Keep case-study portions to 15-30s, interviews to 30-60s; skits flop if cheesy or long.", "quote": "Warning: This can flop if it’s too cheesy or long-winded. Keep it tight.", "lines": [1274, 1361]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Case study 15-30s; objection body 15-20s; interview 30-60s; 30-60s max per ad; example hook figures ('extra $3k a month', 'X to Y in 3 months') illustrative.", "quote": "Tip: Keep the “Case Study” portion short—15–30 seconds.", "lines": [1274, 1382]},
+        "rights_approval": {"status": "inferred", "text": "Case-study snapshot uses a real client's footage/praise, which requires their permission; the body does not say so.", "reason": "Lines 1263-1272 call it 'a real person’s story' with footage of the client, with no consent step.", "lines": [1263, 1272]},
+        "artifacts": {"status": "explicit", "text": "Ad variations in each framework; blended dynamic creative campaign.", "quote": "Upload a talking-head angle, a Q&A snippet, and a case-study snippet.", "lines": [1367, 1367]},
+        "success_evidence": {"status": "explicit", "text": "New framework matches or beats current cost per lead/call in a dynamic campaign.", "quote": "Test it in a dynamic campaign with your existing best performer to see if the new framework can match or beat your current cost per lead/call.", "lines": [1384, 1384]}
+      },
+      "unsafe_or_rejected": [
+        "line 1331: interview framework allows an 'actor' as the skeptical interviewer; if presented as a real skeptic this is a staged endorsement",
+        "lines 1346-1354: skit with 'Sarah' is a role-play; if not clearly fictional it is a fabricated customer story",
+        "line 1322: Q&A style 'feels organic, as though you’re responding to real inquiries' invites presenting invented questions as real user inquiries"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p14",
+      "source_variant_note": "Body (1421-1526, 1560-1562, 1676-1689): roles (copywriter, on-camera talent, videographer/editor, ad manager; solo wears all hats with script/shoot/edit days and a task doc); pre-production; production (1-2 hour block, multiple variations); post-production; Approval & Finalizing: copy check for compliance, talent check, manager check, or a solo final watch (1506-1514); upload with distinct names, dynamic creative on, 2-3 headlines/copies, watch 3-5 days (1518-1526). Part 9 checklist is 'Script → Film → Edit → Approve → Upload' (1562) but the Part 10 quick checklist (1677-1689) goes Outline, Script, Shoot, Edit, Upload, Track, Decide with no Approve step. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to every ad production cycle, solo or small team.", "quote": "Whether you’re a solo operator or have a mini-team, the roles stay the same—just sometimes a single person wears multiple hats.", "lines": [1421, 1422]},
+        "member_inputs": {"status": "explicit", "text": "Who fills each role; the hook(s), reasons, CTA and framework for this cycle; props/B-roll list; editing tool.", "quote": "List your new hook(s), the main reason(s), and the CTA.", "lines": [1423, 1461]},
+        "prerequisites": {"status": "explicit", "text": "Roles assigned (or solo days scheduled) and a task tracker.", "quote": "If you’re alone: schedule “script day,” “shoot day,” and “edit day” or outsource editing.", "lines": [1448, 1450]},
+        "ordered_steps": {"status": "explicit", "text": "1) Script (hook, reasons, CTA; choose framework; props). 2) Film 1-2 hour block with multiple variations. 3) Edit (cut pauses, overlays, B-roll 30-50%). 4) Approve: copy check for compliance, talent check, manager check; solo final watch. 5) Upload: distinct names, dynamic creative on, 2-3 headlines and copies. 6) Watch 3-5 days. 7) Repeat every 2-4 weeks.", "quote": "Copy Check: Make sure disclaimers or claims align with compliance.", "lines": [1455, 1526]},
+        "decisions": {"status": "explicit", "text": "Team -> three-way approval (copy/talent/manager); solo -> final watch. Editing tool by device (mobile apps vs desktop).", "quote": "Solo: Do a quick final watch to confirm it’s on-message, no embarrassing mistakes.", "lines": [1507, 1514]},
+        "exceptions": {"status": "contradictory", "reason": "The Part 9 checklist includes 'Approve' (1562) and Part 9 section 6 makes copy/talent/manager checks a step (1506-1514), but the Part 10 'Quick “Ad Creation” Checklist' (1676-1689) lists Outline, Script, Shoot, Edit, Upload, Track, Decide with no approval step.", "lines": [1506, 1689]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not upload until the copy check confirms disclaimers/claims comply and the final file is confirmed correct.", "quote": "Manager Check: The ad manager ensures the final file is correct, short, and name-labeled for easy uploading.", "lines": [1508, 1512]},
+        "numerical_assumptions": {"status": "explicit", "text": "1-2 hour filming block; B-roll 30-50% of video; 30-60s sweet spot; 2-3 variations per upload; watch 3-5 days; 2-4 week cycle; monthly half-day batch of 4-6 ads covering 4-6 weeks; raw footage 1-2 minutes per variation.", "quote": "Once a month, block half a day to film 4–6 short ads.", "lines": [1473, 1681]},
+        "rights_approval": {"status": "explicit", "text": "Compliance copy check and talent sign-off before upload; the ad manager 'checks compliance'.", "quote": "Talent Check: On-camera person or interviewer might want to watch the final cut.", "lines": [1445, 1512]},
+        "artifacts": {"status": "explicit", "text": "Script, raw footage variations, edited 30-60s ads named '[OfferName]_CaseStudyHook_V1' style, dynamic creative ad set, production checklist, calendar slots.", "quote": "Name them distinctly (e.g., “[OfferName]_CaseStudyHook_V1”).", "lines": [1520, 1562]},
+        "success_evidence": {"status": "explicit", "text": "Cost per lead/purchase evaluated over 3-5 days; scale if stable, refine if cost spikes.", "quote": "Track: Evaluate cost per lead or cost per purchase over 3–5 days.", "lines": [1526, 1689]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p15",
+      "source_variant_note": "Spec's 'resource-conditional, no guaranteed profitable result' is a caveat. Body: repeat the cycle every 2-4 weeks or whenever costs creep, sales needs a fresh angle, or you want to test (1531-1539); monthly half-day batch of 4-6 ads (1545-1549); solo members block time monthly (1657). The body does promise outcomes in summary language ('you’ll see consistent returns', 1696) which is not evidenced.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies on a 2-4 week cadence, or whenever costs creep, the sales team needs a new angle, or a new hook is to be tested.", "quote": "Repeat the entire process every 2–4 weeks or whenever:", "lines": [1531, 1537]},
+        "member_inputs": {"status": "explicit", "text": "Calendar availability (monthly or bi-weekly filming slots), production resources, performance data.", "quote": "Book monthly or bi-weekly slots in your calendar for ad filming.", "lines": [1564, 1564]},
+        "prerequisites": {"status": "explicit", "text": "An existing pipeline of hooks/frameworks and the production workflow from Part 9.", "quote": "Consistent short filming sessions plus quick editing is the secret sauce to an ongoing ad pipeline.", "lines": [1539, 1539]},
+        "ordered_steps": {"status": "explicit", "text": "1) Every 2-4 weeks (or on triggers) re-run script/film/edit/approve/upload. 2) Once a month, block half a day to film 4-6 short ads. 3) Re-edit strong ads (first 5 seconds or B-roll) instead of reshooting. 4) Publish, track, repeat.", "quote": "If an existing ad is strong, just re-edit the first 5 seconds or change the B-roll.", "lines": [1531, 1570]},
+        "decisions": {"status": "explicit", "text": "Strong existing ad -> re-edit; otherwise -> new batch shoot.", "quote": "“New” enough for the platform to treat it differently, but no heavy lifting for you.", "lines": [1551, 1554]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no case where the cadence should not run; resource limits are implied by 'Solo? No Problem' (1447) only."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "2-4 week cycle; monthly half-day; 4-6 ads per batch covering 4-6 weeks; re-edit first 5 seconds. Heuristics.", "quote": "You’ll have enough new creative for 4–6 weeks.", "lines": [1531, 1552]},
+        "rights_approval": {"status": "not_applicable", "reason": "Scheduling one's own production."},
+        "artifacts": {"status": "explicit", "text": "Monthly batch of 4-6 ads; re-edited versions; calendar slots.", "quote": "Once a month, block half a day to film 4–6 short ads.", "lines": [1545, 1549]},
+        "success_evidence": {"status": "explicit", "text": "The body asserts consistent returns and profitable cost per lead from iteration, without a metric or window; the only measurable is cost per lead/sale kept 'in a profitable range'.", "quote": "You’ll repeatedly cycle through new angles, fresh visuals, updated testimonials—and keep your cost per lead or sale in a profitable range.", "lines": [1695, 1696]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/direct_response_ad_creation.txt#p16",
+      "source_variant_note": "Spec's 'Missing advertised analytics/retargeting detail is not invented' is a caveat about the body's structure. Body evidence: Part 6 closes by announcing Part 7 on re-targeting and 'Hammering Them' in depth (1052-1053, 1064), but Part 7 is 'ADVANCED AD MESSAGING & KEEPING CREATIVES FRESH' (1070). Part 7 closes by announcing Part 8 on 'advanced analytics and funnel data interpretation' (1206), but Part 8 is 'EXPANDING YOUR DIRECT RESPONSE AD FRAMEWORKS' (1222). Also line 1566 refers to frameworks as 'Part 7'. The retargeting and analytics content exists only as the short Hammer Them summary (475-481) and the KPI list (435-444).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "A statement about missing content, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "unavailable", "reason": "The announced retargeting deep-dive (lines 1052-1053) and analytics/funnel-data part (line 1206) do not exist in the body; only the summaries at 475-481 and 435-444 are present."},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Not a procedure."},
+        "artifacts": {"status": "unavailable", "reason": "Promised analytics and retargeting material absent; see lines 1052-1053, 1070, 1206, 1222."},
+        "success_evidence": {"status": "contradictory", "reason": "Line 1206 promises Part 8 will cover 'advanced analytics and funnel data interpretation'; line 1222 delivers frameworks instead. Line 1052 promises Part 7 on retargeting; line 1070 delivers creative refresh. The body's own table of contents disagrees with its content.", "lines": [1052, 1222]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

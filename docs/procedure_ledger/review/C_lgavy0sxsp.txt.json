@@ -1,0 +1,234 @@
+{
+  "source_id": "C/lgavy0sxsp.txt",
+  "raw_sha256": "2b34b7f3ddc2604b535f814906970c469d7b5666272809f38afe6df0d7cfe8ea",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 11",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or named author. A masterclass ('Direct Response Advertising Mastery', 171) delivered by an unnamed host after a round of member wins. At line 453 the host voices a prospect reacting to his hook with 'what Daniel, what the fuck did you say', which may be a self-reference, but no byline confirms the host's name; authorship is not asserted. Members addressed: 'Nick' (5, 133, 225), 'Timmo'/'Tim'/'Timot' (5, 69, 137), 'Enzo' (19), 'Car'/'Carval' (161, 591), 'Lena' (166); 'Sanderman' and 'land of' (117-118) are a former partnership. Influences named: mentor 'Ty Lopez' (531-534); books 'Breakthrough Advertising' (521-523, author garbled as 'using sports'; Eugene Schwartz is not named) and 'Cashvertising' (524). Influences are mixed.",
+    "Lightly degraded/garbled lines: 26, 154, 232, 399, 565. The body is otherwise readable. 'Via sales' = VSL (547); 'red share' = rev share (130); 'short rates' = show rates (586).",
+    "Host presents several platform statistics as facts without source (52,000 data points, 99.9% never click read more, 1.8 seconds average attention); recorded as unverified claims.",
+    "Several long illustrative ad scripts are improvised live (387-421, 429-438, 482-500) with invented figures ('six months... 50 grand a month', 'February the 4th', '420 people', 'two to three hours a week'); the host says 'this was just right off the bat right from my head' (422). These are examples, not member facts."
+  ],
+  "procedures": [
+    {
+      "id": "C/lgavy0sxsp.txt#p01",
+      "source_variant_note": "Lines 50-132: a member says he found a UK business partner to 'double demand power'. Host: never partner just because you think you can make more money together; first decide how much you want to make, factor taxes and expenses and then the 50/50 split; partner only when strengths and weaknesses complement strategically and hunger matches; do a financial model: to hit 50k at current pricing with a 50/50 partner you need double the clients and you become dependent on him. He allows that at an early stage, if someone complements you and it clicks, that is fine (111-113). The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member is considering taking on a business partner (here, a UK agency owner to expand demand).", "quote": "When you are with a business partner, you shouldn't be with them for the wrong reasons, right? Where you think that. Okay, I think that we can make more money together, you know. These type of things. Never do that.", "lines": [57, 62]},
+        "member_inputs": {"status": "inferred", "text": "Your income target, current pricing, number of clients needed, your known strengths and weaknesses, the candidate partner's strengths and hunger level.", "reason": "Lines 64-66 (how much you want to make), 93-100 (strengths/weaknesses), 115 (hunger), 128-131 (pricing and client count).", "lines": [64, 131]},
+        "prerequisites": {"status": "inferred", "text": "Clear knowledge of your own strengths and weaknesses from prior experience/data.", "reason": "Lines 95-100: experienced founders partner because 'I know my strengths and my weaknesses... from previous data'.", "lines": [95, 100]},
+        "ordered_steps": {"status": "explicit", "text": "1) Decide how much money you actually want to make (64-66). 2) Account for taxes and expenses, then the split; ask if you are OK with that (68-73). 3) Check that the partner's strengths cover your weaknesses and that hunger/characteristics match (93-100, 115). 4) Build a financial model: at your current pricing, how many clients to hit the target; with a 50/50 partner you need double, and you depend on him (109-110, 127-131). 5) Only then decide (121, 132).", "quote": "do a financial model, do the math, okay, do the math with how much you're charging right now, to hit 50k, how many clients do I need, if you want to factor in the red share model as well, and see how many clients you would need, if you go with that business partner, 50, 50, you need double of that, and then you're also dependent on that guy", "lines": [128, 131]},
+        "decisions": {"status": "explicit", "text": "Partner only when it is a strategic complement of strengths and weaknesses; not for 'we can make more money together'.", "quote": "That's the only reason and the only way where I would consider a business partner where I split my money and give him, like, fucking influence on my pockets and my fucking family that I need to take care of, does that make sense?", "lines": [101, 103]},
+        "exceptions": {"status": "explicit", "text": "Early in the journey, at small revenue, if someone complements you and it clicks, the host has nothing against it.", "quote": "and all these people, like, man, in the beginning of their journey, making little money, you know, 10k, 20k, 30k, if someone complements you, like, like, and it just clicks off, perfect, I have nothing against that, right", "lines": [111, 113]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not enter a partnership for the wrong reasons (just to make more money together) or without thinking it through.", "quote": "you can lose a lot of time and money if you go with a business partner, like, just for the reason of, like, I think that we can make more money together, no, fuck no, okay, so think these things through.", "lines": [119, 121]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example figures: scaling to 50 grand a month (68-70, 127, 129); 50% / 50-50 split means double the clients (83, 131); early-stage revenue 10k, 20k, 30k (112); member going from 10 to 50 (127). Member wins: consulting client at 1.5K recurring with +500 euros per target hit (140-141); another at 3-4K for two or three months (142-143). Closing: 'Carval, you need to make 70 grand to live your dream life' (591-592).", "quote": "you're on the way to scaling to 50 grand from 10, that means that right now, bro, you have to make it double the, think about it, do a financial model, do the math", "lines": [127, 128]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "explicit", "text": "A financial model of clients needed with and without the partner.", "quote": "and so the business partner thing, think about it, okay, do a financial model", "lines": [593, 593]},
+        "success_evidence": {"status": "inferred", "text": "The partner demonstrably covers your weaknesses and the income target is reachable without doubling client count; no metric.", "reason": "Lines 97-100, 109-110.", "lines": [97, 110]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lgavy0sxsp.txt#p02",
+      "source_variant_note": "Lines 144-158: a member reports a 3.5K gambling win and describes setting aside 70% and re-betting 30%; the host asks him to 'put me on some game' and jokes about an info product. This is a participant anecdote, not a taught procedure; the spec summary is correct.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Not a procedure: a member's personal win reported during the wins round.", "quote": "maybe someone in gambling goes, all of that counts, bro. Gambling, bro. Sweet man, how much money did you make? I made like three and a halfK.", "lines": [144, 146]},
+        "member_inputs": {"status": "not_applicable", "reason": "Anecdote; nothing is asked of members."},
+        "prerequisites": {"status": "not_applicable", "reason": "Anecdote."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No procedure is taught; the member's own bankroll habit (set aside 70%, re-bet 30%, 150-152) is recorded under numerical_assumptions as a figure, not as steps."},
+        "decisions": {"status": "not_applicable", "reason": "Anecdote."},
+        "exceptions": {"status": "not_applicable", "reason": "Anecdote."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Anecdote."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's figures: about 3.5K won (146); first time in about four years (149); sets aside 70% of winnings and re-bets 30% (150-151). Not a rule, not evidence of returns.", "quote": "every single time I made money from it, I like took 70% of it, left it to the side, and then with a 30% I made some more money", "lines": [150, 151]},
+        "rights_approval": {"status": "not_applicable", "reason": "Anecdote."},
+        "artifacts": {"status": "not_applicable", "reason": "Anecdote."},
+        "success_evidence": {"status": "not_applicable", "reason": "Anecdote."}
+      },
+      "unsafe_or_rejected": [
+        "lines 153-157: host responds 'You have to put me on some game right there' and 'come on with the info product for that as well'; endorsing gambling and suggesting a course on it. Rejected; no betting procedure or product is derived."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lgavy0sxsp.txt#p03",
+      "source_variant_note": "Lines 177-181 define direct response as advertising to make someone take a specific action (go to Instagram, sign up for a webinar, go to the VSL page, book a call); lines 230-239 say the campaign objective is a standard event matching that action (schedule, complete registration, leads, engagement, website). The spec correctly notes there is no single optimised event for all.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies whenever a member runs paid ads intended to drive a specific action.", "quote": "I'm talking about advertising to someone to make them take an action. Okay, either it is like to do something to go to your Instagram, to sign up for a webinar, to go to the VSL page, you know, to book a call.", "lines": [178, 180]},
+        "member_inputs": {"status": "inferred", "text": "The one action the campaign must produce (registration, booked call, VSL view, follow, engagement).", "reason": "Lines 179-180, 235-239.", "lines": [179, 239]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated (pixel/event tracking is implied by 'standard event' but not described)."},
+        "ordered_steps": {"status": "explicit", "text": "1) Decide the action you want. 2) Set the campaign objective to the matching standard event (schedule, complete registration, leads, engagement, website visit). 3) Let the platform optimise (240, 264).", "quote": "And then when it comes to the objective, it's always standard event, right? Meaning optimizing for, okay? And then you have like schedule, you have a complete registration, you have optimized for leads, right? So this really depends on what you're doing, right?", "lines": [230, 235]},
+        "decisions": {"status": "explicit", "text": "The optimisation event depends on the goal: webinar registration vs engagement vs website traffic vs booked call.", "quote": "Is it the webinar? Is it you want them to engage with a post for engagement? Do you want them to just just follow them to your website, right? So there are different objectives that you can, that you can put people into.", "lines": [236, 239]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this segment."},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "A campaign configured to the matching conversion event.", "reason": "Lines 230-234.", "lines": [230, 234]},
+        "success_evidence": {"status": "unknown", "reason": "The body does not say how to judge the campaign beyond the action occurring."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lgavy0sxsp.txt#p04",
+      "source_variant_note": "Lines 188-209: two ad types, video and static; the host says video is always better (easier to consume, dynamic, personality, hooks), but explicitly keeps static for when leads are needed quickly ('we need leads tomorrow'). The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when choosing the ad format for a direct response campaign.", "quote": "Two ways of advertising, you have video ads and you have static ads, okay. What I always say, video ads are always better than static ads, right?", "lines": [191, 192]},
+        "member_inputs": {"status": "inferred", "text": "Whether video footage exists and how urgently leads are needed.", "reason": "Lines 205-208 (static when leads are needed fast); 133-136 (member waiting on video ads).", "lines": [133, 208]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Default to video ads (hook, headline copy, CTA button) (192-195). 2) Use static ads only to launch quickly when leads are needed immediately (205-208). 3) Keep video as the standing objective (209).", "quote": "And in my opinion, static ads, you can still do them. We still do them if we need to launch some ads quickly and we need some leads in, you know, like in a fast manner, like man, we need leads tomorrow and then we cook up some static ads and we just go in there, right?", "lines": [205, 208]},
+        "decisions": {"status": "explicit", "text": "Video by default; static when speed to leads matters.", "quote": "But video ads should always be objective, okay?", "lines": [209, 209]},
+        "exceptions": {"status": "explicit", "text": "Static ads are acceptable when ads must launch quickly and leads are needed right away.", "quote": "We still do them if we need to launch some ads quickly and we need some leads in, you know, like in a fast manner", "lines": [206, 207]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this segment."},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "explicit", "text": "Video ads with headline copy and a call-to-action button; static ads as a fallback.", "quote": "You have the dub and the headline copy, call to action bottom, but in this specific case, why are video ads always better than static ads?", "lines": [194, 196]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lgavy0sxsp.txt#p05",
+      "source_variant_note": "Lines 211-229: build interchangeable (dynamic) assets: 10 images or videos, 5 headlines, 5 primary texts; emphasise the first two sentences of primary text; these counts are for spending more than 500 a day, otherwise 'half'; test five at a time. The spec correctly notes 'half' of five is not a whole number and that no budget authority is implied.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when setting up ad creative for a direct response campaign.", "quote": "And what you can do as well is we always make it interchangeable. So you can have 10 image ads, right? 10 images and or videos, right? You have five different headlines and five different body copy, okay?", "lines": [211, 214]},
+        "member_inputs": {"status": "inferred", "text": "The daily ad budget, and the media, headlines and primary texts to load.", "reason": "Lines 212-214, 221-224.", "lines": [212, 224]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Prepare 10 images or videos, 5 headlines, 5 primary texts and load them as interchangeable assets (211-214). 2) Put the message in the first two sentences of the primary text (217-220). 3) Scale the counts to budget: full set above 500 a day, about half below (221-224). 4) Test five at a time (226).", "quote": "But these different numbers and statistics for me is when you spend more than 500 a day, right? If it's less than that, then I do like, fucking half of what's in them. So for most of you guys is literally half.", "lines": [221, 224]},
+        "decisions": {"status": "explicit", "text": "Spend above 500/day: 10 media, 5 headlines, 5 texts. Below: roughly half.", "quote": "If it's less than that, then I do like, fucking half of what's in them.", "lines": [222, 223]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "10 images/videos, 5 headlines, 5 primary texts (212-214, 228-229); threshold 500 a day, currency not stated (221); 'half' below that (223); test five at a time (226); '99.9% of the people, they don't even click on read more' (218, unverified claim). Half of 5 is not a whole number; the host means roughly half.", "quote": "We have 10 different videos, five different headlines, and five different body copy or primary text, okay?", "lines": [228, 229]},
+        "rights_approval": {"status": "unknown", "reason": "The 500/day threshold is a sizing heuristic, not a spend authorisation; nothing about budget approval is stated."},
+        "artifacts": {"status": "explicit", "text": "An interchangeable creative set: media, headlines, primary texts.", "quote": "For the ones that don't know what body copy is, it's like the text above the ad. Or you can even call it like the text, the primary text.", "lines": [215, 216]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lgavy0sxsp.txt#p06",
+      "source_variant_note": "Lines 240-265 and 276-278: 'you must trust the platform' because Facebook has 52,000 data points per person (sourced, the host says, from corporations and banks); hence the host is 'a huge fan of just CBO' and says not to interfere too much. Also 99.9% never click 'read more' (218) and 1.8 seconds average attention (276). These are stated as facts without source; the spec is right to treat them as unverified and CBO as a preference, not an ABO ban.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to campaign structure and how much to manually manage targeting/budgets.", "quote": "But the main thing that I want you guys to understand is you must trust the platform. And I say this a lot now.", "lines": [240, 241]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "inferred", "text": "1) Use campaign budget optimisation (CBO). 2) Let the platform allocate; do not over-manage audiences or budgets.", "reason": "Lines 253 ('let's Facebook do a thing'), 263-265 ('Don't fuck with it too much. That's why I'm a huge fan of just CBO'). Stated as preference, not as steps.", "lines": [253, 265]},
+        "decisions": {"status": "inferred", "text": "Prefer CBO over manual control; the body does not forbid other structures.", "reason": "Line 264.", "lines": [264, 264]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not interfere with the platform's optimisation too much.", "quote": "But that's Facebook, so you need to be able to trust the platform every single time. Don't fuck with it too much. That's why I'm a huge fan of just CBO, you know.", "lines": [263, 264]},
+        "numerical_assumptions": {"status": "explicit", "text": "Unverified platform claims presented as fact: Facebook has '52,000 data points on every single individual person' (243-252); you 'couldn't name 500' things about yourself (251); '99.9% of the people, they don't even click on read more' (218); 'Every single person gives you 1.8 second on average' (276-278). None is sourced; they are not current platform facts.", "quote": "Because Facebook, literally, Facebook itself has 25, 52,000 data points on every single individual person, 52,000.", "lines": [243, 244]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "A CBO campaign structure.", "reason": "Line 264.", "lines": [264, 264]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lgavy0sxsp.txt#p07",
+      "source_variant_note": "Lines 266-293, 373-385, 501-511, 583: a video ad is hook, list of reasons (told through story), then a short CTA; the first second decides; always add subtitles (ideally word-highlighted) because many watch with sound off; list the reasons/pains/insecurities first, then craft the story around them; write long, then cut the fluff. The spec adds that substantive warnings, rights, negations or prices are not 'fluff'; the body does not address that.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when scripting and producing video ads for clients or yourself.", "quote": "We need to know what the ad flow is. And I talk about this a lot. The ad flow when creating video ads, because what we are all optimizing for at the end of the day is shooting video ads.", "lines": [267, 270]},
+        "member_inputs": {"status": "inferred", "text": "The ICP's current circumstances, their reasons/pains/insecurities, a relatable story, and the desired action.", "reason": "Lines 377-385 (circumstances), 507-511 (list reasons, craft story), 583 (CTA).", "lines": [377, 583]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Open with a hook that lands in the first second (273-279). 2) Give the list of reasons, told through a relatable story about their circumstances (376-385). 3) End with a very short, direct CTA (583). 4) Always add subtitles, preferably highlighting each spoken word, for sound-off viewers (281-293). Writing method: 5) list the reasons, pains and insecurities first, then craft the story around them (507-511); 6) lay it all out, then cut the fluff (501-502).", "quote": "Now, how a video ad is mainly constructed is via a hook, mainly a set of reasons, and then a CTA.", "lines": [273, 274]},
+        "decisions": {"status": "unknown", "reason": "No branch is stated for the flow itself."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'Every single person gives you 1.8 second on average' to decide (276-278, unverified); subtitles on every ad (291-293). Example outcome from a host client: '$81 cost per book' call (506), the host's own result, not a benchmark.", "quote": "Every single person gives you 1.8 second on average to make them, for you to convince them that this specific video is for them or not. 1.8 seconds.", "lines": [276, 278]},
+        "rights_approval": {"status": "inferred", "text": "The body treats 'cutting out the fluff' purely as a copy step; nothing is said about required disclosures, so any warnings, terms or prices removed in editing are not covered by the source.", "reason": "Lines 501-502.", "lines": [501, 502]},
+        "artifacts": {"status": "explicit", "text": "A video ad script (hook, reasons/story, CTA) with colour-highlighted subtitles.", "quote": "I'm a huge fan of the sub titles when it highlights the word that's coming out of your mouth as well in different colors. Like, you always want to have sub titles in your video ads.", "lines": [282, 283]},
+        "success_evidence": {"status": "inferred", "text": "Cost per booked call (host cites $81 on one client) and the ad 'crushing'; no window.", "reason": "Lines 506, 578.", "lines": [506, 578]}
+      },
+      "unsafe_or_rejected": [
+        "lines 305-307: emotional drivers listed include 'insecurity, which people like to use a lot, insecurity, safety, and lust... that's the most powerful one'; exploiting insecurity or lust is rejected as a hook driver."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lgavy0sxsp.txt#p08",
+      "source_variant_note": "Lines 315-318 and 374-375 state as a rule of thumb that every hook must be negative (make them aware of a pain; 'if you do a positive hook... you're just an idiot'). Lines 444-458 then present the host's favourite hook, 'ever thought about charging your agency clients more money', which is aspirational rather than negative. The spec is right: this is a strategy variant to test, not a safe universal rule.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when writing the opening hook of an ad.", "quote": "And I usually came to the conclusion that every single hook that you put out there needs to be negative. That's just a rule of thumb. Every single hook needs to be negative, okay?", "lines": [315, 318]},
+        "member_inputs": {"status": "inferred", "text": "The ICP's pain, the word that identifies the ICP, and the circumstance they are in right now.", "reason": "Lines 319-326, 447-448.", "lines": [319, 448]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Make the hook pain-aware (negative) using one of the emotional/financial drivers (315-320). 2) Keep it in context: relatable and timed to what they are experiencing right now (321-326). 3) In the first second mention a word tied to the ICP (447-448). 4) Test hooks continuously (297).", "quote": "You can use one of the drivers in here, but it's always, you need them, you need to make them aware of a certain pain, right? And it needs to make sense, it needs to be in context.", "lines": [319, 321]},
+        "decisions": {"status": "contradictory", "reason": "Lines 315-318 and 374-375 say every hook must be negative and a positive hook makes you 'an idiot'; lines 450-458 praise the host's own hook 'ever thought about charging your agency clients more money' as 'genius', which is a positive/aspirational opener. The body never reconciles the two; treat 'negative hook' as one tested variant, not a rule.", "lines": [315, 458]},
+        "exceptions": {"status": "unknown", "reason": "No explicit exception is stated; the contradiction above is the only evidence that positive hooks are used."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Hook examples: an agency owner 'charging his agency clients one K a month' (452-453); callouts like 'making a buff 10k per month' or '250k a year' criticised as lazy (463-466). The host tests hooks '24-7' (297). Examples, not rules.", "quote": "Bro, you know what that guy thinks that guy who's charging his agency clients one K a month.", "lines": [452, 453]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "A set of hooks to test.", "reason": "Lines 297, 444-447.", "lines": [297, 447]},
+        "success_evidence": {"status": "inferred", "text": "The target recognises himself and keeps listening; no metric given.", "reason": "Lines 454-458 ('I immediately connected to that guy... now he's listening to me').", "lines": [454, 458]}
+      },
+      "unsafe_or_rejected": [
+        "lines 374-375: 'if you do a positive hook or something like you're just an idiot'; insult, and a universal claim contradicted by the host's own example."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lgavy0sxsp.txt#p09",
+      "source_variant_note": "Lines 321-348: a hook must be relatable and in real time, describing what the ICP is doing right now; the host's example is meme coins / 'the Trump coin' in 2025 ('do you really think that meme coins are the way to build wealth in 2025?'); he stresses he did not call them out but described their situation so they 'feel attacked' yet responsive. The spec's caution about unverified mental-health/income/financial-status claims is policy; the body only says describe real, current circumstances.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when deciding the content of a hook or opening: it must reflect the ICP's current, real situation.", "quote": "It needs to be relatable, so relatability, relatability, and also the timing. That's VR in real time. So it needs to be something that they are experiencing right now.", "lines": [323, 326]},
+        "member_inputs": {"status": "inferred", "text": "What the ICP is actually doing or experiencing right now (a current trend or situation).", "reason": "Lines 326, 331-337, 342-343.", "lines": [326, 343]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify a situation the ICP is in right now (331-334). 2) Describe that situation back to them as if talking one-to-one on FaceTime, not a generic 'are you a realtor' callout (327-330). 3) Do not insult them; describe the situation so they recognise themselves (339-343). 4) Move into the list of reasons (338).", "quote": "Did I call them out? No, did I talk about their situation? Yes, I described the current situation that's happening right now in real time that they're probably doing right now and they feel attacked.", "lines": [340, 343]},
+        "decisions": {"status": "unknown", "reason": "No branch stated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not open with a generic category callout ('are you a realtor that needs...'); the host rejects that form.", "reason": "Lines 327-329.", "lines": [327, 329]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example only: 'build wealth in 2025' (336). No other figures.", "quote": "One example could be, man, do you really think that being coins are the way to build wealth in 2025?", "lines": [335, 336]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "A real-time, circumstance-based hook.", "reason": "Lines 335-338.", "lines": [335, 338]},
+        "success_evidence": {"status": "inferred", "text": "The viewer feels personally addressed and responds; no metric.", "reason": "Lines 343-346.", "lines": [343, 346]}
+      },
+      "unsafe_or_rejected": [
+        "lines 343-346: the aim is that viewers 'feel attacked' by an 'invasive' opener; recorded as the host's framing. Describing real circumstances is kept; attacking or invading is not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lgavy0sxsp.txt#p10",
+      "source_variant_note": "Lines 387-424 and 472-506: two improvised example ad scripts. The founder-story arc: 'I was once in your shoes', skepticism about gurus, leap of faith, valley of despair, result ('six months, I'm making 50 grand a month'), offer of a free class/live event on 'February the 4th', CTA. The trading ad: 9-to-5 worker with a home and family, a realistic two-to-three-hours-a-week path, 'we've helped 420 people', book a call; host says it produced an '$81 cost per book' call. The host states the first script was improvised 'right off the bat right from my head' (422). All figures are illustrative; the spec is right that they are not member proof or a reusable date.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies when scripting a story-driven ad for a client's webinar, live event or book-a-call funnel.", "reason": "Lines 387-388 ('I always make them tell a story. Always, yeah, I was once in your shoes'), 472-482.", "lines": [387, 482]},
+        "member_inputs": {"status": "inferred", "text": "The client's true back-story, their real results and client counts, the real event date, and the ICP's actual circumstances.", "reason": "Lines 387-391 (story), 410 (result claim), 417 (date), 496 (client count), 483-487 (circumstances). The body uses invented placeholders for each.", "lines": [387, 496]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "Story arc: 1) 'I was once in your shoes' and how it felt (388-391). 2) Skepticism about the opportunity and the gurus (394-398). 3) The leap of faith and first steps (401-404). 4) The valley of despair, then working through it (405-408). 5) The result (409-410). 6) Bridge: if that's you, I'm hosting a free class/live event on a date (411-419). 7) CTA: click the link (420). Alternative (trading ad): describe their stable 9-to-5 situation, offer a realistic low-time path, cite results, CTA to book a call (482-500).", "quote": "And what I mainly doing as well with my clients is I always make them tell a story. Always, yeah, I was once in your shoes, right? And this happened, this happened, this happened.", "lines": [387, 389]},
+        "decisions": {"status": "unknown", "reason": "No branch stated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Illustrative, improvised figures, not member facts: 'six fucking months, I'm making 50 grand a month' (410); live event 'February the 4th' (417); 'two to three hours a week' (488-489, 497); results 'after a few months' and 'a few grand on the side' (490-491); 'we've helped 420 people' (496); recruitment example 'stop working after like two weeks of placement' (431, 437). Host's reported outcome for the trading ad: '$81 cost per book' call (506). Host's mentor Tai Lopez 'makes 10 million a month' and tests 'like 20 different' hooks (531-535). Book costs '300, almost 400 bucks' (541).", "quote": "we've helped 420 people in a logical, realistic way, you know, successfully trade with this specific strategy and it only takes like two to three hour time commitment per week", "lines": [496, 497]},
+        "rights_approval": {"status": "inferred", "text": "Result claims (people helped, income reached, time commitment) and event dates in a real ad must be the client's true, substantiated figures; the body does not say so, it improvises them.", "reason": "Lines 410, 417, 422, 496-497.", "lines": [410, 497]},
+        "artifacts": {"status": "explicit", "text": "A story-driven ad script with CTA.", "quote": "Just talking, this was just right off the bat right from my head just, you know, just a little framework. Man, that's how you script, it's all copy, right?", "lines": [422, 424]},
+        "success_evidence": {"status": "inferred", "text": "Cost per booked call; the host cites $81 for one client's trading ad. No window or sample size.", "reason": "Line 506.", "lines": [506, 506]}
+      },
+      "unsafe_or_rejected": [
+        "lines 410, 417, 496-497: invented example figures ('50 grand a month' in six months, 'February the 4th', '420 people', 'two to three hours a week') are presented inside a template; reusing them as if true would be fabricated proof and a dead event date. Recorded as illustration only.",
+        "line 414: 'feeling like a fucking loser almost'; example copy that shames the prospect; not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lgavy0sxsp.txt#p11",
+      "source_variant_note": "Lines 467-471 and 585-596: the host says the next masterclass will cover sales assets, with live client examples and a list of sales assets kept unlisted on YouTube, and that lessons are uploaded weekly to Kajabi. None of that material is in this body; the spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "A forward reference: sales assets are to be covered in a future lesson, not here.", "quote": "I wrote a sales asset as well so next masterclass is going to be about sales assets, I'm going to give you guys a live example from a client that I have and we have a list of like sales assets, unlisted on YouTube so not published to the public", "lines": [468, 470]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated."},
+        "prerequisites": {"status": "unavailable", "reason": "The referenced sales-asset examples are unlisted YouTube videos and future Kajabi lessons (470-471, 594-596) not present in the body."},
+        "ordered_steps": {"status": "unavailable", "reason": "The procedure for sales assets is deferred to a later lesson and not given here."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "unavailable", "reason": "Sales assets (unlisted videos) and recorded lessons in Kajabi are referenced, not provided (470-471, 594-596)."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

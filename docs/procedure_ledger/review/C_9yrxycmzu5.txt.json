@@ -1,0 +1,182 @@
+{
+  "source_id": "C/9yrxycmzu5.txt",
+  "raw_sha256": "bc97a5cb44d213067ae33295f673b52555469c147f23d080ecb36c21fa581851",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 07",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Auto-transcribed mastermind group call: weekly wins (lines 1-100) then a training on 'unique mechanism mastery' (lines 100-415). The host is unnamed. The host explicitly names a mentor: 'One of my mentors does it as the best, Jeremy. Bro, he has like the fucking hammer them strategy here and the fucking Venus flight trap.' (lines 225-227) and 'my mentor was Jeremy Haines. He told me to start this mastermind program.' (lines 349-350), and admits borrowing: 'I even stole one of, like, some of the methods of my mentors and shit. But yeah, man, like the hammer-damaged shit, that's all for my mentor. I just took them.' (lines 358-360). This establishes the host is a student of Jeremy Haynes, NOT that Haynes authored or spoke this recording. Mixed influences also named: Eugene Schwartz / Breakthrough Advertising (lines 111-113), 'Jacob and Jordan the growth partner guys' (lines 177-178), 'Rafi Aguvala' (line 260), 'Jeremy Lee Minor' / NEPQ (lines 283-285), an unnamed sales trainer with 'straight line persuasion' (lines 145-147).",
+    "Participants named: Silestrini, Stefan (lines 1-5), Walter, Karol (56), Anzo (169), Isaac, Ted (99), Zain and India (233), 'Zane and Dia' (324). All first names only.",
+    "Degraded/garbled ranges: lines 4-8 and 13-23 (member wins, heavy transcription noise), line 28 ('what's the dead guy'), lines 84-85 (slur-like transcription), lines 332-336 (travel chatter, offensive aside), lines 403-406 (repeated fragments). Lines 100-331 and 341-400 are readable.",
+    "Internal inconsistency: the host cites 'the five levels, uh, the three levels of market sophistication' (line 113) and then describes only three stages (lines 114-122); later says 'those are the five steps' for the mechanism-building process (line 174), which is a different list. Recorded under p01 as contradictory.",
+    "Figures throughout are anecdotal claims about third parties or the host's own past ('one billion', '600k', '5 million a month', '40 million a month', '60 grand', '7.5k a month'); none is a rule."
+  ],
+  "procedures": [
+    {
+      "id": "C/9yrxycmzu5.txt#p01",
+      "source_variant_note": "Body lines 100-124: the host introduces unique mechanisms as what makes a service cut through noise, says most agency models are the same service renamed, and attributes the reason to market sophistication levels from Schwartz's Breakthrough Advertising. He says 'the five levels, uh, the three levels' and describes three stages (new market: name the mechanism; aware market: describe it e.g. 'three step keto blueprint'; sophisticated market: feature the differentiator e.g. 'the only keto plan that targets imbalances'). The spec summary correctly notes the five/three switch; only three are in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to anyone launching an info product, service or physical product that needs to stand out; the depth of the mechanism description depends on how sophisticated the market is.", "quote": "everyone has a unique mechanism to stand out from the crowd, right? A unique mechanism is responsible for your service or your product to cut through the noise.", "lines": [104, 106]},
+        "member_inputs": {"status": "explicit", "text": "A market analysis determining the market's sophistication stage.", "quote": "And you have to do market analysis on this, man.", "lines": [122, 123]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated beyond doing market analysis."},
+        "ordered_steps": {"status": "explicit", "text": "1) Analyse the market's sophistication stage. 2) Stage one (new market): just name the mechanism. 3) Stage two (aware, not oversaturated): describe the mechanism in more detail. 4) Stage three (highly sophisticated): feature the differentiator; go deeper the more sophisticated the market.", "quote": "So you have stage one, which there is a new market, right? And you can just name the mechanism, for example, the keto diet.", "lines": [111, 123]},
+        "decisions": {"status": "explicit", "text": "Stage one -> name only; stage two -> describe ('the three step keto blueprint'); stage three -> differentiator ('the only keto plan that targets imbalances').", "quote": "You have stage two, right? Where the market is aware, but not oversaturated. So you have to describe the unique mechanism like, for example, the three step keto blueprint,", "lines": [113, 122]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Positioning concept; no stop condition."},
+        "numerical_assumptions": {"status": "contradictory", "text": "Host says 'the five levels, uh, the three levels of market sophistication' (line 113) then enumerates exactly three stages (lines 114-122). Schwartz's book is cited as source. Only three are in the body; do not invent the other two.", "reason": "Line 113 names both five and three; lines 114-122 give three.", "lines": [113, 122]},
+        "rights_approval": {"status": "not_applicable", "reason": "No permission or spend."},
+        "artifacts": {"status": "inferred", "text": "A market-sophistication judgement and the corresponding depth of mechanism description.", "reason": "Lines 114-123.", "lines": [114, 123]},
+        "success_evidence": {"status": "inferred", "text": "The mechanism 'pops off' / cuts through noise. No metric.", "reason": "Lines 105-106 and 115-116.", "lines": [105, 116]}
+      },
+      "unsafe_or_rejected": [
+        "lines 106-110 and 123-124: 'Unique mechanisms, all in all, is just fucking bullshit ... the same fucking services with a different name slapped on it ... with info. You can just pull whatever out of your ass' - the host frames mechanisms as renaming with no substance; recorded as a caution against empty or misleading labels, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9yrxycmzu5.txt#p02",
+      "source_variant_note": "Body lines 137-175: a mechanism without a result behind it is worthless; tie everything to a result; name must be congruent with the product; then five steps: identify the core result the audience wants; break down the process used to deliver it; name the process (systems/methods/blueprint/protocol); add proof (testimonials, case studies, own story); position it as exclusive ('proprietary system', 'only available here') to create scarcity. The spec summary adds 'ONLY truthful' to exclusivity; the body says only to 'use phrases like'.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when creating a unique mechanism for any offer, front end or back end.", "quote": "So when you're creating your unique mechanism, I'm going to the steps, right after this, but you need to think in your prospect's mind, what is their desired result, right?", "lines": [161, 163]},
+        "member_inputs": {"status": "explicit", "text": "The audience's desired result; the member's actual delivery process; proof (testimonials, case studies or own story).", "quote": "step two, you have to break down the process you use to deliver that result, okay?", "lines": [164, 170]},
+        "prerequisites": {"status": "explicit", "text": "Some result or social proof must exist to back the mechanism; without it the mechanism has no weight.", "quote": "but if you don't have any social proof to back it up, bro, it has no way to it, right? So you need to have some sort of proof results, whatever it is, case studies, that can back up that specific solution, right?", "lines": [137, 141]},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify the core result the audience wants. 2) Break down the process you use to deliver it. 3) Name the process using words like system, method, blueprint, protocol. 4) Add proof: testimonials, case studies, or your own story if you are your biggest case study. 5) Position it as exclusive with phrases like 'proprietary system' or 'only available here'.", "quote": "identify the core result that your audience wants, okay? That's number one, that's step one, step two, you have to break down the process you use to deliver that result, okay? Step three, name the process.", "lines": [163, 175]},
+        "decisions": {"status": "explicit", "text": "Proof source: others' testimonials/case studies, or your own story when you are your own biggest case study (e.g. Anzo).", "quote": "Show how your mechanism has worked for others in testimonials, case studies, or even your own story, if you are your biggest case study right now, right?", "lines": [168, 170]},
+        "exceptions": {"status": "explicit", "text": "Do not use a name that is incongruent with the product; people do not buy what they do not understand.", "quote": "Make sure that the name is always congruent with the product or service that you guys want to sell. Always, if it doesn't make any sense, like people don't buy what they don't understand,", "lines": [158, 160]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "If there is no result or proof to back the mechanism, the body says it does not matter; hold until proof exists.", "reason": "Lines 137-141 make proof a requirement.", "lines": [137, 141]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotal third-party claims used as examples of result-tied mechanisms: 'one billion' for straight line persuasion (lines 145-150); '600k' for a client result of Zain/India (lines 152-153). Not rules.", "quote": "he generated one billion from that specific way of selling, right? And it's called this straight line system, right?", "lines": [145, 153]},
+        "rights_approval": {"status": "inferred", "text": "Calling something 'proprietary' or 'only available here' is a factual claim the owner must be able to stand behind; using client results as proof needs the client's consent. Not discussed in the body.", "reason": "Lines 171-172 and 168.", "lines": [168, 172]},
+        "artifacts": {"status": "explicit", "text": "A named mechanism tied to a result, with proof and exclusivity positioning.", "quote": "those are the five steps that you need to follow to make sure that you can create a unique mechanism that lasts and that can get people talking and curious, right?", "lines": [173, 175]},
+        "success_evidence": {"status": "explicit", "text": "People become curious, pull up to the webinar, and want to listen. No metric.", "quote": "Now you pull people and now people want to listen, now people want to pull up to the, to the webinar, right?", "lines": [155, 156]}
+      },
+      "unsafe_or_rejected": [
+        "lines 171-172: 'use phrases like like a proprietary system or like only available here to create scarcity' - instructs exclusivity language regardless of truth; adopted only as 'truthful exclusivity' is not in the body, so the raw instruction is recorded here as potential false claim."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9yrxycmzu5.txt#p03",
+      "source_variant_note": "Body lines 194-230 and 341-360: front-end mechanism = the named offer/method; back-end mechanisms = things in delivery that differentiate (retreats, one-on-one time, audits and reviews, the host's personal involvement in fulfilment, the four-pager doc he reviews). Name every back-end strategy too (e.g. 'Cuban link method'). Matches spec summary.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to every business: identify both a front-end mechanism (what you sell) and back-end mechanisms (how you deliver) to differentiate.", "quote": "understand that there is a front end unique mechanism and a back end unique mechanism, identify these things so that you can leverage that to differentiate yourself,", "lines": [194, 206]},
+        "member_inputs": {"status": "inferred", "text": "An inventory of delivery elements (access, audits, reviews, retreats, documents, methods) that competitors do not offer.", "reason": "Lines 197-204 and 343-353 list such elements as examples.", "lines": [197, 353]},
+        "prerequisites": {"status": "inferred", "text": "Actual delivery practices exist that can be named.", "reason": "The host's examples are real activities he does (one-on-ones, audits, doc review).", "lines": [343, 353]},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify the front-end mechanism (the offer's named method). 2) Identify back-end mechanisms: unique delivery elements such as retreats, one-on-one time, audits/reviews, founder involvement, a review document. 3) Give every back-end strategy a name. 4) Use these in headlines, copy, sales calls and everywhere.", "quote": "So in every single thing that you do, every single step, every single strategy that have in the back end, guys, give it names, give it names.", "lines": [194, 230]},
+        "decisions": {"status": "explicit", "text": "Back-end mechanisms can be brought up at any time, not only on the sales call.", "quote": "No, no, no. I bring it up whenever. I bring it up whenever, man. I don't really have, I don't really limit it or whatever.", "lines": [361, 363]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "No stop condition."},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdote: a consulting client signed at 'seven and a half K a month' because of the 'Cuban link method' name (lines 217-222); host claims focusing on differentiation '80% of the time' could 'make double the money' (lines 208-209). Not rules.", "quote": "I had a consulting client sign up with me for seven and a half K a month because he wanted to learn about the Cuban link method.", "lines": [208, 222]},
+        "rights_approval": {"status": "not_applicable", "reason": "Naming your own delivery elements needs no external permission."},
+        "artifacts": {"status": "explicit", "text": "Named back-end mechanisms (e.g. a review document, audits, methods) used across copy and calls.", "quote": "Let me just create a doc where they can put everything in. And I just review their shit and make sure that they get faster, more detailed feedback", "lines": [351, 353]},
+        "success_evidence": {"status": "explicit", "text": "Prospects sign up because of the named back-end mechanism (host's claim about Zain and India). No metric.", "quote": "India and Zain, one of the reasons that you guys signed up is because I have this doc, right? And I review all your shit.", "lines": [346, 347]}
+      },
+      "unsafe_or_rejected": [
+        "lines 222-223: 'just some fucking stupid name, bro, for something that already exists' - naming a commodity to imply novelty; caution against misleading labels."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9yrxycmzu5.txt#p04",
+      "source_variant_note": "This is an attribution note rather than a procedure. The body credits a mentor 'Jeremy' with 'hammer them' and 'Venus fly trap' strategies (lines 225-227) and says 'my mentor was Jeremy Haines. He told me to start this mastermind program' (lines 349-350), and that the host 'stole' some mentor methods (lines 358-360). This shows programme lineage, not that Haynes authored this recording or other videos.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Attribution record, not a member procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "explicit", "text": "Attribution evidence only: the host names Jeremy Haynes as his mentor who told him to start the mastermind, and credits the 'hammer them' and 'Venus fly trap' names to that mentor.", "quote": "my mentor was Jeremy Haines. He told me to start this mastermind program.", "lines": [349, 350]},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not attribute this recording's content to Jeremy Haynes; the speaker is an unnamed student of his.", "reason": "Lines 225-228 and 349-360 are the host speaking about his mentor in the third person.", "lines": [225, 360]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "The host says he took methods from his mentor ('I just took them'); reuse of named proprietary methods may need the originator's permission. Not discussed in the body.", "reason": "Lines 358-360.", "lines": [358, 360]},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not a procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 358-360: 'I even stole one of, like, some of the methods of my mentors ... I just took them' - copying others' named methods; recorded, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9yrxycmzu5.txt#p05",
+      "source_variant_note": "Body lines 177-194: anecdotes about 'Jacob and Jordan' selling an 'AI growth partner' / 'AI infrastructure' offer at a claimed $5M/month, and the host renaming 'AI infrastructures' to 'AI ecosystems' ('the exact same shit') and earning ~60k. The point is to align the mechanism with a trend. This is an illustration of renaming, not a description or proof of any built AI product.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a trend (e.g. AI) is hot: align the mechanism name with the trend but take a different angle.", "quote": "yet you can use your unique mechanism to align with the trend and sell with the trend instead of selling against it, right?", "lines": [181, 183]},
+        "member_inputs": {"status": "inferred", "text": "Knowledge of the current trend and of competitors' mechanism names.", "reason": "Lines 186-191 compare the host's name to the incumbent's.", "lines": [186, 191]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify the current trend. 2) Instead of copying the incumbent's label, come in from a different angle with a new name (AI ecosystems vs AI infrastructures). 3) Sell with the trend.", "quote": "when if AI is now the trend, I need to come different, right? Not only, not only AI infrastructures, but I can come on a different angle and say AI ecosystems,", "lines": [189, 194]},
+        "decisions": {"status": "not_applicable", "reason": "Single illustration; no branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Illustration only."},
+        "numerical_assumptions": {"status": "explicit", "text": "Third-party and host claims, not rules: 'four to five, maybe they made five million a month' (Jacob and Jordan); host 'two months in' ran up 'like 60 grand' from the AI ecosystems name.", "quote": "bro, it was the exact same shit, exact same shit, and I run up like 60 grand and only by using that specific name, not AI infrastructures with AI ecosystems,", "lines": [179, 193]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "A trend-aligned mechanism name.", "reason": "Lines 190-193.", "lines": [190, 193]},
+        "success_evidence": {"status": "explicit", "text": "Revenue attributed to the name (anecdotal). No controlled measure.", "quote": "that's how powerful a unique mechanism is.", "lines": [192, 194]}
+      },
+      "unsafe_or_rejected": [
+        "lines 191-192: renaming 'the exact same shit' to ride a trend is positioning by label only; caution that the name must describe something actually delivered."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9yrxycmzu5.txt#p06",
+      "source_variant_note": "Body lines 264-311: the host's own process: at onboarding every client fills out a 'four-pager' doc identifying the pain points of the client's audience; he puts it into ChatGPT to generate unique mechanisms and thinks with it; three biases to design with: social proof, authority, curiosity (lines 276-278, 338). Also: look at competitors but never copy a mechanism; feed competitor mechanisms to AI and make yours different and tied to your results; strategic partnerships can make it sound bigger; raise perceived value; test mechanisms, don't make them corny. The example of Zain/India's '600k' result becoming 'the 600k fast track email system' (lines 245-252, 297-302) is the live illustration.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies at client onboarding or whenever building a mechanism: gather audience pain points first, then brainstorm names with AI.", "quote": "every single time I onboard someone, I made them fill out this dog, the four-pager dog, by the way, use it for your clients as well, to really identify the pain points of your clients' audiences. I put it into chat GPT to give me unique mechanisms", "lines": [266, 269]},
+        "member_inputs": {"status": "explicit", "text": "Completed four-pager with the audience's pain points; the member's real results; competitors' mechanism names.", "quote": "Feed AI, the unique mechanisms that your competitors are using, have successful unique mechanisms, right? You're already making money and you make it different. You make it tie back to your results as you can leverage.", "lines": [266, 294]},
+        "prerequisites": {"status": "inferred", "text": "A real result to tie the mechanism to (e.g. the 600k client result).", "reason": "Lines 293-294 and 298-300.", "lines": [293, 300]},
+        "ordered_steps": {"status": "explicit", "text": "1) Have the client complete the four-pager on audience pain points. 2) Put it into ChatGPT to generate candidate mechanisms and think with it. 3) Check each candidate against social proof, authority and curiosity. 4) Look at competitors' mechanisms; feed them to AI; make yours different, never copied. 5) Tie it to your own result and raise perceived value. 6) Test the mechanisms; avoid corny names.", "quote": "I always look at competitors, you never copy a unique mechanism. Don't do that. That's fucking stupid. Be creative, use AI.", "lines": [266, 312]},
+        "decisions": {"status": "explicit", "text": "If you lack a big result, partner with someone who has one (line 325); otherwise lead with your own result.", "quote": "Be smart with it. You don't have it. Hey, partner up with someone who has, bro.", "lines": [324, 325]},
+        "exceptions": {"status": "explicit", "text": "Never copy a competitor's mechanism; don't make it corny.", "quote": "you never copy a unique mechanism. Don't do that.", "lines": [291, 312]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not proceed with a copied mechanism.", "reason": "Line 291.", "lines": [291, 291]},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples/anecdotes: '600k' client result (Zain/India) and a hypothetical '60k' price for it (lines 246-249); 'Rafi Aguvala ... 30 million' and 'self-sustaining funnel' (260-262); '600k a month' build-and-release ('250,000 euros or something', 256-257); 'one billion' straight line (271-275); 'Jeremy Lee Minor ... 40 million a month' (283-284); host's '10 bands, two weeks' (319) and 'One million dollar launches' (320-321); 'seven to 10K a month' and '$100 a month' (member Anzo, 81-82). All claims, none rules.", "quote": "He claimed that he made 30 million and he says it's all because of this self-sustaining funnel. So 30 million self-sustaining funnel.", "lines": [246, 321]},
+        "rights_approval": {"status": "inferred", "text": "Using a client's result ('600k for someone') as the business's headline claim requires that client's permission and the number to be accurate; 'strategic partnerships to make it sound even bigger' (294-295) require real agreements. Not discussed in the body.", "reason": "Lines 294-302.", "lines": [294, 302]},
+        "artifacts": {"status": "explicit", "text": "Completed four-pager, AI-generated shortlist of mechanism names, chosen mechanism used as webinar headline and across copy.", "quote": "Bro, that is that is a fucking webinar headline by itself. You understand?", "lines": [264, 265]},
+        "success_evidence": {"status": "explicit", "text": "Prospects treat you differently on calls; the mechanism filters for the right people. Host's claim; no metric.", "quote": "And now you see on the calls, people speak to you differently, yeah?", "lines": [303, 306]}
+      },
+      "unsafe_or_rejected": [
+        "lines 294-296: 'You can even have strategic partnerships and make it sound even bigger ... Get the perceived value up behind your unique mechanism and make it as big as possible' - inflating perceived scale beyond fact; caution.",
+        "lines 297-298: 'make you guys look like the fucking Pablo Escobar's from the fucking email space' - image framing; style only, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9yrxycmzu5.txt#p07",
+      "source_variant_note": "Body lines 325-331 and 365-374: asked whether to always put the result in the title, the host says split test it, but the result is always somewhere, in the title or subtitle; for cold outbound he would lead with the result-tied mechanism ('the 620k ... cold email system') and split test that too. Matches the spec summary.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when titling a mechanism or offer, and when leading cold outbound/ads with it.", "quote": "Do you always put like the result in the title?", "lines": [325, 327]},
+        "member_inputs": {"status": "inferred", "text": "Two or more title/subtitle variants, one with the result in the title and one with it in the subtitle; the result figure itself.", "reason": "Lines 328-331.", "lines": [328, 331]},
+        "prerequisites": {"status": "inferred", "text": "A real result to cite.", "reason": "Line 330-331: 'They always tie it back to a result'.", "lines": [330, 331]},
+        "ordered_steps": {"status": "explicit", "text": "1) Create variants with the result in the title vs in the subtitle. 2) Split test them. 3) Always keep the result somewhere (title or subtitle). 4) For cold outbound, lead with the result-tied mechanism and split test as with ads.", "quote": "No, you can't do it. And you should split test it, right? You should split test it, but they always have it somewhere, bro. Even if it's not in the title, it's always in the subtitle.", "lines": [328, 331]},
+        "decisions": {"status": "explicit", "text": "Result in title or in subtitle: decided by split test; cold outbound: lead with mechanism, same as ads but manual.", "quote": "anything that will make you make you sound sophisticated and different will help it's the same as ads bro it's the same shit but you're only doing it manually bro", "lines": [369, 373]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "No stop condition."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example: '620k let's say cold email system' (line 372) as a result-led mechanism for cold traffic; illustrative only.", "quote": "lead with the 620k let's say cold email system to cold traffic right yeah yeah and I would split this as well", "lines": [372, 373]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "Title/subtitle variants and a split-test setup.", "reason": "Lines 328-329.", "lines": [328, 329]},
+        "success_evidence": {"status": "inferred", "text": "Whichever variant wins the split test; the body gives no metric or window.", "reason": "Line 328 says to split test; no measure named.", "lines": [328, 328]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9yrxycmzu5.txt#p08",
+      "source_variant_note": "Body lines 375-396: asked about selling a $500 low-ticket product first, the host says to use lower-ticket services only as a downsell; in the front end aim at the richest people and the premium solution; route those who cannot afford done-for-you into the inner circle / one-on-one if it makes sense, otherwise do not sell them. A member proposes DWY first then upsell to DFY (three-month collaboration then rev share) and the host says that makes sense. The spec summary correctly notes this contrasts with other sources' low-ticket-first advice.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when deciding offer order and audience for cold outreach, ads and webinars: premium first.", "quote": "I would use lower ticket services as a downsell but in the front end I would like to speak to rich people", "lines": [375, 378]},
+        "member_inputs": {"status": "inferred", "text": "The premium offer (DFY), a downsell (DWY / inner circle / one-on-one), and qualification of the prospect's budget.", "reason": "Lines 377-391.", "lines": [377, 391]},
+        "prerequisites": {"status": "inferred", "text": "Both a premium and a lower-tier offer exist.", "reason": "Lines 377-380 and 385-390.", "lines": [377, 390]},
+        "ordered_steps": {"status": "explicit", "text": "1) Front end: speak to and pitch the richest prospects with the premium (DFY) solution. 2) If the prospect is not a fit for premium, offer the lower tier as a downsell ('you aren't rich enough, I have this for you so you can come to the product I'm actually selling'). 3) If the lower tier does not make sense for them either, do not sell them into it.", "quote": "and then I have a lot of people that want my done for you but it just doesn't make any sense and I just don't sell them to the one on one that I have", "lines": [377, 391]},
+        "decisions": {"status": "explicit", "text": "Premium fit -> DFY. Not rich enough -> downsell to DWY/inner circle. No fit -> don't sell. Member's variant accepted by host: on webinars, lead with DWY (e.g. three-month collaboration) then upsell to DFY/rev share.", "quote": "when comes to webinars I wanted to push my done which will more to start off with to them later on upside them to the done for you so I make sense so like three months collaboration and then later on we can do a rough share and done for you yeah of course it doesn't make sense", "lines": [385, 396]},
+        "exceptions": {"status": "explicit", "text": "Never lead with low-ticket or actively target 'broke' people in the front end.", "quote": "I would never actively try to talk to to board people bro never", "lines": [378, 384]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not sell the one-on-one/inner circle to someone for whom it does not make sense.", "quote": "if it doesn't make sense for the one on one don't sell them to to your inner circle", "lines": [391, 392]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example low-ticket price '$500 email scripts' (member's hypothetical); 'three months collaboration' (member's proposed DWY term). Not rules.", "quote": "would you recommend selling like a low ticket product like let's say $500 email scripts right you create email scripts for them it's it's cheap", "lines": [375, 395]},
+        "rights_approval": {"status": "not_applicable", "reason": "Offer architecture decision; no external permission."},
+        "artifacts": {"status": "inferred", "text": "An offer ladder: premium DFY front end, DWY/inner-circle downsell.", "reason": "Lines 377-391.", "lines": [377, 391]},
+        "success_evidence": {"status": "explicit", "text": "Positioning as premium/exclusive; prospects perceive you differently. No metric.", "quote": "that keeps you like keeps you positioned as someone that has a premium solution and you know keeps things exclusive for you as well", "lines": [380, 383]}
+      },
+      "unsafe_or_rejected": [
+        "lines 378-384: 'I would never actively try to talk to to board people ... you don't want to speak to brokers' - budget-based targeting is legitimate qualification, but the transcript's language (line 379 'you aren't rich enough bro') is recorded as a tone caution, not discriminatory screening on protected grounds."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "source_id": "C/9sx5ncmpfy.txt",
+  "raw_sha256": "6a6cdca5df4e8e1fd16da454dbbe0fac078725b182cc7a816be7a580cf7b6ae1",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 09",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Group coaching call transcript; coach unnamed. Participants named: Edwin (38, 43, 242, 248), Hyder (262), Daniel (275). Coach self-describes 'I'm on top 1% marketer' (80) and refers to 'the M banks pre in a circle' (187-188), apparently the MBang inner circle. Authorship not asserted.",
+    "Auto-transcription slips: 'Rosley' (48) = real estate / realty; 'ref share' (252-253) = rev share; 'VSO' (171) = VSL; 'media bias clients' (205) = media buyer's clients; 'BS cell' (314) = VSL; 'QD clear' (123); 'speed the trust' (249-250) = The Speed of Trust book. Meaning recoverable; not degraded.",
+    "Referenced external assets not in body: 'the template that I shared inside of the group the webinar mini webinar 2.0 version' (271), files in the WhatsApp group (273-274), the recording uploaded to Kajabi (395).",
+    "Source attitude recorded, not adopted: 'of course they will lie to you of course expect that and I tell myself team all the time expect people to lie' (331-332) and 'the more you press on it the real answer comes out' (339). Also the pitch example 'I want you to wire me 50 bands, I will need to net you 500k' (254-255) is a numeric promise used as an example.",
+    "Cross-reference in spec summary to 'source9kz:415-420' (stable first offer) is to another source; not verifiable from this pack. Only the body's own five-offer statement (23-24) is recorded."
+  ],
+  "procedures": [
+    {
+      "id": "C/9sx5ncmpfy.txt#p01",
+      "source_variant_note": "Body (1-41): do not pitch for the sake of pitching (mall-salesman analogy); lead with value and familiarity (e.g., YouTube); when scaling with ads you need multiple landing pages/offers and a low-ticket 'nibble' that delivers a tangible outcome before offering the bigger transformation. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to client acquisition generally, and especially when scaling with paid ads, where pitching one high-ticket thing cold is hard.", "quote": "And in an acquisition right now, especially when you want to scale, it's really hard to just have one offer. It's really hard to just pitch one thing, you know?", "lines": [20, 22]},
+        "member_inputs": {"status": "explicit", "text": "Value content (e.g., YouTube), giveaways to build an email list, a low-ticket offer that delivers a tangible outcome, and the higher-ticket transformation offer.", "quote": "You need to give away stuff to, to, to, to, to get some, some, some, build your email list up, you know, and later on sell them via email, for example, like, you need to be building that relationship.", "lines": [25, 27]},
+        "prerequisites": {"status": "unknown", "reason": "The source does not state what must already exist beyond the offers themselves."},
+        "ordered_steps": {"status": "explicit", "text": "1) Approach respectfully and give value first. 2) Make people familiar with you (e.g., YouTube). 3) Give away resources to build the email list and relationship. 4) Sell a low-ticket offer first and make its outcome tangible. 5) Then offer the bigger transformation.", "quote": "Like, you need to sell them on a low ticket thing first, you know, to build up that trust and then you earn their trust of them exchanging more money with you.", "lines": [16, 34]},
+        "decisions": {"status": "explicit", "text": "You can keep a funnel that pitches the highest offer up front (Edwin's), but also have a low-ticket taste for people who need it.", "quote": "you have a funnel where you just pitch the highest thing off front boom, right? But you also want something for people to just taste, have a little nibble first, you know?", "lines": [38, 40]},
+        "exceptions": {"status": "explicit", "text": "Do not pitch indiscriminately 'for the sake of pitching' as a numbers game; it irritates people.", "quote": "People make the mistake of, man, so many people, make the mistake of just pitching for the sake of pitching, right? Is this a numbers game and all that stuff?", "lines": [2, 4]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/wait rule given."},
+        "numerical_assumptions": {"status": "explicit", "text": "'five different landing pages' and 'five plus different offers' when running ads (counts; stated as a need, see p03).", "quote": "These days, you need to have, if you're running ads, you need five different landing pages, you need five plus different offers, right?", "lines": [23, 24]},
+        "rights_approval": {"status": "unknown", "reason": "Not discussed."},
+        "artifacts": {"status": "explicit", "text": "Landing pages, offers, giveaways, an email list, a low-ticket product.", "quote": "you need five different landing pages, you need five plus different offers", "lines": [23, 24]},
+        "success_evidence": {"status": "inferred", "text": "Trust is earned and the buyer moves to the bigger offer; no metric or window.", "reason": "Lines 29-34.", "lines": [29, 34]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9sx5ncmpfy.txt#p02",
+      "source_variant_note": "Body (45-90): Edwin asks about a 14-day free trial before a 6K plan for real estate, noting deals will not close in 15 days so he can only promise appointments/leads. Coach's answer: be upfront; frame the low-ticket/paid trial transparently ('I have this paid trial thing where we generate you this amount of appointments in the first month'), then revisit; state the main offer's outcome honestly as long-term; describe the prospect's circumstances from their point of view; be clear about intentions. NOTE: Edwin says 'work for free' (45) but the coach's script says 'paid trial' (65) and 'low ticket thing' (58-59); the body does not reconcile free vs paid. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when offering a short trial to a client in a long-sales-cycle niche (real estate) where closed deals cannot be shown within the trial window.", "quote": "15 days might not, well, probably won't see any results in terms of deals closed, right? So in that case, I can only promise, hey, I can get you X number appointments or X number of leads rather than, hey, I can get you X number of deals.", "lines": [50, 52]},
+        "member_inputs": {"status": "explicit", "text": "The appointment/lead number you can realistically deliver in the first month; the main plan price; the honest long-term outcome of the main offer.", "quote": "I have this paid trial thing where we generate you this amount of appointments, right, in the first month.", "lines": [65, 66]},
+        "prerequisites": {"status": "inferred", "text": "A main (high-ticket) programme exists to move the client onto after the trial.", "reason": "Lines 47 and 60.", "lines": [47, 60]},
+        "ordered_steps": {"status": "explicit", "text": "1) Be upfront that this is a low-ticket/trial and that there is a high-ticket programme you will offer. 2) Set a realistic expectation: the trial delivers an agreed number of appointments in the first month. 3) Revisit afterwards to see if the real plan makes sense. 4) State transparently that the main offer's promised outcome (deals) is longer-term. 5) Invite them to book a call.", "quote": "And then from there on, we just revisit the table and see if it makes sense to get you on the real plan, you know, but I want to do this approach first and then see if it makes sense.", "lines": [58, 77]},
+        "decisions": {"status": "contradictory", "reason": "Edwin proposes to 'work for free for, like, let's say, 14 days as a trial' (45-46); the coach's script frames it as 'a low ticket thing' (58-59) and 'this paid trial thing' (65). Free vs paid is not resolved in the body."},
+        "exceptions": {"status": "inferred", "text": "Do not promise closed deals inside a trial window shorter than the sales cycle; promise appointments/leads instead.", "reason": "Lines 50-52 and the coach's agreement 'the quality of your question just gave you your own answer' (55-56).", "lines": [50, 56]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/wait rule stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "14-day / 15-day trial (duration, Edwin's proposal); 6K main plan (price, Edwin's example); 'first month' trial deliverable window.", "quote": "work for free for, like, let's say, 14 days as a trial, essentially, right? And then move them on onto the main plan for, you know, a 6K, right?", "lines": [45, 47]},
+        "rights_approval": {"status": "inferred", "text": "Whether the trial is paid or free is a commercial term the client must agree to; the body leaves it ambiguous.", "reason": "Lines 45-46 vs 65.", "lines": [45, 65]},
+        "artifacts": {"status": "inferred", "text": "A trial offer and its framing script (the coach dictates one at 58-77).", "reason": "Lines 58-77 are a model script.", "lines": [58, 77]},
+        "success_evidence": {"status": "inferred", "text": "Trial produces the agreed appointment count in the first month, after which the real plan is discussed; no metric beyond that.", "reason": "Lines 65-68.", "lines": [65, 68]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9sx5ncmpfy.txt#p03",
+      "source_variant_note": "The body states once (23-24) that if you run ads you need five different landing pages and five-plus offers. It is given as a general claim for the scaling stage ('especially when you want to scale', 20). The spec summary's contrast with another source ('9kz:415-420 stable first offer') cannot be checked here; recorded as a note. Not a step-by-step procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when running ads and wanting to scale.", "quote": "if you're running ads, you need five different landing pages, you need five plus different offers", "lines": [23, 24]},
+        "member_inputs": {"status": "inferred", "text": "Multiple offers and landing pages.", "reason": "Lines 23-24.", "lines": [23, 24]},
+        "prerequisites": {"status": "inferred", "text": "Paid ads are running (the condition stated).", "reason": "Line 23.", "lines": [23, 23]},
+        "ordered_steps": {"status": "unknown", "reason": "The body asserts the need but gives no steps for creating or sequencing the five pages/offers."},
+        "decisions": {"status": "inferred", "text": "Condition: 'if you're running ads'. Otherwise not addressed.", "reason": "Line 23.", "lines": [23, 23]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "5 landing pages; 5+ offers (counts; a stated requirement, not a worked example).", "quote": "you need five different landing pages, you need five plus different offers, right?", "lines": [23, 24]},
+        "rights_approval": {"status": "unknown", "reason": "Not discussed."},
+        "artifacts": {"status": "explicit", "text": "Five landing pages and five-plus offers.", "quote": "five different landing pages", "lines": [23, 23]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9sx5ncmpfy.txt#p04",
+      "source_variant_note": "Body (98-193): people want experts; present a plan of action, outcomes and financial model. Even from scratch, recruit a media buyer (job post in 5-10 Facebook groups with high standards; Loom of 3 minutes 'why it should be them'; optimised profile) and 'leverage their results': have them articulate every tactical action behind a past result; write it down into a case study breakdown; make a video and content pieces to send as free value, use in emails and VSL. The body phrases the claim as 'People in my team... we have been able to generate and produce this kind of result... from the media buyer' (109-110) — i.e., attributed to the team/media buyer — but also 'a tactical step by step that I did here' (158-159), which presents it as the speaker's own. Spec's 'with permission' is a gloss; the body has no consent step. Recorded as mixed attribution; see unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to anyone positioning as an expert in acquisition, including those starting from zero without their own results.", "quote": "One thing here, and I want to make this a QD clear, you know, the way that you do this, right, even if you start from zero scratch, it doesn't matter. You want to have a media buyer which you leverage the outcomes from, right.", "lines": [123, 125]},
+        "member_inputs": {"status": "explicit", "text": "A competent job post with high standards; an optimised professional profile; the media buyer's detailed account of the actions behind a specific result (situation, hooks, messaging, creative changes, budget timing, frameworks, copy, CTA, obstacles).", "quote": "Literally, the actions, like go fucking tactical as fuck, right, okay, what happened here, okay, what was the ask, what was the situation, can you describe the situation that the client was in when you started working with this client", "lines": [137, 139]},
+        "prerequisites": {"status": "explicit", "text": "A media buyer on your team whose results you can draw on; your profile optimised.", "quote": "Of course, your profile needs to be optimized as well, so people want to work with people they respect and CSA players, so you need to present yourself a nice picture that professional everything boom, boom, boom, okay.", "lines": [130, 132]},
+        "ordered_steps": {"status": "explicit", "text": "1) Post a competent, high-standards job post in 5-10 Facebook groups. 2) Require a 3-minute Loom on why it should be them. 3) Have applicants apply; take on team members. 4) Have the media buyer articulate every action and framework behind a specific result, including obstacles and solutions. 5) Write it down into a full case study breakdown. 6) Turn it into a video asset and content pieces (emails, videos, VSL snippet). 7) Send these as free value in the sales process; talk only in outcomes. 8) Repeat with as many media buyers as you like.", "quote": "and you will have an understanding, preferably you write that down, and boom, end of the day you have a whole case study breakdown of that specific outcome, see, and boom, you can have a whole content piece around it and make a full video, right,", "lines": [126, 193]},
+        "decisions": {"status": "not_applicable", "reason": "Single path; no branches given."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "5-10 Facebook groups (count); Loom of 'free minutes' = three minutes (duration); 'you can have thousands' of media buyers (hyperbole).", "quote": "So finding a media buyer you go to five to ten Facebook groups, put up a competent job job post with where you articulate high standards", "lines": [126, 127]},
+        "rights_approval": {"status": "unknown", "reason": "The body gives no step for the media buyer's or their past client's permission to publish the case study, nor for how to attribute it; 'with permission' is the spec's gloss."},
+        "artifacts": {"status": "explicit", "text": "Case study breakdown (written), a full video, content pieces for emails and videos, a VSL case-study segment, a 'sales asset'.", "quote": "so that's creating that sales asset, that's critical, this is critical", "lines": [173, 174]},
+        "success_evidence": {"status": "explicit", "text": "Prospects perceive you as an expert and ask about prices; 'significantly heighten the probability' of closing. No metric or window.", "quote": "this guy is clearly an expert, let's see what the fuck he does, what, what his prices are, right, and by implementing this, you just significantly heighten the probability of them working with you're enclosing", "lines": [184, 186]}
+      },
+      "unsafe_or_rejected": [
+        "lines 157-159: presenting a media buyer's past result as 'a tactical step by step that I did here' (borrowed proof presented in first person; attribution ambiguity — lines 109-113 attribute it to 'people in my team... from the media buyer' and 'we will replicate that')",
+        "lines 134-136, 189: 'leverage their results' from a media buyer's prior clients without any consent or attribution step for the buyer or the original client"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9sx5ncmpfy.txt#p05",
+      "source_variant_note": "Body (194-250, 297-325): give a free resource (Google Doc, PDF, training video) as an incentive to book and show for a strategy session; after booking, set expectations ('expectations is equal success'), send case-study videos and 'sell them on watching'; send a video note, another video a few hours later, another the next day, and call the morning of the call to reconfirm; if the prospect does not engage before the call, expect a no-show. Personalise by recalling the specific pain point from the application/DMs; send manually, not automated, while volume is low. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies between first contact and the sales call, to raise booking and show rates; manual personalisation especially while operating at low volume/spend.", "quote": "man you don't have a lot of leverage like operating at a low spend or you're operating even manually man like you only have like a hundred letters to send out and you need to sell one", "lines": [320, 321]},
+        "member_inputs": {"status": "explicit", "text": "Free resources (Google Doc, PDFs, training video), case-study videos, and the prospect's disclosed pain point from the application/form/DMs.", "quote": "if you have a Google Doc, some PDFs or whatever, a training video, you know, that you give away for the people that, you know, have a have this strategy session with you, that's an extra incentive for them when they show up", "lines": [197, 200]},
+        "prerequisites": {"status": "inferred", "text": "The case-study video assets from p04 exist; an application/form or DM conversation has captured the prospect's pain point.", "reason": "Lines 222-224 and 298-301.", "lines": [222, 301]},
+        "ordered_steps": {"status": "explicit", "text": "1) Offer resources as an incentive to book and show. 2) After booking, frame expectations and announce you will send resources. 3) Send a video with a personalised note selling them on watching it. 4) Send another video a few hours later and another the next day. 5) Call the morning of the appointment to reconfirm. 6) Personalise each message to the specific problem they disclosed; send manually.", "quote": "and then a few hours later, you send another video, few hours later, and then the day after you send another one, right, and then beginning of the day, the next day of the call, you call them again, to reconfer", "lines": [196, 236]},
+        "decisions": {"status": "explicit", "text": "Manual vs automated sending: send manually and personalise while small; only when quantity is no longer an issue become more distant. Framing has two modes: inspire action or set expectations.", "quote": "manual manual okay you want to be as hands on as possible even right now probably you want to be as personalized as possible", "lines": [318, 324]},
+        "exceptions": {"status": "explicit", "text": "If there is zero engagement from the prospect before the call, expect a no-show.", "quote": "if there are zero engagement with you and the potential prospect, and the prospect that you're going to have a call with prior to the call, just expect them to not show up, just expect that already", "lines": [230, 232]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop rule; the source says to keep sending value even if videos are not watched (241-247)."},
+        "numerical_assumptions": {"status": "explicit", "text": "Cadence: a few hours between videos, next day another, call the morning of; Daniel's show rate 40% (reported), target 'rally 70 percent' as optimal; 20-minute mini webinar (266); 'a hundred letters to send out and you need to sell one' (hyperbole). Reported figures, not rules.", "quote": "right now it's only about 40 percent which is still not great I mean we want to rally 70 percent it's probably like optimal", "lines": [278, 279]},
+        "rights_approval": {"status": "inferred", "text": "Sending videos/notes and calling the prospect follows their booking and the coach's suggested 'is that okay with you' (220-221); the body treats booking as the basis for follow-up contact.", "reason": "Lines 217-221.", "lines": [217, 221]},
+        "artifacts": {"status": "explicit", "text": "Free resources (docs/PDFs/videos), personalised video notes, follow-up messages, reconfirmation call.", "quote": "I will send you some additional information, and there's some helpful videos that we always send to people when they decided to book a call with us", "lines": [218, 220]},
+        "success_evidence": {"status": "explicit", "text": "Show rate; Daniel reports December was the highest show rate in three months after sending value (about 40%, target 70%). Prospects arrive 'already sold'.", "quote": "I just checked my show rates for I guess the last three months and I think December has been the highest show rate in the last like three months", "lines": [275, 277]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9sx5ncmpfy.txt#p06",
+      "source_variant_note": "Body (297-309, 310-318): the generic process video (e.g., VSL) can be sent to everyone, but the wrapper message should recall the specific pain point the prospect disclosed in the application or DMs and link it to a client who solved it; coach says even generic videos should be sent manually. Spec's 'never invent prior conversation' is a gloss consistent with 'recall him hey remember like when we talked before like you said' (302) being based on an actual disclosure.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when sending pre-call value videos, including generic process videos sent to everyone.", "quote": "for some of the videos that you sense everyone regardless of kind of their pain point right I just like very generic videos that kind of go over your process almost right", "lines": [310, 312]},
+        "member_inputs": {"status": "explicit", "text": "The prospect's disclosed problem from the application form or DM conversation, and a matching client result.", "quote": "maybe I have a question inside of your your application or like a question in inside of the form or whatever or in inside of the conversations that you had the DMs", "lines": [298, 300]},
+        "prerequisites": {"status": "inferred", "text": "A prior conversation or form response exists to recall.", "reason": "Lines 299-302.", "lines": [299, 302]},
+        "ordered_steps": {"status": "explicit", "text": "1) Recall the specific pain point the prospect exposed. 2) Link it to a specific client who got a result solving that problem. 3) Send the breakdown as value whether or not they work with you. 4) Send manually, even generic videos.", "quote": "and just recall him hey remember like when we talked before like you said that you had this problem man you remind me of this this this specific client that got this particular result by solving that specific problem that you were struggling with", "lines": [302, 304]},
+        "decisions": {"status": "explicit", "text": "Asked whether generic videos can be automated: answer is manual for now; more distance only at scale.", "quote": "can I send those kind of automated or try which I send them like manual as well what do you think manual manual okay", "lines": [317, 318]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 297-318 beyond those recorded under p05."},
+        "rights_approval": {"status": "unknown", "reason": "Not discussed."},
+        "artifacts": {"status": "inferred", "text": "A personalised wrapper message around a reusable process video.", "reason": "Lines 302-309.", "lines": [302, 309]},
+        "success_evidence": {"status": "inferred", "text": "The message does not read as automated and 'really attracts people'; qualitative.", "reason": "Lines 308-309.", "lines": [308, 309]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9sx5ncmpfy.txt#p07",
+      "source_variant_note": "Body (251-259): on the closing call know the numbers and financially model; the coach says 'you take 10% net ref share, ref share in general' and models an ask: 'wire me 50 bands, I will need to net you 500k'. 'Net rev share' vs 'rev share in general' is stated in one breath without definition; the spec summary's point (net/gross ambiguity needs explicit definition) is a fair reading. The 500k promise is an example of the coach's pitch, not a rule.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies on the closing call when pricing a rev-share deal.", "quote": "and then in terms of just just on the closing call itself, it's really important that you guys are aware of the numbers, and that you guys just financially model, if you guys do a ref share model with these people", "lines": [251, 253]},
+        "member_inputs": {"status": "explicit", "text": "Financial model inputs: the client's current cost per lead and the KPIs needed.", "quote": "these are the KPIs that we need to hit, boom, boom, boom, boom, boom, boom, boom let's say I'm Savannah with that we might need with this current cosplay lead, right, that you are experiencing right now,", "lines": [256, 258]},
+        "prerequisites": {"status": "inferred", "text": "A financial model and a defined rev-share percentage and basis.", "reason": "Lines 252-253.", "lines": [252, 253]},
+        "ordered_steps": {"status": "explicit", "text": "1) Know the numbers and model them. 2) State the rev-share terms and the upfront amount plainly. 3) Ask if they are comfortable with the amount. 4) Walk through KPIs with their current cost per lead plugged in. 5) Ask if the numbers make sense and close.", "quote": "I just tell these people, hey, I want you to wire me 50 bands, I will need to net you 500k, but I want to be you to wire me that amount of money, are you comfortable doing that?", "lines": [252, 259]},
+        "decisions": {"status": "not_applicable", "reason": "Single path."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "10% net rev share (rate; stated as the coach's model); 50 'bands' (= $50,000) upfront and 'net you 500k' (example pitch figures, not rules). Whether net or gross is undefined.", "quote": "you take 10% net ref share, ref share in general, you just articulate to them,", "lines": [253, 253]},
+        "rights_approval": {"status": "inferred", "text": "The client's explicit comfort with wiring the upfront amount is asked for.", "reason": "Line 255.", "lines": [255, 255]},
+        "artifacts": {"status": "explicit", "text": "A financial model shown on the call with KPIs.", "quote": "these are what the numbers look like, these are the KPIs that we need to hit", "lines": [256, 257]},
+        "success_evidence": {"status": "inferred", "text": "Client agrees the numbers make sense and proceeds; no window.", "reason": "Line 259.", "lines": [259, 259]}
+      },
+      "unsafe_or_rejected": [
+        "lines 254-255: pitch example promises a specific outcome ('I will need to net you 500k') tied to a $50k upfront payment; an outcome promise used as a closing device"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9sx5ncmpfy.txt#p08",
+      "source_variant_note": "Body (326-342, 343-392): on the call use financial modelling and 'hard-hitting questions' ('what's holding you back... can you be honest with me'), expecting prospects to lie and pressing until the real objection surfaces; state the price (or at least a range) early, at first contact or in the framing window, rather than at the end; the price signals expertise; the coach says 'we don't do performance either'. Spec summary's 'no coercion... no presumption all people lie' is a corrective; the body does presume lying (331-332) and advocates pressing (339). Recorded faithfully with the pressing/presumption noted.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies on sales calls and at first point of contact: when to state price and how to surface objections.", "quote": "so upon that first like point of contact you just want to mention it hey this top of conversation just to be also like hey efficient when both of our times as well like the prices this", "lines": [385, 387]},
+        "member_inputs": {"status": "explicit", "text": "Your price or price range; the prospect's numbers for financial modelling (which can be collected on the form or on the call).", "quote": "but the main things that you can ask on a call like hey what does the numbers look like for you is just to be able to financially model things out to make projections", "lines": [380, 382]},
+        "prerequisites": {"status": "explicit", "text": "Pre-call framing and sent resources have already answered the prospect's questions, so a second call is unnecessary.", "quote": "like you will see that you will not need the second call you will see right all the information that you might need or et cetera", "lines": [378, 379]},
+        "ordered_steps": {"status": "explicit", "text": "1) State the price (or at minimum a range) up front, at first contact or in the framing window. 2) Ask if they want to hear why you charge it. 3) Do the build-up: financial model, plan of action, expectations. 4) Ask hard-hitting questions to surface the real objection. 5) Address it (e.g., discuss guarantees if the concern is results). 6) Let them decide.", "quote": "preferably like you want people to know what's up or at least price I encode them with a price range at least at the minimum right", "lines": [361, 392]},
+        "decisions": {"status": "explicit", "text": "If the surfaced objection is 'what if we don't get results', you can 'maybe potentially talk about guarantees'. Price up front vs range: full price preferred, range as minimum.", "quote": "yeah I'm just concerned about what if we don't get results right and then you can maybe potentially talk about guarantees and this and that right", "lines": [339, 341]},
+        "exceptions": {"status": "explicit", "text": "Do not withhold or 'dance around' the price until the end; it kills momentum and reads as sleazy.", "quote": "and when you when you say the the price later down the line and stuff and you're beating around the bush you're not even telling them the price you're you know dancing around it man it doesn't look good", "lines": [352, 354]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not pitch people who do not have the cash; state price early so neither side wastes time. The coach's team does not do performance-only deals.", "quote": "not that we both waste our time and I pitch you and you just don't have cash that doesn't make any sense see we don't do performance either because we deserve more", "lines": [388, 389]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example price '5k' in the late-reveal illustration (359); Lamborghini analogy (345-350) is rhetorical.", "quote": "what was the price then yeah it's 5k but now it becomes a cliffhanger", "lines": [359, 359]},
+        "rights_approval": {"status": "not_applicable", "reason": "No outgoing/spend action; conversational conduct."},
+        "artifacts": {"status": "inferred", "text": "A price statement/range in the first-contact script; the financial model on the call.", "reason": "Lines 361-364 and 381-382.", "lines": [361, 382]},
+        "success_evidence": {"status": "inferred", "text": "Prospects 'appreciate' the directness and the real objection surfaces; no metric.", "reason": "Lines 338-339 and 374-375.", "lines": [338, 375]}
+      },
+      "unsafe_or_rejected": [
+        "lines 331-332, 339: 'of course they will lie to you of course expect that and I tell myself team all the time expect people to lie' and 'the more you press on it the real answer comes out' (blanket presumption of prospect dishonesty and pressing after a hesitation; recorded as source attitude, not adopted as a rule)"
+      ],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "source_id": "C/brt032w39k.txt",
+  "raw_sha256": "dcdb6e510d64e61bc21f7bea56db498158fa7046eef091bdcf8ab06bfbfffe96",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 06",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or author header. The speaker credits the morning-wins concept to another person: 'got this concept from this weird-looking guy called Alex Formosi, right?' (lines 9-10; 'Formosi' is the transcript's spelling, probably Alex Hormozi). Influence is therefore mixed; no sole author is established by the text.",
+    "Transcript is auto-transcribed ('a game of capitulation' lines 20 and 32, 'two testimonials, two sharing the vision' line 63 for 'to'); meaning is recoverable throughout, nothing is degraded beyond use.",
+    "The body teaches a conviction/belief heuristic for salespeople; it contains no measurement, no tooling and no consent language."
+  ],
+  "procedures": [
+    {
+      "id": "C/brt032w39k.txt#p01",
+      "source_variant_note": "The body describes a daily morning sales-team training in which the owner refreshes the team's conviction by reminding them of the vision, their own goals, the testimonials and wins (lines 5-12, 63-69), with a stated variant for businesses that have no wins yet (lines 13-15: convince by process, product and the kind of person you are). The spec summary matches; its clause 'without invented testimonials' is the spec author's guardrail, though the body itself only refers to 'the testimonials that we have'.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies every morning, at the sales team's training, to keep salespeople's conviction and interest at its peak when selling a high-ticket product.", "quote": "And you have to make sure that it stays there every single morning, right, when we have our sales team training.", "lines": [5, 6]},
+        "member_inputs": {"status": "explicit", "text": "The company vision, each salesperson's own goals, the business's actual testimonials and wins, and what the business does for people.", "quote": "I make sure that I refresh their mind of how great we are, remind them of the vision, and remind them of their own goals as well, and remind them of the testimonials that we have, the wins that we have, right, what we do for people every single morning", "lines": [7, 9]},
+        "prerequisites": {"status": "inferred", "text": "A sales team and an existing morning training slot; real wins/testimonials if they exist (otherwise see decisions).", "reason": "The practice is placed inside 'our sales team training' each morning and draws on 'the exact wins that they have'.", "lines": [5, 12]},
+        "ordered_steps": {"status": "explicit", "text": "1) Each morning in sales training, remind the team how great the company is and of the vision. 2) Remind each salesperson of their own goals. 3) Run through the actual testimonials and wins and what the business does for people. 4) The owner does the same for themselves: revisit wins, then go sell.", "quote": "They run through it and it keeps the salesperson a high conviction.", "lines": [7, 12]},
+        "decisions": {"status": "explicit", "text": "If the business has no wins yet: build conviction from the process, the product and the kind of person you are, rather than from wins.", "quote": "So if you don't even have wins yet, you need to be able to convince by the process that you have, the product that you have, the kinds of person you are to be able to deliver for their clients that you're trying to work with, right?", "lines": [13, 15]},
+        "exceptions": {"status": "explicit", "text": "Where there are no wins or results yet, the wins/testimonials element is replaced by belief in process, product and self.", "quote": "That's the type of belief that you need to have in your product and in yourself in that matter if you don't have any results yet.", "lines": [58, 59]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body never says to stop, wait or not proceed."},
+        "numerical_assumptions": {"status": "explicit", "text": "Frequency: every single morning (daily); no other figures.", "quote": "Make sure that you implement it every single morning in your sales training, right?", "lines": [66, 66]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not say whether client permission is needed to cite testimonials or wins to the team; it treats them as the business's own."},
+        "artifacts": {"status": "inferred", "text": "A daily morning briefing covering vision, goals, testimonials and wins; nothing written is named.", "reason": "The body says the team 'run through' the wins each morning but names no document or list.", "lines": [11, 12]},
+        "success_evidence": {"status": "inferred", "text": "Qualitative: the salesperson keeps high conviction and morale; the body later asserts the sale occurs when the client reaches the salesperson's level of certainty (lines 50-54). No metric or window.", "reason": "The only outcome named is 'it keeps the salesperson a high conviction'; nothing is measured.", "lines": [12, 12]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/brt032w39k.txt#p02",
+      "source_variant_note": "The body presents conviction transfer as a mechanism (lines 17-35, 48-54): the client always arrives at a lower conviction level than the salesperson; the salesperson must hold conviction and transfer it so the client's interest rises to the salesperson's level, at which point 'the sale occurs' and otherwise does not. The spec's note that this is a heuristic, not proof results are certain, is the spec author's framing; the body states it as fact.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies on every sales conversation for the product: the client comes in at a lower conviction level than the salesperson each time.", "quote": "This becomes a game of conviction because the client conviction comes in, the client comes in at the low level of conviction every single time, right?", "lines": [18, 19]},
+        "member_inputs": {"status": "unknown", "reason": "The body does not say what facts, numbers or assets the salesperson brings; it speaks only of their belief."},
+        "prerequisites": {"status": "explicit", "text": "The salesperson must already be heavily sold on the product before the call.", "quote": "They need to be heavily sold on the product, right?", "lines": [35, 35]},
+        "ordered_steps": {"status": "inferred", "text": "1) Enter the call at peak conviction. 2) Influence the client's energy and certainty so their interest level rises toward yours. 3) Communicate how fast they will get the result and how great the product is, without lowering your own conviction. 4) Close when the client reaches that level.", "reason": "The body describes the mechanism in several passes rather than as numbered steps; this ordering is assembled from lines 21-29 and 50-52.", "lines": [21, 29]},
+        "decisions": {"status": "explicit", "text": "If the salesperson lowers their conviction, the client's conviction lowers too, so do not drop it.", "quote": "If he lowers the conviction level to here, the client's conviction level will lower as well, right?", "lines": [30, 31]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no case where conviction transfer should not be attempted."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body never says to stop or disengage; it gives no handling of a prospect's refusal."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 17-35 or 48-54; 'high-tech product' at line 1 is a transcription of 'high-ticket' and carries no number."},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal mindset heuristic; no outgoing action, spend or third-party rights named."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing is produced; the body describes a stance during the call."},
+        "success_evidence": {"status": "explicit", "text": "The body asserts (unmeasured) that when the client reaches the salesperson's level of certainty the sale occurs, and otherwise it does not; this is a claim, not an observed metric or window.", "quote": "and such a high conviction as the salesperson has, or yourself as a business owner on the sales call, then the sale occurs. If this doesn't happen and they are not on the level of being sold as the salesperson or yourself, the sale doesn't occur.", "lines": [51, 54]}
+      },
+      "unsafe_or_rejected": [
+        "lines 25-26: salespeople are to transfer conviction 'as of how fast they're going to get the result'; recorded as a caution because stating speed-of-results with certainty can become an unsupported promise; the body gives no evidence basis."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/brt032w39k.txt#p03",
+      "source_variant_note": "Not a procedure in the body. Lines 36-40 and 56-61 use a religious-conversion analogy to describe the level of belief wanted: someone convinced another will 'burn and hell for eternity' feels an ethical duty to follow up and convert them 'even though he's not aware of it'. The spec summary's statement that this is not permission to ignore a no/opt-out or to fabricate identity is the spec author's guardrail; the body does not discuss opt-outs or identity at all.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "An analogy for the intensity of belief, not a description of when an action applies."},
+        "member_inputs": {"status": "not_applicable", "reason": "No action is described."},
+        "prerequisites": {"status": "not_applicable", "reason": "No action is described."},
+        "ordered_steps": {"status": "not_applicable", "reason": "The analogy contains no steps; the only action-like phrase ('follow up with this guy') is inside the analogy and is listed under unsafe_or_rejected."},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "No action to except."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop condition and does not address a prospect saying no."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 36-40 or 56-61."},
+        "rights_approval": {"status": "not_applicable", "reason": "No action is described."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing is produced."},
+        "success_evidence": {"status": "not_applicable", "reason": "Nothing to measure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 36-39: analogy frames persistent follow-up as an 'ethical duty' to convert a person 'even though he's not aware of it'; not turned into a procedure because, read literally, it would licence continued pressure regardless of the prospect's wishes (pressure after a refusal)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/brt032w39k.txt#p04",
+      "source_variant_note": "This procedure does not exist in the body. Nothing in lines 1-69 says that honest uncertainty, the user's constraints or product readiness should override confidence. The body says the opposite in spirit: keep belief in your product and yourself 'if you don't have any results yet' (lines 58-61) and 'You can't drop your conviction' (line 33). The spec summary's statement is the spec author's guardrail. Recorded so the ledger holds no source authority for it.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "Not in the body."},
+        "member_inputs": {"status": "unknown", "reason": "Not in the body; 'product readiness' is not discussed."},
+        "prerequisites": {"status": "unknown", "reason": "Not in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "Not in the body."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not in the body; the source never says to hold back a claim."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures relate to this topic."},
+        "rights_approval": {"status": "unknown", "reason": "Not in the body."},
+        "artifacts": {"status": "unknown", "reason": "Not in the body."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [
+        "lines 58-61 and 13-15: the body teaches maintaining full belief and selling on process/product/self when there are no results yet; recorded as a caution (not a listed unsafe category) because it offers no limit on claims made without evidence."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

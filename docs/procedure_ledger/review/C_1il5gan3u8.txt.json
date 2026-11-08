@@ -1,0 +1,197 @@
+{
+  "source_id": "C/1il5gan3u8.txt",
+  "raw_sha256": "a269d0a9edd98870f3661d6cd7bd941f751b526bf7ee91b155db86e98313721f",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 10",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Auto-transcribed group call. The first part (1-425) is a weekly-wins round led by a host; at 422-425 the host hands over ('you can dive into the lesson ... So yeah, man, you can go ahead') and a second speaker delivers the lesson (426-985); at 987 the host asks 'do you guys have any questions for for for Sergio?', which suggests the lesson speaker is Sergio. This is evidence, not a byline; do not assert sole authorship.",
+    "Participants and names: Zane (22, 604-609), Walter/Isaac/'Mathey' (54-56), Isaac and Ted (80), 'Daniel' referred to as an adviser (80, 246), Ludwig (348), Mateo (356), Theo (397), 'Soonski' (1). Named third parties credited or cited: Keith Cunningham for 'thinking time' (779-781); Alex Hormozi ('Alex or Moses', 480; 'Alex Omozi', 858) for creative volume; Grant Cardone for six trainings before role play (926); Andrew Tate's Telegram volume (850); Iman Gazi (122); 'Jordan belts team' (328-329); 'Jason flagging' (900). None is the author.",
+    "Tool names as transcribed: Trello (201, 699), ClickUp ('click up', 699), Warp ('warp', 255, 291-296: requires 30k collected in the last 90 days), 'plug and pay' (298), Kajabi (566, 809, 818), ChatGPT (800-801), 'AIambang' (971) and 'Mac bang' (405) appear to be garbled brand references.",
+    "Degraded/banter ranges: 1-10, 23-29, 58-65, 155-165, 218-225, 231-237, 255-260, 264-272, 300, 404-420, 636-677 (connection loss and travel talk), 980-992.",
+    "Volume and income figures throughout (e.g. 2,800 creatives, 50 ads a day, 100k/300k a month, 50k a month from webinars, 40 grand a month) are the speakers' anecdotes and examples, not member facts or promises; see p09.",
+    "Statements that are not procedures (recorded under unsafe_or_rejected): a message to slow clients 'we don't work with slow people, You'd better set the fuck up' (242-243); 'continuously hire ... fire people in 24 hours ... the harder you are in business the more money' (341-346); 'anyone who's holding the business back ... be punished' (704-708); slur at 722; pressure line 'Are you going to wire me 10k' (630)."
+  ],
+  "procedures": [
+    {
+      "id": "C/1il5gan3u8.txt#p01",
+      "source_variant_note": "Body matches (25-75): once a call is booked, frame the group chat - 'clients usually have questions about X, Y, Z; here are the answers' - as a 30-second to 1-minute video note recorded by the closer; set expectations that the team will send a lot and expects questions back; build the FAQ list from questions that recur on past sales calls; deliver the same information in the medium each person prefers (email, voice note, video); optionally add a form question where the prospect promises to attend.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "The period between a booked sales call and the call itself, inside the prospect's group chat.", "quote": "how many hours you have the slot for when they have booked in you can say hey in that period we're gonna become best friends you know any any any any", "lines": [25, 43]},
+        "member_inputs": {"status": "explicit", "text": "The frequently asked questions from past sales calls, and each prospect's preferred medium.", "quote": "you just look at the past sales calls that you've had already in the past and you look at those questions that come frequently because usually all sales calls kind of they're all kind of the same", "lines": [45, 57]},
+        "prerequisites": {"status": "inferred", "text": "A per-prospect group chat and a closer who records the video notes.", "reason": "Line 36 ('my close-up has to record it') and 38 ('frame the group chat').", "lines": [36, 38]},
+        "ordered_steps": {"status": "explicit", "text": "1) List the questions that recur on past sales calls. 2) In the group, say 'clients usually have questions about X, Y, Z ... here are the answers' in a 30-second to 1-minute video note. 3) Frame expectations: lots of information from us, your questions back, we engage a lot. 4) Deliver the same information in different media per person (email, voice note, video). 5) Optionally include a booking-form question where the prospect promises to show up.", "quote": "they have questions about X Y Z in this process or how this work for them when they start out or how X Y Z met it works for them in their favor and how they get a X Y Z results results and here are the answers to that and then it's like a 30 second or one minute video note where you answer those things already and you make sure", "lines": [25, 75]},
+        "decisions": {"status": "explicit", "text": "Medium per recipient: some want email, some a voice note, some a face-to-camera video.", "quote": "certain people they just consume information differently like we can maybe have Walter he wants to read an email and then we have Isaac who wants to hear your voice and voice note and then we have Mathey who wants to see your face", "lines": [53, 57]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "30-second or one-minute video note (34-35); 'day or two days' pre-call window (41). Examples.", "quote": "it's like a 30 second or one minute video note where you answer those things already", "lines": [34, 41]},
+        "rights_approval": {"status": "inferred", "text": "The 'promise to be on the call' is the prospect's own voluntary statement on the form, in their words.", "reason": "Lines 72-75 describe the form question as a promise the prospect makes.", "lines": [69, 75]},
+        "artifacts": {"status": "explicit", "text": "FAQ video notes, framing message for the group, value emails, and a booking-form commitment question.", "quote": "the form you can have a question where they they say something like hey they promise to be on the call you know and not waste our time time or your own at most valuable", "lines": [34, 75]},
+        "success_evidence": {"status": "inferred", "text": "Prospects show up to the call; no metric given.", "reason": "Line 44 ties the framing to the no-show problem ('they don't show up').", "lines": [44, 44]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/1il5gan3u8.txt#p02",
+      "source_variant_note": "Body matches (85-118): a member runs 'DM/comment the word' CTAs twice a week with a value-value-value-CTA cadence and only the webinar as the lead magnet; the host says not to do a CTA every day, to find smaller lead magnets (a free training) to exchange for attention, and to run them alongside the webinar.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "An organic content creator whose only lead magnet is the webinar.", "quote": "Because what type of lead, lead magnet do you have right now? I just said my webinar.", "lines": [85, 110]},
+        "member_inputs": {"status": "inferred", "text": "Current content cadence (reels per week), CTA frequency, and existing lead magnets.", "reason": "Lines 87, 94 and 108-109 give the member's cadence and lead magnet.", "lines": [85, 110]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep a value-value-value-CTA rhythm; no CTA every day. 2) Create smaller lead magnets (e.g. a short free training) people can request by DMing a word. 3) Give something in exchange for attention, then start the sales process. 4) Run these in addition to the webinar.", "quote": "So I would say like try try to find those type of lead magnets as well. Either to lead people to like a longer version. The webinar is also good, but with an addition to the webinar. Also something else.", "lines": [97, 117]},
+        "decisions": {"status": "inferred", "text": "CTA roughly twice a week within a value-heavy cadence; smaller magnet vs webinar depending on what the follower is ready for.", "reason": "Lines 87 and 97 give the cadence; 114-116 offer the smaller magnet as a path to the longer one.", "lines": [87, 116]},
+        "exceptions": {"status": "explicit", "text": "Do not run a CTA every day.", "quote": "said, now obviously we don't want to be trying out people and doing a CTA every single day.", "lines": [101, 103]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "CTA 2 times a week (87); member aims for 13 reels a week (94). Member's own numbers.", "quote": "Well, with the webinar launch it was a bit down, but normally I aim to do 13 a week.", "lines": [87, 94]},
+        "rights_approval": {"status": "unknown", "reason": "Not stated."},
+        "artifacts": {"status": "explicit", "text": "Smaller lead magnets (free training) plus the webinar.", "quote": "Do you have like a smaller free training or like a?", "lines": [105, 117]},
+        "success_evidence": {"status": "explicit", "text": "Member reports two clients from DMing followers this week; otherwise unmeasured.", "quote": "everyone that follows me also out of the ads the so I've done that got two clients out of that. This week.", "lines": [80, 82]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/1il5gan3u8.txt#p03",
+      "source_variant_note": "Body matches: when clients or team are slow, look inward at how you frame tasks (166-190); use a project tool with owners and deadlines (201-211, 698-704); when a client says they have no time, find the slot in their calendar (231-236, 621-626); time-block and challenge deadlines, leverage AI or delegate, but speed must not lower quality (678-696); when delegating cover what, how (training), deadline, incentive and blockers - if any is missing and they fail it is your fault (711-725).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Clients or team members not completing assigned work on time.", "quote": "No, no, but even like I know, man, because I've also worked with people that are like really slow. And you always want to look. Inwards and be like, okay, wait. Like how can I frame it in such a way where I get people to act faster?", "lines": [166, 169]},
+        "member_inputs": {"status": "inferred", "text": "The tasks, their owners, deadlines, the project tool, and the person's calendar when negotiating a slot.", "reason": "Lines 201-211 (Trello with deadlines and reminders), 621-624 (calendar), 711-718 (what/how/when/why).", "lines": [201, 718]},
+        "prerequisites": {"status": "explicit", "text": "A calendar and a project-management tool.", "quote": "Then also you have your calendar and also product management tools Use click up use Trello", "lines": [698, 699]},
+        "ordered_steps": {"status": "explicit", "text": "1) Time-block the work and put a deadline on it; challenge the deadline. 2) Use AI, other leverage, or delegate. 3) Track tasks, owners and priorities in Trello/ClickUp. 4) When delegating cover: exactly what, how (training), the deadline, the incentive, and any blockers. 5) If a client claims no time, open their calendar and assign the gap. 6) Hold everyone, including yourself, accountable.", "quote": "Always consider all of these points that I just named when you need someone else to get something done If you're not checkboxed all of these things and they don't do it is completely your own fault", "lines": [678, 725]},
+        "decisions": {"status": "inferred", "text": "If the person has no time, find the slot in their calendar (e.g. make the slides on the flight); if the work is yours, time-block it; if it can be leveraged, use AI or delegate.", "reason": "Lines 231-236 and 621-626 show the calendar tactic; 685 lists AI, leverage or delegation.", "lines": [231, 685]},
+        "exceptions": {"status": "explicit", "text": "Faster must not mean lower quality; and 'don't rush things' (177).", "quote": "Doesn't mean that you are you're doing it quicker that the quality drops no You do it fast and you do it with quality right and 90% of the time we use AI right so", "lines": [177, 695]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Speaker's examples: AI used '90% of the time' (695); webinar prep done in three days instead of 1.5-2 months (618-626); 'launch it in two weeks' (620); calendar gap '730 and 830' (624).", "quote": "We got the webinar preparation done in three days", "lines": [618, 695]},
+        "rights_approval": {"status": "unknown", "reason": "Not stated."},
+        "artifacts": {"status": "explicit", "text": "Time blocks, a task board (Trello/ClickUp) with owners and deadlines.", "quote": "Use click up use Trello These things right to to make sure that everything organizationally is is is is is structured", "lines": [699, 702]},
+        "success_evidence": {"status": "inferred", "text": "Tasks delivered on the challenged deadline without quality loss; no metric given.", "reason": "Lines 684-694 define the aim as meeting the deadline with quality.", "lines": [684, 694]}
+      },
+      "unsafe_or_rejected": [
+        "lines 242-243: message to clients 'we don't work with slow people You'd better set the fuck up or we can't make this happen' - pressure messaging; not a template.",
+        "lines 704-708: 'anyone who's whole holding the business back He's the fucking be punished' - punitive framing, not a procedure.",
+        "line 722: slur ('when they're retarded') - not teaching content.",
+        "line 630: 'Are you going to wire me 10k for the last time, bro' - pressure line toward clients; rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/1il5gan3u8.txt#p04",
+      "source_variant_note": "Body matches two passages. 302-346: a member's closer wants a second setter; ask what output is needed (e.g. 250-300 dials a day vs 50 now); options: setter raises to KPI, a bonus for hitting KPI two weeks running, add setters, 'hunger games' first/second prizes; the host's aside about continuous hiring and 24-hour firing is recorded as rejected. 730-759: KPI 150 dials/day and 4-5 bookings; before treating a miss as failure, check what you provided (training, product training, role plays, accountability, systems, case studies); if still not performing after two weeks, out; personal circumstances get a mentoring conversation first.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Deciding whether to add setters/closers or act on a rep who misses KPIs.", "quote": "necessary or not well why does he need a second setter is this coming up the", "lines": [302, 311]},
+        "member_inputs": {"status": "explicit", "text": "Required output (dials/day, bookings/day), each rep's actual numbers, the KPI, and what training/resources have been provided.", "quote": "booking out today max no not more right but she's not calling everything like I need I need to have like 250 300 a day she's calling currently 50 she's go so like she's not a donkey okay the numbers", "lines": [308, 310]},
+        "prerequisites": {"status": "inferred", "text": "A capacity model of what output the business needs, and defined KPIs.", "reason": "Lines 312-315 ('capacity modeling' garbled as 'compassion modeling') and 731-734 (KPI).", "lines": [312, 734]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask what output is needed and what it takes to get it. 2) If a rep is below KPI: push to the KPI, add a bonus (e.g. 500 after two weeks on KPI), and/or add setters. 3) With two or more reps, run a first/second-place prize competition. 4) Before judging a miss, check you supplied training, product training, role plays, accountability, systems and case studies. 5) If personal circumstances are the cause, have a mentoring conversation. 6) If still under KPI for two weeks straight, let them go.", "quote": "if you're not getting the output that you're looking for then we need to ask the question okay what does it take to get the output that we're looking for and if that means that we need two or three setters well then we need to add to three setters", "lines": [302, 759]},
+        "decisions": {"status": "explicit", "text": "KPI is a minimum: two weeks straight below it -> out; otherwise train, incentivise, or add capacity.", "quote": "So if they don't do that you you fire them or they set it as Maximum if they don't if they don't perform for two weeks straight like they're out. Yeah", "lines": [735, 739]},
+        "exceptions": {"status": "explicit", "text": "Look at yourself first: did you give the right training, product training, role plays, accountability and tools; a rep going through a breakup gets a mentoring talk rather than immediate dismissal.", "quote": "So I always look at myself like What did that what didn't I provide to them that I gave them the right training Right did I give them enough product training did I give them enough like a role plays holding them accountable", "lines": [741, 754]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not treat a KPI miss as the rep's failure until they have been equipped with the best training and systems.", "reason": "Lines 741-750 place the self-check and equipping before 'if they still suck'.", "lines": [741, 751]},
+        "numerical_assumptions": {"status": "explicit", "text": "Member/speaker figures: 250-300 dials a day needed vs 50 current (310); KPI 200 (317); 500 bonus after two weeks on KPI (318-319); setter commission 5% (337); team cut to 5-7 people (330); 58 deals closed (332); first place 5% more on cash collected (327); KPI 150 dials a day and 4-5 bookings (732-734); two weeks straight (739); banter '5 million' (351).", "quote": "Uh 150 Dows a day and four to five bookings", "lines": [308, 739]},
+        "rights_approval": {"status": "inferred", "text": "Hiring, bonuses, commissions and dismissal are the owner's decisions; the body states only that setters are paid 5% with no cash up front.", "reason": "Line 337 ('no no no no five percent'); no approval or contract step is mentioned.", "lines": [336, 339]},
+        "artifacts": {"status": "explicit", "text": "A KPI, a bonus structure, and a competition email ranking reps by cash collected.", "quote": "I know that from closing like the first person so an email goes out every close the earnings like the cash collect and the first one gets five percent more", "lines": [317, 327]},
+        "success_evidence": {"status": "explicit", "text": "KPI attainment: dials per day and bookings per day.", "quote": "Uh 150 Dows a day and four to five bookings", "lines": [731, 734]}
+      },
+      "unsafe_or_rejected": [
+        "lines 341-346: 'continuously hire ... fire people in 24 hours if you want to ... the harder you are in business the more money will make you' - churn-and-burn staffing as advice; rejected.",
+        "line 739: automatic dismissal after two weeks below KPI - speaker's practice, not lawful notice or HR policy."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/1il5gan3u8.txt#p05",
+      "source_variant_note": "Body matches (445-579): list the client's whole funnel, problems, missing best practices and gaps; get unit economics and P&L into one sheet; set weekly/monthly/quarterly goals and KPIs; build a financial model and, separately, predictable growth mapping (fulfilment capacity, sales slots, editors needed at each stage); funnel-hack your own client journey touchpoint by touchpoint to find gaps; model daily. Hormozi's 2,800 creatives and 50 ads a day are cited as anecdotes of volume.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Starting with a new client, or auditing your own business, to get clarity before acting.", "quote": "Every single time I start out with a new client with a new dump for your client for the agency I list out their whole funnel right the whole funnel process", "lines": [445, 449]},
+        "member_inputs": {"status": "explicit", "text": "Unit economics and P&L figures, the current funnel and its tracking, goals for week/month/quarter.", "quote": "I get all the unit economics and and the pianos the problems and losses All in one place in one sheet", "lines": [451, 464]},
+        "prerequisites": {"status": "inferred", "text": "Visibility on the numbers (tracking) before anything else.", "reason": "Lines 455-458: without visibility on numbers 'you're already fucked'.", "lines": [454, 458]},
+        "ordered_steps": {"status": "explicit", "text": "1) List the whole funnel, its problems, missing best practices and gaps. 2) Put unit economics and P&L in one sheet. 3) Set goals and KPIs for the week, month and quarter. 4) Build the financial model. 5) Build the growth map: what fulfilment, sales capacity (slots per rep), setters, editors and creative volume look like at each stage, and hire ahead. 6) Funnel-hack your own client journey from first touch to purchase and find gaps. 7) Keep modelling daily.", "quote": "Why is this important because we want to do a financial model and we want to do predictable growth mapping two different things", "lines": [445, 579]},
+        "decisions": {"status": "inferred", "text": "The growth map decides hires and volume ahead of time (e.g. 300k/month needs four closers ramped by next month).", "reason": "Lines 523-529 walk through slots per rep and closers needed; 531-534 contrast with reactive fixing.", "lines": [523, 534]},
+        "exceptions": {"status": "explicit", "text": "Do not fix capacity problems only when they appear; map them beforehand.", "quote": "At that specific time I'm telling you fixing that problem at that specific time will slow that's what slows you down That's what slows people down fixing the issue at that specific timing when the problem pops up", "lines": [531, 534]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "No decisions without visibility on the numbers.", "quote": "If you don't have any visibility on your numbers You're already fucked, bro", "lines": [455, 458]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotes and worked examples: Hormozi 100 mill launch, 2,800 creatives, 50 ads a day (480-495); 'we all need a hundred creatives now' (505); 100K/month needs 20K ads and 50 ads running (512-514); eight slots per salesperson (523); 300k vs 100k needs four closers (527-529); growth mapping is '80% of this call' (545); Zane's 40k/month and 2.5K apartment (604-610).", "quote": "You have to look at okay, how many slots do I have on average right for every single sales person is eight slots", "lines": [480, 610]},
+        "rights_approval": {"status": "unknown", "reason": "Not stated."},
+        "artifacts": {"status": "explicit", "text": "One sheet with unit economics and P&L; a financial model; a growth map; a funnel/client-journey map.", "quote": "Build your business on paper first And see just look at it", "lines": [451, 577]},
+        "success_evidence": {"status": "inferred", "text": "Clarity and better prioritisation; hires made before the bottleneck hits. Not measured.", "reason": "Lines 539-542 describe the payoff as clarity and no longer 'flying blind'.", "lines": [539, 542]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/1il5gan3u8.txt#p06",
+      "source_variant_note": "Body matches (762-824): time-block meetings (Tuesdays), sales calls, deep work and thinking time. Thinking time, credited to Keith Cunningham: no phone, laptop or tablet, paper only; write the biggest problem, list solutions, prioritise by impact and speed; the speaker prepares by voice-noting 20 minutes of context to ChatGPT acting as Cunningham to generate questions, then sits (even 45 minutes) until a solution emerges, three times a week; an SOP exists in Kajabi (not in this body).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Structuring the operator's week and creating dedicated thinking time for high-level decisions.", "quote": "Can you go into a bit more around the time blocking like what do you actually end up time blocking out um how does that look", "lines": [762, 776]},
+        "member_inputs": {"status": "inferred", "text": "The biggest current problem; for the AI step, a spoken briefing on the businesses or client constraints.", "reason": "Lines 785 and 803 name these inputs.", "lines": [785, 803]},
+        "prerequisites": {"status": "explicit", "text": "Paper and no devices during the thinking session.", "quote": "And thinking time is essentially you just throwing away your phone No laptop no fucking tablet no nothing just you in a piece of paper", "lines": [782, 783]},
+        "ordered_steps": {"status": "explicit", "text": "1) Time-block: meetings, sales calls, deep work (strategy/systems), and thinking time. 2) Before thinking time, voice-note ~20 minutes of context to ChatGPT acting as Keith Cunningham and ask for high-quality thinking questions until told to stop. 3) Thinking time: devices away, paper only; write the biggest problem; list solutions; prioritise by impact and speed. 4) Sit until a solution emerges (even 45 minutes). 5) Repeat about three times a week.", "quote": "And thinking time is essentially you just throwing away your phone No laptop no fucking tablet no nothing just you in a piece of paper writing down The biggest problem that you're having your business right now And then listing out the solutions Right, and then prioritizing the solutions in terms of impact and speed at how fast you can get it done", "lines": [763, 809]},
+        "decisions": {"status": "inferred", "text": "Solutions are ranked by impact and by how fast they can be executed.", "reason": "Line 787 gives the two criteria.", "lines": [787, 787]},
+        "exceptions": {"status": "explicit", "text": "No devices during thinking time; AI is for preparing questions only, the human reflects.", "quote": "No laptop no fucking tablet no nothing just you in a piece of paper", "lines": [783, 808]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Three times a week (799); ~20-minute voice note (803); up to 45 minutes sitting (807); meetings on Tuesdays (767).", "quote": "So that's what I time block for I do it. I do these um three times a week And I usually have chat GPT help me with these thinking time questions", "lines": [767, 807]},
+        "rights_approval": {"status": "not_applicable", "reason": "Personal work-structure practice; no outgoing or spend action."},
+        "artifacts": {"status": "explicit", "text": "Paper notes (problem, solutions, priorities), the AI-generated question list, and a thinking-time SOP held in Kajabi (not in this body).", "quote": "Yes, I have a whole SOP for it and then Kajabi as well There's SOP for it", "lines": [784, 810]},
+        "success_evidence": {"status": "inferred", "text": "A prioritised solution reached by the end of the session; not measured.", "reason": "Line 808: 'I sit there till I get the solution'.", "lines": [807, 808]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/1il5gan3u8.txt#p07",
+      "source_variant_note": "Body matches (918-979): daily sales training except Sundays, never taking calls untrained (Grant Cardone's six trainings then role play cited); daily accountability and client wins; collective call review on Wednesday and Saturday mornings where peers coach each other (retention and peer pressure); sales product training on Tuesdays; a Money Monday all-hands for goals and KPIs; CSM training on Saturdays using transcripts run through an AI for feedback; client calls on Tuesdays. The speaker ties this to the 50-100k+ growth stage.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Running an internal sales/CS team once the business is at roughly 50-100k a month and growth depends on managing sales teams.", "quote": "when you when you hit like 50 or 100 game Need to be mass and master at sales you need to be able to build sales teams and fucking", "lines": [918, 941]},
+        "member_inputs": {"status": "inferred", "text": "Call recordings/transcripts, client wins, product updates, and each person's KPIs.", "reason": "Lines 943 (call recordings), 957-958 (updates, client wins), 962 (KPIs), 971 (transcripts).", "lines": [943, 971]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated beyond having a team."},
+        "ordered_steps": {"status": "explicit", "text": "1) Daily sales training (not Sundays) before any calls. 2) Daily accountability and client wins. 3) Collective call review Wednesday and Saturday mornings; peers coach the person. 4) Sales product-knowledge training Tuesdays (updates, differentiators, client wins, strategies). 5) Money Monday all-hands: goals and KPIs. 6) CSM training Saturdays: review transcripts, run them through AI for feedback on how to conduct coaching calls. 7) Client calls Tuesdays.", "quote": "Now we do a collective call record times a week Wednesday and Saturday morning is something that that we do internally which is extremely affected We let others coach", "lines": [918, 979]},
+        "decisions": {"status": "not_applicable", "reason": "Fixed cadence; no branch stated."},
+        "exceptions": {"status": "explicit", "text": "Never let the sales team take calls without training first.", "quote": "We never let sales teams set us roll out of bed and take sales calls or talk to anywhere for never", "lines": [922, 929]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "No sales calls before the day's training.", "quote": "We never let sales teams set us roll out of bed and take sales calls or talk to anywhere for never", "lines": [924, 925]},
+        "numerical_assumptions": {"status": "explicit", "text": "Daily training except Sundays (922-923); Cardone 'six trainings' then role play (926-927); collective review twice a week (943-945); product training weekly (952); growth stage '50 or 100' k (934); 'a hundred K a month' as the point where sales-team mastery becomes the constraint (938-941).", "quote": "Grand Cardone has has you fucking watch six trainings First and then do role play", "lines": [922, 952]},
+        "rights_approval": {"status": "unknown", "reason": "Recording calls and feeding transcripts to an AI (943, 971) would need the parties' consent; the body does not mention it."},
+        "artifacts": {"status": "explicit", "text": "Call recordings, transcripts, AI feedback notes, KPI reviews, meeting cadence.", "quote": "Transcripts that they would that that they would have and I would put it into AIambang and say okay How would you do it and then I get my feedback off of that right?", "lines": [943, 972]},
+        "success_evidence": {"status": "explicit", "text": "Retention of reps, accountability and sharpness from being watched and peer-coached.", "quote": "Helps with retention by the way that's why we do it and also it's also accountability because they know that they are being watched And they will be they will be having pure pressure at some point throughout the week so they will stay like fucking sharp", "lines": [949, 950]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/1il5gan3u8.txt#p08",
+      "source_variant_note": "Body matches and the correction is real: at 843-844 the speaker says 'Five to seven emails a week with one call to action To book a call'; when a member asks whether that means a CTA in every email (993-994) he answers 'not ... in every email ... once a week, bro. Otherwise ... people are unsubscribing' (994-995, garbled). Emails carry lead-magnet consumables (videos) and are written a week in advance, contextually (845-848, 996-997). The surrounding volume list (long form 4-6/week, B-roll lead magnets 3-5/week, webinars up to 2x/week, stories 3-5x/week, 20-30 ads) is the speaker's own operation, not a mandate.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Email cadence for an audience/ecosystem the member wants to keep engaged and top of mind.", "quote": "Five to seven emails a week with one call to action To book a call right", "lines": [843, 848]},
+        "member_inputs": {"status": "inferred", "text": "Lead-magnet consumables (videos) to link, what happened that week (context), and a week's content written ahead.", "reason": "Lines 845-846 (consumables/videos), 996-997 (contextual, written a week in advance).", "lines": [845, 997]},
+        "prerequisites": {"status": "inferred", "text": "Content written a week in advance.", "reason": "Line 997: 'always stay a weekend at wax of your content' (garbled, read as a week in advance).", "lines": [996, 997]},
+        "ordered_steps": {"status": "explicit", "text": "1) Send five to seven emails a week that redirect to lead-magnet videos/consumables. 2) Put the book-a-call CTA in one email per week, not every email. 3) Write the week's emails in advance; make them contextual to what happened.", "quote": "Hey, I think no, not not the city in every email. No, you're asking that. Okay. Yeah No, no, once a week, bro. Otherwise, yeah, people are on subscriber email list.", "lines": [843, 998]},
+        "decisions": {"status": "explicit", "text": "Emails are contextual (tied to something that happened) rather than generic.", "quote": "Yeah, oh like it can't just be contextual something that happened right and you make you you write out all the content another copy", "lines": [996, 997]},
+        "exceptions": {"status": "explicit", "text": "Not a CTA in every email; once a week, or people unsubscribe.", "quote": "No, no, once a week, bro. Otherwise, yeah, people are on subscriber email list.", "lines": [994, 995]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Speaker's operation: 4-6 long-form videos a week on two channels (831-834); B-roll lead magnets 3-5 times a week (837); 5-7 emails a week, 1 CTA a week (843, 995); webinars up to twice a week (875); IG story sequences 3-5 times a week (908); test 20-30 ads, not 3-5 (866-867); sales-team rewards 3 grand second / 7 grand first (912); example 'five g's into ads ... 50k a month extra' (900-901). Contextual volumes, not mandates.", "quote": "So for organic traffic long form normally we do for the 46 Long forms and we are applying to different channels", "lines": [831, 912]},
+        "rights_approval": {"status": "unknown", "reason": "Not stated; list consent is not discussed."},
+        "artifacts": {"status": "explicit", "text": "Weekly email batch, lead-magnet videos, long-form content, B-roll lead magnets, story sequences.", "quote": "Those lead those emails contain lead magnets consumables so we redirect them to specific video that they need to go and watch", "lines": [831, 846]},
+        "success_evidence": {"status": "inferred", "text": "Staying top of mind without unsubscribes.", "reason": "Lines 848 ('we stay top of mind') and 995 (unsubscribes as the failure mode).", "lines": [848, 995]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/1il5gan3u8.txt#p09",
+      "source_variant_note": "Product rule by the spec author; the body supports it only in that every figure is a story about a specific person or the speaker's own operation. Figures collected here for reference; none is a member fact or a promise.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies whenever a volume or income figure from this call is reused: all are anecdotes about named people or the speaker's own business.", "reason": "The figures are attached to Hormozi (480-495, 858-860), Zane (604-609), a hypothetical webinar operator (892-901), members' wins (347, 357-360, 398-399, 405) and the speaker's team (912).", "lines": [347, 912]},
+        "member_inputs": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples only: 3.5k retainer (347); 2.5k/month for three months and 10k/month client (357-359); 6-7K of websites (399); 2.5K retainer (405); 100 bookings -> 10 closes -> 20K (393-394); 2K/month with 2K ad spend (391); 2,800 creatives, 50 ads a day, half a million a day (483-495, 858-859); 100 creatives (505); 100K/month = 20K ads + 50 ads (512-513); 300k/month = four closers (527-529); 40 grand a month plateau (593, 604); 2.5K apartment (609); five g's into ads and 50k a month extra from two webinars a week (900-901); 5 million (351).", "quote": "And making fucking 50k a month extra from just doing webinars and sitting down two times a week for two hours", "lines": [347, 901]},
+        "rights_approval": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Product rule, not a body procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 900-901: '50k a month extra from just doing webinars and sitting down two times a week for two hours' - an income example; never present as an expected or promised outcome."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

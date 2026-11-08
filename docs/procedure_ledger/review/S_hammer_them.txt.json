@@ -1,0 +1,772 @@
+{
+  "source_id": "S/hammer_them.txt",
+  "raw_sha256": "efad3ba116fceebf6c4dc813067ba4077625ab3f0e2041ce64ac02a7964ff5cb",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 13",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Byline present: 'Hammer Them Ad Strategy SOP' / 'Presented By Jeremy Haynes' (lines 1-2). Mixed influences named in the body: the book 'Pendulum' by 'Roy H. Williams and Michael R. Drew' (line 184) for the pendulum concept, and a member video by 'Brett Kaufman' from 'Jeremy's Inner Circle group calls' (line 334) on inbox deliverability. Authorship of the SOP text itself is attributed only to Haynes.",
+    "Audience statement at line 10: 'Made For... Personal Brands, High Ticket Product Or Service Businesses, Companies That Raise Capital, Ecommerce Stores, Lead Gen Businesses, and Anyone with High Quality Social Media Content'.",
+    "Linked material not in the body (unavailable): technical set-up video (line 117), 'Hammer Them Helper' software link (line 118), long-form training video (line 181), inbox best-practices video (line 334), and 51 example content URLs (lines 362-412). All were read as text only, not visited.",
+    "Line 359 reads 'people are even watching past 3 seconds, change the hook'; in context (frequency too high on one piece) the intended sense is probably that people are NOT watching past 3 seconds, so the line is treated as likely corrupted; the negation is not inferred as fact.",
+    "Minor internal inconsistencies in figures: short-form library/ad-set count is '30-50' (lines 155, 264), '25-50' (line 163) and '30+' (line 193); daily budget is 'at least $50/day for smaller audiences and $100+/day for larger ones' (line 123) versus '$100-$200/day' (line 163). These are overlapping ranges, not contradictions, but the exact numbers are not stable.",
+    "The '15-20+ exposures in 72 hours' figure (lines 15, 123, 158-159, 172, 195, 265) is the SOP's target, not a guarantee of per-person reach; 'virtually guarantee your leads show up' (line 13) is marketing framing.",
+    "'Our data shows that well over half of closed deals these days involve leads self-consuming longer content' (line 185) is an unsourced claim by the author.",
+    "Spec procedures p11 and p12 are the spec author's interpretive notes, not procedures in the body; recorded as such."
+  ],
+  "procedures": [
+    {
+      "id": "S/hammer_them.txt#p01",
+      "source_variant_note": "Body: the strategy retargets post-action cohorts (recent leads who booked but have not had the call, DMs talking to setters, people who showed to a call but did not buy; lines 135, 163) with content built on four pillars: initial questions, second-layer questions, objections and expectations (lines 48-113). The spec summary matches. Content must be great or the strategy is not for you (line 19).",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "For businesses running paid ads that generate leads but suffer low show/conversion rates and long cycles; applied to post-action audiences in the window before the call or purchase, not to cold acquisition.",
+          "quote": "define your target audience - whether it's recent leads who booked a call but didn’t have their call yet, DMs who are talking to setters actively, people who just showed up to a call but didn’t buy yet or any other relevant group you want to hammer.",
+          "lines": [12, 135]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "The questions the sales team is tired of answering, follow-up (second-layer) questions, common objections, realistic expectations, key VSL talking points; data, social proof and stories to answer them.",
+          "quote": "Essentially any questions that your sales team is getting frustrated having to answer on sales calls that they think should already be answered, do that.",
+          "lines": [55, 64]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "The member must be good at making content and willing to put themselves on camera.",
+          "quote": "But fair warning: this strategy isn't for the people who suck at making content, you have to be great at that part. It takes work, commitment, and a willingness to put yourself out there.",
+          "lines": [19, 19]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Identify the foundational questions (from the lead's perspective and from sales-team frustrations) and answer them with data, proof, stories and examples. 2) Anticipate the second-layer questions that follow each answer and go deeper (can be in the same video). 3) List common objections (price, time, skepticism, past failures, competitors) and confront them directly and through storytelling. 4) Make expectation-setting content (steps, timelines, effort, full-arc stories, end result). 5) Map every piece to one of the four pillars so the set covers all of them.",
+          "quote": "To execute the Hammer Them strategy effectively, you need to create content that tackles four key areas: Questions, Questions Arising from Initial Questions getting answered (2nd layer questions), Objections, and Expectations.",
+          "lines": [49, 112]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Content angle depends on the objection; e.g. for price: cost of inaction, price as investment with ROI, payment plans/financing, success stories.",
+          "quote": "For example, if price is a common sticking point, you might create content that: * Breaks down the true cost of not solving their problem (financial, emotional, opportunity costs) * Reframes the price as an investment rather than an expense, with a clear ROI",
+          "lines": [95, 99]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Not for those unwilling to make content (stick with status quo). The goal is to educate, not to bludgeon.",
+          "quote": "Remember, the goal isn't just to bludgeon leads into submission - it's to genuinely educate, inspire, and persuade them.",
+          "lines": [19, 113]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Do not run the strategy if you cannot produce great content.",
+          "quote": "If not, there's nothing wrong with sticking to the status quo direct response and basic email reminders you have now",
+          "lines": [19, 19]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Target: 15-20+ pieces of content seen in the 72-hour window before the call (the SOP's target, not a guarantee); content is short vertical video (lengths given later as under 90 s, line 264).",
+          "quote": "By strategically \"hammering\" prospects with 15-20+ pieces of hyper-relevant content in the critical 72-hour window before a sales call, you'll watch your show rates and conversions skyrocket.",
+          "lines": [15, 15]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Content that promises payment plans or financing (line 98) commits the business to offer terms; the owner must approve such terms before they appear in content.",
+          "reason": "The SOP lists 'Offers flexible payment plans or financing options' as a content angle without noting it requires an actual offer decision.",
+          "lines": [98, 98]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A set of short, direct, vertical videos (reels) covering all four pillars, posted to Instagram and cross-posted to Facebook.",
+          "quote": "All pieces of content are short, direct, vertical videos optimized for reels ideally that get posted straight onto your IG page and cross posted to FB.",
+          "lines": [50, 50]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Higher show rates and conversions, more pay-in-fulls, shorter sales cycles, and closers reporting warmer leads.",
+          "quote": "You also typically see more pay in fulls, shorter sales cycles, and better feedback from the sales team on lead quality.",
+          "lines": [15, 165]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hammer_them.txt#p02",
+      "source_variant_note": "Body (line 164): the short-form ad content carries no call to action; it exists only to frame. The spec's 'despite generic DR Rule-of-One CTA elsewhere' refers to other sources, not this body. Within this body the only CTA-like element is the 'gentle reminders about the upcoming call' allowed in the six-a-day emails (line 321), a different channel.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to every piece of short-form content run in the Hammer Them engagement campaign.",
+          "quote": "You should also ensure that the content is just content, there’s no call to actions in content, it’s just content meant to help with framing.",
+          "lines": [164, 164]
+        },
+        "member_inputs": {
+          "status": "not_applicable",
+          "reason": "A constraint on content, not an input."
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "A constraint on content."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Before publishing, check each ad's content contains no call to action. 2) Keep it as framing content only.",
+          "quote": "the content is just content, there’s no call to actions in content",
+          "lines": [164, 164]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Channel-specific: ads carry no CTA; the pre-call emails may carry a gentle reminder about the upcoming call.",
+          "quote": "Call to Action: While the primary goal is to inform and build trust, gentle reminders about the upcoming call can help increase show rates.",
+          "lines": [164, 321]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Emails (not ads) may include a gentle call reminder.",
+          "quote": "gentle reminders about the upcoming call can help increase show rates",
+          "lines": [321, 321]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "No CTAs in ad content.",
+          "quote": "there’s no call to actions in content",
+          "lines": [164, 164]
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures."
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "None mentioned."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "CTA-free framing videos.",
+          "quote": "it’s just content meant to help with framing",
+          "lines": [164, 164]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Leads arrive more framed and warmer; measured through the campaign metrics in p06.",
+          "reason": "Line 165 promises higher show rates and warmer leads; no metric is tied to the no-CTA rule itself.",
+          "lines": [165, 165]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hammer_them.txt#p03",
+      "source_variant_note": "Body: content is vertical reels posted organically to Instagram and cross-posted to Facebook so the ad can use 'existing post'; no copyrighted music or the post cannot be used in paid engagement campaigns (lines 50-51, 142-143, 356); placements are automatic (excluding Audience Network) if content is on both platforms, manual IG placements if Instagram-only (line 141); 'Expand Audience' disabled (line 137). Long form must be posted to Facebook only because of Instagram length limits (line 357). The spec's 'permissioned' is the spec's word.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when preparing and selecting the content posts used as ads in the campaign.",
+          "quote": "You’ll have 1 piece of content selected per ad set. Ideally you post the content to your instagram page directly, and cross post it to Facebook that way on the ad level of the campaign you can select “existing post” and use a post on your page.",
+          "lines": [142, 142]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Organic vertical posts on the member's Instagram page (cross-posted to Facebook) without copyrighted music.",
+          "quote": "Select the \"Use Existing Post\" option and choose whatever video from your content arsenal is ot be used.",
+          "lines": [142, 144]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Posts must have been published without copyrighted music.",
+          "quote": "Pro tip, do not use copyrighted music when organically posting them, otherwise you won’t be able to use the content via paid engagement campaigns.",
+          "lines": [51, 51]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Post each vertical reel to Instagram and cross-post to Facebook. 2) In the ad set, set placements: automatic if content is on both platforms (exclude Audience Network); manual Feed, Stories, Profile and Explore if Instagram-only. 3) One piece of content per ad set. 4) At ad level choose 'Use Existing Post' and pick the video. 5) Keep 'Expand Audience' disabled.",
+          "quote": "If your content is distributed on both Facebook and Instagram, allow Facebook to automatically decide placements for maximum impact. Just be sure to exclude the audience network, it’s trash.  If you're only rocking with Instagram, manually select Feed, Stories, Profile and Explore placements for the full Monty.",
+          "lines": [137, 144]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Placement choice depends on whether the content exists on both Facebook and Instagram or Instagram only.",
+          "quote": "If you're only rocking with Instagram, manually select Feed, Stories, Profile and Explore placements",
+          "lines": [141, 141]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Exclude Audience Network. Long-form must go to Facebook only because of Instagram length limits.",
+          "quote": "you can use long form too, you just have to post it straight to FB only since IG has length cut off limits",
+          "lines": [141, 357]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "A reel posted with copyrighted music cannot be used in the paid engagement campaign.",
+          "quote": "Pro tip, if you post your reels with copyrighted music you will not be able to use it for paid ads in these engagement campaigns.",
+          "lines": [143, 143]
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures in the content-selection lines; the $1.07 full-watch anecdote (line 357) is recorded under p09."
+        },
+        "rights_approval": {
+          "status": "explicit",
+          "text": "Music rights: copyrighted music blocks paid use; the posts must be on the member's own page to be used as existing posts.",
+          "quote": "do not use copyrighted music when organically posting them, otherwise you won’t be able to use the content via paid engagement campaigns",
+          "lines": [51, 142]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Instagram reels cross-posted to Facebook, used as existing-post ads; one per ad set.",
+          "quote": "on the ad level of the campaign you can select “existing post” and use a post on your page",
+          "lines": [142, 142]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No outcome tied to this step; the platform-limit claims (line 357) are the author's and are not verified in the body."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hammer_them.txt#p04",
+      "source_variant_note": "Body: steps 1-6 and 'Final step' of the short-form campaign build in Facebook Ads Manager (lines 119-165): Engagement objective, CBO, Video Views/ThruPlay, post-action audience, Expand Audience off, one video per ad set via existing post, a 3-second-view custom audience per video excluded from its own ad set, duplicate per piece (30-50 ad sets; 25-50 at line 163), target frequency 15-20+ in 72 hours and adjust budget. Budget figures vary ($50/$100+ per day at line 123; $100-$200/day at line 163). The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when setting up the short-form Hammer Them retargeting campaign in Facebook Ads Manager.",
+          "quote": "Open Facebook Ads Manager and click the all-powerful green \"Create\" button. Choose the \"Engagement\" objective, as our primary goal is capturing attention and building video views with the thruplay optimization on the ad set level.",
+          "lines": [120, 121]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "A content arsenal of 30-50 videos; the retargeting audience definitions; a daily budget; ad account access.",
+          "quote": "You should ideally have 30-50 pieces of content here for maximum hammering. Meaning you’ll have 30-50 unique ad sets within this campaign total.",
+          "lines": [123, 155]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Audience of at least 100 people; content posted without copyrighted music; Expand Audience disabled.",
+          "quote": "You just have to have 100 people minimum in your target audience, and ideally that window is tight, if not broaden it out with a further time frame for that same audience.",
+          "lines": [136, 143]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Create campaign: Engagement objective; name 'Hammer Them - [Offer/Audience]'; CBO on; budget at least $50/day (small audiences) or $100+/day (larger). 2) Ad set: name 'VID 1 - retargeting X audience'; optimise for Video Views / ThruPlay; define the post-action audience; disable Expand Audience. 3) Placements and one existing post per ad set. 4) Create a 3-second video-view custom audience (past year) for each video, named 'VID n [Name] | 3 Sec View'. 5) Duplicate the ad set per content piece, swap the video, and exclude that video's own 3-second audience. 6) Watch Frequency and Reach; target 15-20+ in 72 hours; adjust budget. 7) Publish: CBO at $100-$200/day with 25-50 ad sets.",
+          "quote": "Duplicate that \"VID 1\" ad set for each additional content piece, renaming them accordingly and swapping out the video at the ad level. Critically, make sure each new ad set excludes the 3-second view audience for the new video within that newly duplicated ad set.",
+          "lines": [119, 163]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Budget by audience size; if frequency is low, raise budget, tighten audience or review hooks; budget is raised until the 15-20+/72h frequency is achieved.",
+          "quote": "If frequency is low, your hammer isn't swinging hard enough - crank up the budget, tighten the audience, or evaluate your content hooks.",
+          "lines": [123, 159]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "High overall frequency is good, not a problem; high frequency on a single piece signals a hook problem (line 359 text likely corrupted).",
+          "quote": "If frequency is too low, crank up the budget, if frequency is too high - that’s good",
+          "lines": [358, 359]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "No stop condition for the build itself; ROAS-based cut-back is under p06."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Daily budget at least $50 (small audiences) / $100+ (larger) (line 123) vs $100-$200/day (line 163); target frequency 15-20+ exposures per lead within 72 hours (lines 123, 158-159); 3-second view threshold over the past year (line 149); 30-50 pieces/ad sets (line 155) vs 25-50 (line 163); 100-person minimum audience (line 136). All are the SOP's recommendations, not guarantees.",
+          "quote": "Flip on Campaign Budget Optimization and set a healthy daily budget - we recommend at least $50/day for smaller audiences and $100+/day for larger ones. The budget is more defined by the frequency of 15-20+ in 72 hours being achieved, increased until achieved.",
+          "lines": [123, 163]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Ad spend at the recommended levels is the member's budget decision; the SOP's 'increased until achieved' is advice, not open-ended authorisation.",
+          "reason": "The body recommends budgets and says to increase them until frequency is met without any spending cap or approval step.",
+          "lines": [123, 159]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "One Engagement campaign; 25-50 ad sets each with one video; a named 3-second-view custom audience per video; naming conventions.",
+          "quote": "using clear naming conventions like \"VID 1 [Name] | 3 Sec View\" for easy management",
+          "lines": [149, 163]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Frequency 15-20+ within 72 hours per lead, then show and close rates in the weeks after launch, plus closers reporting warmer leads.",
+          "quote": "Ideal frequency is between 15-20+ within 72 hours, adjust budget up or down accordingly to based on that metric being met or not.",
+          "lines": [158, 165]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hammer_them.txt#p05",
+      "source_variant_note": "Body (lines 136, 242, 279): the retargeting audience must contain at least 100 people for the ad to serve; keep the time window tight, and if the audience is under 100, widen the time frame for the same audience. The spec's 'must be currently verified, not guessed' is the spec's guard-rail.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when defining any retargeting audience for the short- or long-form campaigns.",
+          "quote": "You just have to have 100 people minimum in your target audience, and ideally that window is tight, if not broaden it out with a further time frame for that same audience.",
+          "lines": [136, 136]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Audience sizes as shown in Ads Manager for each post-action cohort.",
+          "reason": "The rule presumes you can see the audience size; the body does not say where to read it.",
+          "lines": [136, 136]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Custom audiences exist for the post-action cohorts (bookers, DM conversations, no-buy attendees).",
+          "reason": "The cohorts are named at line 135; building them is assumed.",
+          "lines": [135, 136]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Check the audience has at least 100 people. 2) Prefer a tight time window. 3) If under 100, broaden the time frame for the same audience until it qualifies.",
+          "quote": "ideally that window is tight, if not broaden it out with a further time frame for that same audience",
+          "lines": [136, 136]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Tight window if it reaches 100; otherwise widen the window.",
+          "quote": "Make sure to meet the 100-person minimum so the ad serves.",
+          "lines": [136, 242]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Below 100 people the ad will not serve; do not expect delivery.",
+          "quote": "Make sure to meet the 100-person minimum so the ad serves.",
+          "lines": [242, 242]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Minimum audience size 100 people (platform threshold as stated by the author).",
+          "quote": "You just have to have 100 people minimum in your target audience",
+          "lines": [136, 136]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "None mentioned."
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "A qualifying custom audience with a chosen time window.",
+          "reason": "Implied by the rule.",
+          "lines": [136, 136]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "The ad serves.",
+          "reason": "'so the ad serves' is the stated purpose.",
+          "lines": [242, 242]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hammer_them.txt#p06",
+      "source_variant_note": "Body (lines 166-179, 360): after launch track show-up and close rates in the following weeks, Frequency and Reach (target 15-20+), Facebook Relevance Score (7+ good; retire low scorers only if video retention is also low), ROAS/CAC/LTV, and qualitative sales-team feedback, which line 360 calls the leading KPI. The spec's note that current availability of these platform metrics is unverified is the spec's; the body simply names them.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies continuously once the campaign is live.",
+          "quote": "With your Hammer Them campaign up and running, you need to vigilantly track the right metrics to ensure it's delivering at the frequency necessary for impact.",
+          "lines": [167, 167]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Booked-call hold rate and close rate; Ads Manager Frequency, Reach and Relevance Score columns; video retention breakdown; CAC, LTV and ROAS; sales-team and customer feedback.",
+          "quote": "Keep a vice-like grip on your Customer Acquisition Costs and Lifetime Values.",
+          "lines": [169, 178]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Show and close rates are being tracked outside Ads Manager; the campaign is live.",
+          "reason": "The metrics are assumed available; no set-up is described.",
+          "lines": [167, 169]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Watch show-up and close rates in the weeks after launch; investigate if no marked improvement. 2) Check Frequency (target 15-20+) and Reach; if low, add budget or tighten audience. 3) Check Relevance Scores (7+ is good); retire a low scorer only if its retention is also low. 4) Check ROAS via CAC and LTV; cut back or double down. 5) Collect qualitative feedback from reps and customers; treat rep feedback as the leading indicator.",
+          "quote": "If certain videos are falling flat with low scores, it's time to potentially retire them and swap in some fresh, hard-hitting material IF the content doesn’t have high retention in the video view breakdown column.",
+          "lines": [168, 178]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Low frequency: more budget or tighter audience. Low relevance score: retire only if retention is also low. Poor ROAS: cut back or optimise further.",
+          "quote": "If your ROAS is looking poor, you may need to cut back or double down and optimize until you hit the sweet spot.",
+          "lines": [172, 176]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not retire a low-relevance video that still has high retention.",
+          "quote": "IF the content doesn’t have high retention in the video view breakdown column",
+          "lines": [174, 174]
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Cut back spend when ROAS is poor.",
+          "reason": "Line 176 offers 'cut back' as one of two responses; not a hard stop.",
+          "lines": [176, 176]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Frequency target 15-20+; Relevance Score 7 and above; review window 'the weeks following your campaign launch'.",
+          "quote": "Scores of 7 and above are the promised land - they mean your content is really landing well.",
+          "lines": [169, 174]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "None mentioned."
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "A recurring metrics review covering the five indicators.",
+          "reason": "No document is prescribed; the body lists what to watch.",
+          "lines": [167, 178]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Marked improvement in the percentage of booked calls that hold and the percentage that convert, in the weeks after launch; rep feedback improving first.",
+          "quote": "Sales person feedback is the leading KPI you want to see improving first before anything else will statistically show improvements, start there for gauging success if running call funnels and lead forms",
+          "lines": [169, 360]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hammer_them.txt#p07",
+      "source_variant_note": "Body (lines 180-231): long form is added as a third nurture line alongside short form and sales-team outreach; it supplements short form and must not be forced before sales ('Don't Force Long Form First'); it matters most in Stage 3-4 market sophistication; apply the value-density rule (strong open in 5-10 s, cut fillers, an insight every ~45 s), cut podcasts/trainings/webinars into pieces of ~10-15 min or 30 min-2 h. The spec summary matches. The 'Pendulum' concept is attributed to Williams and Drew (line 184).",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies once short-form Hammer Them is running, for leads who want depth before speaking to sales; especially in sophisticated (Stage 3-4) markets.",
+          "quote": "Now we add a Long Form layer so that those who want it (and many will) can binge deeper insights before they speak with your sales team.",
+          "lines": [194, 194]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Existing long-form material: podcasts guested on or hosted, YouTube trainings, webinars.",
+          "quote": "Podcasts you’ve guested on or hosted. Chop them up, removing tangents and irrelevant chatter.",
+          "lines": [220, 222]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Direct response and short-form retargeting are already running.",
+          "quote": "Instead, keep the direct response approach running simultaneously, and then feed them long form via remarketing.",
+          "lines": [191, 207]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Keep direct response and 30+ short-form videos running. 2) Add long form via remarketing (never as a gate before sales). 3) Apply value density: call out the problem/outcome in the first 5-10 seconds, cut fillers, land an insight about every 45 seconds. 4) Cut podcasts, trainings and webinars into standalone high-retention pieces. 5) Produce shorter long form (~10-15 min) and longer long form (30 min to 2 h) that holds density.",
+          "quote": "Open Strong: Immediately, in the first 5–10 seconds, call out the big problem or outcome.",
+          "lines": [191, 231]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Market sophistication: Stage 1-2 markets buy on basic claims; Stage 3-4 need deep demonstration. Length: ~10-15 min for single-sitting depth, 30 min-2 h if truly high value.",
+          "quote": "Stage 3 & 4: Now the market has been pitched a dozen ways. Skepticism is high; they need deeper demonstrations of expertise.",
+          "lines": [209, 230]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Long form does not replace short form and is not forced first.",
+          "quote": "Final Word: Long form content is not a “replacement” for short form—it’s an augmentation.",
+          "lines": [206, 298]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Do not require prospects to watch a long training before they can talk to sales.",
+          "quote": "There’s a misconception some have: “Make prospects watch a 2-hour training before they can even talk to sales.” In practice, you lose a ton of potential leads that way.",
+          "lines": [207, 207]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Short form 15-90 s (183); 'well over half of closed deals' involve binge consumption (185, author's unsourced claim); 15-20+ impressions in 72 h (195); open in first 5-10 s (216); insight every ~45 s (218); an hour-long video with only 5-10 min of value is the mistake (215); shorter long form ~10-15 min, longer 30 min-2 h (227-229); 2-hour podcasts at about $1.07 per full watch (230, anecdote); 60-second reel contrast (210).",
+          "quote": "If your content is truly high-value, people will watch it (we’ve had 2-hour podcasts cost around $1.07 for a full watch).",
+          "lines": [183, 230]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Re-cutting podcasts you guested on uses another host's recording; rights to repurpose are not addressed.",
+          "reason": "Line 220 recommends chopping up 'Podcasts you've guested on' without mentioning permission.",
+          "lines": [220, 220]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Dense long-form cuts (10-120 min) from podcasts, trainings and webinars.",
+          "quote": "Webinars: Turn your best, high-retention sections into standalone long form pieces.",
+          "lines": [219, 222]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Reduced friction and shorter final close time; measured via p08's long-form metrics.",
+          "reason": "Line 186 states the intended effect; measurement is given later (288-290).",
+          "lines": [186, 186]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hammer_them.txt#p08",
+      "source_variant_note": "Body (lines 235-258, 275-290): a separate Engagement campaign for long form; CBO or ABO (ABO forces each video to spend; test both); one video per ad set; the same post-action audience meeting the 100 minimum; each ad set excludes its own 3-second viewers; ABO start $5-10/day per ad set; check frequency of at least 5-10 over the target window; for 2-3 week cycles aim for all videos seen; library 15-30+, 6-12 acceptable to start; for a 48-72 h window start with the best 5-10. Measure frequency, cost per 25/50/100% view, sales feedback, close rate and AOV. The spec summary matches; there is no blanket CBO-only rule.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when adding long-form retargeting; run it as its own campaign to the same post-action audience.",
+          "quote": "We strongly recommend a separate campaign from your short form Hammer Them. The reason is both for clarity in budget optimization and to ensure your short form content doesn’t outcompete your long form for impressions.",
+          "lines": [236, 236]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "A library of long-form videos (ideally 15-30+, at least 5-12 to start), the same retargeting audience, and a per-ad-set budget.",
+          "quote": "One Video Per Ad Set: If you have, say, 15 longer videos, create 15 ad sets.",
+          "lines": [241, 258]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "The audience meets the 100-person minimum; the lead is post-action (booked, opted in).",
+          "quote": "Audience: The same retargeting group (e.g., “booked a call in last 72 hrs,” or “leads in a 2-week sales cycle”). Make sure to meet the 100-person minimum so the ad serves.",
+          "lines": [242, 277]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Create a separate campaign with the Engagement objective. 2) Choose CBO or ABO (ABO forces each video to get budget). 3) One video per ad set. 4) Target the same post-action audience (100+). 5) Exclude each video's own 3-second viewers. 6) With ABO start about $5-10/day per ad set; check for at least 5-10 impressions over the target window; raise budget if a 2-3 week cycle should see all videos. 7) Creative: remove fluff, hook hard in the first seconds, optionally add micro-chapters/on-screen text.",
+          "quote": "If using ABO, start with about $5–$10/day per ad set (per long form video). Check if you’re getting a frequency of at least 5–10 impressions over your target window (e.g., 72 hours if it’s a short window).",
+          "lines": [237, 250]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "CBO vs ABO (test both; ABO ensures distribution, CBO may over-optimise to 1-2 videos). Short 48-72 h window: start with the best 5-10 videos. Fewer than 15 pieces (6-12): still fine to start.",
+          "quote": "CBO vs. ABO: You can do either, but ABO ensures you force each video to get budget. CBO might push all your spend to a “top performer,” which can cause certain pieces of long form to be under-shown.",
+          "lines": [239, 286]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "A small library (6-12) can start but gives less variety and potentially lower impact.",
+          "quote": "If you have fewer than 15 (like 6–12 pieces total) and can’t create more right away, that’s still fine to start. Just note that having fewer videos can mean less variety and potentially a lower overall impact.",
+          "lines": [258, 258]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated beyond the audience minimum (p05)."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "ABO $5-10/day per ad set; frequency at least 5-10 impressions over the window (e.g. 72 h); sales cycle 2-3 weeks example; 15 videos example; library 15-30+ with no upper limit; 6-12 acceptable; best 5-10 for a 48-72 h window; watch cost per 25%/50%/100% view; 'up to 90+ minute consumption' seen (283, anecdote).",
+          "quote": "For a longer sales cycle (2–3 weeks), you might want them to see all 15 videos. Adjust budgets upward if you’re not hitting that frequency.",
+          "lines": [241, 288]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Per-ad-set spend is the member's budget decision; the SOP recommends but does not authorise.",
+          "reason": "Budgets are stated as starting points with upward adjustment and no cap.",
+          "lines": [245, 246]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A separate long-form Engagement campaign with one ad set per video and its own 3-second exclusion audiences.",
+          "quote": "Exclude 3-Second Viewers: Each ad set excludes a custom audience of people who have already watched that video for 3 seconds, so they won’t see it repeatedly.",
+          "lines": [237, 243]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Frequency; cost per 25/50/100% view; sales-team feedback that leads show up more sold and cite the videos; improvements in close rate and average order value.",
+          "quote": "Monitor any improvement in your close rates and average order values (AOV). Well-informed buyers often buy more or higher-tier packages.",
+          "lines": [288, 290]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hammer_them.txt#p09",
+      "source_variant_note": "Body 'Pro Tips' (lines 355-360): no copyrighted music; vertical for reels; long form must be posted to Facebook only because 'IG has length cut off limits' (a platform claim by the author, not verified in the body); frequency low = raise budget, high = good; high on a single piece = hook problem (line 359 likely corrupted); salesperson feedback is the leading KPI. Not a procedure in itself; a tip list.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Tips that apply across the strategy, especially when using long form as ad content and when reading frequency.",
+          "quote": "Optimize everything for vertical ideally for reels, however you can use long form too, you just have to post it straight to FB only since IG has length cut off limits",
+          "lines": [357, 357]
+        },
+        "member_inputs": {
+          "status": "not_applicable",
+          "reason": "Tip list, not an action with inputs."
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "Tip list."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "Tips in order: 1) no copyrighted music on organic posts; 2) optimise vertical for reels, post long form to Facebook only; 3) if frequency too low, raise budget; too high is good; 4) if frequency is too high on one piece, change the hook; 5) use salesperson feedback as the first KPI.",
+          "quote": "If frequency is too low, crank up the budget, if frequency is too high - that’s good",
+          "lines": [356, 360]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Frequency diagnostics: too low -> budget; too high overall -> fine; too high on one piece -> fix the hook (the stated reason at line 359 appears garbled).",
+          "quote": "If frequency is too high on single piece of content, it means the opening hook sucks and people are even watching past 3 seconds, change the hook",
+          "lines": [358, 359]
+        },
+        "exceptions": {
+          "status": "not_applicable",
+          "reason": "No exceptions in the tips."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "2-hour podcasts run as ads at $1.07 per complete watch (author's anecdote, not a benchmark); 3-second view threshold.",
+          "quote": "I’ve run 2 hour podcasts that get $1.07 for someone to watch the entire thing",
+          "lines": [357, 359]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "Only the music-rights tip (recorded under p03)."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "Tip list."
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Salesperson feedback improving is the leading KPI before statistical improvements show.",
+          "quote": "Sales person feedback is the leading KPI you want to see improving first before anything else will statistically show improvements",
+          "lines": [360, 360]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hammer_them.txt#p10",
+      "source_variant_note": "Body (lines 299-352): send six targeted emails a day only in the window between booking and the call (typically 2-3 days, so about 18 emails); call-reminder emails count toward the total and should be at most 3-4 of the 18, alongside reminder texts; each email falls into one of the four categories; craft for education, subject lines, social proof and gentle call reminders; source ideas from the sales team, prospect interactions and feedback; align with the ads; follow timing, personalisation, mobile and compliance (unsubscribe, privacy) practices; measure opens (40-50% target), clicks, replies, show and conversion rates. The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to leads who have booked a call, during the days between booking and the call.",
+          "quote": "As part of the Hammer Them strategy, sending six targeted emails a day to your leads in the critical window between when they book a call and when the call occurs can dramatically boost your show rates and sales conversions.",
+          "lines": [300, 300]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Sales-team insights on common questions/objections; prior prospect interactions (emails, chat logs, surveys); testimonials/case studies; an email system that supports unsubscribe and personalisation.",
+          "quote": "Sales Team Insights: Consult with your sales team to identify the most common questions and objections they encounter.",
+          "lines": [320, 338]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "A booked call with a 2-3 day gap; compliance with email marketing law (unsubscribe, privacy).",
+          "quote": "There is often a 2-3 day window between booking and the actual call, and during this time, doubts can creep in, questions can arise, and enthusiasm can wane.",
+          "lines": [304, 338]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) In the booking-to-call window send six emails per day, spread through the day. 2) Count call-reminder emails within the six; keep them to about 3-4 of the ~18 total (with reminder texts). 3) Make each email one of: questions, second-layer questions, objections, expectations. 4) Write educational copy, engaging subject lines, social proof where appropriate, and only gentle reminders about the call. 5) Source content from the sales team, prospect interactions, anticipation and feedback loops. 6) Align messaging with the ads; repurpose across channels; cross-promote. 7) Personalise, optimise for mobile, comply with unsubscribe/privacy rules. 8) Measure open, click, reply, show and conversion rates; A/B test; refresh content.",
+          "quote": "Sure, you still need those and that can count for apart of your 6 a day, but they should be like 3-4 emails (alongside the reminder texts) max out of the 18 emails.",
+          "lines": [300, 349]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Each email is assigned to one of four categories; social proof is included 'where appropriate'.",
+          "quote": "Each email should be focused, valuable, and aligned with one of the four categories.",
+          "lines": [311, 320]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not rely on generic 'your call is coming up' emails; avoid fluff; distribute timing so as not to overwhelm.",
+          "quote": "The worst thing to do is to simply rely on those bullshit “your call is coming up at this time emails” to do all the heavy lifting.",
+          "lines": [300, 335]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Comply with email marketing laws: include unsubscribe options and respect privacy.",
+          "quote": "Compliance: Adhere to email marketing laws and regulations, such as including unsubscribe options and respecting privacy.",
+          "lines": [338, 338]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Six emails per day; 2-3 day window; 18 emails total; reminder emails max 3-4 of the 18; open-rate target at least 40-50%.",
+          "quote": "Open Rates: Aim for at least a 40-50% open rate on these emails.",
+          "lines": [300, 341]
+        },
+        "rights_approval": {
+          "status": "explicit",
+          "text": "Email law compliance, unsubscribe and privacy are required; sending is to leads who booked (implied consent to be contacted).",
+          "quote": "Adhere to email marketing laws and regulations, such as including unsubscribe options and respecting privacy.",
+          "lines": [338, 338]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "An ~18-email pre-call sequence across the four categories, plus reminder texts.",
+          "quote": "The Four Categories of Email Content",
+          "lines": [300, 315]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Open rate 40-50%+, click-through and reply rates, show rate and conversion rate, plus sales-team feedback on call quality.",
+          "quote": "Show Rates: Track whether there's an increase in the number of prospects who attend the scheduled calls.",
+          "lines": [341, 347]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hammer_them.txt#p11",
+      "source_variant_note": "The spec summary clause 'Cadence not broadcast default or guarantee of inbox/show/close results; preferences/quiet hours/cancellation/resource capacity constrain' is the spec author's guard-rail about applying p10, not a procedure in the body. The body partially supports it: timing should 'maintain engagement without overwhelming the prospect' (line 335) and compliance/unsubscribe applies (line 338); quiet hours, cancellation handling and capacity are not in the body. No separate fields are recorded.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec guard-rail, not a body procedure; partial basis at lines 335 and 338 is recorded under p10."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a body procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a body procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not a body procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Not a body procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a body procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not a body procedure."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Not a body procedure."},
+        "rights_approval": {"status": "not_applicable", "reason": "Not a body procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Not a body procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not a body procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/hammer_them.txt#p12",
+      "source_variant_note": "The spec summary clause is an interpretive note reconciling line 164 (no CTAs in ad content) with line 321 (gentle call reminders in emails). The body supports the reading: the two statements govern different channels and are not in conflict. Fields duplicate p02; recorded here as the decision only.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when deciding whether a CTA belongs in a given touch: ads vs pre-call emails.",
+          "quote": "You should also ensure that the content is just content, there’s no call to actions in content, it’s just content meant to help with framing.",
+          "lines": [164, 164]
+        },
+        "member_inputs": {"status": "not_applicable", "reason": "Interpretive note; see p02."},
+        "prerequisites": {"status": "not_applicable", "reason": "Interpretive note; see p02."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Interpretive note; see p02."},
+        "decisions": {
+          "status": "explicit",
+          "text": "Ad content: no CTA. Pre-call emails: a gentle reminder about the upcoming call is allowed.",
+          "quote": "Call to Action: While the primary goal is to inform and build trust, gentle reminders about the upcoming call can help increase show rates.",
+          "lines": [164, 321]
+        },
+        "exceptions": {"status": "not_applicable", "reason": "Covered by the decision."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Covered by p02."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Interpretive note."},
+        "artifacts": {"status": "not_applicable", "reason": "Interpretive note."},
+        "success_evidence": {"status": "not_applicable", "reason": "Interpretive note."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "source_id": "C/n27q3py92h.txt",
+  "raw_sha256": "e1e3890c8e205461c9a431465991cc6c5f7ba24bb9f57bef122be793d5cccb6c",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 06",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or author statement in the body. The speaker refers to their own football career (lines 2-6) and to 'our business and for our clients' (lines 29-30); authorship is not established by the text.",
+    "Body starts mid-sentence at line 1 ('us as organizations.'): the opening of the talk is truncated before the copied body.",
+    "The whole body is a short motivational talk (30 lines); it names no tools, no consent/recording rules, and no measurement."
+  ],
+  "procedures": [
+    {
+      "id": "C/n27q3py92h.txt#p01",
+      "source_variant_note": "The body frames this as a standard the member's sales team must hold: review every sales call, good or bad, individually and then collectively so the whole team learns (lines 6-20). The spec summary's one-word statement 'Sales-team retrospective' matches but understates it; the body gives no agenda, format or tooling.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the member's sales team and to the member personally; after every sales call, whether it went well or badly.", "quote": "So for your case, exact, exact same thing when it comes to your sales team and yourself, you want to be reviewing every single time when you have a great sales call, when you have a bad sales call, and then collectively learn that lesson.", "lines": [6, 9]},
+        "member_inputs": {"status": "inferred", "text": "Recordings of the team's sales calls (good and bad) that can be watched together.", "reason": "The body says the team can 'review it and watch it', which presupposes a recording of the call; it never names a recording tool or format.", "lines": [17, 18]},
+        "prerequisites": {"status": "inferred", "text": "A business owner plus one or more salespeople, and recorded calls available to review.", "reason": "The visual example lists 'the business owner, you have the sales person, the sales people' and the review is of calls that can be watched.", "lines": [10, 18]},
+        "ordered_steps": {"status": "explicit", "text": "1) Each salesperson reviews the sales calls individually. 2) The whole team (owner and salespeople) then reviews the calls collectively, including the bad ones and the good ones. 3) Everyone takes in the lesson from the call reviewed.", "quote": "If you, if all of these sales people individually review the sales, the sales calls, there's a little improvement that's being done. But when you all collectively review the sales calls, right, even the bad ones, collectively, the good ones", "lines": [12, 15]},
+        "decisions": {"status": "not_applicable", "reason": "Single path: both good and bad calls are reviewed the same way; the body gives no branch."},
+        "exceptions": {"status": "unknown", "reason": "The body gives no case in which a call should not be reviewed or should be reviewed differently."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body never says to stop, wait or not proceed."},
+        "numerical_assumptions": {"status": "explicit", "text": "'high six figures a month' (line 1) is an aspiration used as motivation, not a rule; 'one week, two weeks, three weeks' (line 4) is part of the football analogy; 'at least like three times and like twice a week' (lines 21-22) is the suggested cadence and is internally inconsistent (three vs two per week).", "quote": "I don't, I don't tell you to do it every single day, but at least like three times and like twice a week, it's always good, right.", "lines": [21, 22]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not mention recording consent, who may view a call, or any approval; it assumes calls can simply be watched (lines 17-18)."},
+        "artifacts": {"status": "inferred", "text": "The reviewed call recording(s) and the shared lesson taken from each; no written artifact is named.", "reason": "The body speaks only of watching the call together so 'everyone takes in that lesson'; it names no notes, scorecards or sheets.", "lines": [17, 18]},
+        "success_evidence": {"status": "inferred", "text": "Qualitative only: 'improvement' in the team's selling; no metric or window is given.", "reason": "The body contrasts 'little to no improvement' with no review, 'a little improvement' with individual review, and implies more with collective review; nothing is measured.", "lines": [11, 14]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/n27q3py92h.txt#p02",
+      "source_variant_note": "The body has two things the spec folds together: (a) good and bad calls reviewed individually then collectively (lines 7-20, covered by p01) and (b) self-review of one's own delivery at a later time (lines 23-27). This record covers (b). The spec's constraint that tone/gesture can only be assessed from permissioned audio/video is the spec author's guardrail; the body only says the speaker would dissect tonality and hand expression on review.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the member personally (and to anyone selling): review your own recorded delivery, not only your team's calls.", "quote": "Make sure to review yourself as well, even for myself right now. Like I can dissect how I'm talking.", "lines": [23, 24]},
+        "member_inputs": {"status": "inferred", "text": "A recording of the member's own call or presentation in which tonality and hand gestures can be observed.", "reason": "The speaker lists tonality and 'the way I was expressing my hands' as what would be dissected, which requires audio and video of oneself.", "lines": [24, 25]},
+        "prerequisites": {"status": "inferred", "text": "The call or video has been recorded and is available after the fact.", "reason": "The speaker says it must be reviewed 'at a later time', implying a recording exists.", "lines": [26, 27]},
+        "ordered_steps": {"status": "explicit", "text": "1) Deliver the call/video without trying to self-assess during it. 2) Review the recording at a later time. 3) Reflect on tonality and body language and apply the lesson to selling.", "quote": "I have to review it at a later time and then reflect. Same thing when it comes to selling sales cost.", "lines": [26, 27]},
+        "decisions": {"status": "not_applicable", "reason": "Single path; no branch in the source."},
+        "exceptions": {"status": "explicit", "text": "Do not attempt the self-review while delivering; it is done afterwards.", "quote": "But I can't focus on that right now as I'm making this video. I have to review it at a later time and then reflect.", "lines": [25, 27]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body never says to stop or not proceed."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures appear in lines 23-27; the cadence figures at lines 21-22 are recorded under p03."},
+        "rights_approval": {"status": "unknown", "reason": "The body does not address consent to record the other party on a sales call."},
+        "artifacts": {"status": "inferred", "text": "A personal reflection on the recording (tonality, gestures); no written form is named.", "reason": "The body says 'review it ... and then reflect' and names nothing produced.", "lines": [26, 27]},
+        "success_evidence": {"status": "unknown", "reason": "The body gives no way to tell the self-review worked."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/n27q3py92h.txt#p03",
+      "source_variant_note": "The body gives a review cadence in one sentence (lines 21-22): not necessarily daily, 'at least like three times and like twice a week'. The two numbers conflict. The spec's instruction to choose an agreed, capacity-aware cadence and not invent a mandatory number is the spec author's resolution, not the body's words.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when setting how often the team's call reviews (p01) happen.", "quote": "So it's a must. Make sure that you review them. I don't, I don't tell you to do it every single day, but at least like three times and like twice a week, it's always good, right.", "lines": [20, 22]},
+        "member_inputs": {"status": "unknown", "reason": "The body does not say what the member must supply to set the cadence (e.g. team capacity, call volume)."},
+        "prerequisites": {"status": "inferred", "text": "The call-review practice from p01 is in place.", "reason": "The cadence sentence refers back to 'review them', i.e. the calls discussed at lines 7-20.", "lines": [20, 22]},
+        "ordered_steps": {"status": "inferred", "text": "1) Decide a weekly review cadence that is less than daily but at least two to three sessions per week. 2) Hold the reviews on that cadence.", "reason": "The body states the cadence as a recommendation but gives no steps for setting or scheduling it.", "lines": [21, 22]},
+        "decisions": {"status": "inferred", "text": "Daily review is not required; the member chooses a cadence of roughly two or three sessions per week.", "reason": "The speaker explicitly declines to require daily review and then gives two different weekly counts, leaving the choice to the member.", "lines": [21, 22]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no condition under which the cadence changes."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body never says to stop or wait."},
+        "numerical_assumptions": {"status": "contradictory", "text": "Review cadence stated as both 'three times' and 'twice a week' in the same sentence (sessions per week); not daily.", "reason": "Lines 21-22 say 'at least like three times' and immediately 'and like twice a week'; the two counts are incompatible as a single minimum. Both sit in lines 21-22.", "lines": [21, 22]},
+        "rights_approval": {"status": "not_applicable", "reason": "Setting an internal review cadence involves no outgoing action, spend or third-party rights in the source."},
+        "artifacts": {"status": "unknown", "reason": "The body names nothing produced (no schedule or calendar)."},
+        "success_evidence": {"status": "unknown", "reason": "The body says only that the cadence 'is always good'; nothing is measured."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/n27q3py92h.txt#p04",
+      "source_variant_note": "This is not a procedure in the body. Lines 1-6 are a motivational analogy: in professional football, failing to review your plays and report back for weeks got you 'kicked from the team', and the speaker holds the member's sales team to the same standard. The body does not instruct the member to discipline or remove staff; the spec summary's statement is a guardrail reading, which the body supports only by silence.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "An analogy used to motivate the review standard; it does not describe when any action applies."},
+        "member_inputs": {"status": "not_applicable", "reason": "No action is described, so nothing is required from the member."},
+        "prerequisites": {"status": "not_applicable", "reason": "No action is described."},
+        "ordered_steps": {"status": "not_applicable", "reason": "The analogy contains no steps for the member; the only operational content (review plays individually and report back) is the review practice recorded in p01."},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "No action to except."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop condition; it does not say to remove or sanction staff either."},
+        "numerical_assumptions": {"status": "explicit", "text": "'one week, two weeks, three weeks' of not reviewing/reporting back (analogy, not a rule for the member); 'high six figures a month' (aspirational figure, not a rule).", "quote": "Like if you didn't do that and review your own own stuff individually and report back, one week, two weeks, three weeks, you would be kicked from the team.", "lines": [3, 5]},
+        "rights_approval": {"status": "not_applicable", "reason": "No action is described."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing is produced."},
+        "success_evidence": {"status": "not_applicable", "reason": "Nothing to measure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 3-5: analogy that a player who did not review and report back 'would be kicked from the team' is recorded as motivational context only; it is not treated as teaching staff discipline, removal or pressure, which the body nowhere instructs."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/n27q3py92h.txt#p05",
+      "source_variant_note": "This procedure does not exist in the body. Nothing in lines 1-30 mentions consent, role-limited visibility, redaction, or keeping one member's private calls from another; the body simply assumes calls can be watched by the team (lines 17-18). The spec summary's text is the spec author's guardrail, not source content. Recorded so that the ledger holds no source authority for it.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "Not in the body; the source does not establish when consent/redaction rules apply."},
+        "member_inputs": {"status": "unknown", "reason": "Not in the body."},
+        "prerequisites": {"status": "unknown", "reason": "Not in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "Not in the body; no steps for consent, visibility or redaction exist in the source."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not in the body; the source never says to withhold a recording."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures relate to this topic in the source."},
+        "rights_approval": {"status": "unknown", "reason": "The body is silent on recording consent and on who may view which calls (see also p01 rights_approval)."},
+        "artifacts": {"status": "unknown", "reason": "Not in the body."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

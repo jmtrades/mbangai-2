@@ -1,0 +1,254 @@
+{
+  "source_id": "C/esbupucpql.txt",
+  "raw_sha256": "b63feba30c67bd8bd7978379bc837c7f2112f97dd1e6626df4654c0680f5ba5c",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 04",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Auto-transcribed weekly group lesson by an unnamed host (Dutch, ex-footballer, 120-121, 627-639). The lesson is dedicated to an 'inner circle' member 'Kaya'/'kayak' (26, 137, 155, 276, 659, 804-806); other names: Tim (9), Kyle (13), 'Timo or Anzo' (129), 'Mr. Patrick' (671, scripted prospect). Do not assert sole authorship. The 'five star' retention framework (40-50) is presented as the host's own ('I call it').",
+    "Degraded: 1-8 (garbled wins round), 41-48 (whiteboard fumbling), 84-95 (screen-share interruption), 359-361, 487-489 ('10% net worth share' is likely 'net rev share', compare 535 '10% net ref share'), 558-569 ('visa' = VSL, 'ass' = ads), 647-653, 729 ('Fuck you. Of course.' - likely 'Fuck yeah'), 803.",
+    "Internal number inconsistency: the client who 'doesn't let me spend more than $50,000 every single month' (396) is then said to be spending '$15,000 right now' making '$120,000, $150,000' (405-407) and 'next month... $30,000' (423). The figures do not reconcile; treated as garbled example figures.",
+    "The Eight Sleep story (56-134) is the host's personal consumer anecdote used to illustrate expectation-setting; the merchant history is unverified and the bed is a named third-party product.",
+    "Pervasive pressure/coercion language recorded under unsafe_or_rejected per procedure: 'fired them as a client' for complaining about recurring billing (159); 'you're lucky that we're good' (258); 'make them feel uncomfortable as fuck' (362-378); pushing clients to larger ad spend/risk (380-425); 'Be on people's necks... Knee on the neck' (658-662); 'I'm a villain... I'm up your ass' (709-713); 'the nicer you are, the less money you make' (782-785). The host does include the qualifier 'I'm not telling them to go bankrupt and gamble all of their money' (431-432)."
+  ],
+  "procedures": [
+    {
+      "id": "C/esbupucpql.txt#p01",
+      "source_variant_note": "The 'five star' retention framework as actually taught: (1) onboarding = setting expectations (50-55, 457-464); (2) results = temper expectations and communicate every small win (161-198, 441-456); (3) communication = never ignore feedback (205-234); (4) added value = stretch for clients within reason and frame it as a favour (235-260); (5) reporting = weekly written report instead of hour-long calls (261-305). The host adds a sixth, 'push them to take risk' (380-440, 'should have been like six stars'). Spec matches the five axes.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "For members delivering ongoing services who need to retain clients and keep the relationship smooth, especially when payment or communication friction appears.", "quote": "So when it comes to retaining clients and making sure that the relationship goes smoothly. It all comes down to five components, right? And I call it the five star.", "lines": [37, 40]},
+        "member_inputs": {"status": "explicit", "text": "Clear expectations for communication, results, speed, pressure, risk and required client inputs; a financial model/goal; weekly statistics; small wins as they occur.", "quote": "What they can expect in terms of communication, what they can expect in terms of results, what they can expect in terms of speed and in terms of pressure, in terms of risk taking, right.", "lines": [459, 464]},
+        "prerequisites": {"status": "explicit", "text": "Expectations set at onboarding before delivery starts.", "quote": "You have to make sure that the expectations are set from the start.", "lines": [136, 136]},
+        "ordered_steps": {"status": "explicit", "text": "1) Onboarding: set expectations on communication, results, speed, pressure, risk, actions and what you need from them. 2) Results: bring expectations down to realistic, then report every small win (ads approved, first lead, first 10/25 leads, first close). 3) Communication: treat any one client's feedback as likely shared by many; never ignore it. 4) Added value: go out of your way within reason; frame extras as favours. 5) Reporting: send a weekly written report of stats, on-track status vs the financial model, and next actions; keep calls short and on request.", "quote": "always articulate the small wins. Even if they have large expectations from the things that you promise them inside of the sales process, always start with the small wins and it will feel like an upward spiral.", "lines": [50, 456]},
+        "decisions": {"status": "explicit", "text": "Extra requests: do them if they do not 'cost your arm or leg' (243), otherwise frame the boundary. Reporting: written weekly report by default; a call only if needed, kept to ~10 minutes (293-294).", "quote": "If you ever find yourself in these situations, and it's not costing your arm or leg, do it, right?", "lines": [242, 294]},
+        "exceptions": {"status": "explicit", "text": "Do not wait for big results before communicating; do not hold compulsory hour-long weekly calls; do not talk 'bullshit' on calls.", "quote": "I'm not telling you guys to jump on the weekly calls which are clients. Every single week and sit there for an hour and no.", "lines": [190, 301]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no hold condition inside the five axes."},
+        "numerical_assumptions": {"status": "explicit", "text": "Host's examples, not rules: sells clients on 50 grand to himself / 500 grand to them (164-165); clients expect 500 grand in month one (166); milestones first 10, first 25 leads (185-186); 30-minute 1:1 calls stretched to 45-60 (246-250); weekly reporting (262, 280); ad-hoc calls 10 minutes (294); 5-minute request became 12 (342-343); Kaya's client made 360 grand in month one (27, member claim).", "quote": "Even the one-on-one calls normally of 30 minutes upon. But I stay on the call till we have clarity and action steps", "lines": [27, 294]},
+        "rights_approval": {"status": "inferred", "text": "Win notifications and weekly reports are outgoing client messages; any extra deliverable outside the contract is the member's choice; nothing here authorises sending on the member's behalf.", "reason": "Lines 176-187, 280 describe sending; no approval language in body.", "lines": [176, 280]},
+        "artifacts": {"status": "explicit", "text": "Onboarding expectations; small-win messages; a weekly statistics/on-track report with next actions.", "quote": "I tell them, hey, every single week there will be a reporting, right? Of the numbers. If you're still on track, this and that actions that we need that we are taking.", "lines": [287, 290]},
+        "success_evidence": {"status": "inferred", "text": "Client retention and smooth payment; momentum perceived through small wins; no metric or window.", "reason": "Lines 188, 196, 788-791 are qualitative.", "lines": [188, 196]}
+      },
+      "unsafe_or_rejected": [
+        "lines 253-258: 'this isn't really in the contract... you're lucky that we're good' - favour framing that pressures the client; keep the boundary, drop the frame.",
+        "line 104: 'I don't tolerate that shit' (to the merchant) - example of hostile consumer behaviour, not a procedure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/esbupucpql.txt#p02",
+      "source_variant_note": "Spec-author note: the product's own 'community growth' star is not this framework. The body has nothing on it; the host's sixth point is 'push clients to take risk' (426-440), not community growth. Not a body procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec note about the product, no body content."},
+        "member_inputs": {"status": "not_applicable", "reason": "Spec note."},
+        "prerequisites": {"status": "not_applicable", "reason": "Spec note."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Spec note."},
+        "decisions": {"status": "not_applicable", "reason": "Spec note."},
+        "exceptions": {"status": "explicit", "text": "The host's own 'sixth star' is risk-pushing for growth, which is distinct from retention.", "quote": "Should have been like six stars, by the way. But these are the most important ones when it comes to retention. But when it comes to growth, and really making sure that your clients grow as fast as possible is making them take that sweet spot risk", "lines": [426, 430]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Spec note."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Spec note."},
+        "artifacts": {"status": "not_applicable", "reason": "Spec note."},
+        "success_evidence": {"status": "not_applicable", "reason": "Spec note."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/esbupucpql.txt#p03",
+      "source_variant_note": "Illustrative story (56-134): the host ordered a ~6k Eight Sleep bed, was told delivery July 13-17 with all pieces together, then was told pieces would come August 13-17 and only the topper arrived; a $50 gift card made it worse; he now disparages the company when asked. Lesson: promised vs actual expectations determine word of mouth. Spec: not independently verified merchant history; agreed.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Illustration of why expectation-setting matters for any service delivery.", "quote": "And that's the same thing when it comes to your services as well. You have to make sure that the expectations are set from the start.", "lines": [135, 136]},
+        "member_inputs": {"status": "not_applicable", "reason": "Anecdote."},
+        "prerequisites": {"status": "not_applicable", "reason": "Anecdote."},
+        "ordered_steps": {"status": "inferred", "text": "Lesson pattern: state a realistic delivery window; do not promise 'all pieces together' unless true; if you miss, a token gesture does not repair a broken promise.", "reason": "Derived from the story's beats (69-77, 80-82, 109-117); the body does not enumerate steps.", "lines": [69, 117]},
+        "decisions": {"status": "not_applicable", "reason": "Anecdote."},
+        "exceptions": {"status": "not_applicable", "reason": "Anecdote."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Anecdote."},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdote figures: ~60 grand/month income at the time (58); 6 grand bed (66); delivery window July 13-17 (70), then August 13-17 (82); '30 days later' (98); $50 Amazon gift card (110).", "quote": "But we'll send you, we will send you a gift card and Amazon gift card. Of 50 bucks.", "lines": [58, 110]},
+        "rights_approval": {"status": "not_applicable", "reason": "Anecdote."},
+        "artifacts": {"status": "not_applicable", "reason": "Anecdote."},
+        "success_evidence": {"status": "explicit", "text": "Word of mouth: a customer with broken expectations will 'diminish the company' when asked.", "quote": "So I will literally, like, diminish the company just by work, right?", "lines": [128, 134]}
+      },
+      "unsafe_or_rejected": [
+        "lines 56-134: names a real company (Eight Sleep) in a negative anecdote; do not republish as fact."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/esbupucpql.txt#p04",
+      "source_variant_note": "Billing (137-160): Kaya's mistake was month-to-month manual payment that required chasing; the host's rule is to put all payments on automatic recurring billing; at scale he pays an accountant 500/month to check client accounts and compute rev-share payouts; 'If they start bitching, whining, you fired them as a client' (159). Spec: recurring billing and rev-share reconciliation require explicit consent, written terms and readback, never automatic variable charges or forced termination. The body's firing line is rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting up how a client pays a recurring fee and/or rev share.", "quote": "So for the people watching this as well, make sure that all the payments are recurring.", "lines": [147, 147]},
+        "member_inputs": {"status": "explicit", "text": "Payment method on recurring billing; for rev share, access to client account data for reconciliation (host uses an accountant).", "quote": "I have an accountant that's checking the accounts of every single client to make sure that I get the right to revshare payouts.", "lines": [148, 149]},
+        "prerequisites": {"status": "inferred", "text": "Client agreement to recurring billing terms at onboarding (expectation-setting).", "reason": "Lines 139-146 frame manual payment as a failed expectation; consent is implied, not stated.", "lines": [139, 146]},
+        "ordered_steps": {"status": "explicit", "text": "1) At onboarding, set payments to automatic recurring invoices. 2) Do not chase monthly payments manually. 3) For rev share at scale, have an accountant reconcile client accounts and payouts. 4) (Host's line, rejected) fire clients who complain.", "quote": "But like if you're not at scale yet, make sure that you that you that you have the recurring thing on. And you don't need to wait for every single payment and just bother them every single time.", "lines": [139, 160]},
+        "decisions": {"status": "explicit", "text": "At scale -> accountant reconciles rev share; not at scale -> simply enable recurring billing.", "quote": "So for you guys, if you need an accountant as well and you're playing the big game, even for the ones watching, Kaya, for example, make sure to reach out to me. But like if you're not at scale yet, make sure that you that you that you have the recurring thing on.", "lines": [154, 156]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no case where recurring billing should not be used."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "No charge may be set up or varied without the client's explicit written consent and readback of the amount; no termination without a contractual process.", "reason": "Spec/reviewer safeguard; the body's line 159 is the opposite and is rejected.", "lines": [147, 159]},
+        "numerical_assumptions": {"status": "explicit", "text": "Accountant fee 500 per month (host's own cost, example).", "quote": "I pay him 500 bucks every single month to check all my client accounts.", "lines": [152, 152]},
+        "rights_approval": {"status": "inferred", "text": "Recurring charges and rev-share deductions are payment actions requiring the client's consent and the member's approval of each amount; the product never initiates them.", "reason": "Body gives no consent step.", "lines": [139, 153]},
+        "artifacts": {"status": "inferred", "text": "Recurring invoice/subscription; rev-share reconciliation statement.", "reason": "Implied by 141, 149-150.", "lines": [141, 150]},
+        "success_evidence": {"status": "explicit", "text": "Payments arrive automatically without monthly emotional negotiation.", "quote": "Right? And the payment comes automatically on my account.", "lines": [145, 153]}
+      },
+      "unsafe_or_rejected": [
+        "line 159: 'If they start bitching, whining, you fired them as a client' - forced termination for payment pushback; rejected.",
+        "line 142: 'he has to borrow the client every single month' ('bother') - chasing payments is the failure mode, not a step."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/esbupucpql.txt#p05",
+      "source_variant_note": "Risk-pushing passage (379-440): the host always pushes clients to take a bigger, 'uncomfortable' risk (more ad spend, a $250k podcast placement) because growth comes from it, with the qualifier 'I'm not telling them to go bankrupt and gamble all of their money' (431-432), and says it must be backed by financial models and a strict action plan (436-440). Spec: the qualifier is essential; risk advice must not be published without it or used to override caps. The body's examples of pressuring a client past his $50k/month cap are rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a client is profitable but reluctant to increase spend; the host frames pushing risk as the growth lever.", "quote": "Every single time I talk to clients, I always push them to take a bigger risk. Because that's what the next level of growth comes from.", "lines": [379, 381]},
+        "member_inputs": {"status": "explicit", "text": "A financial model showing the proposed spend producing the target; a strategy/action plan.", "quote": "You need to go through some financial models to make it make sense, you know. And lay down maybe some strategies, some actions that you're going to take", "lines": [437, 440]},
+        "prerequisites": {"status": "explicit", "text": "The client is already making money on the current spend.", "quote": "He's making money. But for some fucking reason, it's uncomfortable for him to spend more money on ads.", "lines": [398, 400]},
+        "ordered_steps": {"status": "explicit", "text": "1) Model the higher spend financially. 2) Lay out the actions and plan. 3) Propose a risk 'on the edge of being uncomfortable', not reckless. 4) Let the client decide the cap.", "quote": "But make sure that they take that little risk that is on the edge of being uncomfortable for them. And that's what a real growth is. But it's hard to do that because you need to frame them in the right way.", "lines": [431, 440]},
+        "decisions": {"status": "inferred", "text": "The client sets the ceiling ('Doesn't let me spend more than $50,000', 396; 'I'm not ready for that', 393) and the member proposes within it.", "reason": "Both examples end with the client's limit holding.", "lines": [392, 396]},
+        "exceptions": {"status": "explicit", "text": "Never push a client to bankruptcy or gambling all their money.", "quote": "I'm not telling them to go bankrupt and gamble all of their money. No, fuck no, right.", "lines": [431, 432]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Stop at the client's stated spend cap; do not re-pressure a refusal.", "reason": "Reviewer safeguard; the body repeatedly re-pushes (415-425).", "lines": [392, 425]},
+        "numerical_assumptions": {"status": "contradictory", "text": "Examples: $250,000 podcast-placement offer from a mentor's contact who sold an agency for >$100M, untrackable (383-391); client cap $50,000/month (396) vs 'with the $15,000 right now' making '$120,000, $150,000' (405-407) vs 'Next month... $30,000' (423) - figures do not reconcile.", "reason": "Lines 396 and 405 give incompatible current-spend figures for the same client.", "lines": [383, 423]},
+        "rights_approval": {"status": "explicit", "text": "Ad spend increases are the client's decision; the host's examples show the client refusing or capping.", "quote": "I have one client. Doesn't let me spend more than $50,000 every single month.", "lines": [392, 396]},
+        "artifacts": {"status": "explicit", "text": "A financial model and action plan for the proposed spend.", "quote": "have the platform just to make just that they see a strict action plan of that number being a reality, right, in the future.", "lines": [439, 440]},
+        "success_evidence": {"status": "unknown", "reason": "No result is given for the higher spend; claims are prospective ('I will do whatever it takes', 404)."}
+      },
+      "unsafe_or_rejected": [
+        "lines 362-378: 'Your job is to make them feel uncomfortable as fuck... They feel you being on everybody's ass' - coercive pressure as method; rejected.",
+        "lines 401-425: repeatedly pushing a client past his stated $50k cap ('let me spend $100,000, bro. Watch me become a beast') - spend pressure after refusal; rejected.",
+        "lines 383-391: recommending a $250,000 untrackable placement as the kind of 'uncomfortable risk' to push - unverified and unmeasurable; rejected as advice.",
+        "line 410: 'It signals that you are a bad motherfucker' - framing; not procedure text."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/esbupucpql.txt#p06",
+      "source_variant_note": "Reporting and contact cadence (261-353): weekly written report of statistics, on-track status against the financial model and next actions, sent on a fixed day; questions by voice note/SMS; calls only if needed and ~10 minutes; no compulsory hour-long weekly calls; no small talk. Separately, the host's own Sunday-9pm FaceTime check-ins and personal touches (308-319) and making room when a client urgently needs 5-12 minutes (336-352). Spec matches and adds that recipient preferences and outgoing permission apply.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Ongoing client communication after onboarding.", "quote": "The last one is reporting, reporting. And this one is giving your clients weekly clarity on the statistics where you guys are going to go, the next action steps and whether you guys are on track", "lines": [261, 264]},
+        "member_inputs": {"status": "explicit", "text": "Weekly statistics; the financial model/goal; next actions; items to optimise.", "quote": "through financially modeling, right? And reverse engineering the numbers for the goal that they want to hit. And to see if you guys are still on track for that or not.", "lines": [265, 269]},
+        "prerequisites": {"status": "explicit", "text": "The reporting cadence agreed with the client at onboarding ('Does that sounds good?').", "quote": "Stell them, hey, I will send you the reporting every single week this date. If there's a question, send me a quick voice note or send me an SMS or whatever.", "lines": [280, 291]},
+        "ordered_steps": {"status": "explicit", "text": "1) Agree a fixed weekly reporting day. 2) Send the report: statistics, on-track vs model, actions, optimisations. 3) Invite questions by text/voice note. 4) If a call is needed, keep it ~10 minutes and on-topic. 5) Optionally keep an informal personal touch (host: Sunday evening check-in). 6) Make room when a client urgently needs a few minutes.", "quote": "please reach out to me through text or if you need to, if you really need to call bro, make it efficient, please 10 minutes, right?", "lines": [261, 352]},
+        "decisions": {"status": "explicit", "text": "Written report by default; call only when the client really needs it.", "quote": "I don't tell them, hey, every single week, one hour a week, I have to sit down with you and no fuck no. I tell them, hey, every single week there will be a reporting, right?", "lines": [285, 287]},
+        "exceptions": {"status": "explicit", "text": "No compulsory weekly hour calls; no non-business chatter on calls.", "quote": "Force yourself to communicate in the most concise way and get clarity and get to the point as fast as you may be possible.", "lines": [295, 303]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Weekly report (262, 280); ~10-minute calls (294); Sunday 9 p.m. check-ins (308, host habit); 5-minute request that took 12 minutes (342-343).", "quote": "Because every single Sunday night, I made sure that I like Sunday night at 9 p.m. I always am on the couch and I'm face time in my client's real time.", "lines": [294, 343]},
+        "rights_approval": {"status": "inferred", "text": "Reports and check-ins are outgoing messages to the member's clients and follow the client's stated preferences; the product sends nothing without member approval.", "reason": "Body has no permission language; cadence is agreed verbally (291).", "lines": [280, 291]},
+        "artifacts": {"status": "explicit", "text": "A weekly statistics/on-track report with next actions.", "quote": "And you know, just the overall reporting of every single statistic and the actions that will be following up with that.", "lines": [290, 290]},
+        "success_evidence": {"status": "explicit", "text": "Clients stay on plan and the relationship stays warm; host cites his own retention. No metric.", "quote": "The reason I retain clients more is because they know that I'm a good guy.", "lines": [788, 791]}
+      },
+      "unsafe_or_rejected": [
+        "lines 314-317: sending a client a 'corny' emoji the host privately mocks - personal-touch example; keep touches genuine."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/esbupucpql.txt#p07",
+      "source_variant_note": "Feedback rule (205-234): when one client reports a problem, assume many others experience it silently and act; funnel example - one person says a button is broken, you check and it works, but assume others hit it too. Spec: one report flags a possible broader issue but is not proof that every user suffers it or that it reproduces; the body overstates ('just assume that everyone is thinking the same way').",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever a client or funnel visitor gives feedback or reports something broken.", "quote": "When one person, one of your clients tells you something about your service, that's that you need to be improving on or whatever, probably everyone thinks that way, right?", "lines": [209, 212]},
+        "member_inputs": {"status": "inferred", "text": "The feedback itself and access to check the reported element.", "reason": "Lines 214-217.", "lines": [214, 217]},
+        "prerequisites": {"status": "not_applicable", "reason": "None."},
+        "ordered_steps": {"status": "explicit", "text": "1) Receive the feedback. 2) Check the reported issue. 3) Treat it as likely shared by silent others. 4) Improve/fix; do not dismiss it.", "quote": "So when one person from your clientele tells you something, that you need to improve or something is broken, just assume that everyone is thinking the same way, right? And don't take it lightly.", "lines": [209, 233]},
+        "decisions": {"status": "inferred", "text": "If the element works on your check, still investigate for others rather than closing the report.", "reason": "Lines 214-218 describe this case.", "lines": [214, 218]},
+        "exceptions": {"status": "inferred", "text": "The generalisation is a heuristic: a single report does not establish prevalence or reproduction.", "reason": "Spec safeguard; the body's 'probably' (212) concedes uncertainty.", "lines": [212, 232]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal improvement."},
+        "artifacts": {"status": "not_applicable", "reason": "None named."},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/esbupucpql.txt#p08",
+      "source_variant_note": "Onboarding 'final actions' (465-483): immediately after the invoice, get logins the same day - CRM and Business Manager; if the client has no Business Manager, send them a step-by-step link to set it up and have them grant admin rights so the member can advertise on their behalf; get everything in one day. Spec: access must be scoped (partner access/least privilege), not raw logins or blanket admin just because the source asks.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "On the onboarding call, right after invoice and agreement.", "quote": "It's just give us the logins immediately after the invoice and everything sorted out.", "lines": [465, 469]},
+        "member_inputs": {"status": "explicit", "text": "Client access to CRM and Meta Business Manager; the client sets up Business Manager if absent.", "quote": "Logins that are the same day, right. To the CRM business manager.", "lines": [470, 471]},
+        "prerequisites": {"status": "explicit", "text": "Invoice paid / agreement signed; Business Manager exists or is created by the client.", "quote": "If they don't even have Facebook set up yet and they just. Been have been running on organic the whole time. We make them set up the business manager.", "lines": [472, 474]},
+        "ordered_steps": {"status": "explicit", "text": "1) After the invoice, request access the same day. 2) If no Business Manager, send the Facebook step-by-step guide link. 3) Client grants the member rights to advertise on their behalf. 4) Collect everything needed in one day.", "quote": "I even put a link in there, you know, where they get a step by step guide on the Facebook. Side itself. How to set up their own business manager. And then they have to give me like, like admin rights.", "lines": [465, 483]},
+        "decisions": {"status": "explicit", "text": "Existing Business Manager -> grant access; none -> client creates one first.", "quote": "If they don't even have Facebook set up yet", "lines": [472, 474]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not accept or store raw passwords; request scoped partner/agency access with least privilege instead of blanket admin.", "reason": "Spec/reviewer safeguard; the body asks for 'logins' and 'admin rights' (468, 480).", "lines": [468, 481]},
+        "numerical_assumptions": {"status": "explicit", "text": "Same day / one day to collect access.", "quote": "Well, I just make sure that I have everything I need in one day and I squeeze it in, right.", "lines": [482, 483]},
+        "rights_approval": {"status": "explicit", "text": "Client grants the member rights to advertise on their behalf.", "quote": "You know, to come in and advertise on their behalf.", "lines": [479, 481]},
+        "artifacts": {"status": "inferred", "text": "Access grants to CRM and Business Manager; a setup-guide link sent to the client.", "reason": "Lines 470-481.", "lines": [470, 481]},
+        "success_evidence": {"status": "inferred", "text": "All access in hand within a day so launch is not delayed.", "reason": "Line 482.", "lines": [482, 483]}
+      },
+      "unsafe_or_rejected": [
+        "lines 468, 480: 'give us the logins immediately' / 'admin rights' - credential sharing and over-broad access; replace with scoped partner access."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/esbupucpql.txt#p09",
+      "source_variant_note": "Pricing objection handling (486-531): host charges 10K/month flat plus 10% net rev share; the only objection is the flat fee; he runs the financial model on screen, asks what is holding them back, names the unspoken objection, explains the fee makes the deal worth prioritising, and offers that the retainer is 'paid back' through rev share ('we just pay the difference in ref shares', 527); 'what if it doesn't work' is handled via terms and conditions (530-531). Spec: the retainer-credited-against-rev-share mechanic exists in the body; exact net remains contractual.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "On a sales call when the prospect hesitates on the flat monthly fee.", "quote": "And the only objection that I get is the fucking flat fee.", "lines": [486, 490]},
+        "member_inputs": {"status": "explicit", "text": "The financial model with the prospect's numbers; fee and rev-share terms; T&Cs covering non-performance.", "quote": "I share my screen, plug in the numbers, right. Show them what the projections are, and it's needed what the expectations are.", "lines": [493, 497]},
+        "prerequisites": {"status": "inferred", "text": "A written agreement/T&Cs that define how the retainer and rev share interact and what happens if results do not come.", "reason": "Lines 527-531 refer to the mechanic and to T&Cs without detail.", "lines": [527, 531]},
+        "ordered_steps": {"status": "explicit", "text": "1) Walk the financial model on screen. 2) Ask 'is there anything holding you back from pulling the trigger right now?' 3) If the tone says no, say so and ask for honesty. 4) Name the flat-fee objection. 5) Explain the fee secures prioritisation and that the difference is paid back via rev share. 6) Handle 'what if it doesn't work' via T&Cs.", "quote": "So we get into the ref show where we just pay the difference in ref shares. Okay. Makes sense. But what if it doesn't work? And then you can go into terms and conditions and all that stuff just to work things out.", "lines": [493, 531]},
+        "decisions": {"status": "inferred", "text": "If the prospect is clearly sold -> proceed; if hesitant -> surface and address the real objection.", "reason": "Lines 507-519.", "lines": [507, 519]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Host's pricing: 10K per month flat fee plus 10% net rev share (487-489, 535); 'other deals that pay me significantly more' (523) unquantified.", "quote": "I charge 10K right now, right. 10K per month, flat fee. And a 10% net worth share.", "lines": [487, 489]},
+        "rights_approval": {"status": "inferred", "text": "Fee structure and any retainer-credit mechanic must be in the signed agreement; the exact net is contractual.", "reason": "Line 531 defers to T&Cs.", "lines": [527, 531]},
+        "artifacts": {"status": "explicit", "text": "Financial model shown on screen; agreement/T&Cs.", "quote": "And I do the financial model. I do everything, right. I share my screen, plug in the numbers, right.", "lines": [493, 495]},
+        "success_evidence": {"status": "explicit", "text": "The host reports closing this prospect on 10k + 10% after valuable no-CTA follow-up.", "quote": "I sold them on a 10k a month, 10% net ref share gave me all the answers on that car. We didn't close with on the next ones. You know, I followed up with him in a valuable way without any CTA. Okay. End up signing.", "lines": [535, 539]}
+      },
+      "unsafe_or_rejected": [
+        "line 513: 'I'm not sold that you are sold on that' - confrontational framing; acceptable only as an honest question, not pressure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/esbupucpql.txt#p10",
+      "source_variant_note": "Onboarding sequence revision (540-615). Old (failed): client signs and pays the invoice, host walks him through the VSL to film and writes ad hooks; client takes two weeks on the VSL and 1.5 more weeks on ads; 3.5 weeks later nothing launched and the next 10k installment is due - client unhappy (545-577). Host takes full responsibility (581-582). Revised: tell the client not to pay yet; host writes the ad structure, hooks, body bullets and CTA and sends them with the access list; client records VSL and ads and fills a Google Drive with images/testimonials/trust assets; only then the client pays the invoice and the host writes copy/creative in ~1 hour and launches ('under two hours'). Spec matches; the two-hour launch is a claim, not a guarantee.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Every new client onboarding where launch depends on client-recorded assets (VSL, ads).", "quote": "What I'm going to do every single time I onboard someone. I said the expectation that, hey, I don't want you to pay me yet.", "lines": [589, 590]},
+        "member_inputs": {"status": "explicit", "text": "From the client: recorded VSL and ads following the provided hooks/bullets/CTA; a Google Drive of images, video and written testimonials and trust assets; required logins/access. From the member: ad structure, hooks, body bullets, CTA.", "quote": "I want you to fill up the Google Drive with images, testimonials videos, written testimonials, whatever assets and trust assets that you guys have accumulated throughout the years.", "lines": [591, 602]},
+        "prerequisites": {"status": "explicit", "text": "Assets complete before invoice and launch.", "quote": "But before I take any action after that, right? I just want to get you to get to VSL done. And I want you to have the ads done as well.", "lines": [597, 599]},
+        "ordered_steps": {"status": "explicit", "text": "1) Set the expectation: no payment yet. 2) Write and send the ad structure, hooks, body bullet points and CTA, plus the list of access needed. 3) Client records the VSL and the ads. 4) Client fills and shares the Google Drive of assets. 5) Client pays the invoice. 6) Member writes copy/creative (~1 hour) and launches.", "quote": "And then you pay the invoice and then we go done, right? Ask copy for the photo for the photo for the above the creative and all the stuff. For me, it's one hour. I come up with it. I write it. We're done. Ready to go.", "lines": [589, 610]},
+        "decisions": {"status": "not_applicable", "reason": "Single revised sequence; the old sequence is presented only as the failure."},
+        "exceptions": {"status": "explicit", "text": "Do not take the invoice first and then wait on assets - that is the described failure.", "quote": "Were they happy to pay the next 10 grand? Type in the chat. Yes or no? Type in the chat. You think that they were happy paying me the 10 grand after the fucking free in a half months? Fuck no.", "lines": [545, 577]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Hold all launch work until the VSL, ads and asset drive are delivered.", "quote": "But before I take any action after that, right? I just want to get you to get to VSL done.", "lines": [597, 598]},
+        "numerical_assumptions": {"status": "explicit", "text": "Failure timeline: 1-2 hours walkthrough (550); VSL finished two weeks later (558); ads 1.5 weeks after (567); 3.5 weeks with no action (569); 4 days to the next 10k installment (570-572). Revised: ~1 hour for copy (605); launch 'under two hours' (612) - host claim, not guarantee.", "quote": "Man. I launched the client under two hours. And what happens? We make money a lot faster.", "lines": [550, 614]},
+        "rights_approval": {"status": "inferred", "text": "The client decides when to pay; the member's hooks are drafts the client records in their own words (554); access is granted by the client.", "reason": "Lines 554, 596, 603.", "lines": [554, 603]},
+        "artifacts": {"status": "explicit", "text": "Ad structure, hooks, body bullets, CTA; client VSL and ads; Google Drive of trust assets; invoice; ad copy and creative.", "quote": "I write the ad hooks quick bullet points into the body. And just just a simple CDA, boom, send it to them.", "lines": [551, 556]},
+        "success_evidence": {"status": "explicit", "text": "Faster time to launch and to revenue; client pays without resentment.", "quote": "We make money a lot faster.", "lines": [612, 614]}
+      },
+      "unsafe_or_rejected": [
+        "lines 559-563: 'I was on their ass almost every single day. How are the ass looking?' x4 - daily nagging described in the failed sequence; not a step.",
+        "line 612: 'under two hours' launch - a claim, never a promise to a client."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/esbupucpql.txt#p11",
+      "source_variant_note": "Closing section (617-795): the host's 'character' message - set expectations firmly, make clients feel pressure, 'Be on people's necks... Knee on the neck' (658-662), a scripted sign-and-pay-now close (671-690), 'I'm a villain... I'm up your ass' (709-713), a pre-onboarding screening question about filming an ad on vacation (715-745), framing pressure as being in the client's interest (758-774), 'the nicer you are, the less money you make' (782-785). The spec extracts only the bounded parts: real extra value, real small-win status, no pressure-spend, no violent imagery, no harassing reminders, no assumed vacation availability. This review records the legitimate kernel (clear expectations, accountability to agreed timelines) and rejects the rest.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting expectations about speed, accountability and responsiveness with new clients.", "quote": "Setting expectations is a form of communication that's critical.", "lines": [617, 618]},
+        "member_inputs": {"status": "explicit", "text": "Agreed timeframes for client actions; the agreement to sign; the invoice.", "quote": "I expect stuff. I expect things to be done in a certain timeframe.", "lines": [752, 753]},
+        "prerequisites": {"status": "inferred", "text": "An agreed plan with dates against which to hold the client accountable.", "reason": "Lines 363-365 ('when you want an ad to be filmed at a certain time, tell them and hold them accountable').", "lines": [363, 365]},
+        "ordered_steps": {"status": "explicit", "text": "Legitimate kernel: 1) State plainly what you need, by when. 2) Hold the client to agreed dates. 3) Explain that speed and accountability serve their results. 4) Ask upfront how responsive they can be (the body's vacation question) and set expectations accordingly.", "quote": "When you want something done, when you want to sell to be done, when you want to add an ad to be filmed at a certain time, tell them and hold them accountable to it.", "lines": [362, 365]},
+        "decisions": {"status": "explicit", "text": "The host uses the vacation-filming question to screen character: an enthusiastic yes = 'my kind'; 'it depends' = not a fit (729-737).", "quote": "If he said, I know it depends on it. I already know this guy. Nah. This is not it.", "lines": [721, 737]},
+        "exceptions": {"status": "explicit", "text": "The host disclaims being 'a dick' and frames the pressure as mutual benefit; A-players want accountability.", "quote": "So don't think that I'm a dick or something. Right? Just so you know that working with us, like it requires, like performance, man.", "lines": [747, 750]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not assume availability during a client's vacation; do not send repeated pressure reminders; do not push signing/payment 'right after this call' without the client's own readiness.", "reason": "Reviewer safeguard against 658-690 and 721-745.", "lines": [658, 745]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdote: first payout of $52,000 (647) - host's claim.", "quote": "You know what happened when I got my first payout of $52,000?", "lines": [647, 647]},
+        "rights_approval": {"status": "inferred", "text": "Agreement signing (DocuSign, 673) and invoice payment are the client's actions on their own timeline; the product never applies the scripted pressure.", "reason": "Lines 671-690 script the pressure; no consent framework in body.", "lines": [671, 690]},
+        "artifacts": {"status": "explicit", "text": "Agreement sent for e-signature; invoice.", "quote": "Sir, I'm going to send you the agreement right now. You have to sign it via a docosign.", "lines": [672, 673]},
+        "success_evidence": {"status": "explicit", "text": "The host claims his retention comes from being a 'good guy' who is tough 'when it's game time'; qualitative.", "quote": "The reason I retain clients more is because they know that I'm a good guy. I can be a friend or whatever. But when it's game time and it's war, man, I don't play around.", "lines": [788, 791]}
+      },
+      "unsafe_or_rejected": [
+        "lines 658-662: 'Be on people's necks... Knee on the neck. Don't let them go.' - violent imagery and harassment framing; rejected.",
+        "lines 362-378, 623-626: 'Your job is to make them feel uncomfortable as fuck... they should feel the pressure' - coercion as method; rejected.",
+        "lines 671-690: scripted 'sign this doc... Pay the invoice... right after this call' close - pressure to sign/pay immediately; rejected.",
+        "lines 709-713: 'I'm a villain man. I will make sure that I'm up your ass. Because I want to get paid more money' - abusive framing; rejected.",
+        "lines 721-745: expecting a client on vacation to have their spouse film ads on the spot as a screening test - assumed availability; rejected as a requirement.",
+        "lines 782-785: 'the nicer you are, the less money you make... You have to become a tough motherfucker' - not a rule.",
+        "lines 647-651: 'I didn't tolerate shit anymore... don't talk to me anymore' - contempt framing; rejected."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

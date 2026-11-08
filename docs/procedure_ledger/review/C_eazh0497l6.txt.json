@@ -1,0 +1,119 @@
+{
+  "source_id": "C/eazh0497l6.txt",
+  "raw_sha256": "28c47df862e290f27a8a3f7064895e209495086876a1507cb6d39adb8aa45729",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 05",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or 'this is by' statement. The speaker is an unnamed trainer recording a short lesson ('Now in today's training', line 1; 'Check the next video what to do next', line 39). 'Daniel' and 'David' at lines 9-12 are example first names for a text message, not attribution. The spec summary attributes the title to 'MGO metadata', which is outside the body.",
+    "The speaker refers to 'our sales team and also with the sales teams of our clients' (line 8), so the practices are presented as an agency's own and its clients' sales practice.",
+    "Transcription artefacts: 'elites' (line 28) is almost certainly 'leads'; 'undue to disturb' (line 31) is 'on do not disturb'; 'reduce the notes' (line 21) is probably 'reduce the nos'. Quotes keep the garbled words.",
+    "The body never discusses consent, opt-in, or the legal basis for texting/calling a form lead; it presumes a form fill is followed by an immediate text and call (lines 33-34)."
+  ],
+  "procedures": [
+    {
+      "id": "C/eazh0497l6.txt#p01",
+      "source_variant_note": "The body teaches first-contact practice for inbound form leads: text first with the salesperson's first name (8-9), then call (10), and in the text ask multiple-choice / open-ended availability questions instead of yes/no (17-27); text immediately after the lead comes in (33-34). The spec summary's 'truthful business identity' and 'genuine decline/none option' are the spec author's framing; the body only says text 'with our name' and gives three positive options, it does not describe a decline option. 'Answer/no-response are distinct' matches lines 22-23.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the first point of communication with an inbound lead who has just filled out a form, by a salesperson or sales team (own or client's).", "quote": "When it comes to establishing the first point of communication with elites, okay? This is something that you need to train your salespeople on or yourself as a salesperson.", "lines": [27, 29]},
+        "member_inputs": {"status": "inferred", "text": "The salesperson's first name to sign the text; the lead's phone number from the form; a short menu of positive time options to offer (e.g. five minutes now, later today, or send questions by text).", "reason": "Lines 9-10 use the sender's first name; lines 23-25 give the option menu; the lead's number is implied by texting and dialling a form lead (title, lines 33-34).", "lines": [9, 25]},
+        "prerequisites": {"status": "inferred", "text": "An inbound lead that has submitted a form, and a salesperson trained on this first-contact pattern.", "reason": "The title frames inbound form leads; lines 28-29 say the pattern is something to train salespeople on or yourself.", "lines": [28, 29]},
+        "ordered_steps": {"status": "explicit", "text": "1) Text the lead immediately with your first name ('hey, it's Daniel'). 2) Then call. 3) In the text, ask an open-ended / multiple-choice availability question rather than yes/no, offering several positive options (time now, later today, or send questions). 4) Offer video notes as well (covered in the next video).", "quote": "we make sure that we text them with our name, okay? If I text them, hey, it's Daniel, right? Hey, it's David. And then I call them", "lines": [8, 10]},
+        "decisions": {"status": "explicit", "text": "Yes/no question vs multiple-choice: if asked 'do you have time today, yes or no', a no is a no and a non-answer is a non-answer; instead split the ask into several positive options to raise the odds of a yes.", "quote": "If it's no, it's no, right? Or if they don't answer, they don't answer. Now, if you tell them, hey, do you have time today? Hey, I have, I have some time and five minutes. I have some time later today or should me have some questions if you have any already, right?", "lines": [22, 25]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no case where this first-contact pattern should not be used."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "A clear 'no' to the availability question is treated as a no (the lesson does not say to push past it); no further hold conditions.", "reason": "Line 22 'If it's no, it's no' acknowledges the refusal, but the body does not give an explicit stop instruction, and lines 30-32 encourage repeated dialling before any answer.", "lines": [22, 23]},
+        "numerical_assumptions": {"status": "explicit", "text": "Yes/no question gives a 50-50 chance of a positive answer (speaker's assertion, line 19); texting quickly gives a '50% higher chance to close', explicitly not backed by data (35-36); 'five minutes' is an example time offer (24); 'dial twice', sometimes 'triple' (30).", "quote": "you ask them a yes or no question, the probability of them having a positive answer is 50-50.", "lines": [19, 19]},
+        "rights_approval": {"status": "unknown", "reason": "The body never addresses consent or permission to text or call a form lead; it presumes contact follows the form (lines 33-34). Nothing in the source establishes that a form submission authorises any channel."},
+        "artifacts": {"status": "explicit", "text": "A first-contact text message signed with the salesperson's first name containing a multiple-choice availability question; video notes sent by text.", "quote": "Manually, I always recommend it to text them and send them video notes is one of the best practices that we use within our sales teams.", "lines": [37, 39]},
+        "success_evidence": {"status": "inferred", "text": "More leads answer positively / book; no metric, baseline or window is given.", "reason": "Line 26 'you increase the odds of getting a yes' and line 35 'higher chance to close them' are the only outcome statements, and the speaker disclaims data behind the 50% figure (35-36).", "lines": [26, 36]}
+      },
+      "unsafe_or_rejected": [
+        "lines 10-13 and 30-32: calling twice (or three times) in a row so the second call rings through a lead's Do Not Disturb setting ('you call them the first time, it doesn't go through. The second time you dial them, it goes through') — deliberately evading a recipient's call-blocking setting; recorded, not a product tactic.",
+        "lines 35-36: a '50% higher chance to close' figure the speaker admits is 'not like some random statistics backed by fuck lot of data' — unsubstantiated claim, must not be presented to members as evidence."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/eazh0497l6.txt#p02",
+      "source_variant_note": "The statement 'Form submission alone is NOT consent to any channel' does not appear in the body in any form. The body presumes a form lead can be texted and called immediately (lines 33-34) and never mentions consent. This entry records an absence, not a source procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "The body does not discuss consent or channel permission at all."},
+        "member_inputs": {"status": "not_applicable", "reason": "No source procedure exists for this statement."},
+        "prerequisites": {"status": "not_applicable", "reason": "No source procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No source procedure; the spec statement is a policy constraint added by the spec author."},
+        "decisions": {"status": "not_applicable", "reason": "No source procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "No source procedure."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no hold condition tied to consent; it only says 'If it's no, it's no' (line 22) about the availability question."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures relate to consent."},
+        "rights_approval": {"status": "unknown", "reason": "The source is silent on whether a form submission permits texting or calling; it assumes it does (lines 33-34, 'text them immediately after the anonymous'), without saying so."},
+        "artifacts": {"status": "not_applicable", "reason": "No source procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "No source procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 33-34: contact is assumed immediately after the form with no mention of consent or opt-in; recorded as a gap, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/eazh0497l6.txt#p03",
+      "source_variant_note": "The body claims that after texting with your name, the second dial 'goes through and it has maybe Daniel, maybe David' (lines 11-12), i.e. the lead sees the name. This is the speaker's conjecture about the lead's phone showing a name and about repeated calls bypassing Do Not Disturb; no integration, caller-ID service or verification is described. The spec summary correctly labels it speculation.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Offered for the situation where the lead has Do Not Disturb on and an unknown number would otherwise be ignored.", "reason": "Lines 4-7 describe the speaker's own phone on Do Not Disturb and ignoring unknown numbers as the motivating problem.", "lines": [4, 7]},
+        "member_inputs": {"status": "inferred", "text": "The salesperson's first name used in the preceding text.", "reason": "Lines 9-10 sign the text with a first name, which is what the speaker expects to appear on the call.", "lines": [9, 12]},
+        "prerequisites": {"status": "explicit", "text": "A text with the salesperson's name must precede the call.", "quote": "we make sure that we text them with our name, okay?", "lines": [8, 9]},
+        "ordered_steps": {"status": "explicit", "text": "1) Text with your name. 2) Call; the first call does not ring through Do Not Disturb. 3) Dial a second time; the speaker claims it rings through and may display the name.", "quote": "if they have do not disturb on, you call them the first time, it doesn't go through. The second time you dial them, it goes through and it has maybe Daniel, maybe David, right?", "lines": [10, 12]},
+        "decisions": {"status": "not_applicable", "reason": "Single described path; no branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; the body encourages a second and sometimes third dial regardless (lines 30-31)."},
+        "numerical_assumptions": {"status": "explicit", "text": "Dial twice, sometimes three times (speaker's rule of thumb).", "quote": "we always dial twice, okay? Sometimes even if you don't triple that, right?", "lines": [29, 30]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed; the tactic is about defeating the recipient's phone setting, which the body does not frame as a permission question."},
+        "artifacts": {"status": "not_applicable", "reason": "No artefact beyond the text message in p01."},
+        "success_evidence": {"status": "inferred", "text": "The lead 'sees' who is calling and is likelier to pick up; no measure given.", "reason": "Lines 13-14 'when they see it, they see it as a higher probability' is a claim with no metric.", "lines": [13, 14]}
+      },
+      "unsafe_or_rejected": [
+        "lines 10-13, 30-32: repeated back-to-back dialling to bypass a recipient's Do Not Disturb setting — evading a recipient-side restriction; rejected as a product tactic.",
+        "lines 11-12: the caller-display claim ('it has maybe Daniel, maybe David') is unverified conjecture; must not be stated to members as how phones work."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/eazh0497l6.txt#p04",
+      "source_variant_note": "Two numeric claims: a yes/no question has a '50-50' chance of a positive answer (line 19), and texting quickly gives a '50% higher chance to close' (35-36), with the speaker explicitly disclaiming data support for the latter. Neither is a procedure; this entry records the figures and their status.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Numeric claims, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Numeric claims only."},
+        "prerequisites": {"status": "not_applicable", "reason": "Numeric claims only."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Numeric claims only; the actions they support are in p01 and p05."},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "No branch."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "No stop condition."},
+        "numerical_assumptions": {"status": "explicit", "text": "50-50 likelihood of a positive answer to a yes/no question (speaker assertion, not derived; a yes/no question is not necessarily 50/50); '50% higher chance to close' when texting quickly, which the speaker says is not backed by data. Both are rhetorical figures, not measured rates.", "quote": "there is a 50% higher chance to close them. It's not like some random statistics backed by fuck lot of data. But just so you know, you have a 50% higher chance of closing them when you text them quickly.", "lines": [35, 37]},
+        "rights_approval": {"status": "not_applicable", "reason": "No action."},
+        "artifacts": {"status": "not_applicable", "reason": "No artefact."},
+        "success_evidence": {"status": "unknown", "reason": "The figures are offered as outcomes but no measurement, baseline or window is given, and the speaker disclaims data (35-36)."}
+      },
+      "unsafe_or_rejected": [
+        "lines 35-37: unsubstantiated '50% higher chance' statistic, admitted as not data-backed; not to be repeated as evidence."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/eazh0497l6.txt#p05",
+      "source_variant_note": "The body says the quick follow-up text can be done 'to automations to AI or even manually', and the speaker recommends manual texting plus video notes (37-39). Both are presented as options; the body does not describe any built automation, nor does it address permission for automated contact.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies right after a lead comes in, when deciding how to send the quick first text.", "quote": "And also text them immediately after the anonymous.", "lines": [33, 34]},
+        "member_inputs": {"status": "inferred", "text": "Choice of channel execution (manual vs automation/AI); if manual, the salesperson's time to record a video note.", "reason": "Line 37 lists the options; lines 37-38 describe manual texting and video notes.", "lines": [37, 38]},
+        "prerequisites": {"status": "unknown", "reason": "No automation tool, template or setup is described."},
+        "ordered_steps": {"status": "explicit", "text": "1) Text the lead quickly after the form. 2) Do so via automation/AI or manually. 3) Speaker's recommendation: manually text and send video notes.", "quote": "You can do it to automations to AI or even manually. Manually, I always recommend it to text them and send them video notes", "lines": [37, 38]},
+        "decisions": {"status": "explicit", "text": "Manual vs automated/AI first text; the speaker recommends manual with video notes.", "quote": "You can do it to automations to AI or even manually. Manually, I always recommend it", "lines": [37, 37]},
+        "exceptions": {"status": "unknown", "reason": "No condition given for when automation is preferable."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'50% higher chance to close' when texting quickly — speaker disclaims data support; rhetorical figure.", "quote": "you have a 50% higher chance of closing them when you text them quickly", "lines": [36, 37]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not say whether automated contact of a form lead is permitted or who approves it; the automation option is mentioned in one clause (line 37) with no detail."},
+        "artifacts": {"status": "explicit", "text": "Quick follow-up text; video notes.", "quote": "text them and send them video notes", "lines": [38, 38]},
+        "success_evidence": {"status": "inferred", "text": "Higher close rate from quick texting; no measurement given.", "reason": "Lines 35-37 claim the uplift without data.", "lines": [35, 37]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

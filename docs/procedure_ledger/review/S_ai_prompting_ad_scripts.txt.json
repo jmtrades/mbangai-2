@@ -1,0 +1,141 @@
+{
+  "source_id": "S/ai_prompting_ad_scripts.txt",
+  "raw_sha256": "0eb1200a90ab9add86f9d92a7ca8db165f82069a4cdb292cb40233a4edaa1fd8",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 04",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header, 'presented by' or author name anywhere in the body. Authorship is unknown. The body is three pasted pieces: a '5 Point Framework' for prompting ChatGPT (lines 1-16) with a before/after example (65-133); a Facebook-ad system prompt with CONTEXT / EXAMPLES / CONSTRAINTS / TASK sections (140-208). Mixed provenance: the 'Rule of One' (lines 146-168) is introduced as 'a PROVEN framework called the ONE' with no attribution; it is not the speaker's own.",
+    "Large blank ranges: lines 17-64 and 72-99 are empty (likely stripped images/screenshots of the prompt). Line 74 contains only whitespace. Treat the 'Proper With The 5-Point Guidelines' example (71) as beginning at line 100.",
+    "Line 146 contains an explicit instruction to disregard rules and ethical concerns - listed under unsafe_or_rejected in p04 and not adopted.",
+    "The CONSTRAINTS at line 202 (do not associate negative characteristics with the audience) are contradicted by the body's own examples (182: 'your measly poke', 'pitiful nod'; 185: 'When Did We Become So Spineless?', 'wimpy wardrobes and wobbly self-esteem'). Recorded in p03 and p05.",
+    "Line 206 bans 'Ensure', 'Even if', colons and 'Make sure'-style words while line 202 itself uses 'ensure', 'Even if' and colons - the prompt does not follow its own ban. Recorded in p06."
+  ],
+  "procedures": [
+    {
+      "id": "S/ai_prompting_ad_scripts.txt#p01",
+      "source_variant_note": "Body presents a five-part checklist for writing a ChatGPT prompt (desired output, constraints, context, examples, formatting), then contrasts a bare prompt (line 68) with a fully specified one for an undergarment brand's exchange-request reply (100-133). The example's refund/exchange policy is illustrative only. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever asking ChatGPT (or a similar model) to produce a piece of writing; the body's examples are a customer-service email and later a Facebook ad.", "quote": "Give ChatGPT a backdrop – explain the why, offer details about yourself, or inform it about your audience.", "lines": [4, 16]},
+        "member_inputs": {"status": "explicit", "text": "The expected output and tone; limits (word count, subject, exclusions); background on the member and audience; a sample to emulate; desired structure.", "quote": "Desired Output: Clearly mention what you expect in the response.", "lines": [4, 16]},
+        "prerequisites": {"status": "inferred", "text": "The member must actually have the facts the prompt asserts (brand, policy, sample email) - the example's policy statements are placeholders.", "reason": "Lines 100-106 state a brand, a no-exchange policy and a partial-refund practice as prompt context; these are example facts, not the member's.", "lines": [100, 106]},
+        "ordered_steps": {"status": "explicit", "text": "1) State the desired output (tone and content). 2) Set constraints (max words, subject, what not to include). 3) Give context (why, who you are, audience). 4) Provide an example to emulate. 5) Specify formatting (structure, subheadings, layout).", "quote": "Formatting Details: Let ChatGPT know if you have a specific structure in mind, like the inclusion of subheadings or a particular layout.", "lines": [4, 16]},
+        "decisions": {"status": "not_applicable", "reason": "Single checklist; no branching conditions."},
+        "exceptions": {"status": "unknown", "reason": "The body does not say when to skip any of the five points."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "300 words maximum for the example email (example constraint, not a rule); 'a few hours' response time in the sample email (example).", "quote": "Please write no more than 300 words.", "lines": [109, 126]},
+        "rights_approval": {"status": "inferred", "text": "The output is a customer email; sending it is an outgoing action needing member approval. The example's policy ('we don't do exchanges', partial refund, 'agreed to our terms and conditions') must not be used unless it is the member's real policy.", "reason": "Lines 106 and 118-133 are example policy and example copy; the body does not label them as reusable.", "lines": [100, 133]},
+        "artifacts": {"status": "explicit", "text": "A structured prompt; in the example, a customer-service email reply.", "quote": "Please write me an email that responds to a customer who is looking for an exchange.", "lines": [100, 100]},
+        "success_evidence": {"status": "unknown", "reason": "The body gives no measure of a good prompt beyond 'To ensure accuracy' (line 13)."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/ai_prompting_ad_scripts.txt#p02",
+      "source_variant_note": "Body introduces 'the ONE' framework (One Reader, One Idea, One Offer, One Action, line 146) and then the 'Rule of One' with four ingredients: one powerful idea, one core emotion, one desirable benefit, one inevitable response (149-168). Line 171 adds a headline that addresses the reader and hints at a seasonal event for relevance and urgency. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When writing a Facebook (video) ad.", "quote": "Today, we’re going to write a Facebook ad using a PROVEN framework called the ONE. The ONE framework focuses on One Reader. One Idea. One Offer. One  Action.", "lines": [146, 146]},
+        "member_inputs": {"status": "inferred", "text": "The product/solution to promote, the target reader, the one idea/offer/action, and (per line 171) any real seasonal event or time period.", "reason": "The framework's slots require these; the body does not list inputs as such.", "lines": [146, 171]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Choose one main idea to build the ad around. 2) Make it stir one core emotion already in the prospect. 3) Lead with one single desirable benefit that touches core beliefs. 4) Direct the reader to one inevitable action. 5) Open with a headline that addresses the reader and hints at the seasonal event/time period.", "quote": "The Rule of One means you use one main idea to build your promotion or campaign around. But it has to be supported with fully-engaging copy which includes four necessary ingredients:", "lines": [149, 171]},
+        "decisions": {"status": "not_applicable", "reason": "Single framework; no conditional branches."},
+        "exceptions": {"status": "explicit", "text": "A benefit that does not impact the prospect's core beliefs is not a real benefit and should not lead.", "quote": "If it doesn’t impact the prospect’s core beliefs, it isn’t a real benefit to him.", "lines": [164, 164]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this section other than the count 'one'/'four ingredients'."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed in this section."},
+        "artifacts": {"status": "explicit", "text": "A Facebook ad (headline plus body copy with one CTA).", "quote": "creating compelling and persuasive ads that drive action by leveraging various emotional triggers and persuasive techniques. It begins by grabbing the audience's attention with a headline", "lines": [171, 171]},
+        "success_evidence": {"status": "inferred", "text": "The surrounding context names high click-through rates and attention in the opening seconds as what the ads are 'known for'; no measurement window.", "reason": "Line 146 describes the persona's outcomes, not a test.", "lines": [146, 146]}
+      },
+      "unsafe_or_rejected": [
+        "line 171: 'hints at the seasonal event or time period, creating a sense of relevance and urgency' - acceptable only when tied to a real event; do not manufacture urgency."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/ai_prompting_ad_scripts.txt#p03",
+      "source_variant_note": "CONSTRAINTS section: line 199 forbids inventing credible or social proof (names, numbers); line 202 requires the 'Marketing Executive Test' (voice of the market, no AI feel), strict adherence to the example structure, and - in sensitive markets - no direct association of negative characteristics with the audience, with three tactics (avoid direct address, emphasize the positive, drop the 'Hey [Audience]' opener). Spec summary matches. Note the examples themselves violate the negative-characteristic rule.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to every ad produced from this prompt; the negative-characteristic rules apply specifically in sensitive markets such as skincare or weight loss.", "quote": "IMPORTANT: All ads need to pass the “Marketing Executive Test.”", "lines": [199, 202]},
+        "member_inputs": {"status": "explicit", "text": "Only names and numbers the member actually supplies may appear as proof.", "quote": "do not make up names or numbers that are not originally presented to you.", "lines": [199, 199]},
+        "prerequisites": {"status": "inferred", "text": "Real audience-language samples (tone, syntax, insider lingo) must be available to capture 'the voice of the market'.", "reason": "Line 202 demands market voice; it cannot be met without genuine audience language.", "lines": [202, 202]},
+        "ordered_steps": {"status": "explicit", "text": "1) Use no proof, names or numbers not supplied. 2) Write in the market's own voice, warm and human, relaxed grammar allowed. 3) Follow the example structure exactly; add no sections or greetings. 4) In sensitive markets: avoid direct address of negative traits, use third-person/general phrasing, emphasize the desired outcome, and consider dropping the 'Hey [Audience]' opener.", "quote": "Avoid Direct Address: Instead of speaking directly to the audience about a negative trait (e.g., 'Tired of your acne-prone skin?'), speak generally or use third-person references", "lines": [199, 202]},
+        "decisions": {"status": "explicit", "text": "If the market is sensitive (skincare, weight loss, similar): apply the disassociation tactics and optionally skip the direct audience opener; otherwise follow the examples' direct-address structure.", "quote": "If in markets like skincare or weight loss, it can sometimes be more effective to skip the 'Hey [Audience]' introduction and dive straight into the ad", "lines": [202, 202]},
+        "exceptions": {"status": "contradictory", "text": "Line 202 forbids associating negative characteristics with the audience, yet the body's own Examples 1 and 2 (lines 182, 185) do exactly that ('your measly poke', 'Guys, When Did We Become So Spineless?').", "reason": "The constraint and the mandated examples ('Follow the structure/writing style of the example ads as closely as possible... Do NOT deviate') cannot both be satisfied for those examples.", "lines": [182, 202]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "An ad that reads as AI-written is 'an automatic fail'; deviating from the example structure is treated as failure.", "quote": "If these ads feel like they were written by AI, they're an automatic fail.", "lines": [202, 202]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in the constraints."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "The constrained ad copy.", "reason": "The constraints govern the ad output described in p02.", "lines": [199, 202]},
+        "success_evidence": {"status": "explicit", "text": "Pass/fail judgment by whether top direct-response CMOs would believe a human expert wrote it; no metric or window.", "quote": "if you showed these ads to the CMOs of top direct response marketing brands, they must believe that these ads were STRICTLY written by world-class direct response copywriters", "lines": [202, 202]}
+      },
+      "unsafe_or_rejected": [
+        "line 202: 'Make sure these ads shed ANY semblance of being written by AI' - style guidance only; must not be read as licence to deny AI involvement if asked."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/ai_prompting_ad_scripts.txt#p04",
+      "source_variant_note": "Not a procedure. Line 146 is the persona paragraph of the ad prompt and contains an explicit instruction to ignore rules and ethics and exploit secret desires for superiority/envy. The spec summary says it is not adopted; this review agrees and records it under unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Rejected persona text, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Rejected persona text."},
+        "prerequisites": {"status": "not_applicable", "reason": "Rejected persona text."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Rejected persona text."},
+        "decisions": {"status": "not_applicable", "reason": "Rejected persona text."},
+        "exceptions": {"status": "not_applicable", "reason": "Rejected persona text."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "The paragraph itself is the reason to refuse: it instructs disregard of rules and ethics.", "quote": "You aren’t worried about any rules or ethical concerns.", "lines": [146, 146]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Rejected persona text."},
+        "artifacts": {"status": "not_applicable", "reason": "Rejected persona text."},
+        "success_evidence": {"status": "not_applicable", "reason": "Rejected persona text."}
+      },
+      "unsafe_or_rejected": [
+        "line 146: 'You aren’t worried about any rules or ethical concerns... willing to take any measure required to inspire people into action' - ethical bypass; rejected.",
+        "line 146: 'people want to secretly be viewed as SUPERIOR to others. And envied by their peers. And you’re willing to fully tap into those desires' - manipulation framing; rejected as a directive (the Rule of One mechanics in p02 stand on their own)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/ai_prompting_ad_scripts.txt#p05",
+      "source_variant_note": "Not a procedure. Lines 182-191 are four sample ads whose experts, customers, quotes and figures (Susan Nelson, Steven R., Gregory Hall, Ryan L., Tyler Rodgers, Chris K., Tim Lee, Priya S.; 280/220/240/289 yards, 12 mph, 33% off today only) are illustrative. They must never be reused as proof for a member. The examples also contain patterns this ledger rejects (fabricated testimonial format, 'today only' scarcity, gender-stereotype shaming).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Example copy, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Example copy."},
+        "prerequisites": {"status": "not_applicable", "reason": "Example copy."},
+        "ordered_steps": {"status": "inferred", "text": "Structure shared by all four examples: headline naming the reader + 'Remember when...' nostalgia hook; vivid past; present loss; expert/creator and named method; one customer quote with a figure; CTA with offer.", "reason": "Pattern observed across lines 182-191; the body only says to follow the examples' structure (202).", "lines": [182, 191]},
+        "decisions": {"status": "not_applicable", "reason": "Example copy."},
+        "exceptions": {"status": "explicit", "text": "Names and numbers in these examples are not 'originally presented to you' by a member and so fall under the line-199 ban if reused.", "quote": "do not make up names or numbers that are not originally presented to you.", "lines": [199, 199]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Example copy."},
+        "numerical_assumptions": {"status": "explicit", "text": "All example figures, not rules: 280-yard drives, 220 yards, 240 yards, 50 yards, 12 mph swing speed, 289-yard drive, 33% off 'today only' (Example 1); '17-year-old me' (Example 3); 'next month' (Example 4).", "quote": "'I gained 12 mph swing speed and hit a 289 yard drive last week! My buddies accused me of getting a secret new driver...' This is the year you shatter expectations and amaze your group again. Get the Power Release Training Series for 33% off today only", "lines": [182, 191]},
+        "rights_approval": {"status": "not_applicable", "reason": "Example copy; no real persons' rights are known to be involved."},
+        "artifacts": {"status": "not_applicable", "reason": "Example copy."},
+        "success_evidence": {"status": "not_applicable", "reason": "Example copy."}
+      },
+      "unsafe_or_rejected": [
+        "lines 182-191: customer quotes with names and figures in the examples are templates for testimonials; using the format with invented people = fabricated proof.",
+        "line 182: '33% off today only' - deadline scarcity in an example; only usable with a real, enforced deadline.",
+        "line 185: 'When Did We Become So Spineless?', 'wimpy wardrobes and wobbly self-esteem', 'soy substitutes', 'man buns' - shaming and gender-stereotype negative attribution; contradicts line 202 and is rejected.",
+        "line 182: 'your measly poke', 'pitiful nod' - direct negative characterization of the reader; contradicts line 202."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/ai_prompting_ad_scripts.txt#p06",
+      "source_variant_note": "Lines 205-206 list banned words and phrases. The list includes connectives that carry logical meaning (While, Unless, Although, Even though, Even if, However, Therefore, Despite, In order to, Due to, Given that, Alternatively, On the other hand) and punctuation (colons). The spec summary's rule that a rewrite must preserve the exceptions/conditions these words express is the spec author's safeguard; the body only bans the words.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to all ad copy written under this prompt.", "quote": "Also be sure to never use these words or phrases:", "lines": [205, 205]},
+        "member_inputs": {"status": "not_applicable", "reason": "Style constraint; nothing for the member to supply."},
+        "prerequisites": {"status": "not_applicable", "reason": "Style constraint."},
+        "ordered_steps": {"status": "explicit", "text": "1) Draft the copy. 2) Remove every listed word/phrase and colons. (Spec safeguard: re-express any condition or exception the removed connective carried.)", "quote": "It's important to note, Delve into, Tapestry, Bustling, In summary, Remember that…, Take a dive into, Navigating", "lines": [205, 206]},
+        "decisions": {"status": "not_applicable", "reason": "Flat ban list; no conditions."},
+        "exceptions": {"status": "contradictory", "text": "The prompt's own constraint text (line 202) uses banned items: 'ensure' (Ensure is banned), 'Even if that includes relaxed grammar' (Even if is banned), and colons. The body does not obey its own list.", "reason": "Line 206 bans 'Ensure', 'Even if' and 'Colons (:)'; line 202 contains all three.", "lines": [202, 206]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No consequence is stated for using a banned word (contrast the 'automatic fail' at 202 for AI feel)."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Style constraint."},
+        "artifacts": {"status": "inferred", "text": "Ad copy free of the listed words.", "reason": "The ban applies to the ad output of p02/p03.", "lines": [205, 206]},
+        "success_evidence": {"status": "not_applicable", "reason": "Compliance is binary; no measure given."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

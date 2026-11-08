@@ -1,0 +1,295 @@
+{
+  "source_id": "C/cqjizpq7tm.txt",
+  "raw_sha256": "4dd3c818b60a9029e2d693745ba92db18c5c23e699e7d6166446ce52d3616210",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 05",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header; the title's 'MGO metadata' is outside the body. Unnamed host of a group call; mentions 'my brother' (348). Members: naru (7), Romance (52), Ramesh (191), Isaac (230, 371), Ben (517). Do not assert an author.",
+    "Degraded ranges: 34 (repeated 'yeah'), 82-85 (repeated 'It's a real'), 118 (noise), 174-176, 316-321 ('I don't know' / repeated 'yeah'), 399-400, 418-419, 439-446 (fragmentary), 548-550 (truncated ending). The whiteboard drawn at 99-107 and the member's Instagram shared at 358-369 are not in the body (unavailable). Lines 1-90 are small talk and a wins round.",
+    "Transcription renderings kept in quotes: 'click to read' = click-through rate, 'short read'/'show read' = show rate, 'book and read' = booking rate, 'up to rate' = opt-in rate, 'color volume' = call volume, 'clothes' = close, 'webby' = webinar, 'row S' = ROAS, 'clarity pay' = Klarna, 'split it' = Splitit.",
+    "Referenced but unavailable: 'a whole SOP on this for the show rate best practices' (484-486); a pitch recording (533-536).",
+    "Lines 329-350 and 409-416 reason about lead quality from nationality and race (a member's Nigerian leads 'have no money'; viewers seeing 'only black people' would think 'this is not for me'); recorded under unsafe_or_rejected and excluded from every field."
+  ],
+  "procedures": [
+    {
+      "id": "C/cqjizpq7tm.txt#p01",
+      "source_variant_note": "After the financial model (previous call), actuals will never equal the forecast (14-17); bottleneck analysis is what 'data driven decisions' really means (20-23): for each stage, the target, the action needed, and the reason the gap occurred, plus how much money is lost by not solving it now (24, 91-96). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies once a client's financial model exists and campaigns are running; every member with a client.", "quote": "like the financial modeling mapping out like how everything is to look like but right now I want to talk about okay now that we have done the financial model", "lines": [13, 14]},
+        "member_inputs": {"status": "inferred", "text": "The financial model's stage targets and the actual metrics per funnel stage.", "reason": "Lines 91-96 compare target with actual per stage; the stages are listed in p02-p04.", "lines": [91, 96]},
+        "prerequisites": {"status": "explicit", "text": "A completed financial model with targets.", "quote": "obviously right this is never gonna be like the fucking same number that we need to hit either gonna over perform always gonna underperform", "lines": [16, 17]},
+        "ordered_steps": {"status": "explicit", "text": "1) Expect actuals to over- or under-perform the model. 2) For each stage, state the target. 3) Identify where actual falls short (the bottleneck). 4) State the action to take and the reason the shortfall occurred. 5) Quantify the money lost if the bottleneck is not solved today/this week.", "quote": "What is the cool that you try to reach Arent like the target that we need to have Literally the action that you need to do and the reasons why That is occurred", "lines": [91, 94]},
+        "decisions": {"status": "inferred", "text": "Which stage is the bottleneck determines the action (creative, page, qualification, pitch, follow-up), elaborated in p05-p12.", "reason": "Line 95 'This is what good looks like this what bad looks like and these are the actions'; the per-stage branches follow.", "lines": [95, 96]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Host aims for 4x ROAS on a first webinar and calls it the '100k Webby' (78-80) — the host's own target, not a rule.", "quote": "Okay, yeah, I always tried to aim for the 4x row S for the first Webby.", "lines": [78, 78]},
+        "rights_approval": {"status": "not_applicable", "reason": "Analysis only; no outgoing or spend action in this passage."},
+        "artifacts": {"status": "inferred", "text": "A per-stage bottleneck analysis (drawn on a whiteboard, not in the body).", "reason": "Lines 99-107 set up a whiteboard; its content is unavailable.", "lines": [99, 107]},
+        "success_evidence": {"status": "inferred", "text": "Money recovered by solving the bottleneck, measured per stage against the model; no window beyond 'right now or this week or today'.", "reason": "Line 24.", "lines": [24, 24]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p02",
+      "source_variant_note": "Metrics for a paid webinar funnel (112-131): CPM on Meta, then link click-through rate (not all-clicks CTR); the host says the link-click column in Ads Manager shows 'how many the unique people are actually clicking through', which conflates link clicks with unique clicks — the spec author is right that provider definitions must be used. Example values given at 163-173.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When measuring a webinar funnel run with paid ads (the body's example; organic or both also possible).", "quote": "Simply with running ads too, but I know so you guys do it organically or even both but I will use example with like running ads", "lines": [112, 112]},
+        "member_inputs": {"status": "inferred", "text": "Meta Ads Manager access with the link-click metric column enabled.", "reason": "Lines 128-129.", "lines": [128, 129]},
+        "prerequisites": {"status": "unknown", "reason": "Nothing beyond running ads is stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Record CPM on Meta. 2) Record link click-through rate, distinguished from all-clicks CTR. 3) In Ads Manager select the link-click column so the figure reflects people clicking through, not repeated clicks. 4) Then opt-in rate, show rate, booking rate, call show rate, cash collected (p03-p04).", "quote": "The link click to read so not only the quick click to read with the link click to read That's a difference in there. Does somebody know what the difference is the link click to read and the normal click to read", "lines": [122, 123]},
+        "decisions": {"status": "not_applicable", "reason": "Definitions, no branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example values: CPM 7; link CTR target 2%, example 1.8%; opt-in rate 19%; show rate to the call 25% (163-173). 'Let's say' figures, not benchmarks.", "quote": "Let's say the cpm's is 7 Let's say the link click rate is how much Usually you want to have 2 but let's take like let's say 1.8 or something, you know 1.8% click through it", "lines": [165, 168]},
+        "rights_approval": {"status": "not_applicable", "reason": "Reading metrics only."},
+        "artifacts": {"status": "inferred", "text": "A metrics table per stage (on the whiteboard; unavailable).", "reason": "Lines 114-117, 162-173.", "lines": [114, 173]},
+        "success_evidence": {"status": "unknown", "reason": "None stated for the measurement step itself."}
+      },
+      "unsafe_or_rejected": [
+        "line 129: link clicks described as 'the unique people... clicking through' — a conflation; product must use the provider's own metric definitions (link clicks vs unique link clicks), not the source's."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p03",
+      "source_variant_note": "Retention rate and show rate definitions (134-153). A member defines retention as people at start vs people who stayed (139); the host says he changed his definition: rather than total who showed, define show/retention by the highest number of people present for the longest time, because total attendees is 'usually high' and 'not the accurate number' (143-152). The passage is garbled; no chart or formula is in the body. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When computing retention and show rate for a webinar.", "quote": "Would you say now the retention offer? Yes, the retention rate This one is very important", "lines": [136, 137]},
+        "member_inputs": {"status": "inferred", "text": "Attendance over time during the webinar (peak concurrent attendance and how long people stayed).", "reason": "Lines 146 and 150-151 refer to the number present at a point and the highest number present the longest.", "lines": [146, 151]},
+        "prerequisites": {"status": "unknown", "reason": "The platform data needed is not named."},
+        "ordered_steps": {"status": "explicit", "text": "Define retention/show rate using the highest number of people who were present the longest, not the cumulative count of everyone who ever showed; the host used the cumulative definition earlier and switched.", "quote": "You need to define it as the amount of people The highest amount of people that were there the longest basically", "lines": [150, 151]},
+        "decisions": {"status": "explicit", "text": "Cumulative show count vs peak-sustained attendance; host now uses the latter.", "quote": "One thing we do is that that's what we did in the beginning, but now I switched it up So in the beginning with the retention rate. I defined it as the top people that actually", "lines": [143, 144]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example of 'a thousand and eleven people' present at one point (146); retention target '80% plus' appears later (487).", "quote": "Okay, at one point you maybe have like a thousand and eleven people", "lines": [146, 146]},
+        "rights_approval": {"status": "not_applicable", "reason": "Measurement only."},
+        "artifacts": {"status": "unavailable", "reason": "Any retention chart or denominator formula was on the whiteboard/screen, not in the body; the text is too garbled (141-152) to reconstruct one."},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p04",
+      "source_variant_note": "After booking rate comes call show rate (155); exception: if the price is below 2-3k, buyers can go straight to checkout instead of booking a call (157); the final metric is actual cash collected at close (158-161). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Final stages of the webinar funnel metrics: booked call show rate and cash collected.", "quote": "Yeah, I'm gonna call the call show read so essentially usually and I believe all you guys do the same shit", "lines": [155, 155]},
+        "member_inputs": {"status": "inferred", "text": "The offer price (to decide call vs direct checkout); booked calls, shows, and cash actually paid.", "reason": "Lines 157-160.", "lines": [157, 160]},
+        "prerequisites": {"status": "unknown", "reason": "None stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Track call show rate (webinar attendees who booked and showed to the call). 2) If price is under ~2-3k, allow direct checkout instead of a call. 3) Track actual cash collected at close.", "quote": "This here is the actual cash collected on This here is the actual cash collected on the How much do the people actually pay cash?", "lines": [158, 160]},
+        "decisions": {"status": "explicit", "text": "Price below 2k-3k: direct checkout; above: book a call.", "quote": "Book a copy. It's now if the price is lower than 3k or 2k they can do like the right to check out", "lines": [157, 157]},
+        "exceptions": {"status": "explicit", "text": "Lower-ticket offers skip the call step.", "quote": "if the price is lower than 3k or 2k they can do like the right to check out", "lines": [157, 157]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Price threshold '3k or 2k' for direct checkout (host's rule of thumb); example call show rate 25% (173).", "quote": "Let's say 25%", "lines": [173, 173]},
+        "rights_approval": {"status": "not_applicable", "reason": "Measurement and funnel design; no spend."},
+        "artifacts": {"status": "inferred", "text": "Checkout page (low ticket) or call booking; cash-collected figure.", "reason": "Lines 157-160.", "lines": [157, 160]},
+        "success_evidence": {"status": "explicit", "text": "Cash actually collected, not booked or pledged revenue.", "quote": "How much do the people actually pay cash?", "lines": [160, 160]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p05",
+      "source_variant_note": "Low booking rate (178-222): usually the wrong people were attracted by the initial messaging, or expectations were not set from the start of the webinar; fix messaging to attract the ICP and set expectations throughout; add an application at opt-in, at booking, or both (more friction if the audience is big, depending on ICP); use Typeform logic to route lower-financial-level leads to a newer rep and qualified leads to the best closer. Spec summary matches; the body's qualification here is financial/fit, not protected traits (those appear at 329-350, 409-416, see unsafe).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When the webinar-to-call booking rate is poor.", "quote": "But in this case, the booking rate is kind of fucked up.", "lines": [178, 178]},
+        "member_inputs": {"status": "inferred", "text": "Ad/webinar messaging and ICP definition; application questions; sales rep roster and skill levels; a form tool with logic (Typeform).", "reason": "Lines 187, 209-217.", "lines": [187, 217]},
+        "prerequisites": {"status": "unknown", "reason": "None stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Check whether the front-end messaging attracted the ICP compatible with the offer. 2) Set expectations from the start of the webinar through to the pitch. 3) Add an application at opt-in and/or at booking (small at opt-in; more friction with a big audience). 4) Use form logic to route leads: lower financial level to a newer rep, qualified/with money to the best rep; let leads self-select options.", "quote": "You know because when people book in you can have either application in the beginning of the of the like on the opt-in here, or you can have a application when they book and a call.", "lines": [209, 209]},
+        "decisions": {"status": "explicit", "text": "Application at opt-in vs at booking vs both; friction level scales with audience size and ICP.", "quote": "If you really have a big audience bro, you can have like a yeah you can have like more friction on this shit depending on the ICP too.", "lines": [211, 211]},
+        "exceptions": {"status": "inferred", "text": "A free call might book more but with poor fit; expectations must be set because the offer is pitched (193-206); see p09 for the low-volume exception to heavy qualification.", "reason": "Lines 193-206 (garbled) and 430-443.", "lines": [193, 206]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 178-222."},
+        "rights_approval": {"status": "inferred", "text": "Applications collect financial information; the body does not address consent or data handling for it.", "reason": "Lines 215-217 route by 'financial level' collected in a form.", "lines": [215, 217]},
+        "artifacts": {"status": "explicit", "text": "Application forms (opt-in and/or booking) with routing logic to sales reps.", "quote": "I can put in some logic with type form so that people that have let's say lower financial level. We can put them maybe with like a new you know a new sales rep or something like that. And the best sales rep you let them with the people that have like the actual money or that are qualified.", "lines": [215, 217]},
+        "success_evidence": {"status": "inferred", "text": "Booking rate improves once the right ICP is attracted and expectations are set; no metric or window.", "reason": "Line 187 'then boom, the booking rate is going to be good'.", "lines": [187, 187]}
+      },
+      "unsafe_or_rejected": [
+        "lines 329-350: a member's leads were 'all... from Nigeria... I have no money'; host attributes it to the member's reels showing 'all black people' and his accent — lead-quality reasoning from nationality/race; excluded from qualification logic.",
+        "lines 409-416: 'if somebody like... even a white guy Hopped on his profile... hey, maybe this is not for me, man, because they's only see like black people' — race-based creative advice; excluded."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p06",
+      "source_variant_note": "Low link CTR (228-296): look at the creative (messaging, visual, hook); healthy is ~2-3%, below ~1.3-1.7% suggests an ad problem; 72 hours after launch at e.g. 0.7%, review all ads, switch quickly to static image ads, have the client film new scripts with new angles, editor on a 12-hour turnaround. Low opt-in rate (297-315): fix the landing page headline/copy — congruent with the ad, outcome stated, ICP call-out clear. The 12-hour, 2-3%, 72-hour figures are the host's rules of thumb, not SLAs or statistics, as the spec summary says.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When CPM or link click-through rate is off target (ad problem) or opt-in rate is low (landing-page problem).", "quote": "So yeah, let's say you have a problem with the Ccp or the link to read right.", "lines": [228, 228]},
+        "member_inputs": {"status": "inferred", "text": "The ad creatives (messaging, visual, hook); the landing page headline and copy; a client/creator able to film new angles; an editor; the ICP definition.", "reason": "Lines 248-254, 285-290, 303-308.", "lines": [248, 308]},
+        "prerequisites": {"status": "inferred", "text": "Ads have run long enough to read (the body uses 72 hours).", "reason": "Lines 265-274.", "lines": [265, 274]},
+        "ordered_steps": {"status": "explicit", "text": "1) If link CTR is low, inspect the creative: messaging, visual, hook. 2) Judge against ~2-3% (below ~1.3-1.7% = ad problem). 3) At ~72 hours post-launch with e.g. 0.7%, review all ads. 4) Switch fast: static image ads now; client films new scripts with new angles; editor turns around in ~12 hours as top priority. 5) If opt-in is low, inspect the landing page: headline and copy congruent with the ad, outcome stated, ICP call-out clear, visitors know what they are there for.", "quote": "Usually you want to be around 2 or 3. If you start being below like 1. 1.7. Let's say 1.5. 1.3. They might you might have a problem with the add. Create of itself.", "lines": [256, 263]},
+        "decisions": {"status": "explicit", "text": "Low CTR -> creative; low opt-in -> landing page congruence/clarity.", "quote": "we're going to focus on the landing page, specifically like the headline and the copy and everything on there. If it's either like congruent with the ad and also clear, you know, so is the outcome also mentioned.", "lines": [303, 306]},
+        "exceptions": {"status": "unknown", "reason": "None stated beyond niche dependence noted elsewhere (461)."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Link CTR healthy ~2-3%; problem below ~1.7/1.5/1.3% (256-262); example 0.7% at 72 hours (268-274); editor 12-hour turnaround (290). Host's rules of thumb/examples, not SLAs or statistical thresholds.", "quote": "So, it's 72 hours. Later. A. You see your linked click. It's like fucking. Let's say. 0.7%.", "lines": [268, 274]},
+        "rights_approval": {"status": "inferred", "text": "New creative is filmed by the client/creator and edited by their editor; the body assumes the member can direct both. No approval step for publishing new ads is described.", "reason": "Lines 285-292.", "lines": [285, 292]},
+        "artifacts": {"status": "explicit", "text": "Static image ads; new ad scripts/angles; edited video ads; revised landing page headline and copy.", "quote": "So static image ads because you can cook it up quickly.", "lines": [284, 284]},
+        "success_evidence": {"status": "inferred", "text": "Link CTR returns to ~2-3% and opt-in rate rises; no window stated.", "reason": "Lines 256-257 give the target band.", "lines": [256, 257]}
+      },
+      "unsafe_or_rejected": [
+        "lines 243-246: creative example 'inside of a clinic... with patients' — B-roll of patients would need their consent; the body does not address it.",
+        "lines 290-296: editor '12-hour turn around... I don't know if you have to run for the bus. Leave that' — all-hours pressure framed as expectation; recorded only."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p07",
+      "source_variant_note": "Asked whether to dial leads in a sensitive niche (393-395), the host says it depends on the niche but he would still dial, because the opt-in has a consent button where the lead agrees to be emailed and called, so they expect it (396-397); pick-up rates differ by niche, so test (398). Separately (377-378) the host says if a lead does not answer, call again the next day or a couple of hours later. The body never mentions honouring an opt-out; the spec summary's 'optout always overrides' is the spec author's rule.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When deciding whether to phone opted-in leads, including in sensitive niches.", "quote": "which is still dialed on a niche that is sensitive and that's a good question, like it really is also depends on the niche, I would still dial them", "lines": [394, 395]},
+        "member_inputs": {"status": "inferred", "text": "An opt-in form with an explicit consent checkbox for email and phone contact; the lead's contact details.", "reason": "Lines 396-397.", "lines": [396, 397]},
+        "prerequisites": {"status": "explicit", "text": "Consent to email and call collected at opt-in.", "quote": "we have like a consent button that last time like, you know, give consent that we can email them and call them so they can expect that", "lines": [396, 397]},
+        "ordered_steps": {"status": "explicit", "text": "1) Put a consent button on the opt-in for email and calls. 2) Call opted-in leads. 3) If no answer, call again the next day or a few hours later. 4) Test pick-up rates per niche.", "quote": "if they don't answer, we don't give a fuck, we call them the next day, you know, or even like in a couple hours after", "lines": [377, 378]},
+        "decisions": {"status": "explicit", "text": "Niche affects pick-up rate; test rather than assume.", "quote": "even like, you can test it out because the pick up rate will be different depending on the niche", "lines": [398, 398]},
+        "exceptions": {"status": "unknown", "reason": "The host gives no niche where he would not dial; 'depends on the niche' (395) is not elaborated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body never says what to do if a lead asks not to be contacted; only non-answer is addressed (377-378)."},
+        "numerical_assumptions": {"status": "explicit", "text": "Retry timing: 'the next day' or 'a couple hours after' (377-378); no counts or rates.", "quote": "we call them the next day, you know, or even like in a couple hours after", "lines": [377, 378]},
+        "rights_approval": {"status": "explicit", "text": "Contact is premised on the lead's consent given at opt-in to be emailed and called.", "quote": "give consent that we can email them and call them so they can expect that", "lines": [397, 397]},
+        "artifacts": {"status": "explicit", "text": "Opt-in consent checkbox/button.", "quote": "we have like a consent button", "lines": [396, 396]},
+        "success_evidence": {"status": "inferred", "text": "Pick-up rate by niche; no target.", "reason": "Line 398.", "lines": [398, 398]}
+      },
+      "unsafe_or_rejected": [
+        "lines 377-378: 'if they don't answer, we don't give a fuck, we call them the next day' — repeated dialling after non-answer with no stated limit and no opt-out handling; a stated refusal must end contact (not in the body)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p08",
+      "source_variant_note": "Lines 371-389: call leads when they opt in (Isaac's practice, endorsed), make them feel special, ask what they are struggling with so it can be covered on the webinar, offer a sales asset (video or document) on the ICP's problems, ask whether they want it by text or email to get engagement, and qualify quickly if a conversation starts. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Immediately after a lead opts in for the webinar.", "quote": "we're like calling the leads when they opt in.", "lines": [371, 372]},
+        "member_inputs": {"status": "inferred", "text": "The lead's phone number and consent (p07); a sales asset video or document on the ICP's problems; the webinar agenda.", "reason": "Lines 379-383.", "lines": [379, 383]},
+        "prerequisites": {"status": "inferred", "text": "Consent to call collected at opt-in (396-397); a sales asset exists.", "reason": "Lines 381-383, 396-397.", "lines": [381, 397]},
+        "ordered_steps": {"status": "explicit", "text": "1) Call at opt-in. 2) Make the lead feel special and engage them. 3) Ask what they are struggling with so it is covered on the webinar. 4) Offer a sales asset (video/document) addressing the ICP's problem. 5) Ask: text or email? 6) If a conversation starts, qualify quickly.", "quote": "let me know if there's anything that you're struggling with. You can make sure that we cover this on the, on the webinar.", "lines": [379, 380]},
+        "decisions": {"status": "explicit", "text": "Delivery channel for the asset: text vs email, chosen by the lead.", "quote": "do you want me to text it to you? Right now, or do you want me to mail it to you, like, send you an email, you know, just get like engagement out of them.", "lines": [384, 386]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 371-389."},
+        "rights_approval": {"status": "inferred", "text": "Calling and texting rely on the opt-in consent described at 396-397; the body does not otherwise address permission.", "reason": "Lines 396-397.", "lines": [396, 397]},
+        "artifacts": {"status": "explicit", "text": "A sales asset video or document on the ICP's problems; call script points; the lead's stated question for the webinar.", "quote": "And I have this specific video, maybe like a sales asset or something like that that you can watch or this specific document that you can read through", "lines": [381, 382]},
+        "success_evidence": {"status": "inferred", "text": "Engagement from the lead and quick qualification; no metric.", "reason": "Lines 386-389.", "lines": [386, 389]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p09",
+      "source_variant_note": "A member gates the calendar hard (nobody books unless qualified) because his closer closes ~40% (423-427). Host: good — do not put unqualified people on the calendar — but it depends on call volume: with low volume you can take calls; when volume grows, tighten; and you can relax friction on qualification so some sales still happen, without 'too low of opportunities' (430-443, partly garbled). Spec summary matches: low volume can justify less friction; no universal financial cutoff is stated.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When deciding how much qualification friction to put before the sales calendar, given current call volume.", "quote": "depending on the color of volume. Obviously right now it's fine You can take calls. It's not a lot of color volume", "lines": [432, 433]},
+        "member_inputs": {"status": "inferred", "text": "Current call volume; closer's close rate; qualification criteria.", "reason": "Lines 423-425, 432-434.", "lines": [423, 434]},
+        "prerequisites": {"status": "unknown", "reason": "None stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Do not put clearly unqualified people on the calendar (waste of time). 2) If call volume is low, take the calls. 3) As volume rises, tighten qualification. 4) Keep friction low enough that opportunities are not choked off.", "quote": "You can kind of like chill on the friction in terms of the oh qualified because can's still some sales that needs to be happening", "lines": [438, 438]},
+        "decisions": {"status": "explicit", "text": "Low volume -> less friction, take calls; higher volume -> more qualification.", "quote": "That's a good thing as well because especially you don't really want to put on qualified people on the calendar because it's gonna waste more time", "lines": [431, 431]},
+        "exceptions": {"status": "explicit", "text": "The low-volume case is the exception to strict gating.", "quote": "You can take calls. It's not a lot of color volume But if you start getting more color volume we only want", "lines": [433, 434]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's closer closes ~40% (425); member's gate 'a lesser in a half' (423, garbled, possibly a revenue threshold); two or three good conversations currently (448). Examples, not rules.", "quote": "He's got like a 40% clothes right it doesn't need to be sales as well. So he's pretty good", "lines": [425, 425]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal qualification policy."},
+        "artifacts": {"status": "inferred", "text": "Calendar gating/qualification rule.", "reason": "Lines 423, 431-438.", "lines": [423, 438]},
+        "success_evidence": {"status": "inferred", "text": "Enough opportunities to close while not wasting closer time; no metric.", "reason": "Lines 438-443 (garbled).", "lines": [438, 443]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p10",
+      "source_variant_note": "Show-rate levers (453-480): a confirmation-page video in which the creator/client screen-shares exactly what to do (open email, click calendar, join group), about one minute; add social proof and breakout videos; for serious or older demographics (e.g. Dutch recruitment-agency owners 45-55) one two-minute video is enough, do not spam; choose whether the confirmation video targets webinar show or call show, or both, usually the latter, or tailor separate videos. A full show-rate SOP exists outside the body (484-486). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "To raise webinar show rate (and call show rate) after someone registers or books.", "quote": "We tell them exactly what to do usually want to have a confirmation page video that also go over exactly what they need to do", "lines": [453, 453]},
+        "member_inputs": {"status": "inferred", "text": "The creator/client to record a screen-share; the exact next steps (email, calendar, group link); social proof clips; FAQ breakout videos; knowledge of the audience demographic.", "reason": "Lines 454-460, 462-473.", "lines": [454, 473]},
+        "prerequisites": {"status": "unknown", "reason": "None stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Record a ~1-minute confirmation-page video (creator screen-shares): step one open your email, click the calendar/button, join the group. 2) Add social proof and breakout videos answering common questions. 3) Adapt to niche: for serious/older demographics, one ~2-minute video covering everything; do not spam. 4) Decide whether the video targets the webinar show or the call show (or both; usually the latter), or make separate tailored videos.", "quote": "step one open your email like open your email You will see the email there and then click on the calendar or whatever or click on the button on the calendar on the time Information page here and then join this specific group here", "lines": [456, 458]},
+        "decisions": {"status": "explicit", "text": "Webinar-show video vs call-show video vs both; separate tailored videos as an alternative.", "quote": "you can do it on a show, it for the webbee or you can do both if need be but I would Choose one or the other and Usually the ladder", "lines": [476, 478]},
+        "exceptions": {"status": "explicit", "text": "Serious/older B2B demographics: skip the full stack, one concise video, no spam.", "quote": "Usually this applies to out niches, but in some cases, I don't know for you guys if you have any shouldn't like maybe a A very demographic or something like that. There's more serious To be honest, you don't need to do all that", "lines": [462, 465]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "~1-minute confirmation video (459); ~2 minutes for the concise B2B version (473); example demographic '45555' = 45-55 year olds (470-471).", "quote": "And then it's like a one minute thing that they can film quickly and then they know exactly", "lines": [459, 459]},
+        "rights_approval": {"status": "inferred", "text": "Social proof clips require the featured customers' consent; the body does not address it.", "reason": "Line 460.", "lines": [460, 460]},
+        "artifacts": {"status": "explicit", "text": "Confirmation-page video; social-proof section; breakout FAQ videos; separate webinar vs call next-step videos.", "quote": "That's the most important thing and then in addition to that you can also put extra social proof on there or you can put some breakout videos to", "lines": [460, 460]},
+        "success_evidence": {"status": "inferred", "text": "Higher webinar and call show rates; no target here (a separate SOP exists).", "reason": "Lines 474-476, 484-486.", "lines": [474, 486]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p11",
+      "source_variant_note": "Low retention (487-493): aim for 80%+; hook attendees with open loops ('I'll show you X, Y, Z in a second'), so they stay to learn how the result was achieved; use multiple open loops until the pitch. Spec summary matches; 'no delaying safety disclosures' is the spec author's constraint, not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When webinar retention is below target (~80%).", "quote": "Okay, then let's say the retention rate is shit. Usually you want to have 80% plus amount of life", "lines": [487, 487]},
+        "member_inputs": {"status": "inferred", "text": "The webinar content and its results/claims to loop on.", "reason": "Lines 490-491.", "lines": [490, 491]},
+        "prerequisites": {"status": "unknown", "reason": "None stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Early on, open a loop: promise X, Y, Z 'in a second'. 2) Keep attendees wanting to know how the result was achieved. 3) Use multiple open loops throughout the presentation until the pitch.", "quote": "now you have to open loop people don't want to leave because they know you got They want to know okay, how did you get that specific result?", "lines": [490, 491]},
+        "decisions": {"status": "not_applicable", "reason": "Single technique, no branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Retention target '80% plus' (host's rule of thumb).", "quote": "Usually you want to have 80% plus amount of life", "lines": [487, 487]},
+        "rights_approval": {"status": "not_applicable", "reason": "Presentation technique."},
+        "artifacts": {"status": "inferred", "text": "Open-loop statements in the webinar script.", "reason": "Lines 490-493.", "lines": [490, 493]},
+        "success_evidence": {"status": "inferred", "text": "Retention at or above 80% through to the pitch.", "reason": "Lines 487, 492-493.", "lines": [487, 493]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p12",
+      "source_variant_note": "Booking rate when lead quality is confirmed good (495-515): examine the pitch — are the bonuses implemented, is the offer compelling, is urgency there; the webinar is itself the first call; offer a webinar-only price (example: programme is 12k, webinar attendees pay 10k plus bonuses) to increase cash collected and AOV. The spec summary's 'no fake 12k->10k' is the spec author's rule: the body does not say whether 12k is a real standard price.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When booking rate is low and applications show the leads are qualified, so the pitch is the suspect.", "quote": "Booking rate book and ready shit we already talked about it in the beginning can be the pitch or the lead quality", "lines": [495, 495]},
+        "member_inputs": {"status": "inferred", "text": "Application data confirming lead quality; the offer, bonuses, standard price and any webinar-only price.", "reason": "Lines 497-503, 512-514.", "lines": [497, 514]},
+        "prerequisites": {"status": "explicit", "text": "Lead quality verified from applications before blaming the pitch.", "quote": "The lead quality in this case and you see like okay the leads are actually good We have seen like on the applications people have money or people are interested or whatever you do...", "lines": [497, 498]},
+        "ordered_steps": {"status": "explicit", "text": "1) Confirm leads are qualified. 2) Review how you pitch: bonuses implemented, offer compelling, urgency present. 3) Treat the webinar as the first sales call. 4) Optionally offer a webinar-only price (e.g. 12k programme at 10k for attendees) plus bonuses to raise cash collected and AOV.", "quote": "How we're actually pitching people Do we actually implement the bonuses that we talk about a lot? Is the offer compelling is the way that we pitched it, you know Is it is it actually good is the urgency there", "lines": [500, 503]},
+        "decisions": {"status": "explicit", "text": "Booking problem = lead quality or pitch; if quality is fine, fix the pitch.", "quote": "you know, like straight pitching part because the webinar in and of itself is actually the first call.", "lines": [509, 509]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example: 10k product; programme 12k with webinar-only price 10k plus bonuses (512-514). Illustrative; the body does not establish that 12k is the real list price.", "quote": "so let's say you say you have like a 10k product You can be like okay on the webinar only My program is 12k, but it's webinar only people is 10k and if you pick you get X4 and X4 or X4 and Z bonus", "lines": [512, 514]},
+        "rights_approval": {"status": "inferred", "text": "Changing a client's price or bonuses is the offer owner's decision; the body does not mention approval.", "reason": "Lines 512-515 describe the tactic generically.", "lines": [512, 515]},
+        "artifacts": {"status": "explicit", "text": "Pitch section with bonuses, urgency and a webinar-only price.", "quote": "And that will incentivize them to literally also the closes the cash collect more but then also the people who actually jump on the call to spend more money with you, you know, so that's how you increase the AOV as well.", "lines": [515, 515]},
+        "success_evidence": {"status": "explicit", "text": "More cash collected and higher AOV; no window.", "quote": "so that's how you increase the AOV as well.", "lines": [515, 515]}
+      },
+      "unsafe_or_rejected": [
+        "lines 512-514: a 'webinar only' price of 10k against a stated 12k programme price is legitimate only if 12k is the real price actually charged elsewhere; an invented anchor would be fake scarcity/discounting. The body does not confirm the 12k is real."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p13",
+      "source_variant_note": "Ben asks about financing for a client on Stripe (516-520). Host dislikes Stripe and suggests the client set up a storefront on another platform (name garbled: 'a web or a fan, basis that is now called commerce', possibly Whop/Fanbasis) and apply for buy-now-pay-later providers ('clarity pay' = Klarna, 'split it' = Splitit) offering 0% interest to the buyer, paying e.g. 12k over several to 12-24 months (521-528). Provider names, eligibility and terms are unverified in the body, as the spec summary says.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a client wants to add financing to a higher-ticket offer.", "quote": "So like my client was talking about adding financing because of completely changed up the price and system around there. Is there any like actually like a financing, financing you'd recommend?", "lines": [517, 517]},
+        "member_inputs": {"status": "explicit", "text": "The client's payment processor and country.", "quote": "Specifically, what what what processor is he using? Is he from the US? Yeah, he's in Stripe. He's using Stripe?", "lines": [518, 519]},
+        "prerequisites": {"status": "unknown", "reason": "Eligibility for the named platforms/providers is not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify processor and country. 2) Set up a storefront on a platform that supports BNPL providers. 3) Apply for providers such as Klarna/Splitit. 4) Offer 0%-interest instalments to buyers over months (up to 12-24).", "quote": "And there you can apply for like things like clarity pay, clarity, split it, all these things. And then you can have like financing options with 0% interest on the client's part.", "lines": [522, 523]},
+        "decisions": {"status": "inferred", "text": "Stay on Stripe vs move to a platform with BNPL integrations (host prefers the latter, from personal dislike of Stripe).", "reason": "Lines 520-521.", "lines": [520, 521]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "0% interest to the buyer; example 12k paid over 'couple months, 12 months... 18 months... or 24' (523-525). Host is unsure of the terms ('I don't know').", "quote": "They pay it like the 12k over a specific amount of time, you know, couple months, 12 months, whatever. Even up to like, what is it? 18 months or something like or 24 even sometimes, I don't know.", "lines": [524, 525]},
+        "rights_approval": {"status": "unknown", "reason": "Vendor approval/eligibility and the client's agreement to change processor are not addressed; nothing here authorises purchase or sign-up."},
+        "artifacts": {"status": "inferred", "text": "A storefront/checkout with BNPL financing options.", "reason": "Lines 521-523.", "lines": [521, 523]},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 523-528: steering buyers into instalment financing for a 12k programme — must not become pressure to take on debt; terms ('0% interest', 12-24 months) are the host's unverified recollection."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cqjizpq7tm.txt#p14",
+      "source_variant_note": "Asked for a pitch example (531-532): the host can share one but a different niche can only take the framework, not copy it (533-535); the specific pitch structure he uses has only been run twice and whether it raised bookings is not yet confirmed (537-539); give the offer owner slides plus notes in a storytelling form, the framework and framing techniques, not a word-for-word script, and address common objections from the start (541-547). Truncated at 548-550. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When building or coaching a client's webinar pitch.", "quote": "if you're not in the same niche or whatever, you can take the framework, but it's not going to be the same", "lines": [534, 534]},
+        "member_inputs": {"status": "inferred", "text": "The offer owner's expertise and story; the common objections heard on sales calls; the programme's pitch framework.", "reason": "Lines 541-547.", "lines": [541, 547]},
+        "prerequisites": {"status": "inferred", "text": "An offer owner who knows what they sell and will present (they are 'the expert').", "reason": "Line 544.", "lines": [544, 544]},
+        "ordered_steps": {"status": "explicit", "text": "1) Take the pitch framework and adapt it to the niche (do not copy another niche's pitch). 2) Give the presenter slides plus a few notes, in a storytelling, teaching style. 3) Provide the framework and framing techniques, not a word-for-word script. 4) Open by asking specific questions and stating the common objections up front.", "quote": "They are the fucking offer owner. They know what they're selling. They know what they're doing. They're the expert basically so what you want to give them is the specific framework and the framing techniques as well.", "lines": [544, 544]},
+        "decisions": {"status": "explicit", "text": "Same niche -> example can be reused closely; different niche -> framework only.", "quote": "The other pitch. Yeah, we can we can we can say an example of one, but the thing is like, if you're not in the same niche or whatever, you can take the framework, but it's not going to be the same", "lines": [533, 534]},
+        "exceptions": {"status": "explicit", "text": "Do not force the presenter to study and recite a script.", "quote": "You know, it's not like you're like giving them a script and they're like studying the script and they need to say this word for no.", "lines": [543, 543]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "The two-event pitch result is not yet confirmed; do not present it as proven.", "reason": "Lines 537-539: run only twice, common denominator still to be determined.", "lines": [537, 539]},
+        "numerical_assumptions": {"status": "explicit", "text": "The specific pitch approach was used 'like twice'; bookings increased both times, but the host says the cause is unconfirmed.", "quote": "But the specific one that I have talked about, we only did it like twice I think. So that's like very fresh. We still have to see like what the common denominator is and if it's really the increasing book. It was increasing the book in the last two times.", "lines": [537, 539]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal coaching material; no third-party rights named."},
+        "artifacts": {"status": "explicit", "text": "Pitch slides with notes; a framework and framing techniques; an objection list for the opening.", "quote": "say you do, you can have like the slides and then a couple of notes. So what you want to do is you want to make it in a storytelling way because essentially they're still teaching in a way.", "lines": [541, 541]},
+        "success_evidence": {"status": "inferred", "text": "Booking rate increase after the pitch; observed twice, not yet attributed.", "reason": "Lines 538-539.", "lines": [538, 539]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

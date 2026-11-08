@@ -1,0 +1,268 @@
+{
+  "source_id": "C/sd4t8qm8yn.txt",
+  "raw_sha256": "3ae89e67d49f9a218a1c9b407761bc3b8c084f53d5cab8c578333f1d6aba1ed4",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 11",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or named author. A two-person coaching conversation (host/mentor and a member, with others listening) that becomes a lesson on show-rate personalisation and strategic partnerships. The member is in Georgia (171, 357) and is referred to as 'Timo'/'Timos' (345, 994). Others addressed or mentioned: 'Isaac' (296-307, 406-412, 936), 'Sergio'/'surgeon' (377, 427, 467, 539), 'Harry' (251-252), 'Ted' (966-968), 'Mike' (310). Third parties named: 'Jeremy Haines' (797), 'Iman' (806), 'Pierre... Cody or something' (812-813), 'Paul Daly' (861-880), 'Ravi Avuvala' (880), 'Alex or Mosey' (685, likely Hormozi), 'Josh Lyons' (686), 'Travis Scott' (747), 'Richard Mill' (776), 'Samuel' (1005). Books: 'cash for Dyson' (Cashvertising) and 'scientific advertising' (197).",
+    "AUTHORSHIP DISTINCTION: the host says 'We are in the same, in the same mentorship with Jeremy Haines. We, like you, you need to make at least a hundred grand right now to, to get in, by the way, in his inner circle.' (lines 797-799). The host is therefore a mentee of Jeremy Haynes, not Haynes himself; nothing in the body attributes authorship to Haynes. Host biography from the body: former football player (578-583), about 22 years old ('he's 22... Same age as me', 790-791), clients mostly his age (569, 766-768), flying to Monaco/London for deals (393, 645, 751-754).",
+    "Degraded or garbled lines: 9, 25, 80, 170, 185, 218, 255, 299-300, 353, 358, 381-383, 390-391, 511-513, 547-548, 637, 642, 655, 687. Transcription substitutions: 'short rate' = show rate (210, 230, 246); 'lick me with' = link me with (496, 500); 'cake bag'/'kick back' = kickback (423, 454, 481); 'free four clients' likely 'three, four clients' (921); 'amba pay' (662); 'Daily Drake' (380); 'adress here' = rev share (727).",
+    "Many income/status claims on the call are the host's anecdotes about third parties (a client 'makes like five million a month', 607; a yacht charter 'for 600 grand for that specific week', 663; a contact who 'makes 60 million a month, or 60 million a year', 741; a friend's client 'made a nine hundred, five hundred and 90 grand', 827-828). None is verifiable from the body and none is a member fact."
+  ],
+  "procedures": [
+    {
+      "id": "C/sd4t8qm8yn.txt#p01",
+      "source_variant_note": "Umbrella clause with no line citation. The body's two lessons are: (1) show-rate through personalised, unscalable pre-call engagement rather than reminders (112-123, 207-239, 278-295); (2) strategic partnerships and warm outreach via relationships and mutual follows (52-64, 413-427, 470-510, 856-917). The host frames both as 'attracting instead of chasing' (58-60, 374-375). Detailed fields are under p04-p08 and p12; this entry records the frame.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to members not yet at scale who are getting no-shows on booked calls and struggling to acquire clients; the host's answer is to attract through profile, energy and relationships rather than chase.", "quote": "The whole thing is here is that you need to instead of be chasing You need to start attracting So your profile needs to be good the energy that you that you how you show up needs to be right", "lines": [58, 60]},
+        "member_inputs": {"status": "inferred", "text": "A credible public profile, the member's existing relationships (clients, peers, people met at events), and personalised assets for pre-call engagement.", "reason": "Lines 58-64 (profile and how you show up), 403-427 (relationships and follows), 141-152 (video notes).", "lines": [58, 152]},
+        "prerequisites": {"status": "unknown", "reason": "No preconditions are stated for the lesson as a whole; see p05 and p08."},
+        "ordered_steps": {"status": "inferred", "text": "The body presents two parallel practices, detailed under p05 (pre-call engagement) and p08 (warm outreach), rather than a single ordered sequence.", "reason": "Lines 52-57 announce the partnership lesson; 116-123 open the show-rate lesson; 942 closes 'that was the training'.", "lines": [52, 942]},
+        "decisions": {"status": "not_applicable", "reason": "Umbrella; branches are recorded in p04-p08."},
+        "exceptions": {"status": "explicit", "text": "The 'unscalable' personal approach is for members not at scale; the host says at scale you need systems.", "quote": "Like if you're not that skill Yeah, you need systems and you don't remove yourself, bro. It's all bullshit, bro", "lines": [279, 280]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Umbrella; see p05 and p06."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Figures are recorded under the specific procedures (p03-p09)."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed at this level."},
+        "artifacts": {"status": "not_applicable", "reason": "Umbrella; artifacts listed under p05, p07, p08."},
+        "success_evidence": {"status": "explicit", "text": "Show rate of at least 90% when not at scale, with the remainder cancelling or rescheduling upfront; and clients acquired through relationships 'easy'.", "quote": "Your short rate should be a minimum of 90% and the 10% that didn't book They they they should apologize and and tell tell you upfront that they will cancel and and reschedule whatever", "lines": [210, 211]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd4t8qm8yn.txt#p02",
+      "source_variant_note": "Lines 4-26: the member says he is still a bit sick but started going to the gym, trained so hard he cannot extend his arms, and feels it was 'better than not working out enough'; the host praises 'the feeling of progress'. Personal check-in, not a procedure; the spec is right that it is not a prescription to ignore illness or injury.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Not a procedure: the member's personal update at the start of the call.", "quote": "Still a bit sick, but I started going to the gym So yeah, I mean I told you I didn't go to the gym because I always thought like I'm not making enough money", "lines": [5, 6]},
+        "member_inputs": {"status": "not_applicable", "reason": "Personal anecdote."},
+        "prerequisites": {"status": "not_applicable", "reason": "Personal anecdote."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No procedure is taught; the host's response is encouragement (21-24)."},
+        "decisions": {"status": "not_applicable", "reason": "Personal anecdote."},
+        "exceptions": {"status": "not_applicable", "reason": "Personal anecdote."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Personal anecdote."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's estimates: regain fitness 'in like a month or two' (13); arms stuck 'at like a 90 degree angle' from soreness (18). Not rules.", "quote": "I can get it back in like a month or two if I wanted to", "lines": [13, 13]},
+        "rights_approval": {"status": "not_applicable", "reason": "Personal anecdote."},
+        "artifacts": {"status": "not_applicable", "reason": "Personal anecdote."},
+        "success_evidence": {"status": "not_applicable", "reason": "Personal anecdote."}
+      },
+      "unsafe_or_rejected": [
+        "lines 5, 17-20: training while sick to the point of being unable to extend the arms, framed as 'better than not working out enough'; recorded as the member's anecdote, not health guidance."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd4t8qm8yn.txt#p03",
+      "source_variant_note": "Lines 28-50: the member hired a high-school student as a setter who says he sends 25-30 messages a day and books 7-10 meetings a week with a 100% show rate but cannot close; the deal is free sales training for 7 calls a week, $100 per call above that, framed as about $2,000 for 11 meetings a week. The host calls it 'the power of strategic partnerships' (52). The setter's figures are self-reported and unverified; the spec's labour/guardian caution for a minor is policy the body does not address.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member needs booked calls and finds someone who can book but not close, structuring a training-for-bookings exchange.", "quote": "Said he books like a seven to ten calls a week for himself Uh, but he said he couldn't close at all for his agency", "lines": [29, 30]},
+        "member_inputs": {"status": "inferred", "text": "The candidate's claimed activity metrics (messages per day, meetings per week, show rate), the member's per-call budget, and the training he can deliver.", "reason": "Lines 31-33 (metrics asked and claimed), 35-38 (training and $100 per extra call).", "lines": [31, 38]},
+        "prerequisites": {"status": "inferred", "text": "The member must be able to deliver sales training worth trading for bookings.", "reason": "Line 35 'I'm gonna train you. I'm gonna give you sales training for free'.", "lines": [35, 35]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask the candidate for messages per day, meetings per week and show rate (31-33). 2) Offer free sales training in exchange for a weekly booking quota (7 calls) (35-37). 3) Pay a per-call bonus ($100) above the quota (37-38). 4) Break down the income target into the meetings needed (about 11 a week for $2,000) (42-45). 5) Push volume up (from 25 to 50-60 messages a day) (48).", "quote": "And if you can get me seven calls a week You get basically free training and I told him every single call over that that you get me I'll pay you a hundred bucks on top, right", "lines": [36, 38]},
+        "decisions": {"status": "unknown", "reason": "No branch is stated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated; no verification step before relying on the setter's numbers."},
+        "numerical_assumptions": {"status": "explicit", "text": "Candidate's self-reported, unverified figures: 25-30 messages a day; 7-10 meetings a week; '100% show' (32-33). Deal terms: 7 calls a week for free training; $100 per call above that; $1,000 vs $2,000 a month; about 11 meetings a week (36-45); target volume 50-60 messages a day (48).", "quote": "He said bro. He was sending 25 to 30 a day And getting seven to ten meetings a week with a 100% show of prey", "lines": [32, 33]},
+        "rights_approval": {"status": "inferred", "text": "The setter is a high-school student (41); paying a minor on a per-call basis raises labour and guardian-consent questions the body does not address.", "reason": "Line 41 'he has zero clients and he's in high school'.", "lines": [41, 41]},
+        "artifacts": {"status": "inferred", "text": "A verbal compensation arrangement (quota, per-call bonus) and a training commitment.", "reason": "Lines 35-50.", "lines": [35, 50]},
+        "success_evidence": {"status": "inferred", "text": "At least 7 booked calls a week that actually show; no window given.", "reason": "Lines 36-37; the claimed 100% show is unverified.", "lines": [36, 37]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd4t8qm8yn.txt#p04",
+      "source_variant_note": "Lines 87-110: the member has moved to a two-call close (first call to understand the business and give value, second call on a set date with a written plan and 'ten times more value') because one hour is not enough; but most booked calls have been no-shows (three held, two no-shows yesterday) despite confirmation and one-day/same-day/one-hour reminders. The spec is right that there is no universal one-call rule.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a single sales call is too short to understand the business and present properly; and when booked calls are not showing.", "quote": "Right, so we have a follow-up call. This is another thing I've done. I've switched to a two-call close most of the time because During a like a one-call close first of all It's not enough time", "lines": [87, 90]},
+        "member_inputs": {"status": "inferred", "text": "Available call length, the prospect's business details from call one, and the plan to present at call two.", "reason": "Lines 90-96.", "lines": [90, 96]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Call one: understand their business and give value on the spot (93-94). 2) Set call two on a date, promising a fully written plan and much more value (95-96). 3) Deliver the plan on call two.", "quote": "I'm going to come back on x-date with ten times more value. I'll have your plan already completely written out everything", "lines": [96, 96]},
+        "decisions": {"status": "explicit", "text": "One-call vs two-call close: the member uses two calls when time is limited (about an hour) and to frame the offer with more impact.", "quote": "It's not enough time because usually I only have like an hour because of either my meeting being scheduled after Or they have something wrong right and It just I'd I have way more Impact and I can frame it in a way different way when I have a two-call close", "lines": [90, 93]},
+        "exceptions": {"status": "inferred", "text": "The two-call structure does not address no-shows: most booked calls did not happen despite confirmations and reminders; see p05/p06.", "reason": "Lines 98-110.", "lines": [98, 110]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "About an hour per call (90); 'ten times more value' on call two (96, rhetorical); three calls held, two no-shows yesterday (98-100); reminders one day before, same day and one hour before (109-110).", "quote": "I've had like basically three calls Uh The rest of them have been like no shows. I had two no-shows yesterday which pissed me off but", "lines": [98, 100]},
+        "rights_approval": {"status": "inferred", "text": "The member asked the setter for his calendar login to inspect the booking flow (103-104); system access was granted informally.", "reason": "Lines 103-104.", "lines": [103, 104]},
+        "artifacts": {"status": "explicit", "text": "A written plan for the prospect delivered at the second call.", "quote": "I'll have your plan already completely written out everything", "lines": [96, 96]},
+        "success_evidence": {"status": "inferred", "text": "Prospects 'always respond well' to the two-call framing; no close-rate or show-rate figures.", "reason": "Line 97.", "lines": [97, 97]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd4t8qm8yn.txt#p05",
+      "source_variant_note": "Lines 112-153 and 165-194: the host says generic reminders ('just a reminder that you have a call with me and their name') produce no-shows; instead, at booking the setter sets expectations and asks what information would help, then sends a selfie video, testimonial breakdowns and a video of what happens after purchase via WhatsApp/iMessage, and the member follows up before each call with personalised value (a quick strategy write-up, relevant connections) rather than a reminder. The spec's 'permissioned' wording reflects the setter asking the prospect what they want to receive (130-135).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to every booked sales call for a member not at scale, from the moment of booking until the call.", "quote": "All right, are you guys doing the generic reminders? Uh, yes, yes, it's just like just a reminder that you have a call with me and their name stuff like that Yeah, well then I would expect people to not show", "lines": [112, 114]},
+        "member_inputs": {"status": "inferred", "text": "Value videos, testimonial breakdown videos, a post-purchase process video, the prospect's preferred channel (WhatsApp/iMessage), and personalised value for each prospect (a short strategy, relevant connections or ideas).", "reason": "Lines 129-137 (assets and channel), 189-193 (5-10 minute strategy write-up), 167-176 (connections used as value).", "lines": [129, 193]},
+        "prerequisites": {"status": "inferred", "text": "Pre-recorded value and testimonial videos exist, and the setter/closer has a direct messaging channel with the prospect.", "reason": "Lines 129, 136-137, 145-150.", "lines": [129, 150]},
+        "ordered_steps": {"status": "explicit", "text": "1) At booking, set expectations: we will send information, value videos and testimonial breakdowns so you can decide faster; ask what they would like to see (126-135). 2) Tell them the channel (WhatsApp group or iMessage) and that video/voice notes will follow (136-137). 3) Send a selfie video introducing yourself with a link to testimonials (141-147). 4) Send a video confirming the call time and breaking down what happens after purchase (148-152). 5) Before the call, follow up with personalised value (a quick strategy, a relevant connection or idea), not a bare reminder (165-166, 189-193). 6) Keep the back-and-forth going until the call (227-230).", "quote": "And now we said the expectations. They know exactly what's going to happen boom. We sent we we send them a video note Send them a selfie video, right? Yo. Hey, I just had a call of you as me to just put a face next to the name, you know", "lines": [141, 142]},
+        "decisions": {"status": "unknown", "reason": "No branch is stated for the engagement sequence itself; the no-engagement branch is under p06."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not rely on automated reminders alone to get show-ups.", "quote": "Bro, it shouldn't be the case that you rely on reminders and stuff like bro, of course, hey Man, if if if I would rely just on reminders. I would think that I'm going out of business immediately", "lines": [215, 216]},
+        "numerical_assumptions": {"status": "explicit", "text": "A personalised strategy takes 'five, ten minutes to write up' (191). Member anecdotes: a SaaS prospect showed on three calls and committed $1,000 down with $2,500 about a week later (177-184); a 74-year-old coach with a 1,500-person Facebook community, 4,000-person email list and about 11,000 LinkedIn followers making zero (76-79), pitched a one-on-one for 'a few thousand dollars a month' and a low-ticket community at 'five to ten thousand dollars within the first month' (82-83); a first client closed at 1500 (158); example call time '9 a.m. Tomorrow' (148). Not rules.", "quote": "Uh, but yeah, I got him to commit. He's gonna put down one grand And he's gonna follow up with the next 2500 around a week after I told him like we need a week just to get everything right", "lines": [183, 184]},
+        "rights_approval": {"status": "inferred", "text": "The prospect agrees at booking to receive the materials and is asked what they want to see; the body shows consent being obtained conversationally, not formally.", "reason": "Lines 130-135 ('What you would like to see... Ah sounds amazing. Okay, go now. We will send you some information').", "lines": [130, 135]},
+        "artifacts": {"status": "explicit", "text": "Selfie intro video, value videos, testimonial breakdown videos, a post-purchase process video, and a short personalised strategy per prospect.", "quote": "How we do that we have some videos have some value videos have some testimonial breakdowns What you would like to see that will you know help you make your decision faster", "lines": [129, 130]},
+        "success_evidence": {"status": "explicit", "text": "Show rate of at least 90% when not at scale; with active back-and-forth before the call the host claims 100%; the remaining 10% cancel or reschedule upfront.", "quote": "They are like active and they are going back and forth with you or with the salesperson The this is it. This is a hundred percent short rate", "lines": [229, 230]}
+      },
+      "unsafe_or_rejected": [
+        "lines 210-211, 230: show-rate claims of 'minimum of 90%' and 'a hundred percent' are the host's assertions, not measured results; recorded as targets, not guarantees."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd4t8qm8yn.txt#p06",
+      "source_variant_note": "No line citation in the ledger. Body: 'booking a call doesn't mean shit' (231-235); the host treats a booking as only the start of convincing the prospect to attend (116-123). If a lead does not engage before the call, the host assumes a no-show, says he would not show up himself, reverses it on the prospect, and cancels the slot (240-247, 274-276); he also coaches a setter to make a no-show prospect apologise (251-254) and reads non-engagement as 'not interested in the first place' (274). The spec correctly rejects the retaliation, the automatic cancel and the no-response inference.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies from the moment a prospect books a call: the booking is treated as curiosity, not commitment.", "quote": "Then it starts because then booking a call doesn't mean shit doesn't mean jack shit bro Then booking a call is just I'm I'm just curious to see what what the guy has and I will just probably forget that I even booked a call after two minutes", "lines": [232, 234]},
+        "member_inputs": {"status": "inferred", "text": "The prospect's responsiveness to pre-call messages.", "reason": "Lines 228-229, 240.", "lines": [228, 240]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "Host's practice as stated: 1) Treat the booking as the start, not the outcome (120-123, 231-235). 2) Work to get engagement before the call (239). 3) If the lead does not engage, the host treats it as a no-show and cancels the slot to free it (240-241, 274-276). Steps 3's cancellation and the inference behind it are recorded as rejected below.", "quote": "If they don't engage, bro, I'm I'm canceling the call Leaving that spot open for someone else", "lines": [275, 276]},
+        "decisions": {"status": "explicit", "text": "Engaged and responsive before the call: expect a show. Not engaging: host assumes a no-show and cancels.", "quote": "If I if I try to reach out to a leap and I see that they don't engage and you know, they're not that active You know, but this is a no show for sure. I wouldn't even show up on the call, bro", "lines": [240, 241]},
+        "exceptions": {"status": "explicit", "text": "The only acceptable non-attendance is a prospect who tells you upfront they cannot make it and reschedules.", "quote": "Hey, man, I really can't make it man. I know that we have our call isn't that no that But I really can't make it. Oh no, we're like we can't reschedule this Done. That's the only reason why people shouldn't show up", "lines": [268, 270]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not count a booking as a confirmed attendee until the prospect has engaged.", "reason": "Lines 116-123, 231-235.", "lines": [116, 123]},
+        "numerical_assumptions": {"status": "explicit", "text": "Prospect 'will just probably forget that I even booked a call after two minutes' (234, rhetorical); show rate '90% plus' when engagement is done (264).", "quote": "Showways will be 90% plus and if people that cancelled or rescheduled They would respectfully tell him up front", "lines": [264, 265]},
+        "rights_approval": {"status": "unknown", "reason": "The body treats cancelling a prospect's slot as the host's prerogative; no permission step is discussed."},
+        "artifacts": {"status": "not_applicable", "reason": "No deliverable; a stance on bookings."},
+        "success_evidence": {"status": "explicit", "text": "90%+ show rate; non-attendees cancel or reschedule respectfully in advance. If prospects do not show, the host says it is 'completely your fault' for not engaging them.", "quote": "If they don't show up, well, you you didn't engage with them But it's completely your fault Completely", "lines": [271, 273]}
+      },
+      "unsafe_or_rejected": [
+        "lines 241-245: 'I wouldn't even show up on the call, bro I'll reverse it on him... Hey, I'm not showing up'; retaliatory no-show by the seller. Rejected.",
+        "lines 251-254: coaching a setter that a no-show is disrespect and to go back and make the prospect apologise ('Step the fuck up, bro... made the guy apologize'); shaming/pressure after a missed call. Rejected.",
+        "line 274: 'if they don't engage that means they weren't they weren't interested in the first place'; non-response treated as proof of disinterest. Rejected as an inference.",
+        "lines 275-276: cancelling the prospect's booked slot because they did not reply to pre-call messages, with no notice described; lack of engagement is not permission to change a prospect's calendar. Rejected.",
+        "lines 257-263: no-show framed as 'purely disrespect', compared to being left at a bar; emotional framing, not a rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd4t8qm8yn.txt#p07",
+      "source_variant_note": "Lines 333-352: the host tells the member that the one-to-one explanations he gives prospects can be turned into five or six YouTube videos that speak to the same persona and problem, so lookalike prospects arrive pre-educated; he adds 'I hope you recorded all of these calls' to use as intro material on YouTube (347-349). The body says nothing about the prospect's consent or redaction; the spec's licensing/redaction requirement is policy.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member keeps explaining the same solution to the same type of prospect on calls.", "quote": "Hey, you can literally automate that whole process and put it all in YouTube videos and have Have A cartoon of these guys like you when you create these videos you talk is like right now you you are literally talking to that specific person", "lines": [333, 336]},
+        "member_inputs": {"status": "inferred", "text": "The recurring persona and problems, the explanation given on calls, and (per the host) recordings of those calls.", "reason": "Lines 336-344, 347-349.", "lines": [336, 349]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify the specific persona and the problems you keep explaining (336-337). 2) Record five or six YouTube videos speaking to that persona as if one-to-one (338-343). 3) Use them so lookalike prospects consume the explanation before reaching your DMs (344-346). 4) (Host's suggestion) use recorded calls as intro material on YouTube (347-349).", "quote": "pretend that you talk to the specific persona and having that exact conversation on a YouTube video on fucking Five or six YouTube videos over However, how many calls you're taking with this guy and all of these guys that look just like this guy", "lines": [340, 344]},
+        "decisions": {"status": "unknown", "reason": "No branch stated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Five or six videos (342). Member's plan: at least eight months in the new apartment, investing in camera equipment (366-367).", "quote": "Five or six YouTube videos over", "lines": [342, 342]},
+        "rights_approval": {"status": "inferred", "text": "Publishing recorded sales calls would expose prospects' private conversations; the body gives no consent, licensing or redaction step. Persona videos made fresh do not raise this issue.", "reason": "Lines 347-349.", "lines": [347, 349]},
+        "artifacts": {"status": "explicit", "text": "A set of persona-specific YouTube videos; (host's suggestion) call recordings as intros.", "quote": "Like you you're doing this, but this is great. I hope you recorded all of these calls So that you can fucking like have some fucking intro And I'm posted on fucking YouTube", "lines": [347, 349]},
+        "success_evidence": {"status": "inferred", "text": "Like-minded prospects with the same buying pattern arrive pre-sold ('fall right into your lap'); no metric.", "reason": "Lines 349-352.", "lines": [349, 352]}
+      },
+      "unsafe_or_rejected": [
+        "lines 347-349: posting recordings of private sales calls on YouTube without any mention of the prospect's consent; recorded, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd4t8qm8yn.txt#p08",
+      "source_variant_note": "Lines 398-427, 470-510, 541-546, 856-917: warm outreach via relationships: make the profile credible (YouTube, crisp Instagram, blue tick; 'if you have to... buy some followers', 401-402, rejected); follow clients, prospects and peers; when a prospect also follows your client, use the client's name to open and ask the client to vouch, offering a kickback if a deal results (416-425, 481); go through clients' and contacts' followers for more coaches (471-475, 879-896); even people who did not buy can introduce you (494-504); people met at events can be asked who their mentor is and their followers mined, calling via personal numbers (541-546). The spec is right that this requires a genuine, permissioned relationship and that a follow is not a friendship.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a prospect the member wants to pitch also follows one of the member's clients or contacts, and more broadly whenever acquiring clients through existing relationships.", "quote": "You were following your client right now Now you see that this this specific person That you're trying to pitch you also follows your client Now you can use your client's name to get your foot in that door", "lines": [416, 419]},
+        "member_inputs": {"status": "inferred", "text": "A list of clients, past prospects and people met at events; their follower lists; a credible Instagram/YouTube profile; a referral/kickback offer.", "reason": "Lines 398-404, 416-423, 471-475, 541-546.", "lines": [398, 546]},
+        "prerequisites": {"status": "explicit", "text": "A credible public profile so that when people check you they see authority (YouTube, polished Instagram, verification).", "quote": "When you have like this this this this this or around this credibility Have your YouTube You have your fucking Instagram looks fucking crisps at crisps as fuck bro", "lines": [398, 400]},
+        "ordered_steps": {"status": "explicit", "text": "1) Follow the people you want to work with, your clients and your peers (403-404). 2) When a target also follows your client, open with the client's name (416-419). 3) Tell the client you reached out and ask them to vouch; offer a kickback if a deal results (420-425, 477-482). 4) Go through your clients' follower lists for other coaches and repeat (471-475). 5) Ask even non-converted contacts for an introduction (494-504). 6) At events, ask people who taught them, get connected to the mentor, and mine their followers (453-457, 541-546). 7) Start conversations naturally from their stories, not as a bot (896-901, 761-764).", "quote": "And even tell your client and you I reached out to this guy I saw that he followed you Hey, can you tell him that took to to to look at my message if there is it if there is a deal coming out of it Bro I'm I'm I'm giving you some cake bag, bro", "lines": [420, 423]},
+        "decisions": {"status": "inferred", "text": "The kickback is optional; the host says a good relationship means the client would vouch without it.", "reason": "Lines 481-483 ('If you do a good word for me like I'll give you some kick back... Oh, yeah, but you don't even need to do that, bro').", "lines": [481, 483]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not force it or behave like a bot; approach as a friend.", "reason": "Lines 761-764 ('don't be a fucking bot, follow these people... comment like almost as a friend'), 1033-1034 ('Don't force it. Play the game right.').", "lines": [761, 764]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotes, not rules: the host followed up with Isaac 'for like four months' and then gave a one-week deadline to join (297-299); a mastermind costing 'four figures a month' (529); a member's first client at 1500 after about three weeks of near-daily follow-up (323-327); host paid about 3K to a payment processor and got a free trip (440); 'I would get my next client next fucking week' (902, claim).", "quote": "Follow up me for like four months Yeah, I what did that what did I do at the end? Oh, yeah, that one yeah, he said to me that I I had to go in within a week or I couldn't join", "lines": [297, 299]},
+        "rights_approval": {"status": "inferred", "text": "Using a client's name requires the client's agreement (the host says to tell the client and ask them); kickbacks are referral payments whose disclosure the body does not discuss; calling people on personal numbers obtained at events (545) is contact without stated consent.", "reason": "Lines 420-423, 454, 481, 545.", "lines": [420, 545]},
+        "artifacts": {"status": "inferred", "text": "A list of mutual-follow prospects per client/contact; introduction requests; opening messages.", "reason": "Lines 416-427, 471-475, 879-901.", "lines": [416, 901]},
+        "success_evidence": {"status": "inferred", "text": "The prospect replies because a mutual contact vouched; trust and familiarity are pre-established. No metric or window.", "reason": "Lines 502-504 ('the trust is already there and No resistance'), 874-876.", "lines": [502, 504]}
+      },
+      "unsafe_or_rejected": [
+        "lines 401-402: 'If you have to buy some fold buy some followers You need to have the blue take'; buying followers is a fake crowd. Rejected.",
+        "lines 541-546: mining event contacts' follower lists and calling people 'because I have their personal number'; contact via personal numbers without stated consent. Rejected as written.",
+        "lines 299-301: 'he said to me that I I had to go in within a week or I couldn't join... I wouldn't let you in'; one-week takeaway deadline used as closing pressure. Rejected (forced deadline).",
+        "lines 328-329: 'if you don't follow up every single day and tell me what you did Then I just know you're lazy and I don't want to work with you'; coercive qualification. Recorded, not adopted.",
+        "lines 423, 454, 481: kickbacks for introductions proposed without any mention of disclosure to the prospect; recorded for review."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd4t8qm8yn.txt#p09",
+      "source_variant_note": "Lines 575-656 and 660-734: two anecdotes from the day before. (a) Two professional footballer friends (earning about 40k and 50k a month) want to leave football; the host steers one away from a sales agency because of his tattoos and towards e-commerce, connects him to a client who 'makes like five million a month' in e-commerce, proposes test budgets of $5k, then $10k, then $30k a month, 'seven figures a month... in three months' / 'two million month in the next three months', quotes 25k for a mentorship normally 10k and keeps 15k plus equity, using the partners' capital; to be formalised in London. (b) A yacht/jet charter contact: the host proposes a course sold to top sales people at 75k one-on-one, 100k upsell, '10 people... an extra million a month' (10 x 75k is 750k), and wants 20% instead of his usual 10% plus a flat fee above 10k a month; to be formalised in Monaco. All are proposals, not completed deals; figures are unverified.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a high-income contact with capital wants to start a business and the member can connect them to an operator and structure fees/equity for managing it.", "quote": "Right now I have a I have a strategic partnership that I'm that I'm about to start right now with um with Two two boys that that that were from my past fucking football career they made it though.", "lines": [575, 578]},
+        "member_inputs": {"status": "inferred", "text": "The partner's monthly income and available capital, the operator/mentor's normal fee, and the member's proposed fee, share and equity.", "reason": "Lines 587, 616-621, 628, 633-636, 726-733.", "lines": [587, 733]},
+        "prerequisites": {"status": "inferred", "text": "Access to an operator who can teach/run the model (here, an e-commerce client) and the partner's willingness to fund test budgets.", "reason": "Lines 606-607, 614-617, 636.", "lines": [606, 636]},
+        "ordered_steps": {"status": "explicit", "text": "Host's proposal: 1) Connect the partner to the operator/mentor client (606, 631). 2) Partner funds a test budget ($5k month one), then scales ($10k, then $30k), reinvesting (617-621). 3) Price the mentorship above its normal rate and keep the difference as the manager's fee (normally 10k; quoted 25k, host keeps 15k) (633-634). 4) Take equity in the brand built with the partners' capital (635-636). 5) Formalise in person (645).", "quote": "I want you to do fucking have a test budget of at least five grand starting up you know And then scale up boom boom boom and I reinvest into the business Second month 10 grand month after that, bro We bump it up to fucking 30 grand and boom boom boom and we get to fucking seven figures a month with the e-commerce store In fucking three months, bro", "lines": [617, 622]},
+        "decisions": {"status": "unknown", "reason": "No decision criteria are given; the host describes what he proposed."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated; nothing is settled ('I don't fucking know yet', 734)."},
+        "numerical_assumptions": {"status": "contradictory", "text": "Partner incomes about 40k and 50k a month (587, 628); operator client 'five million a month' (607); test budgets $5k, $10k, $30k by month (617-621); mentorship normally 10k, quoted 25k, host keeps 15k (633-634, 643); yacht charter '600 grand for that specific week' (663); course at '75 bands' one-on-one, '100 bands' upsell (688-691, 699); host's usual terms '10 grand a month with 10%' rev share, wants 20% here (726-731); '10 fucking mill' (656). All are proposals or anecdotes, unverified.", "reason": "Targets conflict: 'seven figures a month... In fucking three months' (621-622) vs 'two million month... in the next three months' (629). Arithmetic error: 'watch out for 10 people... we make an extra million a month' from a 75k course (702-704); 10 x 75k = 750k, not a million. A contact 'makes 60 million a month, or 60 million a year' (741) is left unresolved (see p10).", "quote": "Okay, that's budget, bro. Let's run it up. Let's make two million month and fucking in the next three months", "lines": [621, 704]},
+        "rights_approval": {"status": "inferred", "text": "Fees, equity and percentages are proposals to be agreed in person; the partners' capital, the operator's consent to repricing his mentorship, and the course owner's agreement are all pending.", "reason": "Lines 632-636, 645, 723-734, 751-754.", "lines": [632, 754]},
+        "artifacts": {"status": "inferred", "text": "Proposed partnership terms (fee, share, equity) and a proposed high-ticket course offer.", "reason": "Lines 633-636, 688-699, 726-733.", "lines": [633, 733]},
+        "success_evidence": {"status": "unknown", "reason": "Nothing has closed: 'this guy will close' (734) and 'we make it official' (754) are forecasts; no receipts."}
+      },
+      "unsafe_or_rejected": [
+        "lines 601-603: 'the guy has like tattoos and stuff like real real football player I like na bro if I hop for the sales cover... this ain't going to happen'; steering a person away from a role based on appearance. Discriminatory assumption, rejected.",
+        "lines 621-622, 629, 702-704: revenue projections ('seven figures a month in three months', 'two million month', 'an extra million a month' from 10 x 75k) presented as plans; unverified and arithmetically inconsistent. Not member facts and not a guarantee.",
+        "line 709: 'but never sold any planes, though' while pitching a 75k course on selling jets/yachts; proposing a high-ticket course without the relevant track record. Recorded.",
+        "lines 778-781: host pays 10k to lock a spot on a party boat with 'a fuck ton of girls'; personal anecdote, not carried.",
+        "lines 633-634: quoting a partner 25k for a mentorship that normally costs 10k and keeping 15k, without stating that the markup is disclosed to the partner; recorded for review (undisclosed markup)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd4t8qm8yn.txt#p10",
+      "source_variant_note": "Line 741: 'he makes 60 million a month, or 60 million a year.' The host corrects himself mid-sentence and leaves the figure unresolved. No fact is established; the spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Not a procedure: an income claim about a third party, stated two ways.", "quote": "he makes 60 million a month, or 60 million a year.", "lines": [741, 741]},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not a procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "numerical_assumptions": {"status": "contradictory", "reason": "Line 741 states '60 million a month' and immediately '60 million a year' for the same person; the two differ by a factor of twelve and the speaker does not settle it. No direct fact can be taken from it.", "lines": [741, 741]},
+        "rights_approval": {"status": "not_applicable", "reason": "Not a procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Not a procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not a procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd4t8qm8yn.txt#p11",
+      "source_variant_note": "Lines 1003-1023: at the end, a speaker relays 'Word on the street is Samuel, I think his brother who got locked up in Dubai'; the host says he heard privately, 'I can't really disclose', and that he was about to contact them through the person who runs their Google ads. This is unverified gossip about named private individuals; the only procedural hook is a warm-intro example already covered by p08. The spec correctly says not to repeat it.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Not a procedure: an unverified personal allegation about a named third party, which the host himself declines to detail.", "quote": "Word on the street is Samuel, I think his brother who got locked up in Dubai. Yeah, yeah, yeah, I don't, I don't know.", "lines": [1005, 1007]},
+        "member_inputs": {"status": "not_applicable", "reason": "Gossip, not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Gossip, not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No procedure; the warm-intro via the Google ads contact (1019-1023) is an instance of p08."},
+        "decisions": {"status": "not_applicable", "reason": "Gossip, not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Gossip, not a procedure."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "The host himself declines to disclose details.", "quote": "But I can, I can't really disclose, you know, what, what, what, yeah, I get it, bro, but.", "lines": [1016, 1017]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Gossip, not a procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Gossip, not a procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Gossip, not a procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 1003-1015: unverified allegation that a named person's brother 'got locked up in Dubai'; private information about identifiable individuals. Not a teaching fact; must not be repeated or used."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd4t8qm8yn.txt#p12",
+      "source_variant_note": "Lines 921-933: closing direction: sign three or four clients, scale them, and focus on becoming a better advertiser, learning webinars, building backend systems (email reminders, copy, attention) and making the sales team perform, thinking 'from the moment they watch the video, till the close': funnels, VSLs, sales teams, setters, so the money comes in. The spec's 'requires actual receipts' is policy; the body states the end-to-end scope only.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies once a member has a few clients: the work shifts from acquisition to running the whole revenue chain for them.", "quote": "And by the way, you need to free four clients, skill them to fuck up and fucking focus on becoming a better, fucking advertiser, focus on like learning how webinars work,", "lines": [921, 923]},
+        "member_inputs": {"status": "inferred", "text": "A small client base and competence across advertising, webinars, backend systems and sales-team management.", "reason": "Lines 921-928.", "lines": [921, 928]},
+        "prerequisites": {"status": "inferred", "text": "Clients signed (three or four) before the scaling focus begins.", "reason": "Line 921.", "lines": [921, 921]},
+        "ordered_steps": {"status": "explicit", "text": "1) Sign three or four clients. 2) Scale them. 3) Get better at advertising. 4) Learn how webinars work. 5) Build backend systems: email reminders, copy, attention. 6) Make the sales team perform. 7) Own the chain from video view through funnel, VSL, setters and sales team to the close, so revenue arrives.", "quote": "from the moment they watch the video, till the close, that's what I'm thinking of. Funnels, via sales, sales teams, setters, whatever, I make sure that the money comes in the business, right?", "lines": [929, 933]},
+        "decisions": {"status": "unknown", "reason": "No branch stated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'free four clients' (921), read as three or four clients; transcription uncertain.", "quote": "And by the way, you need to free four clients,", "lines": [921, 921]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "explicit", "text": "Funnels, VSLs, email reminder systems and copy, and a performing setter/sales team per client.", "quote": "learning how you can fucking like build the systems in the backend, email reminders in the copy and getting more attention and all this, bro, that's what the work is, making sure that the sales team performs in the backend", "lines": [924, 928]},
+        "success_evidence": {"status": "inferred", "text": "Money coming into the client's business from the funnel; the body gives no measure, window or proof standard.", "reason": "Lines 932-933.", "lines": [932, 933]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

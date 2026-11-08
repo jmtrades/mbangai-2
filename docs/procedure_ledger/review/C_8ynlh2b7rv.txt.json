@@ -1,0 +1,116 @@
+{
+  "source_id": "C/8ynlh2b7rv.txt",
+  "raw_sha256": "7b9d96d298bfd226a67bb513a3fed921f6ea5075148d9fd51ae5ade6cda2bb9c",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 10",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Auto-transcribed group coaching call: host unnamed ('I'll let the guys in', line 3); members addressed as Isaac (6, 29, 122), 'Ramesh' (138), and closing references to 'David's call' and 'David and Emma' (447, 455). Programme hosting is not signed authorship.",
+    "Heavily degraded ranges: 1-40 (repeated 'Good, good'), 49-86 ('I'm going to be' loop), 170-181, 197-216 ('Yeah.' loop), 358-364, 393-410, 439-446. Several numbers are garbled: '1.3 million, organic lead per month' (159), 'always was like 10%' (293, inconsistent with 47% being called 'really bad'), '97 p.m. East' (302), 'new M bank' (338).",
+    "Several members' screen shares are discussed (landing page 110-134, pitch deck/slides 218-221, DM screenshots 309-321) and are not in the body (unavailable).",
+    "Tools named: Discord (140, 414), Skool ('school', 140, 386), Kajabi (412), WhatsApp (318), Loom (395), Zoom (275).",
+    "Unsafe tactic present at 227-230: a member describes having 'planned a guy in the chat' during webinars (a planted participant); recorded under p04 unsafe_or_rejected. Lines 345-349: a member tells a prospect he can 'scale him to 50 K a month' and calls it 'more than achievable' (promised income); recorded under p05.",
+    "Line 105 says the organic launch costs no ad money ('you're not spending money on ads, you're not losing any money'); the body does not say labour or platform costs are zero, it simply does not mention them."
+  ],
+  "procedures": [
+    {
+      "id": "C/8ynlh2b7rv.txt#p01",
+      "source_variant_note": "Body matches the summary. A member with three warm communities (~13,000 people) is told to start promoting now, set the webinar about two weeks out, ramp content to one or two videos per day plus story sequences, and build the first webinar from the previously taught structure (87-109). Then a landing-page review: fix mobile layout, add a small intent qualifier question (niche-dependent example), add an accent colour, fix placeholder/contact fields, and optionally use a VSL (110-134).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a member (or their client) with an existing warm community audience launching an internal organic webinar with no ad spend; the audience is already warm and just needs a push.", "quote": "Since it's a word of audience, how people that are really ready to buy, they just need that extra little push", "lines": [41, 105]},
+        "member_inputs": {"status": "inferred", "text": "The communities and their size, the creator's content capacity (can they post 1-2 videos a day), the landing page link, the offer and niche (for the qualifier question).", "reason": "Lines 43-45 give the audience, 93 and 99 the content capacity, 111-113 the landing page link, 120-126 the niche-specific qualifier.", "lines": [41, 126]},
+        "prerequisites": {"status": "inferred", "text": "A warm audience already exists; the webinar structure was taught in previous weeks' sessions (content not in this body).", "reason": "Lines 43-45 establish the communities; lines 106-108 refer to 'the previous weeks that we had, we went through the exact webinar structure'.", "lines": [41, 108]},
+        "ordered_steps": {"status": "explicit", "text": "1) Start promoting now; set the webinar roughly two weeks out. 2) Decide this week's content play. 3) Next week post one to two videos per day plus story sequences. 4) Build the first webinar and pitch deck from the previously taught structure. 5) Landing page: fix mobile layout and photo, add a small qualifier question, add a contrasting headline colour, fix placeholder and contact-number fields. 6) Optionally add a VSL (converts better). 7) Do not wait.", "quote": "And then from there next week, you have full content ready, one to two videos per day, every single day", "lines": [87, 134]},
+        "decisions": {"status": "explicit", "text": "Qualifier question depends on the niche: trading example asks how much they have spent on programs (over 3K goes to a qualified section); real-estate example asks whether they have invested in real estate before. VSL is optional: use one if you want higher conversion.", "quote": "And yeah, I would add a qualifier a question, if you're doing real estate, you can do something like Have you invested into real estate before or just a small question like that, not a tree financially qualified them,", "lines": [119, 134]},
+        "exceptions": {"status": "explicit", "text": "The qualifier is a light intent signal, not a hard financial qualification; keep it modest ('not anything crazy').", "quote": "not a tree financially qualified them, but seeing the intent... if the intent level was there and then moving from there", "lines": [119, 127]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop condition for this launch; it says the opposite ('there's no point of waiting though', 109)."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member context, all examples: creator at it 5 months (41); 3 communities, ~13,000 people (43-44); 'multi six figures' (45); webinar 'the 25th' / 'two weeks or so' out (89-90); current posting 1 per 2 days, 16 days (92); target 1-2 videos per day (99); qualifier threshold 'over 3K' spent (121).", "quote": "Prophyrs? And then if they spent like over 3K, then we put them in the Qualified Section, you know?", "lines": [41, 121]},
+        "rights_approval": {"status": "unknown", "reason": "No approval step named; the body only notes there is no ad spend (105). Labour/platform costs are not discussed."},
+        "artifacts": {"status": "explicit", "text": "Content videos and story sequences; the first webinar and pitch deck; a landing page with mobile fixes, qualifier question and accent colour; optional VSL.", "quote": "like really well, you know, you're not spending money on ads, you're not losing any money, nothing really happens, you just build out the first webinar", "lines": [99, 134]},
+        "success_evidence": {"status": "inferred", "text": "The first webinar 'going well'; no metric is attached here (metrics are given later at 416-437).", "reason": "Line 104 predicts 'your first one's going to go well' without defining it.", "lines": [103, 105]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8ynlh2b7rv.txt#p02",
+      "source_variant_note": "Body matches the first half: a member built an ICP from a client's calls (stable job, wants to supplement income by trading, can pay 5k) and is told the headline must make sense to that ICP and all content should be reverse-engineered from the ICP (140-169). The age passage (183-196) is a warning that a headline aimed at 23-year-olds may attract people without the capital; the body does not say age proves fit or funds, and the spec summary's phrasing is the author's gloss.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member struggles to turn a defined ICP into landing-page copy and a webinar for a client with existing communities.", "quote": "Yeah, the problem I have is positioning, so what I've done, I've taken all of his father and calls, all of the community calls blah blah blah, and we've figured out a ICP,", "lines": [140, 146]},
+        "member_inputs": {"status": "explicit", "text": "Client's audience sizes, the ICP (derived from the client's recorded calls and community calls), the client's content style, the price point.", "quote": "I'm sure, who have a stable job, who want to supplement their income and trading, because they They're most likely to be able to pay 5k, so I've got that ready.", "lines": [140, 153]},
+        "prerequisites": {"status": "inferred", "text": "An ICP already defined from the client's call recordings; the client's existing content to check against.", "reason": "Lines 142-145 describe the ICP as already done; 150-158 use his existing content as evidence.", "lines": [142, 158]},
+        "ordered_steps": {"status": "explicit", "text": "1) Build the ICP from the client's calls. 2) Make the landing-page headline make sense to that ICP. 3) Reverse-engineer: 'if I was my ICP, what content would I like to see?' 4) Speak directly to the ICP in all content, intentionally. 5) Check the headline's stated age against the capital the offer requires.", "quote": "So what you want to do is you want to take your ICP, you want to reverse engineer and say, okay, if I was my ICP, what type of content would I like to see?", "lines": [152, 196]},
+        "decisions": {"status": "inferred", "text": "If the headline names an age band (e.g. 23) that may lack the capital, change it; otherwise copy is 'not really an issue' as long as the headline fits the ICP.", "reason": "Lines 152-153 say copy is fine if the headline matches the ICP; lines 192-196 flag the age headline as a possible problem.", "lines": [152, 196]},
+        "exceptions": {"status": "explicit", "text": "Do not anchor the headline on a young age if those people may not have the capital the offer needs.", "quote": "You have 23 year olds, 24 year olds, 25 year olds that maybe not have the capital you're looking for.", "lines": [192, 196]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member/client context, all examples: 4k Discord, 9k Skool, 7k email (140-141); launch 'a week and a half out' (141); price 5k (145); '1.3 million' organic per month and '600, 700 K this month' (159-160, garbled); audience '35-year-old plus' / '30-year-old' (164-165); real-estate client audience 25 to 35 (191); headline age 23 (192, 195).", "quote": "Yes, Pro, so this is my client, the entree, it's 4k discord members, 9k school, 7k email", "lines": [140, 195]},
+        "rights_approval": {"status": "unknown", "reason": "No approval or consent step named; using the client's call recordings to build the ICP (142) is described as already done."},
+        "artifacts": {"status": "explicit", "text": "Landing-page copy and headline, the webinar build, ICP-directed content.", "quote": "I just struggle a lot to convert that into copy on a landing page, and then how to build out the entire webinar,", "lines": [146, 165]},
+        "success_evidence": {"status": "unknown", "reason": "The body gives no measure for whether copy matches the ICP; it only says 'as long as the headline makes sense' (152)."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8ynlh2b7rv.txt#p03",
+      "source_variant_note": "Line 218 is exactly as summarised: the host declines to judge the slide deck itself and says it is fine as long as the creator's retention is good. The deck on screen is not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when reviewing a member's webinar slide deck: judge by the creator's retention, not by slide design alone.", "quote": "This is fine as long as like I can't really talk about the slides but as long as the creator has good retention, then it's not an issue.", "lines": [218, 218]},
+        "member_inputs": {"status": "inferred", "text": "The webinar retention data for the creator.", "reason": "Line 218 makes retention the deciding evidence.", "lines": [218, 218]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "inferred", "text": "1) Do not judge delivery from the slides. 2) Check the creator's retention; if good, the deck is fine.", "reason": "Single sentence at 218; no further steps given.", "lines": [218, 218]},
+        "decisions": {"status": "explicit", "text": "Good creator retention -> deck is acceptable; otherwise the deck cannot be cleared on slides alone.", "quote": "as long as the creator has good retention, then it's not an issue.", "lines": [218, 218]},
+        "exceptions": {"status": "unavailable", "reason": "The slides under review are a screen share not in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figure in line 218."},
+        "rights_approval": {"status": "not_applicable", "reason": "Review-only judgement; no action requiring permission."},
+        "artifacts": {"status": "explicit", "text": "Webinar slides / pitch deck.", "quote": "I'm actually going to to where's the pitch?", "lines": [218, 221]},
+        "success_evidence": {"status": "inferred", "text": "Creator retention during the webinar.", "reason": "Retention is the only evidence named at 218; no threshold given.", "lines": [218, 218]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8ynlh2b7rv.txt#p04",
+      "source_variant_note": "Body matches: the host checks booking rate (37%, 38%), notes the permission-to-pitch step was done earlier in the webinar, and because the numbers are good asks for the real bottleneck; the member says closing, because the lead closer (85% of deals) and the owner were both away that week and accountability slipped; the fix implemented is 12 hours of sales training a week, 3 hours per person (253-297). The body attributes the dip to the absence but does not prove causation. Unsafe: a planted chat participant is described at 227-230.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when reviewing a running webinar funnel's numbers to find the current bottleneck.", "quote": "And what's your booking rate like? 37%?", "lines": [253, 271]},
+        "member_inputs": {"status": "explicit", "text": "Booking rate per webinar, show rate, close rate, and who was present/absent on the sales team that week.", "quote": "the last one we have 38%.", "lines": [253, 293]},
+        "prerequisites": {"status": "inferred", "text": "A webinar funnel already running with tracked booking/show/close rates.", "reason": "Lines 253-259 presuppose the member can report the rates.", "lines": [253, 259]},
+        "ordered_steps": {"status": "explicit", "text": "1) Check booking rate. 2) Confirm the permission-to-pitch step is in the webinar. 3) If the numbers are good, ask what the bottleneck is now. 4) Identify the cause (here: closing, because the lead closer and owner were away and accountability dropped). 5) Apply the remedy: scheduled sales training (12 hours a week, 3 hours per person) and coverage.", "quote": "Since then, 12 hours and sales training a week. And you know, new three hours, three hours per person.", "lines": [253, 297]},
+        "decisions": {"status": "explicit", "text": "If the booking number is good, move on to find the next bottleneck rather than touching the webinar.", "quote": "If you if your number is good, like, what's the bottleneck that you're facing now?", "lines": [270, 273]},
+        "exceptions": {"status": "inferred", "text": "Relying on a single closer who handles most deals is a staffing risk; when that person is away the whole programme takes a hit.", "reason": "Lines 277-285 describe the lead closer with 85% of deals being away and the immediate hit; line 282 contrasts having one closer with not having one.", "lines": [277, 291]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's observed figures, not rules: booking rate 37% and 38% (254, 259); lead closer closed ~85% of deals (279); show rate 47% called 'really bad' versus 'always was like 10%' (292-293, the 10% is almost certainly a transcription error); remedy 12 hours sales training a week, 3 hours per person (295-296); offer prices '5k' group and '20 K one to one' (232-233, garbled); webinar at '1 a.m.' / '97 p.m. East' (301-302, garbled).", "quote": "Yeah, I think we had like 47% show rates like really bad and it's always was like 10%.", "lines": [232, 296]},
+        "rights_approval": {"status": "explicit", "text": "A 'permission to pitch' step is taken with the webinar audience before pitching.", "quote": "and then a bit earlier we did like the permission to pitch thing.", "lines": [264, 265]},
+        "artifacts": {"status": "inferred", "text": "The pitch deck, and a weekly sales-training schedule.", "reason": "Line 266 mentions the pitch deck; lines 295-296 the training hours introduced.", "lines": [266, 296]},
+        "success_evidence": {"status": "explicit", "text": "Booking rate in the high 30s percent judged 'good'; show rate and close rate watched week to week; no window beyond 'the last one'.", "quote": "the last one we have 38%. OK, that's good.", "lines": [253, 260]}
+      },
+      "unsafe_or_rejected": [
+        "lines 227-230: member says 'we usually planned a guy in the chat' during webinars - a planted participant (fake crowd); do not adopt.",
+        "line 293: '10%' show-rate baseline is garbled transcription; do not record as a real figure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8ynlh2b7rv.txt#p05",
+      "source_variant_note": "Body matches: for outreach, look at a prospect's public funnel on your phone, record a sub-five-minute Loom breakdown of quick bottlenecks, send it directly with a value-first message instead of text DMs, follow up asking if they watched and offering a quick call, find prospects by searching YouTube/Skool for big creators with lower-ticket communities and going through their followings (309-396). Separately, track the main business metrics (cash collected, calls booked, queued, show rate, close rate, dials) and webinar metrics (registrants, live attendance, retention to pitch, calls booked, closed) (411-437). Unsafe: a member tells a prospect he can scale him to 50K a month (345-349).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member is doing cold/warm outreach to creators and wants replies; and, separately, whenever operating a business or webinar funnel (tracking).", "quote": "just making quick breakdowns, because the more easy it's going to get for you. It shouldn't take you more than five minutes to record it and get the link, and send it.", "lines": [309, 437]},
+        "member_inputs": {"status": "inferred", "text": "The prospect's public funnel/profile (viewed on phone), a target list of creators, the member's own metrics breakdown to show, and the member's tracking numbers.", "reason": "Lines 329-331 (look at his funnel), 351-353 (showed him the metrics breakdown), 386-392 (find creators), 416-422 (metrics tracked).", "lines": [329, 433]},
+        "prerequisites": {"status": "inferred", "text": "Ability to record quick screen/Loom videos; a prospect list; tracking set up (Kajabi tracking video and sheet links shared previously via Discord).", "reason": "Lines 325-328 presume quick recording; 386-392 describe building the list; 412-414 point to prior tracking resources not in this body.", "lines": [325, 414]},
+        "ordered_steps": {"status": "explicit", "text": "Outreach: 1) open the prospect's funnel on your phone and spot quick bottlenecks; 2) record a breakdown video under five minutes, get the link, send it; 3) lead with value and send the video directly rather than text DMs; 4) follow up: 'have you had a chance to watch this video, are you free for a quick call tomorrow'; 5) find prospects on YouTube/Skool (e-commerce, fitness etc.), locate them on Instagram, go through their followings; 6) raise volume. Tracking: 7) track cash collected, calls booked, calls queued, show rate, close rate, dials; 8) for webinars track registrants, live attendees, retention to the pitch, calls booked, closed.", "quote": "meaning you're tracking cash collected, you're tracking how many calls are booked, how many calls are going to be queued, the, the show rate, the close rateal, how many dials are being sent out,", "lines": [325, 437]},
+        "decisions": {"status": "explicit", "text": "Send a straight-value Loom video directly instead of text DMs; target people you genuinely believe will answer.", "quote": "that you're looking for and then you want to send a video directly so a straight value video the bottleneck analysis the moment I'm asking all of that video you want to do that directly instead of doing this shit bro, be honest that's what I would tell you. Yeah, I got you.", "lines": [365, 383]},
+        "exceptions": {"status": "explicit", "text": "Do not say anything too crazy or serious in the breakdown; text-only messaging is not recommended, though if used the volume must be much higher.", "quote": "and you don't need to say anything too crazy or too serious because these Don't even know about it anyways.", "lines": [332, 383]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Under five minutes per breakdown video (327); member's outreach volume 'one yesterday' (380); a member's claim to a prospect of '50 K a month' (345-346, a promise, not a rule). No figures attached to the tracking list.", "quote": "It shouldn't take you more than five minutes to record it and get the link, and send it.", "lines": [327, 380]},
+        "rights_approval": {"status": "unknown", "reason": "Unsolicited DMs/WhatsApp outreach is described without any mention of consent, platform rules or owner approval."},
+        "artifacts": {"status": "explicit", "text": "Loom breakdown videos, follow-up DM scripts, a prospect list, and a metrics tracker (Kajabi tracking video, drive/sheet links).", "quote": "For us, there's a video on tracking in the Kajabi, and like drive and links that we've sent through the Discord previously.", "lines": [325, 414]},
+        "success_evidence": {"status": "explicit", "text": "Having the main business and webinar metrics is 'all you really need to scale'; replies and booked calls from outreach. No window or target given.", "quote": "So as long as you have the main metrics for the webinar, and then also the main metrics in terms of like your business, or your content, or whatever, then that's all you really need to scale to be honest.", "lines": [416, 437]}
+      },
+      "unsafe_or_rejected": [
+        "lines 345-349: member tells a prospect he can 'scale him to 50 K a month' and that it is 'more than achievable' - a promised income outcome; do not reproduce as outreach copy."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

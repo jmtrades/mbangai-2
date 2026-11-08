@@ -1,0 +1,146 @@
+{
+  "source_id": "C/pf380rhvuj.txt",
+  "raw_sha256": "2464eb891f7e8254927900be62242fa3e78f914215f1b96bba6eb8c13f9b276c",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 07",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or 'this is by' statement. The body is an auto-transcribed group coaching call in which an unnamed host reviews a member's webinar slides. Participants referenced by first name/initials: 'JBN' / 'James' (line 5), 'JPM' (lines 8-9), 'Patrick' (line 41, inside an example proof line), 'Kevin' (lines 67, 129), 'JJ' (line 97). Author/host not established; do not assert one.",
+    "Degraded ranges (auto-transcription garbled beyond reliable use): lines 1-9 (cross-talk, 'moon side', 'into the bitch how webinars'), lines 24-27, lines 42-43, lines 51-61 (fragments: 'And release the perfect webinar by and the you', 'met.'), lines 104-108 ('urgency side of thingscor'), lines 159-162 (repeated 'And And And'). Quotes below avoid these ranges except where the degraded words themselves are the finding.",
+    "The body contains multiple tactics that are deceptive or coercive (fabricated 'believable' seat counts, guilt framing, AI-planted anonymous Q&A questions, keeping attendees on for 5-7 hours, 'drug them', refund-and-expel threats, 'public execution' for no wins). These are listed under unsafe_or_rejected per procedure and not converted to steps.",
+    "Unavailable content: the webinar slides being reviewed (referenced throughout, e.g. 'scroll through to the like to the transitions', line 18), a QR code slide (line 120), JJ's example (lines 97-98), 'the webinar recording of what we're doing' and 'the slides' (lines 195-196) are not in the body."
+  ],
+  "procedures": [
+    {
+      "id": "C/pf380rhvuj.txt#p01",
+      "source_variant_note": "Body lines 10-15: the host reads the member's webinar title ('how to consistently attract and qualify local real estate clients well without co-calling starting from zero') and says it is weak because it has no number; people want to see a number, but it must be believable to the ICP. The body says nothing about the number needing to be true or evidenced; the spec summary's 'requires actual evidence, not inventing a number' is the spec author's constraint. The body's own criterion is believability, which is recorded as unsafe below.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when reviewing or writing a webinar title/promise slide: the headline should include a specific numeric outcome relevant to the ICP.", "quote": "everyone wants to see a number bro people get a physical high from seeing a number that's basic right so I need you to change that but it has to be believable to your ICP as well", "lines": [10, 15]},
+        "member_inputs": {"status": "inferred", "text": "The webinar's promised outcome and a specific number for it, plus knowledge of what the ICP will find believable.", "reason": "Lines 12-15 ask for 'numbers' and ICP believability; the body does not list inputs.", "lines": [12, 15]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say what must exist before writing the number (no mention of results data)."},
+        "ordered_steps": {"status": "explicit", "text": "1) Take the current title ('how to consistently attract and qualify local real estate clients... without cold calling starting from zero'). 2) Add a specific number to the outcome. 3) Keep it believable to the ICP.", "quote": "it's weak bro you need an Ivan or they go you need numbers though like you need people want to be sold this ring", "lines": [10, 16]},
+        "decisions": {"status": "not_applicable", "reason": "Single instruction; no branch in the body."},
+        "exceptions": {"status": "inferred", "text": "A number that is not believable to the ICP should not be used.", "reason": "Line 15 conditions the number on believability.", "lines": [15, 15]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop condition; it does not say to withhold a number that lacks evidence."},
+        "numerical_assumptions": {"status": "unknown", "reason": "The body demands 'a number' but gives none for this slide."},
+        "rights_approval": {"status": "not_applicable", "reason": "No permission or spend in this clause."},
+        "artifacts": {"status": "explicit", "text": "A revised webinar title/promise with a numeric outcome.", "quote": "how to consistently attract and qualify local real estate clients well without co-calling starting from zero every single customer it's weak bro", "lines": [10, 12]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated for this slide."}
+      },
+      "unsafe_or_rejected": [
+        "lines 12-15: the only criterion given for the headline number is that it be 'believable to your ICP'; no requirement that it be true or evidenced. A number chosen for believability rather than truth is a fabricated claim; not adopted as a procedure rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/pf380rhvuj.txt#p02",
+      "source_variant_note": "Body lines 28-41: lead with proof; stating '700k' as text does not cut it even for warm traffic; show as much proof as possible, including going to the client's payment processor or invoices on screen; for client-result slides, nobody reads walls of text, state the transformation in one sentence per client ('Patrick, zero to 30k'). The spec summary's 'licensed/redacted' is not in the body; the body says to show processor/invoice screens, which raises privacy issues recorded under rights_approval.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the credibility and results sections of the webinar, for warm or organic traffic alike.", "quote": "So 700k just stating the number, it's warm traffic, this doesn't cut it from. Everything, everything you tell them, you want to show them as much proof as you humanly can.", "lines": [28, 35]},
+        "member_inputs": {"status": "explicit", "text": "Proof assets: payment processor views, invoices, deal records or screenshots; a one-sentence transformation per client.", "quote": "You can go up script, up presentation, go to their processor, go to their invoices, deals doesn't matter", "lines": [31, 41]},
+        "prerequisites": {"status": "inferred", "text": "Real results exist that can be shown.", "reason": "Lines 30-33 presuppose processor/invoice evidence exists.", "lines": [30, 33]},
+        "ordered_steps": {"status": "explicit", "text": "1) Lead with proof rather than typed claims. 2) For every claim, show evidence (processor, invoices, deals, screens). 3) Replace unreadable testimonial text with one sentence per client stating the transformation, e.g. 'Patrick, zero to 30k'.", "quote": "You want to make sure that you literally say in one sentence what the transformation is for every single client,", "lines": [28, 41]},
+        "decisions": {"status": "not_applicable", "reason": "No branch in the body."},
+        "exceptions": {"status": "explicit", "text": "Do not rely on typed numbers alone; do not use dense screenshots nobody will read.", "quote": "You can't have these screenshots, they mean nothing, it doesn't mean anything.", "lines": [36, 40]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'700k' (the member's existing claim, used as an example of text-only proof); 'Patrick, zero to 30k' (example proof line). Both are illustrative, not rules.", "quote": "So you want to amplify, okay boom, Patrick, zero to 30k.", "lines": [29, 41]},
+        "rights_approval": {"status": "inferred", "text": "Showing a client's payment processor, invoices or named results on a public webinar requires the client's consent and redaction of private data; the body does not mention this.", "reason": "Lines 31-33 and 41 direct showing processor/invoice screens and client names; consent is absent from the text.", "lines": [31, 41]},
+        "artifacts": {"status": "explicit", "text": "Proof slides/screens and one-line client transformation statements.", "quote": "but you want to show not fell and lead with proof, not just typing it on the string.", "lines": [33, 41]},
+        "success_evidence": {"status": "explicit", "text": "Better conversion and buy-in from attendees. No metric or window.", "quote": "Yeah, it's always, it's always better for conversion for them, getting people to be bought in.", "lines": [35, 35]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/pf380rhvuj.txt#p03",
+      "source_variant_note": "Composite of several slide-structure instructions in the body: 'make a deal' expectation frame (lines 20-26), agreement frames every 5-10 minutes/every slide (45-50), name the mechanism and make it sound sophisticated (57-68), permission-based pitch transition with belief-break (70-84), fork-in-the-road slide with option A/B 'both suck' then a guaranteed third option (86-103), urgency/scarcity with spots and 'you owe me your life' (108-119), and drop the booking link as soon as deliverables are clear, then give 3-4 more booking moments (120-128). The body's urgency section uses an invented seat count ('100 spots or whatever spots is believable') and guilt framing; those are rejected. The spec summary's 'real limited seats ONLY' and 'requests != confirmed bookings' are spec-author constraints, not body text.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when building or auditing the slide flow of a live sales webinar, from intro expectation-setting through transition, pitch, urgency and booking.", "quote": "just scroll through to the like to the transitions right to the transition so right now you say you make them engage yeah yeah okay good", "lines": [18, 19]},
+        "member_inputs": {"status": "inferred", "text": "The webinar deck; the offer's deliverables; the booking link; the mechanism name; the member's audience beliefs to break; follower/list counts if used as authority proof.", "reason": "Each section references these elements (lines 21-23, 57, 81-83, 108-111, 122-128).", "lines": [18, 128]},
+        "prerequisites": {"status": "inferred", "text": "A webinar deck exists and an offer with clear deliverables and a booking link.", "reason": "The host reviews existing slides (line 18) and refers to the booking link and deliverables (lines 122-128).", "lines": [18, 128]},
+        "ordered_steps": {"status": "explicit", "text": "1) Early: 'make a deal' frame: say you will show exactly how to get X outcome without X, and that you will have an offer for those who want to work with you, so expectations are set. 2) Every 5-10 minutes / every slide, use an agreement frame ('type one in the chat if you have been experiencing X'). 3) Name the mechanism ('content to close method') and make it sound more sophisticated. 4) Transition: summarise value delivered, say you can lay out the full process in 60/90 minutes, ask permission ('type one in the chat if you want to hear about this opportunity'), break the limiting belief (e.g. 'courses don't work'), then pitch. 5) Fork-in-the-road slide: option A and option B both 'suck'; present a third option with a guarantee removing risk, then the actual pitch. 6) Urgency: show authority proof (followers, list size) and state the offer is special and limited. 7) As soon as deliverables are clear, drop the booking link; repeat it at least three to four more times; tell attendees to show up to their calls.", "quote": "Immediately after the deliverables are clear, you have them the opportunities to book.", "lines": [20, 128]},
+        "decisions": {"status": "explicit", "text": "Which belief to break at the transition depends on the audience ('courses don't work' or 'whatever belief that they have about acquisition as a real estate agent'). Booking link timing: when the offer is clear, not at the end.", "quote": "Or whatever belief that they have about acquisition as a real estate agent You break that first and then you go into the actual pitch, right?", "lines": [81, 84]},
+        "exceptions": {"status": "explicit", "text": "Do not place the booking QR/link only at the end; do not pitch before asking permission; do not give away how-to detail that makes people 'too aware' (see p06).", "quote": "They have to start booking right after. Bro, when when the offer is clear, they can start booking, bro.", "lines": [121, 125]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop condition in this flow."},
+        "numerical_assumptions": {"status": "explicit", "text": "Agreement frame every 5 to 10 minutes / every slide; pitch transition offers to lay out the process in '90 minutes or 60 minutes'; '100 spots' as an example seat count explicitly chosen for believability (rejected, see below); at least three to four booking moments after the first link.", "quote": "You want to have that literally every 5 to 10 minutes every slide.", "lines": [49, 123]},
+        "rights_approval": {"status": "inferred", "text": "Offering a guarantee (step 5) and stating seat limits commit the business; the owner must set real guarantee terms and real capacity. Not discussed in the body.", "reason": "Lines 95-96 and 112-115.", "lines": [95, 115]},
+        "artifacts": {"status": "explicit", "text": "Revised slides: deal/expectation slide, agreement-frame prompts, mechanism-name slide, permission transition, fork-in-the-road slide with guarantee, urgency slide with proof, booking-link slide and repeats.", "quote": "Okay, I need you to have that slide there where you have a fork in the road", "lines": [88, 89]},
+        "success_evidence": {"status": "explicit", "text": "Attendees type agreement in chat and book calls during the webinar (the host's benchmark is that people book even before fully understanding). No measured rate or window.", "quote": "Like Kevin said, bro, they even booked people when they don't even understand it fully, bro.", "lines": [129, 129]}
+      },
+      "unsafe_or_rejected": [
+        "lines 112-115: 'I have 100 spots or whatever spots is believable, right? ... I only have 100 spots left' - seat count chosen for believability, not actual capacity (fake scarcity).",
+        "lines 116-117: 'you guys get the priority because you guys came to the live training, you guys owe me your life, right?' - guilt/obligation framing.",
+        "lines 117-119: threat that the offer goes to the whole list the moment the training closes, used as pressure without stated factual basis (fake deadline if not real).",
+        "lines 101-102: 'people gets fucking hypnot, hypnotize or whatever it is ... they take action' - framing of the fork slide as manipulation; the slide structure is recorded but the manipulative intent is not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/pf380rhvuj.txt#p04",
+      "source_variant_note": "Body lines 89-96: the fork-in-the-road slide offers options A and B that 'both suck', then a third option 'with the guarantee where you remove all of the risk from their plate'. The body does not define the guarantee's terms or say it must be honoured; the spec summary's 'not automatic legally valid risk removal' is the spec author's caution.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies at the pitch crossroads slide of the webinar.", "quote": "Okay, so the fork in the road slide is where you give them two options", "lines": [86, 89]},
+        "member_inputs": {"status": "inferred", "text": "A real guarantee the business can honour, and the two unattractive alternatives (do nothing / do it alone, etc.).", "reason": "Lines 90-96 require two 'suck' options and a guarantee; the body does not define them.", "lines": [90, 96]},
+        "prerequisites": {"status": "inferred", "text": "The offer must have a guarantee attached.", "reason": "Line 95 'you come with the option with the guarantee'.", "lines": [95, 96]},
+        "ordered_steps": {"status": "explicit", "text": "1) Present option A and option B. 2) Say honestly both options suck. 3) Present the third option, with the guarantee that removes the risk. 4) Go into the actual pitch.", "quote": "And then you come with the option with the guarantee Where you remove all of the risk from their plate and boom, you hit them with the actual pitch", "lines": [89, 96]},
+        "decisions": {"status": "not_applicable", "reason": "Fixed structure; no branch stated."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "If no genuine guarantee exists, the 'remove all risk' claim cannot be made.", "reason": "Follows from line 96; the body does not say so itself.", "lines": [95, 96]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this clause."},
+        "rights_approval": {"status": "inferred", "text": "Guarantee terms are an owner-level commitment with legal/refund implications; the body gives none.", "reason": "Lines 95-96.", "lines": [95, 96]},
+        "artifacts": {"status": "explicit", "text": "A fork-in-the-road slide with two options and a guaranteed third option.", "quote": "And what you're going to say there is, okay, I got option A and I got option V But, both of these options to be very honest, they both suck", "lines": [90, 91]},
+        "success_evidence": {"status": "explicit", "text": "Attendees 'take action' after this slide; the host cites JJ as doing extremely well with it. No metric.", "quote": "He does extremely well back if you go to the one on one and even even all the other people", "lines": [97, 103]}
+      },
+      "unsafe_or_rejected": [
+        "line 96: 'remove all of the risk from their plate' is a claim about the guarantee; if the guarantee does not actually remove the risk this is a false claim. Not adopted as a procedure rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/pf380rhvuj.txt#p05",
+      "source_variant_note": "The spec summary's statement ('Q&A preparation must be labelled host/assistant-generated suggested questions') is a spec-author remedy; it does not appear in the body. What the body says (lines 130-138) is to use AI to generate belief-breaking questions and 'plant these strategic actions as an anonymous' in the Q&A, treat the Q&A as the second pitch, and keep the offer owner on 'as long as you fucking can' so attendees stay for hours. This is a fake-attendee tactic and is rejected in full; no procedure fields are built from it.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "The body's Q&A guidance applies to the live Q&A segment after the pitch; the only legitimate content is that Q&A continues to support the offer by answering real objections.", "quote": "Okay. You do that with the Q&A. The Q&A is the second pitch.", "lines": [136, 136]},
+        "member_inputs": {"status": "inferred", "text": "The real objections heard on sales calls (the body says to copy them into the Q&A prep).", "reason": "Lines 130-131: 'copy the whole trap... see what's holding people back' refers to objections from sales calls.", "lines": [130, 131]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "unknown", "reason": "The body's steps (lines 131-138) are: generate strategic belief-breaking questions with AI, plant them anonymously in the Q&A, keep pitching, keep the offer owner on as long as possible. These are rejected as fake-attendee engagement and are not recorded as steps."},
+        "decisions": {"status": "not_applicable", "reason": "No legitimate branch; the body's path is rejected."},
+        "exceptions": {"status": "not_applicable", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Body gives none."},
+        "numerical_assumptions": {"status": "explicit", "text": "'hours' of Q&A (line 138); host's benchmark of a 4-hour max and wanting 5, 6, 7 hours (lines 192-193). Anecdotal targets, rejected as pressure.", "quote": "You are the reason that they stay hours on the children.", "lines": [138, 138]},
+        "rights_approval": {"status": "not_applicable", "reason": "Rejected tactic."},
+        "artifacts": {"status": "unknown", "reason": "The body's artifact would be a set of AI-generated planted anonymous questions, which is rejected; no legitimate artifact is described."},
+        "success_evidence": {"status": "unknown", "reason": "The body's success measure is how long attendees stay (lines 191-193), which is rejected as a pressure metric."}
+      },
+      "unsafe_or_rejected": [
+        "lines 132-134: 'ask questions that you generate from clothleg [ChatGPT] ... So you use AI and you plant these strategic actions as an anonymous and the Q&A' - planting AI-generated questions as anonymous attendees (fake crowd / fake engagement).",
+        "lines 135-138: 'keep pitching, keep pitching ... You keep your offer owner under as long as you're fucking can ... You are the reason that they stay hours' - indefinite retention pressure on attendees.",
+        "lines 159-162: 'they have to stay on till the fucking last fucking question ... Drug them. Drug them.' - coercive/abusive framing of keeping the offer owner and attendees on; transcription of 'drug' is uncertain but the retention intent is clear.",
+        "lines 191-194: 'If you get your client to pitch at least five, six, seven hours, drop it in the chat' - contest to maximise webinar length as pressure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/pf380rhvuj.txt#p06",
+      "source_variant_note": "Two body passages. (a) Lines 165-188: a member asks how long content should last; another says ~45 minutes to an hour max; the member reports attendees complaining the webinar was not concrete enough. Host: set expectations at the start about what they will learn, tie back to it throughout with a checklist; but stay surface level (what and why, not how) so attendees are not 'too aware' to need the offer; change the opening promise so it matches what is presented. (b) Line 165: '45 minutes still hour max' is a participant's answer about content length, not a rule from the host; it does not override the earlier transition line (75) about 60/90 minutes. The spec summary's 'not silence critics or withhold entitled implementation' is spec-author wording; the body does advise withholding the 'how', which is recorded as a caution.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when attendees complain that the webinar was not concrete or did not deliver what was promised, and when deciding how deep the content should go.", "quote": "But before like our last before last webinar, we had problems that people were mad that it's not that straight the point, not not that concrete.", "lines": [165, 170]},
+        "member_inputs": {"status": "inferred", "text": "The list of things the webinar promises to teach, and the actual content outline.", "reason": "Lines 173-179 require stating what they will learn and ticking it off; lines 185-188 require matching the promise to the content.", "lines": [173, 188]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) At the start, set expectations: 'you're going to learn this, this, this'. 2) Throughout, tie back: 'remember, you were going to learn about this' and go off the checklist. 3) Keep the teaching at the what and why, not the detailed how. 4) Adjust the opening promise so it matches what is actually presented. 5) Build open loops at the start from sales-call objections and keep them open rather than solving them (lines 146-151).", "quote": "Talk about the what and the, and the why, not the how, what and the why and you have to make the open loops also explain that as the beginning.", "lines": [172, 188]},
+        "decisions": {"status": "explicit", "text": "If attendees see a gap between promise and delivery, you get called out; fix by aligning the promise, not by explaining more how-to. Content length: a participant suggests 45 minutes to an hour max for the content portion.", "quote": "if they see that there is a cognitive dissendance and what you're saying and that they are learning, actually seeing on, on and the webinar, then you're going to get called out, bro.", "lines": [165, 177]},
+        "exceptions": {"status": "explicit", "text": "Do not go deep into the how ('you don't want to go far'); stay surface level.", "quote": "You don't want to go far. You want to, you want to stay surface level.", "lines": [182, 183]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Content length '45 minutes still hour max' (participant's suggestion, not the host's rule); 'we usually pitch around like one hour' (member's report); earlier 'in only 90 minutes or 60 minutes' (line 75, transition script example); 'three months' future-pacing (line 156); 'an hour a week' (line 149, example promise).", "quote": "mean how long should content last for like when you start speaking 45 minutes still hour max.", "lines": [149, 168]},
+        "rights_approval": {"status": "not_applicable", "reason": "No permission or spend."},
+        "artifacts": {"status": "explicit", "text": "An expectations/promise slide, a tie-back checklist, open-loop statements, and an aligned content outline.", "quote": "Say, remember, you kind of got guys going to learn about this. Remember this, this, this, this, and you just go off the checklist.", "lines": [178, 179]},
+        "success_evidence": {"status": "inferred", "text": "Fewer complaints in chat that the webinar was not concrete; attendees not 'calling out' a mismatch.", "reason": "Lines 167-170 and 175 describe the failure mode (complaints, being called out); success is its absence. No metric.", "lines": [167, 175]}
+      },
+      "unsafe_or_rejected": [
+        "lines 180-184: deliberately keeping content surface-level so attendees are not 'too aware' and still need to buy; if the webinar promised implementation, withholding it is a promise/content mismatch. Recorded as caution; the body's own fix (align the promise) is kept.",
+        "lines 154-157: 'As many NLP as possible ... travel through time' - manipulation framing; future-pacing itself is recorded only as a style note.",
+        "line 2: 'You can't make a mill, bro. I will refund you and kick you out' and line 202: 'The person that has no wins. Public execution.' - coercive programme-management rhetoric toward members; not a member-facing procedure."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

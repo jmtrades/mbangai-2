@@ -1,0 +1,196 @@
+{
+  "source_id": "C/sa6w7xe1m6.txt",
+  "raw_sha256": "1fe3e651071c005ff903a109e4ef3d66ebf2c413ba18da267589c81ee450c5f9",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 03",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Auto-transcribed training by an unnamed first-person speaker who runs a mastermind transcribed as 'the Ambangs, Ambangs Mastermind' (lines 516-517). Mixed attribution stated by the speaker: pre-pitch/re-pitch lessons 'that I learned from uncle Myron golden' (342-346, 459-463, 473, 507); webinar best practices from 'Jason Flattin' [Fladlien], 'the author of one too many' who 'taught me most of the webinar best practices' (447-449); 'Him and Russell, two goats' (450); Iman Gadzhi's challenge observed (446, 450); Cody Sanchez (301) and Tony Robbins (291) cited as examples. No sole author can be asserted.",
+    "Transcription artefacts: 'short rate' = show rate (62, 67-69, 202-217, 281); 'repage' = repitch (127, 340, 342, 464, 495-496); 'value-danced' = value-dense (213, 261, 369, 401); 'challenge fund/phone/funds' = funnel (2, 7, 24, 182, 193, 214); 'my run golden' = Myron Golden (126); 'CPI M2I or is this do I' (241) unintelligible metric names; 'Guazi with walk and shit' (446) garbled. Readable overall.",
+    "Unavailable content: a full challenge-funnel SOP '70% ... done already' (25-29, 237, 272-273, 538-540) and a confirmation-page SOP (257-258) are promised, not in the body; the on-screen notepad and 'spectrum' (22-23, 84-85) are not in the body.",
+    "Two attrition figures: 'dips between like 10 to 15% Every single day' (210-211) and 'always dip around 10%' (212, 217); whether percentage points or relative is not stated."
+  ],
+  "procedures": [
+    {
+      "id": "C/sa6w7xe1m6.txt#p01",
+      "source_variant_note": "Definition and logistics: a 2-3 day (some do 5-day) paid virtual event that gets people started in an industry with a promised mini outcome; 'big bets' with substantial ad dollars; promotion 1.5-2 months to leave wiggle room (case: ads failed for two weeks and had to be re-filmed); runs ~6x/year; min ~$10K ad spend; full days 8am-6pm with breaks; requires a great speaker/salesperson; for 'big money marketers'. The spec's '700user' has no counterpart in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to marketers/clients able to fund a big-bet, multi-day paid virtual event with a long promotion cycle and a skilled speaker; positioned above webinars.", "quote": "It's it could be like a two to three day event some people do it do the five day in the five day event right like I'm on gods et cetera and It's intended to get people started In what you want them to learn or what you want them to get into right", "lines": [11, 14]},
+        "member_inputs": {"status": "inferred", "text": "A main 'big idea'/industry to introduce, a promised mini outcome, ad budget (>= ~$10K), ad creative (video and statics), a speaker who can present all day and pitch, Zoom.", "reason": "Lines 17-19 (industry, mini outcome), 36-37 and 110-112 (ad dollars), 49-52 (re-filmed ads, statics), 124-125 (speaker/salesman), 435 (Zoom).", "lines": [17, 435]},
+        "prerequisites": {"status": "inferred", "text": "Willingness to spend (an existing audience is not required).", "reason": "Lines 287-294: 'as long as you're willing to spend ... complete nobody's Print money'.", "lines": [287, 294]},
+        "ordered_steps": {"status": "explicit", "text": "1) Promote for 1.5-2 months before the event (room for error); 2) if ads underperform in the first weeks, re-film with new angles and add statics in one dynamic campaign; 3) price the ticket $80-$100 with early-bird incentives (p05); 4) run full-day sessions (8am-6pm with lunch breaks); 5) repeat up to six times a year.", "quote": "With substantial amounts of ad dollars behind it and the longer period of time of promotion so the promotion when it comes to the two The challenge funnels could be up to like two months One and a half two months, right?", "lines": [37, 39]},
+        "decisions": {"status": "explicit", "text": "Paid vs free: paid is 'always way better' for show rate and action; event length 2-3 days or 5 days.", "quote": "That the paid version of the challenges is always way better, right? In terms of short rate in terms of people being invested right into the challenge and taking action", "lines": [61, 62]},
+        "exceptions": {"status": "explicit", "text": "Not for everyone: the host/client must be a great speaker and salesperson; it is 'not forever' and is for big-money marketers.", "quote": "You're a client or yourself. You need to be a fucking great speaker right to be able to pull this off a Great salesman as well that knows how to page doesn't get distracted at all that stuff", "lines": [124, 125]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No explicit stop condition; the minimum spend (p03) is the closest."},
+        "numerical_assumptions": {"status": "explicit", "text": "2-3 day or 5-day event (11); promotion 1.5-2 months (38-39, 55); case: two weeks of failed ads (46-54); ~6 launches/year (105-107); ticket $80-$100 (78, 92); minimum ~$10K ad spend (110-112); full day 8am-6pm (119-120); 'a few million per challenge' as lump-sum talk (136, hyperbole); 10:1 front-end ROAS seen for unknowns and 1.9x for Cody Sanchez (300-301, anecdotes).", "quote": "Two months out Promotion cycle that means that on average we can launch these big bets six times a year", "lines": [104, 105]},
+        "rights_approval": {"status": "unknown", "reason": "Ad spend of $10K+ is assumed; no approval or budget sign-off step is described."},
+        "artifacts": {"status": "inferred", "text": "Ad campaigns (video + statics), ticket sales page, the multi-day event itself.", "reason": "Lines 49-52, 236-240.", "lines": [49, 240]},
+        "success_evidence": {"status": "explicit", "text": "Front end: break even or small profit on ticket sales; back end: lump-sum high-ticket sales at the event. No window beyond the event.", "quote": "We want to either break even or Profit a little bit and This is just me being very optimistic because when it comes to challenge funnels Man people literally would expect to lose cash in the front end with the ticket sales Just to recover from it on the actual sales on the challenge phone itself", "lines": [138, 142]}
+      },
+      "unsafe_or_rejected": [
+        "lines 136, 300-301, 344: unverified income/ROAS claims ('a few million per challenge', '10 to 1 row as', Myron Golden 'million dollar days') — anecdotes, not proof."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sa6w7xe1m6.txt#p02",
+      "source_variant_note": "Show-rate expectations: free challenges 10-20% max; paid 'on average ... up to a 70%' (69) / 'at least a 70%' if all practices implemented (281); daily attrition 10-15% or 'around 10%'. Financial model tracks cost per purchase, total buyers, show rate per day (1/2/3) and pitch attendance (308-317). Spec summary matches, including the pp-vs-relative ambiguity.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when forecasting and tracking a challenge's attendance and economics.", "quote": "we have the cost per purchase We have the total buyers And then we have three different short rates We have to short rate from day one we have to short rate from day two and we have to short rate from day three", "lines": [310, 313]},
+        "member_inputs": {"status": "explicit", "text": "Cost per purchase, total ticket buyers, attendance on each day, attendance at the pitch.", "quote": "We also make sure that we See how many people are showing up on the pitch right because at the end of data. So that's that's all what we are all here for right", "lines": [316, 317]},
+        "prerequisites": {"status": "not_applicable", "reason": "Measurement model."},
+        "ordered_steps": {"status": "explicit", "text": "1) Record cost per purchase and total buyers; 2) record show rate for day 1, 2 and 3 separately; 3) record pitch attendance; 4) expect a ~10-15% dip per day and plan content/'show up tomorrow' selling to limit it.", "quote": "You can have a you can have a life of a 70% short rate and it always dips between like 10 to 15% Every single day. This is something that you need to expect", "lines": [210, 211]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "Free show rate 10-20% max (67, 205-206); paid 'up to' / 'at least' 70% (69, 204, 281) — reported expectations, not guarantees; daily attrition '10 to 15%' (210) vs 'around 10%' (212, 217), basis (points vs relative) unstated; three per-day show rates.", "quote": "When it comes to the free version like you can you can like expect like a 10 to 20% short rate, right? Which is ask when it comes to paid ones You can on average expect up to a 70% short rate, right?", "lines": [67, 69]},
+        "rights_approval": {"status": "not_applicable", "reason": "Tracking."},
+        "artifacts": {"status": "explicit", "text": "A financial model with cost per purchase, buyers, per-day show rates and pitch attendance.", "quote": "Let's go over like the financial model because the financial model looks a little bit different right", "lines": [308, 308]},
+        "success_evidence": {"status": "explicit", "text": "Hitting ~70% show on day 1 with ~10% daily dips; pitch attendance is the number that matters.", "quote": "and if you implement all of this you can like expect at least a 70% short rate when it comes to the challenge", "lines": [281, 281]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sa6w7xe1m6.txt#p03",
+      "source_variant_note": "Minimum ad spend 'at least like 10k ... an extreme minimum' (110-112), repeated when asked at 532-533. A speaker's recommendation at the time; the spec's note that it is not a current price or a permission is a gloss.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when deciding whether a challenge funnel is affordable.", "quote": "The minimum spend for this one like it's at least like 10k That you need to spend like if you want to copy challenge and you want to make some little money 10 grand is like an extreme minimum, right?", "lines": [110, 112]},
+        "member_inputs": {"status": "inferred", "text": "Available ad budget.", "reason": "Lines 110-112, 533.", "lines": [110, 533]},
+        "prerequisites": {"status": "not_applicable", "reason": "Threshold."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Threshold only."},
+        "decisions": {"status": "inferred", "text": "Below ~$10K ad budget, do not attempt a challenge funnel.", "reason": "Lines 110-112 call $10K 'an extreme minimum'.", "lines": [110, 112]},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold if the budget is under ~$10K.", "reason": "Same lines; not phrased as a stop instruction.", "lines": [110, 112]},
+        "numerical_assumptions": {"status": "explicit", "text": "$10K minimum ad spend per challenge (recommendation, repeated at 533).", "quote": "how much money do you recommend to spend on ads, at least 10 grand, at least?", "lines": [532, 533]},
+        "rights_approval": {"status": "unknown", "reason": "No budget-approval step is described."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sa6w7xe1m6.txt#p04",
+      "source_variant_note": "Lines 219-246: running a webinar/masterclass first to sell challenge tickets cost them a CPA of $400-500; the speaker now refuses that model and recommends ad -> sales page -> CRO -> find the bottleneck -> OTOs. One team's experience generalised as 'don't listen'; the spec's caution not to universalise is a gloss.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when choosing how to sell challenge tickets, especially when a client proposes a webinar-first model.", "quote": "You need to run a webinar first or some sort of a masterclass To get people to buy the tickets on the challenge But man We were wrong as fuck", "lines": [222, 225]},
+        "member_inputs": {"status": "inferred", "text": "Ads, a ticket sales page, conversion tracking by stage.", "reason": "Lines 236-243.", "lines": [236, 243]},
+        "prerequisites": {"status": "not_applicable", "reason": "None stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Run ads directly to the ticket sales page; 2) do conversion-rate optimisation on the page; 3) identify the single bottleneck metric and solve it; 4) lead buyers into OTOs to raise AOV.", "quote": "Running the ad to the sales page right the sales page. I will have like an example on the on the SOP that will be coming out and we just do simple CRO Conversion rate optimization on the sales page and then we just do the traditional Fucking identifying the the simple bottleneck", "lines": [237, 241]},
+        "decisions": {"status": "not_applicable", "reason": "Single recommended path."},
+        "exceptions": {"status": "explicit", "text": "Do not run a webinar/masterclass to sell low-ticket challenge tickets.", "quote": "Keep it extremely simple Don't go out to webinars and shit to to sell some low ticket fucking take a ticket price. It's not don't do that", "lines": [245, 246]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Refuse client requests for the webinar-first model.", "quote": "Like there were there are people that will say like yeah, let's run a webinar and let's do this. Let's do that Don't listen right", "lines": [230, 231]},
+        "numerical_assumptions": {"status": "explicit", "text": "Webinar-first CPA of ~$400-$500 per ticket (one case).", "quote": "Costs us a CPA of like 400 to 500 bucks", "lines": [227, 227]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "explicit", "text": "Ticket sales page (example promised in the SOP), OTO pages.", "quote": "And then we lead people into the OTOs and increase the fucking AOVs", "lines": [243, 243]},
+        "success_evidence": {"status": "inferred", "text": "Lower CPA than the $400-500 failure case; front-end break-even or profit via AOV.", "reason": "Lines 227, 243, 138-149.", "lines": [138, 243]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sa6w7xe1m6.txt#p05",
+      "source_variant_note": "Pricing and AOV: ticket $80-$100 (78, 92, 152); early bird for the first month, extended early bird until a week out, then price raised gradually in the last week to 'punish' non-action (90-101); OTOs of $100, $150, $400 aligned with the purchase (151-174); a free-call offer was tested but not tracked (175-179); total AOV $100-$200 (180); fraction model: challenge gives a third of the 'ten', each OTO a fraction of one (188-199). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when pricing the challenge ticket and designing one-time offers to make the front end profitable.", "quote": "It's all about AOV By increasing the average order value You make the front and profitable Right not just by going with just one ticket price here No, we add OTOs OTO one OTO a two OTO free.", "lines": [147, 151]},
+        "member_inputs": {"status": "inferred", "text": "The main 'ten out of ten' blueprint to split into a third for the challenge and fractions for OTOs; aligned upsell assets (mini book, video course).", "reason": "Lines 157-173, 188-199.", "lines": [157, 199]},
+        "prerequisites": {"status": "not_applicable", "reason": "None stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Set ticket at $80-$100; 2) early-bird deal for at least the first month of promotion; 3) extended early bird until one week out; 4) raise the price gradually in the final week; 5) add OTO1 (~$100), OTO2 (~$150), OTO3 (~$400), each the natural next step aligned with the purchase, available only today; 6) optionally offer a free call.", "quote": "We had a challenge which in 80 to 100 bucks, right and then we we added an OTO of our 100 bucks It's second OTO of 150 and a third OTO of 400 bucks", "lines": [152, 153]},
+        "decisions": {"status": "explicit", "text": "OTO content depends on the offer: e.g. agency challenge -> mini book on content/ad strategies; fitness book -> full video course.", "quote": "You could like fucking talk about some fitness offer and you would have a book. That's that that they purchase, right? The natural OTO of that one would be something like a full video course that will come with that book", "lines": [170, 171]},
+        "exceptions": {"status": "explicit", "text": "The free-call test was not tracked; no numbers can be claimed for it.", "quote": "This is something that was just a test that we ran They didn't really track that as well so I can't really just like give you guys some specific numbers on this one", "lines": [177, 178]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Ticket $80-$100; early bird >= first month; extended early bird until 1 week out; OTOs $100 / $150 / $400 (one case); total AOV $100-$200 (one case); give a third of the ten; each OTO a fraction of one; VIP ticket $300 mentioned in the repitch example (470).", "quote": "Now the total AOV that we had was between our hundred up to like 200 bucks", "lines": [180, 180]},
+        "rights_approval": {"status": "not_applicable", "reason": "Pricing is the member's decision."},
+        "artifacts": {"status": "explicit", "text": "Ticket price schedule, three OTO offers, optional free-call offer.", "quote": "So it it directly aligns with what they just bought and it's a one-time offer that they just can get today for that specific price today", "lines": [162, 163]},
+        "success_evidence": {"status": "explicit", "text": "AOV high enough to break even or profit on the front end; the case reached $100-$200 AOV.", "quote": "By increasing the average order value You make the front and profitable", "lines": [148, 149]}
+      },
+      "unsafe_or_rejected": [
+        "lines 98-99: 'we make sure that we punish all the people that didn't take action ... we gradually raise the price' — punitive framing of late pricing; the price rise itself is real, the framing is not adopted.",
+        "lines 162-163: OTO 'that they just can get today for that specific price today' — acceptable only if the one-time condition is genuinely enforced; otherwise fake scarcity."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sa6w7xe1m6.txt#p06",
+      "source_variant_note": "Lines 319-331: a $10K ticket sold at the day-2 pre-pitch with a $2K deposit taken on the spot; the sales team then calls to collect the remaining $8K and their commission is cut from 20% to 10% because the buyer is already committed; the speaker says this made them '10% more profitable'. Spec's arithmetic caveat (10 points, not necessarily 10% net) is correct and not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the high-ticket pitch inside a challenge when using a deposit-then-collect structure.", "quote": "We had a 10k ticket price But what we did and the sales team really wasn't the fan of this one Is we took a 2k deposit so all of the people when we did when we did the pre-pitch on the day two of the of the challenge", "lines": [319, 321]},
+        "member_inputs": {"status": "inferred", "text": "A deposit checkout, a sales team to collect balances, and an agreed commission schedule.", "reason": "Lines 323-331.", "lines": [323, 331]},
+        "prerequisites": {"status": "not_applicable", "reason": "None stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) At the day-2 pre-pitch, take a $2K deposit; 2) drive depositors to a booked call; 3) sales team collects the remaining $8K; 4) pay reduced commission (10% instead of 20%) on these deals.", "quote": "And then have the sales team Call them to collect the other 8 grand And we would like the duct right we would reduce their commission from 20% to 10% Because they already bought they already showed in 10 right", "lines": [325, 328]},
+        "decisions": {"status": "not_applicable", "reason": "Single case."},
+        "exceptions": {"status": "explicit", "text": "The sales team disliked the structure.", "quote": "But what we did and the sales team really wasn't the fan of this one", "lines": [320, 320]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "$10K ticket; $2K deposit collected at the event; $8K remaining collected by phone; commission 20% -> 10% (a 10-percentage-point cut); speaker's claim 'a 10% more profitable on the overall sales' (329). One case.", "quote": "Which made us like a 10% more profitable on the overall sales", "lines": [329, 329]},
+        "rights_approval": {"status": "inferred", "text": "Changing commission terms requires the sales team's agreement; the body notes their reluctance but no agreement process.", "reason": "Line 320.", "lines": [320, 328]},
+        "artifacts": {"status": "inferred", "text": "Deposit checkout; call-booking flow for balance collection.", "reason": "Lines 323-331.", "lines": [323, 331]},
+        "success_evidence": {"status": "explicit", "text": "Claimed 10% profitability improvement on those sales (speaker's figure, one case).", "quote": "Which made us like a 10% more profitable on the overall sales See that we drive drove them to bogey call And then collected 8 grand of the company", "lines": [329, 331]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sa6w7xe1m6.txt#p07",
+      "source_variant_note": "Three-day flow (333-444, 464-516) plus pre-event practices (247-281): 10 concepts (a third of the main thing) spread over 3 days. Day 1: all value-dense content proving they got what they paid for, plus homework to get them into the game. Day 2: review homework wins, more content, pre-pitch (indirect pre-framing) after the first half, then a full ~30-minute pitch, break, objection handling (with planted chat questions), back to content. Day 3: direct repitch, lunch, content, ensure the promised outcome regardless of purchase. Pre-event: confirmation best practices, breakout videos, hype email sequence, retargeting content to purchasers. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to running the live days of a paid challenge and the pre-event show-up sequence.", "quote": "When it comes to the daily flow of the challenge Let's say that there is like the thing that we talked about right We always make sure that that we show a third of what is actually the main thing And we want to break it down into 10 specific things", "lines": [333, 336]},
+        "member_inputs": {"status": "explicit", "text": "The main blueprint split into ten concepts; a homework task that gets participants acting; a pre-pitch narrative; the full offer pitch; objection list; stories/analogies for the repitch; Zoom.", "quote": "And we want to break it down into 10 specific things right into 10 specific concepts that we then Like break down throughout the three day event", "lines": [336, 337]},
+        "prerequisites": {"status": "explicit", "text": "Confirmation-page best practices, breakout videos, homework instructions, a hype email sequence, and purchase-optimised retargeting content in place before day 1.", "quote": "We have a value-danced hype email sequence This helps us tremendously with the challenge from right We hype up the people in the emails So we don't like we don't sell them.", "lines": [261, 264]},
+        "ordered_steps": {"status": "explicit", "text": "Day 1: 1) deliver phenomenal value-dense content so they feel they got what they paid for; 2) assign homework (e.g. choose niche, build lead list, reach out). Day 2: 3) review homework results and wins; 4) more content; 5) after the first half, pre-pitch (pre-frame that there is more, first-mover stories); 6) full pitch ~30 minutes with everything they get; 7) break; 8) objection handling and strategic chat questions; 9) straight back into content. Day 3: 10) repitch, extremely direct, with investment analogies; 11) lunch; 12) content; 13) ensure the promised mini outcome regardless of purchase.", "quote": "You go over the homework results you go back and forth right share some wins some actions that people took this and that And now they know and they got the confirmation that okay now this is actually good this I see where you're going with this right And we give them more value dance content And after the first half of the day we start with a pre-pitch", "lines": [399, 402]},
+        "decisions": {"status": "not_applicable", "reason": "Fixed sequence; no branches stated."},
+        "exceptions": {"status": "explicit", "text": "Do not sell in the hype emails; do not wait until the end to pitch (pitch on day 2); never leave buyers without the promised outcome.", "quote": "Immediately on day two we pitch them we don't wait till the end no day two we pitch the fuck out of people right", "lines": [372, 372]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Reputation limit: failing to deliver the outcome means only one to three challenges before reputation is damaged.", "quote": "Otherwise you can only do like one up to three challenges before your whole reputation is fucked, right? Make sure that the people get the actual outcome that they are looking for regardless to whatever they pay, right?", "lines": [513, 515]},
+        "numerical_assumptions": {"status": "explicit", "text": "10 concepts over 3 days (336-337); pitch 'for 30 minutes straight' (421); repitch examples: Iman Gadzhi's event from 13K viewers to 3K after two hours of repitching (455-457, anecdote); ticket $100 / VIP $300 in the repitch script (470, example); 1-3 challenges before reputation damage (514).", "quote": "We pitch them and we pitch them I fuck for 30 minutes straight Tell them all the reasons why they need to buy from us, right", "lines": [421, 422]},
+        "rights_approval": {"status": "unknown", "reason": "No approval step described for emails, retargeting spend, or pitching."},
+        "artifacts": {"status": "explicit", "text": "Day-by-day content plan (10 concepts), homework brief, pre-pitch and pitch scripts, objection list, repitch script with analogies, hype email sequence (templates promised in the SOP), confirmation page, breakout videos, retargeting content sequence.", "quote": "And we have some templates on that as well inside of the SOP That I'm doing so it's a lot of shit that I'm adding into the SOP", "lines": [272, 273]},
+        "success_evidence": {"status": "explicit", "text": "Participants report homework results on day 2; show rate holds (~70% day 1, ~10% daily dip); buyers achieve the mini outcome and speak well of it; repeatability.", "quote": "You want to make sure that you lock in people's outcomes so that they can go out and talk about like, man, I was being a part of something.", "lines": [528, 529]}
+      },
+      "unsafe_or_rejected": [
+        "lines 426-437: 'you can have some sort of undercover ... some of the staff member ... That asks strategic questions ... plant these questions Into the zoom chat ... bias people into buying' — planted staff questions posing as attendees (fake crowd/comments); also stated as done in webinars. Refused.",
+        "lines 266-271: hype emails 'selling the dream ... It's a little bit dark, but hey you have to do what you have to do' and 'miss out on ... opportunity to maybe change my life From just investing like fucking a hundred bucks' — FOMO/pressure framing; not adopted.",
+        "lines 464-505: repitch tells attendees to 'pull up your camera and look at yourself. Do you want to be that person that doesn't take action', equates investing more with getting results ('if you're investing more that you would give more of a fuck'), and uses sports-betting and Bitcoin first-mover analogies (478-481, 502-504) — shaming/pressure and unverified-return analogies; refused.",
+        "lines 275-279: 'hammer-dom strategy ... retarget this shit out of the people that purchased' — intensive retargeting of buyers; acceptable as content delivery only within platform rules; recorded for completeness.",
+        "lines 125-128, 459-463: hiring a named pitcher (Myron Golden) to repitch at your event — a paid third-party service, not a procedure; recorded as context."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sa6w7xe1m6.txt#p08",
+      "source_variant_note": "Homework examples (352-355, 379-392): choose a niche, build a lead list, reach out to some people; for a tech offer, submit job applications; for buying/selling businesses, reach out to businesses; participants then report responses on day 2. These are participant actions assigned by the host; the spec's 'require approvals, not autonomous contact' is a product gloss not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to designing day-1 homework that gets participants to take a first real action in the promised industry.", "quote": "The next thing that we want to do is we want to make sure that we give them some sort of a homework Okay They need to take action like I said they need to feel Like they already got started in the game", "lines": [379, 382]},
+        "member_inputs": {"status": "inferred", "text": "The offer's industry and a first action that produces visible responses within a day.", "reason": "Lines 351-358, 387-391.", "lines": [351, 391]},
+        "prerequisites": {"status": "explicit", "text": "Day-1 content has been delivered.", "quote": "Day one is to give them exactly the reasons of like okay Yeah, yeah, I'm I'm getting what I'm what I was curious about what I paid for", "lines": [373, 374]},
+        "ordered_steps": {"status": "explicit", "text": "1) Assign a concrete first action (niche choice, lead list, outreach / job applications / contacting businesses); 2) on day 2 ask who got responses and share wins; 3) use those results to show the business model works.", "quote": "Build our lead list maybe like reach out to some people already Right or do all right. It's all right. It's all right. It's all job application for the tech offer that we had or when you're doing something like buying a selling businesses Have like reach out to some businesses already right and then people already got some responses", "lines": [387, 389]},
+        "decisions": {"status": "explicit", "text": "Homework varies by offer: agency -> lead list/outreach; tech -> job applications; acquisitions -> contact businesses.", "quote": "So that means that hey for example, I'm teaching people how to start and scale their marketing agency I will have them literally built out their lead list for example, right I will have them like choose their niche", "lines": [351, 353]},
+        "exceptions": {"status": "not_applicable", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "unknown", "reason": "The body does not address whether participants' outreach needs any approval; it is their own action."},
+        "artifacts": {"status": "explicit", "text": "Homework brief; participants' lead lists and first outreach; day-2 wins review.", "quote": "You go over the homework results, right You go over the homework results you go back and forth right share some wins some actions that people took", "lines": [398, 399]},
+        "success_evidence": {"status": "explicit", "text": "Participants report responses on day 2 and feel 'part of the game'.", "quote": "Got some responses already. I got this. I got that and now there's more involvement Now they already took the lead it took the step right and they feel part of the game now", "lines": [391, 392]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sa6w7xe1m6.txt#p09",
+      "source_variant_note": "Attribution record, not a procedure. The speaker explicitly credits pre-pitch/repitch to Myron Golden ('Those are like more lessons like a pre-pitch and the repage that I learned from uncle Myron golden', 342; 'I learned this concept from Myron Golden', 506-507), webinar best practices to Jason Fladlien ('He actually taught me most of the webinar best practices that we do till this day', 448-449) and names Russell as the other 'goat' (450). No byline anywhere; Jeremy Haynes is not named in the body. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Attribution evidence, not a procedure; see source_notes and source_variant_note."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not a procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "rights_approval": {"status": "explicit", "text": "The pre-pitch/repitch and webinar methods are credited to named third parties; they are not the speaker's original work.", "quote": "Those are like more lessons like a pre-pitch and the repage that I learned from uncle Myron golden Shout out to him", "lines": [342, 343]},
+        "artifacts": {"status": "not_applicable", "reason": "Not a procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not a procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+{
+  "source_id": "C/ixlivri7x1.txt",
+  "raw_sha256": "e8b768b080db3c16832c942b3659729655b7fb0853328414b2ad1c9ab64820a6",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 13",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or author statement in the body. The speaker is a first-person trainer who refers back to 'the sales asset that I previously talked about' (lines 11-12) and to a separate 'cleaner role' training video (lines 41-42); programme hosting only, no named author.",
+    "Transcript is intact and readable throughout; one garbled figure at line 45 ('I probably have 10k and a 10% net rupture') whose meaning cannot be recovered.",
+    "Profanity throughout is the speaker's register, not content.",
+    "The spec summary's four pointers (reject did-you-see chasers 5-6; asset library 11-16; value matched to situation 30-36; Follow-up Friday and cleaner role 37-41) all exist in the body as described."
+  ],
+  "procedures": [
+    {
+      "id": "C/ixlivri7x1.txt#p01",
+      "source_variant_note": "The body frames 'value driven follow up' as a philosophy with a menu of asset types rather than a fixed sequence; the ordered steps below are a reading of that menu. Two sub-practices are described: ad-hoc contextual follow-up of any lead (lines 11-36) and a weekly 'follow-up Friday' sweep of old pipeline leads (lines 36-40). The speaker assigns the weekly sweep to a 'cleaner role' but says salespeople and the business owner can do it too (lines 41-44). The spec summary matches the body.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies whenever following up with a lead: ad hoc with hot leads, and every Friday with all old leads still in the pipeline. Taught as the standard for the speaker's own sales organisations and clients' sales teams.",
+          "quote": "every single Friday we follow up with all the old leads in the pipeline that we've had. With some new updates, a value driven ways",
+          "lines": [37, 38]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "A stock of shareable, contextual assets: owner's new podcasts (with timestamps), new videos/product updates, industry news, new case studies, testimonial videos, masterclasses, YouTube videos; plus willingness of an existing client to speak with a prospect.",
+          "reason": "The speaker lists these as the things you 'follow up with in the value driven way' and says you must 'have enough assets, enough things to share'; the body does not label them as member inputs but every follow-up described depends on them.",
+          "lines": [11, 39]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "A large library of sales assets / updates must exist before this follow-up style can be run.",
+          "quote": "You have to have a huge library of assets like the sales asset that I previously talked about or specific things and updates that you can follow up with in the value driven way",
+          "lines": [11, 13]
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "1) Build and maintain a library of assets and updates. 2) Before each follow-up, judge where the lead is mentally and what they would need to decide. 3) Pick an asset the lead would genuinely care about (contextual, not generic). 4) Send it with context (e.g. a time-stamped podcast segment) as the follow-up, instead of a 'did you see my message' chaser. 5) Every Friday, sweep all old pipeline leads with new updates/content to re-establish communication.",
+          "reason": "The body gives these elements in roughly this order (library 11-12; meet them where they are and guess what they need 33-35; send only contextual things 30-32; timestamp example 13-16; Friday sweep 36-40) but never numbers them; the ordering is my reading.",
+          "lines": [11, 40]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Choice of follow-up asset by situation: (a) a new podcast/explanation from the owner, time-stamped; (b) a new video or product update; (c) an upcoming genuine price change before Q4; (d) industry news affecting their results; (e) an offer to connect them with an existing client; (f) new case studies or testimonial videos. Who runs the Friday sweep: cleaner role, salespeople, or the business owner.",
+          "quote": "For example, we came up with a new video or we came up with a new update. When it comes to the product, right? Or you can even use scarcity sometimes",
+          "lines": [13, 44]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not send content the lead would not care about; send only contextual things. Do not send empty 'did you see my message / did you watch the video' chasers.",
+          "quote": "don't send them no bullshit. Send them contextual things, right? That they would genuinely give a fuck about.",
+          "lines": [30, 32]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Stop doing the 'selfish' follow-up (checking in without adding value) entirely.",
+          "quote": "So make sure that you only follow up in a value driven way. Don't do the selfish follow-up anymore.",
+          "lines": [32, 33]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "'minutes 75' timestamp (illustrative example, lines 14-15); price bump of about 10% on all services before Q4 (the speaker's own business, used as an example of a scarcity message, lines 20-22); '10k and a 10% net rupture' (line 45, garbled, meaning unrecoverable). Follow-up Friday = weekly cadence (line 37). None are presented as rules for the member.",
+          "quote": "we have a price bump of like 10% of our all of our services that we provide",
+          "lines": [14, 45]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Linking a prospect with an existing client to share their experience requires that client's agreement; the body does not mention asking for it.",
+          "reason": "The speaker describes offering to 'link you with one of our existing clients' as a follow-up move without discussing consent; permission is implied by the act, not stated.",
+          "lines": [25, 27]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Follow-up messages carrying assets: time-stamped podcast clips, new videos/updates, price-change heads-up, industry news, client introduction, case studies, testimonial videos, masterclasses, YouTube videos.",
+          "quote": "With some new updates, a value driven ways, a new masterclass as new YouTube videos, new testimonials, new case studies",
+          "lines": [38, 39]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Success is the lead becoming responsive again and re-establishing communication, which the speaker says leads to purchases. No metric, window or measurement is given.",
+          "reason": "The body says the goal is to 'trigger them to be responsive again and reestablish communication' and that when this happens 'they end up buying'; nothing is measured.",
+          "lines": [40, 47]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 18-23: scarcity ('a Q force coming up', ~10% price bump, 'jump in right before Q4') is offered as a follow-up hook. The speaker presents the price change as real, so this is not recorded as fake scarcity; it must not be used unless the price change is genuine and dated, otherwise it becomes a fake deadline."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

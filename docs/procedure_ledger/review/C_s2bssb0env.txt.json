@@ -1,0 +1,238 @@
+{
+  "source_id": "C/s2bssb0env.txt",
+  "raw_sha256": "b72ebe38b606c838f9764bea1133679c8ce18f796c10c715baf685d9e3580da8",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 11",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or named author. Multi-speaker group call led by an unnamed host, going round members: 'Moosa' (3, 287, 555), 'Nathaniel' (4), 'Ryan' (27), 'Ben' (52, 547), 'JB' (105), 'Ramesh' (136), 'Bill'/'Phil' (117, 150, 210; a sales rep on 'CGO/TGO's offer'), 'Isaac' (471). Third parties named: 'Jake Avalier' (66), 'Joelle' (308, 325), 'limo' (164). Members also exchange advice with each other (e.g. 569-583 is partly a member answering). Authorship cannot be asserted; influences are mixed.",
+    "Degraded ranges (repetition, dropped words, non-text): lines 1, 5-6, 67-70, 85, 106-110, 191-192, 293-294, 320, 335-337, 492-498 ('Bro, we're spamming' x6), 510-536, 584-594, 600, 610. Spoken-word transcription errors throughout (e.g. 'answer' for 'setter' at 55-56, 'climate issue' 108, 'registrarian's' 113, 'B-44' for Base44 349-362).",
+    "Host slur at line 22 ('retarded questions'); recorded as tone only. Line 316 refers to 'the Muslim space' as a niche; see p06."
+  ],
+  "procedures": [
+    {
+      "id": "C/s2bssb0env.txt#p01",
+      "source_variant_note": "Lines 11-25: host's opening: if you are not finishing things quickly your goal is not big enough; put 80% of effort into the 20% that moves the business. Lines 27-51: member Ryan says his webinar client has been profitable and he will restructure pricing to a fixed term on a call, 'do a pressure on him'; host agrees he has the authority from results to go for it and warns not to get comfortable. The spec's 'no automatic repricing' is policy; the body supports repricing only on the basis of demonstrated profitability.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to all members when choosing what to work on; and to a member whose client engagement has proven profitable and whose pricing no longer reflects the results.", "quote": "focus on the things that actually moves the business, bro, I like to say for like put 80% of the effort into the 20% that actually moves the business.", "lines": [18, 20]},
+        "member_inputs": {"status": "inferred", "text": "Evidence the engagement has been profitable and the current pricing terms.", "reason": "Lines 30-31 ('we were reaping a lot, but bro, my pricing sure sure came so pricing structure'), 38-39, 49-51.", "lines": [30, 51]},
+        "prerequisites": {"status": "inferred", "text": "For repricing: the offer has already been profitable for the client.", "reason": "Lines 38-39 ('they've been profitable') and 49-51 ('the authority that you have obviously with... the way it's been profitable').", "lines": [38, 51]},
+        "ordered_steps": {"status": "inferred", "text": "1) Direct most effort to the few actions that move revenue (18-20). 2) For repricing: get on a call with the client, lead with the demonstrated profitability, propose a fixed-term structure, and do not waste time (30-36, 49-51).", "reason": "The repricing passage (30-36) is garbled ('fixed time', '12 keeper webinar'); the sequence is read from the surviving words, not quoted as a procedure.", "lines": [18, 51]},
+        "decisions": {"status": "unknown", "reason": "No branch is stated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "80/20 effort heuristic (19-20). Garbled figures not usable: '545, 50 minute call', '8 and 70' (2), '12 keeper webinar' (36).", "quote": "put 80% of the effort into the 20% that actually moves the business.", "lines": [19, 20]},
+        "rights_approval": {"status": "inferred", "text": "A pricing change requires the client's agreement on the call; the body names no other sign-off.", "reason": "Lines 30-35 describe negotiating the new structure with the client directly.", "lines": [30, 35]},
+        "artifacts": {"status": "inferred", "text": "A revised (fixed-term) pricing structure for the client.", "reason": "Lines 32-33.", "lines": [32, 33]},
+        "success_evidence": {"status": "inferred", "text": "Results delivered quickly and continued pursuit of the next opportunity; no metric given.", "reason": "Lines 44-48.", "lines": [44, 48]}
+      },
+      "unsafe_or_rejected": [
+        "lines 33-35: 'I'm going to do a pressure on him like on call, with the time straight'; pressuring a client during a repricing call. Recorded as tone, not a procedure.",
+        "line 22: 'really, retarded questions'; slur."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s2bssb0env.txt#p02",
+      "source_variant_note": "Lines 53-104: member Ben runs his first webinar on Sunday and says 'We have everything built out' (77), then lists what is done (text blasts, GoHighLevel set up, WebinarJam paid) and admits the pitch deck and VSL landing page 'still need to be... done' (81-83). The host advises keeping ads/content running (test creatives, double down on winners, weekly variants, run evergreen) and focusing effort on webinar messaging, the pitch deck and training the client to present. The spec correctly flags the readiness contradiction; 'BLOCKED' is the spec author's label.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a member about to run a first client webinar within days, with paid tools in place but presentation assets unfinished.", "quote": "Yeah, I'm running a webinar this week on Sunday. So, yeah, my first webinar", "lines": [53, 54]},
+        "member_inputs": {"status": "inferred", "text": "Status of each webinar asset: text blasts, CRM/automation setup, webinar platform, pitch deck, VSL landing page; current ad creatives.", "reason": "Lines 78-83, 88-96.", "lines": [78, 96]},
+        "prerequisites": {"status": "contradictory", "reason": "Line 77 states 'We have everything built out', while lines 81-83 state 'still needs to be like the pitch decks. Obviously the VSL landing page, all that does need to be done.' The webinar's readiness is asserted and denied in the same answer; paid tooling (80) does not make the presentation assets exist.", "lines": [77, 83]},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep organic content and ads running; push creatives out, see which do well, make variants of the good ones every week and keep the winners running evergreen (86-96). 2) Put the main effort into the webinar messaging and the pitch deck (97-98). 3) Train the client properly on how to present (98-104). 4) Finish the pitch deck and VSL landing page before the event (81-83, member's own list).", "quote": "What I would do is on the messaging of the webinar and make sure you have that shit down especially the pitch deck and how you want to present it and really train your client properly on how to present.", "lines": [97, 99]},
+        "decisions": {"status": "inferred", "text": "Ad creatives: good ones get doubled down on and varied; bad ones are dropped.", "reason": "Lines 90-93.", "lines": [90, 93]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "The webinar cannot be delivered as planned until the pitch deck and VSL landing page exist; the body does not state a hold, but the missing assets are acknowledged.", "reason": "Lines 81-84 ('a little bit like a quick kind of thing, but we can definitely do it').", "lines": [81, 84]},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's target: at least 20K collected by end of week (58-59). Prospect context: a personal brand with 'about 400 K on Instagram' (64), wanting to start around 'October first' (69). Ad iteration cadence: every week (94-95). Member figures, not rules.", "quote": "I want to hit at least like from, by the end of the week, at least 20 K and then build on that from the webinar.", "lines": [58, 60]},
+        "rights_approval": {"status": "unknown", "reason": "'all paid for' (80) refers to the webinar platform already purchased; no approval step is discussed."},
+        "artifacts": {"status": "explicit", "text": "Text blasts, GoHighLevel setup, WebinarJam event, pitch deck, VSL landing page, ad creative variants.", "quote": "the text blasts are done. We've got high levels set up. We've got the webinar jam obviously all paid for but yeah, obviously still needs to be like the pitch decks. Obviously the VSL landing page, all that does need to be done.", "lines": [79, 83]},
+        "success_evidence": {"status": "inferred", "text": "Cash collected against the member's 20K end-of-week target; creatives that perform.", "reason": "Lines 58-60, 90-93.", "lines": [58, 93]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s2bssb0env.txt#p03",
+      "source_variant_note": "Lines 111-134: member JB's webinar is on October 4th; they have put the funnel link in bio and a story sequence. Host: do not do heavy promo this early because early registrants mostly will not show; hint at it now and post about working on it, then run a big promo in the last three to five days; meanwhile show stories of working on the real estate offer. The spec summary matches; the claim that early registrants do not show is the host's assertion.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a webinar date is weeks away and the member has begun promoting it.", "quote": "I wouldn't do too much heavy promo now. I would like I told you last time too because October 4th is in a long time from now Bill.", "lines": [115, 117]},
+        "member_inputs": {"status": "inferred", "text": "The event date and the current promotion state (bio link, story sequence).", "reason": "Lines 112-115.", "lines": [112, 115]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Hold back heavy promotion while the date is far off (115-118). 2) Start hinting: post about working on the webinar alongside normal content (120-122). 3) Run a big promo push in the last three, four or five days (122-123). 4) Throughout, show stories of the client working on the actual offer (126-128).", "quote": "So for you guys right now we'll start hinting at it. Posting about him working on it obviously alongside doing a five-position stuff and then put a huge like have a big promo session for the last three four or five days", "lines": [120, 123]},
+        "decisions": {"status": "explicit", "text": "Promo intensity depends on time to event: far out = light hints; final 3-5 days = heavy promo.", "quote": "So you don't want to do too much promo early on because these registrants that' are going to register right now are to show up and then show up within the last three or four days.", "lines": [118, 120]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not run heavy promotion this early.", "quote": "Okay I wouldn't I wouldn't do too much heavy promo now.", "lines": [115, 116]},
+        "numerical_assumptions": {"status": "explicit", "text": "Heavy promo in the last three to five days (120, 123); event date October 4th (112, 117). The 'won't show if registered early' claim (119, 124-126) has no figure attached.", "quote": "have a big promo session for the last three four or five days and make sure that's down then", "lines": [122, 123]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "Link in bio, story sequence, hint posts, a final promo push, behind-the-scenes stories of the client.", "reason": "Lines 115, 121-128.", "lines": [115, 128]},
+        "success_evidence": {"status": "inferred", "text": "Registrants who actually show up; the host asserts late registrants show more but gives no measure.", "reason": "Lines 119-126.", "lines": [119, 126]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s2bssb0env.txt#p04",
+      "source_variant_note": "Lines 137-177: member Ramesh ran an organic webinar to an audience built on free content; booking rate for a 5K offer was low; he is moving to ads plus an Instagram profile funnel for one to two months before another webinar. Host asks whether it is an audience or messaging problem (member: audience, maybe both), says a weak organic profile means no show-ups, and describes a financial model that converts outbound conversations per day into booked calls and deals; the client should message everyone engaging on Instagram. The spec correctly treats the audience diagnosis as a hypothesis; the 'message everyone' instruction is recorded with a caution.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when an organic webinar to a free-content audience produces a low booking rate for a high-ticket offer.", "quote": "I'm done an organic webinar. I've been getting a lot of free software years. So trying to solve a 5K offer, the booking rate was really low.", "lines": [137, 139]},
+        "member_inputs": {"status": "inferred", "text": "Booking rate, where the audience came from, the funnel in use (book-a-call), tracked numbers, and whether setters exist.", "reason": "Lines 138-139, 146-148, 159-163.", "lines": [138, 163]},
+        "prerequisites": {"status": "inferred", "text": "A financial model that links daily conversations to booked calls and closed deals for the target.", "reason": "Lines 165-173.", "lines": [165, 173]},
+        "ordered_steps": {"status": "explicit", "text": "1) Diagnose whether the problem is the audience, the messaging or both (143-148). 2) If the audience is weak, rebuild it with ads and an Instagram profile funnel for one to two months, then run the webinar to those followers (140-143). 3) From the model, set a daily quality-conversation target that yields the booked calls and deals needed (166-173). 4) Have the client/setter converse with everyone engaging on Instagram (followers, commenters) to hit the conversation target (174-177). 5) Bring on setters (162-163).", "quote": "if I hit this this amount of book calls, I need, let's say, ten quality or five quality conversations per day to get to book calls and then to close this many deals throughout the month.", "lines": [171, 173]},
+        "decisions": {"status": "explicit", "text": "Audience problem vs messaging problem (member: audience, possibly both) determines whether to rebuild the audience first.", "quote": "So you think it's an audience and messaging problem. Yeah. I think it's an could be both. But we're both. But we're both. ! I think it's an audience. It's existing organic audience.", "lines": [143, 146]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not start with an organic webinar when the organic profile is weak; nobody will show up.", "quote": "you shouldn't do it starting off if your organic is really bad because obviously if your profile's bad then you won't get anyone showing up.", "lines": [154, 156]},
+        "numerical_assumptions": {"status": "explicit", "text": "5K offer (138); audience rebuild over one to two months (142); example target of ten or five quality conversations per day (172-173). Member and example figures, not rules.", "quote": "after running out for one, two months, then do a webinar to those people who are following.", "lines": [142, 143]},
+        "rights_approval": {"status": "unknown", "reason": "Messaging followers and commenters is described without any mention of consent or opt-out; the spec's authorization requirement is policy."},
+        "artifacts": {"status": "explicit", "text": "A financial model tracking outbound conversations needed to hit the target; ads and an Instagram profile funnel.", "quote": "But we had a financial model that we set up for him. Basically, we can track exactly like, okay, how many outbound conversations do I need for us, for us to hit our target?", "lines": [165, 167]},
+        "success_evidence": {"status": "inferred", "text": "Booked calls and deals per month matching the model's conversation-to-close ratios.", "reason": "Lines 170-173.", "lines": [170, 173]}
+      },
+      "unsafe_or_rejected": [
+        "lines 174-177: 'hitting up everything, like everyone that that they have on Instagram in terms of outbound followers, people that comment like whatever it is, bro, just literally talking to everyone'; blanket DM outreach to all followers/commenters. Recorded as a spam/pressure risk, not adopted as a rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s2bssb0env.txt#p05",
+      "source_variant_note": "Lines 193-278: member Bill is a sales rep inside a '$2 million month offer' while building his own business. Host: study and 'even record' everything in that agency (setup, marketing, ads, automations) before leaving; do not leave the offer blindly or give up your cash; keep the current income (he spends most time taking calls, an hour a day on Kajabi); do tons of outreach, post content, message people from past offers; leverage your sales experience, 'you can even like exaggerate'. The spec correctly rejects the recording/export of the agency's processes (202-208) and the exaggeration (265); the income-first condition (209-216) is in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a member earning their main income as a sales rep on someone else's offer while starting their own agency, deciding when and how to transition.", "quote": "Yeah, that's the thing is I wouldn't leave the offer blindly either, Bill, you don't need to leave the offer instantly. And get rid of all your cash or not.", "lines": [209, 211]},
+        "member_inputs": {"status": "inferred", "text": "The member's available time and their current main income source.", "reason": "Lines 212-216 (host asks about time; member: most of his time is full-cycle calls, 'that's my main source of income right now').", "lines": [212, 216]},
+        "prerequisites": {"status": "inferred", "text": "The member keeps the income from the current offer until the new business can replace it.", "reason": "Lines 209-216 and the host's own story at 240-242 (full income from an offer until landing a client).", "lines": [209, 242]},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep the current offer and income; do not leave instantly (209-211). 2) Block specific time for the coaching calls and at least an hour a day on the new business (213-214). 3) Learn how the agency runs (setup, marketing, ads) before leaving (201-208; recording/exporting rejected below). 4) Do tons of outreach and post content; message people you know from offers (243-249). 5) Use your sales experience across offers as leverage with clients (262-268).", "quote": "I mean, I am like dedicating specific time to these calls and then I try to it get in at least an hour for the Kajabi at the end of the day. But I do spend most of my time taking calls, doing full cycle, just because that's my main source of income right now.", "lines": [213, 216]},
+        "decisions": {"status": "inferred", "text": "Leave the offer only once the new business provides income; until then run both.", "reason": "Lines 209-211 and 240-242.", "lines": [209, 242]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not leave the current offer blindly or instantly, and do not spend down all your cash.", "quote": "you don't need to leave the offer instantly. And get rid of all your cash or not.", "lines": [210, 211]},
+        "numerical_assumptions": {"status": "explicit", "text": "Current agency described as 'a $2 million month offer' (193); at least an hour a day on the new business (214); TGO's offer did 'about 200, 300 K a month' (255). Member/context figures, not rules.", "quote": "I think we were doing about 200, 300 K a month.", "lines": [255, 255]},
+        "rights_approval": {"status": "inferred", "text": "Recording or reviewing an employer's internal setup (202-208) involves the agency's confidential material; the body does not address permission. Also, claims about past roles (262-265) would need to be truthful.", "reason": "Lines 202-208, 262-265.", "lines": [202, 265]},
+        "artifacts": {"status": "inferred", "text": "Notes/review of how the agency operates; outreach and content from the member.", "reason": "Lines 207 ('take that review'), 243-244.", "lines": [207, 244]},
+        "success_evidence": {"status": "inferred", "text": "Landing a client so income no longer depends on the offer (host's own example).", "reason": "Lines 240-242.", "lines": [240, 242]}
+      },
+      "unsafe_or_rejected": [
+        "lines 201-208: 'even record, go through everything that you have access to in that agency... take that review... before you leave the offer'; capturing an employer's proprietary processes for one's own use. Rejected (copying others' proprietary work).",
+        "line 265: 'you can even like exaggerate the way you're talking about as well'; inflating one's prior role/results to clients. Rejected (fabricated proof)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s2bssb0env.txt#p06",
+      "source_variant_note": "Lines 287-327: Moosa works with a personal-brand client, does email copy for webinars, plans YouTube (about three videos a week). Host: niche down, 'you know how big the Muslim space is, bro, especially in the UK', use the client's connections for introductions. The ledger clause ('not automatic ad-targeting/sensitivity inference') is spec-author policy with no line citation; the body treats religion as a community niche, not as a targeting rule.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a member choosing a niche and growth channel for their own positioning; the host points to a religious/community niche the member belongs to.", "quote": "I mean, what I would do for you is, especially if you're really niche down into the I mean, you know how big the Muslim space is, bro, especially in the UK.", "lines": [314, 317]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "inferred", "text": "1) Niche down into a community you belong to (host's example: the UK Muslim space). 2) Use the existing personal-brand client's connections for introductions. 3) Go hard on YouTube, about three videos a week.", "reason": "Lines 310-311 (three videos a week), 314-318 (niche), 319-325 (connections/introductions). Delivered as encouragement, not a numbered procedure.", "lines": [310, 327]},
+        "decisions": {"status": "unknown", "reason": "No branch stated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "About three YouTube videos a week (member's plan, 311); client signed about two weeks ago (302); host says he wasted 'three to five months' on low-impact work (332). Not rules.", "quote": "but I'm gonna drop by three videos a week or something like that.", "lines": [311, 312]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "YouTube videos; introductions via the client's network.", "reason": "Lines 310-312, 321-324.", "lines": [310, 324]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 316-317: 'you know how big the Muslim space is, bro, especially in the UK'; religion used as a market niche. Recorded as a sensitive-category caution: it is the host's suggestion for a member of that community, not a basis for ad targeting or for inferring anyone's religion."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s2bssb0env.txt#p07",
+      "source_variant_note": "Lines 353-371: host explains 'B-44' (Base44): a rep the group partners with onboards members; it is an AI product given as a free course and used as a downsell/upsell for a 'broke audience'; price 'ranges from like 150 to like $250. Or 100 to 250, whatever. It depends on what the rep says.' Lines 364-365 are garbled. The spec correctly notes the price is variable by rep.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member wants a low-ticket downsell/upsell product for a lower-budget audience.", "quote": "Okay, I wanted to get on that then, because a lot of people are asking about B-44. I mean, it's pretty simple.", "lines": [353, 355]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated beyond the member's offer and client context (364-365, garbled)."},
+        "prerequisites": {"status": "inferred", "text": "Onboarding through the partner rep.", "reason": "Lines 356-357 ('We have a rep that we're part of the whip. We just get them, you guys, we get you guys on board it.').", "lines": [356, 357]},
+        "ordered_steps": {"status": "explicit", "text": "1) Get onboarded via the group's rep (356-357). 2) Offer the AI product/free course to the audience (362-363). 3) Use it as a downsell or upsell in the main funnel for a broke audience (358-360, 369-370).", "quote": "Really, the only thing you need to do is it's a really good downsell and it's a good, just main funnel for a broke audience.", "lines": [358, 360]},
+        "decisions": {"status": "explicit", "text": "Pricing varies with the offer, the client and what the rep sets.", "quote": "But it ranges from like 150 to like $250. Or 100 to 250, whatever. It depends on what the rep says.", "lines": [366, 368]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Price range $150-250 or $100-250, set by the rep (366-368); not a fixed figure.", "quote": "But it ranges from like 150 to like $250. Or 100 to 250, whatever.", "lines": [366, 367]},
+        "rights_approval": {"status": "inferred", "text": "Participation and pricing go through the partner rep's terms; nothing else is stated.", "reason": "Lines 356-357, 368.", "lines": [356, 368]},
+        "artifacts": {"status": "inferred", "text": "A low-ticket AI product/free-course downsell in the funnel.", "reason": "Lines 358-363.", "lines": [358, 363]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s2bssb0env.txt#p08",
+      "source_variant_note": "Lines 372-468: a member lost his webinar client (Airbnb/real estate) who 'became complacent' after making money; host: never depend on one client, always have new prospects in the pipeline ('If a client leaves, we have another one within a couple of hours'), deliver the best results but protect yourself; two cautionary examples: a prospect given so much clarity on the sales call that he ran the webinar himself without paying (436-446), and clients who, once everything is systemised for them, decide they no longer need you (448-461); 'You can't marry these clients'. The spec's 'don't prevent client exit/retaliate or lock owned assets' is policy; the body does not advise locking assets.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to members whose income depends on one or two clients, especially when a client has just left or could leave.", "quote": "you have this one client, bro, tomorrow, literally today, you can send your message and say, yo, we can't work anymore together and then what happens now, where's the income coming from?", "lines": [404, 408]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep talking to new prospects continuously so there is always a replacement in the pipeline (416-421). 2) Deliver the best results but do not put the client's benefit ahead of your own survival (424-429). 3) On sales calls, avoid handing over so much clarity that the prospect runs it without paying (436-446). 4) Be aware that fully systemising a client's operation can lead them to drop you (448-461). 5) Keep looking beyond your current position (465-468).", "quote": "For us, for our own agency, it's always talking to new people, new people, new, new clients, new, whatever, bro, they're always in the pipeline, bro. If a client leaves, we have another one, within a couple of hours", "lines": [416, 421]},
+        "decisions": {"status": "unknown", "reason": "No branch stated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not become dependent on ('marry') a single client.", "reason": "Lines 465-468 ('You can't marry these clients, bro. Yous always need to be looking in your current position').", "lines": [465, 468]},
+        "numerical_assumptions": {"status": "explicit", "text": "Replacement 'within a couple of hours' is the host's claim (421); two examples promised (434); 'a good key euro upfront charge' (438) is garbled. Not rules.", "quote": "If a client leaves, we have another one, within a couple of hours, I screwed it up, but I'm not, so it's the same concept", "lines": [420, 422]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "A continuously fed prospect pipeline.", "reason": "Lines 416-419.", "lines": [416, 419]},
+        "success_evidence": {"status": "inferred", "text": "A departing client is replaced quickly without income loss.", "reason": "Lines 420-421.", "lines": [420, 421]}
+      },
+      "unsafe_or_rejected": [
+        "lines 439-446: lesson drawn from a prospect who 'didn't want to pay us' after receiving full clarity on the sales call; implies withholding information from prospects. Recorded as a caution, not adopted as a withholding rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s2bssb0env.txt#p09",
+      "source_variant_note": "Lines 547-583: Ben asks how to approach SMS sequences and emails for show-up. Host: SMS should be short, personalised and human-written (example: 'I've been working on this for a bit... excited to show you guys this on Wednesday, here's the link, make sure you show up'); emails use curiosity subject lines (example three days before: 'By the way, a quick question before Wednesday') with value-based bodies. Another speaker: the first email must be super short with no sales language, optimised for open and reply, because replies improve inbox placement, 'after that you can just basically spam them' (574, rejected); alternatives for the reply prompt: 'reply if you're ready' or 'reply one quick sentence, what's holding you back' (580-582). The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when writing the SMS and email sequence that gets webinar registrants to show up.", "quote": "Yeah, I got a question around like the SMS sequences and like emails. Yeah I know obviously it's on the document, but how would you approach that like to get the most like retention people to show up in the best way possible", "lines": [547, 548]},
+        "member_inputs": {"status": "inferred", "text": "The event day and link, the offer context, and the registrant list.", "reason": "Lines 552-554, 559-561.", "lines": [552, 561]},
+        "prerequisites": {"status": "inferred", "text": "A working SMS/email sending setup (see p10 for A2P).", "reason": "Lines 592-597.", "lines": [592, 597]},
+        "ordered_steps": {"status": "explicit", "text": "1) SMS: very short, personalised, human-written messages in the sender's voice, e.g. working on this, excited to show you Wednesday, link, make sure you show up (549-554). 2) Email subject lines that create curiosity and feel unexpected, e.g. three days out: 'a quick question before Wednesday' (557-565). 3) Email bodies: simple, value-based, not salesy (565-568). 4) First email: super short, no sales language, optimised for an open and a reply (569-573). 5) Ask for a reply: either 'reply if you're ready for the webinar' or 'reply with one quick sentence on what's holding you back' (578-582).", "quote": "the first email that you send Has to be like super short like the the first email has like got no No Sales language nothing like that it has to be Optimize for them to open it because after that open and reply to you", "lines": [569, 573]},
+        "decisions": {"status": "explicit", "text": "Reply prompt variant: 'reply if you're ready' versus asking what is holding them back.", "quote": "I like to take a different approach. I'll see for a treating fly it. I like to say all reply of something that's that's holding you back Reply edition one quick sentence what's holding you guys back", "lines": [581, 582]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Curiosity email sent three days before the webinar (559); 'one quick sentence' reply ask (582).", "quote": "when I did a lot was like three days before the webinar And let's see the webinars on Wednesday.", "lines": [559, 560]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "explicit", "text": "Personalised SMS messages and an email sequence with curiosity subject lines and a short first email with a reply ask.", "quote": "the thing that I personally noticed for SMS especially was just very personalized shorter messages messages That like even you want to re-human write them as well Usually works better", "lines": [549, 551]},
+        "success_evidence": {"status": "inferred", "text": "High open rate on the curiosity email (host: 'really high'), replies to the first email, improved inbox placement and show-up. No figures.", "reason": "Lines 564-565, 573-575, 585.", "lines": [564, 585]}
+      },
+      "unsafe_or_rejected": [
+        "lines 574-575: 'after that you can just basically spam them and you'll land in the inbox That that's gonna be like the biggest unlock'; a reply does not license unlimited sending or guarantee inbox placement. Rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s2bssb0env.txt#p10",
+      "source_variant_note": "Lines 590-600 (partly degraded): SMS in the system requires registering phone numbers with A2P setup; the host asks whether the member has tested on friends or himself; answer 'No'. Nothing else is said. The spec's 'before claiming delivery, no test now' is the spec author's framing of the untested state.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when SMS is to be sent from the system and phone numbers must be registered for application-to-person messaging.", "quote": "like they would like clothes or like using clothes and like registering phone numbers. So you have to have the A to P setup", "lines": [595, 596]},
+        "member_inputs": {"status": "inferred", "text": "The sending phone number(s) and A2P registration details; test recipients.", "reason": "Lines 594-599.", "lines": [594, 599]},
+        "prerequisites": {"status": "explicit", "text": "A2P registration must be set up before SMS will deliver.", "quote": "So you have to have the A to P setup", "lines": [596, 596]},
+        "ordered_steps": {"status": "explicit", "text": "1) Register the sending numbers and complete A2P setup (595-597). 2) Test delivery on people or friends yourself before relying on it (599).", "quote": "Have you tested it on people or friends yourself, anything", "lines": [599, 599]},
+        "decisions": {"status": "unknown", "reason": "No branch stated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not treat SMS as working until it has been tested on real recipients; the member had not tested (600).", "reason": "Lines 599-600.", "lines": [599, 600]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "A2P registration is a carrier compliance requirement for business SMS; the body names it as required but gives no detail.", "reason": "Lines 595-597.", "lines": [595, 597]},
+        "artifacts": {"status": "inferred", "text": "An A2P-registered sending number and a test send.", "reason": "Lines 595-599.", "lines": [595, 599]},
+        "success_evidence": {"status": "inferred", "text": "Test messages received by friends/test recipients.", "reason": "Line 599.", "lines": [599, 599]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s2bssb0env.txt#p11",
+      "source_variant_note": "Lines 611-622: closing: keep in touch in the Discord group, ask in the general/question chats; the coaches are sometimes busy for a whole day, so 'if we're not answering right away, just keep adding us bro spam, whatever' and they answer when they see it. Lines 601-609 (a separate fragment) advise recording a full Loom on a prospect's specific bottlenecks and getting people on calls with authority. The spec rejects the 'spam' tagging (620) and records honest availability (614-619).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member needs help between calls and the coaches have not responded.", "quote": "So if we're not answering right away, just. Keep adding us bro spam, whatever. And like when I see you, I answer it bro usually.", "lines": [619, 621]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated."},
+        "prerequisites": {"status": "inferred", "text": "Membership in the group's Discord.", "reason": "Line 622 'make sure you guys are staying in touch on the discord'.", "lines": [622, 622]},
+        "ordered_steps": {"status": "explicit", "text": "1) Post questions in the Discord general or question chat (611-612). 2) Expect delays on busy days (614-618). 3) If unanswered, tag again (620; the 'spam' framing is rejected below). Separate fragment (601-609): record a full Loom on the prospect's specific bottlenecks, then get them on a call and speak with authority.", "quote": "Just keep in touch with the group. Ask questions, general chat, question, chat, whatever.", "lines": [611, 612]},
+        "decisions": {"status": "unknown", "reason": "No branch stated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures; 'two days ago yesterday... The whole day' (615-617) is an anecdote of unavailability."},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "Questions posted in Discord; (separate fragment) a Loom video for a prospect.", "reason": "Lines 601-604, 611-612.", "lines": [601, 612]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "line 620: 'Keep adding us bro spam, whatever'; repeated tagging framed as spam. Recorded as rejected; re-ask once after a reasonable delay instead."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "source_id": "C/8xsfb6vgag.txt",
+  "raw_sha256": "382b33be5fd3d9b71518d1145e5cccd1e67acb41989bb8df5bb927538ef3a3bf",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 09",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Auto-transcribed multi-speaker group coaching call; participants addressed by first name (Isaac line 1, Ben line 71, Zach line 208, JJ line 409, Shana line 330). The main coach is unnamed. Authorship not asserted.",
+    "Large degraded ranges: lines 83-99 ('This.' repeated while a screen is shared), 108, 176-186, 231, 240-251 ('That's what it is' repeated), 307-312, 320-324, 331, 419-420, 454-457 are garbled or screen-share filler beyond use. Lines 226-227 contain a redaction/CJK artefact.",
+    "The client launch roadmap (bubble map, lines 100-104) and the Google Sheet of who/what/why (105-107) are displayed on screen and are NOT in the body: unavailable. The 'dashboard calculator' (288-293) and 'sales library in the Kajabi' (305-306) are likewise external.",
+    "Transcription slips: 'Russia payout' (34) and 'ref show / ref shared' (37, 316) = rev share; 'strap' (42) = trap; 'love averages / a lot of averages' (264-267) = law of averages; 'follow hack / funnel hack' (188-195); 'the hydro' absent here. Meaning recoverable where recorded.",
+    "Unsafe tactics present: deliberately booking competitor sales calls to probe objection handling (196-198) and a deliberate no-show (210, garbled); ad account restriction followed by moving to an alternative provider and planning 'unlimited' spend once fixed (410-425, 436-440); income-claim ad copy ('I made 1.5 million', 441) and testimonial screenshots in ads (446-447) that got the account banned. Recorded under unsafe_or_rejected on p03 and p06."
+  ],
+  "procedures": [
+    {
+      "id": "C/8xsfb6vgag.txt#p01",
+      "source_variant_note": "Body (20-46): rev-share payout is a lagging indicator; results kick in after ~30 days; if fulfilment is weak the rev share is small, so fulfilment matters as much as acquisition. Body (71-122, 129-155): day zero = close date; assign departments (or wear all hats); follow the seven-day launch roadmap; a Google Sheet states who does what, why, by when; roadmap differs by funnel (webinar, lead/DM) through phases to optimization, bottleneck analysis and scaling; clarity on fulfilment raises closing conviction. Spec summary matches, but the roadmap contents are displayed on screen and unavailable.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies from the moment a client deal is closed (day zero), for anyone launching clients, including a solo operator wearing all hats.", "quote": "Day zero, aka the date of the day that you close the deal.", "lines": [74, 74]},
+        "member_inputs": {"status": "explicit", "text": "The funnel type being launched (webinar, lead/DM, etc.), the departments/people available, and the client's targets.", "quote": "So it really depends on what follow you're also launching. If it's a webinar for you sell. Lead for DM follow.", "lines": [110, 112]},
+        "prerequisites": {"status": "explicit", "text": "A closed client deal; a structured fulfilment system (the coach asks how the member has systemized fulfilment).", "quote": "because I don't know what your like structure is when you sign like a new client. And how you have systemized your fulfillment.", "lines": [45, 46]},
+        "ordered_steps": {"status": "explicit", "text": "1) Day zero = deal close. 2) Assign specific departments to start their tasks (or do them yourself). 3) Follow the launch roadmap to launch within seven days. 4) Keep a Google Sheet of who does what, why, by when. 5) Work through the funnel-specific phases to the optimization phase. 6) Run bottleneck analysis. 7) Scale.", "quote": "Now what happens is we always assign specific departments to start fulfilling their tasks. So when it comes to launching clients within seven days, this is literally what we follow.", "lines": [80, 122]},
+        "decisions": {"status": "explicit", "text": "Roadmap branches by funnel type (webinar vs lead/DM) with different nuances per phase.", "quote": "which have different nuances and what needs to be done. On which part. Which as you can see, it's like different phases.", "lines": [116, 118]},
+        "exceptions": {"status": "unknown", "reason": "The source gives no case where the roadmap is skipped."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "~30 days until the actual result and rev-share payout kick in (duration, observational); launch within seven days (duration, the coach's standard target). Example client figures: 80K per month (4-5), 100K then a million per month (12-13) are anecdote.", "quote": "Because I'll see you start the work and then after 30 days, that's when the actual result kicks in.", "lines": [33, 34]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not discuss permissions or sign-off for the launch tasks."},
+        "artifacts": {"status": "unavailable", "reason": "The roadmap (bubble map, lines 100-104) and the Google Sheet of who/what/why (105-107) are shown on screen and not reproduced in the body; only their existence is stated."},
+        "success_evidence": {"status": "inferred", "text": "The client makes more money because of you (which also raises your conviction when closing); no metric or window stated beyond the 30-day lag.", "reason": "Lines 152-155.", "lines": [152, 155]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8xsfb6vgag.txt#p02",
+      "source_variant_note": "The spec summary says 'seven-day launch is an illustrative target'. The body states it as what the coach's team follows ('launching clients within seven days, this is literally what we follow', 81-82). It is the coach's standard, not framed as illustrative in the body; but no steps for achieving it are in the body (roadmap unavailable).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to client launches after closing.", "quote": "So when it comes to launching clients within seven days, this is literally what we follow.", "lines": [81, 82]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated beyond p01."},
+        "prerequisites": {"status": "unavailable", "reason": "The roadmap that makes the seven-day launch possible is on screen, not in the body (83-104)."},
+        "ordered_steps": {"status": "unavailable", "reason": "Steps are in the displayed roadmap/Google Sheet, not in the body."},
+        "decisions": {"status": "not_applicable", "reason": "Single target figure."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Seven days from day zero to launch (duration; the coach's team standard).", "quote": "launching clients within seven days", "lines": [81, 81]},
+        "rights_approval": {"status": "unknown", "reason": "Not stated."},
+        "artifacts": {"status": "unavailable", "reason": "Roadmap and sheet not in body."},
+        "success_evidence": {"status": "inferred", "text": "Client is launched within seven days.", "reason": "The stated target.", "lines": [81, 82]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8xsfb6vgag.txt#p03",
+      "source_variant_note": "Body (168-231): when prospects ignore outreach, check positioning and whether the message was valuable; 'funnel hack' prospects/competitors by going through their process; the coach describes deliberately booking competitors' sales calls and giving objections they could not handle (196-198) and a deliberate no-show after a weak pre-call sequence (208-212, garbled); then pitch: 'I noticed X in your process... we solve it by Y... otherwise you lose X money' backed by a financial model (205-216). Spec summary's prohibitions are spec glosses; the body DOES teach the deceptive calls and deliberate no-show, recorded under unsafe_or_rejected. The legitimate core (analyse the prospect's funnel, pitch the gap with a financial model) is recorded.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when outreach (e.g., voice notes) to prospects gets no response and you need a more specific, value-based pitch.", "quote": "I've sent a voice to these people. They don't respond to this and that. Maybe it's like a positioning issue that can also get a case. What was the voice that you sent to them? Was it something valuable?", "lines": [170, 174]},
+        "member_inputs": {"status": "inferred", "text": "Knowledge of the prospect's funnel/process (gained by going through it) and a financial model of their business.", "reason": "Lines 188-193 (analyse their funnel) and 213-216 (financial model).", "lines": [188, 216]},
+        "prerequisites": {"status": "inferred", "text": "Access to the prospect's public funnel (opt-in, VSL, booking) to go through it.", "reason": "Lines 193-195 describe going through funnels.", "lines": [193, 195]},
+        "ordered_steps": {"status": "explicit", "text": "1) Analyse the prospect's funnel by going through it ('funnel hack'). 2) Note what is not dialed in (e.g., pre-call sequence, show-up rate). 3) Build a financial model showing what fixing it is worth (e.g., 'you'd make 50K per month'). 4) Pitch: 'I noticed X, Y, Z in your process; we solve it by X, Y, Z; if not solved quickly you lose X money.' 5) Share these examples with each other in the group.", "quote": "I noticed like X, Y and Z in your process that wasn't really dialed in. The way that we solve this is by X, Y and Z. Because if you don't solve this quick, you're losing out of X amount of money.", "lines": [188, 232]},
+        "decisions": {"status": "inferred", "text": "If no response, treat it as a positioning/value issue and change the message rather than repeat it.", "reason": "Lines 170-175.", "lines": [170, 175]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example pitch figures: 'you'll make... 50 K per month' if show rate increases (215-216, example); 'usually said like 50 K' lost (220, example); '30 day' (225-228, garbled, unclear referent); '$7K up front' pitched, '20K' price discussed (317-319, anecdote); 'about three K' monthly expenses (254, anecdote). All examples, not rules.", "quote": "And I saw that like if you increase the show. You know, you'll make an actually to 50 K per month.", "lines": [214, 216]},
+        "rights_approval": {"status": "inferred", "text": "Entering competitors' funnels and sales calls under false pretences and sharing findings in the group raises consent issues the body does not address.", "reason": "Lines 196-198 and 231-232.", "lines": [196, 232]},
+        "artifacts": {"status": "explicit", "text": "A financial model of the prospect's business used in the pitch (also called the 'financial model close', 345-346).", "quote": "And I did like financial model on you guys business.", "lines": [213, 213]},
+        "success_evidence": {"status": "inferred", "text": "Prospect finds the money-loss framing 'interesting' and engages; no metric.", "reason": "Lines 216-217.", "lines": [216, 217]}
+      },
+      "unsafe_or_rejected": [
+        "lines 196-198: 'I went on a sales call like literally, literally on purpose. Objection handle like objection given like objections that I knew they couldn't handle. Just to see what they would do.' (deceptive competitor sales calls under false pretences)",
+        "lines 208-212: 'at the show up on purpose because they didn't really follow up with me in the right way' (deliberate no-show to a competitor's booked call; garbled but intent clear)",
+        "lines 207, 219-221: pitch frames an assumed lost-revenue figure ('losing out of X amount of money', 'how much money they were losing', 'usually said like 50 K') as if fact; speculative counterfactual presented to prospect"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8xsfb6vgag.txt#p04",
+      "source_variant_note": "Body (260-294): your financial model is the 'north star'; respect the law of averages; from a cash target (e.g., 2K per close → 10 closes for 20K) work backward through close rate, show rate, booking rate, qualified-conversation rate and reply rate to daily qualified conversations needed; a dashboard calculator does this in minutes. Spec summary matches. Calculator is external (288-293).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to anyone planning daily sales activity from a monthly cash target, here a simple outreach (DM) funnel.", "quote": "So basically, it's like, if you have your financial model, you would know how many actual conversations or qualified, qualified conversations need to have on a daily basis", "lines": [269, 270]},
+        "member_inputs": {"status": "explicit", "text": "Monthly cash target, average order value, and the funnel's rates: reply rate, qualified-conversation rate, booking rate, show-up rate, close rate.", "quote": "you have conversations, reply rate, quality, conversation rate. So how many of these 12, conferences that you have from people that reply, reply, reply or actually qualified, like a quality convo, and then the booking rate from that and then from that booking rate, the show up rate", "lines": [281, 285]},
+        "prerequisites": {"status": "explicit", "text": "A financial model (the 'north star'/'GPS') for the business.", "quote": "you need to understand that it's like your north star. That's literally your GPS", "lines": [260, 262]},
+        "ordered_steps": {"status": "explicit", "text": "1) Start from the cash target. 2) Divide by AOV to get closes needed (e.g., 10 closes at 2K). 3) Divide by close rate to get calls needed. 4) Work back through show-up rate, booking rate, qualified-conversation rate, reply rate to conversations needed per day. 5) Use the dashboard calculator to adjust inputs and read off numbers.", "quote": "And then you just go like, cool, if I have to have 10 closes, how many people do I need to have calls with, you know, if my short break is on average, this,", "lines": [272, 294]},
+        "decisions": {"status": "not_applicable", "reason": "Single calculation path; inputs vary by funnel."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example: AOV 2K (USD) → 10 closes for a 20K target (counts; worked example, not a rule). Member's personal need 'about three K' per month (254, anecdote).", "quote": "like on sales calls it's equal to like, let's say 2k. So that means you need what the what, that's what 10, 10 closes with the AOV of 2k.", "lines": [272, 274]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal planning, no outgoing action."},
+        "artifacts": {"status": "unavailable", "reason": "The 'dashboard' / 'calculator' (288-293) is external and not in the body; the body only says it exists and gives numbers when inputs move."},
+        "success_evidence": {"status": "inferred", "text": "Knowing the daily qualified-conversation count needed and hitting it; no window stated.", "reason": "Lines 269-271.", "lines": [269, 271]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8xsfb6vgag.txt#p05",
+      "source_variant_note": "Body (353-409): webinar advice for Isaac: bonuses must be something people would normally pay for, so they say yes because of the bonus (365-368); know registrant numbers needed; segment registrants via a small application (e.g., WhatsApp) into qualified prospects who get VIP attention and everyone else who gets the normal sequence (378-391); priority 1 is the pitch and bonus structure, priority 2 is the pre-webinar sequence and engagement in a group (testimonials, case studies, voice/video notes from the offer owner, polls) (392-402); re-engage the growing pool after each webinar and run a Q&A clean-up (403-409). Spec summary matches. Anecdotal figures: 12.5K, 78K, 25K minimum per webinar, 100K, 400 registrants.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to operators running paid-ads webinars with an offer owner, planning bonuses, registrant segmentation and pre-webinar engagement.", "quote": "Yeah, when it comes down to these webinars, you have to remember like the bonuses", "lines": [365, 365]},
+        "member_inputs": {"status": "explicit", "text": "Target registrant count, ad spend required, bonus structure, the pitch, a small application for segmentation, and content from the offer owner (testimonials, case studies, voice/video notes).", "quote": "But base of that you have like you already know the numbers of registers that you're looking for, right?", "lines": [377, 378]},
+        "prerequisites": {"status": "inferred", "text": "A webinar funnel with ads running and an offer owner who can supply onboarding/bonus and content.", "reason": "Lines 355-363 and 398.", "lines": [355, 398]},
+        "ordered_steps": {"status": "explicit", "text": "1) Design bonuses people would normally pay for. 2) Know the registrant number needed. 3) Segment registrants with a small application; qualified prospects get VIP attention, others the normal sequence. 4) Nail the pitch and bonus structure (priority 1). 5) Run the pre-webinar sequence and group engagement: testimonials, case studies, voice/video notes, polls (priority 2). 6) After the webinar, setters follow up and book unbooked qualified people. 7) Re-engage the pool each webinar; run a Q&A clean-up (mid or end).", "quote": "I would just make sure that these people especially they show up everyone, that's below that. Obviously they get the normal sequence as well. But these other ones, they get extra attention. That's called the VIP attention basically.", "lines": [365, 409]},
+        "decisions": {"status": "explicit", "text": "Qualified (per application) → VIP attention; below threshold → normal sequence. Q&A clean-up sometimes in the middle, sometimes at the end.", "quote": "Yeah, sometimes we do in the middle and sometimes in the end.", "lines": [383, 407]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotes: 12.5K (354), 78K 'that same night' (363), '25k minimum per webinar' target toward 100k (372), '400' registrants (377), ads 'only two days' out (357), Q&A at 1 a.m. (408). All example/anecdotal figures, not rules.", "quote": "Yeah, so 25k minimum per webinar. We use that a hundred k", "lines": [372, 372]},
+        "rights_approval": {"status": "inferred", "text": "Testimonials/case studies are to be sent in the group and the offer owner's voice/video notes used; the body gives no rights/consent step. Ad spend level is the member's own decision ('I don't know how much you guys are willing to spend').", "reason": "Lines 377 and 398.", "lines": [377, 398]},
+        "artifacts": {"status": "explicit", "text": "Bonus structure, pitch, small application form, pre-webinar group with content and polls, post-webinar sequence, Q&A clean-up session.", "quote": "So you want to make sure this is some sort of group somewhere where you can engage them. You can send testimonials, case studies, voice notes, video notes from the offer owner,", "lines": [397, 398]},
+        "success_evidence": {"status": "inferred", "text": "Qualified people show up and book; the pool grows each webinar; revenue per webinar (anecdotal 25K minimum). No window stated.", "reason": "Lines 383, 388-391, 404-405.", "lines": [383, 405]}
+      },
+      "unsafe_or_rejected": [
+        "lines 360-363: anecdote of a same-day urgency mechanic ('the person that pissed today gets a... onboarding with the offer owner... That same night 78 K') — a genuine same-day bonus is acceptable only if real; recorded as a caution, not a confirmed fake-scarcity instruction (garbled)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8xsfb6vgag.txt#p06",
+      "source_variant_note": "Body (410-453): discussion of an ad account restricted because the offer is trading; use of an alternative platform/provider with fewer functions than Meta Ads Manager and lower ban risk (413-417); expectation of 'spending unlimited' once fixed (424-425); switching back to Meta and getting restricted after one day because the ad said 'I made 1.5 million' and used testimonials/screenshots (436-447); conclusion: 'focus on being more compliant' (450) and cost per booking improved. The only procedure the body supports is 'be compliant: slick messaging with disclaimers, no income claims or testimonial screenshots in trading ads'. The restriction-evasion and unlimited-spend content is recorded under unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when advertising a restricted vertical (here trading) where ad accounts get restricted.", "quote": "is 60 to 80 K, because the math, we got restricted. So we need to fix it quick because it's trading.", "lines": [410, 411]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated."},
+        "prerequisites": {"status": "not_applicable", "reason": "Compliance stance, not a sequenced setup."},
+        "ordered_steps": {"status": "explicit", "text": "1) Be slick with messaging and include disclaimers. 2) Avoid income claims and testimonial screenshots in ads (these got the account banned). 3) Focus on being more compliant.", "quote": "To be slick to be slick with the messaging, and with the disclaimers as well.", "lines": [430, 450]},
+        "decisions": {"status": "contradictory", "reason": "Lines 413-417 and 424-425 present the alternative provider / 'spending unlimited' once fixed as the path, while lines 446-450 conclude the fix is to be more compliant after the income-claim ads were banned. The body does not resolve which to follow."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not run income claims ('I made 1.5 million') or testimonial screenshots in ads for trading offers; they trigger restriction.", "reason": "Lines 441-447 report the ban cause; 450 draws the lesson.", "lines": [441, 450]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotes: 60-80K revenue affected (410); CPL $6.13 (444); 'I made 1.5 million' ad claim (441); restricted after one day (438-440); two weeks straight (448). All anecdotal.", "quote": "We had a CPL of 6.13.", "lines": [444, 444]},
+        "rights_approval": {"status": "inferred", "text": "Testimonials and screenshots in ads (446-447) and spend levels (424-425) are involved; no consent or budget approval step is given.", "reason": "Lines 424-425, 446-447.", "lines": [424, 447]},
+        "artifacts": {"status": "inferred", "text": "Compliant ad copy with disclaimers.", "reason": "Line 430.", "lines": [430, 430]},
+        "success_evidence": {"status": "explicit", "text": "After becoming more compliant, the cost per booking improved (statement cut off).", "quote": "We're gonna focus on being more compliant. Once we did that, bro, the cost per book.", "lines": [450, 451]}
+      },
+      "unsafe_or_rejected": [
+        "lines 413-417: moving a restricted trading offer to an alternative ad provider where 'the chances of getting like bad' are 'way less' (working around platform restriction)",
+        "lines 424-425: 'once that's fixed, I thought you're going to be spending unlimited' (unlimited spend expectation once restriction lifts; no budget cap)",
+        "lines 441-447: ad copy 'I made 1.5 million' plus testimonials and screenshots in ads for a trading offer (misleading income claims; led to ban)",
+        "lines 436-440: switching back to Meta to 'hammer them' after restriction and being restricted again after one day (evading platform restrictions)"
+      ],
+      "implementation_links": []
+    }
+  ]
+}

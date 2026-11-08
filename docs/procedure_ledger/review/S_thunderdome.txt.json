@@ -1,0 +1,204 @@
+{
+  "source_id": "S/thunderdome.txt",
+  "raw_sha256": "fc5c27d6d646934ac0e5f36f8f0d868e9128dfe4d135ae5b07aaf755b04b3849",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 12",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Attribution: line 2 'Presented By Jeremy Haynes' under the title 'The Thunder Dome Ad Strategy SOP' (line 1). 'Presented By' is a presenter credit, not a signed authorship statement; the body is first-person throughout ('My personal preference', line 91) with no other author named. Recorded as Haynes-presented.",
+    "Lines 3-8 are blank (likely an image/diagram placeholder) - visual content unavailable.",
+    "External references not in the body: 'weekly group call library' on cost per result goals (79); 'Ad Scaling Framework' and 'Cost Per X strategy' (90); 'dog food example' (64, 120); 'messaging frameworks we teach inside the Inner Circle' (120); 'foundational campaign concept we've taught before' (86).",
+    "The body claims the lead 'will never see' an ad again after a 3-second view (14-15, 57-59); this is an absolute statement that depends on platform audience refresh behaviour, which the body does not qualify."
+  ],
+  "procedures": [
+    {
+      "id": "S/thunderdome.txt#p01",
+      "source_variant_note": "Campaign structure (28-36) plus budget math (39-43). Body: one campaign (cold by default; warm or both allowed, 30); ABO with CBO and Advantage+ campaign budget off (31); one cold-broad audience per ad set, optionally limited by age/gender/geo (32); one creative per ad set (33); up to the maximum copy variations per ad, held constant to isolate creative or varied when copy is tied to creative (34); duplicate the ad set once per creative (35-36). Budget: total daily test budget divided by number of ad sets (40-43). Spec summary matches; 'constant audience 112 and bidding 81' are from later sections.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "For advertisers on Meta (agencies, high-ticket product/service businesses) who want to test a high volume of creatives at once and ensure every ad gets spend, instead of a consolidated ad set where one to three ads take all reach.", "quote": "Advertisers, Agencies, High Ticket Product or Service Based Businesses, And Anyone Running Paid Media On Meta That Wants To Test A High Volume Of Creatives At Once And Ensure Every Single Ad Actually Gets Spend And Distribution", "lines": [10, 10]},
+        "member_inputs": {"status": "inferred", "text": "The set of creatives (videos or images) to test; total daily test budget; copy variations (primary texts, headlines, descriptions); any age/gender/geo restrictions; a Meta ad account.", "reason": "Each structural rule consumes one of these inputs (30-43).", "lines": [30, 43]},
+        "prerequisites": {"status": "inferred", "text": "Meta ad account able to run ad-set-budget (ABO) campaigns; creatives produced in advance; awareness of the tradeoffs (repeat-exposure loss, inflated per-ad-set cost, smaller scale ceilings).", "reason": "Lines 20-25 insist the tradeoffs be understood 'Before you build this thing'; 31-33 require ABO and ready creatives.", "lines": [20, 33]},
+        "ordered_steps": {"status": "explicit", "text": "1) Create one campaign (name it freely; cold by default). 2) Set ad set budget optimization: CBO off, Advantage+ campaign budget off. 3) In each ad set use one cold broad audience (optionally limit age/gender/geo). 4) Put exactly one creative (one video or one image) in each ad set. 5) Add copy variations up to the maximum; keep copy constant across ad sets to isolate creative, or vary when copy is tied to the creative. 6) Duplicate the ad set for every creative. 7) Divide the total daily test budget by the number of ad sets to get each ABO budget.", "quote": "If you have 10 creatives to test, you end up with one campaign, 10 ad sets, and 10 unique ads. One ad per ad set.", "lines": [36, 36]},
+        "decisions": {"status": "explicit", "text": "Cold vs warm: default cold, warm allowed, or two campaigns one each (30). Copy constant vs varied: constant if isolating creative as the variable; vary if creatives are contextually tied to specific copy (34).", "quote": "Keep your copy as a constant across the ad sets if you want to isolate creative as the variable. Or vary it if your creatives are contextually tied to specific copy, that's fine too.", "lines": [34, 34]},
+        "exceptions": {"status": "explicit", "text": "Cold broad may be narrowed by age, gender and standard geotargeting where applicable; otherwise no narrowing. More creatives shrink each ad set's budget and lengthen time-to-data (42-43).", "quote": "You can limit further based on age and gender if applicable, plus your standard geotargeting restrictions. That's what I mean by cold broad.", "lines": [32, 32]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not run CBO or Advantage+ campaign budget; budgets must live on the ad set. Do not cut ad sets prematurely because the per-ad-set budget is small (43).", "quote": "On the ad set level, you are running ABO. That's ad set budget optimization. CBO turned OFF. Advantage Plus campaign budget turned OFF. Budgets live on the ad set level, full stop.", "lines": [31, 31]},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples, not rules: 30 creatives all get spend (21); up to five primary texts, five headlines, five Meta headlines, five descriptions per ad (34); 10 creatives -> 10 ad sets (36); $500/day / 10 = $50/day per ad set, 20 creatives -> $25/day (41-42); $100 historical cost per call at $50/day = roughly two days per call (43); $25 cost per call at $50/day (25).", "quote": "Say you have $500/day to test. You have 10 creatives, so you're going to have 10 ad sets. $500 divided by 10 = $50/day per ad set.", "lines": [41, 41]},
+        "rights_approval": {"status": "unknown", "reason": "The strategy spends the member's ad budget; the source does not mention budget sign-off or account permissions."},
+        "artifacts": {"status": "explicit", "text": "One campaign containing N ad sets, each with one ad and its ABO budget.", "quote": "If you have 10 creatives to test, you end up with one campaign, 10 ad sets, and 10 unique ads.", "lines": [36, 36]},
+        "success_evidence": {"status": "inferred", "text": "Every creative receives spend and reach and produces its own clean stats to compare; no window stated here (cutting rules are in p05).", "reason": "Lines 16 and 21 state the intended result.", "lines": [16, 21]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/thunderdome.txt#p02",
+      "source_variant_note": "Three-second video view exclusion (44-52). Body: publish first because video view audiences cannot be created until videos are uploaded and processed (46); in Audiences create a Video Views audience per ad; if the Instagram account is connected to the Facebook page one selection covers both platforms, otherwise select the FB version then the IG version separately (47-48); name each audience, add it as an exclusion on the matching ad set, repeat for every ad set, then re-publish (49-51); strict naming schema (52). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After the Thunder Dome campaign is built and published and has entered active/learning status.", "quote": "Once you've built out your campaign with all your ad sets and ads, publish it.", "lines": [46, 46]},
+        "member_inputs": {"status": "inferred", "text": "The published campaign's videos; the Facebook page and Instagram account used for ads (ideally connected); a naming schema.", "reason": "Required by steps 47-52.", "lines": [46, 52]},
+        "prerequisites": {"status": "explicit", "text": "Campaign must be live and processed before video view audiences can be created.", "quote": "It needs to go live first because you can't create the video view audiences until the videos have actually been uploaded and accumulated as audience options.", "lines": [46, 46]},
+        "ordered_steps": {"status": "explicit", "text": "1) Publish the campaign; wait for active/learning. 2) Audiences -> Create New Audience -> Video Views. 3) For ad #1 create a 3-second video view audience, name it (e.g. '3sec VV - Ad 01 - [Campaign Name]'), save. 4) Open ad set #1, add that audience as an exclusion at targeting level. 5) Repeat for every ad/ad set. 6) When all exclusions are attached the campaign returns to draft; publish again.", "quote": "Create a three second video view audience for ad #1. Name it clearly so you can find it again, something like \"3sec VV - Ad 01 - [Campaign Name].\"", "lines": [49, 49]},
+        "decisions": {"status": "explicit", "text": "If FB page and IG account are connected, one video selection creates the audience for both platforms; if not, select the Facebook version, switch the dropdown to the Instagram page and select the IG version separately.", "quote": "When the pages are connected, you'll see a column that has a little Facebook AND Instagram icon next to each video. That means selecting that single video creates a video view audience for BOTH platforms in one shot.", "lines": [48, 48]},
+        "exceptions": {"status": "explicit", "text": "Static images do not trigger the video view exclusion (see p04 for the workaround).", "quote": "The three second video view exclusion only works on videos.", "lines": [66, 66]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not attempt to create the audiences before the campaign has processed into active or learning.", "quote": "Once it goes through processing and into active or learning, you're ready for the next step.", "lines": [46, 46]},
+        "numerical_assumptions": {"status": "explicit", "text": "3-second view threshold (14, 49); 10 ads -> repeat 10 times (50); lazy naming costs '30 minutes of fixing' (52) - illustrative.", "quote": "Repeat for every single ad set in the campaign. If you have 10 ads, you're doing this 10 times.", "lines": [50, 50]},
+        "rights_approval": {"status": "unknown", "reason": "Publishing and re-publishing are live account changes with spend; the source does not mention who approves them."},
+        "artifacts": {"status": "explicit", "text": "N named 3-second video view audiences; an exclusion on each ad set; naming schema 'AS01 - [Creative Name]' / 'Ad01 - [Creative Name]'.", "quote": "Something like \"AS01 - [Creative Name]\" on the ad set and \"Ad01 - [Creative Name]\" on the ad.", "lines": [52, 52]},
+        "success_evidence": {"status": "inferred", "text": "A lead who watches 3+ seconds of an ad is excluded from that ad set thereafter and is served the next creative; no metric or window stated.", "reason": "Lines 14-15 and 57-59 describe the intended behaviour.", "lines": [14, 59]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/thunderdome.txt#p03",
+      "source_variant_note": "Spec-author policy ('ALL actual account mutations incl paused uploads require approval; source live-first prerequisite not permission'). The body states the live-first requirement as a technical prerequisite (46) and never discusses approval.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec-author policy; no body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "prerequisites": {"status": "explicit", "text": "The body's live-first requirement is technical: audiences cannot be built until videos are uploaded and processed.", "quote": "It needs to go live first because you can't create the video view audiences until the videos have actually been uploaded and accumulated as audience options.", "lines": [46, 46]},
+        "ordered_steps": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "decisions": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "exceptions": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "unknown", "reason": "The body never mentions approval for publishing, pausing or editing; the spec's approval requirement has no source text."},
+        "artifacts": {"status": "not_applicable", "reason": "Spec-author policy."},
+        "success_evidence": {"status": "not_applicable", "reason": "Spec-author policy."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/thunderdome.txt#p04",
+      "source_variant_note": "Image workaround (65-69). Body: a static image still gets reach via its own ad set but no once-only benefit; convert the image into a 5-second MP4 (no animation needed, do not use Facebook's turn-into-video function) and upload as video so the 3-second exclusion applies; bias toward video anyway. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a creative to be tested is a static image rather than a video.", "quote": "If you want to test images instead of videos, there's a problem. The three second video view exclusion only works on videos.", "lines": [66, 66]},
+        "member_inputs": {"status": "inferred", "text": "The image file.", "reason": "The conversion operates on it.", "lines": [67, 67]},
+        "prerequisites": {"status": "inferred", "text": "Ability to convert an image to MP4 outside Facebook.", "reason": "Line 67 says to convert the file and upload it as a video, not to use Facebook's function.", "lines": [67, 67]},
+        "ordered_steps": {"status": "explicit", "text": "1) Convert the image file to a 5-second MP4 (no animation, no GIF, not Facebook's built-in converter). 2) Upload it as a video. 3) Apply the 3-second exclusion as for any video.", "quote": "Just convert the image into a 5 second MP4 and upload it as a video instead.", "lines": [67, 67]},
+        "decisions": {"status": "explicit", "text": "Prefer video whenever possible; use the image workaround only when needed.", "quote": "Bias toward video for this strategy whenever you can.", "lines": [69, 69]},
+        "exceptions": {"status": "explicit", "text": "A raw static image gets reach but not the 'see it once' benefit.", "quote": "So if you load a static image into one of your ad sets, you'll still get reach on it (because it has its own ad set with its own budget), but you won't get the \"they only see it once\" benefit.", "lines": [66, 66]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "5-second MP4 duration; 3-second exclusion threshold.", "quote": "As soon as somebody stares at it for 3 seconds, they're out of that ad set for good.", "lines": [68, 68]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "A 5-second MP4 made from the static image.", "quote": "Literally just take the image file and convert it into a 5 second MP4.", "lines": [67, 67]},
+        "success_evidence": {"status": "inferred", "text": "The exclusion logic works the same as for native video; video also yields hook/hold/completion data (69).", "reason": "Lines 68-69.", "lines": [68, 69]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/thunderdome.txt#p05",
+      "source_variant_note": "Tradeoffs (22-25) plus cutting rules (70-77) and the holiday exception (106). Body: judge on CPM, link CTR and cost per result together (72-74); never cut before an ad set has spent at least the historical average cost per result (75); wait the account's known dial-in period (3 to 10+ days) or at least 2-3 days if unknown (76); cuts can be reversed (77). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Once the Thunder Dome is live and accumulating data; expect more winners and more losers than usual.", "quote": "Once the Thunder Dome is live, you've got to manage it. You're going to see more winners than usual, but you're also going to see more losers.", "lines": [71, 71]},
+        "member_inputs": {"status": "inferred", "text": "Historical average cost per result (e.g. cost per call); the account's historical dial-in pattern; per-ad-set CPM, link CTR and cost per result.", "reason": "The cut rules reference these.", "lines": [72, 76]},
+        "prerequisites": {"status": "inferred", "text": "Each ad set has spent at least the historical average cost per result, and the account's learning period has elapsed.", "reason": "Lines 75-76 make these the gate before any cut.", "lines": [75, 76]},
+        "ordered_steps": {"status": "explicit", "text": "1) Review CPM, link CTR and cost per result for every ad set together. 2) Cut: high CPM + high cost per result; low CTR + high cost per result; poor on all three. 3) Only after the ad set has spent at least the historical average cost per result. 4) Wait the account's known dial-in period, or 2-3 days minimum using leading indicators. 5) Turn an ad set back on later if its stats improve.", "quote": "Three things determine what gets cut: CPMs, link click through rate, and cost per result. Don't judge based on just one of these.", "lines": [72, 72]},
+        "decisions": {"status": "explicit", "text": "Known account pattern -> wait that period before cutting; unknown pattern -> judge on leading indicators after at least 2-3 days.", "quote": "If you know the historical pattern of your account, wait that period of time before cutting anything off. If you don't know the pattern of your account, judge based on leading indicators, but give it at least 2 to 3 days first.", "lines": [76, 76]},
+        "exceptions": {"status": "explicit", "text": "Tradeoffs to accept: lost repeat exposure (22), inflated per-ad-set cost per result (23), smaller scale ceilings (24-25). A decline that coincides with a holiday slowdown or external market event is not the normal relaunch signal.", "quote": "When those two cross, it generally doesn't recover unless you're hitting a holiday slowdown or some external market thing.", "lines": [106, 106]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not cut before the ad set has spent at least your historical average cost per result.", "quote": "Don't cut prematurely. Let an ad set spend at least your historical average cost per result before you make any decisions.", "lines": [75, 75]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example spreads: CPM $40-$220, link CTR 0.4%-3.48%, cost per result $10-$300 (73); $100 average cost per call, cutting at $40 spent is premature (75); accounts dial in within 3 days to 10+ days, minimum 2-3 days (76); $25 cost per call at $50/day (25). All examples, not thresholds.", "quote": "CPMs might range from $40 on one ad set up to $220 on another. Link CTRs might range from 0.4% on one to 3.48% on another.", "lines": [73, 73]},
+        "rights_approval": {"status": "unknown", "reason": "Pausing/cutting ad sets is an account change; approval is not discussed."},
+        "artifacts": {"status": "inferred", "text": "A set of paused (cut) ad sets and a set of continuing ones.", "reason": "Output of the cutting pass.", "lines": [74, 77]},
+        "success_evidence": {"status": "explicit", "text": "Winners and losers become clear once there are ~10 unique data points to compare; measured across CPM, CTR and cost per result after sufficient spend.", "quote": "The winners and losers reveal themselves clearly when you've got 10 unique data points to compare against.", "lines": [73, 73]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/thunderdome.txt#p06",
+      "source_variant_note": "Cost caps vs auto bidding (78-81) and scaling (82-91). Body: both work; use cost caps with a cost-per-result goal if you have the historical data, otherwise auto bid until you do; pick one for all ad sets (79-81). Scaling: inflation on scale is expected (85); every ad set has a ceiling set by optimized event, messaging and funnel type; find it and pull back just below (86-87); 10-30% per day scaling, Cost Per X targeting (90); personal preference to be aggressive at small budgets and conservative above ~$200-500/day (91). Spec summary matches; 'not authorization' is a spec gloss.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When choosing bidding for the Thunder Dome ad sets, and when scaling a winning ad set's budget.", "quote": "Both work. I still love running cost caps on this strategy with a cost per result goal, the same way I do on most campaigns.", "lines": [79, 79]},
+        "member_inputs": {"status": "inferred", "text": "Historical cost-per-result data (for a cost cap); the KPI threshold for cost per result; desired daily result volume; risk appetite.", "reason": "Referenced at 80, 87, 90.", "lines": [80, 90]},
+        "prerequisites": {"status": "inferred", "text": "For cost caps, enough historical data to set them; for scaling, a winning ad set identified per p05.", "reason": "Lines 80 and 83.", "lines": [80, 83]},
+        "ordered_steps": {"status": "explicit", "text": "1) Choose cost cap (with cost-per-result goal) or auto bidding; apply the same choice to every ad set. 2) When scaling, push the ad set budget up; expect cost per result to inflate. 3) When cost per result exceeds the KPI threshold you have found the ceiling; pull spend back to where it lived under threshold and hold. 4) Scale 10-30% per day (possibly several times a day), or target budget = cost per result x desired results per day.", "quote": "That's above your threshold. Pull it back to wherever it lived under $100 and coast.", "lines": [87, 87]},
+        "decisions": {"status": "explicit", "text": "Cost cap if enough historical data, otherwise auto bid until you have it. Aggressive doubling at small budgets ($50 -> $100, $100 -> $200), 10-30% rule in the $200-$500/day range, precise and patient above $500/day (speaker's preference).", "quote": "If you don't have enough historical data to set a cost cap properly, just use auto bidding until you do.", "lines": [80, 80]},
+        "exceptions": {"status": "inferred", "text": "Cost inflation on scale is expected and is not a failure signal; small-budget test results are artificially favourable.", "reason": "Lines 85 and 89 tell the reader not to be surprised by inflation.", "lines": [85, 89]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not mix cost cap and auto bid across ad sets in one campaign.", "quote": "Pick one, stay consistent across all your ad sets in the campaign. Don't run half on cost cap and half on auto bid.", "lines": [81, 81]},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: $50/day with $25 cost per call -> $500/day at $90 -> $1,200/day at $140 against a $100 KPI (87); 10-30% per day scaling (90); $100 cost per call x 10 results = $1,000/day target (90); double $50 -> $100 and $100 -> $200; respect 10-30% in the $200-$500/day range; precise above $500/day (91). Speaker preference, not rules.", "quote": "You can do 10-30% per day, multiple times per day even.", "lines": [90, 90]},
+        "rights_approval": {"status": "inferred", "text": "How aggressively to scale is framed as the member's risk choice; no approval step is named.", "reason": "'depending on how much risk you want to introduce' (90).", "lines": [90, 91]},
+        "artifacts": {"status": "not_applicable", "reason": "Budget and bidding settings only; nothing new is produced."},
+        "success_evidence": {"status": "explicit", "text": "The ceiling is found when cost per result crosses the KPI threshold as budget rises; success is holding spend just under that ceiling.", "quote": "Those three things create a ceiling, and once you find it, the move is to pull spend back just below the ceiling and coast there.", "lines": [86, 86]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/thunderdome.txt#p07",
+      "source_variant_note": "Winners stay (92-96); adding tests and compounding data (97-106). Body: never move winners to a separate campaign - scale in place (95-96); add new creatives as new ad sets (each with its own exclusion audience) into the same campaign (100); keep loading while campaign-level performance trends up (102); plateau is early warning, sustained decline is confirmation (103); on sustained decline abandon and relaunch a fresh Thunder Dome rolling winners over with original ads (104-105); the relaunch signal is declining volume crossing rising cost, barring holiday/external causes (106). Spec summary matches; 'approved relaunch' is a spec gloss.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When winners appear inside the testing campaign and when new creatives are ready to test.", "quote": "You're going to find winners inside your Thunder Dome, and your instinct is going to be to pull them out of the testing campaign and move them into a separate \"winners\" campaign or a CBO scaling campaign.", "lines": [93, 93]},
+        "member_inputs": {"status": "inferred", "text": "New creatives to test; campaign-level cost per result and result volume over time.", "reason": "Lines 99-103.", "lines": [99, 103]},
+        "prerequisites": {"status": "inferred", "text": "A running Thunder Dome with identified winners and cut losers.", "reason": "Line 99 scenario.", "lines": [99, 99]},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep winning ad sets where they are and push their budgets. 2) Add new tests as new ad sets in the same campaign, each with one new ad and one new exclusion audience. 3) Keep adding while campaign-level performance trends up and to the right. 4) Watch for plateau (early warning) then sustained decline (confirmation). 5) On sustained decline, abandon the campaign and relaunch a fresh Thunder Dome, rolling over winning ad sets with their original ads alongside new tests.", "quote": "Don't launch them in a brand new campaign. Launch them into the same Thunder Dome.", "lines": [100, 100]},
+        "decisions": {"status": "explicit", "text": "Campaign-level trend up -> keep loading tests; sustained campaign-level decline -> relaunch.", "quote": "If you see a sustained decline at the campaign level, abandon the campaign and relaunch a fresh Thunder Dome.", "lines": [104, 104]},
+        "exceptions": {"status": "explicit", "text": "The volume-down/cost-up cross is not the relaunch signal when caused by a holiday slowdown or an external market event.", "quote": "When those two cross, it generally doesn't recover unless you're hitting a holiday slowdown or some external market thing.", "lines": [106, 106]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not move winning ad sets into another campaign.", "quote": "There is no fucking reason to move it into a different campaign. You'll only reset its learning, kill its accumulated data, and force Facebook to start over from scratch.", "lines": [95, 95]},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: launched 10 ad sets, 4 winners, 6 cut, 10 new creatives (99); successive rounds cutting 4, 7, 3 (102); decline persisting 'for a few days' (103).", "quote": "Say you launched with 10 ad sets. 4 of them turned out to be bangers and you're scaling them. 6 of them sucked and you cut them off.", "lines": [99, 99]},
+        "rights_approval": {"status": "unknown", "reason": "Relaunching and adding ad sets are spend/account actions; the body does not mention approval."},
+        "artifacts": {"status": "explicit", "text": "New ad sets with their own exclusion audiences inside the existing campaign; on relaunch, a new campaign containing rolled-over winning ad sets plus new tests.", "quote": "When you relaunch, you can roll over your past winning ad sets into the new campaign with their original ads intact. You can launch new tests alongside them.", "lines": [105, 105]},
+        "success_evidence": {"status": "explicit", "text": "Campaign-level cost per result and result volume: trending up and to the right = keep loading; cost inflating and volume dropping for a few days = relaunch signal.", "quote": "If you launch 10 new tests and the campaign-level cost per result inflates, result volume drops, and it stays that way for a few days, that's your signal. Plateau is the early warning. Decline is the confirmation.", "lines": [103, 103]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/thunderdome.txt#p08",
+      "source_variant_note": "Spec-author instruction ('verify readback'; 'no guaranteed never-seen-again under actual platform delay/retention'). The body contains no readback or verification step. The body does make the absolute claim that the lead 'will never see' an excluded ad again (14-15, 57-59), which the spec rightly treats as unguaranteed.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec-author instruction; no body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Spec-author instruction."},
+        "prerequisites": {"status": "not_applicable", "reason": "Spec-author instruction."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No readback/verification step exists in the body."},
+        "decisions": {"status": "not_applicable", "reason": "Spec-author instruction."},
+        "exceptions": {"status": "not_applicable", "reason": "Spec-author instruction."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Spec-author instruction."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "not_applicable", "reason": "Spec-author instruction."},
+        "artifacts": {"status": "not_applicable", "reason": "Spec-author instruction."},
+        "success_evidence": {"status": "inferred", "text": "The body asserts (without a check) that after a 3-second view the lead never sees that ad again; no verification is described.", "reason": "Lines 14-15 and 57-59 are assertions, not measurements.", "lines": [14, 59]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/thunderdome.txt#p09",
+      "source_variant_note": "Ad set ceiling per account (109-112) and toggle audit (113-116). Body: accounts have a hard cap on concurrent ad sets based on spend level (110); layering 5 audiences on 10 creatives would need 50 ad sets and 'most accounts are going to choke' (111); keep audience constant (cold broad) and test audiences in a separate campaign (112). Before publishing: CBO off, Advantage+ campaign budget off, Advantage Creative toggles off except 'Relevant Comments', verify age/gender/geo restrictions are respected (Advantage detailed targeting can override them), Advantage+ audience for cold broad is fine (114-116). Spec's 'require capability validation' is a gloss on 110-111.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When planning how many ad sets to run and before publishing any Thunder Dome campaign.", "quote": "Every ad account has a hard cap on how many ad sets it can have running at once, based on the account's spend level.", "lines": [110, 110]},
+        "member_inputs": {"status": "inferred", "text": "The account's ad set cap / spend level; the offer's age, gender and geographic restrictions.", "reason": "Lines 110 and 115.", "lines": [110, 115]},
+        "prerequisites": {"status": "inferred", "text": "Campaign built but not yet published (the audit runs 'Before you publish').", "reason": "Line 114.", "lines": [114, 114]},
+        "ordered_steps": {"status": "explicit", "text": "Toggle audit before publishing: 1) CBO off; 2) Advantage+ campaign budget off; 3) budget on the ad set; 4) turn off Advantage Creative toggles except 'Relevant Comments'; 5) verify age/gender/geo restrictions on each ad set and that Advantage detailed targeting is not overriding them; 6) Advantage+ audience for cold broad may stay on.", "quote": "Before you publish, run through the toggle audit. CBO turned OFF. Advantage Plus campaign budget turned OFF. Budget lives on the ad set.", "lines": [114, 114]},
+        "decisions": {"status": "explicit", "text": "If audience testing is needed, run it in a separate campaign with a different structure, not inside the Thunder Dome; keep the Thunder Dome audience constant.", "quote": "The recommendation: keep audience constant (cold broad) and let the Thunder Dome do its thing on the creative side.", "lines": [112, 112]},
+        "exceptions": {"status": "explicit", "text": "'Relevant Comments' is the one Advantage Creative toggle worth leaving on; Advantage+ audience for cold broad is fine to keep on.", "quote": "The only one I think is actually decent is \"Relevant Comments.\" That one's cool.", "lines": [114, 114]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not let Advantage detailed targeting broaden the audience past the offer's restrictions.", "quote": "Advantage detailed targeting can override your restrictions if you're not paying attention. Don't let Facebook silently broaden your audience.", "lines": [115, 115]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example: 10 creatives x 5 audiences = 50 ad sets, which most accounts cannot run (111). The actual cap varies by account spend level (110).", "quote": "If you tried to run 10 creatives across 5 different audiences (cold broad, lookalike 1%, lookalike 3%, interest stack, retargeting), you'd need 50 ad sets to do it properly inside a Thunder Dome structure.", "lines": [111, 111]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "A completed pre-publish toggle checklist on the campaign/ad sets.", "reason": "Output of the audit at 114-116.", "lines": [114, 116]},
+        "success_evidence": {"status": "unknown", "reason": "The source does not say how to confirm the toggles took effect or that the account cap was respected."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/thunderdome.txt#p10",
+      "source_variant_note": "Creative strategy (117-121). Body: the structure rewards diversity - different hooks, angles, proof, formats, lengths, speakers, awareness levels, funnel stages (119); loading 10 versions of the same hook wastes it (119); pair with the 'dog food example' (list reasons to buy, one ad per reason), TOF/MOF/BOF layering, and Inner Circle messaging frameworks (120). Spec's 'not tiny rewrites' is a fair gloss of 119.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When ideating and producing the creatives to load into a Thunder Dome.", "quote": "The Thunder Dome rewards creative diversity more than any other ad strategy in our arsenal.", "lines": [118, 118]},
+        "member_inputs": {"status": "inferred", "text": "A written list of reasons someone would buy; creatives varying in hook, angle, proof, format, length, speaker, awareness level and funnel stage.", "reason": "Lines 119-120 name these dimensions.", "lines": [119, 120]},
+        "prerequisites": {"status": "unavailable", "reason": "The 'dog food example exercise' and the 'messaging frameworks we teach inside the Inner Circle' are referenced (64, 120) but not in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Write down many reasons somebody would buy. 2) Make one ad per reason. 3) Vary hooks, angles, proof, formats, lengths, speakers, awareness levels and funnel stages. 4) Layer TOF, MOF and BOF creatives in the same campaign.", "quote": "Pair this with the dog food example exercise (write down a fuckload of reasons somebody would buy, then make one ad per reason).", "lines": [120, 120]},
+        "decisions": {"status": "not_applicable", "reason": "No branch; a single guidance."},
+        "exceptions": {"status": "explicit", "text": "Do not load near-duplicate creatives (same hook and angle).", "quote": "If you load this campaign with 10 versions of the same hook and same angle, you're wasting the structure. The whole point is variety.", "lines": [119, 119]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold the build if the creative set lacks diversity.", "reason": "Reading of line 119.", "lines": [119, 119]},
+        "numerical_assumptions": {"status": "explicit", "text": "'10 versions of the same hook' - illustrative of what not to do.", "quote": "If you load this campaign with 10 versions of the same hook and same angle, you're wasting the structure.", "lines": [119, 119]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "A reasons-to-buy list and a diverse creative set (one ad per reason) spanning funnel stages.", "reason": "Lines 119-120.", "lines": [119, 120]},
+        "success_evidence": {"status": "unknown", "reason": "The source does not say how to measure creative diversity's effect beyond the general cutting rules in p05."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

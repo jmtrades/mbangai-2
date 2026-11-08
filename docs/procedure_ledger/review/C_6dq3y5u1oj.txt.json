@@ -1,0 +1,165 @@
+{
+  "source_id": "C/6dq3y5u1oj.txt",
+  "raw_sha256": "b421891c12592bafee5dd3867d8ea986ee0917fa1179c4a8614eb8776d09ecee",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 04",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Auto-transcribed weekly group call. The host is probably 'Daniel' (a member says 'happy birthday, Daniel... 25' at 242-245 and the host replies 'Thanks, sir', 246; 'slide deck reviewed by Daniel', 107) - inferred self-identification in a transcript, not a signed byline. Participants: Abdelaya/Abdullah (258, 887), Finn (285), Carl/'Car' (448, 889), Harris (534), Isaac (551), Ludwig (565), 'Kaggle'/'Cargo' (568, 1411), Kevin (187, a member's closer), Jordan (204, a client). Speakers not separated. Do not assert sole authorship.",
+    "Mixed influence: a member and the host say the framework resembles 'sub-resubian' (1310-1315; likely Sabri Suby). The 'problems / circumstances / outcomes / bridge' framework is otherwise presented as the host's own way of thinking (553-556).",
+    "Degraded ranges: 1-8 (wins round with garbled violent phrasing 'I have to shoot / Donky bro. Kick the donkey'), 23, 58-62, 73-77, 94-127 ('Yeah.' x30), 139-146, 178-183, 221-238, 325-336 (repeated framing lines), 487-504 (contains stray CJK characters), 1090-1091. Tool names garbled: 'typhoon' (147, probably Typeform), 'Goldima' (362, unclear), 'NAD' (542, probably n8n), 'minus AI' (1207, 1214, unclear), 'Claudia' (1214, Claude).",
+    "Rejected tactics present in the body and recorded per procedure: calling no-shows 'three times till they get blocked' (403); 'white label case studies that are just bullshit... not real case studies' (428-431); 'you can make people do whatever you want' framing (338-340); labelling non-responders 'psychological liars' / 'psychopaths' (347-348); amplifiers that 'dig into the pain' with a 'feeling small amongst your peers' example (1328-1395); slur at 1358.",
+    "Arithmetic note: line 659 ('right now it's like 30. If I increase it by 40, I will have a 70% short rate') treats the 30-40% as percentage points added to show rate, while 624/650/674 say 'increase of 30 to 40% in show rate' - the body uses the phrase both ways; recorded in p06."
+  ],
+  "procedures": [
+    {
+      "id": "C/6dq3y5u1oj.txt#p01",
+      "source_variant_note": "Wins-round coaching, several threads. (a) Lead quality: put financial and intent/time-frame qualifying questions on the registration form; when sales calls fail, listen to the recordings and call the leads yourself instead of blaming leads (128-215). (b) No-shows: cancel low-connection bookings, do a same-day confirmation call framed around a waitlist, speed to lead, 'are you that kind of person' framing (300-358). (c) No-show automation: tag no-shows, send 'we missed you' messages and emails, call repeatedly (377-403). (d) Capacity: build the financial model with three scenarios, plug current stats, reverse-engineer, call within five minutes for paid leads (433-435, 470-533). Spec matches; the spec rightly excludes 'call until blocked' and the fake white-label case studies.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a member's funnel produces unqualified registrants, low close rate, or no-shows; and when planning lead volume against sales capacity.", "quote": "every single answer that you're looking for is on the calls. Why do you think I ask for the sales calls every single time", "lines": [128, 215]},
+        "member_inputs": {"status": "explicit", "text": "Registration-form qualifying questions (income, intent to join, time frame); sales-call recordings; current stats (DMs, booked calls, show rate, close rate, average cash per call); setter scripts.", "quote": "did you guys also fill out the let them the fill out the form in terms of how much they make and also qualifying questions about our intent. If they want to join at 1Z programs or in what time frame", "lines": [128, 132]},
+        "prerequisites": {"status": "explicit", "text": "Access to the client's sales calls and form; a financial model to compare against.", "quote": "You just have to take your current stats, right? And then you just follow the financial model with the three, with the three scenarios that we always make.", "lines": [506, 508]},
+        "ordered_steps": {"status": "explicit", "text": "1) Add financial and intent/time-frame qualifiers to the form. 2) Review who attends and who books. 3) Listen to the sales calls to find why people did not buy. 4) Do market research: call the leads who did not buy and ask. 5) For no-shows: confirm the same day, frame around a waitlist, cancel low-connection leads, set responsiveness expectations upfront. 6) Tag no-shows in the CRM and run a re-book sequence. 7) Plug current stats into the three-scenario financial model, reverse-engineer and fix the bottleneck step.", "quote": "I just do some market research and type on, on, on that note, do the no leads instead of guessing and just being fucking, you know, fucking lost like this.", "lines": [128, 533]},
+        "decisions": {"status": "explicit", "text": "If connection/responsiveness is low -> cancel the booking and free the slot. If a client's software cannot add form questions -> find another tool. Paid-ads leads -> call within five minutes (speed to lead). Lead flow vs capacity decided through the financial model and the one-on-one.", "quote": "when you see that the connection is really low so the connection is really low Then you can just cancel them because there's just wasting your time at this point", "lines": [300, 435]},
+        "exceptions": {"status": "explicit", "text": "Do not conclude 'it's a lead problem' without listening to the calls.", "quote": "Did you listen, did you listen to those calls? No. Why? I mean, we just thought, yeah, it's, it's a fucking lead, the lead problem.", "lines": [190, 193]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Cancelling a booked call requires an agreed policy and member approval; repeated calling must stop at a reasonable cap, never 'until blocked'.", "reason": "Spec/reviewer safeguard against 300-305 and 403; the body gives no limits.", "lines": [300, 403]},
+        "numerical_assumptions": {"status": "explicit", "text": "Member/host figures, not rules: ~80% of registrants were 'zombies' (149); 70-80 hours spent on a launch (160-161); show rate 66% on Jordan's offer (205); cash collected 1.9K, 2K, '10k plus week' goal, 30k/40k month goals (262-281); 3.5k and 2.5k deals (289-290); 100 DMs -> ~1-2K/week if poor, 14 calls/week -> 1.7K (477-486); 75% show-up and 20% close (505); 30 sales calls (529); call within 5 minutes (434); 10k/week, 50k/month, 11k/month targets (510).", "quote": "You have to call the least within the five minutes. If you don't, if you don't do that, you're fucked.", "lines": [149, 529]},
+        "rights_approval": {"status": "inferred", "text": "Confirmation calls, re-book sequences and lead calls are outgoing contacts on the client's leads and need the member's approval and the client's consent; cancelling a booking is a client-facing action.", "reason": "The body treats these as routine (304, 386-388); no consent language.", "lines": [300, 403]},
+        "artifacts": {"status": "explicit", "text": "Qualifying form questions; call reviews; a no-show tag and re-book automation; a three-scenario financial model.", "quote": "I want them if they know show give them a tag no show that's probably possible in a lot of serums. And then automation to start running. Hey, we miss you at the call.", "lines": [384, 386]},
+        "success_evidence": {"status": "explicit", "text": "Show rate, close rate and cash collected against the financial model, reviewed weekly; call reviews reveal the reason for lost sales.", "quote": "On paper first, then we execute on those numbers and then you will see in a real time what the feedback will look like. Based of that feedback, we can then iterate and see, okay, where's the actual bottleneck that we need to alleviate?", "lines": [523, 525]}
+      },
+      "unsafe_or_rejected": [
+        "line 403: 'let them call them like three times till they get blocked or some shit' - calling until blocked; rejected.",
+        "lines 428-431: 'we have a few white label case studies that are just bullshit... not real case studies' - fabricated proof; rejected.",
+        "lines 338-340: 'You have to become a framing genius because you can do, you can make people do whatever you want.' - manipulation framing; rejected as a directive.",
+        "lines 347-348: non-responders called 'psychological liars' / 'psychopaths' - no-response does not prove dishonesty; rejected.",
+        "lines 3-8: 'Fired my self-manager... I have to shoot / Donky bro. Kick the donkey' - garbled, violent-sounding; not procedure text.",
+        "line 420: 'these motherfuckers also don't show' - contempt for leads; not procedure text."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/6dq3y5u1oj.txt#p02",
+      "source_variant_note": "Core messaging exercise (546-677, 891-1188): messaging = problems, circumstances, outcomes, then the bridge (your solution). Label 2-4 buyer types from real customers and sales calls; for each, note what they are doing (call funnel, webinar, event) and list at least three problems, their circumstances (perspectives, what has happened to them), and outcomes (broad and specific); then freestyle an ad/VSL/email/organic piece from the list, entering the bridge only after relatability is established. Worked examples: show-rate guy (598-677), close-rate guy (686-754), fitness (814-871), coach with time/engagement problems (891-1188). Spec matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Before writing any marketing message (ads, VSLs, webinars, emails, organic content) so that it attracts the right high-intent buyers.", "quote": "Now we know exactly what we need to talk about in our ads, what we need to talk about in our vsls, what we need to talk about on webinars.", "lines": [546, 636]},
+        "member_inputs": {"status": "explicit", "text": "Knowledge of 2-4 real customer types (from existing clients, sales calls, leads); for each: what they run, their problems, circumstances and desired outcomes; the member's solution (bridge).", "quote": "So I want you to write down, let's say at least two or three, maybe four people that you know certain problems from, you know, the situation, you know, also different outcome that they're looking for.", "lines": [595, 597]},
+        "prerequisites": {"status": "inferred", "text": "Real customer knowledge; the exercise explicitly draws on existing customers and people seen on sales calls.", "reason": "Lines 596-597.", "lines": [596, 597]},
+        "ordered_steps": {"status": "explicit", "text": "1) Label 2-4 buyer types. 2) For one type, write what they are currently doing (call funnel, webinar, event). 3) List at least three problems. 4) List circumstances. 5) List outcomes (broad and specific). 6) Freestyle the message from the list, hitting every item, in any order. 7) Only then introduce the bridge (your solution) and how it delivers the outcomes. 8) Repeat per type; practise like sales role-plays.", "quote": "start listing down problems. Right, write down at least like three problems that your specific customer type that you had here for me is a short breed guide, wrote down, write down the problems that they have.", "lines": [591, 677]},
+        "decisions": {"status": "explicit", "text": "Choose which buyer type each piece addresses; outcomes can be stated broad (more revenue) and then broken down (daily sales, ROAS, AOV, cash collected, stop burning cash).", "quote": "when I say more revenue that can literally mean more daily sales. This can literally mean higher rowers.", "lines": [625, 632]},
+        "exceptions": {"status": "explicit", "text": "Never start with or jump quickly to the bridge.", "quote": "a lot of mistakes that marketers make or any other businesses in general is like they go into the bridge too quickly, or they actually start off with the bridge,", "lines": [577, 578]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "2-4 buyer types; at least three problems each; example outcomes: 30-40% show-rate increase (624, 650, 674), 10-20% close-rate increase (718, 750), outcomes like 50k/100k vs a million a month (586-587), sales cycle 7 days vs one month (1029). All examples.", "quote": "With us when we solve the short rate issue is that they want to see an increase of like 30 to 40% in short rate.", "lines": [586, 1029]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal drafting exercise; publishing the resulting copy is governed elsewhere."},
+        "artifacts": {"status": "explicit", "text": "A per-buyer-type list (doing / problems / circumstances / outcomes) and message drafts (ads, VSL, emails, organic) built from it.", "quote": "So now with this with this information, you have basically, you know, everything that you need. To make every single content piece that you want.", "lines": [1084, 1085]},
+        "success_evidence": {"status": "explicit", "text": "More qualified, higher-intent people through the funnel and higher ROAS; the reader feels understood. No window.", "quote": "Increase the rest as well because the more qualified people you get through. At the end of the result in a higher row as because those are the type of people that actually come in with the most intent to buy your product.", "lines": [1281, 1285]}
+      },
+      "unsafe_or_rejected": [
+        "lines 857-859: example ad line 'you don't even deserve that man. That's much money' - flattery/entitlement framing; example only.",
+        "lines 674: 'we usually see an increase of 30, 40% short rate with all of our clients' - example claim; a member may only state results they actually have."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/6dq3y5u1oj.txt#p03",
+      "source_variant_note": "Order rules (1092-1106, 1151-1155, 1403-1430): problems, circumstances and outcomes can be stated in any order as long as every item is hit; the bridge is never first and is normally placed at the end of a VSL, webinar, ad or email; on YouTube the bridge may appear in the middle, or middle and end. Spec matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When sequencing a message built from the P/C/O list.", "quote": "You can say it in any order that you want. Right. The one thing you don't want to talk about first is the bridge.", "lines": [1095, 1097]},
+        "member_inputs": {"status": "not_applicable", "reason": "Rule about ordering; no new inputs."},
+        "prerequisites": {"status": "explicit", "text": "The P/C/O list from p02.", "quote": "So it's always the three things. Okay, problem circumstances outcomes. And you don't need to follow a particular order. You just want to hit every single thing on your list.", "lines": [1152, 1155]},
+        "ordered_steps": {"status": "explicit", "text": "1) Cover problems, circumstances and outcomes in any order, hitting every listed item. 2) Optionally add amplifiers (p05). 3) Place the bridge at the end.", "quote": "And the placement of the bridge is usually always at the end. At the end of a VSL, at the end of a webinar, at the end of an ad, at the end of an email, right?", "lines": [1092, 1416]},
+        "decisions": {"status": "explicit", "text": "YouTube videos: bridge may go in the middle or middle and end; everything else: end.", "quote": "Sometimes on a YouTube video, you will find that people also put it like in the middle, for example, or in the middle and at the end. That's also possible, but usually you want to have it at the end", "lines": [1427, 1430]},
+        "exceptions": {"status": "explicit", "text": "Never open with the bridge.", "quote": "You don't want to talk about the bridge first because nobody cares about the bridge.", "lines": [1102, 1102]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Ordering rule."},
+        "artifacts": {"status": "not_applicable", "reason": "Rule, not an output."},
+        "success_evidence": {"status": "explicit", "text": "Opening with the bridge loses people; ending with it keeps them.", "quote": "and you start talking about the bridge in the beginning, that's how you lose the people, you see?", "lines": [1417, 1419]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/6dq3y5u1oj.txt#p04",
+      "source_variant_note": "Research and AI assist (1193-1220): practise the exercise; use ChatGPT to help list P/C/O; send a form to or talk with existing customers about their state before buying and why they bought; paste client testimonials into an AI to extract motives; prompt for e.g. 15 hooks and 15 ad scripts and iterate variations to fight CPL fatigue. Also: observe ads/shorts and the Ad Library for the pattern (1226-1315). Spec: use authorised real customer/testimonial material; do not invent private beliefs or results. Agreed.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After the exercise, to deepen the P/C/O lists with real customer language and to generate copy variations.", "quote": "You can literally use chat GPT to help you with with listing out. These problem circumstances and outcomes for your customers and also literally talking with your customers as well.", "lines": [1193, 1197]},
+        "member_inputs": {"status": "explicit", "text": "Customer answers (state before, why they bought); existing client testimonials; the P/C/O lists.", "quote": "It's literally send out the form or talk with your clients and literally ask them. What was their state before working with you and why they decided to to work with you and why they're here, you know.", "lines": [1200, 1201]},
+        "prerequisites": {"status": "inferred", "text": "Permission to use customers' testimonials and survey answers for marketing research.", "reason": "Spec safeguard; the body assumes the member may paste client testimonials into AI tools (1206-1207).", "lines": [1206, 1207]},
+        "ordered_steps": {"status": "explicit", "text": "1) Survey or interview customers about their before-state and buying reasons. 2) Collect testimonials. 3) Feed them to an AI to extract problems, circumstances, outcomes and motives. 4) Prompt for hooks and scripts (e.g., 15 each). 5) Iterate and create variations. 6) Study other ads/shorts/Ad Library for the pattern.", "quote": "And then you can have you can prompt it to make like 15 different hooks, 15 different ad scripts. You can be reiterated and also improved improved upon and also create multiple variations from those.", "lines": [1193, 1303]},
+        "decisions": {"status": "explicit", "text": "Any AI tool (ChatGPT, 'minus AI', Claude) may be used.", "quote": "and then you can ask chat GPT or or minus AI or Claudia or whatever AI you want to use. To literally write hooks and scripts based off of those that information that you've got as well.", "lines": [1214, 1215]},
+        "exceptions": {"status": "inferred", "text": "Copy must say what people actually think, in their words - not invented beliefs.", "reason": "Lines 1237-1241 ('say what people are thinking out loud... How they would say it'); spec safeguard.", "lines": [1237, 1241]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "15 hooks and 15 ad scripts as an example prompt quantity.", "quote": "you can prompt it to make like 15 different hooks, 15 different ad scripts.", "lines": [1217, 1217]},
+        "rights_approval": {"status": "inferred", "text": "Testimonials and survey responses are customer data; using them (and pasting them into third-party AI tools) requires the customer's and client's permission.", "reason": "Body has no consent step.", "lines": [1200, 1207]},
+        "artifacts": {"status": "explicit", "text": "Customer survey/form; extracted P/C/O and motives; hook and script variations.", "quote": "To literally write hooks and scripts based off of those that information that you've got as well.", "lines": [1215, 1218]},
+        "success_evidence": {"status": "explicit", "text": "Lower CPL through fresh variations; readers feel 'how does this guy know exactly how I was feeling'.", "quote": "So you don't need to suffer from high CPLs because of the new and drama that with Facebook and meta ads make sense.", "lines": [1220, 1234]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/6dq3y5u1oj.txt#p05",
+      "source_variant_note": "Amplifiers (1323-1401): 'gas on the fire' - digging into pain to raise raw emotion and urgency so the CTA is acted on; dangerous, must land and be highly relatable to the ICP or it works against you; use only where you are sure it improves the message, otherwise leave it out; example amplifier: a friend at 250-300K/month who felt small among peers making a million -> 'are you tired of feeling small amongst your peers?'. Spec: optional, omit if not relatable, no shame/coercion. The body's own framing is pain-agitation; the shame-based example is recorded as rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Optionally, after P/C/O and before the bridge, when a specific emotional trigger is known to be relatable to the ICP.", "quote": "So with the amplifiers, only use it where you know specifically was like, okay, this one will increase the quality of the messaging. Then you can use amplifiers.", "lines": [1359, 1361]},
+        "member_inputs": {"status": "inferred", "text": "A verified, ICP-specific emotional trigger.", "reason": "Lines 1355, 1366-1371.", "lines": [1355, 1371]},
+        "prerequisites": {"status": "explicit", "text": "The P/C/O articulation is already done.", "quote": "So after you've listed out or articulated the problems circumstances and outcomes, you put in some some amplifier spices in there and then you go into the bridge,", "lines": [1397, 1398]},
+        "ordered_steps": {"status": "explicit", "text": "1) Decide whether a known trigger is specifically relatable. 2) If yes, add a short amplifier after P/C/O. 3) Go into the bridge. 4) If unsure, omit it.", "quote": "If you know like nah, maybe not, then rather like don't use it. Because if you do use it and it doesn't land because that's the whole point of the amplifier.", "lines": [1359, 1401]},
+        "decisions": {"status": "explicit", "text": "Use only when certain it lands; otherwise leave out.", "quote": "But if that's not the case, then you rather would not put it in there. Because it can work, it can work against you as well.", "lines": [1372, 1373]},
+        "exceptions": {"status": "explicit", "text": "An amplifier that is not relatable backfires ('fuck this guy talking about').", "quote": "Because if it's not really relatable like that, people will just be like, hey, fuck this guy talking about or what is he trying to do?", "lines": [1374, 1375]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not use shame, status-comparison or manufactured urgency as amplifiers.", "reason": "Reviewer safeguard against 1328-1350 and 1394-1395; the body only warns about relatability.", "lines": [1328, 1395]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdote: friend at 250-300K/month whose peers made ~1M/month (example of an amplifier source, not a rule).", "quote": "I think he was at like 250 to 300 K a month, but his friends were like at a million a month and stuff.", "lines": [1388, 1389]},
+        "rights_approval": {"status": "not_applicable", "reason": "Copy choice; no outgoing action in itself."},
+        "artifacts": {"status": "inferred", "text": "An amplifier line within the copy.", "reason": "Lines 1394-1398.", "lines": [1394, 1398]},
+        "success_evidence": {"status": "explicit", "text": "People 'buy into the bridge faster' when the amplifier lands; no metric.", "quote": "And then usually they will buy into the bridge faster. If the amplifier did this work correctly, make sense?", "lines": [1400, 1401]}
+      },
+      "unsafe_or_rejected": [
+        "lines 1328-1350: 'digging into the pain... agitated the pain... increasing the urgency' - pain agitation as a method; only acceptable as truthful relatability, never manufactured urgency.",
+        "lines 1394-1395: 'are you tired of feeling small amongst your peers?' - shame/status comparison amplifier; rejected.",
+        "line 1358: 'it can come off like as retarded' - slur; never reproduce."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/6dq3y5u1oj.txt#p06",
+      "source_variant_note": "Not a procedure; a numerical reading. The body says clients want 'an increase of like 30 to 40% in short rate' (624, 650, 674) and then, at 659, 'right now it's like 30. If I increase it by 40, I will have a 70% short break' - i.e., percentage points, not a 40% relative uplift (which would give 42%). Spec is correct that the body's arithmetic at 659 uses points; the phrase elsewhere is ambiguous.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Numerical note, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Numerical note."},
+        "prerequisites": {"status": "not_applicable", "reason": "Numerical note."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Numerical note."},
+        "decisions": {"status": "not_applicable", "reason": "Numerical note."},
+        "exceptions": {"status": "not_applicable", "reason": "Numerical note."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "When restating the host's show-rate claim, state the unit (points vs relative) explicitly; do not promise either.", "reason": "Reviewer safeguard.", "lines": [624, 674]},
+        "numerical_assumptions": {"status": "contradictory", "text": "'Increase of 30 to 40% in show rate' (624, 650, 674) vs '30 + 40 = 70%' (659): the former reads as relative, the latter is percentage points. Both are the host's example figures, not a rule.", "reason": "Same figure used with two different units within the same example.", "lines": [624, 674]},
+        "rights_approval": {"status": "not_applicable", "reason": "Numerical note."},
+        "artifacts": {"status": "not_applicable", "reason": "Numerical note."},
+        "success_evidence": {"status": "not_applicable", "reason": "Numerical note."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/6dq3y5u1oj.txt#p07",
+      "source_variant_note": "Spec-author guardrail with body anchors: cancelling bookings for low responsiveness (300-305) needs an agreed policy and approval; non-response does not prove dishonesty despite the body's 'psychological liars' / 'psychopaths' remark (347-348). Not a body procedure as such.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a booked lead is unresponsive before the call.", "quote": "If we don't see that there is some communication or responsiveness back, we will just cancel the call There's a lot of applicants coming in.", "lines": [316, 318]},
+        "member_inputs": {"status": "inferred", "text": "The client's agreed cancellation/no-show policy.", "reason": "Spec safeguard; body has none.", "lines": [300, 305]},
+        "prerequisites": {"status": "inferred", "text": "Responsiveness expectations set with the lead at booking (the body's framing step).", "reason": "Lines 315-321.", "lines": [315, 321]},
+        "ordered_steps": {"status": "explicit", "text": "Body: 1) At booking, tell the lead you will engage a lot and will cancel if there is no responsiveness. 2) Confirm same day. 3) If connection is low, cancel and free the slot. (Safeguard: only under an agreed policy and with approval.)", "quote": "Usually what we do is we call them in the beginning of the day and then shift the minutes before So beginning of the day and we frame them that, hey, we're doing this call just to check and to reconfirm if we are still on for 7 p.m. or whatever", "lines": [300, 321]},
+        "decisions": {"status": "explicit", "text": "Responsive -> keep the slot; unresponsive -> cancel.", "quote": "When you see that happening, boom, you just cancel them There's a spot free for someone else in the series.", "lines": [304, 305]},
+        "exceptions": {"status": "explicit", "text": "The body concedes framing will not get 100% and some people say they are busy - 'if you're busy, just let me know'.", "quote": "And you'd even tell them, hey, if you're busy, just let me know, just let me know, just so we know as well.", "lines": [328, 355]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not cancel or label a lead without the client's policy and approval; do not treat silence as lying.", "reason": "Spec safeguard against 347-348.", "lines": [347, 348]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures beyond '7 p.m.' example time (310)."},
+        "rights_approval": {"status": "inferred", "text": "Cancelling a client's booked call is a client-facing action requiring their policy and approval.", "reason": "Body gives none.", "lines": [300, 305]},
+        "artifacts": {"status": "inferred", "text": "A cancellation/no-show policy and confirmation script.", "reason": "Implied by 308-321.", "lines": [308, 321]},
+        "success_evidence": {"status": "inferred", "text": "Fewer no-shows; slots reused for others.", "reason": "Lines 305, 312.", "lines": [305, 312]}
+      },
+      "unsafe_or_rejected": [
+        "lines 347-348: 'if they are just fucking psychological liars then they won't... if they are some psychopaths then they won't answer' - pathologising non-responders; rejected.",
+        "lines 357-358: 'You frame them again You don't give them space' - pressure framing; rejected."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

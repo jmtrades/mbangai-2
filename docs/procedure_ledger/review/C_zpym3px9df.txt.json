@@ -1,0 +1,147 @@
+{
+  "source_id": "C/zpym3px9df.txt",
+  "raw_sha256": "4cc3fd6edd7c5d6dffde802c65b0643c3a9b639500ca2186286d9319dd77ae00",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 01",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Authorship: no byline, header or 'this is by' statement. Auto-transcribed group call; the host is unnamed. Participants named in dialogue: 'Okay, Marco, my guy.' (line 45), 'Okay, let's go to Ryan.' (129), 'Kevin to answer your questions' (270), 'Joe'/'Joel' (48-50), 'Mike'/'the mic 55 K followers guy' (61, 68). 'we're pretty good because of Mbang' (line 131) names the programme brand (MBang AI, 'Mbang' is a transcription variant), which is programme hosting, not signed authorship. No author can be asserted.",
+    "Degraded ranges: lines 9-16 ('I'm.' loop), 43-44 (fragment), 133-138 (garbled), 143-148 (garbled stats: '90% of the Liberty on SMS'), 231 and 258-262 ('You be you' loop), 275 ('that that that' loop), 303-316 ('Ok.' loop). Line 226 is a run-on merging the client-acquisition advice with the start of the WhatsApp-fees exchange.",
+    "Unavailable content: the client's YouTube videos the host says he cannot go through right now (line 32); the registration/confirmation page example the host offers to send (line 120); the 'ICP doctor' tool referenced at line 37 is named only.",
+    "Figures in the body are participants' situational examples: 5k / 5,000 price (19, 23-24, 27); first five to 10K (69); '70 people' (70-71); two weeks (63); 16k in a week (77); 11th (95); six days (111, 113); four or five days (116); 25 registrants (138); 15-minute reminder, 90% SMS (139-143); five clients in a week (132); two years in sales (235-236). None is a rule."
+  ],
+  "procedures": [
+    {
+      "id": "C/zpym3px9df.txt#p01",
+      "source_variant_note": "Body (17-39): a member's trading-coach client attracts an audience that 'can't afford 5k'; the member suspects a Dutch/'pro' audience. The host pushes back on nationality as the explanation ('You can't just say if you're from the US', 31-32) and lists other possible causes: messaging attracting the wrong type, the funnel not speaking to them, or the offer not seeming valuable (33-35). First action: understand the client's messaging exactly, use the ICP tool, go deep on who the ICP is, and review the client's last sales calls to see who is actually coming in (36-39). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a client's audience/leads appear unable to afford the offer price (e.g. 5k) and the member is tempted to explain it by nationality or demographics.", "quote": "So what did you notice in terms of like the why can't they afford 5k?", "lines": [19, 24]},
+        "member_inputs": {"status": "explicit", "text": "The client's messaging/content, the ICP work done so far, and recordings/notes of the client's last sales calls.", "quote": "And have you done have you used the ICP doctor? Have you like went deep into who's ICPS?", "lines": [36, 39]},
+        "prerequisites": {"status": "inferred", "text": "Access to the client's sales-call data and content.", "reason": "Lines 38-39 require seeing the last sales calls; access is implied.", "lines": [38, 39]},
+        "ordered_steps": {"status": "explicit", "text": "1) Understand the client's messaging exactly. 2) Use the ICP tool and go deep on who the ICP is. 3) Review the client's last sales calls to see exactly who is coming in. 4) From that, determine whether the issue is messaging attracting the wrong people, the funnel, or perceived offer value.", "quote": "what I would do first things first is I will try to understand exactly his messaging.", "lines": [33, 39]},
+        "decisions": {"status": "explicit", "text": "Three candidate diagnoses to test: messaging attracts the wrong type; funnel does not speak to them; offer not seen as valuable.", "quote": "their type of food is attracting. That's not converting well. Or maybe the funnel is not speaking to them. Or the all doesn't see isn't as valuable as what they may seem like it is.", "lines": [33, 35]},
+        "exceptions": {"status": "explicit", "text": "Do not conclude from nationality/location alone.", "quote": "You can't just say if you're from the US, you know, I mean, you can't call. No, no, no, 100%.", "lines": [31, 32]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "5k / 5,000 as the client's price point that leads cannot afford (currency unstated; situational, not a rule).", "quote": "Well, I don't know how to switch up the long form to get basically better people win who can afford 5,000.", "lines": [19, 27]},
+        "rights_approval": {"status": "unknown", "reason": "Reviewing the client's sales calls implies access/consent but the body does not address it."},
+        "artifacts": {"status": "inferred", "text": "An ICP profile and a messaging diagnosis.", "reason": "Lines 36-39 name the ICP tool and the research target; no deliverable format is given.", "lines": [36, 39]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/zpym3px9df.txt#p02",
+      "source_variant_note": "Three separate body points bundled by the spec: (a) line 32, the host says he cannot go through the client's full YouTube videos right now (honest limitation); (b) lines 17 and 29, long-form content should be balanced across top/mid/bottom of funnel; (c) lines 286-301, when a member cannot speak the client's niche language (trading), educate yourself, including with AI, search the niche concepts (e.g. ICT), and then either contrast with those concepts or reframe them as the client's unique mechanism depending on whether the client uses them. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when the member is not an expert in the client's niche (e.g. trading) and must still write messaging; also as a general long-form content ratio.", "quote": "it's hard for me to really get involved with what my client does treating these. So for me to think of ideas is", "lines": [277, 288]},
+        "member_inputs": {"status": "explicit", "text": "Whether the client uses the niche's common concepts (e.g. ICT), and the client's own language.", "quote": "He uses those I see concepts or he doesn't use them. He does use it.", "lines": [294, 295]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Educate yourself on the niche, including by using AI, to understand where the audience comes from. 2) Search the niche's common concepts. 3) Use that vocabulary in your language. 4) If the client does not use those concepts, position against them; if he does, reframe them as his own unique mechanism.", "quote": "I mean, so in that case, you just have to educate yourself in terms of even using AI, but even using AI to try to understand where these people are coming from.", "lines": [286, 301]},
+        "decisions": {"status": "explicit", "text": "Branch on whether the client uses the common niche concepts: no -> talk about how those concepts are dumb; yes -> frame them in a different way as his unique mechanism.", "quote": "Okay, so for me, I like people that don't use this concept because then I just talk about how those concepts concepts, they're dumb and they're busy up and whatever like I I use that type of language but if he does use it I would I would just try to frame it in a different way", "lines": [296, 301]},
+        "exceptions": {"status": "explicit", "text": "The host will not analyse the client's full video library on the call.", "quote": "But I can't go through his full YouTube videos right now", "lines": [32, 33]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 17, 29, 32 or 286-301."},
+        "rights_approval": {"status": "not_applicable", "reason": "Self-education and messaging; no permission issue stated."},
+        "artifacts": {"status": "inferred", "text": "Niche vocabulary notes and a positioning/unique-mechanism framing for the client.", "reason": "Lines 293 and 300-301; no deliverable named.", "lines": [293, 301]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/zpym3px9df.txt#p03",
+      "source_variant_note": "Marco's plan (61-70): run the 55K-follower client's webinar in two weeks, organically, gather info and data, then invest in ads; two videos scripted (story and case study); positioning 'helping nine to five hours make their first five to 10 K'. Host (73, 85-87): run an organic webinar as soon as possible, even next week; 'You're not going to lose anything'. The spec's 'conditional, not zero risk' is the spec author's caveat; the body itself asserts no loss. Recorded as explicit body claim with the caveat in the note.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a client with an existing organic audience (e.g. 55K followers) preparing a first webinar; the host says run it organically as soon as possible.", "quote": "Bro, I would, I would run a organic webinar like as soon as possible to be honest even next week or this", "lines": [61, 73]},
+        "member_inputs": {"status": "explicit", "text": "Client's follower base, scripted videos (story, case study), positioning statement, target date.", "quote": "Right now I've scripted for him like a two videos. We have them. It's a my story video case study video.", "lines": [61, 69]},
+        "prerequisites": {"status": "inferred", "text": "An organic audience to promote to; content already posting.", "reason": "The advice is given to a client with 55K followers who is posting daily (61, 93-94).", "lines": [61, 94]},
+        "ordered_steps": {"status": "explicit", "text": "1) Run the webinar organically as soon as possible. 2) Gather info and data from it. 3) Then invest in ads.", "quote": "It's going to be organic. Uh, going to get all the info and data. info and data, invest into ads.", "lines": [63, 73]},
+        "decisions": {"status": "not_applicable", "reason": "Single path in the body: organic first, ads after data."},
+        "exceptions": {"status": "unknown", "reason": "The body gives no condition under which not to run the organic webinar."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Two weeks to the webinar (member's plan); 'even next week' (host); 55K followers; 'first five to 10 K' as the positioning promise; '70 people' (garbled context). Situational, not rules.", "quote": "Going to run the webinar in two weeks. It's going to be organic.", "lines": [61, 73]},
+        "rights_approval": {"status": "not_applicable", "reason": "No spend; organic only in the body."},
+        "artifacts": {"status": "explicit", "text": "Organic webinar; story video and case-study video.", "quote": "It's a my story video case study video. So I'm posting that today.", "lines": [67, 68]},
+        "success_evidence": {"status": "inferred", "text": "The host asserts there is nothing to lose; the data gathered informs the ads step.", "reason": "Line 86 'You're not going to lose anything' is an assertion; line 65-66 'get all the info and data' is the stated output.", "lines": [65, 86]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/zpym3px9df.txt#p04",
+      "source_variant_note": "Lines 110-117: asked when to publish the landing page, the host says have it ready now, and for a first webinar six days of promotion is fine and not too early; start softly ('I'm working on this webinar, who's interested', an Instagram poll), then push heavily the last four or five days, announcing on the sixth is fine. The spec summary's 'differs from longer variants; label context' is the spec author's note; the body only says six days is fine 'if it's the first webby' and that you do not want to start too early.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a first webinar launch when deciding how early to publish the landing page and start promotion.", "quote": "then I would promo it if it's the first webby six days is fine you don't want to do it too early", "lines": [110, 113]},
+        "member_inputs": {"status": "inferred", "text": "The webinar date and whether this is the client's first webinar.", "reason": "The advice is explicitly conditioned on 'if it's the first webby' (113).", "lines": [111, 113]},
+        "prerequisites": {"status": "explicit", "text": "The landing page is ready before promotion starts.", "quote": "yeah I would do it have it ready before the webby like now we have it we have it we have it right there okay that's fine", "lines": [111, 112]},
+        "ordered_steps": {"status": "explicit", "text": "1) Have the landing page ready now. 2) Start promo about six days out with a soft mention (working on a webinar, who's interested) and an Instagram poll. 3) Push heavily in the last four or five days. 4) Announcing on the sixth day is fine.", "quote": "But then go heavy into the push the last four or five days and then you can announce it on the The sixth as well as not an issue", "lines": [111, 117]},
+        "decisions": {"status": "explicit", "text": "Conditional on first webinar: six days is fine. (The body does not give the non-first variant.)", "quote": "if it's the first webby six days is fine", "lines": [113, 113]},
+        "exceptions": {"status": "explicit", "text": "Do not start promotion too early.", "quote": "you don't want to do it too early", "lines": [113, 113]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Six days of promotion for a first webinar; heavy push the last four or five days. Example timing for this case, not a fixed rule.", "quote": "make the learning page published like six six days before webby", "lines": [111, 117]},
+        "rights_approval": {"status": "not_applicable", "reason": "Organic promotion of the client's own event."},
+        "artifacts": {"status": "explicit", "text": "Landing page; soft-announcement post; Instagram poll; heavy-push promo content.", "quote": "Have like a poll on Instagram or something like that just like hand that idea", "lines": [111, 115]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/zpym3px9df.txt#p05",
+      "source_variant_note": "Lines 96-107 and 118-125: get people in the door first (one-day submit) so they are sure of the webinar, then start a community from them that is reused for all future webinars and grows, enabling multiple reminder sequences (96-107). For the group: after registration, a registration page then a confirmation page tells them to check email and join the group (Discord/WhatsApp/Telegram), and joining is framed as a required step to be fully registered (118-125). The spec's 'consented accessible group alternative' is the spec author's framing; the body presents group-joining as 'a step that they need to follow to be completely registered', with the platform left open.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when setting up webinar registration and deciding when/how to move registrants into a group.", "quote": "Yeah, and what's up group when should that be like getting people into what's that's gonna be with in the post", "lines": [118, 119]},
+        "member_inputs": {"status": "inferred", "text": "Choice of group platform (Discord, WhatsApp or Telegram) and the registration/confirmation page copy.", "reason": "Line 122 lists platforms as 'whatever it is'; line 120 offers an example page.", "lines": [120, 122]},
+        "prerequisites": {"status": "explicit", "text": "A registration page and a confirmation page exist.", "quote": "We're gonna have a registration page a confirmation page", "lines": [119, 119]},
+        "ordered_steps": {"status": "explicit", "text": "1) Registration page. 2) Confirmation page telling them to check email and join the group. 3) Push them into the group as a completion step. 4) After the webinar, keep the same community for all future webinars so it grows and supports multiple reminder sequences.", "quote": "And basically just saying like, make sure you're applied to the email, join this group, whether it's a price or what's up or telegram whatever it is. And that's like a step that they need to follow to be completely registered for the webinar.", "lines": [96, 125]},
+        "decisions": {"status": "explicit", "text": "Group platform is a choice (Discord/WhatsApp/Telegram).", "quote": "whether it's a price or what's up or telegram whatever it is.", "lines": [122, 122]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'one day submit' (garbled; a one-day registration push); Ryan's figures 25 registrants, 15-minute reminder, 90% on SMS (lines 138-143, garbled). Situational.", "quote": "door first, like one day submit the web", "lines": [97, 143]},
+        "rights_approval": {"status": "unknown", "reason": "Messaging registrants in a group and by SMS/email is described but consent/opt-in is not addressed in the body."},
+        "artifacts": {"status": "explicit", "text": "Registration page, confirmation page, community group, future reminder sequences; an example page the host offers to send (unavailable).", "quote": "I can send you an example as well.", "lines": [100, 120]},
+        "success_evidence": {"status": "inferred", "text": "Community keeps growing and can run multiple reminder sequences for later webinars.", "reason": "Lines 104-107 describe the intended outcome without a metric.", "lines": [104, 107]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/zpym3px9df.txt#p06",
+      "source_variant_note": "Lines 231-254: a complete beginner to webinars (two years in sales) is overwhelmed. Host asks if there is a client in mind; answer no. Host: do not worry about the webinar yet; understand the basic core of it, then put full focus on getting a client to do a webinar for; build the webinar as you go because it is not that hard; worrying about building a webinar before having a client is the wrong order. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a beginner with no client yet who feels overwhelmed by webinar content.", "quote": "So for which client specifically, you have a client in mind specifically? No, not yet.", "lines": [231, 243]},
+        "member_inputs": {"status": "explicit", "text": "Whether the member has a client in mind.", "quote": "you have a client in mind specifically?", "lines": [242, 243]},
+        "prerequisites": {"status": "not_applicable", "reason": "This is the pre-client stage; nothing need exist."},
+        "ordered_steps": {"status": "explicit", "text": "1) Understand the basic core of webinars only. 2) Put full focus on getting a client to run a webinar for. 3) While building for that client, learn the webinar details as you go.", "quote": "I would just understand the basic core of it. And then I would put my full focus into actually getting a client to do a webinar for.", "lines": [245, 254]},
+        "decisions": {"status": "explicit", "text": "Branch on having a client: no client -> acquisition first; client -> then build the webinar.", "quote": "So then for now, I wouldn't worry about a webinar or worried about being overwhelmed with webinars itself.", "lines": [242, 246]},
+        "exceptions": {"status": "explicit", "text": "Do not build a webinar before having a client to build it for.", "quote": "But if you're worried about building a webinar before you have the client to build a webinar for", "lines": [254, 254]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold detailed webinar building until a client exists.", "reason": "Lines 245-250 defer webinar work until 'as you're building that out' for a client.", "lines": [245, 250]},
+        "numerical_assumptions": {"status": "explicit", "text": "Member has been in sales 'since two years' (background, not a rule).", "quote": "I was in sales like since two years.", "lines": [235, 236]},
+        "rights_approval": {"status": "not_applicable", "reason": "No permission issue."},
+        "artifacts": {"status": "not_applicable", "reason": "None produced at this stage."},
+        "success_evidence": {"status": "inferred", "text": "A client signed to run a webinar for.", "reason": "Line 249 names getting a client as the goal; no metric.", "lines": [249, 249]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/zpym3px9df.txt#p07",
+      "source_variant_note": "Two unrelated mentions bundled by the spec: (a) line 81, a member says 'We're going to run the base 44 play as well for every single one of them' (a plan statement, no instruction); (b) lines 226-230, a member asks about WhatsApp fees and the host says he can get members lower fees by collecting their business ID and email, provided they do not already have a partner. The spec correctly notes neither is an enablement or a verified entitlement. The host's fee offer is a promise on the call, not a documented procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to members wanting lower WhatsApp (business messaging) fees through the host's partner arrangement; Base44 is only mentioned as a member's plan.", "quote": "so I wanted to ask about the what fees", "lines": [226, 230]},
+        "member_inputs": {"status": "explicit", "text": "The member's business ID and email.", "quote": "All I need is just your business ID, your email, the email that I'm going to have.", "lines": [228, 228]},
+        "prerequisites": {"status": "explicit", "text": "The member must not already be under another partner arrangement.", "quote": "if there's no partner on", "lines": [230, 230]},
+        "ordered_steps": {"status": "explicit", "text": "1) Member sends business ID and email to the host. 2) Host arranges lower fees (not yet available at the time: 'I can't do it yet'). Base44: no steps given; only 'run the base 44 play' as a plan.", "quote": "From there I can lower fees.", "lines": [226, 229]},
+        "decisions": {"status": "not_applicable", "reason": "Single path."},
+        "exceptions": {"status": "explicit", "text": "Not available if the member already has a partner on their account.", "quote": "From whatever they are if you guys are not already like if there's no partner on", "lines": [230, 230]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "The host cannot do it yet at the time of the call.", "quote": "I don't have I can't do it yet but basically got printed with with what like my accounts specifically", "lines": [226, 227]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No fee amounts given."},
+        "rights_approval": {"status": "explicit", "text": "Members would hand over business ID and email to the host; this is a data-sharing step the member must choose to take.", "quote": "All I need is just your business ID, your email", "lines": [228, 228]},
+        "artifacts": {"status": "not_applicable", "reason": "None described."},
+        "success_evidence": {"status": "unknown", "reason": "No fee figure or verification method stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

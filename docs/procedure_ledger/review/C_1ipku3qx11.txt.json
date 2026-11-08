@@ -1,0 +1,51 @@
+{
+  "source_id": "C/1ipku3qx11.txt",
+  "raw_sha256": "39db48383af78e9b1d930a03875bf0ebb7af82045450ed9609be9771e2bc532b",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 07",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, name or signature anywhere in the body. The speaker self-identifies only as the presenter of a training series: 'welcome to the training video. So in the previous training video, I talked about' (lines 1-1). Programme hosting is not signed authorship; author unknown.",
+    "Auto-transcribed speech with repeated words ('have to follow up with, have to follow up with', line 7; 'four closures' for 'closers', lines 11-13) but readable throughout; no range is degraded beyond use.",
+    "The body is a single short talk about the 'cleaner role'. Two references to content not in the body: 'I'm going to show you in the next video how to follow up with in a value driven way' (lines 34-35) and 'up to the next video, I'm going to show you how to do the value driven follow up' (line 43)."
+  ],
+  "procedures": [
+    {
+      "id": "C/1ipku3qx11.txt#p01",
+      "source_variant_note": "Body matches the spec summary: closers' capacity saturates after about three weeks (lines 3-18), so a new hire starts as a 'cleaner' who only follows up with old, unworked leads (lines 20-35), takes ownership of those leads and their commission (lines 35-39), and is promoted to setter or closer as they get good (lines 40-41). The talk is framed as a recommendation to sales-team owners ('if you haven't hired one yet, do that fast', lines 41-42). The example team size and lead volume are illustrations, not rules.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a sales organisation whose closers have a continuous inflow of new leads plus follow-ups; by week three the oldest leads stop being followed up with. Also applies whenever a new salesperson is onboarded: they start as the cleaner rather than getting a full calendar of the best leads.", "quote": "But week three, that's where the problem arises, right? In week three, it becomes extremely hard to follow up with the leads of week one, right?", "lines": [8, 10]},
+        "member_inputs": {"status": "inferred", "text": "The member must have a pool of past leads that are no longer being followed up with, and a person (new hire or existing closer) to assign as cleaner. A lead/commission tracking arrangement is implied so ownership can move.", "reason": "The role is defined as following up 'leads as possible from the past that aren't being followed up with anymore' (lines 26-27) and as taking over commission ownership (lines 36-39), so both the old-lead pool and a way to reassign ownership are needed; the source never lists inputs as such.", "lines": [23, 39]},
+        "prerequisites": {"status": "explicit", "text": "The backlog condition must exist: closers are already handling daily new leads and one-to-two-week follow-ups, so leads older than three to four weeks are neglected.", "quote": "Because they have their daily activity and their capacity to be able to follow up with the leads three weeks in advance, three weeks prior, three to four weeks max, right?", "lines": [17, 18]},
+        "ordered_steps": {"status": "explicit", "text": "1) Recognise that after week three the leads from week one are no longer being followed up with. 2) Introduce the cleaner role; when a new person joins, do not give them a full calendar of best leads, bring them in at the low threshold as the cleaner. 3) The cleaner's sole job is to follow up with every past lead that is not being followed up with anymore, while closers keep working fresh leads and one-to-two-week follow-ups. 4) As the cleaner gets good, they start owning the lead: the original closer no longer gets commission on it, the cleaner does. 5) As they keep getting good, promote them to full-time setter or closer.", "quote": "We make sure that they come in at the low threshold and they come in as a cleaner, right? So what they do and their only sole job is to follow up with as many leads as possible from the past that aren't being followed up with anymore, right?", "lines": [20, 41]},
+        "decisions": {"status": "explicit", "text": "Ownership switch: once the cleaner 'gets good at it', the lead and its commission move from the original closer to the cleaner. Promotion: as the cleaner gets good, promote to setter or even closer. The source gives no measurable threshold for 'good'.", "quote": "But when the cleaner role gets good at it, so especially essentially the cleaner role, they start owning the lead, right? So the closer the doesn't get the commission from the lead of week one, they don't get it anymore.", "lines": [35, 41]},
+        "exceptions": {"status": "explicit", "text": "Do not onboard a new salesperson onto a full calendar of the best leads; they start as the cleaner instead.", "quote": "when we introduce a new person inside of a sales organization, we don't like give them a full calendar with the best leads. No, fuck no, like we don't do that, right?", "lines": [23, 25]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The source gives no stop/wait condition; it never addresses opt-outs, do-not-contact or consent for re-contacting old leads."},
+        "numerical_assumptions": {"status": "explicit", "text": "Weeks 1-2 manageable, problem starts week 3 (rule-like framing); closers can cover follow-ups about three to four weeks back max; by week 4 the week-1 leads are unworked, by week 6 the week-2 leads are unworked. Example figures (explicitly 'let's say'): team of four closers, 100 leads a week, 25 leads per closer per week.", "quote": "let's say you have a team of four closures and you know, you have a hundred leads a week, right? That's split between four closures, like 25 leads a week.", "lines": [6, 18]},
+        "rights_approval": {"status": "inferred", "text": "Changing commission ownership from closer to cleaner is a compensation change that the sales-team owner must decide and communicate; the source presents it as the owner's policy.", "reason": "Lines 36-39 state the closer 'doesn't get the commission' anymore and the cleaner does; this is a compensation rule that only the business owner can set. No external permission or spend is mentioned.", "lines": [36, 39]},
+        "artifacts": {"status": "inferred", "text": "A defined role (cleaner) and a changed lead/commission ownership rule. No document, sheet or script is named.", "reason": "The output of the talk is an organisational role and a comp rule (lines 20-39); nothing tangible is named.", "lines": [20, 39]},
+        "success_evidence": {"status": "inferred", "text": "Old leads convert and the cleaner 'gets good at it' (closes old leads), which earns them commission and then promotion. No metric or time window is given.", "reason": "The only outcomes named are 'getting the old leads to convert' (line 38), 'it's easier for them to close these deals' (line 40) and 'a lot of money on the table' (lines 41-42); no rate or window is specified.", "lines": [35, 42]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/1ipku3qx11.txt#p02",
+      "source_variant_note": "The spec summary's clause 'Incoming qualification/consent/opt-out restrictions remain; no repeat sends or coercive reactivation' does not exist in the body. The body never mentions qualification, consent, opt-out, repeat sends or coercion. It is a spec-author constraint layered on top of the source, not a source procedure. The only related body text is that old leads 'already initially expressed interest with us and they already know the organization' (line 39), which is offered as a reason they are easier to close, not as a consent rule. All fields below are marked accordingly.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "The body contains no qualification, consent or opt-out guidance; the spec summary clause has no counterpart in the body."},
+        "member_inputs": {"status": "unknown", "reason": "Not addressed in the body."},
+        "prerequisites": {"status": "inferred", "text": "The only prerequisite the body implies for re-contacting old leads is that they previously expressed interest and know the organisation.", "reason": "Line 39 gives prior expressed interest as the reason old leads are workable; the body does not frame it as a permission requirement.", "lines": [39, 39]},
+        "ordered_steps": {"status": "unknown", "reason": "No steps about qualification, consent or opt-out appear in the body."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop condition; 'no repeat sends or coercive reactivation' is the spec author's wording, not the source's."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures relate to this clause; the body's figures are recorded under p01."},
+        "rights_approval": {"status": "unknown", "reason": "Not in the body."},
+        "artifacts": {"status": "not_applicable", "reason": "No procedure exists in the body for this clause, so nothing is produced."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

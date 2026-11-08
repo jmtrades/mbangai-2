@@ -1,0 +1,159 @@
+{
+  "source_id": "C/q0yjiw5kxd.txt",
+  "raw_sha256": "db185fa96768103a694b6a7753ccc174461690dc0f7343c2c3ba64d67d2515f5",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 04",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Auto-transcribed group coaching call; the host is unnamed (refers to 'Zag' as the usual host, line 2, and to 'me and my brother', lines 349-350). Participants named: Isaac (33), Ted (122), Billy (219), David (449), 'Kirk' (33, possibly a mis-hearing). Multiple speakers are not separated. Do not assert sole authorship.",
+    "Degraded ranges (not recoverable): 28-32 (repeated 'I'm going to do it'), 54-57, 106-107 (repeated 'so yeah'), 141-175 (repeated fragments, 'I'm going to talk about it', 'I would like to have a look at the website'), 194-200 ('Sox' x7), 209-214 ('I do this' x4), 297-309, 459-470.",
+    "Line 60 is an unverified third-party anecdote ('he scaled an 80s to 300k per month alone with like one setter') - the speaker does not know the person's name (63-67).",
+    "Unsafe advice is present and recorded per procedure: buying followers and a blue tick (317-327), varying VA-sent messages to avoid account restriction (185-190), 'go ham on the outreach, make sure your account doesn't get blocked' (327), engineering 'gap and the pain' on sales calls (425-429). Slurs at 37.",
+    "The spec summary's procedures are mostly the spec author's safe restatements; the body's actual guidance is recorded here with the restatements noted where they diverge."
+  ],
+  "procedures": [
+    {
+      "id": "C/q0yjiw5kxd.txt#p01",
+      "source_variant_note": "Weekly accountability review: the host asks what was implemented from last week's agreed actions and what the numbers say before changing the plan (8-13, 24-26, 138). A member reports a webinar where a substitute closer closed under 15% while the regular closer gets ~30% (34-40); the host later assumes 'you fired the guy' (107) - a host assumption, not a taught step. Target for the week is collecting 15K so the offer owner, team and ad spend are funded (42-44). The spec's 'diagnose rather than automatically firing' is a safe reading; the body contains no explicit firing rule either way.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "At each weekly group call, for members who agreed an action plan the previous week.", "quote": "we already on the previous call we talked about specific action plan. fact they need to implement so we're just going to you know reflect and look back at the numbers and the access that they've been taking from last week and then base of that we can see okay what do we actually need to change.", "lines": [24, 24]},
+        "member_inputs": {"status": "explicit", "text": "Which agreed actions were implemented; the resulting numbers (close rate, cash collected); the member's financial model (expected to have been built).", "quote": "How was the last week in terms of the actions, the numbers, your own financial model and yeah.", "lines": [138, 139]},
+        "prerequisites": {"status": "explicit", "text": "An action plan agreed on the prior call; a financial model (one member had not built it yet, so it is done on the call).", "quote": "I haven't got the financial model yet. Okay. Okay. No worry we'll go over today.", "lines": [27, 28]},
+        "ordered_steps": {"status": "explicit", "text": "1) State what was implemented vs not. 2) Report the numbers. 3) Decide what to change: stretch the schedule or remove unimportant items. 4) For new members, build their plan. 5) Diagnose any shortfall (e.g., substitute closer underperforming vs trained closer) and set the week's cash target.", "quote": "if you stretch on the schedule or just need to remove specific things that are not really important and then go from there and then for use specifically now we can also make your plan as well", "lines": [8, 44]},
+        "decisions": {"status": "inferred", "text": "If the closer problem was a one-off absence (regular closer away), fix closing rather than the offer; if cash target is hit, ad spend can start (currently organic only).", "reason": "Lines 36-40 attribute the low close rate to a substitute; lines 42-47 make ad spend conditional on collecting 15K; the body does not state these as rules.", "lines": [36, 47]},
+        "exceptions": {"status": "unknown", "reason": "The body does not say when to skip the review."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not spend on ads until the 15K is collected (currently organic only).", "reason": "Lines 42-47: ad spend is sequenced after cash collection; not phrased as a prohibition.", "lines": [42, 47]},
+        "numerical_assumptions": {"status": "explicit", "text": "Member-reported, not rules: <15% close rate for substitute closer (36); ~30% close rate for regular closer (40); 15K weekly cash target (42); attendees have 'minimum 20 K to invest' on average (50, unverified claim); third-party anecdote 80 -> 300k/month with one setter (60); 25% target close rate (94-95); 40k projected per webinar, two webinars (106-109); 15 people booked but ghosting (122); 50 outreach actions done this week (132).", "quote": "That's like less than a 15% close right? Yeah, exactly. It was his new closer because our lead closer was away for like a week", "lines": [36, 132]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal review conversation; no outgoing or spend action is performed in this step (ad spend is only discussed)."},
+        "artifacts": {"status": "inferred", "text": "An updated weekly action plan and the member's financial model.", "reason": "The call produces/updates these (24-28, 138); not named as deliverables.", "lines": [24, 28]},
+        "success_evidence": {"status": "explicit", "text": "Close rate and cash collected against the plan, reviewed weekly.", "quote": "So yeah, the tower client this week or tomorrow is to get 15K in because then we know that we can take the offer owner has his money and then also the whole team also has it and then we can spend the on ads as well.", "lines": [42, 44]}
+      },
+      "unsafe_or_rejected": [
+        "line 37: slur ('retarded shit') describing the substitute closer - not to be reproduced.",
+        "line 107: 'you fired you fired the guy you have somebody else right' - host assumes termination after one bad webinar; employment decisions are not a procedure output.",
+        "line 50: 'everyone also has like minimum 20 K to invest already' - unverified claim about attendees' finances; not a fact to carry forward."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/q0yjiw5kxd.txt#p02",
+      "source_variant_note": "A member says they are 'launching a webinar tomorrow' for another client (AI offer selling voice agents); the host clarifies that 'launching' means starting marketing tomorrow while the live event is about 10 days out (75-85, 108-109). The spec's point that these are two separate states is supported by the body's own clarification. 'Voice agents' (78) is only the client's product category.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a webinar is being promoted: distinguish the start of the promotion cycle from the live date.", "quote": "Is the webinar live tomorrow, or are you guys just starting to? No, we're launching it tomorrow. Like, yeah, like starting marketing. When is it going live? Because we won't like 10 days tomorrow.", "lines": [79, 85]},
+        "member_inputs": {"status": "explicit", "text": "Promotion start date, live date, revenue projection for the webinar.", "quote": "you guys do a webinar in in 10 days promotion cycle Launch this tomorrow also projected to do 40 K", "lines": [108, 109]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say what must exist before launching promotion."},
+        "ordered_steps": {"status": "inferred", "text": "1) Start marketing. 2) Run a ~10-day promotion cycle. 3) Hold the live webinar. 4) Close against the projected target.", "reason": "Sequence assembled from the clarifying exchange (79-85, 108-109); the body does not lay out steps.", "lines": [79, 109]},
+        "decisions": {"status": "not_applicable", "reason": "Status report, no branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "~10 days from promotion start to live event (this member's plan, not a rule); 40K projected per webinar (member projection); 25% target close rate (94-95).", "quote": "Because we won't like 10 days tomorrow.", "lines": [85, 109]},
+        "rights_approval": {"status": "not_applicable", "reason": "Reported plan; no action taken on the call."},
+        "artifacts": {"status": "not_applicable", "reason": "No artifact described."},
+        "success_evidence": {"status": "explicit", "text": "Revenue vs the 40K projection and close-rate target.", "quote": "the projection was to make 40k from that webinar?", "lines": [106, 106]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/q0yjiw5kxd.txt#p03",
+      "source_variant_note": "A member claims that raising booking rate from 10% to 15% will 'literally double the cash collected' (133-135), and that a prior review found booking rate 'below 20%... I think 11 or something' while other metrics overperformed (135-137). Arithmetically, 10% -> 15% is a 50% relative uplift in bookings holding everything else constant; doubling is not supported by the body's own numbers. Not a procedure; a numerical claim to qualify.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Numerical claim, not a procedure."},
+        "member_inputs": {"status": "unknown", "reason": "The denominator (registrants/leads), current cash collected and conversion downstream are not given."},
+        "prerequisites": {"status": "not_applicable", "reason": "Numerical claim."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Numerical claim."},
+        "decisions": {"status": "not_applicable", "reason": "Numerical claim."},
+        "exceptions": {"status": "not_applicable", "reason": "Numerical claim."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not restate the 'double the cash' prediction as fact; present it as a 50% booking uplift with unknown downstream effect.", "reason": "Reviewer arithmetic on lines 133-135; body supplies no supporting figures.", "lines": [133, 137]},
+        "numerical_assumptions": {"status": "contradictory", "text": "Booking rate 10% -> 15% (+5 points, +50% relative) claimed to double cash collected; prior booking rate 'below 20%... 11 or something'.", "reason": "A 50% increase in bookings cannot double cash unless other rates also rise; the body asserts other metrics were already overperforming (135-136). Claim and arithmetic are incompatible.", "lines": [133, 137]},
+        "rights_approval": {"status": "not_applicable", "reason": "Numerical claim."},
+        "artifacts": {"status": "not_applicable", "reason": "Numerical claim."},
+        "success_evidence": {"status": "inferred", "text": "If adopted as a target, success would be measured as booking rate and cash collected per webinar; no window given.", "reason": "The metrics named in 133-137.", "lines": [133, 137]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/q0yjiw5kxd.txt#p04",
+      "source_variant_note": "Financial-model / reverse-engineering method, given in two passes. Pass 1 (216-238): state the monthly target (e.g., 42k, ~7 deals), compute how many clients/calls at a given ticket, build multiple scenarios in the calculator, reverse-engineer step by step, compare targets to actual averages. Pass 2 (371-405): plan to sign 10 clients in 30 days even if 5 are needed; compute calls needed at 25% and 15% close; always build three scenarios because accuracy is never 100%; lower close rate means higher front-end volume/show rate; choose channels (YouTube and IG suggested); run 3-4 days to accumulate averages; then diagnose which funnel step fails (messages -> replies -> conversations -> Loom video -> booking) rather than just sending more messages (276-297, 390-405). Spec matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a member sets a revenue target and needs to turn it into outreach volume and KPIs; and when results fall short, to find which step is failing.", "quote": "at the end of the day if you're not clear on your targets and KPIs then you're just flying blind.", "lines": [222, 223]},
+        "member_inputs": {"status": "explicit", "text": "Monthly revenue target; ticket size/retainer and rev-share; desired client count and capacity; assumed close rates; daily message target; observed reply/conversation/booking rates.", "quote": "So my financial model was it was 42k, obviously did this like on a monthly basis and obviously, it was around 7 deals.", "lines": [216, 221]},
+        "prerequisites": {"status": "explicit", "text": "The community's financial-model calculator.", "quote": "because with that calculator you can just literally literally shift between targets and see what it takes.", "lines": [227, 230]},
+        "ordered_steps": {"status": "explicit", "text": "1) Set the target number. 2) Build multiple (three) scenarios in the calculator. 3) Reverse-engineer step by step to the required calls/bookings/messages. 4) Choose outreach channels. 5) Execute for 3-4 days to accumulate data. 6) Compare actual averages with the targets. 7) Diagnose the failing step: message copy if reply rate is low; bridge-to-booking (curiosity/incentive) if replies are good but bookings are not; value articulation if people ghost after the Loom video. 8) Fix the step with the biggest impact.", "quote": "you always want to be creating three scenarios just that you because the accuracy will never be 100% obviously right but you want to do a specific direction and some scenarios if things go left or things go right and how you need to be adapting based of that", "lines": [216, 405]},
+        "decisions": {"status": "explicit", "text": "If close rate is lower, front-end volume and show rate must be higher. If reply rate is low -> work on the message. If reply rate is good -> work on how you bridge to a booking. If they ghost after the video -> work on the value proposition.", "quote": "if you have a lower close rate then that means in the front end the volume of averages needs to be higher you know what the show rate needs to be higher", "lines": [276, 405]},
+        "exceptions": {"status": "explicit", "text": "Do not respond to poor results by simply sending more messages.", "quote": "I know what just sent more messages because we think if we send more messages, with the tempers and apply it, it's still like a hundred people. We just look at the cake who what is what is the actual issue we solve that and which has the biggest impact after we solve that.", "lines": [294, 297]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member examples, not rules: 42k/month, ~7 deals (216-217); 1.5K retainer + 10% rev share, client reaching 50K -> 6.5K (220-221, 256-266); 50K/month target vs existing 20K model (331-344); 5 clients -> 10k average per client (354-355); plan for 10 clients in 30 days (371-372); scenarios at 25% and 15% close (374); three scenarios (375); 50 initial messages per day (391); 3-4 days of data (387); 'a hundred people' (295).", "quote": "how many calls would I need if my close rate is 25% if my close rate is 15%.", "lines": [216, 391]},
+        "rights_approval": {"status": "not_applicable", "reason": "Planning exercise; outreach sending is covered by other procedures."},
+        "artifacts": {"status": "explicit", "text": "A financial model with three scenarios; a KPI set (messages/day, reply rate, conversations, booking rate, close rate).", "quote": "you can make like multiple scenarios that you see like they're the calculate that we made or not.", "lines": [226, 227]},
+        "success_evidence": {"status": "explicit", "text": "Actual averages after 3-4 days compared to the model's targets; per-step rates identify the bottleneck.", "quote": "And then you just do that for like a good three, four days. So you accumulate data on that. So you can see what are your actual averages, you know?", "lines": [387, 389]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/q0yjiw5kxd.txt#p05",
+      "source_variant_note": "Profile feedback (310-328, 408-414): make the profile state clearly what you help with (313-316); post content so prospects see expertise (327-328); take lifestyle pictures in nice spots (409-414). The same passage also tells the member to buy a few thousand followers and a blue tick (317-327) - rejected. Spec's 'can be built ethically' is the spec author's filter; the body mixes both.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a member's social profile does not clearly communicate who they help and how, which hurts outreach response.", "quote": "if I look at your profile, uh, probably would say, like, you say, what's sales and marketing, you know, Okay, what are your closer? Like, you know what I say? So it's like really be clear like what we're like helping me be.", "lines": [313, 316]},
+        "member_inputs": {"status": "inferred", "text": "A clear statement of the niche/service; content; photos.", "reason": "Lines 316, 327-328, 409-413 ask for each of these.", "lines": [313, 414]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Rewrite the profile to say clearly who you help and with what. 2) Post content so people who are reached out to see expertise on the page. 3) Take photos in nice locations quickly for the profile.", "quote": "go ham on the outreach on the content too. So that when people reach out to people, they also see the content on your page and they see that, so he knows what he's talking about essentially.", "lines": [313, 414]},
+        "decisions": {"status": "not_applicable", "reason": "Single recommendation."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; the body's 'make sure your account doesn't get blocked' (327) is a caution about volume, not a stop rule."},
+        "numerical_assumptions": {"status": "explicit", "text": "'a couple thousand followers' as the suggested purchase quantity (rejected tactic).", "quote": "if you have to buy a couple thousand followers and buy the blue take just to get a higher response", "lines": [322, 322]},
+        "rights_approval": {"status": "not_applicable", "reason": "Editing one's own profile needs no third-party approval."},
+        "artifacts": {"status": "inferred", "text": "Updated profile bio, content posts, profile photos.", "reason": "Outputs implied by 313-316, 327-328, 409-414.", "lines": [313, 414]},
+        "success_evidence": {"status": "inferred", "text": "Higher response rate to outreach and prospects taking the member seriously.", "reason": "Line 322 states the purpose as 'a higher response' and being taken seriously; no metric given.", "lines": [322, 328]}
+      },
+      "unsafe_or_rejected": [
+        "lines 317-327: 'you can even do the blue tick and buy followers... if you have to buy a couple thousand followers and buy the blue take just to get a higher response to it... then you should go about it' - fake social proof; rejected.",
+        "line 327: 'go ham on the outreach, make sure your account doesn't get blocked though' - volume pushed to the edge of platform limits; rejected as guidance.",
+        "lines 185-190: using a VA to send initial messages and 'make it slightly different because otherwise your con is going to be maybe restricted' - varying copy to evade platform restriction; rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/q0yjiw5kxd.txt#p06",
+      "source_variant_note": "Client count and pricing (344-372, with earlier pricing rationale 249-271): the host asks how many clients the member wants; the host's own preference is 4-6 at a time because more becomes a fulfilment problem (348-351); with 5 clients a 50K/month target means ~10k per client (354-355); recommends charging 5k upfront plus 10-15% rev share rather than 10k upfront to reduce friction (359-370); but plan outreach as if signing 10 clients in 30 days (371-372). Earlier, a member explains 1.5K retainer + 10% because a client hitting 50K yields 6.5K (256-266). Spec matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting a member's revenue target and deciding client count and fee structure.", "quote": "Do you have like your own vision in terms. in terms of the amount of clients you actually want to work with because you know in our business model we don't need 20 clients to hit that", "lines": [345, 347]},
+        "member_inputs": {"status": "explicit", "text": "Monthly income target; preferred number of clients; fulfilment capacity; pricing (upfront fee and rev-share %).", "quote": "I want to hit 50 K per month.", "lines": [344, 361]},
+        "prerequisites": {"status": "inferred", "text": "A financial model matching the current target (the member's existing model was for 20K, not 50K).", "reason": "Lines 333-338.", "lines": [333, 338]},
+        "ordered_steps": {"status": "explicit", "text": "1) Choose the client count you can fulfil (host prefers 4-6). 2) Divide the target by that count for the per-client average. 3) Set pricing: upfront fee (suggested 5k) plus rev share (10-15%). 4) Plan outreach for double the needed signings (10 in 30 days).", "quote": "let's charge half that like let's say charge 5k up front and then you do um have presented let's say 10 to 15% I would do something like that in your case like not just a 10k straight up front of the top", "lines": [344, 372]},
+        "decisions": {"status": "explicit", "text": "Few clients (4-6) vs many (20): choose by fulfilment capacity. Fee structure: lower upfront + rev share (less friction, faster start) vs full upfront (more cash today but may lose the deal).", "quote": "we like to work with like four to six clients at nice time just because obviously we can expand the work it more but me and my brother like yeah ten you know those finances to this nice number you know yes for us like I don't want too much clients, this is going to be a fulfillment problem.", "lines": [348, 370]},
+        "exceptions": {"status": "explicit", "text": "Do not default to a full 10k upfront; do not trade long-term goals for cash today.", "quote": "you also don't need to be stepping on your, like shooting yourself in the foot to get like the long-term goal.", "lines": [362, 370]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples for this member, not rules: 50K/month target (331, 344); 20K prior model (337); 4-6 clients preferred, 'ten' mentioned (349-350); 5 clients -> 10k per client (354-355); 5k upfront + 10-15% rev share (360-361); plan for 10 clients in 30 days (371-372); earlier member: 1.5K retainer + 10%, client at 50K -> 6.5K (256-266).", "quote": "let's take five clients then so that means that you need to average 10k per client that goes your way.", "lines": [256, 372]},
+        "rights_approval": {"status": "inferred", "text": "Pricing and rev-share terms are the member's own commercial decision; any model the product proposes needs the member's confirmation.", "reason": "The host 'would' suggest; the member decides (359-370).", "lines": [359, 370]},
+        "artifacts": {"status": "inferred", "text": "A pricing/offer structure and updated financial model.", "reason": "Outputs of the conversation; not named.", "lines": [354, 372]},
+        "success_evidence": {"status": "inferred", "text": "Reaching the monthly target with the chosen client count; faster deal starts with lower upfront.", "reason": "Lines 363-366 give the rationale (less friction, get the ball rolling); no metric.", "lines": [363, 366]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/q0yjiw5kxd.txt#p07",
+      "source_variant_note": "Sales-call framing and value selling (418-448): worry about booking the call before the close; no scripts but frameworks (420-421); understand what the prospect values (time vs money) and speak to that (432-437, 445-448); treat leads as real people with real problems (440-441). The same passage teaches 'creating that specific gap and the pain' so they 'feel like I'm sick' and comparing them to 'big fish' in their niche (425-431) - manipulation framing recorded as rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "On sales calls, once a prospect is booked; the first priority before that is getting the booking.", "quote": "Now, now you're thinking too many steps ahead, you know, because the closing calls like you need to close people on booking in a car with you first.", "lines": [418, 418]},
+        "member_inputs": {"status": "explicit", "text": "The prospect's current situation and what they value (time, money, other), gathered on the call.", "quote": "every time I get on the first thing I want to understand is their current situation situation and what they value, once you know what they value tap into that so much", "lines": [446, 447]},
+        "prerequisites": {"status": "inferred", "text": "A booked call; a framework rather than a script.", "reason": "Lines 418-421.", "lines": [418, 421]},
+        "ordered_steps": {"status": "explicit", "text": "1) Understand the prospect's current situation. 2) Identify what they value (time vs money). 3) Speak to that value and keep asking what happens if they do not get it. 4) Show what you can do for them.", "quote": "Like if they value time, they can play into that. If they value like, okay, you know, only money or something that you can also play into that,", "lines": [432, 448]},
+        "decisions": {"status": "explicit", "text": "If they value time -> frame around time; if they value money -> frame around money.", "quote": "Like if they value time, they can play into that.", "lines": [433, 435]},
+        "exceptions": {"status": "explicit", "text": "Do not use rigid scripts; do not treat leads as commodities.", "quote": "don't see these leads as leads, you know, these are like real people with real problems", "lines": [420, 441]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this section beyond the 5K price mentioned as the member's worry (416)."},
+        "rights_approval": {"status": "not_applicable", "reason": "Conversation technique; no outgoing action."},
+        "artifacts": {"status": "not_applicable", "reason": "None produced."},
+        "success_evidence": {"status": "unknown", "reason": "No measure stated for this section."}
+      },
+      "unsafe_or_rejected": [
+        "lines 425-429: 'creating that specific gap and the pain So they actually feel like I'm sick... you have to kind of show them like nah, it's not man' - engineered pain/insecurity on sales calls; rejected as a procedure.",
+        "lines 429-431: comparing the prospect unfavourably to 'big fish in their specific niche' to close - pressure tactic; rejected."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

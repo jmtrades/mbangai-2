@@ -1,0 +1,226 @@
+{
+  "source_id": "C/cfceu5s2ie.txt",
+  "raw_sha256": "27ce12b8e4080a9e7de12d2eacdc6df89138f1faf862837e98a4de7ada13e9bf",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 07",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or author statement. Auto-transcribed group coaching call by an unnamed host about using AI in fulfilment. The host is NOT Jeremy Haynes: he refers to Haynes as a comparison figure ('you guys see the Jeremy hangs and all these people', line 94), as counsel ('my counsel is this is this is the style of best with Jeremy Hayes', line 321) and as a past mentor ('when I was in the for example in Jeremy's group I would ask him', line 547). Author not established.",
+    "Mixed influences named: Tai Lopez ('ties private client event', lines 52-54; 'tie Lopez', line 92; lines 249, 470, 521, 594), Tai Lopez's marketer 'Jeremy' / 'germinus' (lines 92-94, 172), Eugene Schwartz / Breakthrough Advertising (lines 253-254, 'Swords' = Schwartz), Edward Bernays ('Edward Burnay', line 265), Keith Cunningham (line 252), 'Judge Graham' (line 324), 'Jeremy minor' (line 509), 'my brother' (line 282). Participants: 'Kyle' (line 305), 'voted'/'voter' (lines 393, 517), 'surgeon' (lines 126, 570), 'naman' (line 390), 'Bradley' (line 691).",
+    "Degraded ranges: lines 52-54 (name garbled), lines 194-208 (non-English/garbage tokens: 'by due Shu', '助'), lines 446-449. Transcription substitutions: 'crock AI' = Grok (line 101), 'clawed/clod/claw' = Claude (lines 179-185, 444), 'JGPT' = ChatGPT (lines 285-286), 'ascript/ask groups' = ad scripts (lines 150, 162, 655), 'via cell' = VSL (line 29), 'Swords' = Schwartz.",
+    "Unverified claims presented as fact: ChatGPT 'IQ ... 1100' (lines 228-229, 506); '80 million a month' (lines 64-66); 'over fucking 10,000 video testimonials' (line 525); 'hire like fucking 600 people and he only keeps like 120' (line 536); 'more than 5 million data points' for the host's future AI (line 652). Recorded under numerical_assumptions as claims, not product facts.",
+    "The 'AI Amman' / AI coach described at lines 650-679 is a roadmap ('is in training right now', 'take like a month and a half'), not a released product.",
+    "Several passages are rejected rather than recorded as procedure: sex-based hiring preference (lines 550-553), undisclosed filming of attendees (lines 595-604), violent rhetoric and an unverified conspiracy story (lines 607-622), 'no permission' maxim (line 632), and showing up uninvited at a target's house (lines 636-642)."
+  ],
+  "procedures": [
+    {
+      "id": "C/cfceu5s2ie.txt#p01",
+      "source_variant_note": "Body lines 27-48: fulfilment work is writing (landing pages, emails, VSL, ad copy, ad scripts, content, static ad images) and the host's thesis is that every answer can be pulled from oneself or from AI (ChatGPT or Claude). This is framing for the rest of the lesson; matches the spec summary.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to all agency fulfilment deliverables that are fundamentally writing tasks.", "quote": "So when it comes to fulfillment what are we actually doing right we're creating landing pages Okay, we're writing the emails we are writing the via cell We are writing at copy right we are writing the as script", "lines": [27, 35]},
+        "member_inputs": {"status": "inferred", "text": "The deliverable needed and the data to feed the model (detailed in p02).", "reason": "Lines 44-48 say to get answers from AI; inputs are specified later.", "lines": [44, 48]},
+        "prerequisites": {"status": "inferred", "text": "Access to ChatGPT and/or Claude.", "reason": "Line 48.", "lines": [48, 48]},
+        "ordered_steps": {"status": "explicit", "text": "1) Recognise each deliverable as a writing task. 2) Use AI (ChatGPT or Claude) resourcefully to produce it rather than relying on unaided skill.", "quote": "Or we can get it from AI from either chat gbt or cloud etc. Right now", "lines": [44, 48]},
+        "decisions": {"status": "not_applicable", "reason": "Framing; branches appear in p02-p03."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this range."},
+        "rights_approval": {"status": "unknown", "reason": "Not discussed."},
+        "artifacts": {"status": "explicit", "text": "Landing pages, emails, VSLs, ad copy, ad scripts, content, static ad images.", "quote": "Maybe some of you guys are writing content as well, right creating images static ads", "lines": [27, 34]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated in this range."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cfceu5s2ie.txt#p02",
+      "source_variant_note": "Body lines 101-168: (1) use an AI tool (Grok) to find competitors, transcribe their VSLs/ad scripts, feed into ChatGPT and prompt it to make them better; then split test your funnel against a completely different one; (2) talk to customers, both successful and less successful, using AI-generated question lists; capture pain points, why they joined, what could be better, what made them pull the trigger; transcribe the call and feed it to ChatGPT to create scripts, hooks and VSLs; (3) layer the programme's SOPs on top so output follows the frameworks. Matches spec summary.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when creating ad scripts, VSLs, hooks or offers for a client, before speculating about what the offer should look like.", "quote": "But I was like man we can speculate here in city, you know, but The answer is always with the customer Talk to your customer", "lines": [131, 134]},
+        "member_inputs": {"status": "explicit", "text": "Competitor VSL/ad transcripts; interview transcripts from successful and less successful customers; the programme SOPs; client feedback.", "quote": "You you fucking take the SOPs you feed it into chat GPT you say hey, I gave you the competitors. I gave you um some examples from um From from our from our clients right from the new updates and the feedback and our pain points", "lines": [104, 161]},
+        "prerequisites": {"status": "inferred", "text": "Existing customers to interview (or at least prospects), competitor material, and SOP documents.", "reason": "Lines 104-106, 142, 157-158.", "lines": [104, 158]},
+        "ordered_steps": {"status": "explicit", "text": "1) Use AI to find top competitors; transcribe their VSLs and ad scripts; feed into ChatGPT and ask it to improve them. 2) Split test your funnel against a completely different one. 3) Prompt ChatGPT for the customer questions needed to build a profitable campaign. 4) Interview successful and less successful customers: pain points, why they joined, what could be better, what made them buy. 5) Transcribe and feed to ChatGPT. 6) Add the SOPs and ask for the ad script/VSL following those frameworks.", "quote": "You go out there. You just you have a you have a chat with them with one of the successful ones or the less successful ones You get the pain points reasons why they joined right what could have been better what what they know right now", "lines": [101, 168]},
+        "decisions": {"status": "explicit", "text": "Interview both successful and less successful customers; split test the mechanism-led funnel against a different one.", "quote": "And they would have a completely different funnel That they would put traffic to and see how much it converts right that's one", "lines": [115, 142]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this range (the '80 million' at lines 64-66 is background, recorded under p05)."},
+        "rights_approval": {"status": "inferred", "text": "Recording and transcribing customer calls requires the customer's consent; transcribing competitors' content for derivative copy raises copying concerns. The body does not address either.", "reason": "Lines 104-106 and 147-148.", "lines": [104, 148]},
+        "artifacts": {"status": "explicit", "text": "Competitor transcripts; customer interview transcripts; AI-generated ad scripts, hooks, VSLs; a split-test funnel.", "quote": "To create that script to create the ask to come up with hooks to come up with VSLs right and You use data", "lines": [150, 166]},
+        "success_evidence": {"status": "explicit", "text": "Split-test conversion between funnels.", "quote": "That they would put traffic to and see how much it converts right that's one", "lines": [119, 119]}
+      },
+      "unsafe_or_rejected": [
+        "lines 104-110: taking competitors' VSL and ad-script 'concepts', transcribing and asking AI to 'make it better' - derivative use of others' work; caution against copying proprietary material."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cfceu5s2ie.txt#p03",
+      "source_variant_note": "Body lines 177-193: pass the ChatGPT output to Claude ('this is what ChatGPT gave me, make it better'), take Claude's variation back to ChatGPT, repeat five to ten times, then review and tweak by hand. The spec summary's 'ends with human review' is in the body at line 193.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies after a first AI draft of an ad script, headline set or VSL exists.", "quote": "He would then feed everything to chat GPT create something create a ascript create some headlines Create on the best VSL or whatever okay and then he would take that specific result and he would Give it to clawed AI", "lines": [177, 179]},
+        "member_inputs": {"status": "explicit", "text": "The initial AI draft; access to both ChatGPT (highest tier, per the body) and Claude.", "quote": "You need to have like the highest version as well of a chat GPT to pull it off", "lines": [189, 189]},
+        "prerequisites": {"status": "inferred", "text": "A first draft from p02.", "reason": "Line 177.", "lines": [177, 177]},
+        "ordered_steps": {"status": "explicit", "text": "1) Give ChatGPT's output to Claude and ask it to make it better. 2) Give Claude's variation back to ChatGPT and ask the same. 3) Repeat several times (five to ten). 4) Review the result yourself and tweak.", "quote": "And then he takes it from clod and feeds it back to chat GPT and says a clod gave me this Can you make it better And he would go back and forward and back and forward for several times", "lines": [177, 193]},
+        "decisions": {"status": "inferred", "text": "Stop iterating when the output is 'optimized to the fullest' in the operator's judgement.", "reason": "Lines 188-193.", "lines": [188, 193]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Five to ten iterations (anecdotal practice, not a rule).", "quote": "He was like yeah, sometimes like five times sometimes like ten as long as I can like yeah", "lines": [188, 188]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "A refined script/headline/VSL after cross-model passes and human edit.", "reason": "Lines 191-193.", "lines": [191, 193]},
+        "success_evidence": {"status": "explicit", "text": "Operator's judgement that it is optimised; no metric.", "quote": "Till he gets everything fucking optimized to the fullest, you know And then he would overview it maybe tweak it himself a little bit here in there, but", "lines": [192, 193]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cfceu5s2ie.txt#p04",
+      "source_variant_note": "Body lines 251-267: give AI a role ('you are the author of Breakthrough Advertising', 'the Godfather of propaganda, Edward Bernays'), supply pain points, feedback, messaging and tested results, and ask for five headlines in that author's style; then iterate with Claude. The spec summary's 'generic licensed framework roles, never named-person impersonation' is the spec author's constraint; the body names real people as personas.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when generating headlines and similar copy.", "quote": "For the people that are creating headlines, et cetera, okay? When you take a specific headline, I always, I always do this", "lines": [248, 249]},
+        "member_inputs": {"status": "explicit", "text": "Pain points (from customer calls), feedback, current messaging, and what has already been tested.", "quote": "These are the pain points. This is the feedback. This is the messaging. This is what we already tested. Give me five top headlines that using Swords would write.", "lines": [257, 261]},
+        "prerequisites": {"status": "inferred", "text": "Customer research from p02.", "reason": "Line 256.", "lines": [256, 256]},
+        "ordered_steps": {"status": "explicit", "text": "1) Assign the model a role (a named master copywriter in the body). 2) Provide pain points, feedback, messaging, tested results. 3) Ask for five top headlines in that style. 4) Iterate with Claude.", "quote": "And this one is, I gave, I give AI roles, okay? I tell AI, listen, right now, you are,", "lines": [251, 267]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'five top headlines' per prompt (example count).", "quote": "Like, you are that person, give me five headlines.", "lines": [261, 266]},
+        "rights_approval": {"status": "not_applicable", "reason": "None stated in the body; the persona question is recorded below."},
+        "artifacts": {"status": "explicit", "text": "A set of candidate headlines.", "quote": "Did you get better optimized fucking headlines?", "lines": [268, 268]},
+        "success_evidence": {"status": "unknown", "reason": "The body claims 'you can't fucking lose' (line 271) with no measure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 253-266: prompting AI to write 'as' named real people (Eugene Schwartz, Edward Bernays); recorded as a style-persona technique, with the spec author's caution that output must not be presented as those people's work."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cfceu5s2ie.txt#p05",
+      "source_variant_note": "Body lines 213-246 and 270-273: motivational claims to remove disbelief in AI: ChatGPT has an IQ of 1100; it is like having the smartest person alive 24/7; smart people grow exponentially with AI; 'you can't lose'. Also lines 61-66: a mentor's '80 million a month'. These are unverified claims, as the spec summary says; nothing here is a procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Addressed to members who distrust AI output or feel they cannot prompt well.", "quote": "but the belief that would hold you back from truly leveraging this is by having this belief of yeah, I don't really know how to prompt it properly.", "lines": [209, 213]},
+        "member_inputs": {"status": "not_applicable", "reason": "Motivational framing, no inputs."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps; rhetorical claims only (lines 213-246, 270-273)."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "Unverified claims: ChatGPT IQ '1100' (host's assertion; participants guessed 90-150); '80 million a month' (mentor's claimed best month); 'Isaac Newton' as smartest person with '46 pro' (garbled). None are facts to rely on.", "quote": "It's fucking 1100. Bro, it's fucking 1100.", "lines": [64, 229]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [
+        "lines 228-229, 506: 'IQ ... 1100' for ChatGPT stated as fact; unsupported claim, must not be repeated as a product fact.",
+        "lines 271-273: 'you can't fucking lose ... It's impossible' - guarantee-style claim about AI-generated copy; rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cfceu5s2ie.txt#p06",
+      "source_variant_note": "Body lines 390-426: the host says he does not work more than two hours on a client; asked how long a new client setup takes he says three hours max, because clients usually arrive with validated offers and CRMs in place so it is plug-and-play; a member counters that a client with only a low-ticket community and no high-ticket launch took much more work (scripting everything, building funnel from zero). The spec summary's '2-3 hour' matches lines 391 and 401-403; the counterexample is at 414-425.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Fast setup applies only when the client already has a validated offer and systems (CRM) in place; otherwise expect substantially more work.", "quote": "Most of the times there are there are there are offers already validated. They already have serums in place, not and stuff. So. It's really just plug and play.", "lines": [406, 411]},
+        "member_inputs": {"status": "inferred", "text": "From the client: validated offer, CRM/systems, and the assets requested by email at onboarding.", "reason": "Lines 404-408.", "lines": [404, 408]},
+        "prerequisites": {"status": "explicit", "text": "Validated offer and existing CRM.", "quote": "They already have serums in place, not and stuff.", "lines": [407, 408]},
+        "ordered_steps": {"status": "explicit", "text": "1) Send the onboarding email listing everything needed. 2) Receive assets. 3) Launch campaigns.", "quote": "Like we already, like everything that we send everything in the email, what we need. And then we just.", "lines": [404, 411]},
+        "decisions": {"status": "explicit", "text": "Validated offer + CRM -> plug and play (hours); low-ticket-only client with no high-ticket offer -> script and build everything (much longer).", "quote": "That only had a low ticket community and never even launched a high ticket community. That was a lot of work next to all the clients.", "lines": [414, 425]},
+        "exceptions": {"status": "explicit", "text": "The 2-3 hour figure does not hold for from-zero clients.", "quote": "That was basically scripting everything. Of course, I used to have AI for everything and it helped a lot, but. I was scripting everything.", "lines": [421, 424]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Host: 'not more than two hours on a client' (line 391) and 'three hours max' setup (lines 401-403); anecdotal, conditional on validated offers.", "quote": "Like I don't allow myself to work more than fucking two hours on a client become.", "lines": [391, 403]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "Onboarding request email; launched campaigns.", "reason": "Lines 404-411.", "lines": [404, 411]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cfceu5s2ie.txt#p07",
+      "source_variant_note": "Body lines 453-512: (a) role-play with AI: feed it the business doc and sales calls, have it act as a stubborn prospect with many objections; with a company ChatGPT account, log the training; (b) sales-call vetting: transcribe all calls; have ChatGPT act as a sales trainer and return blind spots, missed close opportunities, and what to focus on in that rep's training; also list common objections to build new sales assets and ad messaging; currently manual, automation with Zapier being set up, aiming at a weekly report. Spec summary matches, including that automation is not yet live (lines 477, 510-511). 'consented' is the spec author's word.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to training sales reps and reviewing every sales call for a client.", "quote": "Another thing is we are also integrating a lot of sales call. Vetting right. So what we do is we make sure that all the calls are always transcribed.", "lines": [453, 474]},
+        "member_inputs": {"status": "explicit", "text": "A full business/offer document, sales-call recordings/transcripts, and (for logging) a company ChatGPT account.", "quote": "You maybe have like a full document or whatever about your business. And what you offer, etc. And maybe feed it some sales calls as well.", "lines": [457, 468]},
+        "prerequisites": {"status": "explicit", "text": "All calls transcribed.", "quote": "So what we do is we make sure that all the calls are always transcribed. Okay. That's number one.", "lines": [474, 476]},
+        "ordered_steps": {"status": "explicit", "text": "Role-play: 1) feed business doc and calls; 2) prompt AI to act as a stubborn prospect; 3) rep practises objection handling; 4) log sessions on the company account. Call vetting: 1) transcribe every call; 2) have ChatGPT act as sales trainer; 3) ask for blind spots, missed close opportunities, and training focus for that rep; 4) ask for common objections; 5) use them to create new sales assets and ad messaging; 6) (planned) automate via Zapier into a weekly report.", "quote": "And we tell it to give us blind spots that we didn't see. Missed opportunities where a close could occur. Right. And what we should focus on on the role play and training of that specific rep.", "lines": [453, 512]},
+        "decisions": {"status": "inferred", "text": "Manual now; automate once the setup is finished.", "reason": "Lines 477, 510-511.", "lines": [477, 511]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; the body does not discuss consent to record or AI-process calls."},
+        "numerical_assumptions": {"status": "explicit", "text": "Tested 'for the last I think month or so' (anecdote); weekly report cadence (goal); 'IQ of 1100' repeated (unsupported).", "quote": "But this is what we were testing for the last I think month or so.", "lines": [478, 512]},
+        "rights_approval": {"status": "inferred", "text": "Recording calls and feeding them to a third-party AI requires consent from the call participants and client agreement; the body is silent.", "reason": "Lines 460, 474-481.", "lines": [460, 481]},
+        "artifacts": {"status": "explicit", "text": "Role-play logs; per-call AI review (blind spots, missed opportunities, training focus); common-objection list; new sales assets and ad messaging; weekly sales-team report (planned).", "quote": "So that's every single week you just get a report back literally from like how the sales team is doing on what they need to improve.", "lines": [495, 512]},
+        "success_evidence": {"status": "explicit", "text": "Host calls the month of testing 'tremendous' (no metric); the deliverable is the weekly improvement report.", "quote": "And it was tremendous for what it did.", "lines": [479, 479]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cfceu5s2ie.txt#p08",
+      "source_variant_note": "Body lines 515-549: build a testimonial-based business: before launching an offer think how many testimonials you can stack, collect them as fast as possible (Tai Lopez anecdote of 10,000+ video testimonials); ask clients when they last collected video testimonials; create a podcast on Spotify; talk about the highest-level topics you can; split test yourself to the truth, including ad creative. Also lines 535-537 (mass hiring: hire 600 keep 120) and 538-543 (talk about highest-level things, 'bullet out of your ass' strategic partnerships) are in this range. Spec summary's 'permissioned' is spec-author wording.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to every offer launch and every client engagement: testimonials are the primary objective; testing is continuous.", "quote": "So your primary objective okay should always be testimonies.", "lines": [515, 516]},
+        "member_inputs": {"status": "inferred", "text": "Clients with results willing to record testimonials; ad creative variants to test.", "reason": "Lines 527-531, 544-546.", "lines": [527, 546]},
+        "prerequisites": {"status": "inferred", "text": "Delivered results to testify about.", "reason": "Line 528.", "lines": [527, 528]},
+        "ordered_steps": {"status": "explicit", "text": "1) Before launching, set a testimonial target. 2) Collect video/in-person testimonials as fast as possible and keep them stored. 3) When launching a client, ask when they last collected testimonials and do it. 4) Optionally create a podcast. 5) Split test everything, including ad creative, rather than assuming.", "quote": "So your primary action should be to collect as many testimonials as fast as humanly possible. Because those will do the all the heavy lifting in your business.", "lines": [515, 549]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Tai Lopez's claimed 'over fucking 10,000 video testimonials' (anecdote); '600 people ... keeps like 120' mass-hiring anecdote; '5 million dollar months' vs '20 grand a month' as content-pitch example; '7114 world' (garbled). None are rules.", "quote": "And he says like yeah I'm like over fucking 10,000 video testimonials.", "lines": [525, 540]},
+        "rights_approval": {"status": "inferred", "text": "Publishing client testimonials requires their permission; not discussed in the body.", "reason": "Lines 527-531.", "lines": [527, 531]},
+        "artifacts": {"status": "explicit", "text": "A testimonial library (video/in-person); optionally a podcast; split-test results.", "quote": "He also told me create a podcast. Create a podcast on Spotify", "lines": [518, 534]},
+        "success_evidence": {"status": "explicit", "text": "Shorter sales cycles; ads that win in testing.", "quote": "He's by doing that short and sales cycles.", "lines": [532, 546]}
+      },
+      "unsafe_or_rejected": [
+        "line 543: 'If you don't have anything to talk about a bullet out of your ass do some strategic partnerships ... and talk about that shit' - manufacturing authority talking points; caution.",
+        "lines 535-537: 'mass hiring ... hire like fucking 600 people and he only keeps like 120' - churn-based hiring described approvingly; recorded, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cfceu5s2ie.txt#p09",
+      "source_variant_note": "The spec summary clause 'source no-permission maxim 632 never overrides user gates' is the spec author's rule. The body at line 632 says: 'So you being fucking pussy and asking and waiting and permission and no bro power you take that shit'. This procedure id collects the body's rejected passages (lines 550-553, 595-604, 607-646) rather than a procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "No legitimate procedure; the range is rejected content."},
+        "member_inputs": {"status": "not_applicable", "reason": "Rejected content."},
+        "prerequisites": {"status": "not_applicable", "reason": "Rejected content."},
+        "ordered_steps": {"status": "not_applicable", "reason": "The body's advice in this range (take without permission, show up at targets' houses, prefer female hires, film attendees without notice) is not recorded as steps; see unsafe_or_rejected."},
+        "decisions": {"status": "not_applicable", "reason": "Rejected content."},
+        "exceptions": {"status": "not_applicable", "reason": "Rejected content."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "The body itself disclaims part of its own rhetoric: 'Which is not healthy by the way don't do that shit.' (line 609). Everything in this range is held.", "quote": "Which is not healthy by the way don't do that shit.", "lines": [609, 609]},
+        "numerical_assumptions": {"status": "explicit", "text": "Rhetorical figures only: 'become a billionaire', 'make a 50 million and go chill', '3 million 5 million per launch', 'these guys are like fucking 23', 'scale to 1 to 10'. Not rules.", "quote": "Just make a 50 million and go chill.", "lines": [607, 648]},
+        "rights_approval": {"status": "not_applicable", "reason": "Rejected content."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [
+        "lines 550-553: 'higher primarily women ... because they are less likely to fuck you over ... but ... If you're closing fucking million dollar deals in shit you you better put a meil' - sex-based hiring preference (discriminatory screening).",
+        "lines 595-604: praising a staff member 'running up and just putting a camera in the guy's face' to capture a private client's remark - undisclosed filming of attendees.",
+        "lines 607-608: 'if you want to become a billionaire like you probably have to kill someone ... that's the level of rooflessness that you need to have' - violent rhetoric (partially disclaimed at line 609).",
+        "lines 616-622: unverified story about an OpenAI whistleblower 'found ... from a suicide ... two bullets in his head ... they just killed the motherfucker' - unverified conspiracy claim presented as fact.",
+        "line 632: 'you being fucking pussy and asking and waiting and permission and no bro power you take that shit' - explicit anti-permission maxim; never overrides approval gates.",
+        "lines 636-642: 'telling them they are in front of their house and shit and just stand there ... I will pull up to his house. I will find ways strategically to to manifest myself in his life' - unauthorised house visits / harassment-style persistence.",
+        "lines 566-567: 'I will fucking steal this this customers immediately ... I have 6000 leads in here' - the host says he refrained ('nah bro'), but the framing of a community's members as leads to poach is recorded."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/cfceu5s2ie.txt#p10",
+      "source_variant_note": "Body lines 650-679: the host announces 'A.I. Amman' (an AI version of himself) currently in training, expected to take about a month and a half, with 'more than 5 million data points', trained on everything he knows plus purchased mentor material; it will create ad scripts, hooks, review calls and emails, be available in the Telegram group and for individual conversations, and offer 'on demand access to my brain 24 seven'. This is a roadmap claim about a future product, not a description of anything delivered; the spec summary correctly says so.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Future offering for programme members, not yet available.", "quote": "If there are any questions by the way A.I. Amman will be will be is in training right now. I think it will like take like a month and a half or something to really to really train it on everything.", "lines": [650, 651]},
+        "member_inputs": {"status": "not_applicable", "reason": "Roadmap announcement; nothing for a member to supply."},
+        "prerequisites": {"status": "unavailable", "reason": "The system does not exist yet (lines 650-651, 679)."},
+        "ordered_steps": {"status": "explicit", "text": "Announced capabilities (future): create ad scripts and hooks; review calls and emails; answer questions in the Telegram group and in individual chats.", "quote": "It's interesting like create ask groups come up with hooks come up with you know everything that you need. Review calls review emails.", "lines": [655, 666]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Nothing here can be relied on or offered to members until it exists; the host says he will 'keep you guys updated'.", "reason": "Line 679.", "lines": [679, 679]},
+        "numerical_assumptions": {"status": "explicit", "text": "'a month and a half' to train; 'more than 5 million data points'; '25 G's' (unclear reference, possibly price or value); '24 seven' access. All roadmap claims, unverified.", "quote": "It will have like more than 5 million data points.", "lines": [651, 671]},
+        "rights_approval": {"status": "inferred", "text": "Training on 'my mentors stuff and everything' that the host 'bought' (line 653) raises licensing questions; not addressed in the body.", "reason": "Line 653.", "lines": [653, 653]},
+        "artifacts": {"status": "unavailable", "reason": "The AI coach is not present; only its description is (lines 650-679)."},
+        "success_evidence": {"status": "not_applicable", "reason": "Roadmap claim ('no way that we can lose', line 672) with no measure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 661, 671: 'immortal version of yourself' / 'on demand access to my brain 24 seven' - presenting an AI as the host himself; caution against human-identity impersonation claims."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

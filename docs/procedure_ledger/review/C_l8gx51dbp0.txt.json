@@ -1,0 +1,229 @@
+{
+  "source_id": "C/l8gx51dbp0.txt",
+  "raw_sha256": "6b8f02cea579d392ce82e8cf4199e6b3a76bd6f62e5745fe1555a3078d1e0122",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 04",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. The host refers to himself in the third person as 'young Daniel' (line 138) and 'Daniel' (301, 345, 355, 504), says he is from the Netherlands (151, 158) and was a semi-pro footballer (143). This is self-reference in an auto-transcript, not a signed byline; record as 'host self-identifies as Daniel', not confirmed authorship. Participants named: Sergio (98), 'Dead'/Ted (63), 'Sil Wayne' (449), 'human' (36).",
+    "Mixed influences explicitly credited: Keith Cunningham and 'The Road Less Stupid' (210-212, 268-278; name transcribed as 'Keith coming him' / 'Keith got him'); Tony Robbins ('your personality is fluid', 285-286); Brad Jacobs ('if you get the main trend right', 196-197); Iman Gazi (171, 539); Brian Tracy and 'evening Brian' (370-380) - the host himself is unsure of the attribution ('I got it from a guy like Brian Tracy'). The thinking-time method is derived from Cunningham; the 'breakout characters' exercise is the host's own with Robbins/Tracy influence (369-370).",
+    "Unverified claims about third parties: mastermind student at '14 grand a month... or 30' (27-28); Cunningham 'made like a hundred mil and he lost like 150, like he wasn't 50 million in debt' (274-275); the book has '704 and four questions' (272-273, garbled); Brian Tracy 'made like 800 mil' (373).",
+    "Member win claims (73-129) are unverified projections: a pending deal at 12K retainer + 10% rev share with a '50, 100K offer', '1.2 million Instagram subscribers and 100 K on YouTube', '3-5 calls a week' (77-81); 'almost 10K from input product', a '100K to 500K offer with a hypnotizer' (99-104). Not facts.",
+    "Degraded: 50-53 (garbled wins round), 272-273 ('704 and four questions'), 299-304 (stream of consciousness), 464-468 (arithmetic monologue), 536-541 (overlapping speakers).",
+    "Pervasive abusive and discriminatory language recorded under unsafe_or_rejected: 'this guy is gay' as an insult (173, 315), 'retards' (471), 'being poor is fucking in this' / crying at others' income (509-510), 'tolerating poor people to call you' (523-526), 'throw this guy in the fucking bin' (439-440), 'mafia bosses' as role models (520-522), 'if you're still a pussy' (541). None of it is procedure text.",
+    "Arithmetic error in the body: 7% of 1 million is 70,000 per year (about 5,833 per month), not 'seven grand a month' (464-468). Recorded in p10."
+  ],
+  "procedures": [
+    {
+      "id": "C/l8gx51dbp0.txt#p01",
+      "source_variant_note": "'Thinking time' as taught: sit alone, phone off, ~45 minutes with a timer in another room, three times a week; write one quality question; pull out many answers; ask follow-up questions to sharpen vague ones; pick the best (243-257). Aim at the root problem, not symptoms: 'sales didn't grow 20%' and 'not enough clients' are symptoms (263-267); the '10 pounds overweight / buy a treadmill' example shows surface thinking (228-232). Distinguish what you want from an unbiased view of the current state (216-227). Credited to Keith Cunningham's 'The Road Less Stupid' (268-278). The hand-on-forehead posture (250-251) is the host's personal habit, not a requirement. Spec matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "For any business owner/member who wants to find what is truly holding them back from the next level, as a recurring discipline (host: three times a week) and whenever a month's outcome was missed.", "quote": "that's why I always like to ask myself, like what's truly holding me back from getting to that next level, right, from getting me to a million a month", "lines": [241, 244]},
+        "member_inputs": {"status": "explicit", "text": "One quality question; an honest, unbiased description of the current situation; a notebook; a quiet place and a timer.", "quote": "I take my notes, I write down the question because thinking time always starts with one quality question that you need to ask yourself,", "lines": [246, 247]},
+        "prerequisites": {"status": "explicit", "text": "Being alone and undisturbed; no phone or visible clock.", "quote": "I have my phone, I just fucking talk it away, no one can speak to me, no one is in my house, I'm alone with myself, okay,", "lines": [245, 246]},
+        "ordered_steps": {"status": "explicit", "text": "1) Set a timer (~45 min) in another room; remove distractions. 2) Write one quality question. 3) Pull out a bunch of answers. 4) Where answers are vague, ask additional questions until clear. 5) Take the best answer. 6) Check it is a root problem, not a symptom; think strategically, not tactically.", "quote": "so you ask yourself one question, and you pull out a bunch of answers, and you take out the best one, as thinking time, right,", "lines": [243, 267]},
+        "decisions": {"status": "explicit", "text": "If an answer is vague -> ask more questions. If the stated problem is a metric or a lack (sales, clients) -> treat as symptom and dig for the root.", "quote": "sometimes I come up with answers, but there is still a little bit vague, but then what I do, I ask myself some additional questions till I get clearly out of the vague ones,", "lines": [255, 267]},
+        "exceptions": {"status": "explicit", "text": "Do not look up or at a watch during the session; do not accept surface-level tactical answers.", "quote": "because I don't look up, if I look up, I'll be distracted, right, I'll see the clock,", "lines": [250, 252]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Host's own practice, offered as example not rule: ~45 minutes per session; three times a week; '99% of you guys' do surface thinking (rhetorical); example symptoms '20%' growth, '10 pounds overweight'.", "quote": "I only take like 45 minutes to do so, right,", "lines": [229, 264]},
+        "rights_approval": {"status": "not_applicable", "reason": "Private reflection; no outgoing or spend action."},
+        "artifacts": {"status": "explicit", "text": "Written question and answers in a notebook.", "quote": "and I have my book, right, tactical process,", "lines": [243, 246]},
+        "success_evidence": {"status": "inferred", "text": "Clarity on the root problem leading to the right action; the host cites his own pivots (AI solutions, charging more) as results. No metric.", "reason": "Lines 182-203 and 236-240 describe outcomes qualitatively.", "lines": [182, 240]}
+      },
+      "unsafe_or_rejected": [
+        "lines 233-236: '99% of you guys are doing 24-7' - rhetorical shaming of members; not procedure text."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l8gx51dbp0.txt#p02",
+      "source_variant_note": "Spec-author guardrail derived from lines 258-259 ('we all know intrinsically what the answer is'): introspection can surface the member's own facts and priorities but cannot replace unknown external facts (billing, API, current data). The body makes the intrinsic-answer claim as a motivational statement and separately says to seek perspective from mentors (204-205). Not a body procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Guardrail."},
+        "prerequisites": {"status": "not_applicable", "reason": "Guardrail."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Guardrail."},
+        "decisions": {"status": "not_applicable", "reason": "Guardrail."},
+        "exceptions": {"status": "explicit", "text": "The body itself qualifies the intrinsic-answer idea: answers come from yourself but perspective must be sought from others.", "quote": "I understood that the answers will come from myself, but I need to seek perspective from others, from mentors, from people that already made similar decisions as me,", "lines": [204, 205]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not assert unknown facts on the strength of 'we all know intrinsically what the answer is'.", "reason": "Spec safeguard; the claim at 258-259 is motivational, not epistemic.", "lines": [258, 259]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Guardrail."},
+        "artifacts": {"status": "not_applicable", "reason": "Guardrail."},
+        "success_evidence": {"status": "not_applicable", "reason": "Guardrail."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l8gx51dbp0.txt#p03",
+      "source_variant_note": "Perspective as a council (444-452): first pull answers from yourself, then get perspectives from mentors/others and treat them as a council, not as commands; the member decides. Example: the host could tell 'Sil Wayne' to stop charging 10 grand for three months and do rev shares, but Sil already knows and only needs the perspective (449-452). Spec matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After thinking time, when deciding whether to defer to a mentor who has made similar decisions.", "quote": "but what if what if you have a mentor? And this mentor already made the decisions and they have to have sometimes a better view on things. And yeah, of course, but you first pull the answers out of yourself.", "lines": [445, 448]},
+        "member_inputs": {"status": "inferred", "text": "The member's own answer first; then the perspectives gathered.", "reason": "Lines 447-448 sequence self first, council second.", "lines": [447, 448]},
+        "prerequisites": {"status": "explicit", "text": "Having done the self-questioning first.", "quote": "you first pull the answers out of yourself. And then you get like, you have to look at it as a council.", "lines": [447, 448]},
+        "ordered_steps": {"status": "explicit", "text": "1) Pull your own answer out first. 2) Gather other perspectives (mentors, peers). 3) Treat them as a council of views, not orders. 4) Decide yourself.", "quote": "He could pull this answer right out of himself, but he could get my perspective on it for sure. Right. And that's how you need to treat it.", "lines": [444, 453]},
+        "decisions": {"status": "not_applicable", "reason": "Single principle."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example only: a client paying '10 grand for like three months' (449-450).", "quote": "he has a client that paid him 10 grand for like three months and then I could tell him like, hey, stop doing that, start doing ref shares.", "lines": [449, 451]},
+        "rights_approval": {"status": "not_applicable", "reason": "Advice-taking; no action."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l8gx51dbp0.txt#p04",
+      "source_variant_note": "'Breakout characters' / identity exercise (280-362): draw the character you need to become; list characteristics (e.g., great salesperson, straight to the point, results-driven, high performance, great at customer service, patient); look at it 10-12 times a day; before each context (sales call, client call, mentoring, gym, relationship, trading) switch into the version suited to it. Context-adapted examples: patience in customer service (331); trading version wants smaller sums and patience to avoid blowing the account (343-352); gym version is aggressive (353-354). Spec's point that the lesson is adaptation to context, not universally 'bigger/louder', is supported by the trading example. The host's extreme environment curation (vision board, Lambo, isolation, 321-329) is personal anecdote.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When the member wants to hit a next level and needs different behaviour in specific contexts; redo whenever the outcome was missed (see p06).", "quote": "I'm making 10 grand a month. I'm making like fucking 20 grand a month. And I'm trying to hit 100. What is holding me back right now? In my character that I would need to add or remove to hit that,", "lines": [381, 384]},
+        "member_inputs": {"status": "explicit", "text": "A list of characteristics to add/remove; the contexts in which each version operates; observations of people who have what you want.", "quote": "I draw dashes around this character that I'm building for myself, naming all of the characteristics that I would need to hit that next level of growth.", "lines": [293, 294]},
+        "prerequisites": {"status": "inferred", "text": "Clarity on the end goal and why (398-399).", "reason": "The host ties the exercise to a clear longer-term vision.", "lines": [398, 399]},
+        "ordered_steps": {"status": "explicit", "text": "1) Picture the future version of yourself and view your current self from a third-person perspective. 2) Write the characteristics that version has and remove ones you do not want. 3) Keep the sheet visible and review it often (host: 10-12 times a day). 4) Before each situation (sales call, client, gym, relationship, trading) consciously adopt the version that fits. 5) After ~21-30 days you 'become' it; after 2-3 months build a new one for the next level (see p05).", "quote": "I would look at that characteristic. And when I was on the phone that that client, I would look at and I was, I would forget completely who I am and just be that specific characteristic that was right in front of me.", "lines": [293, 362]},
+        "decisions": {"status": "explicit", "text": "Pick the version by context: customer service -> patient; sales -> great salesperson; trading -> satisfied with smaller sums, patient, not thinking too big; gym -> aggressive; relationship -> different again.", "quote": "that version of myself needed to be the trader version of myself needed to be fucking more satisfied with smaller sums of money, you know, patient, like not think too big otherwise, like fucking blow my shit,", "lines": [330, 357]},
+        "exceptions": {"status": "explicit", "text": "One universal persona does not work; the trading context specifically forbids 'bigger bets'.", "quote": "If I'm one universal fucking version of myself, like that would fucking fuck me over with the relationships with me being like trying to trade,", "lines": [358, 359]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Host's own practice: done '22 times' (291-292); reviewed '10 to 12 times out of the day' (329); 21 or 30 days to become the character, 2-3 months before rebuilding (365-367). Anecdotes: 'make 100 grand in the day' desire (346).", "quote": "I rode out on paper and fucking 10 to 12 times out of the day. I would look at that character.", "lines": [291, 367]},
+        "rights_approval": {"status": "not_applicable", "reason": "Self-development; no action on others."},
+        "artifacts": {"status": "explicit", "text": "A written/drawn character sheet of target characteristics.", "quote": "And I would write things down. I remember the first time that I did this.", "lines": [293, 312]},
+        "success_evidence": {"status": "inferred", "text": "Behaviour change in context and reaching the next income level; the host offers his own story only.", "reason": "Lines 363-368 and 502-505 describe others noticing change; no metric.", "lines": [363, 368]}
+      },
+      "unsafe_or_rejected": [
+        "lines 321-325: refusing to go outside, sending brother to the store, 'that's how fucking out this sick I was', crying over income - self-isolation and extreme pressure presented as the model period; not a procedure.",
+        "lines 315: 'I even thought that was gay' (about being salesy) - slur; never reproduce.",
+        "lines 305, 439-441: 'How intolerant is he from the people that he's working with' / 'throw this guy in the fucking bin' - contempt for staff as a target trait; rejected.",
+        "lines 326-329: curating environment with Lambo/watch imagery - consumption pressure; personal anecdote only."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l8gx51dbp0.txt#p05",
+      "source_variant_note": "Not a procedure. The body claims that after 21 or 30 days 'you literally become the character' and after two or three months you should build a new one (365-368). This is the host's belief; no evidence. The spec flags it as unverified and not a clinical or wealth claim; agreed.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Unverified claim, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Claim."},
+        "prerequisites": {"status": "not_applicable", "reason": "Claim."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Claim."},
+        "decisions": {"status": "not_applicable", "reason": "Claim."},
+        "exceptions": {"status": "not_applicable", "reason": "Claim."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not present the 21/30-day figure as an established fact or promise.", "reason": "Reviewer safeguard; body offers belief only ('I think', 365).", "lines": [365, 368]},
+        "numerical_assumptions": {"status": "explicit", "text": "21 or 30 days to 'become the character'; 2-3 months before rebuilding - host's estimate, hedged with 'I think'.", "quote": "because I think after like 21 days or 30 days, you literally become the character. And then after a few months, two or three, you will understand that it's time to fucking break out that character and just build a new one,", "lines": [365, 367]},
+        "rights_approval": {"status": "not_applicable", "reason": "Claim."},
+        "artifacts": {"status": "not_applicable", "reason": "Claim."},
+        "success_evidence": {"status": "unknown", "reason": "No evidence offered beyond the host's experience."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l8gx51dbp0.txt#p06",
+      "source_variant_note": "When to redo the exercise (453-459): whenever you did not get the outcome you wanted - look back at the month, ask what held you back, how you were being, whether you have clarity on what you want and what you want the money for. Framed as questions, not blame ('instead of just beating yourself up', 395-397). Spec's 'opportunity not shame' matches 395-397; the surrounding monologue (470-480, 509-526) is shaming and is rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a period (e.g., a month) did not produce the outcome you were looking for.", "quote": "when is it time to switch the character? Right. When is it time to do this exercise again? And the answer is whenever you didn't get the outcome that you're looking for.", "lines": [454, 456]},
+        "member_inputs": {"status": "explicit", "text": "The missed outcome; honest review of how you were being; clarity on the end goal and use of money.", "quote": "what helped me back? How was I being that helped me back from getting that specific result? Do I like clarity on what I actually want, what I actually want to do with the money,", "lines": [457, 459]},
+        "prerequisites": {"status": "inferred", "text": "A defined target for the period to compare against.", "reason": "Review presupposes a target (456).", "lines": [456, 456]},
+        "ordered_steps": {"status": "explicit", "text": "1) Look back at the period. 2) Ask what held you back and how you were being. 3) Ask what belief you would need to stop tolerating the gap. 4) Check clarity on the end goal and longer-term vision. 5) Redo the character exercise (p04).", "quote": "instead of just beating yourself up, just ask yourself the question, what is the belief that I would need to have that would make me get rid of this fucking disability to do what I actually need to be done? Do I have clarity on the end goal?", "lines": [395, 459]},
+        "decisions": {"status": "not_applicable", "reason": "Single trigger."},
+        "exceptions": {"status": "explicit", "text": "Do not turn the review into self-punishment.", "quote": "instead of just beating yourself up, just ask yourself the question,", "lines": [395, 396]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in the review step itself."},
+        "rights_approval": {"status": "not_applicable", "reason": "Private review."},
+        "artifacts": {"status": "inferred", "text": "Updated character sheet / written answers.", "reason": "Follows from redoing p04.", "lines": [454, 459]},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 478-480: pushing when 'tired as fuck... at the points of fucking breaking' - unsafe-hours/overwork glorification; rejected.",
+        "lines 509-512: 'being poor is fucking in this... I would literally cry if I would make the money that you guys are making' - shaming members by income; rejected.",
+        "lines 523-526: 'tolerating poor people to call you anytime of the day' - cutting off people by wealth; discriminatory framing; rejected.",
+        "lines 520-522: CEOs/'mafia bosses' who 'don't tolerate shit' as the model - rejected.",
+        "line 541: 'if you're still a pussy like you won't go nowhere' - abusive; never reproduce.",
+        "line 471: 'not to hang with fucking retards' - slur; never reproduce.",
+        "lines 173-174: 'this guy is gay... it's a gay dude making more money than me' - slur; never reproduce."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l8gx51dbp0.txt#p07",
+      "source_variant_note": "Spec-author note: the body's implied moral causality (wealth follows intolerance, grit and the right beliefs; 'you get what you tolerate', 533) is asserted, not proven, and the product must not do therapy or psychological diagnosis from these signals. Not a body procedure; the body does present belief-work as the key lever (483-519, 'I'm brainwashing', 517).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Guardrail."},
+        "prerequisites": {"status": "not_applicable", "reason": "Guardrail."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Guardrail."},
+        "decisions": {"status": "not_applicable", "reason": "Guardrail."},
+        "exceptions": {"status": "not_applicable", "reason": "Guardrail."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not infer a member's psychology, worth or likely income from their tolerance/beliefs; do not offer belief 'brainwashing' as a prescription.", "reason": "Reviewer safeguard against 483-534.", "lines": [483, 534]},
+        "numerical_assumptions": {"status": "explicit", "text": "Rhetorical figures: 'two million a month' (514), '40 million dollar mansion' (491) - aspirations, not data.", "quote": "I'm not making two million a month why because there's some but like I could aspire", "lines": [491, 515]},
+        "rights_approval": {"status": "not_applicable", "reason": "Guardrail."},
+        "artifacts": {"status": "not_applicable", "reason": "Guardrail."},
+        "success_evidence": {"status": "unknown", "reason": "The body offers no evidence for the causal claim."}
+      },
+      "unsafe_or_rejected": [
+        "lines 517-519: 'when I'm in the shower I'm brainwashing I'm thinking to myself how deserving I am of these fucking lump sums of money' - self-conditioning presented as method; not adopted as a prescription.",
+        "lines 533-534: 'you're literally the reflection of what you tolerate' - moral causality asserted without evidence; not a rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l8gx51dbp0.txt#p08",
+      "source_variant_note": "Strategic fork (399-415): the host was stuck for weeks on whether to build the agency to sell for a lump sum or to extract maximum cash and build the lump sum elsewhere; resolving it required going deeper into what he actually wanted; his answer (caring about clients' growth, alignment of incentives) led him to rev-share deals (410-415). Spec: this is one person's resolution, not 'the answer is always rev share', and real decisions need values, assumptions, costs and legal advice. Agreed.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a founder is stuck on a strategic fork (sell the business vs maximise cash flow) that blocks decisions on reinvestment and capital allocation.", "quote": "am I going to build an agency for a lump sum to sell it? Or am I going to just make the most amount of cash that I humanly possibly can take it out of the business and make my lump sum elsewhere?", "lines": [399, 401]},
+        "member_inputs": {"status": "inferred", "text": "The member's actual values and end goal; what they want the money for; incentive alignment preferences.", "reason": "Lines 408-414 show the host resolving the fork through 'what do I actually want'.", "lines": [408, 414]},
+        "prerequisites": {"status": "inferred", "text": "The business model already works ('I'm past that', 403).", "reason": "The host frames the fork as a post-validation question.", "lines": [402, 403]},
+        "ordered_steps": {"status": "explicit", "text": "1) Name the fork. 2) Notice if it is blocking actions (taking money out, reinvesting, reallocating capital). 3) Go deeper: 'what do I actually want?' 4) Derive the structure that aligns incentives with that answer (host: rev share). 5) Act with a clear why.", "quote": "now it's like why am I even stuck on this? And then I have to go deeper. Not this symptom was the real problem. What do I actually want?", "lines": [399, 428]},
+        "decisions": {"status": "explicit", "text": "Sell for a lump sum vs extract cash and invest elsewhere; the host chose cash + rev share + later e-commerce exits (424-427). Each member's answer depends on their own values.", "quote": "Am I going to fucking sell the business? Or am I going to fucking create a fuck ton of money and then make my lump sums elsewhere?", "lines": [404, 415]},
+        "exceptions": {"status": "inferred", "text": "The rev-share conclusion is the host's; it does not generalise to every member or every client.", "reason": "Spec safeguard; the body presents it as a personal realisation ('for me', 410-415).", "lines": [410, 415]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold on recommending a sale, exit or fee structure until the member's values, numbers and legal/tax inputs are known.", "reason": "Reviewer safeguard; body contains none of these inputs.", "lines": [399, 415]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotes: football bonuses '1.5K extra' per win and '250 bucks per goal' (417-418) as the host's incentive-alignment example; 'can I make a hundred' (402).", "quote": "I would get like 1.5K extra with also goals that I made. I get like 250 bucks per goal and stuff.", "lines": [417, 418]},
+        "rights_approval": {"status": "inferred", "text": "Capital allocation, reinvestment and exit decisions are the owner's and need professional advice; nothing here authorises any transaction.", "reason": "Reviewer reading of 405-408.", "lines": [405, 408]},
+        "artifacts": {"status": "not_applicable", "reason": "None named."},
+        "success_evidence": {"status": "inferred", "text": "The host reports unblocked action and a 'clear why' (428-436); no metric.", "reason": "Qualitative self-report.", "lines": [428, 436]}
+      },
+      "unsafe_or_rejected": [
+        "lines 418-423: 'I would tackle you on the field and tell the coach to fucking remove you from the team... how less tolerant I would be for mediocrity because I wouldn't really care' - aggression toward teammates/staff as a virtue; rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l8gx51dbp0.txt#p09",
+      "source_variant_note": "Not a procedure. Lines 424-427 are the host's personal future plan: make money, buy a few e-commerce stores, improve manufacturers and packaging, increase AOV ('AOB'), and sell the stores for a lump sum. Promotional/aspirational; no evidence it is implemented.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Host's personal plan, not a member procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Personal plan."},
+        "prerequisites": {"status": "not_applicable", "reason": "Personal plan."},
+        "ordered_steps": {"status": "explicit", "text": "Host's stated plan: buy e-commerce stores, run them up with better manufacturers and packaging, increase AOV, sell for a lump sum.", "quote": "just buy a fucking couple of e-commerce stores, run it up, better manufacturers, you know, better packaging, increase AOB and use my skill sets that I have right now that I accumulated and sell these e-commerce stores for a lump sum. And that's what I'm doing right now, you know.", "lines": [425, 427]},
+        "decisions": {"status": "not_applicable", "reason": "Personal plan."},
+        "exceptions": {"status": "not_applicable", "reason": "Personal plan."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Personal plan."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Personal plan."},
+        "artifacts": {"status": "not_applicable", "reason": "Personal plan."},
+        "success_evidence": {"status": "unknown", "reason": "'That's what I'm doing right now' (427) is unverified."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/l8gx51dbp0.txt#p10",
+      "source_variant_note": "Not a procedure; an arithmetic claim. The host says a 1 million allocation paying 7% a year gives 'seven grand a month' (463-468). 7% of 1,000,000 = 70,000 per year = about 5,833 per month before tax, fees and risk. Payout frequency is not implied. The body also offers no basis for a 7% return; this is not investment advice.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Arithmetic claim, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Claim."},
+        "prerequisites": {"status": "not_applicable", "reason": "Claim."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Claim."},
+        "decisions": {"status": "not_applicable", "reason": "Claim."},
+        "exceptions": {"status": "not_applicable", "reason": "Claim."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not repeat the 7k/month figure or treat 7% as an expected return; no investment advice.", "reason": "Reviewer correction of 464-468.", "lines": [463, 468]},
+        "numerical_assumptions": {"status": "contradictory", "text": "1 million at 7% per year stated as 'seven grand a month'; correct monthly equivalent is ~5,833 (70,000/yr). The body's own figures do not agree.", "reason": "7% x 1,000,000 = 70,000 annually, not 84,000 (7,000 x 12). Lines 464-468.", "lines": [463, 468]},
+        "rights_approval": {"status": "not_applicable", "reason": "Claim."},
+        "artifacts": {"status": "not_applicable", "reason": "Claim."},
+        "success_evidence": {"status": "not_applicable", "reason": "Claim."}
+      },
+      "unsafe_or_rejected": [
+        "lines 461-468: 'Right now I'm a liquid millionaire' and the 7%/7k-a-month projection - unverified wealth claim and incorrect arithmetic; never present as fact or as financial guidance."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

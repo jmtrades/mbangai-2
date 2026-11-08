@@ -1,0 +1,204 @@
+{
+  "source_id": "C/j2ksbuu0nw.txt",
+  "raw_sha256": "78f965b51f7fc127e34bcd7c5ed4d8c5b8f3302bf3549cd598a84cdead058ac5",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 08",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Auto-transcribed group session in which the host replays and comments on his own done-for-you sales calls with members (Ted, Nias, Isaac, Ben addressed). Lines 1-12 are the tail of a sales call; 13-420 commentary over a replayed call; 421-832 a second replayed call with a female business owner (former client of 'Scott Kelly', 400-407) and closing discussion. Authorship cannot be asserted.",
+    "Names mentioned: Scott Kelly (400, 405), JJ (475, 605, 742), Simon (605), Sean (170), Marianne (253), Grand Cardone (448), Jordan (790). None are authors.",
+    "Degraded ranges: 1-2 and 13-35 fragmentary; 55 numbers fragment ('425, so 800, 30% show up ... 144 on about between 60 and 90 balls'); 80-87 'I'm.' repeats; 173-175 'he, he' repeats; 216-220 'I'm not an ex-wife' repeats; 345-365, 386-399, 414-422 fragmentary; 632-640 'We're present in the US now' repeats; 711-723 'AII' repeats; 761-762 run-on. The replayed audio and screen (financial model, YouTube/backstage view at 473-474) are unavailable.",
+    "Transcription artefacts: 'short rate' = show rate; 'loss of version' = loss aversion; 'steel cycle' = sales cycle; 'wall webinar' = warm webinar; 'nose errors' = no's; '50 to 20 people' (534) = 15 to 20; 'piffer' = pitch her; 'CDL' = CPL; 'role as' = ROAS.",
+    "The host's language technique centres on inducing shame ('how did you tolerate that?', 297-310, 325-334) and banning expressed uncertainty (312-315). He also describes sitting in a client's webinar chat 'pretending that I'm a fucking lead' (477-478), praises confidence without competence (447-455), and prospects are described taking bank loans to pay his 35k fee (253-255, 800). All recorded under unsafe_or_rejected and not converted into fields.",
+    "Slur at line 353 ('Super gay'); insults at 214 and 226-227. Never reproduce."
+  ],
+  "procedures": [
+    {
+      "id": "C/j2ksbuu0nw.txt#p01",
+      "source_variant_note": "On a sales call, ask for the prospect's numbers, put them into a financial model against benchmarks, and compute what they lose by not fixing the bottleneck; that number is the anchor ('loss aversion'), especially when the member lacks a personal brand or social proof (231-252, 280-282, 322-325). The retention figure at 61-63 is ambiguous ('66% is the total ... I don't know what page what it is') - the host himself cannot tell the denominator, so the right handling is to ask rather than assume. The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "On sales calls where the member has little personal brand or social proof; the cost of the prospect tolerating their bottleneck becomes the main lever.", "quote": "But then, but then, you have to know that your your biggest weapon, if you don't have a personal brand and you know, they're not strong in terms of social coupon life, for example, is just the loss of version. So the cost of them, tolerating that issue,", "lines": [231, 233]},
+        "member_inputs": {"status": "explicit", "text": "The prospect's funnel numbers (registrations, show-up %, retention %, calls booked, CPL, price) obtained on the call.", "quote": "Let me see your numbers sir Okay, okay, let me just put it in my financial model. Let's see. Okay, and there's this arm. Okay. Ooh, what how much? How much retention rate is 50%", "lines": [323, 325]},
+        "prerequisites": {"status": "explicit", "text": "A financial model with industry benchmarks ready to hand.", "quote": "I have my phone here and I always always do the math in terms of cost of an action cost of specific bottlenecks being tolerated for too long all these kind of things right so you always want to make these calculations", "lines": [56, 58]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask the prospect for their numbers; 2) enter them into the financial model and compare with benchmarks; 3) compute how much they lose by not fixing the issue you can fix; 4) use that number as the anchor and keep returning to it and to their business goals; 5) state the price flatly against the goal.", "quote": "okay how much how much is you losing by not fixing this issue that I can fix again that now you you measure the difference that number yeah is your is your anchor", "lines": [250, 252]},
+        "decisions": {"status": "explicit", "text": "When a metric's denominator is unclear (e.g. '66% retention' - of registrants, attendees, or page?), the host cannot resolve it from the recording; the metric must be clarified with the prospect before use.", "quote": "66% retention rate to the page. It's it's it's really asked. I knew you shouldn't be following them. 66% is the total. Like how many people watch the level webinar? I don't know what page what it is.", "lines": [61, 63]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; the host's refusal to proceed with prospects who do not know their numbers (226-227) is insult-laden and recorded under unsafe_or_rejected."},
+        "numerical_assumptions": {"status": "explicit", "text": "Fragment at 55: '425, so 800, 30% show up ... 144 ... between 60 and 90' (context lost); about $20,000 per webinar (49); 66% retention with unclear denominator (61-63); 50% retention (325); CPL 25 too high, cap $15 (289-290, host's threshold); prospect stuck at 100k/month for three years, wants a million/month, pitched 35k (253-259); consulting 30k for three months to add 1-2 million/year (261-263); '10 grand' variant (284). All examples or the host's own pricing.", "quote": "The CDL could be lower because 25 is a little bit heightened. I don't think we should tolerate anything above $15.", "lines": [289, 290]},
+        "rights_approval": {"status": "not_applicable", "reason": "Analysis performed on the call; no outgoing or spend action."},
+        "artifacts": {"status": "explicit", "text": "Financial model with the prospect's numbers and the computed loss figure.", "quote": "sometimes I pull up the financial model too, right? In terms of just to see how it looks like with our with our current metrics that we see on other clients.", "lines": [59, 61]},
+        "success_evidence": {"status": "inferred", "text": "The prospect accepts the anchor and the price ('she was like yeah yeah make sense', 809); anecdotal.", "reason": "Lines 809-810.", "lines": [809, 810]}
+      },
+      "unsafe_or_rejected": [
+        "lines 276-278 and 285-287: 'you want to make a million yes it's gonna cost you 30 grand' / 'if you don't want to spend 10 grand to make a mind as you, that's not, it's not for you' - price framed against an unsupported guaranteed outcome.",
+        "lines 253-255 and 800: prospect 'wanted to take a loan' / 'got four requests at banks to get along for 35 grand in euros to give to us' - debt-financed purchase treated as normal; no debt pressure.",
+        "lines 325-334: 'Why would you tolerate that? ... We don't tolerate that shit, man ... now today' - shame framing on the call.",
+        "lines 226-227: 'Don't know your numbers. Okay, fuck you sit down' - insult."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/j2ksbuu0nw.txt#p02",
+      "source_variant_note": "Webinar design rule: build the presentation on one central belief and create desire around it rather than teaching; the host asserts teaching 'activates the analytical brain' which looks for reasons to say no (102-106), that webinars with the best content convert worst (146-147), and that the aim is to teach 'what and why' not how (159). The spec correctly treats the brain-mechanism claim as unproven and warns against hiding facts; the body does not itself say to hide facts, only to limit how-to teaching.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When building a webinar presentation.", "quote": "People go into teaching, so their teaching brain goes on. They want to give as much value as possible.", "lines": [93, 94]},
+        "member_inputs": {"status": "inferred", "text": "The one belief the audience must hold to buy; the offer the webinar sells.", "reason": "Lines 96-101.", "lines": [96, 101]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Pick the one belief the audience must adopt; 2) build the slides to create desire around that belief; 3) teach the what and why, not the how; 4) use agreement frames throughout (see p03).", "quote": "It's a dumbest thing that you can do because instead of creating more desire around that one belief that you need people to have when you build a webinar you need to have one belief, right?", "lines": [95, 99]},
+        "decisions": {"status": "not_applicable", "reason": "Single rule; the opposite observation from a prospect's split test is recorded in p04."},
+        "exceptions": {"status": "explicit", "text": "Do not go into teaching mode; attendees who feel satisfied leave to try it themselves and do not buy.", "quote": "Yeah, so in terms of the webinar, the most people make is they start teaching too much.", "lines": [138, 139]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No usable figures; '90%' at 113 is a fragment without context."},
+        "rights_approval": {"status": "not_applicable", "reason": "Design rule."},
+        "artifacts": {"status": "explicit", "text": "Webinar slide deck built on the belief.", "quote": "That you build your present type of data slides on.", "lines": [100, 101]},
+        "success_evidence": {"status": "inferred", "text": "Fewer attendees leave feeling they can do it themselves; conversion rather than satisfaction.", "reason": "Lines 149-158.", "lines": [149, 158]}
+      },
+      "unsafe_or_rejected": [
+        "lines 102-106: 'It activates the analytical brain ... it starts looking for ways Not by and say no' - presented as a proven brain mechanism; it is not, and must not be stated as fact.",
+        "lines 156-159: 'we want to teach them to what and why not to have better' - acceptable as a focus choice, but never as withholding facts a buyer needs for an informed decision."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/j2ksbuu0nw.txt#p03",
+      "source_variant_note": "Within the webinar: agreement frames every 15-20 minutes, then a permission-based pitch (164-166); at the start, voice the objections the audience already has and promise they will be answered (open loops) to create a non-resistant state and retention (176-199); agree with the objection first, then change the feeling behind the belief (199-202). The spec's requirement that open loops actually be resolved follows from 177-178 ('anticipate when that specific objection gets answered').",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "During the webinar presentation, from the opening through the pitch.", "quote": "every single like 15, 20' 20 minutes. Like we put them to an agreement frame. They say yes, yes, yes, yes, yes. And then we come with the permission-based pitch. And then they say yes again.", "lines": [164, 166]},
+        "member_inputs": {"status": "inferred", "text": "The list of objections the audience holds at the start; agreement-frame checkpoints; the permission-pitch wording.", "reason": "Lines 164-166 and 180-182.", "lines": [164, 182]},
+        "prerequisites": {"status": "inferred", "text": "The one-belief structure from p02.", "reason": "Line 160 links agreement frames to the belief structure.", "lines": [160, 160]},
+        "ordered_steps": {"status": "explicit", "text": "1) At the start, speak out the objections the audience has in mind and say when each will be answered (open loops); 2) agree with their view first, then shift the feeling behind the belief; 3) every 15-20 minutes run an agreement frame; 4) answer each opened loop inside the webinar; 5) ask permission before pitching; 6) pitch.", "quote": "And we agreed, and then when I come to create these open loops and then they can expect and they will anticipate when that specific objection gets answered inside of the weather. So that's how we create that retention.", "lines": [176, 178]},
+        "decisions": {"status": "not_applicable", "reason": "Single structure."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Every opened loop must be closed within the webinar; loops are not a device for permanently withholding terms.", "reason": "Lines 177-178 promise the objection 'gets answered inside'.", "lines": [177, 178]},
+        "numerical_assumptions": {"status": "explicit", "text": "Agreement frame every 15-20 minutes (164); '90, 97% retention rate on one of our offers' (179, host's claim).", "quote": "That's how we, we even have like a 90, 97% retention rate on one of our offers.", "lines": [178, 179]},
+        "rights_approval": {"status": "not_applicable", "reason": "Presentation technique."},
+        "artifacts": {"status": "inferred", "text": "Open-loop list and agreement-frame slides; permission-pitch script.", "reason": "Lines 164-166, 176-182.", "lines": [164, 182]},
+        "success_evidence": {"status": "explicit", "text": "Retention through the webinar (host cites 90-97% on one offer) and audience saying yes at the pitch.", "quote": "So that's how we create that retention. That's how we, we even have like a 90, 97% retention rate on one of our offers.", "lines": [178, 179]}
+      },
+      "unsafe_or_rejected": [
+        "line 179: '90, 97% retention rate' - unsupported claim; not a benchmark."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/j2ksbuu0nw.txt#p04",
+      "source_variant_note": "In the replayed call the prospect reports her own split test: a variation with the guarantee and more explanation of how it works 'has been performing better', and 'this audience does like more in depth education for sure'; running both variants raised overall results (366-375). This is a conditional, audience-specific observation from the prospect, not the host's teaching, and it sits against the host's 'do not teach' rule (p02). The spec is right that it must not be flattened to 'always less teaching'.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to that prospect's audience, which responded better to more in-depth education; generalize only after a comparable test.", "quote": "This has been performing better by just launching. So I see that I do see that this audience does like more in depth education for sure.", "lines": [369, 370]},
+        "member_inputs": {"status": "inferred", "text": "Two webinar variants (short vs in-depth with guarantee) and their results.", "reason": "Lines 366-375.", "lines": [366, 375]},
+        "prerequisites": {"status": "inferred", "text": "The ability to run a split test of presentation variants.", "reason": "Line 374.", "lines": [374, 374]},
+        "ordered_steps": {"status": "inferred", "text": "1) Run both variants; 2) compare results; 3) keep the variant the audience prefers.", "reason": "Lines 369-375 describe the prospect having done this.", "lines": [369, 375]},
+        "decisions": {"status": "explicit", "text": "Depth of teaching depends on the audience's measured response, not a fixed rule.", "quote": "It's interesting when I run the split sets. The overall operate of both goes up.", "lines": [374, 375]},
+        "exceptions": {"status": "inferred", "text": "This conflicts with the host's general 'don't teach' rule (p02); treat as audience-conditional.", "reason": "Lines 93-99 vs 369-370.", "lines": [93, 370]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Observation only."},
+        "numerical_assumptions": {"status": "unknown", "reason": "No figures given for the split test; surrounding numbers (380-384: 'up to 15%', '45x', 'seven and nine') are fragmentary and unattributable."},
+        "rights_approval": {"status": "not_applicable", "reason": "Observation only."},
+        "artifacts": {"status": "explicit", "text": "Two presentation variants, one with the guarantee and more how-it-works content.", "quote": "This is the variation. What we're going to be covering just has that with the guarantee and then some more like more have you on like how it actually works.", "lines": [366, 368]},
+        "success_evidence": {"status": "explicit", "text": "Overall results rose when both variants ran (prospect's report).", "quote": "The overall operate of both goes up.", "lines": [375, 375]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/j2ksbuu0nw.txt#p05",
+      "source_variant_note": "Production gaps observed in the prospect's webinar: she presented alone, no moderator, attendees asking prices in chat unanswered, narrative not controlled, booking link broken (465-472). The host's remedy is a backstage operator ('your job is just to be at the front of the camera and I'll be right behind the camera', 485-486). He also shows that he sits in a client's webinar chat 'pretending that I'm a fucking lead' asking strategic questions (473-480) - a fake participant, rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a client's webinar runs without a moderator, Q&A handling or a working booking path.", "quote": "She was all alone on the webinar. No one was there to moderate. People were asking questions. Hey, what's the prices? Not controlling the narrative. I saw where things were broken. People couldn't book in this, no one was really there.", "lines": [465, 472]},
+        "member_inputs": {"status": "inferred", "text": "A moderator/operator for the chat; answers to price and FAQ; a tested booking link.", "reason": "Lines 466-472.", "lines": [466, 472]},
+        "prerequisites": {"status": "inferred", "text": "Access to the webinar room and chat as a staff participant.", "reason": "Lines 473-476.", "lines": [473, 476]},
+        "ordered_steps": {"status": "explicit", "text": "1) Assign a moderator to the live chat; 2) answer attendee questions (including price) in chat as staff; 3) keep the narrative on track; 4) verify the booking link works before and during the event; 5) presenter stays on camera while the operator handles the back end.", "quote": "your job is just to be, be at the front of the camera and I'll be right behind the camera on the other side. Making sure, shit is dealt.", "lines": [485, 486]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Moderation must be done as identified staff, never by posing as an attendee or lead.", "reason": "Derived from the brief's fake-crowd rule applied to lines 477-478.", "lines": [477, 478]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "Operating inside a client's webinar requires the client's agreement to the operator role.", "reason": "Lines 484-486 are the host's proposal to the prospect.", "lines": [484, 486]},
+        "artifacts": {"status": "inferred", "text": "Moderation plan; tested booking link; chat FAQ answers.", "reason": "Lines 466-472.", "lines": [466, 472]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 473-480: 'It's with JJ, just fucking asking strategic questions, like controlling the narrative, doing all these things, pretending that I'm a fucking lead' - fake participant seeding the chat; rejected (fake crowds).",
+        "lines 447-455: praises someone who 'maybe he doesn't know shit like Grand Cardone but he's just ... so confident ... they feel insecure and they buy from him' - inflated expertise and insecurity-based selling; rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/j2ksbuu0nw.txt#p06",
+      "source_variant_note": "The host's webinar ecosystem as explained to the prospect (493-547): a cold webinar weekly; a warm webinar once a month mid-month so the owned audience does not go numb to CTAs; a 'pipeline cleaner' - a live Q&A with the owner for 15-20 leads who said no on sales calls, with coaching and a fast-action bonus, inviting prior months' no's back; multiple touch points so leads return to the webinar three or four times. The spec's constraints (consent, opt-out, not treating a declined purchase as marketing consent) are guardrails not stated in the body, which simply says 'we invite them all back'.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "For an offer with ad-driven cold traffic plus an organic/owned audience; the cleaner applies to leads who declined on a sales call.", "quote": "So I think we do a live Q&A with the owner, just with all the leads that said, no,", "lines": [506, 507]},
+        "member_inputs": {"status": "inferred", "text": "The owner's availability for monthly warm webinars and Q&As; the list of declined leads; a genuine fast-action bonus.", "reason": "Lines 495-519.", "lines": [495, 519]},
+        "prerequisites": {"status": "inferred", "text": "Running ads and organic content feeding one funnel; sales calls producing a pool of no's.", "reason": "Lines 495-497, 513-516.", "lines": [495, 516]},
+        "ordered_steps": {"status": "explicit", "text": "1) Run the cold webinar weekly; 2) run a warm webinar once a month, mid-month, for ad and organic traffic; 3) hold a live Q&A ('pipeline cleaner') with the owner for 15-20 leads who said no on calls; 4) coach them in the Q&A and offer a fast-action bonus; 5) invite previous months' no's to the next Q&A; 6) keep the cadence at roughly two cleaning sessions a week depending on flow.", "quote": "they will hop on a Q&A session with you and buy size 15 to 20 people that said no on a call and we essentially coach on how to replace these people on these people and we give them urgency bonus, so fast action bonus offered on the Q&A call. And then they're usually closed as well because they are more in the, in the, in the end, because they hear from you right now.", "lines": [516, 519]},
+        "decisions": {"status": "explicit", "text": "Q&A size and frequency depend on lead flow; cap around 15-20 to keep it intimate.", "quote": "And it really depends on the flow. You know, people that we have because there's only 50 to 20 people that are really led on these Q&As because we want them to stay in the intimate incident.", "lines": [533, 535]},
+        "exceptions": {"status": "explicit", "text": "Do not run the warm webinar more than monthly or the owned audience goes numb to the CTA.", "quote": "We do that once a month, I believe in the middle of the month so that we don't step out and make our own audience numb to the call to actions of joining the webinar and it scares these days on our side.", "lines": [497, 499]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no opt-out or consent condition for re-inviting declined leads; it says 'we invite them all back' (531)."},
+        "numerical_assumptions": {"status": "explicit", "text": "Cold webinar weekly; warm webinar once a month mid-month; Q&A of 15-20 declined leads (transcribed '50 to 20'); leads return to the same webinar three or four times (522); about two cleaning dates a week (538).", "quote": "seen the trap, please come back to the same webinar three, four times, and then they buy. Now, in that specific case, we shorten the steel cycle.", "lines": [522, 524]},
+        "rights_approval": {"status": "inferred", "text": "Re-contacting leads who declined requires that they remain opted in and have not asked to stop; the owner must agree to host the monthly webinar and Q&As.", "reason": "Lines 506-507 and 528-531 describe re-inviting all no's without any consent language.", "lines": [506, 531]},
+        "artifacts": {"status": "explicit", "text": "Weekly cold webinar, monthly warm webinar, pipeline-cleaner Q&A sessions with a fast-action bonus.", "quote": "So that's essentially what we call those pipeline clean and we create this ecosystem where we have multiple touch points for the leads.", "lines": [520, 521]},
+        "success_evidence": {"status": "explicit", "text": "Higher ROAS and shorter sales cycle; closers' close rates rise (host's claims).", "quote": "So that's pretty much like the ecosystem that we keep running, and you will see that the role as this goes extremely high.", "lines": [541, 542]}
+      },
+      "unsafe_or_rejected": [
+        "line 531: 'the people that literally don't close, we invite them all back' - re-marketing to everyone who declined without an opt-out check; a declined purchase is not marketing consent."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/j2ksbuu0nw.txt#p07",
+      "source_variant_note": "Two items from the second call: (a) the prospect qualifies at opt-in with one financial-qualification question (629-631) and segments by questioning and deliberately exclusive messaging (697-709); (b) she tripled her price, over-promised, and now has a delivery-capacity constraint (684-690). The spec's 'scale delivery before more promises' is its reading of (b); the body only states the problem.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "At opt-in, to filter financially unqualified leads early; and whenever pricing/promises outrun delivery capacity.", "quote": "Okay, so in terms of even the opt-ins, we have one question that we qualify to leave in terms of, you know, them being financially-qualified.", "lines": [629, 631]},
+        "member_inputs": {"status": "inferred", "text": "The qualifying question; ICP-specific messaging; current delivery capacity vs promises.", "reason": "Lines 629-631, 697-709, 686-690.", "lines": [629, 709]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask one financial-qualification question on the opt-in; 2) write messaging in the ICP's language so unqualified people self-exclude; 3) before raising price or promises, confirm delivery capacity.", "quote": "Okay, so in terms of that, we segment the market that we actually looking for, so we did the unqualified people with our questioning, and also with the messaging that we have. We don't want these people to understand our language in the first place.", "lines": [697, 701]},
+        "decisions": {"status": "not_applicable", "reason": "No branch stated."},
+        "exceptions": {"status": "explicit", "text": "Over-promising after a 3x price increase created a capacity constraint; do not expand promises beyond what delivery supports.", "quote": "I think the offer is already good, but right now it's, because I just created it by three X and our pricing. So of course, I just ended up promising so much. Yeah, so now we have a capacity in the current way of delivering it.", "lines": [684, 689]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold further promise/price expansion until delivery capacity is scaled.", "reason": "Lines 686-691 (prospect's own diagnosis).", "lines": [686, 691]},
+        "numerical_assumptions": {"status": "explicit", "text": "Price tripled (3x); one-year program 30k founding, then 20k for four months, 25k thereafter (555-556); 13 sign-ups (557); 10k three-month downsell (563); one-to-one 18k raised to 20k (600-602); three group calls per week (604); six-month program (745); ~100 days on the offer (739); six closings on the calendar (741). All the prospect's figures.", "quote": "Like a one year long program which is like it was 30k as the founding member and now it's for like 20k or four months. And then 25k for the rest of the month. And we have now just recently launched this offer we have had like 13.", "lines": [555, 557]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal qualification and capacity planning."},
+        "artifacts": {"status": "explicit", "text": "Opt-in form with a qualifying question; ICP-specific messaging.", "quote": "we have one question that we qualify to leave in terms of, you know, them being financially-qualified.", "lines": [630, 631]},
+        "success_evidence": {"status": "inferred", "text": "Conversion is good once the right people are on the call; the bottleneck is lead qualification (prospect's report).", "reason": "Lines 558-560.", "lines": [558, 560]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/j2ksbuu0nw.txt#p08",
+      "source_variant_note": "Prospect's metrics: close rate 23-29%, ~30% of those offered; show-up ~90%, which she attributes to low volume and founder-led calls (574-577) - a case, not a benchmark. Host's heuristic: if the closer is consistently above 30%, prices are too low and should rise (750-752) - a judgment, not an automatic trigger; he also suggests 'funding options' (752-753). The prospect prefers sustainable growth over speed after a 1000% year that 'took a toll' (765-773). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When evaluating a client's close/show rates and considering price changes.", "quote": "Yeah, so the close rate is like around 33 to 23 to 29% and I'll say that 30% from those who we give the offer. And the show up rate is quite high, like if the show up rate is almost like 90%. Yeah, but I think it's also because the volume is quite low and it's the founder called you know, so yeah.", "lines": [574, 577]},
+        "member_inputs": {"status": "inferred", "text": "Close rate, show rate, who is taking the calls, volume, price, refund/cost/margin data.", "reason": "Lines 574-577, 750-752, 765-773.", "lines": [574, 773]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "inferred", "text": "1) Read close and show rates in context (founder-led, low volume); 2) if close rate is consistently above ~30%, consider whether price is too low; 3) weigh the client's sustainability preference before changing price or pace.", "reason": "Lines 574-577, 750-752, 765-773 together.", "lines": [574, 773]},
+        "decisions": {"status": "explicit", "text": "Host's heuristic: consistently >30% close implies under-pricing and a price increase; this is his opinion ('I would say'), not an automatic rule.", "quote": "um, then I would say okay, um, the closer it is above 30% and up every single time then I would say okay We're charging way too little. Yeah, um, prices go up because now we're just a dormit like we can't have we need to have a specific amount of friction where we are optimized for the high-stage collective.", "lines": [750, 752]},
+        "exceptions": {"status": "explicit", "text": "The client's stated preference for sustainable growth over a fixed timeline overrides pace pressure.", "quote": "it's like sooner than later, but I'm also thinking that I'd rather do it sustainably, and if it takes a year, it doesn't matter for me if it it happens in four months or in a year or in two years.", "lines": [765, 767]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not raise price automatically from a founder-dependent, low-volume close rate; confirm refund, cost and margin reality first.", "reason": "Lines 576-577 (founder/volume caveat) and 765-773 (sustainability).", "lines": [576, 773]},
+        "numerical_assumptions": {"status": "explicit", "text": "Close rate 23-29%, ~30% of offered; show rate ~90% (prospect's figures, founder-led, low volume); >30% close as the host's under-pricing threshold; 1000% growth in 2022 from under 100k to a million (prospect's history).", "quote": "I can actually hold to that because I've also had a big growth here in 2022 when it felt like everything was burning down because I grew more than 1000 percent in that year. Going from less than 100K to the million in a year it took a toll on me", "lines": [768, 770]},
+        "rights_approval": {"status": "inferred", "text": "Price changes are the client's decision; the body shows the host suggesting, not deciding.", "reason": "Lines 747-752.", "lines": [747, 752]},
+        "artifacts": {"status": "unknown", "reason": "No artifact named."},
+        "success_evidence": {"status": "unknown", "reason": "No measure given for the price-change heuristic."}
+      },
+      "unsafe_or_rejected": [
+        "lines 752-753: 'do you use funding options for you as well? ... funding options will help a lot' - steering customers toward financing/debt to afford the offer; no debt pressure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/j2ksbuu0nw.txt#p09",
+      "source_variant_note": "The host states plainly that he has not seen the prospect's webinar and asks for the recording (727-728, 736-737); later he notes he had to ask three times for data and the prospect had no webinar data (775-778). Procedure: admit what you have not seen and request the material; do not fabricate viewing evidence. The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When asked to evaluate a webinar or funnel you have not actually watched or whose data you do not have.", "quote": "I haven't seen the webinar. I would love to see your recording.", "lines": [727, 728]},
+        "member_inputs": {"status": "explicit", "text": "The recording and the webinar data from the prospect.", "quote": "I had a call like I needed to ask for the data three times so that I could even get the screen stuff out there some data. They didn't they didn't they didn't have the webinar data.", "lines": [775, 777]},
+        "prerequisites": {"status": "not_applicable", "reason": "Honesty rule."},
+        "ordered_steps": {"status": "explicit", "text": "1) State that you have not seen the webinar; 2) request the recording; 3) request the data (repeat if necessary); 4) defer judgment until reviewed.", "quote": "I will need to take a look at that. I'll be very curious about that.", "lines": [736, 737]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not give a verdict on a webinar you have not seen.", "quote": "I haven't seen the webinar.", "lines": [727, 727]},
+        "numerical_assumptions": {"status": "explicit", "text": "Asked for data three times (775); prospect had no webinar data (777-778).", "quote": "She doesn't have any webinar data. So she doesn't even know what's going on.", "lines": [778, 778]},
+        "rights_approval": {"status": "not_applicable", "reason": "Request for material only."},
+        "artifacts": {"status": "inferred", "text": "The requested recording and data set.", "reason": "Lines 728-729, 776-777.", "lines": [728, 777]},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

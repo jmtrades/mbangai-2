@@ -1,0 +1,123 @@
+{
+  "source_id": "S/breakthrough_advertising.txt",
+  "raw_sha256": "54aa282ff91593eac7bf1d8ee5a1cdcda3a530f017c442350bf0ac4bf3842f5a",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 10",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Attribution: the body is a digest of Eugene Schwartz's book, not the book text and not signed by its summariser. Evidence: 'Eugene Schwartz's \"Breakthrough Advertising\" is widely regarded as one of the most influential works on advertising and copywriting ever written. Published in 1966' (line 5) and 'Let me break down the key concepts and show you how to apply them' (line 5). The 'Modern Applications' and all 'Example:' passages are the unnamed summariser's additions, not Schwartz.",
+    "No byline for the summariser anywhere (lines 1-226). Do not attribute the digest to any named programme author; record as 'digest of Schwartz, summariser unknown'.",
+    "Mixed influences: Apple cited as an example (line 92); no other authors named.",
+    "Body is clean, fully readable, no degraded ranges. Blank lines at 2-3 and between list items 191-224.",
+    "Every figure in the body is an illustration (labelled 'Example:' or inside a quoted sample headline). None is a member fact.",
+    "Several Schwartz techniques as summarised here would cross the refuse-and-record list if applied literally: stage-2 'Exaggerated claim' (52), 'Camouflage - Borrowing Believability' including structuring sales copy like news articles (133-142), example 'proprietary algorithm' mechanism (122), example '1,000 business owners' proof (132), example health claims (68-70, 189) and example guarantee (178). Listed per procedure under unsafe_or_rejected."
+  ],
+  "procedures": [
+    {
+      "id": "S/breakthrough_advertising.txt#p01",
+      "source_variant_note": "Body matches the summary. Concept 1 (6-21): copy channels existing desire; research it, frame lead magnets and ads around it, keep one desire consistent from ad to landing page to email, test desire angles. Concept 2 (22-46): five awareness states set the headline and page information, with different ad sets and landing pages per state and five example headlines. Concept 3 (47-70): five market-sophistication stages set claim vs mechanism vs identity positioning, with the weight-loss example timeline. These are three distinct diagnostics the body presents separately.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies whenever building lead-generation assets, ads, landing pages or email sequences: the message must channel an existing desire, be matched to the prospect's awareness state (five states) and to the market's sophistication stage (five stages).", "quote": "Your prospect's awareness level determines what your headline should say", "lines": [6, 70]},
+        "member_inputs": {"status": "inferred", "text": "Research on what the target audience already searches for and wants; the traffic source for each segment (retargeting vs cold); how many similar products preceded the member's in this market; the product and its positioning.", "reason": "Line 14 tells the reader to research existing searches; lines 34-35 and 38 tie awareness to traffic source; line 49 defines sophistication by how many similar products came before.", "lines": [14, 58]},
+        "prerequisites": {"status": "inferred", "text": "A defined product and target market, and enough market knowledge to judge sophistication stage before writing.", "reason": "Line 58 says to analyse the market's sophistication 'before crafting your message'; line 49 bases the stage on prior products.", "lines": [49, 58]},
+        "ordered_steps": {"status": "explicit", "text": "1) Research the audience's existing desires (Google Trends, SEMrush, social listening). 2) Frame lead magnets around those desires. 3) Write ad copy that speaks to desires people already have. 4) Audit the funnel so every step connects to the same core desire. 5) Keep desire-based messaging consistent from ad to landing page to email sequence. 6) Test desire angles for conversion. 7) Create different ad sets per awareness level. 8) Design landing pages by traffic source and awareness level. 9) Analyse market sophistication before crafting the message. 10) Match early emails to the sophistication level.", "quote": "Use consistent desire-based messaging from ad to landing page to email sequence", "lines": [14, 64]},
+        "decisions": {"status": "explicit", "text": "By awareness: highly aware (retargeting) -> price, bonuses, special offers; problem-aware (cold traffic) -> articulate the problem first; unaware -> broad identity-based copy; most-aware pages go straight to the offer. By sophistication: stages 1-2 (new market) -> clear bold claims; stages 4-5 (saturated) -> unique mechanism or emotional identification.", "quote": "For highly aware audiences (e.g., retargeting): Focus on price, bonuses or special offers", "lines": [33, 64]},
+        "exceptions": {"status": "explicit", "text": "Do not try to create a new desire or convince people they should want something; only channel desires that already exist.", "quote": "Frame your lead magnets around fulfilling these existing desires rather than trying to create new ones", "lines": [8, 21]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop or wait condition for this concept."},
+        "numerical_assumptions": {"status": "explicit", "text": "Five awareness states (25-30); five sophistication stages (49-55); book published 1966 (5). Example-only figures inside sample headlines: '50% Off Until Friday' (42), 'in 30 Days' (43), 'Lose 30 Pounds in 30 Days' (67), '3X More Potent' (69). None of the sample-headline figures is a rule.", "quote": "Schwartz identified five states of awareness:", "lines": [5, 70]},
+        "rights_approval": {"status": "unknown", "reason": "The body names no approvals; discount/offer headlines (42) and research-tool use (14) would involve pricing and tooling decisions but the body does not say who signs off."},
+        "artifacts": {"status": "explicit", "text": "Lead magnets, ad copy, ad sets per awareness level, landing pages per traffic source/awareness level, headlines, email sequences.", "quote": "Create different ad sets for different awareness levels", "lines": [15, 62]},
+        "success_evidence": {"status": "explicit", "text": "Compare desire angles by which drives the highest conversion; no window, sample size or threshold is given.", "quote": "Test different desire angles to see which drives the highest conversion", "lines": [20, 20]}
+      },
+      "unsafe_or_rejected": [
+        "line 52: stage-2 rule 'Exaggerated claim needed (enlarge the promise)' - do not convert into an instruction to exaggerate claims; record as historical description only.",
+        "lines 67-70: weight-loss example headlines ('Lose 30 Pounds in 30 Days!', 'Fat-Burning Hormone ... 3X More Potent') are unsupported health/results claims given as historical illustration; never reproduce as member copy."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/breakthrough_advertising.txt#p02",
+      "source_variant_note": "Body matches the summary. Seven techniques (73-142): intensification, identification, gradualization, redefinition, mechanization, concentration, camouflage, each with 'Key Principles', 'Modern Applications' and an 'Example:'. Copy structure (143-167) gives an 8-step momentum sequence. Guarantees (168-178) and interweaving promise/proof (179-189) follow. The 10-step 'Implementation Strategy' is at 205-224. Line 199 says to use all seven techniques together rather than choose among them.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when writing persuasive long-form copy: sales pages, landing pages, VSL scripts, email sequences, guarantees.", "quote": "Schwartz outlines seven techniques that create powerful, persuasive copy:", "lines": [71, 189]},
+        "member_inputs": {"status": "inferred", "text": "The product's real mechanism (how it works and why alternatives fail), genuine testimonials/case studies/data, the price and its value framing, the common objections, competitor alternatives, and the guarantee terms the owner is willing to honour.", "reason": "Each technique's applications call for one of these: testimonials (91, 141, 164, 187), objections and FAQ (107-109), pricing reframe (111), mechanism (115-121), alternatives (125-131), guarantee (170-177).", "lines": [91, 177]},
+        "prerequisites": {"status": "inferred", "text": "The awareness and sophistication diagnosis from p01, because the weight placed on mechanism vs identity depends on market saturation.", "reason": "Line 195 ties the need for unique mechanisms or identity positions to market saturation; line 59 says the same for stages 4-5.", "lines": [59, 195]},
+        "ordered_steps": {"status": "explicit", "text": "Copy structure: 1) Identify the problem/desire. 2) Agitate the problem / intensify the desire. 3) Present the solution. 4) Explain why it works (mechanism). 5) Prove it works (testimonials/results). 6) Make the offer irresistible. 7) Remove risk (guarantee). 8) Call to action. Implementation: 1) audit which desires current marketing addresses; 2) segment by awareness level; 3) assess sophistication and adjust positioning; 4) restructure sales pages with gradualization; 5) add clear mechanization; 6) strengthen concentration (why alternatives fall short); 7) test emotional appeals / identification elements; 8) make each email build on the previous one's acceptances; 9) revise guarantees to be specific and benefit-focused; 10) analyse top competitors' desire channels.", "quote": "4. Explain why it works (mechanism)", "lines": [160, 224]},
+        "decisions": {"status": "inferred", "text": "The body says to combine all seven techniques rather than pick one; the only conditional choices are the redefinition type (simplification, escalation or price reduction) matched to the objection, and the guarantee format/timeframe chosen by testing.", "reason": "Line 199 says 'Use all seven persuasion techniques'; line 106 lists three redefinition types; lines 175-176 say to test guarantee formats and make them specific to particular objections.", "lines": [106, 199]},
+        "exceptions": {"status": "explicit", "text": "Do not confine proof to one section; do not just assert results without vivid specifics.", "quote": "Incorporate proof elements (data, testimonials) throughout, not just in a dedicated section", "lines": [82, 187]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop or wait condition in the body."},
+        "numerical_assumptions": {"status": "explicit", "text": "All examples, not rules: $50,000 annual saving (82); cut email processing time in half (102); $2,000 program, less than $6 per day, 'six figures' (112); over 50 data points, three bottlenecks, 30-day plan (122); over 1,000 business owners (132); 6-week program, 10 leads, 30 days refund window (178); 99.8% of toxins, 50,000+ families (189); 'over 50 years old' re the book (226).", "quote": "Yes, our coaching program is $2,000. That might seem like a lot... until you realize it's less than $6 per day", "lines": [82, 226]},
+        "rights_approval": {"status": "inferred", "text": "Guarantee/refund terms must be ones the owner has approved; testimonials from experts or influencers and data from authoritative sources require those people's consent and correct attribution.", "reason": "Lines 141 and 164 call for testimonials and expert quotes; line 140 for third-party data; lines 166 and 178 for a guarantee with refund terms. The body treats these as copy elements and never states an approval step, so this is the reviewer's reading.", "lines": [140, 178]},
+        "artifacts": {"status": "explicit", "text": "Sales page sections (FAQ, 'how it works', comparison charts), explainer videos and diagrams, VSL script with hook and pattern interrupts, landing page with subheadlines and bucket brigades, guarantee copy, email sequence.", "quote": "Create comparison charts highlighting your advantages", "lines": [109, 220]},
+        "success_evidence": {"status": "explicit", "text": "Test guarantee formats/timeframes and emotional appeals and keep what converts; the body asserts risk reversal 'increases conversion' but gives no measurement window or benchmark.", "quote": "Test different guarantee formats and timeframes", "lines": [171, 218]}
+      },
+      "unsafe_or_rejected": [
+        "lines 133-142: 'Camouflage - Borrowing Believability', including 'Structure content to match trusted formats (news articles, case studies)' and a sales page styled as a long-form news article - disguising promotion as editorial is false authority / camouflaged sponsorship; do not adopt.",
+        "line 122: example mechanism 'Our app uses a proprietary algorithm that analyzes over 50 data points' - a fictitious proprietary mechanism unless the member's product really has one.",
+        "line 132: example proof 'proven system that's already worked for over 1,000 business owners' - fabricated proof unless true for the member.",
+        "line 141: 'Incorporate testimonials from recognized experts or influencers' - only with real, consented testimonials; never invented or implied endorsement.",
+        "line 189: example copy claiming to remove '99.8% of toxins' and report 'fewer headaches and more energy' - unsupported scientific/health claims.",
+        "line 178: example refund guarantee ('10 new high-quality leads within the first 30 days') - a guarantee is a commitment that needs owner approval; the figures are illustrative."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/breakthrough_advertising.txt#p03",
+      "source_variant_note": "This is the spec author's product rule, not a procedure in the body. What the body does do is label every illustration 'Example:' (lines 21, 41, 65, 82, 92, 102, 112, 122, 132, 142, 159, 178, 189) and attribute them to no real member or client. The figures inside those examples are therefore not member facts.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies whenever any figure, headline or claim from this digest is reused: every one sits inside a passage the body itself labels as an example.", "reason": "The body introduces each illustration with the word 'Example:' or 'Example of' (21, 41, 65, 82, 92, 102, 112, 122, 132, 142, 159, 178, 189) and never ties a figure to a real business.", "lines": [21, 189]},
+        "member_inputs": {"status": "not_applicable", "reason": "Product rule; the body supplies no member inputs for it."},
+        "prerequisites": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "numerical_assumptions": {"status": "explicit", "text": "All example figures: 50% off (42), 30 days (43), 30 pounds/30 days (67), 3X (69), $50,000 (82), half (102), $2,000 / $6 per day / six figures (112), 50 data points / three bottlenecks / 30-day plan (122), 1,000 business owners (132), 6-week / 10 leads / 30 days (178), 99.8% / 50,000+ families (189). Each is an illustration, none a member fact or rule.", "quote": "Or you could follow our proven system that's already worked for over 1,000 business owners just like you.", "lines": [42, 189]},
+        "rights_approval": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Product rule, not a body procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Product rule, not a body procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/breakthrough_advertising.txt#p04",
+      "source_variant_note": "Line 110 does say to use 'even if' statements to preempt objections, inside technique 4 Redefinition (103-112). The 'another SOP's stylistic banned-word list' the summary refers to is not in this body and cannot be checked here; recorded as unknown.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when writing copy that must neutralise foreseeable objections (price, difficulty, fit) before the reader raises them.", "quote": "Use \"even if\" statements in your copy to preempt objections", "lines": [103, 110]},
+        "member_inputs": {"status": "inferred", "text": "The actual common objections prospects raise, and the real price and value/ROI facts used to reframe it.", "reason": "Lines 107 and 109 call for anticipating and addressing common objections; line 111 for reframing pricing in value, ROI or cost per use.", "lines": [107, 111]},
+        "prerequisites": {"status": "inferred", "text": "A known list of objections to address.", "reason": "Line 109 presumes 'common objections' are known so they can go in the FAQ.", "lines": [107, 109]},
+        "ordered_steps": {"status": "explicit", "text": "1) Anticipate objections before they form. 2) Address common objections directly in the FAQ section. 3) Use 'even if' statements in the copy to preempt them. 4) Reframe pricing in terms of value, ROI or cost per use.", "quote": "Anticipate and neutralize objections before they form", "lines": [105, 111]},
+        "decisions": {"status": "explicit", "text": "Choose the redefinition type by objection: simplification, escalation, or price reduction.", "quote": "Three main types: Simplification, Escalation, Price Reduction", "lines": [106, 106]},
+        "exceptions": {"status": "unknown", "reason": "This body contains no banned-word list and no exception to the 'even if' advice; the cross-SOP conflict named in the summary cannot be verified from this source."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example only: $2,000 program, 'less than $6 per day', 'add six figures to your income' (112).", "quote": "to completely transform your business and potentially add six figures to your income.", "lines": [112, 112]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not say who approves price framing or income claims."},
+        "artifacts": {"status": "explicit", "text": "FAQ section; 'even if' statements in body copy; price reframe passage.", "quote": "Address common objections directly in your FAQ section", "lines": [109, 111]},
+        "success_evidence": {"status": "unknown", "reason": "The body does not say how to tell objection preemption worked."}
+      },
+      "unsafe_or_rejected": [
+        "line 112: example reframe promises to 'potentially add six figures to your income' - an income claim; do not reproduce as member copy without substantiation."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/breakthrough_advertising.txt#p05",
+      "source_variant_note": "Product rule by the spec author ('not a private-fact assertion'); the body supports its basis: awareness is assigned per segment from traffic source (retargeting = highly aware, cold = problem-aware, lines 34-35, 38) and the audience is segmented by awareness level (208). The body never claims to know an individual's awareness.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when deciding which awareness-level message a segment gets; the basis is the traffic source and segment, not knowledge of an individual.", "quote": "Design different landing pages based on traffic source and awareness level", "lines": [33, 38]},
+        "member_inputs": {"status": "inferred", "text": "The traffic sources and segments the member is running (e.g. retargeting vs cold).", "reason": "Lines 34-35 use traffic source as the proxy for awareness; line 208 asks for segmentation by awareness level.", "lines": [34, 208]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say what must exist before segmenting beyond having traffic sources."},
+        "ordered_steps": {"status": "explicit", "text": "1) Segment the audience by awareness level. 2) Create tailored marketing (ad sets, landing pages) for each segment.", "quote": "Segment your audience by awareness level and create tailored marketing for each segment", "lines": [33, 208]},
+        "decisions": {"status": "explicit", "text": "Retargeting traffic treated as highly aware; cold traffic treated as problem-aware; otherwise unaware gets identity-based copy.", "quote": "For problem-aware audiences (e.g., cold traffic): Focus on problem articulation", "lines": [34, 36]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Five awareness states (a taxonomy, not a measured figure).", "quote": "Schwartz identified five states of awareness:", "lines": [25, 30]},
+        "rights_approval": {"status": "unknown", "reason": "The body names no approval for segmentation or retargeting."},
+        "artifacts": {"status": "explicit", "text": "Ad sets and landing pages per awareness segment.", "quote": "Create different ad sets for different awareness levels", "lines": [33, 38]},
+        "success_evidence": {"status": "unknown", "reason": "The body does not say how to verify a segment's awareness assignment was correct."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "source_id": "C/tffweetudt.txt",
+  "raw_sha256": "a1336e3e47f398b10628deb84ec2ca6bc86c598f998219f73cc5b15fd9f557b6",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 10",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Auto-transcribed lesson by an unnamed first-person host ('today's lesson', 1). Attribution evidence only: a participant addresses the host as 'Daniel' ('Right hey Daniel. Sorry. I'm just in the gym', 381) and the host voices a prospect thinking 'Daniel said in that specific framing piece' (610). This suggests the host's first name but is not a byline. Participants: Nick (195-218, 271), Ben (366, 781), 'vanya' (463), salesperson Harry mentioned (228, 235). Hosting is not signed authorship.",
+    "Mixed influences: the book 'Pendulum' and its 'stadium effect' are credited for the 3-4% in-market heuristic (24-31); these are attributed heuristics, not verified population figures. Named third parties accused: 'gold Gordon' / 'cold Gordon' (328, 343, likely Cole Gordon) and 'busty onslaught' (329, 347, unclear) - allegations of unethical closer placement, a '99% failure rate' and an FTC action (342-345); hearsay, not verified.",
+    "Degraded spots: 2-10 (fragmentary), 41-45, 141-145 ('two hundred other students' example), 156-160, 183, 209-211 (price figures: '500 not way up to 24,000 when you 2400'), 329, 464, 549, 585-587 ('revsher' = rev share), 648 ('reverse Venus flight traitors'), 788.",
+    "Internal tension: the host condemns promising '30k 50k' as 'highly fucking scammy' (97-100) and says descriptions must be 'believable and relatable', yet at 155-157 allows the described circumstances to be 'not fully accurate' as long as prospects relate; and he teaches implanting beliefs that 'poor people just make decisions way slower' (580-615) and that 10k-50k a month is 'still poor' (621-627) so prospects decide faster. Recorded under p01 and p06 unsafe_or_rejected.",
+    "Statements that are opinions, not policy or law: 'never outsource' closing (307-361), 'commission only' with 'no fucking base fee salary' (367-380) and 'Corporate job people want to want to have salaries ... So bitches' (465-468). Recorded under p04.",
+    "The follow-up passage (701-721) says to keep people inside the 'ecosystem', 'don't let them escape', follow up 'every single time till they buy' and 'every single person ... will buy'; and 671-681 frames selling as an 'ethical duty'. Recorded as rejected under p08/p09; no consent, opt-out or decline handling appears anywhere in the body.",
+    "Host's own spend claim at 12-13 ('over 200k ... over a time span of 30 days') and the 10k/month + 10% client story (586-599) are unverified anecdotes."
+  ],
+  "procedures": [
+    {
+      "id": "C/tffweetudt.txt#p01",
+      "source_variant_note": "Body matches: segment the market (3-4% in-market first, 'need convinced' only once in-market is maxed, 31-67); describe the in-market prospect's current circumstances in the first seconds of the ad/VSL, then the benefits, then the invitation (72-80, 161-166). The host demonstrates with a trading-offer script (112-145). At 155-157 he says the description need not be 'fully accurate' as long as prospects relate - recorded as an exception to flag, not a licence to state false personal facts.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Writing the opening of ads, VSLs or any video aimed at in-market buyers for a funnel.", "quote": "The circumstances and we must be able to describe it to them In the first few seconds of the ad in the first few seconds of the VSL", "lines": [63, 80]},
+        "member_inputs": {"status": "inferred", "text": "Knowledge of the ideal client's situation (job, income, responsibilities, family, goals), the offer's real benefits and real time demands, and genuine proof (student count).", "reason": "The example script (112-145) is built from job, house, kids, side-money goal, 2-3 hours a week, and '200 other students'; lines 75-76 require truly understanding the circumstances.", "lines": [72, 145]},
+        "prerequisites": {"status": "explicit", "text": "Identify the in-market segment and speak to it until it is maxed out before moving to other segments.", "quote": "You are extremely aware of how to talk To this demographic here Till you completely max it out right and", "lines": [31, 67]},
+        "ordered_steps": {"status": "explicit", "text": "1) Describe the prospect's current circumstances in the first few seconds. 2) Communicate the benefits. 3) Invite them in ('if that's you, come and speak to us').", "quote": "describing the current circumstances That your ideal client lives in today right then you communicate the benefits and then you lure them in", "lines": [72, 166]},
+        "decisions": {"status": "explicit", "text": "In-market (3-4%) first; the 'need convinced' segment only once the in-market segment is maxed, with different messaging (address scepticism, past failures, why you are different).", "quote": "only relevant when you completely maxed out The first demographic here right the in-market one", "lines": [31, 58]},
+        "exceptions": {"status": "explicit", "text": "The host permits a description that is 'not fully accurate' so long as prospects relate (e.g. no house but kids). Recorded as stated; see unsafe_or_rejected - this must not become asserting personal facts that are untrue.", "quote": "Even if it's not fully accurate They need to be able to relate with that right Maybe they don't own a house but they have kids right but I touched on that as well", "lines": [155, 157]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not promise large fast income or require quitting a job; the host calls it scammy, unbelievable and unrelatable.", "quote": "And and you promise them fucking the world right fucking 30k 50k and one for right off the bat First is highly fucking scammy right", "lines": [97, 100]},
+        "numerical_assumptions": {"status": "explicit", "text": "3-4% in-market buyers (31, attributed to the 'Pendulum' stadium heuristic, not a verified figure); host's clients spend 'over 200k' in 30 days (12-13, unverified); example script: 2-3 hours a week (123-124), '30k 50k' as the rejected promise (98), 'two hundred other students' (141, example).", "quote": "3 to 4% these people are the in-market buyers", "lines": [12, 141]},
+        "rights_approval": {"status": "unknown", "reason": "No approval step named."},
+        "artifacts": {"status": "explicit", "text": "Ad scripts / VSL openings written to the framework.", "quote": "As I was writing his ads his ass crits", "lines": [77, 102]},
+        "success_evidence": {"status": "inferred", "text": "Lead quality: the failure signal was 'attracting like broke people' (86); success is relatable, believable messaging that draws qualified in-market leads. No metric given.", "reason": "Lines 85-88 and 100 define the failure as unqualified leads and unbelievable claims.", "lines": [85, 100]}
+      },
+      "unsafe_or_rejected": [
+        "lines 155-157: 'Even if it's not fully accurate They need to be able to relate' - approximate circumstances are tolerated by the host; never assert specific personal facts (house, kids, income) about a prospect as true."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tffweetudt.txt#p02",
+      "source_variant_note": "Body matches: the trading client was telling 9-to-5 people to quit their jobs and promising 30k-50k (85-99). The host's rewrite acknowledges job, stable income and responsibilities as a positive constraint, positions the offer as 2-3 hours a week of side income with no drastic change, and says leaving the job later is a choice, 'not something that we troll around out there as a bold claim' (107-145). The 'enough money' and 2-3 hours figures are the host's hypothetical copy, not verified outcomes.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Messaging an opportunity (here trading) to employed people with stable income and family responsibilities.", "quote": "You're talking to like Nine to five people and he was he was talking to them in a way where they need to quit their fucking job completely", "lines": [85, 100]},
+        "member_inputs": {"status": "inferred", "text": "The offer's true time requirement and realistic, substantiated results; the client's real student count.", "reason": "The script states 'two to three hours ... a week' (123-124) and '200 other students' (141); these must be the client's facts, not copied.", "lines": [122, 142]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Acknowledge the job, stable income and responsibilities. 2) Position the offer as a small side income (e.g. 2-3 hours a week) that fits around the job. 3) State plainly no drastic change is required; leaving the job later is their choice, not a claim. 4) Point to existing students who trusted you. 5) Soft invitation: 'if that's you, come and speak to us'.", "quote": "You don't need to make some drastic changes of which your job. No It's just a little extra side money And then when you're comfortable and you make enough money on this side You can choose to leave your job right but it's not something that we Troll around out there as a bold claim", "lines": [107, 145]},
+        "decisions": {"status": "not_applicable", "reason": "Single script path; no branch."},
+        "exceptions": {"status": "explicit", "text": "Do not promise large fast income or require quitting.", "quote": "First is highly fucking scammy right And second is not believable and it's not relatable right remember", "lines": [97, 100]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Never make quitting the job or a 30k/50k promise the pitch.", "quote": "They will they will not just fucking quit their fucking job and just jump on this fucking opportunity", "lines": [94, 100]},
+        "numerical_assumptions": {"status": "explicit", "text": "Hypothetical copy, not results: 'two to three hours ... a week' (123-124); 'enough money' unquantified (129); '200 other students' example (141); rejected promise '30k 50k' (98).", "quote": "It doesn't take you much it takes you maybe two to three hours You know aside from your job a week", "lines": [98, 141]},
+        "rights_approval": {"status": "unknown", "reason": "No approval step named; any income implication would need substantiation but the body does not say so."},
+        "artifacts": {"status": "explicit", "text": "The example ad script (112-145).", "quote": "The way that you need to speak to these people that are in market you just tell them hey", "lines": [112, 145]},
+        "success_evidence": {"status": "inferred", "text": "Believable, relatable copy that stops attracting 'broke people'; unmeasured.", "reason": "Lines 86 and 100 define the before/after in those terms.", "lines": [86, 100]}
+      },
+      "unsafe_or_rejected": [
+        "lines 123-132: the sample copy implies trading 'provides you with enough money' in 2-3 hours a week - an unverified income implication; any member version needs substantiation and risk disclosure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tffweetudt.txt#p03",
+      "source_variant_note": "Body matches: before hiring a closer, check the model can pay a top rep 20-50K a month, else raise the price (182-220); the founder keeps closing until the system is validated and the calendar is maxed, then plugs a closer into the system (260-291). A member who pivoted from $300-750/month retainers (80% close rate) to a 25k minimum is told the old close rate does not carry over; gather new data first (healthy range 20-35%); a setter earlier is fine (384-450).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "A founder considering hiring a closer (or setter), including right after a price-model change.", "quote": "Because he was like yeah, bro. I just need the closer. I just need a closer I was like bro listen Can you can you afford a top rep or not", "lines": [175, 187]},
+        "member_inputs": {"status": "explicit", "text": "Current price point(s), monthly closes, whether the model can pay 20-50K a month, and the current close rate on the current offer.", "quote": "Can you guys Pay out with the current model that you have price phones etc Pay out a top rep 20 to 50 K a month type it right now in the chat yes or no yes or no", "lines": [189, 210]},
+        "prerequisites": {"status": "explicit", "text": "A validated sales system, maxed calendars and consistent lead flow before a closer comes in.", "quote": "And ideally we want to max out our calendars first and really feel like okay now we hit a ceiling I'm becoming my own burden right now. I'm becoming becoming my own bottleneck Let me now look for a closer", "lines": [277, 291]},
+        "ordered_steps": {"status": "explicit", "text": "1) Test whether the model can pay a top rep 20-50K/month; if not, raise the price. 2) Founder keeps taking sales calls until the system is validated and the calendar is full. 3) Hire a closer and plug them into the optimised system with consistent lead flow. 4) After a price pivot, collect new close-rate data (healthy 20-35%) and re-tune messaging before hiring a closer. 5) A setter can come in earlier.", "quote": "See now when you dial that in then I would say okay, well if you can consistently like Get a closer to You know have a full booked calendar right because closes. They want a full calendar So you need to have the consistent lead flow", "lines": [182, 450]},
+        "decisions": {"status": "explicit", "text": "Cannot pay 20-50K/month -> no closer yet, reconsider pricing; can pay and system validated -> hire; setter acceptable before closer.", "quote": "It would only make sense if you have a higher price point to be able to to afford a rep like that", "lines": [213, 220]},
+        "exceptions": {"status": "explicit", "text": "A just-pivoted member cannot rely on the 80% close rate from low-ticket deals; the system will change and must be re-optimised first.", "quote": "So for you to Get a sales rep in right now. Doesn't make any sense because the same did this the systems that you've got For the 80% close rate Man they will be drastically different from now because", "lines": [389, 445]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not hire a closer until you are sure you can pay at least 20 grand and the system is proven.", "quote": "You hire a closer When you're comfortable doing some right and that you and that you're sure that you can fucking pay your closer at least 20 grand", "lines": [258, 261]},
+        "numerical_assumptions": {"status": "explicit", "text": "Host's figures and member cases: top rep 20-50K/month (185, 192); host pays Harry 30-50 grand/month (229); Nick's prices '500 ... up to 24,000' / '24k a year' (209-218); 20 closes a month hypothetical (204); member's old 80% close rate (393), 25k minimum plus rev share (384, 395), 50 clients at $500-600 (399-400), 60+ clients at $300-750 (405-407), 3k deals (415); healthy high-ticket close rate 20-35% (421-423).", "quote": "The healthy close rate will be any anywhere between 20 Up to 35% right that's a healthy range", "lines": [185, 423]},
+        "rights_approval": {"status": "inferred", "text": "Hiring and pay are the owner's decisions; the host frames paying reps well as the founder's responsibility.", "reason": "Lines 229-241 describe the host's choice to pay and 'carry the burden'; no approval process is stated.", "lines": [229, 261]},
+        "artifacts": {"status": "inferred", "text": "The sales system and calendar a closer is plugged into; no document named.", "reason": "Lines 278-279 and 444-445 describe the 'system' and 'plug and play'.", "lines": [278, 445]},
+        "success_evidence": {"status": "explicit", "text": "Calendar maxed and founder as bottleneck (readiness signal); for a high-ticket offer a close rate between 20% and 35% is 'healthy'.", "quote": "The healthy close rate will be any anywhere between 20 Up to 35% right that's a healthy range", "lines": [289, 423]}
+      },
+      "unsafe_or_rejected": [
+        "line 187: 'you're not deserving of a top rep' - shaming framing, not a rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tffweetudt.txt#p04",
+      "source_variant_note": "Body matches: the host says never outsource closing to a closer agency (307-361), be the gatekeeper yourself, use your network for talent (351-352), and pay closers commission only with no base (367-380); at 465-468 he says A-players want commission only and salaried people are 'slow'. These are the host's opinions and incentives, not hiring law; nothing here waives minimum-pay or contract obligations.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Deciding how to staff and pay closers.", "quote": "If you're looking for a closer There's a lot of people that believe in outsourcing it to a to a to a fucking Closer agency man Don't do that never", "lines": [302, 307]},
+        "member_inputs": {"status": "inferred", "text": "Own network or community for finding talent; the commission percentage offered.", "reason": "Lines 351-352 point to network/inner circle; 375 to 'pay me this fucking percentage'.", "lines": [351, 375]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "Host's position: 1) never outsource closing to an agency; 2) stay the gatekeeper of revenue as long as possible; 3) hire through your network; 4) pay closers commission only.", "quote": "You pay your closest on commission only bro commission only commission only", "lines": [302, 380]},
+        "decisions": {"status": "explicit", "text": "Commission-only for A-players; the host dismisses salaried candidates (recorded, flagged).", "quote": "For every a player business a players want to get paid in commission only only like Slow people Corporate job people want to want to have salaries man So bitches", "lines": [464, 468]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Never outsource closing to a closer agency.", "quote": "Never consider that never do that never outsource Never outsource", "lines": [307, 309]},
+        "numerical_assumptions": {"status": "explicit", "text": "Alleged '99% failure rate' of placement offers (342, unverified); host's own early revenue 'around 40kish' when scammed by a DM agency (354-358).", "quote": "99% failure rate on their fucking offers", "lines": [342, 358]},
+        "rights_approval": {"status": "inferred", "text": "Pay structure remains a lawful, agreed contract between owner and rep; the body gives only the host's preference and says nothing about legal minimums or written terms.", "reason": "Lines 367-380 state a preference; no contract or legal element appears anywhere in 302-380.", "lines": [367, 380]},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 367-380, 465-468: 'commission only ... no fucking base fee salary' and 'Corporate job people want to want to have salaries ... So bitches' - opinion and derogatory framing; not a hiring policy and never a waiver of minimum-pay or contract law.",
+        "line 372: 'don't go out there ask for a seller that's for bitches' - derogatory; not teaching content.",
+        "lines 328-345: unverified allegations against named people (Cole Gordon, 'busty onslaught') including an FTC action - hearsay, not facts."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tffweetudt.txt#p05",
+      "source_variant_note": "Lines 328-345 are hearsay about named competitors (closer agencies that 'farm' reps, a '99% failure rate', an FTC action and 'can't make certain claims anymore'). Not a procedure; nothing is verified in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Hearsay passage, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Hearsay passage, not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Hearsay passage, not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Hearsay passage, not a procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Hearsay passage, not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Hearsay passage, not a procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Hearsay passage, not a procedure."},
+        "numerical_assumptions": {"status": "explicit", "text": "Alleged, unverified: '99% failure rate on their fucking offers' (342).", "quote": "99% failure rate on their fucking offers", "lines": [342, 342]},
+        "rights_approval": {"status": "not_applicable", "reason": "Hearsay passage, not a procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Hearsay passage, not a procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Hearsay passage, not a procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 328-345: allegations about named third parties (farming reps, 99% failure, FTC lawsuit) - never reproduce as fact or product claim."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tffweetudt.txt#p06",
+      "source_variant_note": "Body matches the 'Venus flytrap' / content-first ads strategy: the client records 10-15 short framing content pieces (get-to-know-you, expertise such as podcast clips, 'flexing' depending on industry) with no call to action; run them as an engagement campaign optimised for video views; retarget anyone who watches more than 15 seconds with direct-response ads (503-571). Length 30 seconds to 2 minutes (576) or 20-30 seconds to 2 minutes (788). The host also uses these pieces to implant beliefs ('poor people make decisions slower', '10k-50k is still poor', 580-627), recorded as rejected. Results are described only as 'crazy results' (646).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Running paid ads to cold audiences for a personal-brand client; warm them with content before direct response.", "quote": "It's called the content first ads strategies, right?", "lines": [470, 501]},
+        "member_inputs": {"status": "inferred", "text": "Client-recorded framing content (or real podcast clips), the ad account, and the direct-response ads to follow.", "reason": "Lines 504-505 require the client to record pieces; 526-529 clip real podcasts; 541 the DR retarget.", "lines": [503, 541]},
+        "prerequisites": {"status": "explicit", "text": "The client must record the framing content pieces first.", "quote": "We always make sure that they record specific specific pieces of framing content right so", "lines": [503, 505]},
+        "ordered_steps": {"status": "explicit", "text": "1) Record 10-15 short framing pieces: get-to-know-you, expertise (e.g. podcast clips addressing traits or objections), and industry-appropriate proof. 2) No call to action, pure value. 3) Run as an engagement campaign optimised for video views. 4) Retarget viewers who watched more than 15 seconds with direct-response ads. 5) Keep building the warm list and hammering it.", "quote": "Optimized for video views If people watch longer than 15 seconds Of these specific videos right we then re-target them right We then re-target them re-target them with the direct response", "lines": [503, 571]},
+        "decisions": {"status": "explicit", "text": "Which content types to use (especially 'flexing') depends on the industry.", "quote": "Flexing right Depends on which Industry you're in right", "lines": [514, 523]},
+        "exceptions": {"status": "explicit", "text": "The framing pieces carry no call to action.", "quote": "Right that we just put in front of our ideal prospects right no call to action It's really important to know No call to action Pure value right pure value", "lines": [508, 511]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "More than 15 seconds watched triggers retargeting (538); 10-15 content pieces (549, 566); length 30 seconds to 2 minutes (576) or 20-30 seconds to 2 minutes (788) - variants, resource-conditional; anecdote: 10k/month + 10% client closed without a sales call (586-599).", "quote": "In total what we do with our clients we have up to 10 to 15 pieces of this content", "lines": [538, 788]},
+        "rights_approval": {"status": "inferred", "text": "Ad spend and the client's time to record content are the client's commitments; podcast clips must be the client's own or licensed.", "reason": "Lines 504 and 526-529 assume the client records/owns the material; no approval step is stated.", "lines": [504, 529]},
+        "artifacts": {"status": "explicit", "text": "10-15 framing content assets, an engagement/video-view campaign, a retargeting audience, direct-response ads.", "quote": "This is an engagement campaign Optimized for video views", "lines": [535, 541]},
+        "success_evidence": {"status": "explicit", "text": "Claimed 'crazy results' and prospects arriving pre-framed; no metric or window given.", "quote": "We've seen like some crazy results Up to up till today right using this strategy", "lines": [644, 647]}
+      },
+      "unsafe_or_rejected": [
+        "line 569: 'like some fucking podcasts or like mock podcasts' - a mock podcast is a fabricated credibility format; use only real recordings.",
+        "lines 580-615: framing content that 'poor people just make decisions way slower' so prospects decide faster to avoid a 'character trait of poor people' - manipulative shaming; rejected.",
+        "lines 621-627: implanting the belief that 10k-50k a month is 'still poor' to make people 'dream bigger' - pressure framing; rejected.",
+        "lines 521, 570: 'flexing' wealth signals as content - only genuine, and never as implied proof of client results."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tffweetudt.txt#p07",
+      "source_variant_note": "Line 648 only: 'We also have to reverse Venus flight traitors and for another day' - a mention of a 'reverse Venus flytrap' deferred to a future session. Nothing is explained.",
+      "fields": {
+        "trigger_applicability": {"status": "unavailable", "reason": "Mentioned at 648 as a topic 'for another day'; content not in the body."},
+        "member_inputs": {"status": "unavailable", "reason": "Not explained in the body."},
+        "prerequisites": {"status": "unavailable", "reason": "Not explained in the body."},
+        "ordered_steps": {"status": "unavailable", "reason": "Not explained in the body."},
+        "decisions": {"status": "unavailable", "reason": "Not explained in the body."},
+        "exceptions": {"status": "unavailable", "reason": "Not explained in the body."},
+        "refusal_hold_conditions": {"status": "unavailable", "reason": "Not explained in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "unavailable", "reason": "Not explained in the body."},
+        "artifacts": {"status": "unavailable", "reason": "Not explained in the body."},
+        "success_evidence": {"status": "unavailable", "reason": "Not explained in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tffweetudt.txt#p08",
+      "source_variant_note": "Body matches: 'follow-up Friday' - every Friday follow up with each interested lead, with a valuable asset addressing a problem they likely have right now, no call to action, not a 'did you see my message' nudge (711-739). The surrounding frame (701-721) - keep people in the ecosystem, 'don't let them escape', follow up 'till they buy', 'every single person ... will buy' - and the instruction to 'guess' their problem (737) are recorded as rejected. The body has no stop, opt-out or decline handling.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Leads who expressed interest but have not bought.", "quote": "We have something that we call the follow-up Friday right follow-up Friday", "lines": [710, 714]},
+        "member_inputs": {"status": "inferred", "text": "The list of open leads, what each one's current problem is likely to be, and a library of content/educational pieces to send.", "reason": "Lines 733-738 require an asset matched to a problem the lead 'mentally agrees with'.", "lines": [733, 738]},
+        "prerequisites": {"status": "inferred", "text": "Content or educational assets ready to send.", "reason": "Line 738: 'send them a content piece or an educational piece'.", "lines": [733, 738]},
+        "ordered_steps": {"status": "explicit", "text": "1) Every Friday, follow up with each open lead. 2) Send a valuable asset that helps with a problem they face at that time. 3) No call to action. 4) Never a bare 'did you see my message' reminder.", "quote": "And follow-up with them in a valuable way not some egotistical fucking Hey, did you see my message? Just a remind no valuable follow-up right with an asset that can help them", "lines": [710, 739]},
+        "decisions": {"status": "inferred", "text": "Choose the asset by the problem the lead is likely facing and agrees with at that moment.", "reason": "Lines 734-737 make the asset choice depend on the lead's current, acknowledged problem.", "lines": [733, 738]},
+        "exceptions": {"status": "explicit", "text": "Not a 'did you see my message' nudge.", "quote": "Hey, did you see my message?", "lines": [730, 732]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop condition; its 'till they buy' rule (715) is rejected below, and no decline/opt-out handling appears."},
+        "numerical_assumptions": {"status": "explicit", "text": "Weekly (Friday) cadence; 'two weeks, two months, two years' time horizon claim (718-720); people 'making below 50k a month' (693). Claims, not measured.", "quote": "Either way if even if it is in two weeks two months Two years as long as they stay inside of this ecosystem they will buy from you", "lines": [693, 721]},
+        "rights_approval": {"status": "unknown", "reason": "Consent to ongoing contact, opt-out and quiet time are not addressed in the body."},
+        "artifacts": {"status": "explicit", "text": "Follow-up content/educational assets sent without CTA.", "quote": "And send them a content piece or an educational piece without any call to action right because they already know what's up", "lines": [733, 738]},
+        "success_evidence": {"status": "explicit", "text": "Claimed: leads 'eventually buy' and the sales cycle shortens; asserted, not measured.", "quote": "And they will Eventually buy right and they will pay attention now", "lines": [740, 744]}
+      },
+      "unsafe_or_rejected": [
+        "lines 702-703: 'As long as people stay inside of your ecosystem And you don't let them escape' - trapping framing; rejected.",
+        "lines 715-721: follow up 'every single time till they buy ... every single person that you are in contact with will buy' - indefinite pursuit regardless of decline; rejected.",
+        "line 737: 'you need to guess what kind of problem they might have' - guessed needs are hypotheses, never stated as known facts about the lead."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/tffweetudt.txt#p09",
+      "source_variant_note": "Body matches the positive parts: frame the prospect that you will provide every answer they need to decide faster (754-760), send information as fast as possible and 'how they like to receive it' (771-772), with the specific content pieces needed (776). The 'ethical duty to sell' (671-681) is the host's belief and does not license ignoring a decline; consent, opt-out and quiet time are absent from the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Between a lead's expression of interest and their decision (e.g. before a booked call), when sending information.", "quote": "To send them this information as fast as humanly possible How they like to receive it as well which is extremely important", "lines": [745, 774]},
+        "member_inputs": {"status": "inferred", "text": "The lead's preferred format/channel and the actual questions they are seeking answers to.", "reason": "Line 772 names format preference; 745-751 the answers they seek.", "lines": [745, 772]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Frame the lead: 'I will provide every answer you need to decide faster; keep an eye out for additional information.' 2) Send the answers as fast as possible rather than waiting for the call. 3) Use the format they prefer. 4) Send the specific content pieces that answer their questions.", "quote": "When you frame these people you tell them hey john I will provide you with every single answer that you need right", "lines": [745, 776]},
+        "decisions": {"status": "inferred", "text": "Format and channel follow the recipient's preference.", "reason": "Line 772 makes 'how they like to receive it' the determinant.", "lines": [772, 772]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop; its 'ethical duty to sell' (671-681) is recorded below as not a licence to ignore a decline."},
+        "numerical_assumptions": {"status": "explicit", "text": "'Two days' wait until the call as the delay to avoid (763-764). Example.", "quote": "Why would you let them wait for fucking two days", "lines": [763, 764]},
+        "rights_approval": {"status": "unknown", "reason": "Consent, opt-out and quiet hours are not addressed."},
+        "artifacts": {"status": "explicit", "text": "Pre-call information/content pieces delivered in the lead's preferred format.", "quote": "With the specific content pieces needed to do so", "lines": [768, 776]},
+        "success_evidence": {"status": "inferred", "text": "Faster buying decisions / shorter sales cycle; unmeasured.", "reason": "Lines 744 and 774 state the goal as a faster decision.", "lines": [744, 774]}
+      },
+      "unsafe_or_rejected": [
+        "lines 671-681: 'It's truly your ethical duty to sell these people ... your moral duty' - belief framing; never a reason to continue after a decline.",
+        "line 737 (context for 'real known needs'): guessed problems are hypotheses, not facts."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

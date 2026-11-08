@@ -1,0 +1,70 @@
+{
+  "source_id": "C/8vd5ktvibf.txt",
+  "raw_sha256": "48b7fbc71aca1e7b969df4003c0b7302b45f2824d303c6ee00c9222e39b419cd",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 12",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or 'this is by' statement anywhere in the 12-line body; first-person speaker unnamed. Authorship not established.",
+    "Auto-transcribed speech. Lines 5 'hotspots, high rows' are most likely garbled product names (HubSpot, Hyros) but cannot be confirmed from the text. Lines 10-12 'fall under this band box' / 'don't fall for that carrier' are garbled.",
+    "The spec summary's 'reconcile identities/source attribution without duplicating or crossing member data' and 'A recommendation is not an implemented authorized connector' do not appear in the body; they are spec-author policy glosses."
+  ],
+  "procedures": [
+    {
+      "id": "C/8vd5ktvibf.txt#p01",
+      "source_variant_note": "Body gives a tool recommendation, not a procedure: Close.com or Pipedrive as the sales CRM, a separate CRM for marketing, and the two-CRM split only when the business is at higher numbers/scale. Zoho is explicitly not recommended. The spec summary's identity-reconciliation / no-data-crossing clause is not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a business running a sales team and marketing efforts that is 'doing some higher numbers' and wants accurate number tracking at scale.", "quote": "I recommend you doing the same if you're doing some higher numbers and you want to keep track of the numbers as accurately as possible when you are at scale.", "lines": [8, 9]},
+        "member_inputs": {"status": "inferred", "text": "The member's current CRM setup and their revenue/volume level (to judge whether they are 'at scale').", "reason": "The recommendation is conditional on scale and on having separate sales and marketing functions; the source names no other inputs.", "lines": [3, 9]},
+        "prerequisites": {"status": "inferred", "text": "A sales team and distinct marketing efforts exist; business is at 'high six figures' or similar scale.", "reason": "The clients described as using two CRMs are 'doing high six figures' with a sales team and marketing efforts.", "lines": [3, 5]},
+        "ordered_steps": {"status": "explicit", "text": "1) Use Close.com (preferred, 'number one') or Pipedrive as the sales CRM. 2) At higher scale, run a second CRM strictly for marketing. 3) Avoid Zoho. No sequence beyond this is given.", "quote": "most of our clients that are doing high six figures, they have CRM for the sales team, and also a CRM strictly for their marketing efforts, like hotspots, high rows, for example, what I would highly recommend.", "lines": [3, 6]},
+        "decisions": {"status": "explicit", "text": "Branch: one CRM vs two separate CRMs. Two is recommended only if the member is at higher numbers/scale and wants more accurate tracking.", "quote": "And they have two separate ones, one for sales, one for marketing, and I recommend you doing the same if you're doing some higher numbers", "lines": [7, 8]},
+        "exceptions": {"status": "explicit", "text": "Zoho is used by some but not recommended.", "quote": "Sometimes they have like Zoho, some people have that I wouldn't recommend that one.", "lines": [6, 7]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Lines 1-9 contain no stop/wait condition; the number-buying warning is recorded under p02."},
+        "numerical_assumptions": {"status": "explicit", "text": "'high six figures' (revenue level of clients using two CRMs) - descriptive example, not a threshold rule.", "quote": "most of our clients that are doing high six figures", "lines": [3, 4]},
+        "rights_approval": {"status": "unknown", "reason": "Choosing and paying for a CRM is a vendor/spend decision, but the source says nothing about approval, budget or data permissions."},
+        "artifacts": {"status": "inferred", "text": "Two CRM instances: one for the sales team, one for marketing.", "reason": "This is what the recommended setup produces.", "lines": [4, 7]},
+        "success_evidence": {"status": "inferred", "text": "Numbers tracked 'as accurately as possible'; no metric or window stated.", "reason": "The only stated benefit is accuracy of tracking.", "lines": [8, 9]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8vd5ktvibf.txt#p02",
+      "source_variant_note": "Body gives a present-tense warning ('I'm telling you right now') not to buy phone numbers from Close.com because the numbers are 'not valid'. No date, vendor verification or alternative is given. The spec's 'historical anecdote' framing is a reading, not source wording. Lines 10-12 are partly garbled.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when using Close.com as the sales CRM and considering buying phone numbers through it.", "quote": "Again, for the sales CRM, make sure that you don't buy numbers from close.com", "lines": [9, 10]},
+        "member_inputs": {"status": "inferred", "text": "Whether the member uses Close.com and intends to purchase calling numbers through it.", "reason": "The warning only matters in that situation.", "lines": [9, 10]},
+        "prerequisites": {"status": "inferred", "text": "Close.com in use as the sales CRM.", "reason": "The warning is scoped 'for the sales CRM' immediately after recommending Close.com.", "lines": [1, 10]},
+        "ordered_steps": {"status": "explicit", "text": "Single action: do not buy phone numbers from Close.com.", "quote": "make sure that you don't buy numbers from close.com because you can fall under this band box, like their numbers are not valid.", "lines": [10, 11]},
+        "decisions": {"status": "not_applicable", "reason": "Single prohibition, no branch."},
+        "exceptions": {"status": "unknown", "reason": "The source gives no case in which buying numbers from Close.com would be acceptable, nor an alternative provider."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not purchase numbers from Close.com.", "quote": "I'm telling you right now, so make sure that you don't fall for that carrier.", "lines": [11, 12]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 9-12."},
+        "rights_approval": {"status": "unknown", "reason": "Buying numbers is a spend action but the source does not address approval; the warning itself is not a permission to buy elsewhere."},
+        "artifacts": {"status": "not_applicable", "reason": "A warning; nothing is produced."},
+        "success_evidence": {"status": "unknown", "reason": "The source does not say how to verify number validity or what 'band box' means (degraded wording)."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8vd5ktvibf.txt#p03",
+      "source_variant_note": "The statement 'A recommendation is not an implemented authorized connector' is a spec-author policy note. No corresponding text exists in the body; the body only recommends tools (lines 1-9).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec-author meta-statement; the body contains no such procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Spec-author meta-statement; no body text."},
+        "prerequisites": {"status": "not_applicable", "reason": "Spec-author meta-statement; no body text."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Spec-author meta-statement; no body text."},
+        "decisions": {"status": "not_applicable", "reason": "Spec-author meta-statement; no body text."},
+        "exceptions": {"status": "not_applicable", "reason": "Spec-author meta-statement; no body text."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Spec-author meta-statement; no body text."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Spec-author meta-statement; no body text."},
+        "artifacts": {"status": "not_applicable", "reason": "Spec-author meta-statement; no body text."},
+        "success_evidence": {"status": "not_applicable", "reason": "Spec-author meta-statement; no body text."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

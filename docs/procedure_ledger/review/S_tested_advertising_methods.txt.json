@@ -1,0 +1,265 @@
+{
+  "source_id": "S/tested_advertising_methods.txt",
+  "raw_sha256": "99ae264e561ec9c69e0a541e0804ce87c55dc6bea1386e46b8751ad49a0877eb",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 03",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline for the digest's author. The body is a summary of another author's book: 'John Caples' \"Tested Advertising Methods\" is a foundational text in direct response marketing' (line 3). Attribution is therefore mixed: concepts credited to Caples, modern applications and all examples by an unnamed summariser. The phrase 'Let me break down the core concepts' (line 3) reads like an assistant/AI-generated digest. Jeremy Haynes is not named anywhere in lines 1-140.",
+    "All figures in the examples (14,392 people; 37%; $237.84; 217%; 1,342; 31%; 10,000+, etc.) are hypothetical sample copy, not data. The only figure attributed to Caples is '50-75% of an advertisement's effectiveness' for headlines (line 13).",
+    "Tension between line 11 (scale the winner on open rates) and lines 9/136 (track conversions, not just engagement). Recorded as contradictory in p03.",
+    "Line 1 begins with a BOM character."
+  ],
+  "procedures": [
+    {
+      "id": "S/tested_advertising_methods.txt#p01",
+      "source_variant_note": "The spec folds principles 1-8 (lines 5-73) into one procedure. The body presents each as Key Concept + Modern Application bullets + Example. The 'claims backed by data' wording is from takeaway 3 (line 132). Spec summary matches the body's content; the example numbers it lists (lines 20-22, 33, 73, 87, 98, 119, 128) are indeed invented sample figures.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to anyone creating digital marketing assets (landing pages, emails, ad creatives, VSL titles) and deciding how to write and test them.",
+          "quote": "* Implement A/B testing for all digital assets (landing pages, emails, ad creatives)",
+          "lines": [
+            8,
+            8
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The asset to be tested, a list/audience segment to split, the product's benefit claims and any real data behind specific numbers.",
+          "reason": "Line 11 assumes a list that can be segmented; line 68 and 132 require numbers/data for specific claims; line 37 requires knowing the audience and product.",
+          "lines": [
+            11,
+            132
+          ]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Analytics able to track conversions; a list or traffic source large enough to split.",
+          "reason": "Line 9 'Use analytics platforms to track conversion metrics'; line 11 'Send each to a segment of your list'.",
+          "lines": [
+            9,
+            11
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Create two versions differing in one variable (e.g. subject line) with identical content; 2) send each to a segment of the list; 3) measure; 4) scale up the winner; 5) test the next element. Alongside: test multiple headline variations (15-18); pick headline class by context (29-31); test appeals in different ad sets (39-41); match copy length to product complexity (49-51); simplify language to ~6th-8th grade (56-58); write present tense second person (63-65); use specific figures (70-72).",
+          "quote": "create two versions with different subject lines but identical content. Send each to a segment of your list, measure open rates, and scale up with the winner before testing the next element.",
+          "lines": [
+            11,
+            11
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Headline class by use: self-interest for landing pages, news for launches, curiosity+self-interest for email. Copy length: long for complex/expensive products, short for simple ones.",
+          "quote": "* For complex or expensive products, create long-form sales pages with comprehensive information * For simple products, focus on concise, benefit-driven copy",
+          "lines": [
+            49,
+            50
+          ]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Curiosity headlines work best only when combined with self-interest.",
+          "quote": "3. Curiosity: Arousing reader curiosity (though this works best when combined with self-interest)",
+          "lines": [
+            27,
+            27
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "The source never says to stop or wait; the spec's 'not invented exact numbers' is the spec author's reading of line 132 ('backed by data'), not a stop instruction in the body."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Caples' claim: headlines account for 50-75% of an ad's effectiveness (line 13, attributed, not measured here). Guideline: ~6th-8th grade reading level (56). All others are sample-copy figures, not data: 15 pounds, 3-week, 14,392 people (20-22); 37% (33); 15% more weight, 30 days (43-44); $237.84 annual (73); 7 days (87); 10+ hours (80).",
+          "quote": "Caples suggests they account for 50-75% of an advertisement's effectiveness.",
+          "lines": [
+            13,
+            13
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "No approval, budget or rights step is mentioned."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A/B test variants of landing pages, emails, ad creatives; multiple headline variations; subject lines; VSL titles/thumbnails; long-form or concise sales pages.",
+          "quote": "* Test multiple headline variations for landing pages * Optimize email subject lines and preview text * Create attention-grabbing headlines for social media ads * Test different video titles and thumbnails for VSLs",
+          "lines": [
+            15,
+            18
+          ]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "The winning variant is identified by measured results: open rates in the worked example (line 11), conversion metrics per the principle (line 9). No sample size or time window is given.",
+          "quote": "* Use analytics platforms to track conversion metrics, not just engagement",
+          "lines": [
+            9,
+            9
+          ]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 20-22, 33, 43-44, 73, 87: example headlines contain invented specific numbers and health/medical outcome claims ('Lose 15 Pounds', 'Helped 14,392 People Lose Weight', 'eliminates back pain in as little as 7 days by correcting spinal alignment') presented as copy models; they must not be reproduced as fact or used where no data backs them (fabricated proof / health claims)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/tested_advertising_methods.txt#p02",
+      "source_variant_note": "Covers principles 9-10 (subheads, captions; lines 74-87) and the channel-specific applications (email, landing page, VSL, ad creative; lines 88-128) plus takeaway 7 (line 136). Spec summary matches the body.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when structuring long copy for scanners and when adapting the principles to email, landing pages, VSLs and ad creatives.",
+          "quote": "Key Concept: Subheads serve two purposes: they tell your story to skimmers, and they pull readers deeper into your copy.",
+          "lines": [
+            75,
+            75
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Images needing captions, the key selling points, testimonials/case studies with measurable results, and the channel being used.",
+          "reason": "Lines 84-85 (captions on images), 104 (specific testimonials with measurable results), 89/100/114/120 (channel sections).",
+          "lines": [
+            84,
+            120
+          ]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "The source lists applications but no preconditions."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "Landing page structure in order: 1) headline on primary benefit; 2) subhead elaborating; 3) problem identification; 4) solution introduction; 5) specific benefits with proof; 6) objection handling; 7) strong guarantee; 8) clear CTA. Email: test subject lines by headline type, structure sequences across appeals, short paragraphs/specific claims, clear CTA (90-93). VSL: hook combining curiosity and self-interest, tested narrative formula, conversational language, multiple CTAs (115-118). Ads: test headlines, supporting images, single appeal, systematic testing (121-124).",
+          "quote": "1. Headline focused on primary benefit 2. Subhead that elaborates on the headline 3. Problem identification (pain points) 4. Solution introduction 5. Specific benefits with proof elements 6. Objection handling 7. Strong guarantee 8. Clear call to action",
+          "lines": [
+            106,
+            113
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Branch by channel: email marketing, landing pages, VSLs, ad creatives each get their own application set.",
+          "quote": "8. Optimize for the Channel: Adapt Caples' principles to the unique requirements of each marketing channel.",
+          "lines": [
+            137,
+            137
+          ]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "No 'do not' conditions stated in this section."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "All figures are sample-copy examples, not data: 10+ hours/week, 3-step (80); 7 days (87); doubled conversion rate (95); 217% in 30 days (98); 50% off, expires Friday (99); 7 minutes, 1,342 business owners (119); 31% in 14 days (126); 15 hours/week (127); 10,000+ marketers (128).",
+          "quote": "* Email 4 (Proof): \"Case study: How Mark increased conversions by 217% in 30 days\"",
+          "lines": [
+            98,
+            98
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "Not addressed."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Subheaded landing pages and emails; captioned images; a 5-email sequence (curiosity, problem, solution, proof, offer); landing page in the 8-part structure; VSL script; ad creative test set of three appeals.",
+          "quote": "Example Email Sequence: * Email 1 (Curiosity): \"The unusual method that doubled our client's conversion rate\"",
+          "lines": [
+            94,
+            95
+          ]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Measure conversions and sales rather than engagement; no window or sample size given.",
+          "quote": "7. Measure Real Results: Focus on conversions and sales, not just engagement metrics.",
+          "lines": [
+            136,
+            136
+          ]
+        }
+      },
+      "unsafe_or_rejected": [
+        "line 99: example offer email 'Special opportunity: Get our conversion system at 50% off (expires Friday)' models a deadline; if used without a real deadline it is a fake deadline. Record as example only.",
+        "lines 95, 98, 119, 128: example proof statements with invented figures ('doubled our client's conversion rate', '217% in 30 days', 'helped 1,342 business owners', 'Join 10,000+ Elite Marketers') must not be reused as real proof."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/tested_advertising_methods.txt#p03",
+      "source_variant_note": "The spec statement is the spec author's caveat on the worked example at line 11, which treats an open-rate winner as the thing to 'scale up'. The body does not itself say open rates cannot establish sales uplift; it does say elsewhere to track conversions not just engagement (lines 9, 136). The procedure as the spec phrases it is not in the body.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when interpreting the subject-line A/B test example.",
+          "quote": "Send each to a segment of your list, measure open rates, and scale up with the winner before testing the next element.",
+          "lines": [
+            11,
+            11
+          ]
+        },
+        "member_inputs": {
+          "status": "not_applicable",
+          "reason": "Interpretive caveat, no inputs."
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "Interpretive caveat."
+        },
+        "ordered_steps": {
+          "status": "not_applicable",
+          "reason": "No steps; the body gives no procedure for stating uncertainty, sample size or causality."
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No branch."
+        },
+        "exceptions": {
+          "status": "not_applicable",
+          "reason": "None."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "The body never says to withhold a sales-uplift claim; the constraint is the spec author's."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No sample sizes, confidence levels or windows appear anywhere in the body."
+        },
+        "rights_approval": {
+          "status": "not_applicable",
+          "reason": "None."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "None."
+        },
+        "success_evidence": {
+          "status": "contradictory",
+          "text": "The worked example scales the winner on open rates, while the principle and the takeaway say to track conversions/sales, not just engagement.",
+          "reason": "Line 11 ('measure open rates, and scale up with the winner') vs line 9 ('track conversion metrics, not just engagement') and line 136 ('Focus on conversions and sales, not just engagement metrics').",
+          "lines": [
+            9,
+            136
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

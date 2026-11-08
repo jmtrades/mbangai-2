@@ -1,0 +1,182 @@
+{
+  "source_id": "C/ycx47o05qe.txt",
+  "raw_sha256": "9ebe04883b188a20d7df6aa5c132a235ee9f3229c11a7fe4c0e457befc718e33",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 06",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or author header. Small-group outreach call led by an unnamed peer coach (not the programme founder: the speaker offers 'I can even tell Mbang sent a message' for a member, lines 325-328, and refers to 'David'/'Dave' as another coach whose method differs, lines 26, 59, 436-438). Participants: Isaac (2, 43-47, 460-483), Ben (49, 68, 351), Nero (33, 355, 582). Programme staff: a CSM referred to as 'Adans' and 'Zach' (583-605). Third parties named as examples or contacts: Eddie Maloof (89-92), 'Stark/Scott Kelly' mentorship (281-282), Jack Lowe (361), Brian Mark (364), Nick Burns (366), Dior (391), Sergio (383). No author is asserted.",
+    "Degraded ranges: lines 1-16 (join chatter), 80-81, 93-98 ('this is like that' repeats while screen-sharing), 117-120, 141, 234-235, 419-423, 465-466, 548 (dots). Screen-shared examples (DM threads, funnels) are referred to but not in the body (lines 85-104, 174-185, 223-231).",
+    "The speaker's own outreach history includes continuing to message prospects after a 'not interested' and 'until he blocks you' (lines 209-253, 416-417); these are recorded under unsafe_or_rejected, not as procedure."
+  ],
+  "procedures": [
+    {
+      "id": "C/ycx47o05qe.txt#p01",
+      "source_variant_note": "Lines 62-113, 128-161, 288-302: personalised cold outreach. Find prospects who talk to camera and have systems, starting with 5-10k-follower accounts rather than 100k+ 'big fish'; build a draft VSL funnel with the prospect's own face/video in it; record a Loom under two minutes that gets straight to the point, references their actual content, proposes a specific system, and ends with a book-a-call CTA; 5-10 very personalised sends per day; a complete profile (reels, highlights) raises response rates. The spec summary matches. Volume talk ('sending messages all day', 541-543) and persistence beyond refusal are recorded under unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Cold outreach to coaches/creators with an audience, especially when seeking a first client; start with accounts of about 5-10k followers, not the biggest names.", "quote": "I need to make sure you have to start off. I will start off someone that has like five to 10,000 followers, because you can still make a lot of money through them.", "lines": [153, 155]},
+        "member_inputs": {"status": "explicit", "text": "The prospect's own face/content placed into a draft VSL funnel, their existing YouTube videos to reference, and a sub-two-minute Loom recorded by the member.", "quote": "would record a loom starting with the VSL funnel that they see inside their like they see their face in it essentially. You guys know what I'm saying? I'm not sure how soon as they open my message they see their own face on a VSL funnel and then they're more likely to open it you know.", "lines": [75, 78]},
+        "prerequisites": {"status": "explicit", "text": "A funnel template (webinar or VSL) in which the prospect's video can be swapped in; a filled-out profile (picture, bio, highlights, reels) materially increases responses.", "quote": "but now if you have when I added my profile and I added my highlights and I added all of these The response rate increased dramatically.", "lines": [290, 291]},
+        "ordered_steps": {"status": "explicit", "text": "1) Scope prospects (through followings) who talk to camera and have offers/systems; start with 5-10k followers. 2) Build a draft VSL/webinar funnel with the prospect's own face in it. 3) Record a Loom under two minutes: greet, get straight to the point, walk through what it would look like if they implemented the system, referencing their own videos. 4) End with a simple CTA: let's book a call. 5) Send 5-10 deeply personalised outreaches per day. 6) Follow up, including sending some of your own reels as examples.", "quote": "I go into the details of explaining what what it would look like and I keep it under two minutes long like I keep under two minutes long keep it personalized to them I go even some I go over some of these YouTube videos I say look if you were to implement this here and do this here and then we actually put this system in place and then I will go and then I'll just put the call to action as just let's book a call", "lines": [108, 113]},
+        "decisions": {"status": "explicit", "text": "If nobody responds, take a different avenue. Use the webinar version of the funnel draft rather than the call version if you now sell webinars. Choose the first targets by realistic response likelihood (5-10k followers), then let results open bigger doors.", "quote": "And also, when you guys are going into it, if it's getting to a point where like, okay, you feel like you can't even like get anyone to respond. Then you want to take a different avenue.", "lines": [82, 84]},
+        "exceptions": {"status": "explicit", "text": "Do not start with 100k/80k/70k-follower accounts when chasing a first client.", "quote": "I'm trying to send my first client I'm not going to go for the big fishes here anyway I'm not going to go for people that have 100 key followers or 80 key followers 70 key followers are people that have systems", "lines": [70, 72]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body never says to stop contacting a prospect; it says the opposite (lines 209-211, 416-417), recorded under unsafe_or_rejected."},
+        "numerical_assumptions": {"status": "explicit", "text": "Loom under two minutes (109). Volume 'five to ten per day' (149-150). Target accounts 'five to 10,000 followers' (154) vs 'big fishes' at 100k/80k/70k (72). Speaker had done 25 messages that day (57). Examples: a prospect's brother with 'two million subs on YouTube' (91); a small-following prospect who made 'a hundred something K' on a webinar launch with '70 followers 60 followers' (189-190, likely thousands); '30 minutes on the video' effort (447); reply 'within 24 hours' (185); followed up 'three weeks straight' (213). All anecdotal.", "quote": "I was probably doing I wasn't doing enough like I remember I wasn't doing enough enough at all I was doing maybe five to ten per day 10 per day. But they were very, very personalized. Like, really deep ones. So then I would get responses.", "lines": [148, 150]},
+        "rights_approval": {"status": "inferred", "text": "The draft funnel uses the prospect's face and videos without their permission, and outreach is unsolicited; the body treats both as fine and names no permission step.", "reason": "Lines 75-78 and 207 describe putting the prospect's face on a VSL funnel before any contact; nothing addresses rights to their likeness or content.", "lines": [75, 78]},
+        "artifacts": {"status": "explicit", "text": "A personalised Loom video (under two minutes) and a draft VSL/webinar funnel showing the prospect's own face.", "quote": "And what made me different was the fact that I'm really putting their face on a VSL", "lines": [206, 207]},
+        "success_evidence": {"status": "explicit", "text": "Responses from prospects (DM replies, 'let me speak to my guys ... within 24 hours'); no response rate or window is measured.", "quote": "But they were very, very personalized. Like, really deep ones. So then I would get responses.", "lines": [150, 150]}
+      },
+      "unsafe_or_rejected": [
+        "lines 209-216: 'I don't stop responding to them. I don't stop until they respond to me. I don't care ... I followed up for like three weeks straight'; persistence without limit, rejected as a rule.",
+        "lines 229-253: speaker 'keep spamming, keep spamming' a prospect who replied 'sorry, you're not interested', then after three weeks resumed with 'voice messages' until he answered and closed; pressure after an explicit refusal, rejected.",
+        "lines 541-543: 'just sending messages all day all day all day'; volume framing, not adopted.",
+        "lines 75-78 and 206-207: placing the prospect's face on a funnel before contact is recorded as a caution on likeness/content rights."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ycx47o05qe.txt#p02",
+      "source_variant_note": "Lines 257-278 (and 288): for a prospect who does good work and appears to have an ego, do not attack his funnel or say 'don't use a booking funnel'; approach as a partnership proposal; and 'speak with a lot of conviction. You need to speak like you've been there a hundred times before ... I really read multiple offers. I've done this. I've done that'. The spec summary reads the last part as fabricated experience and adds that the demo should be labelled private and rights respected; nothing in the body says to label the demo or mentions asset rights. Recorded as the spec author's guardrail.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When the prospect already does good work and seems to have an ego: tailor the pitch so it does not attack their current funnel.", "quote": "I would say for someone like this, just looking at how he is, I can tell he has some sort of, like, not like an ego on a way, right? So you want to make sure you're not attacking him when you say, oh, don't, don't, don't use book a funnel.", "lines": [261, 264]},
+        "member_inputs": {"status": "unknown", "reason": "The body names nothing specific the member must supply beyond the pitch itself."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "inferred", "text": "1) Judge the prospect's quality and ego from their profile. 2) Frame the message as 'go into partnership with you' rather than criticism. 3) Deliver with conviction.", "reason": "The passage is advice fragments (lines 261-278), not a sequence.", "lines": [261, 278]},
+        "decisions": {"status": "explicit", "text": "For high-quality, ego-driven prospects, pitch partnership instead of pointing out funnel flaws.", "quote": "For someone like this, what I would, what I would go about, now I'll go into partners with you.", "lines": [265, 266]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 257-278 ('a hundred times before' is a figure of speech)."},
+        "rights_approval": {"status": "unknown", "reason": "The body says nothing about labelling the demo, asset rights or permissions."},
+        "artifacts": {"status": "unknown", "reason": "No deliverable is named in this passage; the Loom/funnel draft is recorded under p01."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 272-278: 'You need to speak like you've been there a hundred times before ... I really read multiple offers. I've done this. I've done that'; invites claiming experience the member does not have (invented track record), rejected; conviction about what you can actually do is kept."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ycx47o05qe.txt#p03",
+      "source_variant_note": "Lines 319-417: use warm connections. The coach offers to get 'Mbang' to send a message vouching for Nero to a prospect in his city (325-331); his own first client was a friend from gaming contacted by FaceTime within two days of learning the model (333-347); 'use whatever you have available to you' (the 'Cuban links', 348-357); map who you know and who they follow; ask a known sales manager (Nick Burns) for a message or referral (364-379); even a no can become a referral (394-399). The spec summary matches; its point that this is not permission for the system to contact MBang is the spec author's guardrail; the body's offer is a person-to-person favour.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When looking for first or next clients: start from people you already know, who follow you, or whom you can be introduced to.", "quote": "So you need to use, this is like what they always talk about, like the Cuban links and things like that. But you need to use whatever you have available to you.", "lines": [348, 350]},
+        "member_inputs": {"status": "explicit", "text": "A list of who follows you, who you know, and which bigger names in the space you have worked with or can be introduced by.", "quote": "Like Ben, I'm sure, like you're thinking right now in your head, okay, who follows me, who do I know, follow certain people. And you need to use whatever you have to your advantage.", "lines": [351, 355]},
+        "prerequisites": {"status": "inferred", "text": "An existing relationship or shared context (same city, former colleague, mutual follow).", "reason": "Every example rests on a prior relationship: a gaming friend, a former sales manager, a local contact who already follows the member.", "lines": [333, 372]},
+        "ordered_steps": {"status": "explicit", "text": "1) List your existing contacts and followers. 2) Contact them directly (call/FaceTime) and propose working together. 3) For bigger names you worked under, ask for a message or introduction, and look at who they follow for further prospects. 4) If a contact declines, ask for a referral.", "quote": "Okay, from there, you can look at people that follow him or people that he follows and things like that, right? And you can find out what potential people that that he follows. And then you can use that as well. You could say even though these big sales managers, I worked with them together,", "lines": [368, 372]},
+        "decisions": {"status": "explicit", "text": "Even if the warm contact does not want to work with you, he may refer you to someone he knows.", "quote": "Even if he doesn't want to work with you specifically, he can even refer you potentially. That he knows or another guy.", "lines": [397, 399]},
+        "exceptions": {"status": "explicit", "text": "Unpaid 'apprenticeship' arrangements tend not to work because the other side does not put in the same effort; aim for a paid partnership.", "quote": "Because when people don't pay, like, the apprenticeship never really works because they don't put in the same effort to be honest from what I've noticed and what I realized.", "lines": [400, 401]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop condition; it says the opposite at lines 416-417 (recorded under unsafe_or_rejected)."},
+        "numerical_assumptions": {"status": "explicit", "text": "Speaker's first client: a friend known 'six years ago' from gaming, contacted 'Within the first two days' of learning the model, first offer run 'within that month' (336-347). A participant previously scaled a contact's business to '34k' (452). Anecdotes.", "quote": "Within the first two days I knew about group operating, I contacted this guy already directly. After the meal, this is this. I gave him a face time. I said, let's do this, let's do this, let's do that. And then we ran our first office together within that month.", "lines": [342, 347]},
+        "rights_approval": {"status": "inferred", "text": "Having a third party (the programme founder, a former manager) send a vouching message requires that person's agreement; the coach offers it personally, which is not the member's authority to use their name.", "reason": "Lines 325-331 are the coach volunteering to ask Mbang; lines 376-379 assume the sales manager 'will be more than willing'; nothing in the body records consent.", "lines": [325, 379]},
+        "artifacts": {"status": "inferred", "text": "A direct message or call to a known contact, and an introduction/vouching message from a mutual connection.", "reason": "The body describes these touches but names no template.", "lines": [327, 346]},
+        "success_evidence": {"status": "explicit", "text": "Speaker's first client came from a friend and still has a retainer; first offer run within a month. Anecdotal.", "quote": "me, my first ever client was someone that I knew and we still talk to each other for this day. Like, he is still has a retainer.", "lines": [333, 334]}
+      },
+      "unsafe_or_rejected": [
+        "lines 416-417: if a contact says no, 'you can even continue messaging him. Until he blocks you'; harassment after refusal, rejected.",
+        "lines 325-328: coach offers to have the founder message a prospect on the member's behalf; recorded as a personal favour, not as permission for anyone else to contact the founder or send messages in his name."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ycx47o05qe.txt#p04",
+      "source_variant_note": "Lines 436-448: asked whether to ask a question before sending the video (as David teaches), the speaker says he would not: he sends the video straight ('I made this a quick video for you'), except where there is an existing connection, and notes this is something he and David disagree on. His reasoning: a busy prospect reacts badly to 'can I send you this video?' but respects visible upfront effort. The spec summary matches: this is a coach-level disagreement that must be kept as two variants, not resolved.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Deciding how to open a cold DM: ask permission first (David's method) or send the personalised video straight away (this speaker's method).", "quote": "Yeah, I had a question basically about the like what do you think about asking a question before sending the video how David was saying to do?", "lines": [436, 436]},
+        "member_inputs": {"status": "inferred", "text": "The personalised video (p01) ready to send.", "reason": "The direct method sends the video in the first message.", "lines": [439, 441]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated beyond having the video."},
+        "ordered_steps": {"status": "explicit", "text": "Direct variant: 1) 'What's up brother? How are you?' 2) 'I made this quick video for you.' 3) Send the video with the suggestion you could do something together. 4) Keep following up. Permission-first variant (David's): ask a question/permission before sending the video (not detailed in this body).", "quote": "I like to just treat, what's up brother? How are you? Send the video? I made this a quick video for you. You're not going to get watching it. I think we could do something together. There's some right? And then you just keep responding to me, keep responding to me.", "lines": [439, 441]},
+        "decisions": {"status": "explicit", "text": "Two coach variants: this speaker sends the video straight; David asks first. The speaker's own exception: ask first only when you already have a connection to the person.", "quote": "Honestly, I wouldn't do that myself. Everyone has their own method. Me, I'll just send the video straight. Like, I want to see a point of asking permission. Unless it's someone you know where you have connection to. This probably something me David disagree on, but to me, I think the best literally the best way is just doing what I do.", "lines": [437, 438]},
+        "exceptions": {"status": "explicit", "text": "Where you have an existing connection, asking first is acceptable.", "quote": "Unless it's someone you know where you have connection to.", "lines": [438, 438]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Illustrative: a prospect 'already making like 100K' (443); '30 minutes on the video' of upfront effort (447). Examples, not rules.", "quote": "I'm already making like 100K and I have my own personal band all of this and I'm building my personal band and then I get a message saying, oh, can I send you this video?", "lines": [443, 444]},
+        "rights_approval": {"status": "not_applicable", "reason": "Choice of opening message; no spend or third-party rights beyond those recorded in p01."},
+        "artifacts": {"status": "inferred", "text": "The opening DM text plus the video.", "reason": "The speaker recites his opening lines.", "lines": [439, 441]},
+        "success_evidence": {"status": "inferred", "text": "The speaker asserts prospects respond to visible upfront effort; no comparison data between the two methods.", "reason": "Lines 445-448 give the rationale only.", "lines": [445, 448]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ycx47o05qe.txt#p05",
+      "source_variant_note": "Lines 43-45: Isaac reports delaying a webinar because 'about 20k' was held by Stripe while commissions had to be paid out to everyone and the cash position 'was a bit miscalculated'; they are now pushing to collect 15k. This is a participant's report, not a taught procedure; the spec's lesson (held funds are not available cash) is the spec author's reading. Lines 44-45 are partly garbled.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When payment-processor funds are on hold while commissions or other payouts fall due.", "quote": "Yeah, yeah, we need to delay one of them because because before about 20k health by stripe and then we need to pay out commission for for everyone and then it was like a bit miscalculated.", "lines": [44, 44]},
+        "member_inputs": {"status": "inferred", "text": "Knowledge of which collected funds are held versus settled, and the schedule of commission payouts.", "reason": "The miscalculation arose from treating held funds as available while owing commissions.", "lines": [44, 45]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "inferred", "text": "1) Check which funds are held by the processor. 2) Count only settled funds as available for payouts. 3) If short, delay the launch or collect more before paying commissions.", "reason": "Reconstructed from the participant's account of what went wrong; the body gives no steps.", "lines": [44, 45]},
+        "decisions": {"status": "inferred", "text": "If held funds plus payout obligations leave a shortfall, delay the webinar/launch.", "reason": "The participant delayed one webinar for this reason.", "lines": [44, 44]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not treat processor-held balances as spendable cash for commissions.", "reason": "The only lesson the passage supports.", "lines": [44, 45]},
+        "numerical_assumptions": {"status": "explicit", "text": "About 20k held by Stripe (44); 15k target to collect 'today' for the offer (45). Participant's figures.", "quote": "So right now we, we're pushing to get the 15k today for that offer and then I also have the AI guy that we're launching tomorrow", "lines": [45, 45]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal cash management; no new outgoing action."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ycx47o05qe.txt#p06",
+      "source_variant_note": "Lines 549-576: pricing a webinar/sales service. The speaker used to take 35% and pay the sales team himself; anchor high and, if needed, come down later; tell the client 'There's no point of going to Chitchat and going back and forth contracts', start now, and if within 30 days the percentage does not make sense, adjust (e.g. remove 15%); once, with 1.5K paid upfront but wanting 5K, he took 100% rev share on the offer's early revenue and 'grabbed like 6K instantly', then 10% rev share. Getting started fast matters more than the exact cut. The spec summary rejects skipping contracts and collecting more than owed; those points are recorded under unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "When agreeing the commission/rev-share and upfront terms for running a client's webinar or sales.", "reason": "The passage answers a question about 'how the price will be' and 'the credit rate' (549-550).", "lines": [549, 552]},
+        "member_inputs": {"status": "unknown", "reason": "The body does not say what the member must know (client revenue, costs) to set the percentage."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Anchor the percentage high (speaker's past: 35%, paying the sales team himself). 2) Propose starting immediately rather than negotiating. 3) Agree to revisit within 30 days if the percentage does not make sense. 4) Optionally recover an unpaid upfront amount from early rev share, then drop to the ongoing percentage.", "quote": "If within like the next 30 days, you think that the percentage doesn't make sense or We suggested in the way that we talked and we just did from there, you know, but I mean, the most important thing, let's just get started now and remove maybe 15% when you explain what you're doing, it makes sense to them", "lines": [556, 557]},
+        "decisions": {"status": "explicit", "text": "If the client balks within 30 days, lower the percentage (e.g. by 15%); if the upfront is short, temporarily take a higher rev share to recover it.", "quote": "Yeah, by the way, also quick one like what I did once was that I had like 1.5 Kup front, but then I wanted a 5K. So then I used to 100% rev share on all the money that he made in the beginning of the offer and then I used fucking grabbed like 6K instantly, you know. I also did that once and then I had 10% rev share", "lines": [559, 562]},
+        "exceptions": {"status": "explicit", "text": "Do not let haggling over the exact cut delay the start; getting going matters more.", "quote": "because the most important thing bro is just getting, getting, getting started, you know, you know, you don't want to wait too long or get greedy how much money you're getting, or things like that.", "lines": [566, 569]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "35% commission, speaker paying the sales team himself (551); revisit within 30 days (556); 'remove maybe 15%' (557); 1.5K upfront received vs 5K wanted; 100% rev share on early revenue yielding 'like 6K'; then 10% rev share (559-562). Speaker's own past deals.", "quote": "is like, I used to take 35-35% and then I would pay the sales team myself.", "lines": [551, 551]},
+        "rights_approval": {"status": "inferred", "text": "Rev-share and upfront terms are a contract with the client; the speaker advises skipping contract back-and-forth and starting on a verbal basis.", "reason": "Line 555 dismisses contract negotiation; lines 559-561 describe collecting more than the shortfall; no written agreement is mentioned.", "lines": [555, 562]},
+        "artifacts": {"status": "unknown", "reason": "No contract, term sheet or invoice is named."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated beyond 'it makes sense to them' (557)."}
+      },
+      "unsafe_or_rejected": [
+        "line 555: 'There's no point of going to Chitchat and going back and forth contracts this, this, that'; starting without a written agreement is rejected; terms need a versioned agreement.",
+        "lines 559-561: with 1.5K paid and 5K wanted (3.5K owed), the speaker took 100% of early rev share and 'grabbed like 6K instantly'; collecting more than the remaining balance, rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ycx47o05qe.txt#p07",
+      "source_variant_note": "Lines 460-540: Isaac's webinar debrief. Figures: 84% retention rate, 37.8% booking rate, close rate 23% 'before', and 'this was like 80% cold' traffic; the problem is 'only the sales process', so the plan is slight price drops and more incentives to lift close rate. The coach adds a webinar pre-frame: address 'should I wait or start now' at the start and ask who will take action today (506-533). The spec summary notes retention is not booking and the 80% is traffic composition, not a conversion rate; the body itself keeps them distinct. Webinars run Sundays 7pm Eastern (535-537).",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "After a webinar: review retention, booking and close rates and decide what to change for the next one.", "reason": "The passage is a post-webinar review of Isaac's numbers and plan.", "lines": [460, 483]},
+        "member_inputs": {"status": "explicit", "text": "Webinar retention rate, booking rate, close rate, and traffic temperature mix.", "quote": "rate, 84% retention rate, and they were at 37 37.8 percent to like booking rate, you know. So it was only the sales process.", "lines": [467, 471]},
+        "prerequisites": {"status": "inferred", "text": "The webinar has run and its funnel metrics are tracked.", "reason": "The figures are reported from a completed webinar.", "lines": [467, 478]},
+        "ordered_steps": {"status": "inferred", "text": "1) Read retention, booking and close rates separately. 2) Locate the weak stage (here: sales process after booking). 3) Adjust that stage (slight price drop, more incentives). 4) Pre-frame the next webinar: at the start, address whether to wait or start now and ask who will take action today. 5) Run the next webinar and compare.", "reason": "Assembled from Isaac's plan (472-476) and the coach's pre-frame suggestion (506-533); not numbered in the body.", "lines": [467, 533]},
+        "decisions": {"status": "explicit", "text": "When retention and booking are strong but close rate is weak, change the sales process (pricing/incentives) rather than the webinar content.", "quote": "So we're thinking like, we're thinking like, let's just take everything that we can do like like all the price dropping in like a slight way and putting more incentives because then then also the close rate will be higher as well.", "lines": [472, 476]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "84% retention rate (467); 37.8% booking rate (467-469); close rate 23% (477, 483), with '30%' also mentioned (482); traffic 'like 80% cold' (478), a traffic-mix figure, not a conversion; webinars at 7 p.m. Eastern on Sundays (536-537). One participant's webinar; not benchmarks.", "quote": "Because our close rate before was 23 percent, we probably can I mean, this was like 80% cool.", "lines": [477, 478]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal review; pricing changes are the member's own offer."},
+        "artifacts": {"status": "inferred", "text": "Revised webinar pricing/incentives and an opening pre-frame segment.", "reason": "Named as the plan, nothing written.", "lines": [472, 533]},
+        "success_evidence": {"status": "explicit", "text": "Close rate compared before and after the change (23% baseline).", "quote": "Yeah, it was 30%. At 23%. Yeah. So what's the problem with the clothes?", "lines": [482, 484]}
+      },
+      "unsafe_or_rejected": [
+        "lines 509-510: webinar pre-frame line 'the longer you wait, nothing's going to happen ... three months online, you're still going to be the same person as long as you don't take action'; recorded as a caution on pressure framing; a factual 'start today' prompt is kept."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ycx47o05qe.txt#p08",
+      "source_variant_note": "Lines 582-605: if a member's question in the questions channel goes unanswered, text the CSM, who forwards it to the coaches or makes sure they look at it; the CSM also chases members daily, reports who is or is not responding, and the coaches say 'This job is basically to harass you guys'. The spec summary's requirements of actual receipt and privacy are the spec author's guardrails; the body describes the escalation path only.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a member posts a question (in the questions channel) and nobody answers.", "quote": "Yeah, yeah, him, just if someone doesn't answer your question or something like that, text him, and he'll like, you know, he'll, he'll usually forward it to us or make sure we look at it.", "lines": [588, 589]},
+        "member_inputs": {"status": "explicit", "text": "The unanswered question, and optionally which coach it should go to.", "quote": "you have a question asking specifically and you can tell them like oh can you ask Zach about this or", "lines": [604, 605]},
+        "prerequisites": {"status": "inferred", "text": "The member is in contact with the CSM (he messages members daily).", "reason": "Lines 586 and 594 say the CSM has already messaged the members and is 'on our ass every single day'.", "lines": [586, 594]},
+        "ordered_steps": {"status": "explicit", "text": "1) Post the question in the questions channel. 2) If unanswered, text the CSM. 3) The CSM forwards it to the coaches or ensures they see it; you may name the coach to ask. 4) Respond to the CSM's own check-ins.", "quote": "Okay, so yeah, just make sure to respond to him and if your if your question is about answer you have a question asking specifically and you can tell them like oh can you ask Zach about this or", "lines": [603, 605]},
+        "decisions": {"status": "not_applicable", "reason": "Single escalation path."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 582-605."},
+        "rights_approval": {"status": "inferred", "text": "The CSM reports members' activity and responses back to the coaches ('this person responded, this person didn't'); the body names no consent for this monitoring.", "reason": "Lines 599-602 describe the reporting; nothing about privacy or agreement.", "lines": [599, 602]},
+        "artifacts": {"status": "inferred", "text": "A text message to the CSM containing the question.", "reason": "The body says 'text him'; no form is named.", "lines": [588, 588]},
+        "success_evidence": {"status": "inferred", "text": "The question reaches a coach and is answered; no tracking described.", "reason": "The body says the CSM will forward it or make sure the coaches look at it.", "lines": [589, 589]}
+      },
+      "unsafe_or_rejected": [
+        "lines 596-597: 'This job is basically to harass you guys like we need to make sure that that they're doing what they need to be doing'; harassment framing of accountability check-ins, recorded as tone and not adopted."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

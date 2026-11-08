@@ -1,0 +1,116 @@
+{
+  "source_id": "C/4efllssh61.txt",
+  "raw_sha256": "8980616f0085d4c68d49618c6caa9180517c4b3798691fc8a371c7fc5c79e822",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 08",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Auto-transcribed screen-share training by the mastermind host ('the circle, the mastermind member ... nick', 31-32). The host credits 'a mentor of mine' for the ad-fatigue example and the SOP (181, 198, 231, 349) without naming them, and says he will ask the mentor's permission before sharing (198). Authorship cannot be asserted.",
+    "Unavailable content: the whole training is a screen share (1-5, 31, 82, 154, 353-357 reference charts and a metrics table not in the body); the ad fatigue protocol SOP is a separate document to be shared later (195, 349-350).",
+    "Transcription artefacts: 'unique victory'/'glitchery'/'click to rate'/'click for rates' = click-through rate; 'add to card' = add to cart; 'five drive'/'pipe drive' = Pipedrive; 'CRR' = CRO; 'hammer demo strategy' (109, unclear); 'Punjabi' (350, probably the community platform); 'ad creators' = ad creatives; 'cost per lit' = cost per lead; 'asses' (394) = ads.",
+    "Internal tension on arithmetic: lines 75-79 say doubling CTR doubles downstream counts (people showing up, calls scheduled), while line 97 says 'The Optin goes to 40%, show rate doubles as well' - rates, not counts. Recorded as contradictory in p02.",
+    "Internal tension on certainty: lines 229-230 and 274-275 assert fatigue 'will always go worse' and 'I promise you that', while lines 390-392 call the timeline unknown and based on observed averages. Recorded in p05.",
+    "Lines 148-150 and 423-424 describe prompting an AI to 'act like you are Eugene Swartz' (Schwartz); the spec summary overrides named-person AI impersonation. Recorded under p01 unsafe_or_rejected."
+  ],
+  "procedures": [
+    {
+      "id": "C/4efllssh61.txt#p01",
+      "source_variant_note": "Diagnostic method for underperforming ads/funnels: identify the bottleneck using actionable funnel rates (CTR, opt-in, add-to-cart, show, close, AOV) not CPM; play the 'doubles game' prioritizing the earliest metric with compounding effect (usually CTR); fix per stage (new ads/copy for CTR, page redesign for opt-in, email deliverability and follow-up for show rate, better webinar for conversion); check metrics every 72 hours and refresh creatives when fatigue appears; timelines depend on daily spend. The spec summary matches the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a member's or client's ads or funnel stop performing, or when onboarding a client whose funnel metrics are weak.", "quote": "So today's training will be about what to actually do when ads and funnels aren't working anymore.", "lines": [11, 11]},
+        "member_inputs": {"status": "explicit", "text": "Funnel metrics: click-through rate, opt-in page conversion, add-to-cart (for challenge funnels), show rate, close rate, AOV; plus the creatives/videos and copy for review.", "quote": "But the thing that we need to look at is click for rates, opt in page conversions when it comes to like CRO, right. Add to card conversions when we are doing challenge forms, for example. Show rate, close rate, and a.", "lines": [61, 63]},
+        "prerequisites": {"status": "inferred", "text": "A live funnel with tracked stage metrics; a verified sending email domain in the CRM.", "reason": "Lines 36-38 and 82-89 read metrics off a dashboard; lines 111-114 make email verification the fix for open rate.", "lines": [82, 114]},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify the bottleneck; 2) ignore CPM, read CTR, opt-in, add-to-cart, show, close, AOV; 3) ask which metric is easiest to double and prioritize the earliest in the funnel (CTR) for compounding effect; 4) CTR fix: film new ads, write new copy; 5) opt-in fix: redesign the page / CRO; 6) show-rate fix: fix emails (verify sending domain) and follow-up strategy; 7) conversion fix: rebuild webinar slides and delivery; 8) every 72 hours review: two good days + one bad keep running; two bad + one good switch creatives; 9) run the ad fatigue protocol: duplicate campaign, replace every creative at ad level, kill the old; 10) keep a reserve batch (test 10, hold 10).", "quote": "And that's the 72 hour rule. Every 72 hours, we are looking at the metrics and we are trying to see. Okay. If we do we have good two good days and one bad day? Okay, we can keep the ads going, right? We don't need to refresh them. Are there two bad days and one good day? Then we need to start switching things up, right?", "lines": [186, 193]},
+        "decisions": {"status": "explicit", "text": "72-hour rule: 2 good days / 1 bad = keep; 2 bad / 1 good = switch. Which metric to attack: the one easiest to double with greatest downstream effect.", "quote": "So when we are looking to solve a specific bottleneck, we always play something that we call the doubles game. Okay. Which metric is easiest to double?", "lines": [70, 72]},
+        "exceptions": {"status": "explicit", "text": "CPM is not a priority metric; high CPMs are tolerated if downstream results are good.", "quote": "CPMs don't doesn't really matter that much. Like we've seen insane results with CPMs being like fucking $80 and we still tolerated that, you know.", "lines": [84, 85]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Never relaunch with the same creatives; do not test all new ads at once; the host says he would fire a client who refuses to film new ads (394) - a business decision, not a procedure step.", "quote": "Don't use the same fucking creatives when you're relaunching a campaign.", "lines": [222, 222]},
+        "numerical_assumptions": {"status": "explicit", "text": "CTR benchmark: 2% average, above 2% good (3% also offered) (45-48); bad CTR examples 0.49/0.63/0.57/0.21% (38) and 0.9/0.8% (86); CPM $30 example, $80 tolerated (83-85); opt-in 20% could be higher (87); show rate 10-13% poor (88); CPL $18 to $9 on doubled CTR (89, 96); webinar conversion 10% (89); email open rate to ~40% after verification (114); 72-hour review window; client example at 7.5K/day spend and $50k ticket: launch 63 calls at $119, day 2 61 at $122, day 7 37 at $202 (~90% higher), day 14 25 calls, 21 calls at $357, day 37 14 calls; new creatives day 1 78 calls at $96, day 2 281 calls at $25-26, later 138 calls at $50 (235-285, one client's figures); test 10 / reserve 10 (292); true cost stabilizes in ~2 days at high spend, ~7 days to one month at $100/day (281-282, 370-376); 90k/week spend needed refresh every 5-6 days (359-369); low spend: 3-5 creatives, high spend: ~20 (383-387); 70/30 video-to-static ratio (385); high spend ~10k/day, low = a couple hundred to a couple grand/day (398-400). The client case figures are one example, not rules.", "quote": "We go from an 18 cost per lead to a fucking $9 cost per lead from just doubling the click to rate.", "lines": [96, 96]},
+        "rights_approval": {"status": "inferred", "text": "Refreshing creatives requires the client to film new ads; relaunching and duplicating campaigns changes ad spend on the client's account; the body assumes operator authority but shows clients refusing (231-234, 394).", "reason": "Lines 231-234 and 394 show the dependency on client cooperation; no approval protocol is described.", "lines": [231, 234]},
+        "artifacts": {"status": "explicit", "text": "New ads and copy; redesigned opt-in page; fixed email sequence; rebuilt webinar slides; duplicated campaigns with new creatives; a reserve batch of creatives; the mentor's ad fatigue protocol SOP (to be shared).", "quote": "The first thing I'm doing, film new ads, write new copy.", "lines": [101, 101]},
+        "success_evidence": {"status": "explicit", "text": "Cost per result falls and volume rises after creative refresh (client example: cost per call from $357 to $96 then $25-26 on same spend); CTR above 2%; CPL halves when CTR doubles.", "quote": "Day 1 of spending the new ads, spending on the new ads, 78 calls when the $96 cost per call.", "lines": [272, 272]}
+      },
+      "unsafe_or_rejected": [
+        "lines 148-150 (and 423-424): 'I let AI like fucking act like a AI chat GPT act like you are Eugene Swartz from rate to advertising' - prompting an AI to impersonate a named real person; overridden per the spec. Use the copywriting principles without claiming the persona.",
+        "line 394: 'he starts filming tomorrow, I fire right now' - abrupt client termination threat; a business decision, not a procedure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4efllssh61.txt#p02",
+      "source_variant_note": "The 'doubles game' arithmetic. Lines 75-79 correctly say doubling CTR doubles the number of people who show up and schedule calls (volumes) and halves cost per lead (96, 98). Line 97 then says 'The Optin goes to 40%, show rate doubles as well', which treats downstream conversion RATES as doubling - not implied by a CTR change at fixed other inputs. The spec summary's correction is right; the body contains both statements.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When choosing which funnel metric to work on first.", "quote": "So when I'm looking at the glitchery and when I'm looking at the add to card, which of these two metrics will have the most impact on the campaign that I'm launching is the glitchery.", "lines": [73, 73]},
+        "member_inputs": {"status": "inferred", "text": "Current CTR, CPL and downstream counts.", "reason": "Lines 86-96 work from these figures.", "lines": [86, 96]},
+        "prerequisites": {"status": "not_applicable", "reason": "Reasoning rule; prerequisites are in p01."},
+        "ordered_steps": {"status": "explicit", "text": "Prioritize the earliest metric (CTR) because doubling it doubles all downstream volumes and halves cost per result.", "quote": "Because if I double the glitchery, everything doubles. The amount of people that show up doubles. The amount of people that schedule call doubles. The amount of closed systems, right. It has a compounding effect on every single metric that comes after it.", "lines": [75, 79]},
+        "decisions": {"status": "not_applicable", "reason": "Single prioritization rule."},
+        "exceptions": {"status": "explicit", "text": "Bottom-of-funnel fixes do not lift the earlier metrics.", "quote": "We can focus on bottom of funnel, but the bottom of funnel metrics. Don't really have an effect on all the other metrics.", "lines": [412, 413]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Reasoning rule."},
+        "numerical_assumptions": {"status": "contradictory", "text": "Lines 75-79 and 96, 98: doubling CTR doubles downstream counts and halves CPL ($18 to $9). Line 97: 'The Optin goes to 40%, show rate doubles as well' - claims the opt-in rate goes from 20% to 40% and the show RATE doubles, which does not follow from a CTR change alone.", "reason": "Lines 75-79 (volumes) are incompatible with line 97 (rates) as stated; only the volume claim is arithmetically supported.", "lines": [75, 98]},
+        "rights_approval": {"status": "not_applicable", "reason": "Reasoning rule."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "explicit", "text": "Cost per result divides by two when CTR doubles (volume effect).", "quote": "The cost per result divides by 2, right.", "lines": [98, 98]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4efllssh61.txt#p03",
+      "source_variant_note": "On relaunching after fatigue, the body says even a presentation-only refresh counts: same copy with a different shirt, or same script in a different background (219-221), as long as nothing identical is reused (222-223, 300-301). The spec's cross-reference to a separate 'ad_diversification' source requiring distinct buying reasons is not in this body; this review records only what this body says and notes the external conflict exists.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When relaunching a campaign whose creatives have fatigued.", "quote": "That's why you need to switch things up.", "lines": [218, 218]},
+        "member_inputs": {"status": "inferred", "text": "Previously performing copy/scripts; the ability to re-record with changed presentation.", "reason": "Lines 219-220.", "lines": [219, 220]},
+        "prerequisites": {"status": "not_applicable", "reason": "Variant of the fatigue protocol in p01."},
+        "ordered_steps": {"status": "explicit", "text": "1) Take copy or a script that performed before; 2) re-record with a changed presentation (different shirt, different background); 3) relaunch with everything switched - no identical creative left in the campaign.", "quote": "Bro, you can even like fucking have the same copy that performed a while ago and just switch up your shirt. Or take the same fucking video with the same script in a different background and just relaunch the campaign. Everything to make it new.", "lines": [219, 221]},
+        "decisions": {"status": "inferred", "text": "Presentation-only refresh vs new creative; the body presents presentation-only as acceptable but the external source cited by the spec disagrees.", "reason": "Lines 219-221 vs the spec's cross-reference (not in body).", "lines": [219, 221]},
+        "exceptions": {"status": "explicit", "text": "Never leave a single unchanged video or image ad in the relaunched set.", "quote": "You just switch up the whole shit. You don't leave one video or image ad that is the same. Don't make that stupid mistake. Switch everything up, right?", "lines": [300, 301]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not reuse the same creatives on relaunch.", "quote": "Don't use the same fucking creatives when you're relaunching a campaign. Everything needs to be switched up, but we're going to go into that, right?", "lines": [222, 223]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this passage."},
+        "rights_approval": {"status": "not_applicable", "reason": "Covered in p01."},
+        "artifacts": {"status": "explicit", "text": "Re-recorded creatives with changed presentation.", "quote": "Or take the same fucking video with the same script in a different background and just relaunch the campaign.", "lines": [220, 220]},
+        "success_evidence": {"status": "unknown", "reason": "No measure specific to presentation-only refreshes."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4efllssh61.txt#p04",
+      "source_variant_note": "Two scaling methods (305-332): conservative vertical scaling - raise budget 10-30% at a time, never more or Facebook 'spins the wheels'; aggressive 'expert result strategy' - duplicate the campaign, refresh all creatives, kill the old campaign and launch the duplicate at the new (e.g. doubled) budget. The spec summary is right that these are the host's examples, not authority to loosen stricter caps elsewhere; the body itself calls the 10-30% rule something to 'tattoo on your forehead' (314).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a campaign is performing and the member wants to scale spend.", "quote": "Next thing here, how to scale, right? How to scale extremely important?", "lines": [305, 305]},
+        "member_inputs": {"status": "inferred", "text": "Current cost per result, daily budget, and fresh creatives for the duplicate.", "reason": "Lines 319-324.", "lines": [319, 324]},
+        "prerequisites": {"status": "inferred", "text": "A campaign with a known, stable cost per result.", "reason": "Lines 319-321 start from 'my cost per result is like 10 bucks'.", "lines": [319, 321]},
+        "ordered_steps": {"status": "explicit", "text": "Conservative: raise budget by 10-30% per step. Aggressive: 1) duplicate the campaign; 2) refresh all creatives and videos; 3) kill the old campaign; 4) launch the duplicate with the new budget.", "quote": "But what we're doing in that specific instance is that we duplicate that campaign, right? So we duplicate it. We refresh all the creatives and videos. And we kill the old campaign and we launched a new campaign with the new budget.", "lines": [323, 325]},
+        "decisions": {"status": "explicit", "text": "Conservative vertical (10-30% increments) vs aggressive duplicate/refresh/kill at a larger budget.", "quote": "This is the more conservative way to do it, right? If you want to do it aggressively, you just do what I said. That's the expert result strategy, right?", "lines": [331, 332]},
+        "exceptions": {"status": "explicit", "text": "Do not raise an existing campaign's budget by more than 30% at once.", "quote": "If you go above that and you start like spending like crazy, Facebook will fucking start spinning the wheels, right? And your cost per result will suffer from that. So always 10 to 30%.", "lines": [315, 316]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no condition under which not to scale."},
+        "numerical_assumptions": {"status": "explicit", "text": "10-30% budget increase per step (rule); example: $10 cost per result, $100/day, 10 leads/day, add $100 for ~10 more leads (319-322, illustrative).", "quote": "You always increase the budget by 10 to 30%. Us as marketers, I want you guys to tattoo that on your fucking forehead, right? 10 to 30%.", "lines": [313, 314]},
+        "rights_approval": {"status": "inferred", "text": "Budget increases and campaign relaunches are spend decisions on the client's ad account; the body names no approval step.", "reason": "Lines 313-325 describe the actions without any sign-off.", "lines": [313, 325]},
+        "artifacts": {"status": "explicit", "text": "Duplicated campaign with refreshed creatives at the new budget.", "quote": "Scaling aggressively, killing off the old campaign, duplicating it, refreshing it.", "lines": [329, 329]},
+        "success_evidence": {"status": "inferred", "text": "Cost per result holds while volume rises ('probable to have 10 extra leads right the next day').", "reason": "Line 322.", "lines": [322, 322]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4efllssh61.txt#p05",
+      "source_variant_note": "The spec statement ('low CTR does not automatically invalidate profitable ads; no universal guaranteed deterioration') is a guardrail, not body text. The body judges a launch by cost per call relative to ticket ('For product of 50 grand, you're good' at $119/call, 237-238) while also calling sub-2% CTR bad (39, 48). On deterioration, the body asserts certainty ('it will always go worse', 230; 'I promise you that', 275) but later hedges that the timeline is unknown and based on observed averages (390-392). Recorded as inferred/contradictory rather than as a rule.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "When judging whether an ad set is acceptable: use cost per result against ticket price alongside CTR, rather than CTR alone.", "reason": "Lines 237-238 accept $119 per call for a $50k product as 'good' independent of CTR.", "lines": [237, 238]},
+        "member_inputs": {"status": "inferred", "text": "Cost per call/lead, ticket price, CTR.", "reason": "Lines 235-238.", "lines": [235, 238]},
+        "prerequisites": {"status": "not_applicable", "reason": "Judgment rule."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps; a judgment about when ads are acceptable."},
+        "decisions": {"status": "inferred", "text": "If cost per result is acceptable for the ticket, the ads are 'good' even before CTR optimization; CTR remains the preferred lever to improve.", "reason": "Lines 237-238 vs 409-411.", "lines": [237, 411]},
+        "exceptions": {"status": "unknown", "reason": "The body does not state when low CTR should be ignored."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Judgment rule."},
+        "numerical_assumptions": {"status": "contradictory", "text": "Certainty of fatigue: '72 hours is the limit ... it will always go worse from that point' (229-230) and 'they will punish you. I promise you that' (274-275) vs 'this here is like a unknown timeline ... I'm just talking off of data that we've seen ... it can always go to shit whenever' (390-392). Benchmarks: CTR 2% average (47-48); $119 cost per call acceptable for a $50k ticket (237-238, example).", "reason": "Lines 229-230/274-275 state a universal law; lines 390-392 describe observed averages with unknown timing.", "lines": [229, 392]},
+        "rights_approval": {"status": "not_applicable", "reason": "Judgment rule."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "explicit", "text": "Ads judged acceptable when cost per call is good for the product price.", "quote": "For product of 50 grand, you're good.", "lines": [238, 238]}
+      },
+      "unsafe_or_rejected": [
+        "lines 274-275: 'Facebook and the advertising gods, they will punish you. I promise you that' - guaranteed-deterioration claim; present as an observed tendency, not a certainty."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

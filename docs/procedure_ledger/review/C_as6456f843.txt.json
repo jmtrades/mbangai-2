@@ -1,0 +1,241 @@
+{
+  "source_id": "C/as6456f843.txt",
+  "raw_sha256": "5f77e5d4c00149635b3eecf8441817316ec8179685e5956d2e68d7bee45b52ed",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 08",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Auto-transcribed mastermind call: wins round-up (1-70), training on revenue-share deals (71-817), Q&A (818-864), announcements (865-890). The host refers to 'my inner circle course' (337), 'the mastermind' (665, 756) and 'one of my mentors groups' (848). Authorship cannot be asserted.",
+    "Names mentioned: Vince the builder (143), 'carton Dennis' CPA (177), Robert (193), Charlie Morgan (648), Sergio, Timo, Wajid (670-671, 710), Upstart financing (47), Kajabi (14). None are authors.",
+    "Transcription artefacts: 'ref share'/'red share' = rev share; 'flat feet/theme' = flat fee; 'Lumsums' = lump sums; 'fett/fed them' = vet them; 'positive' (599-612) = deposit; 'row' (792-793) = ROAS; 'Dole the dress addressable market' = total addressable market; 'put your balls on the table' (564) garbled idiom.",
+    "Unavailable content: screen-shared Instagram profiles and the 'similar accounts' button (141-230) are not in the body.",
+    "Lines 615-813 contain vetting by 'mindset', 24-hour/three-day ultimatums (666, 760, 769-770), demeaning language ('pussy', 675), violent street/mafia analogies as a model for deal-making (688-699, 739-753), 'stiff armed' prospects (758) and firing a client for wanting to scale spend conservatively (792-803). Recorded under unsafe_or_rejected (mainly p10) and not converted into fields.",
+    "Line 44-49 suggests a client use a consumer financing provider (Upstart) to pay the member's fee; recorded as rejected debt advice under p02.",
+    "Line 861 proposes 'specific bonus structures' for a niche where rev shares are 'literally illegal'; recorded as rejected circumvention under p11."
+  ],
+  "procedures": [
+    {
+      "id": "C/as6456f843.txt#p01",
+      "source_variant_note": "Rationale, not a procedure: the host explains his personal bias toward fee-plus-rev-share after experiencing flat/one-time fees (low incentive, churn, energy dip after a month and a half), a failed rev-share-only attempt, and the 'build and release' model (upfront fee then percentage) which he calls unsustainable. The spec summary is right that this is personal bias, not a universal finding that flat fees are inferior.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Context for choosing a deal structure; reflects the host's own history, not a rule for every member.", "quote": "The reason why I'm so biased towards ref-share deals is because When I was like only only charging flat fees and one-time fees There were too many like downsides to it as well, right", "lines": [75, 77]},
+        "member_inputs": {"status": "not_applicable", "reason": "Rationale only."},
+        "prerequisites": {"status": "not_applicable", "reason": "Rationale only."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps; the structure itself is in p05 and p07."},
+        "decisions": {"status": "explicit", "text": "Models compared: flat/one-time fee (host: weak incentive, churn); rev-share only (host: did not work, used to avoid fee friction); build-and-release upfront fee then percentage (host: no ongoing skin in the game); fee plus rev share (host's preference).", "quote": "Rev shares I tried a ref share only model where I just charge a percentage And do you think that worked? Fuck no right", "lines": [104, 106]},
+        "exceptions": {"status": "inferred", "text": "The body does not claim flat fees are wrong for everyone; it reports the host's incentive problem with them.", "reason": "Lines 80-100 are first-person experience ('I wasn't really doing my absolute best').", "lines": [80, 100]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Rationale only."},
+        "numerical_assumptions": {"status": "explicit", "text": "One-time fees of 20, 30, even 40 grand (98, host's past); energy dip after 'a month and a half' (98); preference for 'a handful' of clients rather than 70 or 25-30 (119-121).", "quote": "2030 even 40 grand and after like a month or so like month and a half after them being slow", "lines": [98, 98]},
+        "rights_approval": {"status": "not_applicable", "reason": "Rationale only."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "inferred", "text": "Host claims stronger relationships and better results under fee plus rev share; no data.", "reason": "Lines 87-90, 461-470.", "lines": [87, 90]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/as6456f843.txt#p02",
+      "source_variant_note": "A member's win/problem (16-30): pitched 5k for three months, client insisted on paying after results; 2k paid upfront; the member generated a 70k contracted job, but the client refuses the remaining 3k because he has not yet invoiced or received a deposit. The body offers no resolution ('Hopefully we get that sorted out Monday'). The lesson the spec draws - payment terms must distinguish contracted from collected revenue - is a reading of the anecdote, not a stated procedure. Lines 38-51 add a separate member financing problem and the host's suggestion of Upstart (rejected below).",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "When a client ties fee payment to 'results' and the result is a contracted but uncollected sale.", "reason": "Lines 19-27 describe exactly this situation.", "lines": [19, 27]},
+        "member_inputs": {"status": "inferred", "text": "The written definition of what triggers payment (sale signed vs deposit received vs cash collected) and the payment schedule.", "reason": "The dispute arises because 'after I see results' (19) was never defined against invoicing/deposit (24-26).", "lines": [19, 26]},
+        "prerequisites": {"status": "unknown", "reason": "The body gives no contract terms."},
+        "ordered_steps": {"status": "unknown", "reason": "No steps are given; the host only says the member discussed next steps privately (28-30)."},
+        "decisions": {"status": "inferred", "text": "Whether 'results' means a contracted job or collected cash determines when the balance is due; the body shows the two readings colliding.", "reason": "Lines 22-27.", "lines": [22, 27]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Pitch 5k for three months; 2k upfront, 3k balance; client's first deal 70k (member's figures, not rules). Separately: a member expected to collect 5k and 10k (38-41).", "quote": "We originally agreed or my original pitch was 5k or three months, but He he just will he was very result driven. So he said after I see results like I'll pay you a bit I'll see results and then I'll pay you the other half. I said, okay We did 2k up front.", "lines": [18, 21]},
+        "rights_approval": {"status": "not_applicable", "reason": "Anecdote; no action prescribed."},
+        "artifacts": {"status": "inferred", "text": "A payment agreement that defines the trigger event.", "reason": "The absence of one is the problem at lines 23-27.", "lines": [23, 27]},
+        "success_evidence": {"status": "explicit", "text": "Only the member's hope that the balance is paid.", "quote": "Congrats on making your client 70 grandum. Yeah, thank you. Well, hopefully he pays me back.", "lines": [33, 33]}
+      },
+      "unsafe_or_rejected": [
+        "lines 44-49: host suggests a member's client 'can apply for for funding' via 'upstart' to pay the member's fee - pushing consumer debt to afford services; rejected as coercive debt/spend advice."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/as6456f843.txt#p03",
+      "source_variant_note": "Identifying a good rev-share client (125-242): target the high end of each niche - businesses charging premium prices with a phenomenal service to customers happy to pay (contractors building multi-million homes, CPA selling to 400k+ earners, speaker coach at 25k a pop); read the price point from their funnel or content and whether they sell to the general public or to the wealthy; avoid low-ticket sellers unless they have a huge following. Q&A (822-835) refines: it is about probability of reaching your own revenue target, so a 4-6k info product sold to the general public qualifies if the audience relationship, offer and case studies are strong. Prospecting mechanics: Instagram 'similar accounts' and their following lists, video pitch, weekly follow-up (223-230).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When selecting prospects for a rev-share deal: those with the highest probability of producing the money you want to earn.", "quote": "No, I'm not saying that I'm saying go after The people that have the highest probability of getting new to the money that you want to make for your own selfish reason", "lines": [825, 826]},
+        "member_inputs": {"status": "inferred", "text": "The member's own revenue target; prospect's price point, target customer, offer quality, audience relationship and case studies.", "reason": "Lines 135-140, 233, 827-830.", "lines": [135, 830]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Check what the prospect charges (funnel-hack or review content); 2) check whether they sell to the general public or to wealthy buyers; 3) prefer premium, high-ticket sellers with happy customers; 4) use the platform's similar-accounts button and the prospect's following list to find more; 5) send a video pitch; 6) follow up about weekly.", "quote": "What is the price point You can either like fucking funnel hack them Or like curate of a content you know who they're specifically talking talking to or targeting Are they talking to the general public Or are they maybe selling to to rich people as well right So it's your huge green flag when you see that people are selling to rich people", "lines": [135, 140]},
+        "decisions": {"status": "explicit", "text": "High-end premium sellers are the default target; a lower-ticket (4-6k) info offer to the general public qualifies when the owner has a great audience relationship, a great offer and a stack of case studies.", "quote": "So if if they have an info product That you can run like fucking webinars and challenge from us for And they have a great relationship with their audience They have a great offer. They have a stack of case studies I brought it will be stupid for you to not run webinars on that specific offer That's maybe like five grand to the general public or four grand or six grand", "lines": [827, 832]},
+        "exceptions": {"status": "explicit", "text": "Avoid low-ticket sellers (e.g. a thousand-dollar course) unless they have a huge following.", "quote": "There's like yeah, I'm selling a fucking that a thousand dollars course or whatever, you know Doesn't make any sense Unless they have like a fucking huge following right because it's really hard", "lines": [173, 175]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated here; niche legal limits are in p11."},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: 30 million dollar mansion (152); one client worth 300k to half a million to the builder (159, 166); 50 bands per cut (235); CPA clients earning 400k+ and course 'at least 25 grand' (182, 185); speaker coach 25 grand a pop, 4 clients = 100k, 40 = a million (251-254); contractor ~100k per project (213); info offers 4-6k (832); 40k per deal, 30 grand (840, 847). All illustrative.", "quote": "Yeah, yeah, I'm a 25 grand a pop Ah Get four of them you already have your 100k right get 40 of those clients You're already on the million", "lines": [251, 254]},
+        "rights_approval": {"status": "inferred", "text": "Video pitches and follow-ups are outgoing contact from the member's own accounts; no approval step named.", "reason": "Line 226.", "lines": [226, 226]},
+        "artifacts": {"status": "explicit", "text": "A prospect list built from similar accounts and followings; a video pitch.", "quote": "If you press on this fucking little button here you can You can see a lot of people that are similar to him That you can start your sales process in Send them a video pitch and then at once a week they'll usually even follow up right", "lines": [223, 226]},
+        "success_evidence": {"status": "unknown", "reason": "No close-rate or outcome measure is given for prospect selection."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/as6456f843.txt#p04",
+      "source_variant_note": "Cash-lag expectation (260-271): rev-share income is unlikely in the first 60-120 days; the host's own average is about 90 days; until then the deal is 'not even worth it' because validation work must happen first - hence the flat fee. The spec is right that the 90-day figure is the host's average, not a guarantee, and the 'not worth it' remark is not licence to neglect delivery.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When forecasting or explaining rev-share cash flow at deal start.", "quote": "You're probably not going to make The ref share in like the first fucking 60 to 100 and fucking 20 days You're not", "lines": [261, 263]},
+        "member_inputs": {"status": "not_applicable", "reason": "Expectation-setting; no inputs."},
+        "prerequisites": {"status": "not_applicable", "reason": "Expectation-setting."},
+        "ordered_steps": {"status": "inferred", "text": "Factor the lag into pricing (keep a flat fee) and into client expectations.", "reason": "Lines 271-275 lead directly from the lag into the fee structure.", "lines": [271, 275]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Expectation only."},
+        "numerical_assumptions": {"status": "explicit", "text": "No rev share in the first 60-120 days (host's expectation); about 90 days on average before real rev-share income (host's experience, not a guarantee).", "quote": "Right on average. I've seen like after not 90 days That I'm really getting the money that I'm trying to get paid for for ref share", "lines": [264, 266]},
+        "rights_approval": {"status": "not_applicable", "reason": "Expectation only."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "unknown", "reason": "No measure beyond the host's anecdotal average."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/as6456f843.txt#p05",
+      "source_variant_note": "The host's pricing example (273-295): 10k per month flat fee plus 10% 'net' rev share, where the fee is credited against the rev share - if the client makes 500k the rev share is 50k and the client pays 50k, not 60k; if the client makes 80k the rev share is 8k and the client pays only the 10k fee; the fee is deducted from the rev share on upside above 100k (the breakeven). The host always validates 'does that sound fair'. The spec's formulation max(10k, 10% x base) with same-period fee credited matches; 'net' is undefined (p06).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When quoting a fee-plus-rev-share structure to a client.", "quote": "When I talk about ref shares is like we do a flat fee right now 10 grand a month right 10 grand a month 10 percent net ref share", "lines": [274, 275]},
+        "member_inputs": {"status": "inferred", "text": "The flat fee amount, the percentage, the revenue base it applies to, and the period over which fee and rev share are reconciled.", "reason": "Lines 275-292 use 10k, 10%, 'net', monthly.", "lines": [275, 292]},
+        "prerequisites": {"status": "inferred", "text": "Agreed definition of the revenue base and access to the figures (see p06, p08).", "reason": "Lines 548-557 on revenue access and attribution.", "lines": [548, 557]},
+        "ordered_steps": {"status": "explicit", "text": "1) Charge a monthly flat fee (example 10k); 2) agree a rev-share percentage on net revenue (example 10%); 3) each period, if the rev share exceeds the fee, the client pays the rev share with the fee already paid deducted; 4) if the rev share is below the fee, the client pays only the fee; 5) validate with the client that it sounds fair.", "quote": "Because when when the the fee exceeds right They don't have to pay me the fee anymore But what if if I make them 80 grand and the ref share is 8 grand then they just pay me the fee They just pay me my 10 grand Right So we deduct what they already pay me From the ref share From the upside above the hundred grand because I'm asking for 10 percent right", "lines": [285, 292]},
+        "decisions": {"status": "explicit", "text": "Payment branch per period: rev share above fee - pay rev share net of fee; rev share below fee - pay fee only.", "quote": "Let's say the we make half a million right and now the ref share is 50k I'm not telling them to pay me the 10k The fee and the 50k of the ref share and paying me out 60k", "lines": [279, 281]},
+        "exceptions": {"status": "unknown", "reason": "The body does not cover refunds, chargebacks or partial periods."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "10k per month fee; 10% net rev share; 500k revenue to 50k rev share (pay 50k, not 60k); 80k revenue to 8k rev share (pay 10k fee); 100k breakeven. The host's own current terms, offered as an example.", "quote": "Let's say the we make half a million right and now the ref share is 50k", "lines": [279, 279]},
+        "rights_approval": {"status": "explicit", "text": "Terms are validated with the client ('does that sound fair').", "quote": "That sounds fair or shit if you ask me right And I'm always validating that with my clients This that sound fair is this sound right so that's extremely important", "lines": [293, 295]},
+        "artifacts": {"status": "inferred", "text": "The written fee/rev-share term with the crediting rule.", "reason": "Lines 274-292 describe the term; no document is named.", "lines": [274, 292]},
+        "success_evidence": {"status": "unknown", "reason": "No measure beyond client agreement."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/as6456f843.txt#p06",
+      "source_variant_note": "The spec's requirement for an explicit negotiated base, period, attribution/refund and settlement terms is a guardrail. The body says '10 percent net' (275) without defining net, and separately offers attributable-only revenue tracking via CRM labels and Typeforms when a client objects that they already earn revenue (551-557). Nothing in the body defines expenses, refunds or settlement timing.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Whenever a rev-share percentage is quoted, the base ('net') must be defined; the body never defines it.", "reason": "Line 275 uses 'net' without definition.", "lines": [275, 275]},
+        "member_inputs": {"status": "unknown", "reason": "The body does not say which expenses, refunds or periods define 'net'."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "unknown", "reason": "No definition or settlement procedure is given."},
+        "decisions": {"status": "explicit", "text": "If the client objects that they already make revenue, the deal can be limited to revenue trackable to the member's actions.", "quote": "If they ask like okay, yeah, okay, like that only sounds fair because I'm only make I'm already making this kind of money Okay, then we also we do the deal from all the revenue that's trackable back to our actions. Okay", "lines": [551, 552]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'10 percent net' - percentage stated, base undefined.", "quote": "10 grand a month right 10 grand a month 10 percent net ref share", "lines": [275, 275]},
+        "rights_approval": {"status": "inferred", "text": "Defining the base and settlement is a mutual agreement item; the host's practice is to ask 'does that sound fair'.", "reason": "Lines 293-295, 560-561.", "lines": [293, 295]},
+        "artifacts": {"status": "unknown", "reason": "No definition document is named."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/as6456f843.txt#p07",
+      "source_variant_note": "Handling pushback on fee or rev share (301-420, 493-523): explain the prioritization reality transparently (clients paying fees get attention; a rev-share-only client went unlaunched for three and a half weeks); ask 'what sounds fair to you, give me an alternative'; alternatives are a high flat fee equal to the desired rev-share income (30-50k/month) or a gross-revenue-linked tiered fee; anticipate future doubts with if-then scenarios; frame the incentive as abundance vs scarcity (421-454); be fluid in negotiation (accept e.g. 8k + 12%) but always keep some flat fee. The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a prospect resists paying a fee, resists a rev share, or asks why both.", "quote": "People tell me yeah, but why why the fee if you if you want to do a ref share Right And it's a valid it's a valid question", "lines": [310, 312]},
+        "member_inputs": {"status": "inferred", "text": "The member's target income from the deal (e.g. 50k on 500k), existing client economics to explain prioritization, and acceptable ranges for fee and percentage.", "reason": "Lines 323-328, 501-507, 509-513.", "lines": [323, 513]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Explain transparently that unpaid or fee-less deals get deprioritized against paying clients; 2) ask what sounds fair and request an alternative; 3) offer alternatives: a flat fee equal to the desired rev-share income, or a gross-linked tiered fee; 4) address future doubts up front with if-then scenarios; 5) frame the rev share as aligning incentives (abundance vs scarcity); 6) negotiate fluidly toward the target payout; 7) always retain some flat fee.", "quote": "I always say like okay, what sounds fair to you Give me like an incentive right incentivize me To Actually give a fuck about growing the shit out of your business. I'm making the fuck out of money Give me an alternative and I asked them literally just Give me an alternative. Tell me what do you think what do you suggest", "lines": [362, 368]},
+        "decisions": {"status": "explicit", "text": "Alternative A: high flat fee (30-50k/month) equal to intended rev-share income. Alternative B: fee steps up at agreed gross revenue milestones. Otherwise fee plus rev share in a negotiated mix (e.g. 8k + 12%).", "quote": "Or some of another thing that I do is also like go off of the gross and tell them like when we hit this gross The fee goes from like This amount to like this amount and it goes up every single time And it's not perceived as a revshare, you know, but it's practically the same", "lines": [381, 384]},
+        "exceptions": {"status": "explicit", "text": "Never go rev-share only; always keep some flat fee.", "quote": "Be willing to be flexible with these things But always make sure that you have some sort of a flat theme when it comes to your ref shares Because you want to be incentivized properly to do the work", "lines": [514, 516]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "The host declines deals with no fee ('I literally told him I was not going to work', 339) and recommends members do likewise.", "reason": "Lines 339-343, 515.", "lines": [339, 343]},
+        "numerical_assumptions": {"status": "explicit", "text": "Offered 40% rev share on a 30k offer with no fee (316-318, declined); 3.5 weeks unlaunched (331); 30 or 50 grand a month flat alternative (375); target 50k from 500k (501-503); 10% or 20% (505); 8k + 12% accepted example (509-512); 25k fee on 70k month doubt scenario (405-406); 'a hundred grand' marketer vs 10 marketers at 10k (411-412); host claims pushback 10% of the time, agreement 90% (444-447, unsupported).", "quote": "So would literally tell them something outrageous like yeah, I want you to pay me like fucking 30 or like 50 even 50 grand a month Right as a flat fee", "lines": [375, 376]},
+        "rights_approval": {"status": "inferred", "text": "Terms are mutually agreed; the body's keyword is fairness and the client's agreement.", "reason": "Lines 389-394, 560-561.", "lines": [389, 394]},
+        "artifacts": {"status": "inferred", "text": "Agreed fee/rev-share or tiered-fee terms with pre-agreed if-then scenarios.", "reason": "Lines 414-419.", "lines": [414, 419]},
+        "success_evidence": {"status": "explicit", "text": "Host claims 90% of prospects accept the incentive framing (unsupported).", "quote": "They will be happy to pay the amount of money. I promise you like literally like 10% of the time I got some you know pushback from 90% of the time Every single person that I talked to it always made sense", "lines": [444, 447]}
+      },
+      "unsafe_or_rejected": [
+        "lines 444-447: '90% of the time ... it always made sense' - unsupported acceptance-rate claim; not a benchmark.",
+        "lines 340, 386: prospects who resist are described as 'crying and shit' - contemptuous framing; never reproduce."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/as6456f843.txt#p08",
+      "source_variant_note": "Delivery posture (525-567): communicate the engagement as a partnership, not a transaction (know clients' birthdays, check in by FaceTime); 'always want to have your access' to the client's revenue data to keep track; if the client objects, limit the rev share to revenue attributable to the member's actions using CRM labels and member-owned Typeforms; negotiate from fairness and be willing to walk away. The spec's 'least privilege, not blanket admin' is a guardrail; the body asks for access without scoping it.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Throughout a rev-share engagement, from negotiation onward.", "quote": "Now one of the things that you have to do as well as always like communicated as a partnership Don't don't don't don't talk about these things like okay. Yes. It's just it's just my client or you know Make keep a transaction or no Focus on building a great relationship with these people", "lines": [525, 528]},
+        "member_inputs": {"status": "inferred", "text": "Client revenue data access (scope to be agreed); CRM tagging scheme; member-owned intake forms.", "reason": "Lines 548-557.", "lines": [548, 557]},
+        "prerequisites": {"status": "explicit", "text": "Access to look into the client's revenue.", "quote": "You always want to have your access Look into people's Revenue right you want to keep track of everything", "lines": [548, 550]},
+        "ordered_steps": {"status": "explicit", "text": "1) Frame and maintain the relationship as a partnership (personal check-ins); 2) obtain access to revenue figures; 3) if the client wants attributable-only, label CRM records and route leads through member-owned forms so attributable revenue is tracked; 4) negotiate back and forth from fairness; 5) be willing to walk away.", "quote": "How do we know that okay boom that we you put labels in your CRM for example, right Like you embed certain like fucking shit to make sure that every single trackable action or revenue Goes back to you can like implant like type forms that are on on your account or whatever Things that you need to do to make sure that you can track all the revenue that's going back They're coming from your actions directly", "lines": [553, 557]},
+        "decisions": {"status": "explicit", "text": "Whole-revenue rev share vs attributable-only revenue, chosen when the client already has revenue.", "quote": "Okay, then we also we do the deal from all the revenue that's trackable back to our actions. Okay", "lines": [552, 552]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Be prepared to walk away from the deal.", "quote": "It's deal-making. It's not odd. This is my fixed price or I shut the door no It's deal-making the art of deal-making, right And you have to be willing to put your balls on the table and also to be willing to stand up and leave the room", "lines": [562, 564]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this passage."},
+        "rights_approval": {"status": "inferred", "text": "Access to a client's revenue systems and CRM requires the client's permission; the body asserts the member should have access but does not describe consent or scope.", "reason": "Lines 548-550 state the want; lines 551-557 show it being negotiated.", "lines": [548, 557]},
+        "artifacts": {"status": "explicit", "text": "CRM labels; member-account Typeforms for attribution.", "quote": "you put labels in your CRM for example, right", "lines": [553, 553]},
+        "success_evidence": {"status": "inferred", "text": "Revenue attributable to the member's actions is trackable and the deal is perceived as fair by both sides.", "reason": "Lines 556-560.", "lines": [556, 560]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/as6456f843.txt#p09",
+      "source_variant_note": "Guarantees (569-591): when a prospect worries the fee will be wasted, set expectations (first three months are testing toward front-end profitability); a guarantee may be offered conditional on the member doing their side (launching on time, following the communicated timeline) and the client doing theirs; if the member fails, 'wire them back the money'; do not raise guarantees unprompted. The spec's note that this cannot hide refund/legal terms is a guardrail; the body itself gives no written terms.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Only when the prospect raises the risk of the fee being wasted or asks for a guarantee.", "quote": "Then when it comes to like guarantees when people are like yeah, but what if I pay you the 10 grand on the 5 grand a month or the 2 and a half grand a month with the ref share and Like my 10 grand goes to waste in the first month or you know, I don't see any ROI or whatever", "lines": [569, 571]},
+        "member_inputs": {"status": "inferred", "text": "A written timeline of the member's actions and launch date; the client's obligations.", "reason": "Lines 583-587.", "lines": [583, 587]},
+        "prerequisites": {"status": "explicit", "text": "Both parties' actions are communicated in advance.", "quote": "You're doing all of these things that is um Expected from you and communicated in advanced", "lines": [585, 587]},
+        "ordered_steps": {"status": "explicit", "text": "1) Set expectations: first three months are testing toward front-end profitability; 2) state the member's actions and timeline and the client's obligations; 3) offer a guarantee conditional on the member fulfilling their side; 4) if the member fails their side, refund; if the client fails theirs, no refund.", "quote": "Let's say the actions that I have to take from my side I will do the my end of the bargain But it needs to come from both sides now if they are not holding their side of the bargain With the ref share deal then it's on them then you can just wire them back the money fuck now, right", "lines": [578, 581]},
+        "decisions": {"status": "explicit", "text": "Guarantee is offered only if the member has done their end; otherwise not.", "quote": "You can put a guarantee in place if you do your end of the deal or the job Right, you're launching your client on the time that you you told them to", "lines": [582, 583]},
+        "exceptions": {"status": "explicit", "text": "Do not bring up guarantees when the prospect has not raised them.", "quote": "But don't bring up guarantees when no one is talking about these things right Because you don't want to start the deal thinking about losing now. We always think about the upside", "lines": [590, 591]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example fees 10 grand, 5 grand or 2.5 grand a month (569); first three months as testing period (572).", "quote": "Then you can talk about specific like expectations or like okay like in the first three three months Like we are testing and doing this and doing that to make sure that we get paid The ref share right", "lines": [572, 574]},
+        "rights_approval": {"status": "inferred", "text": "A refund commitment is a financial term requiring the member's deliberate agreement in writing; the body states it verbally only.", "reason": "Line 581.", "lines": [581, 581]},
+        "artifacts": {"status": "inferred", "text": "The communicated timeline of actions; the conditional guarantee term.", "reason": "Lines 583-589.", "lines": [583, 589]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/as6456f843.txt#p10",
+      "source_variant_note": "Deposits (595-614): when a prospect is fully committed but must resolve real matters before starting, take a deposit of about 5% of ticket (10k ticket to $500); tell them it is a seriousness test; the host treats refusal as 'a huge red flag' and says rev-share-only prospects who will not pay 500-1k 'are almost never serious'. The spec is right that refundability and consent are not addressed and that refusing a deposit should not brand every cautious person unfit. The surrounding 615-813 block (mindset vetting, 24-hour ultimatums, violent analogies, firing a spend-conservative client) is rejected below.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a prospect is certain to proceed but needs a follow-up call or must fix genuine prerequisites before starting.", "quote": "Yeah, when they need like some sort of follow-up call or they need to like um There are a hundred percent sure to move forward You know, but they need to fix some shit some real reasons You know not just some bullshit reasons you take it in the positive", "lines": [596, 599]},
+        "member_inputs": {"status": "inferred", "text": "Ticket price (deposit is derived from it); the prospect's stated reason for delay.", "reason": "Lines 600-604.", "lines": [600, 604]},
+        "prerequisites": {"status": "inferred", "text": "The prospect has verbally committed.", "reason": "Line 597.", "lines": [597, 597]},
+        "ordered_steps": {"status": "explicit", "text": "1) Confirm the delay reason is genuine; 2) ask for a deposit of about 5% of the ticket; 3) explain transparently it is to confirm seriousness; 4) proceed to the follow-up call/start once prerequisites are fixed.", "quote": "Let's say I charge 10k then I just take a five hundred dollar deposit, right", "lines": [604, 604]},
+        "decisions": {"status": "not_applicable", "reason": "Single path; the host's treatment of refusal is rejected below rather than recorded as a branch."},
+        "exceptions": {"status": "unknown", "reason": "The body does not say when not to ask for a deposit, nor whether it is refundable."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No refund, cancellation or consent condition is stated; the spec requires these to be explicit."},
+        "numerical_assumptions": {"status": "explicit", "text": "Deposit about 5% of ticket; $500 on a 10k ticket; 500 or 1k thresholds for rev-share-only prospects (613-614). Host's practice, not a rule.", "quote": "That's used like five percent of the ticket price", "lines": [600, 600]},
+        "rights_approval": {"status": "inferred", "text": "Taking money requires the prospect's explicit consent and stated refund terms; the body shows a verbal request only.", "reason": "Lines 604-611.", "lines": [604, 611]},
+        "artifacts": {"status": "inferred", "text": "A deposit payment/receipt.", "reason": "Lines 602-604.", "lines": [602, 604]},
+        "success_evidence": {"status": "explicit", "text": "Host reads the deposit as proof of seriousness; no outcome data.", "quote": "It's just for me to just see if you're fucking serious or not You know, it proves to me that you're not just fucking around", "lines": [608, 609]}
+      },
+      "unsafe_or_rejected": [
+        "lines 612-614: refusing a deposit 'is a huge red flag' and rev-share-only prospects who will not pay 500-1k 'are almost never serious' - blanket judgment of cautious prospects; not a rule.",
+        "lines 650-651: 'you need to literally implant these beliefs in them that they that they get some more like a sense of urgency' - manufactured urgency in clients.",
+        "lines 666, 760, 769-770: 'gave him 24 hours to make a decision' / 'You've been the pipeline for three days you make a decision yes or no' / 'by three days or tonight 24 hours' - forced short-fuse decisions.",
+        "line 675: 'not being a pussy' - demeaning language.",
+        "lines 688-699 and 739-753: street/mafia violence ('kill you', 'Burn your house down even if you have a baby in there', 'kidnap your wife', 'become more of the gangster ... the more controlling you are') presented as a model for deal-making - intimidation framing; rejected.",
+        "lines 758, 773-774: 'I stiff armed them' / 'watch me tell you how to fuck off with your money' - pressure and contempt after a prospect asks for time.",
+        "lines 792-803: a client who says 'let's be conservative first' on ad spend is called a 'Red flag' and let go - spend pressure overriding the client's budget decision."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/as6456f843.txt#p11",
+      "source_variant_note": "Niche caution (853-862): in the capital-raising niche, operators are 'literally restricted' and it is 'literally illegal' to pay rev shares, so the host says to look at 'specific bonus structures and this and that'. The spec is right that this calls for legal review, not relabeling a commission as a bonus; the relabeling suggestion is recorded as rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Before pitching a rev-share deal in any niche, check whether the niche is legally restricted from paying performance-based compensation (e.g. raising capital).", "quote": "But also be careful in what and what kind of niche you go and pitch people Because in some niches like The raising capital niche.", "lines": [853, 855]},
+        "member_inputs": {"status": "inferred", "text": "The prospect's niche and its regulatory status.", "reason": "Lines 854-860.", "lines": [854, 860]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say how to verify the restriction."},
+        "ordered_steps": {"status": "inferred", "text": "1) Identify the niche; 2) if it is restricted from paying rev shares, do not structure the deal as a rev share; 3) seek a compliant alternative (the body's 'bonus structures' suggestion is rejected pending legal review).", "reason": "Lines 858-862.", "lines": [858, 862]},
+        "decisions": {"status": "not_applicable", "reason": "No compliant branch is specified in the body."},
+        "exceptions": {"status": "not_applicable", "reason": "This item is itself the exception to rev-share pitching."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not pitch rev shares where the niche is restricted from paying them.", "quote": "but they are literally restricted Of paying our ref shares Like it's literally illegal in their niche", "lines": [858, 860]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "Compensation structures in regulated niches require legal review before any deal is proposed.", "reason": "Lines 858-861 flag illegality; the body offers no review step.", "lines": [858, 861]},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [
+        "line 861: 'So you have to like look at like specific bonus structures and this and that' - relabeling a prohibited rev share as a bonus to work around a legal restriction; rejected (evading restrictions); requires legal review instead."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

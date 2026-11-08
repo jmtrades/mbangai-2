@@ -1,0 +1,133 @@
+{
+  "source_id": "C/gpibz1r8w2.txt",
+  "raw_sha256": "1fa627f69a4fede8f027964a6892a0c72c90cc44f0bee6310e74d1f0d84bce91",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 11",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or named author. This is a multi-speaker group coaching call transcript: a lead coach answers members addressed as 'Nero' (lines 46, 250), 'Ben' (47, 252), 'Ryan' (152). Other people named in passing: 'Caleb' (13), 'Emban' (57), 'Kaidan'/'Kaden' (78-79, 99), 'JG' (100-101), 'David' (257), 'Carlson' (186), 'Taylor' (39-40, likely the word 'tailor'). The title carries '(MGO metadata)'. Authorship cannot be asserted; influences are mixed (members report advice from 'Emban' and 'David').",
+    "Degraded ranges (auto-transcription, repetitive or non-text tokens; not usable): lines 1-7, 18, 23-26, 32, 69-72, 115-132, 152, 198-207, 216-225, 243-249 partly, 265-279. The body ends mid-sentence at line 279 ('the best way to.'), so the final answer is cut off. Nothing from these ranges is reconstructed below.",
+    "Line 158 'you're using K' names the member's email/SMS tool only as a letter; the tool is not identifiable."
+  ],
+  "procedures": [
+    {
+      "id": "C/gpibz1r8w2.txt#p01",
+      "source_variant_note": "A member asks three questions at line 17 (what ad types/campaign structure, and how to raise a 15% webinar show rate after a $400 spend). The coach's answer (19-43) is fragmented by degraded lines 23-26 and 32: do not try to circumvent platform targeting restrictions, strengthen the pre-webinar sequence with consistent SMS and more scarcity/offer, state the client's differentiator in the ads, take example messages from a group chat and tailor them to the client, keep ad videos tightly edited. The spec's 'compliant special-category handling' rests on lines 20-21 only.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to a member running paid ads into a webinar landing page for a client (fitness/coaching niche), with registrations arriving but a low show rate.", "quote": "I ran a webinar like a month ago. We only spent $400. We have more registrants, but we had a 15% show rate. So how do I make sure the called people from ads who go into a landing page actually see the content that he's got?", "lines": [17, 17]},
+        "member_inputs": {"status": "inferred", "text": "The client's differentiator (e.g. simple technology, results within eight weeks), existing edited video footage, and whether the client has a sales team or sells himself.", "reason": "Lines 31-34 give the differentiator as ad copy material; line 35 the coach asks 'does he have like a sales team or anything or he does it himself?'; lines 41-43 ask whether the videos are edited.", "lines": [31, 43]},
+        "prerequisites": {"status": "inferred", "text": "An ad account operating within the platform's targeting rules (including special ad categories) and an existing pre-webinar SMS/email sequence to improve.", "reason": "Lines 20-23 warn about being 'put under a special eye category' (special ad category) and lines 27-28 presuppose a pre-webinar sequence; lines 23-26 are degraded so the exact category rule is not recoverable.", "lines": [20, 28]},
+        "ordered_steps": {"status": "inferred", "text": "1) Do not try to work around targeting restrictions (20-21). 2) Improve the pre-webinar sequence: consistent SMS, more scarcity or a stronger offer (27-30). 3) In the ads, state what makes the client different (31-34). 4) Receive example messages via the group chat and change them so they are tailored to the client (37-40). 5) Keep ad videos cut tight and well edited (41-43).", "reason": "The answer is one speaker's fragmented reply with degraded lines 23-26 and 32 in the middle; the order above is the order spoken, but the source does not present it as a numbered procedure.", "lines": [19, 43]},
+        "decisions": {"status": "inferred", "text": "The coach checks whether the client has a sales team or closes himself before advising; the answer ('Does it himself') is recorded but no distinct branch follows in the body.", "reason": "Line 35.", "lines": [35, 35]},
+        "exceptions": {"status": "unknown", "reason": "No condition for doing it differently is stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not try to circumvent the platform's targeting restrictions; the stated consequence is an account ban or being placed in a special ad category.", "quote": "If you try to go around it, whatever, you're going to get bent, or you're going to get put under a special eye category.", "lines": [20, 21]},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's own example figures, not rules: $400 ad spend, 15% show rate, webinar run about a month ago (17). Ad-copy example claim: 'within eight weeks he can get people again profitable' (33-34).", "quote": "We only spent $400. We have more registrants, but we had a 15% show rate.", "lines": [17, 17]},
+        "rights_approval": {"status": "unknown", "reason": "The body says nothing about approvals or budget sign-off for ads; the ledger's approval note is operator policy."},
+        "artifacts": {"status": "explicit", "text": "Edited video ads (split-screen educational / talking-head), a pre-webinar SMS sequence, and example outreach/nurture messages to be tailored to the client.", "quote": "I'm going to add you to a group chat, and then I'll send you like an example of type of messages you can go for but yeah, you need be sure that Taylor is too.", "lines": [37, 39]},
+        "success_evidence": {"status": "inferred", "text": "A higher webinar show rate than the 15% reported; no target or window is given.", "reason": "The question at line 17 frames show rate as the problem; the coach gives no numeric goal.", "lines": [17, 17]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/gpibz1r8w2.txt#p02",
+      "source_variant_note": "A member (Ryan) says email deliverability is what holds him back (155-156); he has never tested it (159). The coach's advice: have registrants reply 'ready' to the confirmation text/email and tell them to check the promotions/spam tab; replies signal engagement and move mail to primary (163-175). The source offers this as an assertion, not a tested result. The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when webinar confirmation/nurture emails are not reaching registrants (deliverability problem) and show-up is low.", "quote": "the only thing of being me back is the deliverability ability of e-mail and the close zero amount.", "lines": [155, 156]},
+        "member_inputs": {"status": "inferred", "text": "Which email/SMS platform is in use and any deliverability test results.", "reason": "Lines 157-159: the coach asks what the member is using; the member says 'I never tested it'.", "lines": [157, 159]},
+        "prerequisites": {"status": "inferred", "text": "A registration confirmation email/SMS exists that registrants can reply to.", "reason": "Lines 163-165 instruct getting registrants to reply to the text/email, which presupposes such a message.", "lines": [163, 165]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask registrants to reply 'ready' to the confirmation email or text, to confirm they will show up (163-165). 2) Tell them to check the promotions or spam tab for the video/emails (169-172). 3) The reply engagement is said to signal the platform so later mail lands in primary (166-168, 173).", "quote": "So the first, the first thing you need to do is your client either ready, ready to email, reply to the text, like make sure they actually show up.", "lines": [163, 165]},
+        "decisions": {"status": "unknown", "reason": "No branch is given (e.g. by platform or by volume)."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives none; the spec's 'no guarantee' is the spec author's caveat."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this segment; 'close zero amount' (156) is garbled, not a number."},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "A confirmation message asking for a 'ready' reply and a reminder to check the promotions/spam tab.", "reason": "Lines 163-172.", "lines": [163, 172]},
+        "success_evidence": {"status": "inferred", "text": "Emails landing in the primary inbox and registrants showing up; stated as expected outcome, not measured.", "reason": "Line 165 'make sure they actually show up'; line 173 'they're going to end up in the primary'. The member had never tested deliverability (159).", "lines": [165, 173]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/gpibz1r8w2.txt#p03",
+      "source_variant_note": "Three speakers give different follow-up stances. Line 15 (a member): find prospects' WhatsApp and keep messaging 'until they tell you to piss off'. Lines 59-68 (coach, about a prospect who liked a post but did not open the DM): he has seen it, it is not a priority, move on to the next people, he may come back later. Lines 191-197 (another speaker): kept following up for two weeks until some replied, others never opened after three weeks. The coach's inference at 59-60 ('he's definitely seen it') is drawn from a post like, not from a DM read receipt.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a prospect has gone silent after outreach: last follow-up unanswered, liked an Instagram post but did not open the DM.", "quote": "And he liked the post, but that's it, like he hasn't opened the DM or anything.", "lines": [58, 58]},
+        "member_inputs": {"status": "inferred", "text": "The follow-up history: date of last follow-up, what was sent (including the post shared), and whether the prospect responded or opened.", "reason": "Lines 50-58 are the member's account of this history, which the coach uses to answer.", "lines": [50, 58]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Assume the prospect has seen the message (59-60). 2) Read silence as 'not a priority' for them right now (61-62). 3) Move on to the next people (63). 4) Leave the door open: such prospects may message back later when they want to fix their programme (64-68).", "quote": "but it is what it is, you just keep going on the next people.", "lines": [63, 63]},
+        "decisions": {"status": "inferred", "text": "If the prospect has seen the outreach and not responded, deprioritise and move on; the source gives no explicit cutoff count or duration for when to stop.", "reason": "Lines 59-63.", "lines": [59, 63]},
+        "exceptions": {"status": "contradictory", "reason": "Line 63 says move on to the next people when a prospect does not respond, while lines 194-196 (a different speaker) report continuing to follow up for two weeks until some replied and texting others for three weeks straight, and line 15 (a member) describes messaging 'until they tell you to piss off'. The body never reconciles persistence with moving on.", "lines": [63, 196]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Stop when a prospect explicitly tells you to stop; otherwise the source gives no hold rule.", "reason": "Line 15 'until they tell you to piss off' is the only stop condition in the body and comes from a member, not the coach.", "lines": [15, 15]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotal durations, not rules: no reply for two weeks before some responded (194); texting three weeks straight with no open (196). Member-stated last follow-up was 'Wednesday' (50).", "quote": "some people didn't reply to me for a fucking two weeks but I just kept following up following up, following up following up and then eventually they they see it", "lines": [194, 195]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned. Line 15's finding of WhatsApp numbers raises consent questions the body does not address."},
+        "artifacts": {"status": "inferred", "text": "Follow-up DMs/texts and a shared Instagram post used as a follow-up.", "reason": "Lines 53, 57.", "lines": [53, 57]},
+        "success_evidence": {"status": "inferred", "text": "The prospect eventually replies or opens; otherwise they come back on their own later. No window.", "reason": "Lines 64-68 and 195.", "lines": [64, 68]}
+      },
+      "unsafe_or_rejected": [
+        "line 15: 'find the WhatsApp or and I just reach out and just keep firing up and until they tell you to piss off' and line 11 'keeping on their arse' describe locating private numbers and messaging repeatedly until told to stop; recorded as pressure/private-number scraping, not a procedure field.",
+        "lines 59-60: 'he's definitely seen it' infers a DM was read because the prospect liked a post; an unsupported inference, not a tracking rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/gpibz1r8w2.txt#p04",
+      "source_variant_note": "A member's growth-operator contact asks what payment structure the member wants for launching webinars (80-88). Coach: ask how much he is getting, ask what he is thinking, see what he says (89-94); margins should be good since the growth op is hiring (95-96); a split like 'JG' is possible, one growth op for the webinar and one for other work (100-103). Fitness webinars follow the same structure with a body outcome instead of a money outcome, adapted to how the client speaks (106-110). The spec's 'not literal money template' matches 106-110; the word 'template' is not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a partner/growth operator asks the member to propose payment terms for launching a client's webinars.", "quote": "He said, what would your payment structure be for you? What's that I say to his growp for?", "lines": [80, 81]},
+        "member_inputs": {"status": "inferred", "text": "What the growth operator is being paid by the client; the client's speaking and teaching style; whether the client's outcome is money or fitness.", "reason": "Lines 89 ('Ask him how much he's getting'), 108 ('depends on your plan as well. How he likes to speak'), 106-110.", "lines": [89, 110]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask the growth operator how much he is getting. 2) Ask him what he is thinking, saying you do not want to waste each other's time. 3) See what he says before proposing. 4) If scopes overlap, consider a split: one party for the webinar, one for the other growth work (100-103).", "quote": "Ask him how much he's getting and ask him, like, distribute them. I mean, tell him, what are you thinking? I don't want to waste each other's time.", "lines": [89, 92]},
+        "decisions": {"status": "explicit", "text": "Scope division: as with the JG client, run two separate growth arrangements, one just for the webinar and one for the other work, when the growth op is not working directly with the client on everything.", "quote": "one is just for the webinar, one is for the other stuff, you know?", "lines": [102, 102]},
+        "exceptions": {"status": "inferred", "text": "For fitness offers the webinar structure is the same but the promised outcome is the body/fitness result, not money; adapt to how the client speaks.", "reason": "Lines 106-110.", "lines": [106, 110]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "From a different member's adjacent question (111-121), example figures not rules: client currently charges 1.2K, proposed ticket 3.5K (or 'P5K'); if the ticket is 3.5K-5K and it does not sell there is a lead-quality problem (120-121). No payment percentages are given for the webinar partnership itself.", "quote": "he's currently charging 1.2K right now. I said well I want to charge obviously I want to put your ticket size maybe 3.5", "lines": [113, 114]},
+        "rights_approval": {"status": "unknown", "reason": "The body is a negotiation tip; it does not say who approves the terms."},
+        "artifacts": {"status": "inferred", "text": "A webinar launch for the partner's client; a proposed payment/scope arrangement.", "reason": "Lines 86-88, 100-103.", "lines": [86, 103]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/gpibz1r8w2.txt#p05",
+      "source_variant_note": "Lines 133-144: for a webinar/presentation deck, use an AI background related to the client, the client's own images if available, otherwise 'random images', make it look like a school presentation, about five slides. Lines 176-179: the coach describes a registration page shown as 'ninety-seven percent full' with live 'John just registered three minutes ago... Marcus registered' pop-ups to make people feel scarcity. The body does not say whether those counts/names were real. Preceding lines 125-132 are degraded, so the exact question being answered is lost.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies when a member is building the slide deck for a client webinar and is stressing over its visual quality; and when designing the registration page's urgency elements.", "reason": "Lines 139-143 ('Were you stressing this much over your presentation at school?... It's five, bro.'); lines 176-179.", "lines": [133, 144]},
+        "member_inputs": {"status": "explicit", "text": "Images from the client, if any.", "quote": "Get images from your client as well if you have some.", "lines": [134, 134]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated; the question that prompted the answer is in a degraded range (125-132)."},
+        "ordered_steps": {"status": "explicit", "text": "1) Use an AI-generated background related to the client. 2) Add the client's own images if available. 3) If not, add random images. 4) Make it look like a school presentation; keep it short (five slides, 142-143).", "quote": "AI background of something related to your client. Get images from your client as well if you have some. If not, add random images. Make it look like the school presentation basically.", "lines": [133, 136]},
+        "decisions": {"status": "explicit", "text": "If the client has images, use them; if not, use random images.", "quote": "If not, add random images.", "lines": [135, 135]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Deck of about five slides (142-143). Registration page shown as 'ninety-seven percent full' and a registrant 'three minutes ago' (177-178); these are the coach's own page examples, not rules, and their basis is not stated.", "quote": "we showed that right here ninety-seven percent full", "lines": [177, 177]},
+        "rights_approval": {"status": "inferred", "text": "The instruction to 'add random images' and AI backgrounds raises image-rights questions the body does not address; no permission step is stated.", "reason": "Lines 133-135.", "lines": [133, 135]},
+        "artifacts": {"status": "explicit", "text": "A short webinar slide deck; a registration page with a fullness indicator and recent-registration notifications.", "quote": "Make it look like the school presentation basically.", "lines": [136, 136]},
+        "success_evidence": {"status": "inferred", "text": "Registrants proceed to apply and complete the funnel; no measure given.", "reason": "Line 179 'And then they apply they go through the full thing'.", "lines": [179, 179]}
+      },
+      "unsafe_or_rejected": [
+        "lines 176-179: registration page displaying 'ninety-seven percent full' and live name pop-ups ('John just registered three minutes ago... Marcus registered') so visitors 'feel like they're scared'; unless backed by real counts and real consenting registrants this is fake scarcity / fake crowd. The body does not establish they were real, so not turned into a procedure field.",
+        "line 135: 'If not, add random images' invites use of images without rights or provenance; recorded, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/gpibz1r8w2.txt#p06",
+      "source_variant_note": "Three fragments: tracking tags (paid vs organic; webinar registrant for a specific date) at 208-213; a critique of a member's seven content-free follow-up messages, replaced by one pointed question such as how many people are self-enrolling (226-242); and next-step assignments: better follow-ups, same outreach, focus effort on people who actually responded, check each message makes sense (261-264). Members' own targets at 250-259 (post daily, at least two good conversations a day). Degraded ranges 216-225 and 243-249 sit between them.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies when reviewing a member's outreach follow-ups and CRM tracking; especially when a prospect has replied with a sales-related statement and the member responded with several empty check-in messages.", "reason": "Lines 208-209 (what do you track with tags), 226-236 (critique of the follow-ups), 261-264 (next steps).", "lines": [208, 264]},
+        "member_inputs": {"status": "inferred", "text": "The actual follow-up messages sent, the prospect's reply they responded to, and the current tag scheme.", "reason": "Lines 228 ('as far as I can see those messages'), 231 ('when he said that'), 209-213.", "lines": [209, 236]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Tag each contact by source (paid or organic) and, once registered, as a webinar registrant for the specific date (211-213). 2) When a prospect replies, respond with one specific question about something they are missing, instead of several empty follow-ups (231-242). 3) Keep outreach volume but prioritise people who actually responded (262-263). 4) Before sending, ask whether the message actually makes sense (264).", "quote": "when you when he said that you could have asked like just one question something that you know he's missing and I need you bro like you're sending seven messages", "lines": [231, 233]},
+        "decisions": {"status": "inferred", "text": "Tagging branches on lead source (paid vs organic) and on registration status/date.", "reason": "Lines 211-213.", "lines": [211, 213]},
+        "exceptions": {"status": "explicit", "text": "Do not send a string of follow-ups that say nothing; the source's example is seven messages with 'literally nothing in those messages'.", "quote": "yeah it's not there's literally nothing in those messages if you look at it", "lines": [236, 236]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/hold condition stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Seven follow-up messages sent (critiqued example, 233-235). Member targets, not rules: at least two good conversations a day (255-257), post something every day (253-254). Client pipeline example from 188-190: 8,000 leads, about 70 calls, 12 closed over two months.", "quote": "you're sending seven messages", "lines": [233, 233]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "explicit", "text": "CRM tags (paid/organic; webinar registrant by date); the follow-up messages themselves.", "quote": "The paid if they came from paid or organic obviously So there's a tag for that and then once they go to the door of the SS webinar registrant for a specific date.", "lines": [211, 213]},
+        "success_evidence": {"status": "inferred", "text": "Members' own stated measures: at least two good conversations a day and as many calls on the calendar as possible every day; the coach does not set a measure.", "reason": "Lines 255-258 are the member Ben's targets; line 257 cites 'David' for 'two a day'.", "lines": [255, 258]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

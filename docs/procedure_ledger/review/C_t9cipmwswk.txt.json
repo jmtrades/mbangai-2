@@ -1,0 +1,119 @@
+{
+  "source_id": "C/t9cipmwswk.txt",
+  "raw_sha256": "73ce191ba7ceb6d6d3b225c2b5bfb0bd42150e27f883ea4e17f3d6e1804f3137",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 09",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or named author in the body. First-person coaching transcript ('how I recruit salespeople for myself and mainly for clients', lines 2-3). Speaker unnamed.",
+    "The job-post template and Facebook group list are referenced as being 'in the description' (lines 7-10, 63, 67) and are NOT in the body: unavailable.",
+    "Lines 25-27 select candidates by family status and gender ('have families or women, women are highly organized') and line 22 by 'professional look'; lines 59-61 screen by personal social feed. Recorded as discriminatory screening under unsafe_or_rejected, not as procedure fields.",
+    "Internal tension: line 41 admits candidates 'can lie about it' yet lines 42-43 say 'mostly it's not the case. So you can just go with it' (accepting unverified claims)."
+  ],
+  "procedures": [
+    {
+      "id": "C/t9cipmwswk.txt#p01",
+      "source_variant_note": "Body gives a sequence: write/post a qualifying job post (time zone, offer, heavy qualification) in Facebook groups → review responders → DM credible ones and ask for results → optionally ask for a long video → interview with live role play (sometimes two interviews) → ramp-up/training (next video). Spec summary broadly matches, but the body's selection criteria include discriminatory ones (see unsafe_or_rejected).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when recruiting high-ticket closers (and, by extension, media buyers and setters) for yourself or for clients.", "quote": "I have an exact example on how I recruit salespeople for myself and mainly for clients that are looking for salespeople", "lines": [2, 3]},
+        "member_inputs": {"status": "explicit", "text": "Required time zone, offer description, qualification criteria for the post; the member fills their own offer details into the template.", "quote": "So make sure to just copy and paste it, copy and paste it, fill out your own offer details and go out, post it inside of job posts.", "lines": [19, 20]},
+        "prerequisites": {"status": "unavailable", "reason": "The job-post template and the list of Facebook groups are said to be 'in the description' (lines 7-10, 63, 67) and are not in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Post the job post (time zone, offer, heavy qualification, high standard tone) in the Facebook groups. 2) Review reactions; ignore people who ignore the criteria. 3) DM credible candidates; ask if they have results to show. 4) If credible, invite to interview (optionally first request a long video on why it should be them). 5) Interview; do a live role play; sometimes a second interview for consistency. 6) Move to ramp-up and training.", "quote": "And when they seem credible, just invite them on an interview. Sometimes in some cases, it's also best practice to make them send a long video on why it should be them.", "lines": [5, 62]},
+        "decisions": {"status": "explicit", "text": "Responders who ignore the listed criteria are ignored; those who look credible get a DM. Sometimes a long intro video is requested; sometimes two interviews are held to check consistency.", "quote": "Some people will just completely ignore it, ignore these people. And the people that just look credible, right? You kind of sense of it, you just reach out to them in the DMs.", "lines": [33, 35]},
+        "exceptions": {"status": "explicit", "text": "Candidates showing 'fat cat closer' characteristics (from the previous video) are not what you want.", "quote": "That they are not the fat cat closer, but have the characteristics of a real salesperson, right?", "lines": [50, 51]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The source gives no explicit stop/wait rule; it only says to ignore non-compliant responders (line 33)."},
+        "numerical_assumptions": {"status": "explicit", "text": "'Sometimes I have two interviews' (count, 2 interviews, situational not a rule).", "quote": "Sometimes I have two interviews when I really want to make sure that I'm dealing with a person that's consistent", "lines": [56, 56]},
+        "rights_approval": {"status": "inferred", "text": "Posting job posts in third-party Facebook groups and DMing candidates are outgoing actions; the source does not discuss group rules or permission. Asking for 'results that I can show to my client' involves sharing candidates' material with a third party; no consent step is given.", "reason": "Lines 7, 20, 35, 37 describe posting and DMing and reusing results with a client without a consent step.", "lines": [35, 38]},
+        "artifacts": {"status": "explicit", "text": "A job post (copied from the template with own offer details).", "quote": "So make sure to take a copy of the job post I did.", "lines": [63, 63]},
+        "success_evidence": {"status": "inferred", "text": "Candidate appears congruent/consistent across interviews and in role play; no measured metric or window.", "reason": "Lines 55-58 describe consistency and congruence as the sign of a serious candidate.", "lines": [55, 58]}
+      },
+      "unsafe_or_rejected": [
+        "lines 22: screens candidates by whether they 'have a more professional look' (appearance-based screening)",
+        "lines 25-27: prefers candidates who 'have families or women, women are highly organized and oriented about performance' (gender/family-status stereotypes as selection criteria; discriminatory screening)",
+        "lines 59-61: judges candidates by scrolling their personal feed for 'highly motivational, high energy' content (screening on private social activity)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/t9cipmwswk.txt#p02",
+      "source_variant_note": "The spec summary's statement ('availability must be asked, not guessed; stereotypes are NOT lawful selection rules') is the spec author's corrective, not the body's teaching. The body actually teaches the opposite: judge time zone/novice status from appearance (22-23) and prefer women/family people (25-28). Recorded as unsafe_or_rejected; no procedure fields confirmed as source instruction.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies at the stage of reviewing responders to a job post.", "reason": "Lines 21-29 sit in the 'once you get some reactions' stage.", "lines": [21, 21]},
+        "member_inputs": {"status": "unknown", "reason": "The body does not say what the member supplies here."},
+        "prerequisites": {"status": "not_applicable", "reason": "This is a screening heuristic within p01, not a standalone procedure."},
+        "ordered_steps": {"status": "unknown", "reason": "The body's only steps here are the rejected screening heuristics (lines 22-28); the spec's 'ask availability' is not in the body."},
+        "decisions": {"status": "unknown", "reason": "No acceptable branch given; the source's branches rest on appearance and demographics (rejected)."},
+        "exceptions": {"status": "unknown", "reason": "Not addressed."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not addressed."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 22-28 or 59-61."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "unknown", "reason": "Not addressed."}
+      },
+      "unsafe_or_rejected": [
+        "lines 22-23: infers novice status, 'professional look' and time zone by looking at the candidate rather than asking",
+        "lines 25-28: 'have families or women, women are highly organized... really strict... look for these type of criterias to check off these boxes' (gender and family-status selection criteria)",
+        "lines 59-61: screens by personal social-media feed content ('when you go through their feed')"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/t9cipmwswk.txt#p03",
+      "source_variant_note": "Body: DM credible candidates and ask for results to show the client or yourself (36-38); if they give detailed explanation/long video/results they could lie but mostly don't, 'so you can just go with it' (40-43). The spec's 'verify with rights and consent' is a spec corrective; the body does not teach verification and in fact accepts unverified claims. The Facebook groups list (8-10) is unavailable.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies after a credible-looking candidate responds and is contacted by DM.", "quote": "And then you just have a quick conversation and you ask them specifically if they have something to show for.", "lines": [36, 36]},
+        "member_inputs": {"status": "not_applicable", "reason": "The candidate supplies the results; the member supplies only the request."},
+        "prerequisites": {"status": "inferred", "text": "A DM conversation with the candidate is open.", "reason": "Lines 35-36.", "lines": [35, 36]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask whether they have results to show (to the client or to you). 2) See what direction they go. 3) If they show detailed explanation, long video or detailed results, accept it (source: they could lie but mostly don't). 4) If credible, invite to interview.", "quote": "If I mainly ask, hey, do you have some results that I can show to my client? Or do you have to do some results that you can show up to myself?", "lines": [37, 44]},
+        "decisions": {"status": "explicit", "text": "If the candidate seems credible → invite to interview; otherwise not stated.", "quote": "And when they seem credible, just invite them on an interview.", "lines": [44, 44]},
+        "exceptions": {"status": "unknown", "reason": "Not addressed."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The source gives no hold; it says to 'go with it' (line 43)."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 36-44."},
+        "rights_approval": {"status": "inferred", "text": "Candidate results are to be shown to the member's client (line 37); the body gives no consent step for sharing a candidate's material with a third party.", "reason": "Line 37 states the results would be shown to the client.", "lines": [37, 37]},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced by the member."},
+        "success_evidence": {"status": "inferred", "text": "Candidate 'seems credible' after showing results; qualitative only.", "reason": "Line 44.", "lines": [44, 44]}
+      },
+      "unsafe_or_rejected": [
+        "lines 40-43: accepts unverified claims of results ('then they can lie about it could be the case. But mostly it's not the case. So you can just go with it') — not an unsafe tactic per the brief's list, but recorded because it instructs accepting unverified proof"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/t9cipmwswk.txt#p04",
+      "source_variant_note": "Body says the same principles apply to media buyers and setters (64-66). The spec's 'adapt criteria, not copy closer job blindly' is a spec gloss; the body says 'use the same principles' without detailing adaptation.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when hiring media buyers, setters or other sales-organization positions.", "quote": "And same principles can apply for media buyers as well. And other positions inside of your sales organization like setters.", "lines": [64, 65]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated for these roles."},
+        "prerequisites": {"status": "inferred", "text": "The closer-hiring process from p01.", "reason": "The body refers back to 'the same principles'.", "lines": [66, 66]},
+        "ordered_steps": {"status": "explicit", "text": "1) Apply the same principles as for closers. 2) Go through the same steps.", "quote": "You can just use the same principles and just go through them, okay?", "lines": [66, 66]},
+        "decisions": {"status": "unknown", "reason": "No role-specific adaptation given."},
+        "exceptions": {"status": "unknown", "reason": "Not addressed."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not addressed."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 64-66."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "A job post for the other role, based on the same template.", "reason": "Line 63 (copy the job post) immediately precedes.", "lines": [63, 66]},
+        "success_evidence": {"status": "unknown", "reason": "Not addressed."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/t9cipmwswk.txt#p05",
+      "source_variant_note": "Body: 'sell the company, sell the dream', make sure the vision is big enough for candidates to live their dreams inside it (70-74). The spec's 'truthful actual work/compensation, not promised income' is a spec corrective; the body does not mention compensation or truthfulness.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies throughout recruiting, when presenting the company to candidates.", "quote": "And also sell the company, sell the dream, right? So you have to make sure that they see the vision.", "lines": [70, 71]},
+        "member_inputs": {"status": "inferred", "text": "A company vision big enough to present to candidates.", "reason": "Line 72 requires the vision to exist and be big.", "lines": [72, 72]},
+        "prerequisites": {"status": "not_applicable", "reason": "Attitude/framing advice, not a sequenced procedure."},
+        "ordered_steps": {"status": "explicit", "text": "1) Sell the company and the dream. 2) Make sure candidates see the vision. 3) Keep the perspective that if salespeople win, you win.", "quote": "And that your vision is big enough so that they can live their dreams inside of your vision.", "lines": [70, 74]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "Not addressed."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not addressed."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 70-74."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "unknown", "reason": "Not addressed."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

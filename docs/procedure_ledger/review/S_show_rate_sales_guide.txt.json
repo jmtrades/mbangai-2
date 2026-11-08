@@ -1,0 +1,646 @@
+{
+  "source_id": "S/show_rate_sales_guide.txt",
+  "raw_sha256": "0b170b57378a9fbf1c2326486b518d6560ff37e6ff0e6e3418608e4ba7b645fd",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 13",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Byline present: 'Ultimate Sales Guide - Show Rate & Connection Rate Mastery' / 'Presented by Daniel Joël Mbang' (lines 1-2) and sign-off 'Get money, / Daniël Joël Mbang' (lines 447-450; note the spelling 'Daniël' in the signature vs 'Daniel' in the header). Sole named author in the text; no other author or influence is named. This is not evidence of authorship by anyone else.",
+    "Autobiographical claims in the body (15 acres near Houston and a Barndominium project, lines 145-148; 750+ credit score and 'hundreds of thousands each month', line 157; purchases of an $8k LV wristband, a Lamborghini Urus and a Mercedes AMG, $15k and $25k masterminds, lines 261-264) are the author's own statements and are unverified.",
+    "Missing images (unavailable): meme examples (lines 68-98 are blank), the student poll screenshot (line 228), the lead's reply to the 'we're all busy' video (line 295), the 'red flags' screenshot (line 308), the value-added message example (line 337), and selfish follow-up examples (lines 342-345). Only the red-flags text is reproduced in words (lines 312-316).",
+    "Figures quoted as results (response rate 37% to 53% and show rate 40% to 67% at line 114; 30% difference at line 286; 'works every time' at line 305) are the author's client anecdotes, not verified guarantees.",
+    "Tension within the body: line 13 ('Great sales people pursue leads regardless of the lack of communication') and line 232 ('contacting every lead') versus line 326-327 ('Be persistent but not pushy ... not to the point where you become pushy or annoying'). Reconcilable as persistence through value rather than volume; the explicit 'not pushy' constraint is the operative limit.",
+    "Typos left as written: 'boughten' (line 258), 'ot times' (line 415)."
+  ],
+  "procedures": [
+    {
+      "id": "S/show_rate_sales_guide.txt#p01",
+      "source_variant_note": "Body: open with a named, permission-style text after a form fill (lines 45-48); if no reply after that text and two calls, pivot creatively (lines 51, 60-63) using memes (64-99), selfie videos (100-102), a PDF of proof (103-117), and other assets (portfolios, FAQs; 175-178); contact new leads by human phone/text immediately rather than relying on automation (lines 124-143, 144-202). The spec's 'not actual contact authority' is a guard-rail; the body assumes the salesperson may contact form-fillers.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to inbound leads who filled out a form: open by text immediately, and when the lead goes silent after the first text and two calls, change communication style rather than giving up.",
+          "quote": "Anyway, back to what I was saying… let’s say you sent that first text example and you called twice, and the lead ghosted you. What now?",
+          "lines": [45, 60]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Your name, company and product name for the opener; a tool like Canva for memes; a phone for selfie videos; value assets from the owner/manager (proof PDFs, portfolios, FAQ lists).",
+          "quote": "This is where the sales people need to press the business owner or sales manager for more value driven follow up assets.",
+          "lines": [48, 117]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Genuine conviction in the offer and a real desire to do the deal.",
+          "quote": "none of what I’m about to say will work for you if you don’t have conviction about what you’re selling. If you don’t genuinely believe that what you are trying to talk to them about will actually help them, and you don’t deep down in your bones actually want to do a deal with that lead, there will be no deal!",
+          "lines": [54, 54]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Text the lead at once: 'Hey [name]! [Your name] here with [company]... Would be great to get on a call to discuss. Would you be open to that?' 2) Call twice. 3) If ghosted, pivot: send a meme to break the ice and show you are human. 4) Send a quick personable selfie video. 5) Send proof assets (PDF of proof, past-project portfolio, FAQ list). 6) Keep a human (phone/text from a real phone) on every new lead before the scheduled call or webinar rather than leaving it to automation.",
+          "quote": "[Your name] here with [your company name]. I just had some time to get back to you about our [product or service name] you filled out the form for. Would be great to get on a call to discuss. Would you be open to that?”",
+          "lines": [45, 184]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "If there is no response, switch to a different style of communication (meme, video, proof) rather than repeating the same message.",
+          "quote": "And I get no response, I’m going to pivot what I’m saying to a different style of communication, I’m going to get creative in order to get the deal.",
+          "lines": [51, 63]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not leave warming to marketing automation; automated emails/texts are easy to ignore, a person is not.",
+          "quote": "NO. It’s far easier to ignore automated emails and texts compared to ignoring a person. You as the salesperson have the edge that automation doesn’t have.",
+          "lines": [124, 140]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Without conviction in the offer, none of this works; do not proceed on leads you do not believe you can help.",
+          "quote": "You have to actually want their business and mean it.",
+          "lines": [54, 57]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Client anecdote: response rate 37% to 53% and show rate 40% to 67% after adding the proof PDF (114); client with 500+ Amazon stores at a few thousand dollars/month net each (104); builder story: 7 builders contacted, 3/7 no follow-up, 2/7 automated reminders, 2/7 generic emails, 0/7 portfolios, FAQs or human contact (163-181); author's self-description as a 750+ credit-score lead earning hundreds of thousands monthly (157, unverified). All examples, not rules.",
+          "quote": "Right after they took this action and loaded up the sales people with this resource the response rate on initial new inbound leads went from 37% to 53% and their show rate on scheduled calls grew from 40% to 67%.",
+          "lines": [104, 181]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Outbound texts and calls go to people who submitted a form (implied consent to be contacted); the body does not discuss consent, opt-out or who authorises contact.",
+          "reason": "The opener references the form the lead filled out; nothing else about permission is stated.",
+          "lines": [45, 48]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Opening text template; memes; selfie videos; a PDF of proof; portfolio and FAQ assets.",
+          "quote": "I like meme texting, I’ll go into a tool like canva.com and make a quick meme to text over to them like these:",
+          "lines": [45, 117]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Response rate on new inbound leads and show rate on scheduled calls (the only measured example: 37%->53% and 40%->67%).",
+          "quote": "the response rate on initial new inbound leads went from 37% to 53% and their show rate on scheduled calls grew from 40% to 67%",
+          "lines": [114, 114]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/show_rate_sales_guide.txt#p02",
+      "source_variant_note": "Body (line 102): record one personalised selfie video (from the salesperson or the business owner), then use an AI tool such as Descript to swap the spoken name for each new lead and send it. The spec's 'requires rights/disclosure/nonimpersonation' and 'never fake personal recording' are the spec author's guard-rails; the body does not mention consent or disclosure.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when sending personable video texts to raise response and show rates at scale.",
+          "quote": "Quick personable video texts work well too for getting the response rate higher and increasing the show rate.",
+          "lines": [101, 102]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "One recorded personalised selfie video from you or the business owner; each new lead's name; an AI editing tool (e.g. Descript).",
+          "quote": "AI can make doing this really easy nowadays with tools like descript to have 1 personalized selfie video from you or the business owner that you just edit the name of the person to your new leads name",
+          "lines": [102, 102]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "The person in the video (especially the business owner) has agreed to have their video altered and sent in their name.",
+          "reason": "The body proposes using the owner's recording with AI-altered speech but says nothing about their agreement; it is presumed by the act.",
+          "lines": [102, 102]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Record one personalised selfie video. 2) In the tool, edit the spoken name to the new lead's name; the AI replaces the audio. 3) Export and send.",
+          "quote": "the AI then replaces what you said in the video with the new name you’ve replaced it with, export the video and send it off.",
+          "lines": [102, 102]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "The video can be from the salesperson or from the business owner.",
+          "quote": "1 personalized selfie video from you or the business owner",
+          "lines": [102, 102]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures beyond 'one' video."
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Using the business owner's likeness and AI-altered voice to address leads requires the owner's permission; the body does not state it.",
+          "reason": "The technique synthesises speech in a named person's video; no consent or disclosure step appears in the text.",
+          "lines": [102, 102]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "AI-personalised selfie videos, one per lead.",
+          "quote": "export the video and send it off",
+          "lines": [102, 102]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Higher response rate and show rate; not measured.",
+          "reason": "Line 101 states the purpose; no figure is given for this tactic.",
+          "lines": [101, 101]
+        }
+      },
+      "unsafe_or_rejected": [
+        "line 102: an AI-altered video of the business owner that speaks each lead's name is presented as a personal video. Recorded here rather than as a procedure field: it must only be done with the recorded person's consent and without implying it was recorded individually for the lead, otherwise it misrepresents a named person's message."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/show_rate_sales_guide.txt#p03",
+      "source_variant_note": "Body (lines 103-117): a client managing 500+ Amazon stores had its accounting team's monthly client P&L statements compressed into one large PDF each month for sales and marketing to send to prospects as proof; response and show rates rose. Generalised at line 117 as salespeople pressing the owner/manager for value-driven follow-up assets. The spec's consent/redaction/aggregation requirements are the spec author's; the body does not mention them.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when a business has recurring, verifiable performance records (here, monthly client P&Ls) that could serve as proof for prospects.",
+          "quote": "This was happening every single month with hundreds of P&L (profit and loss) statements, so I advised the client to take all of those P&Ls and compress them into one giant PDF each month so sales and marketing could send that off to potential clients to increase trust and lower skepticism through extreme transparency.",
+          "lines": [110, 110]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "The monthly P&L statements produced by the bookkeeper/accounting team.",
+          "quote": "They have a bookkeeper and accounting team that every single month creates a profit/loss statement for the clients to receive to show what their gross and net revenues were for that month.",
+          "lines": [107, 107]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "A profit-share model with managed clients and a monthly accounting process producing the statements.",
+          "quote": "This client has a profit share with each one of these clients they manage a storefront for.",
+          "lines": [107, 107]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Each month gather all client P&L statements. 2) Compress them into one PDF. 3) Give the PDF to sales and marketing. 4) Send it to potential clients as proof.",
+          "quote": "take all of those P&Ls and compress them into one giant PDF each month so sales and marketing could send that off to potential clients",
+          "lines": [110, 114]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Single path in the body."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "500+ Amazon stores; a few thousand dollars/month net each; hundreds of P&Ls monthly; response rate 37%->53%; show rate 40%->67%. One client's anecdote, not a rule.",
+          "quote": "We have a client who has 500+ Amazon stores that each have a cash flow of a few thousands dollars a month in net revenue for their clients/investors.",
+          "lines": [104, 114]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "The P&Ls belong to the managed clients/investors; sending them to prospects requires those clients' consent (and likely redaction); the body does not mention consent.",
+          "reason": "The statements are described as created 'for the clients to receive' and then sent wholesale to prospects, with no permission step in the text.",
+          "lines": [107, 110]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A monthly compiled proof PDF for sales and marketing.",
+          "quote": "compress them into one giant PDF each month",
+          "lines": [110, 110]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Response rate on new inbound leads and show rate on scheduled calls (37%->53%, 40%->67% in the anecdote).",
+          "quote": "the response rate on initial new inbound leads went from 37% to 53% and their show rate on scheduled calls grew from 40% to 67%",
+          "lines": [114, 114]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 107-110: distributing hundreds of third-party clients' profit-and-loss statements to prospects is described without any consent, anonymisation or redaction. Not in the brief's listed categories, but recorded as a privacy risk that must not be turned into a default 'send client financials' step."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/show_rate_sales_guide.txt#p04",
+      "source_variant_note": "Body (lines 203-232): with lead-form funnels using qualifying questions (e.g. '$50k liquid?'), a client insisted her team contact every lead regardless of answers because she herself would answer 'no' even if qualified; that team outperformed teams contacting only 'qualified' leads; a poll of the author's student group agreed many would lie. Rule at line 232: contact every lead and treat them as qualified until clear signs otherwise. The spec's 'not opt-out override' is a guard-rail; the body is about qualification answers, not about people who asked not to be contacted.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to inbound lead-form leads, including those whose qualification answers look disqualifying.",
+          "quote": "You need to be contacting every lead and treating them like they are qualified until they show clear signs they are not.",
+          "lines": [232, 232]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The full lead list including 'unqualified' answers to form questions.",
+          "reason": "The rule applies to everyone who submitted the form; the body does not list inputs.",
+          "lines": [204, 232]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "A lead-form funnel with qualifying questions.",
+          "reason": "The anecdote is set in 'lead forms in the ad platforms rather than call funnels' with qualifying questions.",
+          "lines": [204, 207]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Contact every lead who submits the form, regardless of their qualification answers. 2) Treat each as qualified. 3) Stop treating them as qualified only when they show clear signs they are not.",
+          "quote": "instructed her sales team to contact every lead no matter what, citing that she would lie herself as would others",
+          "lines": [216, 232]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Qualified-by-default until clear signs of disqualification appear.",
+          "quote": "treating them like they are qualified until they show clear signs they are not",
+          "lines": [232, 232]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Some leads will genuinely be unqualified; that is accepted, but not all leads are bad.",
+          "quote": "Sure, you will get an unqualified lead here and there, and that’s naturally going to happen. You and I both know though that you are lying if you are convinced that all the leads are bad.",
+          "lines": [38, 38]
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Stop pursuing as qualified once clear signs of disqualification appear.",
+          "reason": "The 'until' clause at line 232 is the only stop condition; the body says nothing about leads who ask not to be contacted.",
+          "lines": [232, 232]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Example qualifying question: 'do you have $50k liquid?' (207); 'a majority' of the author's student group said they would lie (225, poll image missing); the client's team 'CRUSHED the numbers' (219, unquantified).",
+          "quote": "I told the client that we would know if people are qualified or not based on the information that they provide to our qualifying questions like, “do you have $50k liquid?”",
+          "lines": [207, 225]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Contacting form submitters rests on their having submitted the form; the body does not address opt-outs or consent beyond that.",
+          "reason": "No permission language in lines 203-232.",
+          "lines": [203, 232]
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "A policy, not a deliverable."
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Relative sales numbers versus teams that contacted only 'qualified' leads (unquantified in the body).",
+          "quote": "that clients sales team CRUSHED the numbers of other sales teams we were working with her same niche because they contacted more people compared to the other teams",
+          "lines": [219, 222]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/show_rate_sales_guide.txt#p05",
+      "source_variant_note": "Body (lines 235-256): salespeople who object to contacting unqualified leads are told most of them have most of the day free; only a genuinely busy top producer earns a setter to fill their calendar; until then do the trench work yourself; if truly that busy, get a setter. The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when deciding whether a salesperson should do their own lead outreach or have a setter do it.",
+          "quote": "Until you are actually that busy and are a top producer in your business, you do the work and stop trying to make something efficient that doesn’t need to be made efficient in the first place.",
+          "lines": [253, 253]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The salesperson's actual daily workload and production level.",
+          "reason": "The decision turns on being 'actually that busy'; the body supplies no measure.",
+          "lines": [241, 253]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Assess honestly whether you are genuinely busy with scheduled calls. 2) If not, spend the open time texting and calling leads you claimed today and earlier. 3) If you are a top producer who is that busy, get a setter to do the trench work and lay confirmed calls on your calendar.",
+          "quote": "And if you are that busy, get a setter to do the trench work and lay up confirmed calls onto your calendar all day and keep cranking out deals, good for you getting into that position.",
+          "lines": [241, 256]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Busy top producer -> setter handles outreach; otherwise -> salesperson does outreach themselves.",
+          "quote": "Only when you reach super star levels of sales in your business do you get the privilege of being the one loaded up with all the scheduled calls today on behalf of a setter who’s doing that for you.",
+          "lines": [247, 256]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures; 'a majority of their day open' (line 244) is qualitative."
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Adding a setter is a staffing decision for the business owner/manager.",
+          "reason": "'get a setter' is advice to the salesperson; the hiring itself is not theirs to authorise in the body.",
+          "lines": [256, 256]
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "A role decision, not a deliverable."
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "None stated."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/show_rate_sales_guide.txt#p06",
+      "source_variant_note": "Body (lines 257-281): the author lists high-ticket purchases made entirely over text to argue that busy, wealthy buyers prefer text by default and move to phone only when necessary; salespeople who only push to a call are seen as selfish. Line 281 generalises that less qualified or older buyers bias toward phone. The spec's 'actual recipient preferred format, not age/wealth stereotypes' is a guard-rail; the body does state the demographic generalisation.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to all text communication with leads, especially when selling to busier and richer buyers.",
+          "quote": "They don’t want to talk to you on the phone by default, they want to talk to you via text by default and then only get the phone if necessary or once they have vetted you out for it being worth their time or not.",
+          "lines": [278, 281]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The ability to carry the sale in text, not only on the phone.",
+          "reason": "The body criticises reps 'only trained to sell people over the phone'.",
+          "lines": [275, 275]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "1) Default to text as the selling channel. 2) Sell and answer in text rather than using every text to push for a call. 3) Move to a phone call only when necessary or once the lead has vetted you as worth their time.",
+          "reason": "The body states the principle and the lead's preference; the steps are my reading of lines 275-278.",
+          "lines": [275, 278]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Channel bias stated by the author: busier/richer buyers prefer text; less qualified or older buyers lean toward phone calls. Recorded as the source's claim, not as a rule to apply by demographic.",
+          "quote": "This is especially important to consider if you are selling to a busier and richer demographic of buyers. The less qualified they are, or the older they are the more they will bias towards phone calls versus text messages.",
+          "lines": [281, 281]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not make every text a push to a phone call; leads view that as selfish.",
+          "quote": "Whereas most of you are only trained to sell people over the phone and therefore all your text communication is just pushing them to a call, which they view as selfish.",
+          "lines": [275, 275]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Author's own purchases over text: an $8k LV wristband, cars (Lamborghini Urus, Mercedes AMG), $15k and $25k masterminds, designer goods. Personal examples, not benchmarks.",
+          "quote": "* This $8k LV wrist band (dumb purchase lol) * Cars like my Lamborgini Urus & mercedes AMG * $15k masterminds * $25k masterminds",
+          "lines": [261, 264]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "None mentioned."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "A channel principle, not a deliverable."
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No measurement; the argument rests on the author's own buying behaviour."
+        }
+      },
+      "unsafe_or_rejected": [
+        "line 281: channel choice keyed to the buyer's age and wealth ('the older they are the more they will bias towards phone calls') is a demographic generalisation. Recorded here, not as a rule; the recipient's actual stated preference should govern."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/show_rate_sales_guide.txt#p07",
+      "source_variant_note": "Body (lines 282-289): look the lead up on Instagram by first and last name to open a second channel; keep your profile optimised so they can see you are a real person at the business; claimed 30% improvement in reaching unresponsive leads. The spec's 'not private-data harvesting' is a guard-rail; the body describes a name lookup and outreach only.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to leads who are unresponsive on text and email.",
+          "quote": "Get the leads first and last name and look them up on IG. This is huge for establishing communication outside of just text and emails.",
+          "lines": [283, 283]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "The lead's first and last name; a salesperson Instagram profile optimised for the business.",
+          "quote": "It also helps if your profile is optimized for the business you are representing so they know you are a real person and work for X business you are reaching out on behalf of.",
+          "lines": [283, 289]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "An optimised, business-identifying profile.",
+          "quote": "if your profile is optimized for the business you are representing",
+          "lines": [289, 289]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Take the lead's first and last name. 2) Look them up on Instagram. 3) Reach out there as an additional channel. 4) Keep your profile optimised so they recognise you as real and affiliated.",
+          "quote": "Get the leads first and last name and look them up on IG.",
+          "lines": [283, 289]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Single path."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Claimed 30% positive difference in contacting unresponsive leads (client anecdote, not a rule).",
+          "quote": "We’ve had clients that this one piece of advice alone makes a 30% positive difference in getting in contact with unresponsive leads.",
+          "lines": [286, 286]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Contacting a lead on a personal social account they did not supply is an extra channel; the body does not address consent or boundaries.",
+          "reason": "The lead gave name and contact details via a form; the IG channel is sourced by lookup, not provided by them.",
+          "lines": [283, 283]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "An optimised salesperson social profile.",
+          "quote": "your profile is optimized for the business you are representing",
+          "lines": [289, 289]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Contact rate with unresponsive leads (claimed +30%).",
+          "quote": "makes a 30% positive difference in getting in contact with unresponsive leads",
+          "lines": [286, 286]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/show_rate_sales_guide.txt#p08",
+      "source_variant_note": "Body: 'Be persistent but not pushy' (lines 326-330): follow up at reasonable intervals (every few days) with a mix of value-driven styles; selfish follow-ups ('Following up', 'Want to jump on a quick call?', 'Are you still interested?') are the failure mode (339-357); golden rule: earn the call with value first (357). Conclusion (370-439): instead of a rapport opener or a straight pitch, lead with value (educate on an inefficiency), ask permission to explain how customers achieve the outcome, explain once they agree and invite to a free value session, then secure one more micro-commitment ('I'll send the link to my calendar then, ok?') before sending the booking link. The spec summary matches; the 'spam-until-blocked' contradiction it cites is with other sources, not within this body.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to all follow-up and outreach messaging with leads, from first contact through booking.",
+          "quote": "It's important to be persistent in following up with leads, but not to the point where you become pushy or annoying.",
+          "lines": [326, 327]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "A genuine value insight about the prospect's inefficiency; how your customers achieve the outcome; a booking link; a varied stock of value-driven follow-up styles.",
+          "reason": "Required by the value-first sequence (394-409) and the 'mix of these different value driven styles' (330).",
+          "lines": [330, 409]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Conviction in the offer (line 54) and enough creative value material to avoid running out.",
+          "reason": "Line 333 says salespeople give up because they 'run out of creative valuable follow up'.",
+          "lines": [54, 333]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Open by leading with value: educate the prospect on an inefficiency and a more efficient way to their outcome (not a rapport opener, not a straight pitch). 2) Ask permission to explain how your customers achieve the outcome. 3) Once they agree, explain the offer in more detail and invite them to a free value session. 4) Before sending the link, get one more micro-commitment ('awesome. I'll send the link to my calendar then, ok?'). 5) Send the booking link. Throughout: follow up every few days with varied value-driven messages, never with selfish 'just following up' chasers.",
+          "quote": "So lead with value first. Then ask permission if you can explain how your customers are achieving X outcome.",
+          "lines": [326, 439]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Rejects two common approaches (random rapport opener; straight pitch) in favour of value-first; proceeds to explanation only once the prospect agrees to learn more.",
+          "quote": "Once they agree to learn more, that’s when you can explain your offer in greater detail. Then invite them to a free value session.",
+          "lines": [373, 409]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not send selfish one-sided follow-ups such as 'Following up on my last message', 'Want to jump on a quick call together?', 'Haven't heard from you, are you still interested?'.",
+          "quote": "Simply put, selfish follow up that is perceived as annoying is usually one sided and only geared towards your benefit. Always go by the golden rule of earning the call with value first.",
+          "lines": [350, 357]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Do not become pushy or annoying; do not send the booking link before the final micro-commitment.",
+          "quote": "but not to the point where you become pushy or annoying",
+          "lines": [327, 439]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Follow-up interval 'every few days' (330); '99% of businesses' use one of two approaches (373, rhetorical); three 'yes' answers before the final micro-commitment (430). None are measured.",
+          "quote": "Find the right balance by following up at reasonable intervals, such as every few days, and using a mix of these different value driven styles of follow up examples in your messages.",
+          "lines": [330, 430]
+        },
+        "rights_approval": {
+          "status": "explicit",
+          "text": "Ask the prospect's permission before explaining the offer.",
+          "quote": "Then ask permission if you can explain how your customers are achieving X outcome.",
+          "lines": [397, 397]
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "Value-first opener and permission-ask scripts; the micro-commitment line; a bank of value-driven follow-ups (the body's examples are missing images at 337, 342-345).",
+          "reason": "The body gives example lines (379, 385, 436) and refers to images that are not present.",
+          "lines": [336, 436]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Prospects agree, book and show rather than going silent after the link; more 'yes' answers predict continued yeses. No metric.",
+          "reason": "Lines 415-427 describe the failure (link sent, 'crickets') and the rationale for micro-commitments.",
+          "lines": [415, 427]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/show_rate_sales_guide.txt#p09",
+      "source_variant_note": "Body: two re-engagement tactics for leads who showed interest then went silent: the 'we're all busy' selfie-video hook (lines 290-299, example reply image missing) and the 'red flags' text (lines 304-319), which the author says 'works every time' and which surfaced a real stall in the example (silent ~2 weeks, needed 2 more weeks, closed). Also 'Low Morale = No Deals' (lines 358-368): stay convinced or ask off the strategy. The spec summary matches: the rates and 'works every time' are unverified claims; the red-flags text uses mild shame; line 368 is self-removal advice, not a firing rule.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to a lead who has shown interest (e.g. had a call) and then stopped responding to follow-up.",
+          "quote": "This one is another one of my favorites, I use it when a lead has shown interest and started ghosting us, works every time:",
+          "lines": [299, 305]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "The red-flags text template, or a selfie video using the 'we are all busy' hook.",
+          "quote": "Here’s the text so you can easily copy and paste it, “Lmk - scares me when potential clients aren’t responsive to simple questions and comes off as red flag 🚩",
+          "lines": [291, 316]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Prior interest from the lead; in the example, a call had already happened.",
+          "quote": "For context, this video selfie example was sent after we had already had a call with the lead, they showed interest, and then started ghosting us when we followed up.",
+          "lines": [299, 299]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) After interest then silence, send the 'we're all busy' selfie video or the red-flags text. 2) Expect the real objection or stall to surface in the reply. 3) Deal with that objection and move the deal forward.",
+          "quote": "This text usually results in the real objections or stall coming out that you can deal with from there.",
+          "lines": [305, 319]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Two interchangeable options for the same condition: the selfie-video hook or the red-flags text.",
+          "quote": "One of my personal favorites for a selfie video follow up is the ‘we are all busy’ hook.",
+          "lines": [291, 305]
+        },
+        "exceptions": {
+          "status": "inferred",
+          "text": "Reserved for leads who have already shown interest, not for leads who never responded.",
+          "reason": "Both tactics are introduced with the 'shown interest and started ghosting' condition; the body does not say to use them on cold or never-responsive leads.",
+          "lines": [299, 305]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated for the tactics; the morale section (368) tells a rep who no longer believes to ask off the strategy."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "'Works every time' (305, author's claim, unverified); example timeline: silent about 2 weeks, needed 2 extra weeks, closed and launched 2 weeks later (319); 'a few million a month together' is inside the template (316).",
+          "quote": "In the example above the potential client went silent on us for about 2 weeks, then we pulled out the red flags follow up and he sent a lengthy text about essentially needing 2 extra weeks to be able to launch–and yes we did 2 weeks later close and launch that client successfully.",
+          "lines": [305, 319]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "None mentioned."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "The red-flags text template; a selfie video with the 'we are all busy' hook (example screenshots missing at 295 and 308).",
+          "quote": "Our best deals respond, are transparent with us, and get us what we need when we ask If we want to do a few million a month together I need you onboard fully“",
+          "lines": [312, 316]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "The lead replies with the real objection or stall; in the example the deal closed two weeks later.",
+          "quote": "This text usually results in the real objections or stall coming out that you can deal with from there.",
+          "lines": [319, 319]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 312-316: the 'red flags' text leans on mild shaming ('scares me when potential clients aren't responsive ... comes off as red flag') to pressure a silent lead. It targets non-response after shown interest, not a refusal, so it is not harassment after a refusal; recorded as pressure framing and not adopted as a default step.",
+        "line 368: 'just quit your job or tell your sales manager that you want off that strategy' when a rep stops believing. Self-removal advice to the rep, not a management firing rule; must not be turned into a morale-based termination procedure.",
+        "line 305: 'works every time' and the results at 114/286 are unverified claims and are not recorded as guarantees."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,212 @@
+{
+  "source_id": "C/otf8md29en.txt",
+  "raw_sha256": "8dd911da282c243c5bb181614cf4eacdae30ae56668fbdb36e1c6722b19bec4f",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 01",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Authorship: no byline, header or 'this is by' statement. Auto-transcribed group call with an unnamed host and several participants who introduce themselves or are addressed by name: 'you can just call me NT' (lines 6-7), 'my name's Jordan Brown. I live in Florida' (line 16), 'I think Kevin raised his hand' (130), 'Marco, you got a question' (143), 'Ryan right now he signed the client' (110), 'J.B.N. was first up' (545), 'me and Nikita have some win' (55), 'Dominique' (256). The host is never named; programme hosting is not signed authorship. No author can be asserted.",
+    "Degraded ranges: lines 20-25 and 85-94 (looped fragments 'I take the road'), lines 165-200 (punctuation only; the explanation of the day-before onboarding call and whatever followed is lost), lines 293-303 ('It's not it' loop), lines 440-471 ('As.' loop and 'Okay.' loop; the host's answer to Kevin about getting access is lost after 'Try to get some. Some type of. Access.'), line 551 ('a walk or a walk' loop), lines 577-583 (fragment about PayPal fees, context lost).",
+    "Unavailable content: the launch roadmap board and the paired Google Doc are shown on a shared screen ('You guys can see my screen', line 95; 'I paired this with like a fucking Google Doc that I have here', line 114) and the host promises to copy and share them (lines 134-135). Their actual columns, phases and tasks are not in the body; only the host's spoken gloss (96-129) is.",
+    "Unsafe/discriminatory language recorded, not proceduralised: 'poor people talk' (lines 233-235); 'Usually we say people that make less than 10k are retarded but like people that make less than 100 they're like semi-retarded still' (252-253); 'we are getting like Indian leads. I mean, nothing gets Indians' used as a shorthand for low-quality leads to be filtered out via content (335-348); host describes calling clients on their cell phones at night to confront them about unfilmed ads (586-593).",
+    "Figures used in the body are participants' own anecdotes: 4-7K/month, 2K retainer + 35% (17-18), 10k comments, 25k offer (62-65), 10,000 followers, 2.5-5K ticket, 20K collected, 50-60% margin (214-218), 50K personal goal, clients at 100-200K/month (225-226), 5% sales manager share (280-281), 1.5k vs 98k/100k (258-265), 10,000 followers -> extra 100-120K (308-312), eight days / seven days / four days / five days (386-393, 476), 8-10K a pop (520), 10 seconds (507-508), 3 YouTube videos, 40 minutes, 30 short-form, 55K followers, 1-2K story views (553-562), four days left (575). None is a rule."
+  ],
+  "procedures": [
+    {
+      "id": "C/otf8md29en.txt#p01",
+      "source_variant_note": "Body matches the spec summary: the host presents a launch roadmap for any funnel type (webinar most common), broken into phases rather than days because timing depends on the client signed and the assets they have (96-103). Variant explicitly given: if the client already has a business making 100k-200k/month, do not start from scratch; collect all existing information and assets, run screening and an audit, optimise what they are doing, then relaunch (104-108). The roadmap artefact itself is a screen share and is unavailable.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies whenever a member launches a client funnel of any type (webinar, VSL or other); most members run webinar funnels. Adapted per client industry and assets.", "quote": "Let's say a funnel either doing webinar funnel visa funnel doesn't matter really what type of funnel you launch Obviously most of us do webinar funnels", "lines": [96, 103]},
+        "member_inputs": {"status": "explicit", "text": "The signed client's industry, the assets they already have, and their onboarding form answers.", "quote": "But once you have your specific client that you that you sign that you know the industry You know the assets that they have you've sent the onboard which form and whatever", "lines": [102, 103]},
+        "prerequisites": {"status": "explicit", "text": "A client has signed (day zero) and the onboarding form has been sent.", "quote": "So essentially how it goes boom, we have day zero We're just literally we sign the client for example Ryan right now he signed the client", "lines": [103, 110]},
+        "ordered_steps": {"status": "explicit", "text": "1) Break the launch down into phases, not days. 2) Once the client is signed and industry/assets are known, fill in the phases for that client. 3) Variant for an already-running business: collect all existing information and assets, 4) run screening and an audit, 5) optimise what they already do, 6) relaunch.", "quote": "They only need to get their information as great as possible literally everything existing assets And then start the screening and the audit process so you can optimize what they are already doing And then relaunch basically with that cool", "lines": [100, 108]},
+        "decisions": {"status": "explicit", "text": "Branch on client maturity: new/empty client -> build from the phases; client already making e.g. 100k-200k/month -> audit-optimise-relaunch instead of starting from scratch.", "quote": "Or have clients already doing stuff maybe they're making 100k a month, 200k a month Then you don't need to start from scratch", "lines": [104, 105]},
+        "exceptions": {"status": "explicit", "text": "Do not assign fixed days; the phases must not be treated as identical calendar days because they depend on the client and assets.", "quote": "So I always break it down in phases without really putting in days because it depends on the client that you sign as well", "lines": [100, 101]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/wait condition is stated for the roadmap itself."},
+        "numerical_assumptions": {"status": "explicit", "text": "100k a month / 200k a month as an example of a mature client (currency not stated); example, not a threshold rule.", "quote": "maybe they're making 100k a month, 200k a month", "lines": [104, 104]},
+        "rights_approval": {"status": "unknown", "reason": "Access to the client's accounts is implied ('access to a view of his login', line 112) but no consent step is described."},
+        "artifacts": {"status": "unavailable", "reason": "The launch roadmap board and paired Google Doc are shown on screen and promised as copies (lines 95, 114-115, 134-135); their content is not in the body."},
+        "success_evidence": {"status": "unknown", "reason": "The source does not say how to know the roadmap worked; the only claimed benefit is that clients pay faster when they see a clear process (lines 43-53)."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/otf8md29en.txt#p02",
+      "source_variant_note": "Body order: client pays (124-125) -> send onboarding form, contract, whatever you use, and collect the information quickly (125-126) -> assign asset tasks to team members by name with a deadline, and this admin step happens within the first 24 hours (117-122) -> hold the onboarding call, which covers strategy (what funnel type), specific timeline and who does what (127-128, 162) -> straight to action (129-130). The host also says the onboarding call is 'like the day before' something (164) but the continuation is lost (165-200). The spec summary's ordering (contract/form first, then admin tasks, then onboarding) is consistent with the body; the 24-hour figure attaches to the admin/asset-task step, not to production.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies the moment a client pays.", "quote": "So this literally happens once the client pays, you need to send the onboarding form, contract, whatever you guys do and collect that information quick.", "lines": [124, 126]},
+        "member_inputs": {"status": "explicit", "text": "The member's own onboarding form and contract; the names of team members (copywriter, marketing helper, editor) to assign tasks to; the client's assets to be edited.", "quote": "So let's say you have a copywriter on the team or you have a marketing helper, you have a editor or whatever, you can then set the task for example, edit these five assets at the client and then you just like put the name of your editor there", "lines": [117, 126]},
+        "prerequisites": {"status": "explicit", "text": "The client has paid; the strategy and plan were already discussed on the sales call, which the onboarding extends.", "quote": "It's actually an extension of what we talked about on the sales call because it's on the sales call, we usually also talk about the strategy and the plan basically, but on the onboarding itself, we get into the nitty gritty of like the actual timelines and who does what?", "lines": [124, 162]},
+        "ordered_steps": {"status": "explicit", "text": "1) Client pays. 2) Send onboarding form and contract; collect information quickly. 3) Set tasks (e.g. edit these five assets) with the assignee's name and deadline, within the first 24 hours. 4) Hold the onboarding call: strategy (funnel type, e.g. live webinar), specific timeline, who does what. 5) Go straight to action.", "quote": "this needs to be happening within the first 24 hours by the way.", "lines": [117, 130]},
+        "decisions": {"status": "inferred", "text": "Which team member gets each task depends on who is on the team (copywriter, marketing helper, editor); solo members would hold the tasks themselves.", "reason": "Lines 117-121 use 'let's say you have' hypotheticals; no explicit solo branch is given.", "lines": [117, 121]},
+        "exceptions": {"status": "unknown", "reason": "No exception is stated for the onboarding sequence."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not move to action until strategy, timeline and ownership are clear.", "reason": "Line 129 'Once that's clear, it's just straight to action' gates action on clarity.", "lines": [129, 130]},
+        "numerical_assumptions": {"status": "explicit", "text": "First 24 hours (duration) for the admin/asset-task step; 'five assets' is an example count.", "quote": "this needs to be happening within the first 24 hours by the way.", "lines": [119, 122]},
+        "rights_approval": {"status": "explicit", "text": "Contract and onboarding form are sent for the client to complete; this is the only consent-like artefact in the segment.", "quote": "you need to send the onboarding form, contract, whatever you guys do and collect that information quick.", "lines": [125, 126]},
+        "artifacts": {"status": "explicit", "text": "Onboarding form, contract, task assignments on the roadmap board (name + deadline), onboarding call agenda (strategy, timeline, who does what).", "quote": "I want to talk about the specific time line and who does what.", "lines": [125, 128]},
+        "success_evidence": {"status": "unknown", "reason": "No measure given; the host only asserts clients 'will be inclined to pay you faster' when shown a clear process (lines 43-44)."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/otf8md29en.txt#p03",
+      "source_variant_note": "Marco asks whether to show the roadmap/doc on a sales call (144-150). The host answers that on sales calls they use something like it but more condensed (151), that personally he does not think you need to show too much (157), and that it is shown only very briefly within a conversation (158-159); the detailed version belongs to the onboarding (162). The spec's phrase 'no fake completed deliverables' is the spec author's guard-rail; the body's closest statement is the earlier warning against stuttering 'all fake' when asked for the roadmap (47-50).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a prospect on a sales call asks to see the roadmap or client journey.", "quote": "Yeah, just show me like the roadmap or you know what's gonna happen once I signed this and that", "lines": [45, 50]},
+        "member_inputs": {"status": "inferred", "text": "A condensed version of the launch roadmap suitable for a sales call.", "reason": "Line 151 says they use 'some like this but more condensed'; no spec for the condensed version is given.", "lines": [151, 151]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) On the sales call, have the conversation. 2) Show the condensed roadmap only very briefly. 3) Keep the detailed timelines and ownership for the onboarding call.", "quote": "Me personally, I don't think you need to show too much.", "lines": [151, 162]},
+        "decisions": {"status": "explicit", "text": "Sales call -> condensed, brief overview; onboarding call -> full detail (timelines, who does what).", "quote": "we use like some like this but more condensed.", "lines": [151, 162]},
+        "exceptions": {"status": "explicit", "text": "Do not show too much on the sales call.", "quote": "Me personally, I don't think you need to show too much.", "lines": [157, 157]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 144-162."},
+        "rights_approval": {"status": "not_applicable", "reason": "Showing one's own process document needs no permission in the source."},
+        "artifacts": {"status": "explicit", "text": "A condensed sales-call version of the roadmap; the detailed version for onboarding.", "quote": "we use like some like this but more condensed.", "lines": [151, 151]},
+        "success_evidence": {"status": "inferred", "text": "Prospect does not lose confidence ('maybe this guy doesn't know what he's doing') and closes/pays faster.", "reason": "Lines 43-50 describe the failure mode the roadmap prevents; no metric is given.", "lines": [43, 50]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/otf8md29en.txt#p04",
+      "source_variant_note": "This is the spec author's caveat, not a procedure in the body: the roadmap and Google Doc are screen-shared (95, 114-115), a copy is promised (134-137), and the explanation collapses into punctuation at 165-200. The body therefore cannot supply the original roadmap; every content field is unavailable or degraded.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "A limitation statement, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "unavailable", "reason": "The roadmap's phases/tasks are on a shared screen and in a Google Doc the host says he will copy and share (lines 95, 114-115, 134-137); not in the body."},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Not a procedure."},
+        "artifacts": {"status": "unavailable", "reason": "Roadmap board and paired Google Doc exist only as screen share; content absent (95, 114-115)."},
+        "success_evidence": {"status": "degraded", "reason": "Lines 165-200 are punctuation only; whatever followed 'the onboarding call is like the day before' (164) is unrecoverable."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/otf8md29en.txt#p05",
+      "source_variant_note": "Three separate body moments: (a) 225-229: set the personal income goal first, derive the client size needed (clients at 100-200K/month for a 50K/month personal goal), and note clients need not take full risk (229); (b) 270-273: list all possible actions toward the goal and prioritise by projected impact, accepting the risk; (c) 275-288: the host's own outsourcing model: per-project sales managers paid 5%, which the client pays, a CMO, sometimes a tech person, and 'with AI is basically your own tag guy'. The spec's 'no automatic clientpaid5%' is a guard-rail; the body states the 5% as the host's own arrangement, not a rule for members.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member's client is underperforming or hesitant and the member must decide what to do next and how big to think; also when the member reaches the point of outsourcing roles.", "quote": "So yeah, outsourcing when you come to that point.", "lines": [220, 288]},
+        "member_inputs": {"status": "explicit", "text": "The member's own monthly income goal; the client's current revenue, margin and volume; the list of candidate actions and their projected impact.", "quote": "You yourself want to make 50 cable. So your clients on average needs to be at least 100 to 200 K a month.", "lines": [217, 273]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Set your own income goal. 2) Derive the client revenue level needed. 3) For the goal, list all actions that could be taken now (not sequentially 'this then that in 2 weeks'). 4) Prioritise by projected impact. 5) Present the plan and the money on the other side to the client. 6) When at that point, outsource: per-project sales manager, CMO, tech (or AI).", "quote": "do and that's prioritized on based on the impact that we can like the projections in the impact from that action okay if we do ask this in this can happen there's the risks unfolded", "lines": [225, 288]},
+        "decisions": {"status": "explicit", "text": "The client decides how much risk to take: they need not take full risk and can run smaller actions such as retargeting to new followers first.", "quote": "Now obviously they don't need to take full risk if they don't want to.", "lines": [229, 231]},
+        "exceptions": {"status": "explicit", "text": "Do not sequence actions as either/or with weeks between them; do both where possible.", "quote": "it's just good both like don't think or I need to do this and then after 2 weeks we can do that", "lines": [270, 271]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "50K/month personal goal and 100-200K/month client revenue (host's worked example, currency unstated); 5% per-project sales manager share paid by the client (host's own arrangement); 10,000 followers, 2.5-5K ticket, 20K collected, 50-60% margin (participant's own data, 214-218); 1.5k fee vs 98k/100k client gain (anecdote, 258-265). None is a rule.", "quote": "and I give them the 5% but I don't even pay the 5% myself. The client pays the 5%.", "lines": [214, 281]},
+        "rights_approval": {"status": "inferred", "text": "The client must agree to the plan and to any extra spend; the host frames it as presenting the plan and letting the client decide.", "reason": "Lines 247-248 'just present a plan and show him how much money is on the other side of these actions and if he doesn't want it then he' make the client's acceptance the gate; no explicit approval step is named.", "lines": [247, 249]},
+        "artifacts": {"status": "inferred", "text": "A prioritised action plan with projected impact to present to the client.", "reason": "Lines 247 and 271-273 describe presenting a plan and prioritising by projection; no document format is named.", "lines": [247, 273]},
+        "success_evidence": {"status": "unknown", "reason": "No measure stated for the prioritisation or outsourcing model."}
+      },
+      "unsafe_or_rejected": [
+        "lines 233-235: labels a participant's language 'poor people talk' (shaming)",
+        "lines 252-253: 'people that make less than 10k are retarded but like people that make less than 100 they're like semi-retarded still' (slur; income-based contempt for clients)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/otf8md29en.txt#p06",
+      "source_variant_note": "The spec statement ('assess actual offer-fit/consented resources not ethnicity') is the spec author's replacement for what the body actually says. Body: when a fitness client gets 'Indian leads' (335-338, with the aside 'nothing gets Indians'), the host's fix is to change the content, show more transformations and articulate quality so 'better people' come to the door (344-348). The body does not assess offer-fit; it uses nationality as the proxy for lead quality. Recorded as unsafe (discriminatory screening). Only the content-quality half (show transformations, articulate the offer's quality) is body-grounded.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when lead quality is poor and the member wants to attract better-fit people through content.", "quote": "so you can get like better people to the door.", "lines": [320, 348]},
+        "member_inputs": {"status": "inferred", "text": "Who is currently coming in as leads, and what the client's content currently shows.", "reason": "The host asks 'what was the quality of people' (320) and references the content ('crazy dances in the gym', 341); no input list is given.", "lines": [320, 341]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Look at the quality of leads coming in. 2) Look at the content being posted. 3) Change content to show more transformations and articulate the quality/positioning of the offer so better-fit people come in.", "quote": "Instead of doing this, like show more transformations and do this and do that, really articulate like the quality may be different.", "lines": [320, 348]},
+        "decisions": {"status": "unknown", "reason": "The body gives no explicit branch beyond 'if leads are poor, fix the content'."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 320-350."},
+        "rights_approval": {"status": "not_applicable", "reason": "Changing one's own content."},
+        "artifacts": {"status": "inferred", "text": "Revised content (transformation posts, quality-articulating messaging).", "reason": "Line 344 names transformations; no artefact is defined.", "lines": [344, 346]},
+        "success_evidence": {"status": "inferred", "text": "Better-fit leads arrive ('better people to the door').", "reason": "Line 348; no metric or window.", "lines": [348, 348]}
+      },
+      "unsafe_or_rejected": [
+        "lines 335-338: 'we are getting like Indian leads. I mean, nothing gets Indians, but we're giving like Indian leads' used as the marker of unwanted leads (nationality/ethnicity-based lead filtering)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/otf8md29en.txt#p07",
+      "source_variant_note": "Kevin's situation (384-431): webinar in about eight days; plan was seven days organic promo then ads four days out; the client is on an unplanned trip and cannot record. Host's first answer: five days of organic is still fine, just spend more on ads and tighten the urgency messaging (396-408). Kevin then reveals the real blockers: no post-booking/confirmation page video, no thank-you page video, and no webinar account, so registrations cannot be taken at all (418-431). The host's reply after 'Try to get some type of access' is lost (446-471); he then confirms the client returns Friday, five days out (472-477). Kevin also floats posting teasers from random pictures of the client (412-414). The spec's 'don't publish/promote a nonexistent event' is the spec author's conclusion; the body shows the host still saying 'it's still fine' before the registration blocker is revealed, and never explicitly retracting it.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a client webinar launch is days away and the client (host of the webinar) is unavailable to record, with promo time shortened.", "quote": "The issue now is he's on a random ass trip. He cannot record.", "lines": [384, 391]},
+        "member_inputs": {"status": "explicit", "text": "Days until the webinar, planned organic/ads windows, client's availability/return date, which funnel assets exist (confirmation page video, thank-you page video), whether the webinar account exists.", "quote": "He needs to film like a new type of post booking. Like there's no. P page a video and there is no. Thank you page video.", "lines": [386, 431]},
+        "prerequisites": {"status": "explicit", "text": "The funnel needs its key resources before registrations can be taken: confirmation/post-booking video, thank-you page video, and an open webinar account.", "quote": "And he also needs to open a flacking webbing account so we cannot even take registrations in it all so.", "lines": [418, 431]},
+        "ordered_steps": {"status": "contradictory", "reason": "Lines 396-397 say promotion can proceed on five days of organic with more ad spend; lines 418-431 establish that registrations cannot be taken at all until the client films the missing videos and opens the webinar account. The body never reconciles these: the host's follow-up is degraded (440-471) and ends only with confirming the client's Friday return (472-477).", "lines": [396, 477]},
+        "decisions": {"status": "explicit", "text": "If promo time is shortened: compress the hype and tighten urgency messaging rather than cancel. If the host cannot record: post teasers from existing pictures (Kevin's suggestion, accepted 'Yeah').", "quote": "vor the way that you do the urgency messaging, you just tighten that up.", "lines": [401, 415]},
+        "exceptions": {"status": "explicit", "text": "When key funnel resources are missing (no confirmation video, no thank-you video, no webinar account), new registrants cannot be taken regardless of promotion.", "quote": "in the funnel were lacking like key resources. We cannot get new registrants in right now.", "lines": [418, 419]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Registration-driving promotion must wait until the webinar account exists and the client has filmed the missing videos; the host's instruction to 'try to get some type of access' is the only remaining fragment.", "reason": "Lines 429-431 state registrations cannot be taken at all; lines 446-449 begin an instruction to get access before the transcript degrades.", "lines": [429, 449]},
+        "numerical_assumptions": {"status": "explicit", "text": "About eight days to the webinar; seven days planned organic promo; ads four days out; five days of organic as the fallback; client back Friday, five days out. All Kevin's situation-specific figures, not rules.", "quote": "We wanted to promote organically for about seven days and then turn on ads like four days out.", "lines": [386, 477]},
+        "rights_approval": {"status": "inferred", "text": "Posting teaser content built from the client's pictures and spending more on ads both depend on the client; the body shows a prior miscommunication about recording during the trip.", "reason": "Lines 412-414 (teasers from his pictures) and 397 (spend more on ads) involve the client's likeness and money; lines 481-487 show the client disputing what was agreed. No approval step is stated.", "lines": [397, 487]},
+        "artifacts": {"status": "explicit", "text": "Missing: post-booking/confirmation page video, thank-you page video, webinar account. Proposed: teaser posts for today/tomorrow.", "quote": "post some teaser for like today tomorrow.", "lines": [412, 431]},
+        "success_evidence": {"status": "unknown", "reason": "No measure stated; the exchange ends without resolution."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/otf8md29en.txt#p08",
+      "source_variant_note": "Lines 584-597: the host says members need to 'straighten your clients quick', admits he sometimes 'crashes out' on clients: seeing at night that ads are not filmed, calling the client's cell phone, interrupting their day and swearing at them about the ads (586-593); then says with some clients it reaches a point where you drop them and focus on getting better clients (594-597). The spec summary's 'agency responsibility / shared file ownership / agreed asset availability' is the spec author's safe reframing and does not appear in the body. The body-grounded procedure is: hold clients to agreed deliverables quickly, and drop clients who repeatedly fail. The calling/harassing part is recorded as unsafe.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a client fails to deliver agreed assets (e.g. ads not filmed) and the member must enforce or exit.", "quote": "Like, you guys need to straighten your clients quick.", "lines": [584, 588]},
+        "member_inputs": {"status": "inferred", "text": "Which assets the client owes and their status.", "reason": "Line 588 'I see like the ads are not filmed' is the trigger observed; no input list exists.", "lines": [588, 588]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say what agreement must exist first."},
+        "ordered_steps": {"status": "explicit", "text": "1) Notice the client has not delivered (ads not filmed). 2) Confront the client quickly. 3) If it keeps happening, drop the client and focus on getting better clients.", "quote": "We're just like dropping them since like you want to just focus focus on getting better clients.", "lines": [584, 597]},
+        "decisions": {"status": "inferred", "text": "Repeated non-delivery -> drop the client rather than keep chasing.", "reason": "Lines 594-597 frame dropping as the response once it 'goes into all points'; no explicit threshold.", "lines": [594, 597]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 584-597."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 586-593: host describes calling clients on their cell phones at night, interrupting their day and swearing at them ('fuck you doing like where the ads') to pressure delivery (harassment/pressure tactic)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/otf8md29en.txt#p09",
+      "source_variant_note": "JBN asks how to promote a webinar organically to 55K followers with 1-2K story views without starting hard CTAs too early (553-564). Host: have a hype-only period in the organic programme with no CTAs; educate and tease using a 'series method' (today I teach X, tomorrow how to implement), so people watch story after story; then, around the third story / about four days left in the promo, move to the CTA (566-576). The body is conditional on an organic webinar promo; the spec summary's 'actual deadline/capacity' is a guard-rail not stated in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when promoting a webinar organically (stories/short-form) and the member worries hard CTAs too early will be forgotten.", "quote": "But I was just curious because I'm not going to start yet doing these hard CTAs like how much webinar is people are going to forget.", "lines": [558, 566]},
+        "member_inputs": {"status": "explicit", "text": "The client's follower count and story reach, content pipeline (YouTube videos, case study, short-form batch), and the promo length.", "quote": "has 55 K followers. I don't think a lot of people let's say I would say one to two K R has average story view story.", "lines": [553, 562]},
+        "prerequisites": {"status": "inferred", "text": "A webinar date and a registration mechanism to point the eventual CTA at.", "reason": "The sequence ends in a CTA 'four days left in the promo' (575); the body assumes the webinar exists.", "lines": [557, 575]},
+        "ordered_steps": {"status": "explicit", "text": "1) Start the organic promo with a hype-only period: no CTAs. 2) Educate and tease using a series: today teach X/Y/Z, tomorrow show how to implement. 3) Viewers watch story after story. 4) Around the third story, with about four days left in the promo, introduce the CTA.", "quote": "You don't do any CTAs yet, but what you want to do instead is like you kind of educate the people. You know, you educate the people so they stick around.", "lines": [566, 575]},
+        "decisions": {"status": "inferred", "text": "When to switch from teaser to CTA is tied to the remaining promo days (about four left).", "reason": "Line 575 gives 'let's say four days left' as an example point, not a fixed rule.", "lines": [575, 575]},
+        "exceptions": {"status": "explicit", "text": "Do not run CTAs during the hype/teaser period.", "quote": "You don't do any CTAs yet", "lines": [570, 570]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "55K followers, 1-2K average story views, 3 YouTube videos, a 40-minute case study, 30 short-form videos (JBN's situation); 'third story' and 'four days left' as example timing. None is a rule.", "quote": "And then let's say on the third story is when you have like let's say four days left in the promo or maybe", "lines": [553, 575]},
+        "rights_approval": {"status": "not_applicable", "reason": "Organic posting of the client's own content; no permission issue stated."},
+        "artifacts": {"status": "explicit", "text": "A story series (educational teaser sequence) leading to a CTA; optionally a close-friends list on Instagram (JBN's idea).", "quote": "And you can probably use like the series method where it's like, hey, you know, today I'm going to teach you X, Y and Z.", "lines": [563, 572]},
+        "success_evidence": {"status": "inferred", "text": "People stick around and watch consecutive stories.", "reason": "Lines 571 and 574; no metric or window.", "lines": [571, 574]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/otf8md29en.txt#p10",
+      "source_variant_note": "Base44 segment (491-538): asked what 'launch October first' means, a member says a Base44 launch. Host: Base44 is different and 'so easy'; you only need the funnel messaging correct, the opt-in page and post-opt-in page locked, a confirmation-page video telling leads they will get a phone call, and a sales team ready to call leads within 10 seconds (495-508). He then says high ticket comes first: fill organic with people who can pay 8-10K, use ads to send people straight to the Base44 VSL page, and later ascend them to high ticket (515-524). Finally: make the paid sets crisp, have the sales team ready to dial on opt-in, set the budget from the target, and in the beginning just run a test budget and read the data (528-537). The spec's 'not Junior permission' and 'blocked by root policy' are product-policy statements, not body content; the body does say 'just have a test budget, spend it' which is a suggestion to the member, not an authorisation.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member plans a Base44 (low-ticket VSL) launch alongside or after a high-ticket offer.", "quote": "so like high ticket first and then base 44.", "lines": [491, 517]},
+        "member_inputs": {"status": "explicit", "text": "Funnel pages (opt-in, post-opt-in, confirmation video), a sales team able to dial leads immediately, the revenue target, and a test budget.", "quote": "And you have your actual sales team ready to call the leads literally. . In 10 seconds,", "lines": [498, 536]},
+        "prerequisites": {"status": "explicit", "text": "Funnel messaging correct and pages locked in; confirmation-page video in place; sales team ready; high-ticket organic audience filled first.", "quote": "Make sure that the organic is filled with people that can pay like let's say 8 to 10 K a pop.", "lines": [495, 520]},
+        "ordered_steps": {"status": "explicit", "text": "1) Get the funnel messaging correct; lock the opt-in and post-opt-in pages. 2) Add a confirmation-page video telling leads they will get a phone call. 3) Have the sales team ready to call leads within seconds of opt-in. 4) Do high ticket first (organic filled with 8-10K payers). 5) Use ads to send people straight to the Base44 VSL page; later ascend them to high ticket. 6) Make paid sets crisp. 7) Set the budget from the target. 8) In the beginning, run a test budget, spend it, and read the data.", "quote": "bro, just just have a test budget, spend it and see what the data says as well. Because we need to operate from reality.", "lines": [495, 537]},
+        "decisions": {"status": "explicit", "text": "Ads or organic: the member planned to 'milk' organic first then run ads; host: high ticket first, then Base44 via ads.", "quote": "Like your organic side of it for now, but yeah, Yeah, we're gonna run ads. but still the high ticket is always the way the way to go.", "lines": [510, 518]},
+        "exceptions": {"status": "unknown", "reason": "None stated beyond the ordering (high ticket first)."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body states no stop condition; the spec's 'blocked by root policy' is product policy, not source text."},
+        "numerical_assumptions": {"status": "explicit", "text": "Sales team calls leads 'in 10 seconds' (aspirational speed, line 507-508); organic audience able to pay 8-10K a pop (example price band, 520); 'October first' as the member's launch date (491). None is a rule.", "quote": "that can pay like let's say 8 to 10 K a pop.", "lines": [491, 520]},
+        "rights_approval": {"status": "inferred", "text": "The budget is to be determined by the member/client from the target; the host's 'just have a test budget, spend it' is advice to the member, not a spend authorisation from anyone.", "reason": "Lines 532-536 place budget-setting with 'you guys'; no approval step is named.", "lines": [532, 536]},
+        "artifacts": {"status": "explicit", "text": "Opt-in page, post-opt-in page, confirmation-page video, Base44 VSL page, paid ad sets, test budget.", "quote": "straight to the VSL page for base 44.", "lines": [498, 530]},
+        "success_evidence": {"status": "explicit", "text": "Read what the test-budget data says and operate from reality; no metric or window specified.", "quote": "spend it and see what the data says as well. Because we need to operate from reality.", "lines": [536, 537]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

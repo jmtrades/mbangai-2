@@ -1,0 +1,631 @@
+{
+ "source_id": "C/ivdqaruji3.txt",
+ "raw_sha256": "9c65ee04906ca1ae3dc406590251f54d84f94f71708ff92db54e626c9278491c",
+ "reviewer": "claude-fable-5-1 in-session semantic review, batch 13",
+ "reviewed_at": "2026-11-08",
+ "source_notes": [
+  "No byline or header. A first-person recorded coaching session addressed to a member called 'Milky' (lines 17, 109, 126, 298) with occasional replies from Milky (e.g. lines 158, 225, 503, 508, 786). The host refers to himself in the third person once: 'I'm in the inside of the head of M bank. How does he think?' (line 9), a transcription of the host's name. No surname; nobody named Jeremy appears in this body.",
+  "Mixed influences named: Tony Robbins (lines 72, 101, 'Identity is fluid'), Andrew Tate (101), Steve Jobs and the 'reality distortion field' (254-277, 596), Elon Musk (596-603, 784), Candace Owens (301), 'Alex Formosi' [Hormozi] on hard conversations (749), an unnamed Canadian coach whose programme the host bought (531-547), and 'Eman gods' / Iman Gadzhi (142-143). These are cited as examples, not co-authors.",
+  "Degraded passages: lines 143-145 ('buying his mama for me in dollar house') and 837-841 ('It's always / Not the other way around / Thank you') are garbled; line 558 'like 50 to 20 percent' is probably '15 to 20 percent'.",
+  "Sensitive personal data about identifiable third parties appears in the body and must not be repeated as content: a former hire's private health situation (lines 570-593); a business partner named '[named person]' (647, 665, 689); a coachee named '[named person]' described as 'all jumpy' and not holding eye contact (390-393); a sales rep's deceased father and [private family detail] used as pressure (683-687); an unnamed female mastermind member's insecurities (435-497).",
+  "All earnings and growth figures are the host's self-reports (e.g. $48,000 from one client in six hours of work, line 193-195; 'a quarter of a million revenue', line 411; 50-60k/month earlier, lines 529, 754) and are unverified.",
+  "Spec procedures p01, p03, p07 and p08 are the spec author's framing notes or guard-rails rather than body procedures; they are recorded as such with the body lines that bear on them."
+ ],
+ "procedures": [
+  {
+   "id": "C/ivdqaruji3.txt#p01",
+   "source_variant_note": "The spec clause 'Explicit mind frames 8, first-person programme host not Haynes verified' is a framing note. The body confirms both points: line 8 says the session is 'purely mind-frame stuff' and the host is a first-person programme host self-referenced as 'M bank' (line 9). Not a procedure; only the trigger quote is recorded.",
+   "fields": {
+    "trigger_applicability": {
+     "status": "explicit",
+     "text": "The whole session is framed as mindset ('mind-frame') teaching from the host's own experience, not a tactical procedure.",
+     "quote": "This will be like just purely mind-frame stuff Just okay. I'm in the inside of the head of M bank. How does he think?",
+     "lines": [
+      8,
+      9
+     ]
+    },
+    "member_inputs": {
+     "status": "not_applicable",
+     "reason": "Framing note, not a procedure."
+    },
+    "prerequisites": {
+     "status": "not_applicable",
+     "reason": "Framing note."
+    },
+    "ordered_steps": {
+     "status": "not_applicable",
+     "reason": "Framing note."
+    },
+    "decisions": {
+     "status": "not_applicable",
+     "reason": "Framing note."
+    },
+    "exceptions": {
+     "status": "not_applicable",
+     "reason": "Framing note."
+    },
+    "refusal_hold_conditions": {
+     "status": "not_applicable",
+     "reason": "Framing note."
+    },
+    "numerical_assumptions": {
+     "status": "not_applicable",
+     "reason": "Framing note."
+    },
+    "rights_approval": {
+     "status": "not_applicable",
+     "reason": "Framing note."
+    },
+    "artifacts": {
+     "status": "not_applicable",
+     "reason": "Framing note."
+    },
+    "success_evidence": {
+     "status": "not_applicable",
+     "reason": "Framing note."
+    }
+   },
+   "unsafe_or_rejected": [],
+   "implementation_links": []
+  },
+  {
+   "id": "C/ivdqaruji3.txt#p02",
+   "source_variant_note": "Body: the 'identity shifting' exercise. When a result disappoints, list the characteristics the next level requires (host's list: leadership, decisiveness/speed, boldness, 'savage' ownership, results-driven, reliable, charismatic; lines 124-250), study people already in that position and add the traits that make them magnetic (94-105, 300-306), write the '2.0 version' and keep it on your desk, read it before every call and show up as that version (294-324), repeat once or twice a month (422-425). The reliability trait is illustrated by a pitch that offers a financial model, defined risks/scenarios, a weekly recurring progress call and reports (336-347, 362-364). The be/do/have principle closes (843-858). The spec's 'safe productizable core' reading matches these lines; the body also wraps the exercise in claims about certainty replacing proof (114, 327-333, 345), recorded under unsafe_or_rejected.",
+   "fields": {
+    "trigger_applicability": {
+     "status": "explicit",
+     "text": "Homework for every member right after the session, and again whenever a result is unsatisfying or a new income level is targeted; the host repeats it once or twice a month.",
+     "quote": "And this is this is a homework like you need to do this Okay, right after the score right after you're watching this",
+     "lines": [
+      49,
+      50
+     ]
+    },
+    "member_inputs": {
+     "status": "explicit",
+     "text": "A target income/result (e.g. 50k a month); the names of people already at that level to study; the member's own additions to the trait list.",
+     "quote": "Some of the characteristics that I would need to Make the money that I am trying to make let's say you're watching this and you want to make 50 grand a month Milky 50 grand a month good",
+     "lines": [
+      124,
+      127
+     ]
+    },
+    "prerequisites": {
+     "status": "inferred",
+     "text": "A specific result the member is not happy with, to work backwards from.",
+     "reason": "The exercise starts from 'if there is a specific result that I'm not happy about' (53-58).",
+     "lines": [
+      53,
+      58
+     ]
+    },
+    "ordered_steps": {
+     "status": "explicit",
+     "text": "1) Name the result/income you want. 2) List the character traits that level requires (host: leader, fast/decisive, bold, 'savage'/fully responsible, results-driven, reliable, charismatic). 3) Study people at that level and add the traits that make them magnetic. 4) Write the new version of yourself and keep the paper in front of you. 5) Before every call or interaction, read it and show up as that version (confident, loud, intense, inspirational, bold, fast). 6) Repeat the exercise once or twice a month as the target rises.",
+     "quote": "You literally take this you put it in front of you. Okay on your desk. Whatever. Are you truly taking action? and you look Every single interaction that you have every single call that you have. Okay, I would I would literally Look at the look at the the list of characteristics the new version",
+     "lines": [
+      94,
+      425
+     ]
+    },
+    "decisions": {
+     "status": "explicit",
+     "text": "Members add their own traits from people they admire; the list is personal, not fixed.",
+     "quote": "There are probably some things that you would like to add of your own You've maybe you've seen like people like I don't know Candace Owen or whatever, you know",
+     "lines": [
+      300,
+      306
+     ]
+    },
+    "exceptions": {
+     "status": "inferred",
+     "text": "Character work comes before skills; do not expect tactics or SOPs alone to produce sales.",
+     "reason": "'Then the skills and everything comes after that' (117) and the coaching anecdote at 380-399 where SOPs did not help.",
+     "lines": [
+      116,
+      117
+     ]
+    },
+    "refusal_hold_conditions": {
+     "status": "unknown",
+     "reason": "No stop/wait condition in the body."
+    },
+    "numerical_assumptions": {
+     "status": "explicit",
+     "text": "Example target 50k a month (40, 126); host's claims: $48,000 from one client with six hours of ad work in a month vs others' eight hours a day (193-197); over 100k spent on programmes (175); exercise done ~20 times (60, 422), once or twice a month (425); 14 appointments with zero closes for a coachee (387-388); host at ~a quarter of a million monthly revenue aiming for a million (411-416); Steve Jobs 'three weeks' to '24 hours' anecdote (265-270); 'the five people around you' (656). All examples or self-reports.",
+     "quote": "Literally, I did I do this at least like twice a month almost once or twice a month",
+     "lines": [
+      40,
+      425
+     ]
+    },
+    "rights_approval": {
+     "status": "unknown",
+     "reason": "A self-directed exercise; no permission or spend is involved."
+    },
+    "artifacts": {
+     "status": "explicit",
+     "text": "A written list of target characteristics (the '2.0 version') kept on the desk; in the pitch example, a financial model, scenario/risk outline and weekly progress reporting.",
+     "quote": "And I would completely forget who I was yesterday and I would look at this paper, okay",
+     "lines": [
+      313,
+      314
+     ]
+    },
+    "success_evidence": {
+     "status": "explicit",
+     "text": "Qualitative: a dramatic change in how prospects respond, to the point of not asking for testimonials. No metric or window.",
+     "quote": "And I saw a dramatic difference and how people would respond to me You know Like they they just said like man They didn't even want to see like like like testimonials",
+     "lines": [
+      324,
+      327
+     ]
+    }
+   },
+   "unsafe_or_rejected": [
+    "lines 114, 327-333, 345-350: 'You don't even need like testimonials', 'I will get you these results' and 'If I lose all my clients today and have zero testimonials. I would sign a client tomorrow' promote certainty of tone over proof. Confidence is not evidence; results must not be promised and missing testimonials must not be compensated with fabricated proof.",
+    "line 138: 'Your bank account is a direct reflection of how fast you move in life' is a motivational claim, not a fact."
+   ],
+   "implementation_links": []
+  },
+  {
+   "id": "C/ivdqaruji3.txt#p03",
+   "source_variant_note": "The spec clause 'self-reported earnings/hiring stories anecdotal, not verified causality' is a note about evidence quality, not a procedure. The body's figures are recorded here so they are not mistaken for benchmarks.",
+   "fields": {
+    "trigger_applicability": {
+     "status": "not_applicable",
+     "reason": "Evidence note, not a procedure."
+    },
+    "member_inputs": {
+     "status": "not_applicable",
+     "reason": "Evidence note."
+    },
+    "prerequisites": {
+     "status": "not_applicable",
+     "reason": "Evidence note."
+    },
+    "ordered_steps": {
+     "status": "not_applicable",
+     "reason": "Evidence note."
+    },
+    "decisions": {
+     "status": "not_applicable",
+     "reason": "Evidence note."
+    },
+    "exceptions": {
+     "status": "not_applicable",
+     "reason": "Evidence note."
+    },
+    "refusal_hold_conditions": {
+     "status": "not_applicable",
+     "reason": "Evidence note."
+    },
+    "numerical_assumptions": {
+     "status": "explicit",
+     "text": "Host self-reports, unverified: $48,000 from one client last month with six hours of advertising work (193-195); ~a quarter of a million monthly revenue now, million-a-month goal (411-416); 50-60k/month at an earlier stage (529, 754); a coach claimed 600 grand a month in Canadian currency, 'about a quarter of a million' in euros, recycled from 2022 (539-545); the host gave a hire 20% (560); 'trying to make 10 million this year' and e-commerce stores to sell 'for a few mill' (830). None establish causality between the mindset teaching and the earnings.",
+     "quote": "Last month I made $48,000 off of one client I advertised For six hours in that whole month, okay, yeah",
+     "lines": [
+      193,
+      830
+     ]
+    },
+    "rights_approval": {
+     "status": "not_applicable",
+     "reason": "Evidence note."
+    },
+    "artifacts": {
+     "status": "not_applicable",
+     "reason": "Evidence note."
+    },
+    "success_evidence": {
+     "status": "not_applicable",
+     "reason": "Evidence note."
+    }
+   },
+   "unsafe_or_rejected": [],
+   "implementation_links": []
+  },
+  {
+   "id": "C/ivdqaruji3.txt#p04",
+   "source_variant_note": "Body (lines 94-107, 254-277, 300-306): study people at the level you want (Tate, Robbins, Jobs, Owens are the examples) for what makes them magnetic and add those traits to your own list, 'like a video game'. The body is about adopting traits (energy, pace, body language, certainty), not copying their content or identity; the spec's 'adopt framework principles, not clone person' is a fair reading and a guard-rail.",
+   "fields": {
+    "trigger_applicability": {
+     "status": "explicit",
+     "text": "Applies while building the characteristic list: whenever you watch someone at the level you want.",
+     "quote": "I list down all of the characteristic traits by the way Everything I do on YouTube when I look at people That are making that kind of like people like Andrew Tate for example or like Tony Robbins or no the big guys I'm looking at their characteristics.",
+     "lines": [
+      99,
+      102
+     ]
+    },
+    "member_inputs": {
+     "status": "inferred",
+     "text": "People the member is drawn to and the specific traits observed (tone, pace, body language, storytelling).",
+     "reason": "Lines 283-286 and 302-306 list what to look at; not framed as inputs.",
+     "lines": [
+      283,
+      306
+     ]
+    },
+    "prerequisites": {
+     "status": "not_applicable",
+     "reason": "Sub-step of p02; no separate prerequisite."
+    },
+    "ordered_steps": {
+     "status": "explicit",
+     "text": "1) Watch people at the target level. 2) Ignore the content and ask what makes them magnetic and engaging. 3) Take those traits and add them to your own characteristic list. 4) Practise them (speaking, hands, tone, volume, storytelling).",
+     "quote": "What makes this guy so magnetic and engaging? And then I look at that and I take that and I add it to my characteristic traits",
+     "lines": [
+      103,
+      105
+     ]
+    },
+    "decisions": {
+     "status": "not_applicable",
+     "reason": "No branches."
+    },
+    "exceptions": {
+     "status": "explicit",
+     "text": "Focus on traits, not on repeating what the person says.",
+     "quote": "Okay, what they're saying is relevant, but I'm looking at okay. What makes this guy so magnetic and engaging?",
+     "lines": [
+      102,
+      103
+     ]
+    },
+    "refusal_hold_conditions": {
+     "status": "unknown",
+     "reason": "None stated."
+    },
+    "numerical_assumptions": {
+     "status": "not_applicable",
+     "reason": "No figures."
+    },
+    "rights_approval": {
+     "status": "unknown",
+     "reason": "None raised; adopting traits involves no third-party rights."
+    },
+    "artifacts": {
+     "status": "inferred",
+     "text": "Additions to the characteristic list.",
+     "reason": "Output of the observation step; the list itself is p02's artifact.",
+     "lines": [
+      104,
+      105
+     ]
+    },
+    "success_evidence": {
+     "status": "unknown",
+     "reason": "No separate measure beyond p02's qualitative change."
+    }
+   },
+   "unsafe_or_rejected": [],
+   "implementation_links": []
+  },
+  {
+   "id": "C/ivdqaruji3.txt#p05",
+   "source_variant_note": "Body (lines 201-209): if you have no case studies, form a strategic partnership with a top media buyer in your target niche and 'leverage his achievements under the umbrella of the agency', pitching 'the result that we've been able to produce with the skillset that we have within our agency because you have your guy in the background'. The spec's requirement of accurate attribution and rights is a guard-rail; the body itself blurs whose results they are.",
+   "fields": {
+    "trigger_applicability": {
+     "status": "explicit",
+     "text": "Applies when the member has no case studies of their own and needs proof to pitch.",
+     "quote": "if you don't have any case studies and you need some Man, you just go out there do strategic partnerships With with one of the best media buyers out there that helped people in in that specific niche that you're going after",
+     "lines": [
+      203,
+      205
+     ]
+    },
+    "member_inputs": {
+     "status": "inferred",
+     "text": "A willing partner media buyer with real results in the niche, and their achievements/case data.",
+     "reason": "The partnership and 'his achievements' are presumed.",
+     "lines": [
+      204,
+      206
+     ]
+    },
+    "prerequisites": {
+     "status": "explicit",
+     "text": "The partner must actually be part of the delivery ('your guy in the background').",
+     "quote": "This is the result that we've been able to produce with the skillset that we have within our agency because you have your guy in the background",
+     "lines": [
+      209,
+      209
+     ]
+    },
+    "ordered_steps": {
+     "status": "explicit",
+     "text": "1) Partner with a top media buyer who has results in the niche. 2) Present those achievements as the agency's capability. 3) Pitch outcomes and strategies with that proof.",
+     "quote": "And you just leverage his achievements under the umbrella of the agency and if you have these characteristics with that and say hey listen Mr. client We'll make you a fucked-on of money with the strategies that we have",
+     "lines": [
+      204,
+      209
+     ]
+    },
+    "decisions": {
+     "status": "not_applicable",
+     "reason": "Single path."
+    },
+    "exceptions": {
+     "status": "unknown",
+     "reason": "None stated."
+    },
+    "refusal_hold_conditions": {
+     "status": "unknown",
+     "reason": "None stated."
+    },
+    "numerical_assumptions": {
+     "status": "not_applicable",
+     "reason": "No figures in 201-209."
+    },
+    "rights_approval": {
+     "status": "inferred",
+     "text": "Using a partner's results requires their agreement and truthful attribution (the partner's work, delivered through the partnership), not presentation as the member's own history.",
+     "reason": "The body says 'under the umbrella of the agency' and 'we've been able to produce' without any attribution or consent step.",
+     "lines": [
+      206,
+      209
+     ]
+    },
+    "artifacts": {
+     "status": "inferred",
+     "text": "Case-study claims used in pitches.",
+     "reason": "Implied by the pitch script; nothing is specified.",
+     "lines": [
+      206,
+      209
+     ]
+    },
+    "success_evidence": {
+     "status": "unknown",
+     "reason": "None stated."
+    }
+   },
+   "unsafe_or_rejected": [
+    "lines 204-209: presenting a partner's past results as 'the result that we've been able to produce ... within our agency' without disclosing the partner risks fabricated proof. Acceptable only with the partner's consent, accurate attribution and the partner genuinely delivering."
+   ],
+   "implementation_links": []
+  },
+  {
+   "id": "C/ivdqaruji3.txt#p06",
+   "source_variant_note": "Body (lines 528-634): a personal story. At 50-60k/month the host bought a programme, asked its coach whether to bring in a COO for back-end systems and how to pay him; the coach said a percentage of the business ('50 to 20 percent', probably 15-20), the host gave 20%; the hire was slow, later had a private health situation; the host concluded he should have paid a one-off fee to build the systems and let the person go, and after a week decided to cut the pay. The lesson the host draws is scope-fit (one-off builder vs ongoing COO) and fast, emotion-free decisions. The spec's reading (role/contract choice, not a universal 20%) matches; the health-based termination is recorded under unsafe_or_rejected and is not a procedure.",
+   "fields": {
+    "trigger_applicability": {
+     "status": "explicit",
+     "text": "Applies when deciding whether to bring in an operator/COO for back-end systems and how to compensate them.",
+     "quote": "Is it right for me to to get in a COO to build my systems out in the back-end, you know He said yeah, of course.",
+     "lines": [
+      552,
+      553
+     ]
+    },
+    "member_inputs": {
+     "status": "inferred",
+     "text": "The actual scope of work needed (one-time build or ongoing operations) and the business's unit economics/cash flow.",
+     "reason": "The host says he wanted to understand 'the cash flow in the business and how you need to allocate budget' (554-555) and later that a one-time build was all he needed (578-579).",
+     "lines": [
+      554,
+      579
+     ]
+    },
+    "prerequisites": {
+     "status": "unknown",
+     "reason": "None stated."
+    },
+    "ordered_steps": {
+     "status": "inferred",
+     "text": "1) Define whether the need is a one-time systems build or an ongoing operating role. 2) If one-time, pay a one-off fee rather than a percentage of the business. 3) Do not set equity/percentage on a coach's generic advice; get it from someone who knows your business. 4) Decide quickly once a hire is holding the business back.",
+     "reason": "These are the lessons the host states retrospectively (578-581, 609-617); the body never lists them as steps.",
+     "lines": [
+      557,
+      617
+     ]
+    },
+    "decisions": {
+     "status": "explicit",
+     "text": "One-off payment to a systems builder versus an ongoing COO with a percentage of the business.",
+     "quote": "At this point, I realized that this was this was not a good hire higher. I can just Pay one time someone for the one time off to build the system and just fuck off, you know",
+     "lines": [
+      578,
+      579
+     ]
+    },
+    "exceptions": {
+     "status": "unknown",
+     "reason": "None stated."
+    },
+    "refusal_hold_conditions": {
+     "status": "inferred",
+     "text": "Do not commit a percentage of the business based on a coach's offhand range.",
+     "reason": "'I was misguided because I was led by a coach not by the actual person' (581) is the host's regret, not a rule.",
+     "lines": [
+      557,
+      581
+     ]
+    },
+    "numerical_assumptions": {
+     "status": "explicit",
+     "text": "Coach's suggested range '50 to 20 percent' (558, probably 15-20%); the host gave 20% (560); host at 50-60k/month then (529); coach's claimed 600k/month (539-540); hire ~30 years old (564); decision took 'a week or something' (595, 625). All anecdotal.",
+     "quote": "Yo, how much should I like give this guy he was like yeah, you can give like a percentage of your business like 50 to 20 percent And me like I was like yeah, okay cool Give the guy 20 20 percent",
+     "lines": [
+      557,
+      560
+     ]
+    },
+    "rights_approval": {
+     "status": "inferred",
+     "text": "Equity or percentage arrangements and their termination are contractual and employment-law matters; the body gives no detail.",
+     "reason": "Only 'give the guy 20 percent' and 'cut off his stream of income' are stated.",
+     "lines": [
+      560,
+      593
+     ]
+    },
+    "artifacts": {
+     "status": "not_applicable",
+     "reason": "A hiring decision; no deliverable."
+    },
+    "success_evidence": {
+     "status": "unknown",
+     "reason": "The story is a negative lesson; no outcome measure for the alternative is given."
+    }
+   },
+   "unsafe_or_rejected": [
+    "lines 570-593, 609-634: the host frames cutting the pay of an employee in a private health situation as the 'bold', emotion-free decision a billionaire would make. Workforce decisions keyed to an employee's health or disability are rejected; this is not a procedure.",
+    "lines 640-645: 'Being around B and C players should irritate you ... people that are holding the business back ... Need to be eradicated'. Eradication language toward people is rejected.",
+    "line 584: 'I don't believe in coaches anymore like fuck them all of them' is the host's opinion, not guidance."
+   ],
+   "implementation_links": []
+  },
+  {
+   "id": "C/ivdqaruji3.txt#p07",
+   "source_variant_note": "The spec clause 'Performance goals must respect capacity/consent/accommodation/contracts' is a guard-rail. The body lines that bear on it teach the opposite register: scold under-performing sales teams and pull on personal drivers (668-687), bench or drop people like the Lakers (696-702), 'Your job as a CEO is to make people feel uncomfortable ... Literally being scared' (727-733), step on toes and hold people 'to the wall' (741-758), and push clients to take more risk, spend more than they are comfortable with, launch in two days instead of a week, and post four long forms a week and two to four shorts a day as 'a new standard' (766-781). Line 390 judges a coachee by eye contact. Recorded here as the body's accountability/standards teaching with the unsafe elements flagged.",
+   "fields": {
+    "trigger_applicability": {
+     "status": "explicit",
+     "text": "Applies to how the host leads his team and clients: setting higher standards, having hard conversations, and pushing clients beyond their comfort on speed, risk, ad spend and content output.",
+     "quote": "I always make sure that I come in and I always try to push my clients Into taking a little bit more of a risk than they are that they are used to Ah, I try to get them to spend a little bit more than they are comfortable with",
+     "lines": [
+      767,
+      770
+     ]
+    },
+    "member_inputs": {
+     "status": "inferred",
+     "text": "The team's or client's current performance and output; the standard the member wants to set.",
+     "reason": "The scolding and the content standard both compare current behaviour to a higher bar (675-681, 779-781).",
+     "lines": [
+      675,
+      781
+     ]
+    },
+    "prerequisites": {
+     "status": "unknown",
+     "reason": "None stated."
+    },
+    "ordered_steps": {
+     "status": "inferred",
+     "text": "1) Set an explicit higher standard for the team/client (e.g. content cadence, launch speed). 2) Hold people accountable in direct, uncomfortable conversations rather than making it 'a collective thing'. 3) Push clients to move faster and think bigger. 4) Keep raising the bar.",
+     "reason": "Drawn from 668-681, 715-725, 741-758 and 766-781; the body never numbers them.",
+     "lines": [
+      668,
+      781
+     ]
+    },
+    "decisions": {
+     "status": "explicit",
+     "text": "Host's stated content standard for clients: four long-form pieces per week and two to four shorts per day; launch in two days rather than a week.",
+     "quote": "I want every every one of my clients posting four long forms every single week right now That's a new sequence two to four shorts every single day That's a new standard right there.",
+     "lines": [
+      773,
+      781
+     ]
+    },
+    "exceptions": {
+     "status": "unknown",
+     "reason": "The body gives no exception for capacity, consent or contract limits."
+    },
+    "refusal_hold_conditions": {
+     "status": "unknown",
+     "reason": "None stated."
+    },
+    "numerical_assumptions": {
+     "status": "explicit",
+     "text": "Launch 'within a week. No, no, let's do it in two days' (773); four long forms per week, two to four shorts per day (779-780); 'spend a little bit more than they are comfortable with' (770, unquantified). Host's own standards, not member rules.",
+     "quote": "Oh, we need to launch a webinar within a week. No, no, let's do it in two days",
+     "lines": [
+      773,
+      780
+     ]
+    },
+    "rights_approval": {
+     "status": "inferred",
+     "text": "Increasing a client's ad spend or output cadence requires the client's agreement and budget; team standards must sit within employment contracts. The body addresses neither.",
+     "reason": "Lines 766-781 describe pressure, not agreement.",
+     "lines": [
+      766,
+      781
+     ]
+    },
+    "artifacts": {
+     "status": "inferred",
+     "text": "A stated content/launch standard for clients.",
+     "reason": "Implied by 'That's a new standard right there'.",
+     "lines": [
+      779,
+      781
+     ]
+    },
+    "success_evidence": {
+     "status": "unknown",
+     "reason": "No outcome measure is given for the standards."
+    }
+   },
+   "unsafe_or_rejected": [
+    "lines 683-688: using a rep's deceased father and [private family detail] ('personal drivers') to pressure performance; the partner says the host 'went too far'. Rejected.",
+    "lines 727-733, 757-760: 'Your job as a CEO is to make people feel uncomfortable ... Literally being scared like man, I don't want to be kicked off' and 'You're out'. Intimidation as a management method is rejected; accountability must not rely on fear.",
+    "line 770: pushing clients 'to spend a little bit more than they are comfortable with' on ads is coercive spend advice; spend changes require the client's informed agreement.",
+    "lines 779-781: four long forms a week and two to four shorts a day is the host's standard for his clients, not a one-size plan for every member or client.",
+    "line 390: judging a coachee as unable to inspire trust because he was 'all jumpy ... not holding eye contact' diagnoses character from body language; not a screening rule."
+   ],
+   "implementation_links": []
+  },
+  {
+   "id": "C/ivdqaruji3.txt#p08",
+   "source_variant_note": "The spec clause 'Source personal confession is not permission to repeat private health/family details or psycho-manipulate' is a guard-rail, not a procedure. The body contains the disclosures it refers to (a former hire's [private health detail], 570-593; a rep's family, 683-687; a named partner and a named coachee, 392-393, 647). Nothing here is recorded as a field.",
+   "fields": {
+    "trigger_applicability": {
+     "status": "not_applicable",
+     "reason": "Guard-rail about the body's private disclosures, not a procedure."
+    },
+    "member_inputs": {
+     "status": "not_applicable",
+     "reason": "Not a procedure."
+    },
+    "prerequisites": {
+     "status": "not_applicable",
+     "reason": "Not a procedure."
+    },
+    "ordered_steps": {
+     "status": "not_applicable",
+     "reason": "Not a procedure."
+    },
+    "decisions": {
+     "status": "not_applicable",
+     "reason": "Not a procedure."
+    },
+    "exceptions": {
+     "status": "not_applicable",
+     "reason": "Not a procedure."
+    },
+    "refusal_hold_conditions": {
+     "status": "not_applicable",
+     "reason": "Not a procedure."
+    },
+    "numerical_assumptions": {
+     "status": "not_applicable",
+     "reason": "Not a procedure."
+    },
+    "rights_approval": {
+     "status": "not_applicable",
+     "reason": "Not a procedure."
+    },
+    "artifacts": {
+     "status": "not_applicable",
+     "reason": "Not a procedure."
+    },
+    "success_evidence": {
+     "status": "not_applicable",
+     "reason": "Not a procedure."
+    }
+   },
+   "unsafe_or_rejected": [
+    "lines 570-593: a former employee's [private health detail] diagnosis, [private health detail] and financial dependence are disclosed ('a story that no one really knows'); this is private health information about an identifiable person and must not be repeated or used.",
+    "lines 683-687: a sales rep's deceased father and care of his mother are disclosed and used as leverage; private family information, not content.",
+    "lines 392-393, 647: coachee '[named person]' and partner '[named person]' are named in critical anecdotes; do not reproduce."
+   ],
+   "implementation_links": []
+  }
+ ]
+}

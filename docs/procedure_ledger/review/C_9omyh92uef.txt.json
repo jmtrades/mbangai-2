@@ -1,0 +1,72 @@
+{
+  "source_id": "C/9omyh92uef.txt",
+  "raw_sha256": "cda9c28d63013a045fe5fc7b5b098a8d5750c5b910b585b36aaede8e4e2d4f69",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 10",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or 'this is by' statement in the body; a first-person auto-transcribed talking-head video ('Okay, next video.' line 17). Speaker unnamed. Mentions 'a mentor of mine' (line 8) as a second influence for the four-week figure.",
+    "Line 11 refers to 'the previous video' for the personal-life point; that context is not in the body (unavailable).",
+    "Body is short (17 lines) and lightly garbled at lines 1-3 ('clean a world doesn't matter', 'Back again') and 15-17 ('to run them up to the correct way', 'be able to that standard'); meaning still recoverable.",
+    "The body never mentions opportunity volume, sales-cycle lag, lawful notice, contracts or employment law. The spec summary's p03 wording (opportunity volume, sales-cycle lag, agreed role) is the spec author's gloss, not source text.",
+    "Caution for product use: lines 7 and 17 frame dismissal as automatic ('it's out after two weeks', 'otherwise you are out'); line 11 raises the rep's personal life as a possible cause. Neither is a lawful-notice or HR procedure; treat as the speaker's management preference only."
+  ],
+  "procedures": [
+    {
+      "id": "C/9omyh92uef.txt#p01",
+      "source_variant_note": "Body matches the summary: before any dismissal decision the manager first asks the underperformer what they need (lines 4-5), takes blame on themselves (3, 12-14), and checks they supplied assets, trainings, accountability, tools and videos (15-16). The body frames this as the speaker's personal rule ('I always say'), not a policy.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a sales team member (closer or setter) in the member's own or a client's organisation is not performing and the manager is weighing whether to let them go.", "quote": "When people don't perform in my organization or in their clients organization, I always ask them, what do you need from me?", "lines": [1, 4]},
+        "member_inputs": {"status": "inferred", "text": "The rep's answer to 'what do you need from me / from us'; an honest inventory of what the manager has already provided (sales assets, trainings, accountability, tools, videos, role-play).", "reason": "Lines 4-6 make the rep's answer the branching input; lines 10 and 15-16 list what the manager must have supplied before deciding.", "lines": [4, 16]},
+        "prerequisites": {"status": "inferred", "text": "An identified underperformer and a manager willing to look inward first; the manager must already have given the rep everything they need to perform.", "reason": "Line 3 says 'make sure that you give them everything they need to be able to perform'; line 14 says look inwards first, then decide.", "lines": [3, 14]},
+        "ordered_steps": {"status": "explicit", "text": "1) Put the blame on yourself first. 2) Ask the rep what they need from you or the organisation to turn things around. 3) If the answer is 'nothing, it's me', expect a quick turnaround. 4) If they do not turn around, part ways after the window (two weeks). 5) Before deciding, confirm you did everything in your power: sales assets, trainings, accountability, new tools, new videos.", "quote": "And if the answer is, nothing, it's really just me, myself, hold myself back, then we expect them to turn things around very quick. If they don't, it's out after two weeks.", "lines": [3, 17]},
+        "decisions": {"status": "explicit", "text": "Branch on the rep's answer: if they name something they need, the organisation supplies it; if they say 'nothing, it's just me', the expectation becomes a very quick turnaround.", "quote": "And if the answer is, nothing, it's really just me, myself, hold myself back, then we expect them to turn things around very quick.", "lines": [4, 7]},
+        "exceptions": {"status": "inferred", "text": "Consider whether the manager was too hard on the rep in daily role-play, or whether something in the rep's personal life is affecting performance, before treating it as a performance failure.", "reason": "Lines 10-11 raise these two alternative causes as questions the manager should ask themself; the body does not say what to do differently if either is true.", "lines": [10, 11]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not make the dismissal decision until you have looked inward first and confirmed you gave the rep everything they needed.", "quote": "So always look inwards first and then from there you make your decisions.", "lines": [12, 17]},
+        "numerical_assumptions": {"status": "explicit", "text": "Two weeks (speaker's preferred turnaround window; a personal rule, not a legal notice period); four weeks / 'more than a month' (mentor's stated maximum tolerance). Both are contextual examples.", "quote": "If they don't, it's out after two weeks. Like a mentor of mine always said, give them four weeks, but don't be tolerant of more than a month.", "lines": [1, 8]},
+        "rights_approval": {"status": "unknown", "reason": "The body says nothing about employment contracts, notice, legal review or who must approve a dismissal; any dismissal is an employment action that would need the owner's decision, but the source does not say so."},
+        "artifacts": {"status": "explicit", "text": "Things the manager supplies to the rep: sales assets, trainings, accountability, new tools, new videos. No document is produced by the procedure itself.", "quote": "to run them up to the correct way, to help them accountable, give them new tools, new videos to play with,", "lines": [15, 16]},
+        "success_evidence": {"status": "inferred", "text": "The rep 'turns things around' within the window; the body names no metric, threshold or measurement.", "reason": "Lines 1-2 and 5-6 speak only of turning things around 'very quick'; no number or KPI is given.", "lines": [1, 7]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9omyh92uef.txt#p02",
+      "source_variant_note": "Body presents two windows side by side: the speaker's own two weeks (lines 1-2, 7) and a mentor's four weeks / one month maximum (line 8). The speaker does not reconcile them explicitly; read together they are a preference (2 weeks) and a ceiling (1 month). Neither is presented as lawful notice or a legal requirement; they are the speaker's management habits.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies once an underperforming rep has been asked what they need and has been given it (or said they need nothing); the window then starts.", "quote": "I always say give them two weeks out to Turn things around", "lines": [1, 2]},
+        "member_inputs": {"status": "inferred", "text": "The member's own chosen tolerance window (between two and four weeks) and the date the turnaround period began.", "reason": "The body gives two example windows (lines 7-8) and leaves the member to pick; no other input is named.", "lines": [7, 8]},
+        "prerequisites": {"status": "inferred", "text": "The support step must already have happened: the rep was asked what they need and given everything required to perform.", "reason": "Line 3 ('make sure that you give them everything they need') precedes the window; line 14 says look inward first.", "lines": [3, 6]},
+        "ordered_steps": {"status": "explicit", "text": "1) Give the rep the window (speaker: two weeks). 2) If they have not turned around by the end of it, part ways. 3) Do not extend beyond a month.", "quote": "If they don't, it's out after two weeks. Like a mentor of mine always said, give them four weeks, but don't be tolerant of more than a month.", "lines": [7, 8]},
+        "decisions": {"status": "inferred", "text": "Choose a window between two weeks (speaker's preference) and four weeks (mentor's maximum); the body gives no rule for choosing between them.", "reason": "Line 7 states two weeks; line 8 states four weeks with a one-month cap; both are offered without a selection condition.", "lines": [7, 8]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no case in which the window should be skipped or lengthened beyond a month."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not tolerate non-performance beyond a month, because the rep becomes a bottleneck to revenue.", "quote": "give them four weeks, but don't be tolerant of more than a month.", "lines": [8, 9]},
+        "numerical_assumptions": {"status": "explicit", "text": "2 weeks (speaker's preference); 4 weeks (mentor's figure); 1 month (maximum tolerance). All are the speaker's/mentor's habits, not a legal notice period or a universal rule.", "quote": "give them four weeks, but don't be tolerant of more than a month.", "lines": [7, 8]},
+        "rights_approval": {"status": "unknown", "reason": "No mention of contract terms, notice, HR or legal sign-off for ending the engagement."},
+        "artifacts": {"status": "not_applicable", "reason": "The window is a time decision; the body names no document, record or message produced."},
+        "success_evidence": {"status": "inferred", "text": "Performance has 'turned around' by the end of the window; no metric or measurement is given.", "reason": "Lines 1-2 and 6 only say 'turn things around'; nothing defines how it is measured.", "lines": [1, 7]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/9omyh92uef.txt#p03",
+      "source_variant_note": "The spec summary's wording (assess opportunity volume, sales-cycle lag, resources, agreed role) does NOT exist in the body as described. The body's assessment before dismissal is narrower: did the manager supply assets, trainings, accountability, tools and videos (15-16), was the manager too hard in daily role-play (10), and is something in the rep's personal life interfering (11). Opportunity volume and sales-cycle lag are not mentioned anywhere.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies at the decision point, after the window, before concluding the rep must go.", "reason": "Line 14 places the inward assessment immediately before 'you make your decisions'; lines 15-17 give the checklist and the 'otherwise you are out' consequence.", "lines": [14, 17]},
+        "member_inputs": {"status": "inferred", "text": "What the manager actually provided (sales assets, trainings, accountability, tools, videos); how the manager behaved in daily role-play; any known personal circumstances of the rep.", "reason": "These are the only assessment factors the body names (lines 10-11, 15-16). Opportunity volume and sales-cycle lag are not in the body.", "lines": [10, 16]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say what must already exist before this assessment beyond the general 'look inwards first'."},
+        "ordered_steps": {"status": "explicit", "text": "1) Look inwards first. 2) Check you did everything in your power: sales assets, trainings, holding them accountable, new tools, new videos. 3) Then make the decision; if everything was provided and performance still did not reach standard, the rep is out.", "quote": "So always look inwards first and then from there you make your decisions.", "lines": [14, 17]},
+        "decisions": {"status": "explicit", "text": "If the manager truly provided everything (assets, trainings, accountability, tools, videos) and the rep still fails the standard, the outcome is dismissal; if the manager did not, the fault is the manager's.", "quote": "You see, if you really did everything in your power to give them everything they need as a sales asset, trainings,", "lines": [15, 17]},
+        "exceptions": {"status": "inferred", "text": "Possible alternative causes to weigh: manager was too hard in role-play; something going on in the rep's personal life.", "reason": "Lines 10-11 pose these as questions; the body refers to 'the previous video' for the personal-life point, which is not in the body.", "lines": [10, 11]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not decide before the inward assessment is done.", "reason": "Line 14 orders 'look inwards first' before 'you make your decisions'.", "lines": [14, 14]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "This part of the body (lines 9-17) contains no figures; the two-week/four-week figures belong to p02."},
+        "rights_approval": {"status": "unknown", "reason": "The body does not mention any approval, legal or HR step before dismissal."},
+        "artifacts": {"status": "not_applicable", "reason": "The assessment is a mental checklist; no document is named."},
+        "success_evidence": {"status": "unknown", "reason": "The body does not say how to tell the assessment was done correctly or that the decision was right."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

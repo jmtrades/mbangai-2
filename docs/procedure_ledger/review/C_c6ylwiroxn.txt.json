@@ -1,0 +1,219 @@
+{
+  "source_id": "C/c6ylwiroxn.txt",
+  "raw_sha256": "774c994e717c7ebb916f1d2d7323af7f45a7a16a29c20b4a6f96875ac27a4b32",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 11",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or named author. Multi-speaker group call titled 'Funnel review & messaging (MGO metadata)'. The host addresses members 'Ramesh' (line 33), 'Rochelle' (34-35, 314), 'J.V.' (45, 48), 'J.B.M.' (207-208), 'Jeremy' (222); refers to 'Zah'/'Zach' (233, 395) and 'David' (395) as team members who review work. The AI-script segment (314-339) appears to be delivered by a different speaker who runs done-for-you content ('that's pretty much what I do for my clients here'). Authorship cannot be asserted; influences are mixed. A book is recommended at line 81 ('Vitalize', garbled title).",
+    "Degraded ranges (repetition, dropped words, non-text tokens): lines 1-4, 11, 14-19, 25, 90-96, 100-102, 105-112, 122-129, 145-147, 152, 169-173, 176, 188-189, 196-205, 222-223, 240-242, 380-392, 399-401, 405, 413-418. The answer to the 'prequel assets SOP' question (238-242) is lost. Tool names in 319-339 are garbled ('Soundcastles', 'Sound calls', 'pop', 'poppy').",
+    "Host uses slurs and insults throughout ('retard/retarded' at 40, 79, 215, 221; 'gay' at 382; 'biggest dick' 28; 'just came from jail' 378) and suggests provoking other coaches by calling them stupid (35-37). Listed under unsafe_or_rejected; not carried into fields.",
+    "Lines 243-260 are a member's VSL script read aloud (health/bloodwork coaching offer), not the host's teaching; the host's feedback on it is 261-310."
+  ],
+  "procedures": [
+    {
+      "id": "C/c6ylwiroxn.txt#p01",
+      "source_variant_note": "Lines 5-44: a member says his strategy is to post whatever he wants; the host agrees that polished, ChatGPT-written 'authority' content is seen through (17-22), that members should not compete with others in the space on polish but put personality behind results (26-30), lean on their best client result (33-37), and make content about what is actually happening in the pipeline right now with real emotion, used as 'prequel' assets (38-43). The host also suggests insulting lower-earning coaches to provoke responses (35-37); the spec summary rejects that and this review records it as rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies when a member is planning organic content and is tempted to imitate polished 'authority' content from others in the space.", "reason": "Lines 5-7 (member's stated strategy), 17-22 (ChatGPT-written content seen through), 26-30 (comparing yourself with people in the space).", "lines": [5, 30]},
+        "member_inputs": {"status": "inferred", "text": "What is happening in the member's pipeline right now (real prospects/clients and the emotion around them) and the member's strongest client result.", "reason": "Lines 40-43 ('who's acting like a retard in the pipeline right now... I keep these people in mind'); lines 33-34 (someone 'scaled like 57 K', someone 'that does 80k a month').", "lines": [33, 43]},
+        "prerequisites": {"status": "inferred", "text": "An active pipeline and at least one client result to anchor the positioning.", "reason": "Lines 33-34, 40-43.", "lines": [33, 43]},
+        "ordered_steps": {"status": "explicit", "text": "1) Do not compete with others in the space on polish; put your personality behind results (28-30). 2) Anchor on your best client result and position yourself as the best from that perspective (33-37). 3) Make content about what is happening in your pipeline right now, with enough emotion behind it (40-43). 4) Use those pieces as prequel assets (38).", "quote": "I keep these people in mind and I make these pieces of content with enough emotion behind it. Why? Because it's actually something that's happening right now and that makes it easier to make that kind of content", "lines": [42, 43]},
+        "decisions": {"status": "unknown", "reason": "No branch is stated."},
+        "exceptions": {"status": "inferred", "text": "Avoid content that reads as ChatGPT-written or artificially tightened up; people see through it.", "reason": "Lines 17-22 ('everything does chat gbt written... Be careful with them because people see true that'). Lines are partly garbled.", "lines": [17, 22]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example client results, not rules: one member has a client 'scaled like 57 K', another a client doing 80k a month (33-34). 'nine to five' as an audience descriptor (24). 'a minute straight' of talking content (7).", "quote": "I think Ramesh you have someone that skilled like 57 K Or Rochelle you have someone that does 80k a month.", "lines": [33, 34]},
+        "rights_approval": {"status": "unknown", "reason": "Using client results and pipeline situations in content presumes permission; the body does not discuss it."},
+        "artifacts": {"status": "inferred", "text": "Organic content pieces (posts/videos) drawn from live pipeline situations, used as prequel assets.", "reason": "Lines 38, 40-43.", "lines": [38, 43]},
+        "success_evidence": {"status": "inferred", "text": "People in the pipeline 'feel it' and respond; no measure or window.", "reason": "Lines 36 ('Make them respond to it'), 43-44.", "lines": [36, 44]}
+      },
+      "unsafe_or_rejected": [
+        "lines 35-37: 'Why not call all the coaches fucking stupid that make below that? Why not call them idiots? Make them respond to it'; insulting competitors as engagement bait. Rejected.",
+        "lines 28, 40: 'biggest dick', 'acting like a retard in the pipeline'; slurs/insults, not carried into fields."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/c6ylwiroxn.txt#p02",
+      "source_variant_note": "Lines 48-121: live review of a member's landing page for a credit-to-business offer. Host feedback: language should deter the wrong people (55-60); pick a segment and state who it is for, the transformation and the unique mechanism without repetition (61-66); the claim '20 to 100k businesses' is unclear and unbelievable (per month? per year?) and readers assume the worst when critical questions are unanswered (66-83); interview existing ICP clients about the outcome they wanted and what was believable (84-88); eyes-closed test for what is visible immediately (69-72, 96-99); button copy (102-104); proof layout with name, screenshot and outcome visible (111-121). Line 86 ('we can promise anything anything in the headline') is recorded as rejected language, not a rule.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member's funnel/landing page is ready for review before launch.", "quote": "I have some funnels to review. J.V. and I know I know I know that we talked about on the call as well. I know that you guys have a funnel that should be ready today.", "lines": [48, 49]},
+        "member_inputs": {"status": "inferred", "text": "The draft landing page (headline, claim, button, proof section), the target segment, the unique mechanism, client proof screenshots with names and outcomes, and access to existing ICP clients to interview.", "reason": "Lines 61-67 (segment, transformation, mechanism), 84-85 (talk to existing clients who are actually ICP), 111-119 (names, screenshots, outcomes).", "lines": [61, 119]},
+        "prerequisites": {"status": "inferred", "text": "A draft page exists and the member has existing clients matching the ICP.", "reason": "Lines 49-51, 84.", "lines": [49, 84]},
+        "ordered_steps": {"status": "explicit", "text": "1) Use language that deters the wrong people (55-60). 2) Pick a segment; articulate who it is for, the transformation and the unique mechanism, without repeating words (61-66). 3) Make the claim specific and believable: state the money figure and the period, so the reader does not have to guess (73-83). 4) Interview existing ICP clients: what outcome were they looking for and what was believable to them (84-88). 5) Run the eyes-closed test: open your eyes and note where they land; the key information must be visible immediately, not searched for (69-72, 96-99). 6) Change the button from 'apply' to outcome language (102-104). 7) Organise proof: name on top, screenshot beside it, outcome visible; secondary material lower (111-121).", "quote": "Then you guys just have to either talk to existing clients, that are actually ICB, and ask them actively what the outcome was that they were looking for, right? And what was believable to them?", "lines": [84, 86]},
+        "decisions": {"status": "inferred", "text": "If the reader has to look for the key message or CTA, the layout is wrong and must be moved up; if the claim's amount/period is ambiguous, rewrite it.", "reason": "Lines 96-99 ('do you see how you have to fucking look for it first... that's already wrong'), 76-83.", "lines": [76, 99]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not launch while critical questions (how much, over what period, for whom) are unanswered on the page, because readers assume the worst.", "reason": "Lines 79-83.", "lines": [79, 83]},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's page claim '20 to 100k' (66-67, 73-78, 82) criticised as unclear (per month or per year) and unbelievable for someone making 'two and a half grand every single month' (74-75). 'Nine to five' audience (62, 88). These are the reviewed page's figures, not rules.", "quote": "The claim right there, 20 to 100k, turning their credit into 20 to 100k businesses. Do you think that's clear? No.", "lines": [66, 67]},
+        "rights_approval": {"status": "unknown", "reason": "Client names and screenshots are to be displayed (111-114) but permission is not discussed."},
+        "artifacts": {"status": "explicit", "text": "The landing page: headline naming who it is for and the transformation, unique mechanism, CTA button copy, proof block (name, screenshot, outcome).", "quote": "so you want to articulate who it is for, and a bit of the transformation, and you have the unique mechanism as well, in terms of credit, right?", "lines": [64, 66]},
+        "success_evidence": {"status": "inferred", "text": "Believability of hitting the stated number 'at its peak'; fewer disqualified opt-ins; key message found immediately in the eyes-closed test. No metric or window.", "reason": "Lines 57 (DQs), 69-72, 87-88.", "lines": [57, 88]}
+      },
+      "unsafe_or_rejected": [
+        "line 86: 'Because we can promise anything anything in the headline. That doesn't really matter.' Language permitting unconstrained headline promises; rejected, not adopted (the surrounding advice is about believability).",
+        "line 79: 'That's that's kind of retarded'; slur."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/c6ylwiroxn.txt#p03",
+      "source_variant_note": "Lines 130-220: when a client is slow or misaligned, reconnect the conversation to the agreed target and state what must be in place to hit it, otherwise both waste time ('are we going to do this or not?') (132-144); the welcome sequence must say plainly what they get, how it works and how to make money in the first 60-90 days (148-166); revenue-attached funnel assets (VSL page, confirmation page, pre-call access) come before course content and must be filmed same day and returned within one to two hours (209-219); the host pushes the target from 50k to 'at least 100' for the first month (213-216). The spec summary's 'mutually agreed goal, not coercive 100k/same-day promise' is the spec author's reading; the body itself presses the 100k and same-day demands.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a client's delivery is slow (e.g. three days to film a two-minute video) or the working relationship is misaligned with the target.", "quote": "Why why is your client taking three days to film a two minute video, bro.", "lines": [209, 209]},
+        "member_inputs": {"status": "inferred", "text": "The target agreed with the client and the list of outstanding revenue-attached assets the client owes (videos, pages).", "reason": "Lines 132-135 (what is the goal/target), 197-205 (video not yet recorded), 214-216 (the 50k target they articulated).", "lines": [132, 216]},
+        "prerequisites": {"status": "inferred", "text": "A target has been set with the client that the conversation can be reconnected to.", "reason": "Lines 134-143 ('reconnected to the goal back again reconnected to the target and the target determines our behavior').", "lines": [134, 143]},
+        "ordered_steps": {"status": "explicit", "text": "1) When friction appears, ask what the goal/target is and reconnect the conversation to it (132-135, 141-143). 2) State what must be in place to hit that target and that otherwise both parties waste time; ask 'are we going to do this or not?' (135-140). 3) Prioritise revenue-attached funnel assets (VSL page, confirmation page, pre-call access) over course content (210-212). 4) Require same-day filming with the footage back within one to two hours (212-213, 217-219). 5) Set a target large enough to drive behaviour (host: at least 100k for the first month rather than 50k) (213-216).", "quote": "First, okay, filming course content is not a revenue driven action. It's not that can always be done. Always funnel content. VSL page confirmation page. All these things preco access whatever it is that's revenue attached to it for us to launch a funnel.", "lines": [210, 211]},
+        "decisions": {"status": "explicit", "text": "Asset triage: revenue-attached assets ASAP; course content can always be done later.", "quote": "That needs to be done asap from ASAP. My clients film everything the same day, bro.", "lines": [212, 212]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "If the client will not put the required things in place, the host says the target cannot be hit and both are wasting time; proceed only on a yes to 'are we going to do this or not?'.", "quote": "if you're not doing that there's no fucking way we're going to hit that specific target and we are wasting our time both of us and wasting your time you're wasting my £my time so are we going to do this or not?", "lines": [137, 140]},
+        "numerical_assumptions": {"status": "explicit", "text": "Target figures: 'One hundred K' in a month (135-136), 'a million' as internal example (144); welcome-sequence promise window 'first fucking 60 to 90 days' (161-162); client took three days to film a two-minute video (209); host standard: film same day, back within an hour, max two (212-213); member's target 50k vs host's 'At least 100' for the first month (215-216). Host standards are his own practice stated as expectations.", "quote": "My clients film everything the same day, bro. I need to get it back within an hour max two.", "lines": [212, 213]},
+        "rights_approval": {"status": "unknown", "reason": "Not discussed."},
+        "artifacts": {"status": "explicit", "text": "VSL page, confirmation page, pre-call access assets; a welcome sequence stating what they get, how it works and the 60-90 day money path.", "quote": "okay let me see the well-sequence how how to flip it into real income do you think that this is what they truly care about", "lines": [149, 150]},
+        "success_evidence": {"status": "inferred", "text": "The first-month target (host: 100k) is hit and client assets are turned around same day; no measurement method stated.", "reason": "Lines 213-218.", "lines": [213, 218]}
+      },
+      "unsafe_or_rejected": [
+        "lines 213-216: 'I think the target is this way too small... 50k is not... inspiring, bro. At least 100'; pressure to inflate a client target the member had agreed at 50k. Recorded as coercive target-setting, not a rule.",
+        "lines 215, 221: 'moving retarded', 'Don't act like retards'; slurs.",
+        "lines 212-219: demand that clients 'drop everything' and return footage within one to two hours; recorded as the host's expectation, not adopted as a product rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/c6ylwiroxn.txt#p04",
+      "source_variant_note": "Lines 168-194 (partly degraded): the host criticises confirmation-page copy that says 'your spot is reserved for an exclusive training' and 'Congratulations' after a mere opt-in as not serious ('there are some kids'), and offers 'your spot is not confirmed yet' instead (184-188), then says of the congratulations version 'Don't do that one' (190-193). The spec's 'opt-in is not accomplishment/confirmed booking' matches; the body's stated reason is tone/seriousness rather than truthfulness.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when writing or reviewing the page/email shown immediately after a webinar opt-in.", "quote": "Because that one already makes it like your spot is reserved for an exclusive training", "lines": [173, 175]},
+        "member_inputs": {"status": "inferred", "text": "The current confirmation-page copy.", "reason": "Lines 168-175 review the member's copy.", "lines": [168, 175]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Remove 'Congratulations' for opting in (179-183, 190-193). 2) Do not frame the opt-in as a reserved spot for an exclusive training (173-178). 3) Use the alternative 'your spot is not confirmed yet' framing (184-188).", "quote": "You can also do like the you can also do the one which is like your spot is not confirmed yet.", "lines": [184, 186]},
+        "decisions": {"status": "inferred", "text": "Choose the 'not confirmed yet' framing over 'reserved'/'congratulations'.", "reason": "Lines 184-193.", "lines": [184, 193]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not congratulate someone for opting in.", "quote": "Congratulations for you. It's opting in and to this is not. Don't do that one.", "lines": [190, 193]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "explicit", "text": "Confirmation page copy.", "quote": "your spot is not confirmed yet. Yeah, for example, it's not confirmed", "lines": [186, 187]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/c6ylwiroxn.txt#p05",
+      "source_variant_note": "Lines 224-238: the host asks whether members have read the full launch SOP (a ~70-page webinar SOP in the SOP section), tells them to read it immediately after the call, feed it into Claude/ChatGPT to guide the pre-webinar setup from emails to SMS, review slides if built, and tag 'Zah' for the program framework, story sequence and slides. The SOP, slides and story sequence are referenced, not present. A member's follow-up question about an SOP for every prequel asset (238-240) has its answer lost in degraded lines 240-242.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to members preparing a webinar launch who have not yet read the full launch SOP.", "quote": "The full S.O.P. The launch ____? No. Okay. I need you guys to go through that immediately after this call.", "lines": [225, 225]},
+        "member_inputs": {"status": "inferred", "text": "The SOP document, the LLM the member uses, and any slides already built.", "reason": "Lines 226-228, 231.", "lines": [226, 231]},
+        "prerequisites": {"status": "unavailable", "reason": "The ~70-page webinar SOP (line 226), the program framework, story sequence and slides (232-234) are external documents not in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Read the full ~70-page webinar launch SOP immediately after the call (225-226). 2) Load it into your LLM (Claude or ChatGPT) to guide the steps (227-228). 3) Set up everything pre-webinar, from emails to SMS (228-229). 4) If slides are built, review them; tag Zah for the program framework, story sequence and slides (231-234).", "quote": "It's in a S.O.P. section. It's like a 70 page S.O.P. for webinars. And then children to your element as well into Claude or whatever.", "lines": [226, 227]},
+        "decisions": {"status": "inferred", "text": "If slides are already built, review them on the call; otherwise proceed with the SOP.", "reason": "Line 231.", "lines": [231, 231]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "SOP length about 70 pages (226). 'It's 45' (235) is likely a time check, not a rule.", "quote": "It's like a 70 page S.O.P. for webinars.", "lines": [226, 226]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "explicit", "text": "Pre-webinar assets set up per the SOP (emails, SMS), plus slides and story sequence produced with the team.", "quote": "To guide the steps and everything get everything done in terms of the pre pre webinar. Right from emails to SMS. Everything set up.", "lines": [228, 229]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/c6ylwiroxn.txt#p06",
+      "source_variant_note": "Lines 243-260 are a member's VSL script for a bloodwork-informed fitness coaching offer, read aloud for review: symptoms of ageing performance, uncertainty about training/nutrition/recovery/bloodwork, a 'test, build, adjust, retest' mechanism with baseline markers, weekly tracking, retest at weeks 8-10, and measurable before/after. The body treats it only as marketing copy to critique (see p07). The spec's 'NOT medical validation' matches: nothing in the body validates the health claims.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member submits a VSL (here 'VSL4', with a 'DM4') for a health/fitness offer for review.", "quote": "This is the VSL4. Is it a VSL4? Yes, so VSL4 and I also have DM4. What is the headline for this?", "lines": [261, 262]},
+        "member_inputs": {"status": "explicit", "text": "The VSL script/video and its intended headline (busy 30-somethings in 9-to-5s becoming 'hybrid athletes').", "quote": "Well, helping busy 30 roles within 9 to 5s be like a hybrid athlete. That's what we're thinking of what it will be.", "lines": [263, 263]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "The script's own structure (copy, not a validated protocol): 1) name the symptoms (lower energy, gut, sleep, slower recovery) (243-245); 2) name the unknowns (training, nutrition, recovery, overlooked bloodwork) (245-248); 3) present the mechanism 'test, build, adjust, retest': baseline bloodwork and markers, build a programme, weekly tracking, retest at weeks 8-10, compare numbers (251-258); 4) frame everything as measurable (259-260).", "quote": "And then we look at the data that's actually telling us that is our mechanism test build adjust retest first the established our baseline.", "lines": [254, 254]},
+        "decisions": {"status": "not_applicable", "reason": "Copy read aloud; no branches."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated in the body."},
+        "numerical_assumptions": {"status": "explicit", "text": "Copy claims, not rules: things that worked 'in your 20s' (244); others 'performing 10 years younger' (249); weekly check-ins (255); retest 'around weeks 8 to 10' (256, 258); headline audience 'busy 30' in '9 to 5s' (263).", "quote": "Then around weeks 8 to 10, we retest.", "lines": [256, 256]},
+        "rights_approval": {"status": "unknown", "reason": "Health/bloodwork marketing claims are made (testosterone, metabolic markers) but the body does not address compliance or review."},
+        "artifacts": {"status": "explicit", "text": "The VSL script (VSL4) and a DM script (DM4).", "quote": "Yes, so VSL4 and I also have DM4.", "lines": [262, 262]},
+        "success_evidence": {"status": "unknown", "reason": "For the review procedure, none stated; the copy's own 'measurable retest' claim is the client's programme, not evidence that the VSL works."}
+      },
+      "unsafe_or_rejected": [
+        "lines 243-260: health and bloodwork claims (testosterone and metabolic markers, 'performing 10 years younger', retest at weeks 8-10) are reviewed as marketing copy only; nothing here is medical guidance and nothing permits inferring prospects' health status."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/c6ylwiroxn.txt#p07",
+      "source_variant_note": "Lines 261-310: host feedback on the VSL: the who/transformation headline is not stated at the start (264); viewers decide in the first seconds whether it is for them, so the first 30 seconds should be a trailer of who it is for, the transformation and what they will see or learn, then elaborate (274-291); options are to re-film the opening or launch and see (292-295); apply the 'VSL mastery' training via the LLM (295-298); use colours complementary to the funnel, add skimmable bullets of topics and a dynamic video thumbnail (299-308). The watch-retention graph is drawn on screen (270-273) and not in the body; the spec's 'actual watch-retention evidence rather than universal graph' is the spec author's caveat.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a VSL does not state who it is for and the transformation at the very beginning.", "quote": "Why hasn't he articulated that anywhere in the beginning.", "lines": [264, 264]},
+        "member_inputs": {"status": "inferred", "text": "The VSL, its headline, the topics covered, and the funnel's colour scheme.", "reason": "Lines 262-263, 299-302.", "lines": [262, 302]},
+        "prerequisites": {"status": "unavailable", "reason": "The host asks whether the member has gone through 'the V-cell mastery' training (295-296) and tells him to apply it; that training is external and not in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) In the first 30 seconds, state who the video is for, the transformation, and what they will see or learn, like a trailer before a series (279-288). 2) Then elaborate on those points (289-290). 3) Either re-film and fix the opening, or launch as is and see what happens (292-295). 4) Apply the VSL mastery training; put it into your LLM and adjust (297-298). 5) Use colours complementary to the funnel (299-300). 6) Add specific bullet points of the topics covered so viewers can skim (301-305). 7) Use a dynamic video thumbnail (306-308).", "quote": "this is what you're doing the first 30 seconds yeah and then you elaborate further on the points that you made here what they're going to learn", "lines": [288, 289]},
+        "decisions": {"status": "explicit", "text": "Re-film the opening versus launch now and observe results.", "quote": "for in the name of efficiency yeah bro you can you can launch it and see what what happens", "lines": [294, 295]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "First 30 seconds as the trailer window (288). Host anecdotes: a six-minute VSL is too long for him (277); the best-retention VSL he has seen was about two minutes (273). The watch-rate graph itself is drawn, not described numerically (270-273).", "quote": "this is what you're doing the first 30 seconds", "lines": [288, 288]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "explicit", "text": "The revised VSL opening, topic bullet points beneath the video, and a dynamic thumbnail.", "quote": "you can bullet point specific specific topics that you will cover so you covered all the topics here and then you have the bullets here where it can skim through", "lines": [301, 303]},
+        "success_evidence": {"status": "inferred", "text": "The right people keep watching (retention); the host's evidence is a hand-drawn retention curve, which is unavailable in the body.", "reason": "Lines 266-273 (graph drawn), 291-292 ('the right people will continue watching').", "lines": [266, 292]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/c6ylwiroxn.txt#p08",
+      "source_variant_note": "Lines 312-339: a member says he is bad at scripting organic content for a trading client; a speaker who runs done-for-you content shows a workflow: a research tool with a channel of trading creators and other-niche creators filtered for the best ideas (319-323); a second tool where a two-week idea list is placed in a 'box' with all client context (sales call recordings, onboarding forms, content transcripts, overall strategy, founder story, offer doc, ICP doc, content SOP) and hooked to an AI chat (Claude) that produces the scripts (324-334). Tool names are garbled; prices given as roughly $100/month and a one-time payment 'not like a K' (337-339), unverified. The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member must script organic content (e.g. for a trading client) and lacks a scripting process.", "quote": "I'm really bad at scripting so how the how do I do that by what process I'm really bad scripting organic content", "lines": [313, 313]},
+        "member_inputs": {"status": "explicit", "text": "The client's sales call recordings, onboarding forms, transcripts of all prior content, the overall strategy, founder's personal story, offer doc, ICP doc and content SOP; plus the chosen content ideas.", "quote": "in this box, you get all your sales call recordings, your onboarding forms, any piece of content they've ever made transcripts, anything pretty much in their voice or the information about their business.", "lines": [326, 328]},
+        "prerequisites": {"status": "inferred", "text": "Subscriptions to the two tools shown (an idea-research tool and a context/AI tool) and access to an AI chat model (Claude).", "reason": "Lines 319, 324-325, 332, 337-339; tool names are garbled in the transcript.", "lines": [319, 339]},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep a channel of trading creators and some other-niche creators in the research tool; filter to find the best ideas to film around (319-323). 2) Pick the ideas that are easy for the client to do (323-324). 3) In the second tool, create a box with the ideas for the next two weeks (324-326). 4) Load all client context into the box (326-331). 5) Hook the box to the AI chat and run it with the ideas plus context (331-333). 6) Take the produced scripts (333-334).", "quote": "And you can run this with Claude and have the ideas, have all the relevant context and then slap like the script. So this literally produces the scripts for you like super efficient.", "lines": [332, 334]},
+        "decisions": {"status": "inferred", "text": "The speaker first asks whether the member wants help writing scripts or producing videos end to end; the walkthrough covers scripting.", "reason": "Lines 315-316.", "lines": [315, 316]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Idea batch for 'the next two weeks' (325). Vendor prices as recalled on the call, unverified: research tool 'like a hundred dollars a month' (337-338); second tool a one-time payment, 'not like a K or something' (338-339).", "quote": "I think it's like a hundred dollars a month. And then poppy is like, I don't know. There's like a one- time payment. It's not like a K or something", "lines": [337, 339]},
+        "rights_approval": {"status": "inferred", "text": "The workflow feeds client call recordings, onboarding forms and transcripts into third-party tools and an AI model; this presumes the client's permission, which the body does not mention.", "reason": "Lines 326-331.", "lines": [326, 331]},
+        "artifacts": {"status": "explicit", "text": "A two-week idea list and AI-produced video scripts in the client's voice.", "quote": "So let's say I want to do it for the next two weeks. These are all the ideas I want to do.", "lines": [325, 326]},
+        "success_evidence": {"status": "unknown", "reason": "Only 'super efficient' (334); no measure of script quality or results is given."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/c6ylwiroxn.txt#p09",
+      "source_variant_note": "Lines 340-351: for the setter process before a webinar, ask each prospect what they want covered on the webinar specific to their issue, their main bottlenecks and struggles, send relevant extra assets (ideally long-form content), follow up, make sure they read the emails, and cover their questions on the day. Line 311 is the member's framing: 5-10 minute conversations to get them into the webinar. The spec's 'permitted prospects' and 'no outgoing authority' are spec-author constraints not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the setter's conversations with prospects in the run-up to a webinar.", "quote": "Like whatever he wants wants the creator to cover on the webinar, he should just slide it in and ask if he wants something to be covered on the webinar that's specifically to his issue or what he is he's curious about", "lines": [342, 344]},
+        "member_inputs": {"status": "inferred", "text": "Each prospect's questions, bottlenecks and struggles, and a library of relevant long-form assets to send.", "reason": "Lines 343-347.", "lines": [343, 347]},
+        "prerequisites": {"status": "inferred", "text": "An existing conversation with the prospect and available long-form content to share.", "reason": "Lines 342-347.", "lines": [342, 347]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask the prospect what they want covered on the webinar specific to their issue or curiosity (342-344). 2) Ask their main bottlenecks and struggles (344-346). 3) Send extra relevant assets, ideally long-form content (346-347). 4) Follow up (347). 5) Redirect them to read the emails (348). 6) Cover their questions on the webinar day (351).", "quote": "that you can slide some extra assets to that they can go out and watch. And ideally, that's that's a bunch of fucking long form content. Just follow up with them.", "lines": [346, 347]},
+        "decisions": {"status": "unknown", "reason": "No branch stated."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's framing of setter calls as '5-10 minute conversations' to sell the webinar (311); not a host rule.", "quote": "so 5-10 minute conversations just to sell them come into the webinar", "lines": [311, 311]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned in the body."},
+        "artifacts": {"status": "inferred", "text": "A list of prospects' webinar questions/blockers and the assets sent to each.", "reason": "Lines 343-351.", "lines": [343, 351]},
+        "success_evidence": {"status": "inferred", "text": "More touch points and consumption time with the prospect before the webinar; their questions addressed on the day. No metric.", "reason": "Lines 349-351.", "lines": [349, 351]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/c6ylwiroxn.txt#p10",
+      "source_variant_note": "Lines 352-410: a member closed one deal but wants more leads; the host interrogates the funnel (DM funnel with free resources, DM coaching bio, planned VSL funnel), content volume (4-5 stories/day, 2-3 reels, testimonials), bottleneck analysis (member says sales; host questions whether it is really leads), whether the issue is conviction on the Loom or follow-up, reply rate (7 per 100 DMs), profile picture, booking rate, and tells him to post screenshots/Looms in the group for Zach/David to review; 'no one-size-fits-all' (399-404, garbled). The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member has some results (one deal) but believes they need more leads and sales feel flat.", "quote": "obviously, yes, I've got one deal across the line, but I want more more leads for my guys. Like the sales seems pretty dull", "lines": [352, 353]},
+        "member_inputs": {"status": "explicit", "text": "Current funnel type and lead sources, content volume, testimonials, the bottleneck analysis result, DM reply rate and booking rate, and the Loom/profile being used.", "quote": "Reply rate for like every 100 DMs are probably get like seven replies. Seven percent reply rate.", "lines": [375, 376]},
+        "prerequisites": {"status": "inferred", "text": "A bottleneck analysis has been done on the funnel.", "reason": "Line 366 'So did you do a bottleneck analysis?'", "lines": [366, 366]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask whether leads are being generated and what funnel is running (357-363). 2) Ask content volume (364-365). 3) Check the bottleneck analysis: is the constraint sales or leads (366-369). 4) Separate conviction on the Loom from follow-up discipline (372-374). 5) Measure the DM reply rate (375-376). 6) Fix the profile picture (376-379). 7) Check the booking rate (390-392). 8) Post screenshots and Looms in the group for Zach/David to review and get more perspective (393-397). 9) Expect scenario-specific fixes, not one solution (399-404).", "quote": "So did you do a bottleneck analysis? Yes, so the biggest bottleneck which analysis was the sales.", "lines": [366, 367]},
+        "decisions": {"status": "explicit", "text": "Diagnose the constraint: sales process vs lead volume (366-369); and within sales, conviction vs follow-up (373-374).", "quote": "Do you think it's conviction? Or is it just that you have to follow it with these people?", "lines": [373, 374]},
+        "exceptions": {"status": "inferred", "text": "There is no one-size-fits-all solution; the fix depends on the scenario.", "reason": "Lines 399-404 ('Two fits all solution to this. It's just really different scenarios'), garbled.", "lines": [399, 404]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's figures, not rules: one deal closed (352); four or five stories a day and two or three reels (364-365); about seven replies per 100 DMs = 7% reply rate (375-376).", "quote": "Like four or five stories a day. And he's posted in reals like two or three and we have some testimonials common as well.", "lines": [364, 365]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "Loom videos sent to prospects, the profile picture, and screenshots/Looms posted to the group for review.", "reason": "Lines 372, 378, 394-395.", "lines": [372, 395]},
+        "success_evidence": {"status": "inferred", "text": "Improved reply rate and booking rate; no target or window given.", "reason": "Lines 375-376, 390.", "lines": [375, 390]}
+      },
+      "unsafe_or_rejected": [
+        "line 378: 'The profile picture. All right, just came from jail or something, bro'; appearance insult, not carried into fields.",
+        "line 382: slur ('Gay a shit'); not carried."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

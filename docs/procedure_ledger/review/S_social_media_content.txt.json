@@ -1,0 +1,711 @@
+{
+  "source_id": "S/social_media_content.txt",
+  "raw_sha256": "9f1df785068589b534de42f509fce0942126c834c6c4d06eb79e5a2275a4ab45",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 03",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or signature. Title line 1: 'Creating, Posting and Promoting Social Media Content (extended version)'. Jeremy Haynes appears only as the owner of two linked Facebook tutorial videos ('https://www.facebook.com/TheJeremyHaynes/videos/...', lines 145-146); a linked video is not a signed byline. The styling steps are written in the first person to an editor ('the 30-60 sec clip I give you', lines 59-60; 'the Top Caption Title that I give you', 68) and reference 'https://www.instagram.com/ericcasaburi/' for sizing (69). Authorship cannot be asserted.",
+    "Unavailable content: the ads-manager campaign setup is delegated to two Facebook videos (lines 144-146, 162) that are not in the body; only a summary (147-164) is present.",
+    "Time-bound facts stated with 'currently' (line 40) or by implication: platform video length limits (36-45), 20% text ratio (97), ThruPlay billing (159), and tool names (offliberty, rev.com, Tubebuddy, Agorapulse, socialjukebox, Shakr, appvemely). The body itself dates them; nothing in the body claims they are current.",
+    "Stray page-number artefacts: '.2. 3' (49), '.4' (86), '3. 4. 5. 6.' (87), 'like5' (124), '7. 8. 9.' (125), 'process6' (162), 'getting7' (200). Numbered action items are therefore partly lost; not otherwise degraded.",
+    "Line 1 begins with a BOM character."
+  ],
+  "procedures": [
+    {
+      "id": "S/social_media_content.txt#p01",
+      "source_variant_note": "Body: content must be long-form (10-15+ min) or 3-5 min intentional clips (6-12); the editor chops the long-form into as many 1-3 minute QUALITY clips as possible, preferring 1-2 good clips over 10 bad ones (80-89). Source video is downloaded from YouTube with a third-party downloader (55-56) and backgrounds come from Googling 'lifestyle' images (63). The spec's 'licensed media before downloader' is the spec author's correction; the body says nothing about licences.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to personal brands/companies with high-quality long-form content (speech, interview, storytelling, Q&A, 10-15+ min) or 3-5 min intentional clips, wanting to post across Facebook, Instagram, Twitter, LinkedIn and YouTube.",
+          "quote": "You’ll want to have a long form piece of content, like a speech on stage, an interview, a,story telling video, a Q&A video answering fans questions, or anything that is longer than,10-15 min and provides real value to the audience you’ll be targeting",
+          "lines": [
+            6,
+            6
+          ]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "The long-form video (or 3-5 min clips); a video editor (ideally also a graphic designer); the chosen 30-60 s clip, top caption title and 6-8 sentences handed to the editor.",
+          "quote": "It’s best practice to have a video editor fluent in Adobe Premiere, Final Cut Pro, or whatever preferred video editing software they use, bonus if they are also a graphic designer and it will save you money.",
+          "lines": [
+            16,
+            16
+          ]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "The long-form video is already published on YouTube (it is downloaded from there as step 1).",
+          "quote": "STEP 1 - Download Video from Youtube Using \"http://offliberty.com/\" or any other youtube to mp4 downloader that you prefer.",
+          "lines": [
+            55,
+            56
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Create content with an intention (belief management, future objection handling, priming) and apply the test 'Would I actually care to watch this if I wasn't me?'; 2) give the long-form piece to the editor; 3) editor chops it into as many 1-3 minute quality clips as possible, looking for key points, stories, micro moments, or curiosity previews; 4) style each with steps 1-9 (p02); 5) keep only clips viewers will actually want to watch.",
+          "quote": "Give the long form piece of content to your video editor, and have them chop up the content into as many 1-3 minute QUALITY video clips as possible. Use styling steps 1-9 in previous step description. They should be looking for key points made, stories, micro moments, or clips that can be used for previews to the full thing leveraging curiosity bias.",
+          "lines": [
+            80,
+            83
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "If starting from a 3-5 min piece rather than long-form, apply only some of the first steps or skip to distribution/cross-promotion.",
+          "quote": "If you have a 3-5 min piece of content, some of these first steps will be able to get applied to your video content, make the call or skip to later steps to go over distribution, and cross channel promotion",
+          "lines": [
+            50,
+            52
+          ]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Never create content just to have something to post; prefer 1-2 quality clips over 10 poor ones.",
+          "quote": "If you end up with only 1-2 quality clips that can be pulled out from a 10 min-60 min video, that’s better than having 10 clips pulled out",
+          "lines": [
+            85,
+            86
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Do not distribute poor clips to an audience you will later sell to.",
+          "quote": "You’re going for quality, and are going to be spending money to distribute these to an audience that will later be offered chances to buy from you. DO NOT turn them off with shitty content.",
+          "lines": [
+            87,
+            89
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Long-form: longer than 10-15 min; daily clips 3-5 min; editor clips 1-3 min; the styled clip 30-60 s; 1-2 good clips vs 10 bad from a 10-60 min video. All are the SOP's working figures, not measured rules.",
+          "quote": "Daily clips that are 3-5 min can also work for this, and should be created with the intention of being ‘belief management’ ‘future objection handling’ or ‘priming them with necessary information to later make decisions with’ videos.",
+          "lines": [
+            9,
+            9
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "The body never mentions licences or rights for the downloaded video or the Googled 'lifestyle' background images (lines 55-56, 63); the spec's licensing requirement is not sourced here."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A set of 1-3 minute styled video clips cut from the long-form piece.",
+          "quote": "have them chop up the content into as many 1-3 minute QUALITY video clips as possible",
+          "lines": [
+            80,
+            81
+          ]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Clips are 'interesting and something viewers will actually want to watch'; no metric or window.",
+          "reason": "Lines 84-85 describe the quality standard qualitatively; the only quantitative signal in the body is engagement dropping if done wrong (224-225).",
+          "lines": [
+            84,
+            85
+          ]
+        }
+      },
+      "unsafe_or_rejected": [
+        "line 63: 'Google \"lifestyle\" images and select an image that is larger than 1000x1000' as the video background — uses third-party images with no licence check (copying others' proprietary work); not adopted as written.",
+        "lines 55-56: third-party YouTube-to-mp4 downloader; acceptable only for the member's own video and still subject to platform terms — recorded as a rights gap."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/social_media_content.txt#p02",
+      "source_variant_note": "Steps 2-8 (57-77) prescribe a specific Premiere look: 1000x1000 composition, 53% scale, colour matte at 80-90% opacity, blurred lifestyle background sliding left, all-caps top caption sized like ericcasaburi's, 6-8 animated sentences, orange (or blue) animated border at 81.0 x 78.5. The spec notes this is legacy styling, not a universal brand rule; the body presents it as instructions from one person to their editor, not as a general standard.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when the editor styles a 30-60 s clip for Instagram/Facebook/Twitter/LinkedIn under this creator's look.",
+          "quote": "How to take main video and chop it up for instagram, Facebook, Twitter and LinkedIn:",
+          "lines": [
+            53,
+            54
+          ]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "The downloaded source video (1920x1080 or 1280x720), the specific 30-60 s clip selection, the top caption title and 6-8 sentences, and the colour choice.",
+          "quote": "Then Cut out the 30-60 sec clip I give you.",
+          "lines": [
+            59,
+            60
+          ]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Adobe Premiere and the orange animated border asset.",
+          "quote": "STEP 8 - Apply the Orange animating border. Then Change the Speed Duration to fit the entire Video.",
+          "lines": [
+            74,
+            75
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "2) Create a 1000x1000 composition in Premiere; 3) import the video, scale to ~53%, cut the 30-60 s clip; 4) colour matte (blue, black or white) behind at 80-90% opacity; 5) Google a 'lifestyle' image >1000x1000, scale to cover, position keyframes start to end moving LEFT, 5.0 Gaussian blur; 6) apply the all-caps top caption title sized per the reference account; 7) animate the 6-8 sentences (word-for-word or text blocks), check spelling in Google; 8) apply the orange animating border, fit its duration, recolour to blue or keep orange for contrast, border scale 81.0 height x 78.5 width.",
+          "quote": "STEP 2 - Create a 1000x1000 Composition in premiere ○ STEP 3 - Import the downloaded youtube video into premiere and scale it down to 53%(depending if it’s 1920x1080 or 1280x720).",
+          "lines": [
+            57,
+            59
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Border colour: change to blue or keep orange depending on background colour; matte colour blue, black or white.",
+          "quote": "Use “Change Color To” in Premeire to change the border color to Blue or Keep it orange to contrast (depending on background color)",
+          "lines": [
+            75,
+            76
+          ]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated in this section."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "1000x1000 composition; scale 53%; sources 1920x1080 or 1280x720; clip 30-60 s; matte opacity 80-90%; background image >1000x1000; 5.0 Gaussian blur; 6-8 sentences; border scale 81.0 H x 78.5 W. These are this creator's fixed styling values.",
+          "quote": "MAKE SURE the Border Scale size is 81.0 in Height and 78.5 in width.",
+          "lines": [
+            76,
+            77
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "No licence step for the Googled background image or the reference account's look."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A square (1000x1000) styled clip with matte, blurred moving background, caption title, animated sentences and coloured border.",
+          "quote": "STEP 4 - Apply a Color Matte Behind the video (blue, Black, or White) adjust opacity @ 80% - 90% so the background is visible",
+          "lines": [
+            61,
+            62
+          ]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No performance measure; only the visual check in p03."
+        }
+      },
+      "unsafe_or_rejected": [
+        "line 63: Googled third-party 'lifestyle' image as background without licence (rights)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/social_media_content.txt#p03",
+      "source_variant_note": "Body: render, double-check the rendered output, send to the poster (78-79); upload clips to rev.com for SRT captions and burn in or upload natively, keeping text under 20% of the image (90-99); check spelling in Google (73); use Tubebuddy for YouTube tags/description/title/thumbnail (131-132). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies after each clip is styled and before posting.",
+          "quote": "Once all the clips are styled up, and exported, go to rev.com and upload the videos to get caption files for each video that will be used.",
+          "lines": [
+            90,
+            91
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Exported clip files; a rev.com (or equivalent) captioning account; YouTube channel access for metadata.",
+          "reason": "Lines 90-91, 131-132.",
+          "lines": [
+            90,
+            132
+          ]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Clips styled and exported.",
+          "quote": "Once all the clips are styled up, and exported",
+          "lines": [
+            90,
+            90
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Render the final edit; 2) double-check the video AFTER render; 3) send to whoever posts; 4) upload clips to rev.com for SRT caption files; 5) either burn captions into the video or keep SRTs to upload natively to Facebook/YouTube; 6) keep text under 20% of the image; 7) on YouTube optimise tags, description, title and thumbnail (Tubebuddy).",
+          "quote": "STEP 9 - Render final edit, DOUBLE CHECK to make sure video is good AFTER the render then send the video to whoever is posting.",
+          "lines": [
+            78,
+            79
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Captions: burn in (best practice) vs upload SRT natively on Facebook/YouTube.",
+          "quote": "You can then go back to video editor and have them ‘burn in’ the captions into the video file itself, or with your new caption SRT file for each video--you can just hang on to them to upload to Facebook and Youtube natively",
+          "lines": [
+            92,
+            94
+          ]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Do not send/post before the post-render check passes.",
+          "reason": "Line 78-79 'DOUBLE CHECK ... AFTER the render then send'.",
+          "lines": [
+            78,
+            79
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Text should not exceed 20% of the image (stated as a platform-throttling rule at the time of writing).",
+          "quote": "ensure the text isn’t bigger than 20% of the image to text ratio, so you don’t get throttled on reach on the social media platforms.",
+          "lines": [
+            97,
+            99
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "rev.com is a paid service but no budget/approval step is stated."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Rendered clips; SRT caption files per clip; captioned video files; YouTube metadata (tags, description, title, thumbnail).",
+          "quote": "Use Tubebuddy.com no Youtube to optimize the video tags, description, title, and thumbnail with best practices to maximize the organic reach.",
+          "lines": [
+            131,
+            132
+          ]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Not being throttled on reach; maximised organic reach. No metric or window.",
+          "reason": "Lines 97-99 and 132 state the goal qualitatively.",
+          "lines": [
+            97,
+            132
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/social_media_content.txt#p04",
+      "source_variant_note": "Body order: weekly/monthly shared calendar (100-105) -> copywriter turns videos into articles for LinkedIn/blog with footer CTAs, which requires the other channels' links first (106-122) -> schedule/post on FB, IG, LinkedIn, YouTube, Twitter; publish article first on LinkedIn then videos (125-142) -> run engagement and ThruPlay video-view campaigns from ads manager with $5-50/day per video (143-173) -> Twitter cross-promotion, rotating channels, not every channel every post (174-181) -> cross-channel tactics (193-217) -> consider the viewer (218-227). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies once the clips and captions are ready and the team is planning the week's or month's posting.",
+          "quote": "Once you have your content, prepare a content marketing plan for the week or for the month, of what you’re going to be posting, and when.",
+          "lines": [
+            100,
+            101
+          ]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Team roles: video editor, on-camera 'character', social media manager, digital marketer; a copywriter; ads manager access and ad budget; cold or warm audiences.",
+          "quote": "Literally have a social media marketing calendar that your team members can share, including the video editor, the character shooting the content, the social media manager that is posting, and the digital marketer who will need to know what to promote and when.",
+          "lines": [
+            102,
+            105
+          ]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Posts must already be live on other channels before the article's cross-promotion links can be added; the LinkedIn article must be published before the LinkedIn video posts.",
+          "quote": "You’ll need to have posted on the other channels in order to get the links to cross promote too if you’re going to do this step.",
+          "lines": [
+            115,
+            116
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Build a shared weekly/monthly calendar; 2) give the week's videos to a copywriter for blog-style articles (LinkedIn + website) with footer CTAs to videos, lead magnets, webinars, offers; 3) schedule or manually post the platform-specific versions (Agorapulse or native); 4) post FB and IG, and the YouTube clips at the same time; optimise YouTube metadata; 5) publish the article on LinkedIn first, then separate LinkedIn video posts linking the article; 6) in ads manager create an engagement campaign and a ThruPlay-optimised video-view campaign once, then duplicate ad sets per post; select cold or warm audiences; publish; 7) on Twitter promote the blog, LinkedIn, FB and IG posts, rotating channels across days; 8) cross-promote via FB/IG posts linking YouTube/LinkedIn with engagement campaigns, via Stories previews with swipe-up, and via YouTube end bumpers/description links.",
+          "quote": "So publish article 1st on LinkedIn, then video posts so you have the article link to promote with the videos at the bottom of your copy with each video.",
+          "lines": [
+            141,
+            142
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Budget per video depends on goal: large cold audiences justify spending more, faster; brands with millions already exposed may need more per post to stay omnipresent. Choose which channels to promote each piece on rather than all channels every time. Schedule via tool or post manually.",
+          "quote": "Some people want to go after large cold audiences who don’t know them yet, and are willing to spend more money, faster to build those audiences in less time ■ Some people have millions of people who have already been exposed to the",
+          "lines": [
+            167,
+            170
+          ]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not use every channel for every post; do not cross-promote from selfish intent.",
+          "quote": "balance between all of the channels without using every channel for every post.",
+          "lines": [
+            177,
+            178
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Do not post just to post; every post is strategic.",
+          "quote": "Every post is strategic. Do not ever just post, to post",
+          "lines": [
+            227,
+            227
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Ad budget per video $5/day to $50/day 'depending on budget and desired reach' (a best-practice range, not a rule); example cadence Mon/Wed/Fri for blog and matching video (120-122, example); 2 campaigns (engagement, video views).",
+          "quote": "Some best practices on budget per video, is between $5/day - $50/day depending on budget and desired reach.",
+          "lines": [
+            165,
+            166
+          ]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Running paid campaigns commits ad spend; the body gives a range but no approval step.",
+          "reason": "Lines 165-166 state a daily budget range; lines 163-164 'publish the new campaigns'. No sign-off is mentioned, so the spend decision is implicit.",
+          "lines": [
+            163,
+            166
+          ]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Shared social media calendar; blog-style articles for LinkedIn and website; scheduled posts per platform; an engagement campaign and a ThruPlay video-view campaign with duplicated ad sets; tweets; Stories previews (Legend App/Shakr); YouTube end bumpers and description links.",
+          "quote": "You’re going to create 2 different campaigns, and all your future content call be easily duplicated without having to create new campaigns",
+          "lines": [
+            150,
+            151
+          ]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Maximised distribution and viewership across channels; the failure signal is lowered engagement. No metric or window stated.",
+          "reason": "Lines 190-192 ('maximized the distribution'), 200-202 (increase viewership and fan bases), 224-225 (engagement lowered if done wrong).",
+          "lines": [
+            190,
+            225
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/social_media_content.txt#p05",
+      "source_variant_note": "The body states platform limits as facts of its time (Instagram 60 s, Facebook 3-4 h, LinkedIn 10 min 'currently', YouTube 2-2.5 h), a 20% text ratio and ThruPlay-only billing. The spec's requirement to validate them against current capability is the spec author's caveat; the body's own 'currently' (line 40) is the only time marker.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when cutting clips to platform length limits and configuring the video-view campaign.",
+          "quote": "Instagram allows for up to 60 seconds videos, however you can chop up multiple 60 second video clips and post with the swipe right feature to have multiple videos featured in one post",
+          "lines": [
+            36,
+            38
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The member's page type, account standing and subscriber count (the limits vary by these).",
+          "reason": "Lines 39 ('depending on your page type') and 44-45 ('depending on your account and how many subscribers you have').",
+          "lines": [
+            39,
+            45
+          ]
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "Reference facts, not a build step."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "For Instagram, chop longer clips into multiple 60 s segments and post as a swipe carousel; set the video-view ad set to optimise for ThruPlay and be charged only on ThruPlay.",
+          "quote": "(making sure on the ad set level of your video view campaign that it is optimized for ‘thruplay’ and to only charge you when a ‘thruplay’ occurs)",
+          "lines": [
+            158,
+            159
+          ]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Facts, no branch beyond the per-platform limits themselves."
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "LinkedIn behaves differently: fewer trolls, likely less but higher-quality engagement.",
+          "quote": "This is also a very different platform than other channels in regards to how the users will interact with your brand, you’ll have less trolls and likely less engagement here, however the engagement will be quality.",
+          "lines": [
+            41,
+            43
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated; the body does not tell the reader to re-verify these figures."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Instagram 60 s per video; Facebook 3-4 hours depending on page type; LinkedIn 10 min 'currently'; YouTube 2 or 2.5 hours depending on account/subscribers/prior uploads; Snapchat 15 s segments for InstaStories (29-31); 20% text-to-image ratio (97). All are historical platform facts stated at writing time, not rules the member sets.",
+          "quote": "LinkedIn has 10 minute video length max currently.",
+          "lines": [
+            40,
+            40
+          ]
+        },
+        "rights_approval": {
+          "status": "not_applicable",
+          "reason": "No spend decision in the limits themselves; billing mode is configured in p04."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "Reference facts."
+        },
+        "success_evidence": {
+          "status": "not_applicable",
+          "reason": "Reference facts."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/social_media_content.txt#p06",
+      "source_variant_note": "Tools are listed as 'Some Tools That Can Help' (20-34) plus rev.com (90), Tubebuddy (131), Agorapulse (127-128), socialjukebox (182), Legend App/Shakr (205-206). The body offers them as helpers, some paid; it never discusses fees or permission. The spec's 'not permission for uploads/fees' is a product gloss.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when choosing tooling for promos, quotes, mobile editing, cropping, story splitting, scheduling and account management.",
+          "quote": "Some Tools That Can Help",
+          "lines": [
+            20,
+            20
+          ]
+        },
+        "member_inputs": {
+          "status": "unknown",
+          "reason": "No accounts, budgets or credentials are discussed."
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "Optional helpers."
+        },
+        "ordered_steps": {
+          "status": "not_applicable",
+          "reason": "A list, not a sequence."
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Tool by task: Shakr for quick promos/previews; appvemely for Gary Vee-style content; HypeText/Typic for image quotes; Videoshop/gravie for mobile editing; Legend for mobile animations; CropVS for cropping; Continual for splitting Snapchat video into 15 s segments; Agorapulse for multi-account management and calendars.",
+          "quote": "Agorapulse.com can help with managing multiple social accounts, promotional calendars, and makes the process for a social media manager easier to be able to go to one dashboard with all social channels and communication from those channels in one place",
+          "lines": [
+            32,
+            34
+          ]
+        },
+        "exceptions": {
+          "status": "not_applicable",
+          "reason": "None."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "15-second Snapchat/InstaStories segments (platform fact at writing time).",
+          "quote": "Continual App - for when you shoot videos on snapchat longer than 15 seconds, save the file, and then need it split up into 15 seconds segments to then be able to upload to InstaStories",
+          "lines": [
+            29,
+            31
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "The body never mentions subscription fees, uploads of member media to third parties, or approval for them."
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "Promos/previews, image quotes, animations, cropped and split clips, scheduling dashboard.",
+          "reason": "Each tool's listed purpose, lines 21-34.",
+          "lines": [
+            21,
+            34
+          ]
+        },
+        "success_evidence": {
+          "status": "not_applicable",
+          "reason": "Tool list."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/social_media_content.txt#p07",
+      "source_variant_note": "Body endorses socialjukebox as an 'hourglass' that cycles all loaded tweets indefinitely and 'enables all historical content to be used again in the future' (182-189). The spec's requirement for expiry/link/claim review is the spec author's caveat; the body contains no such review step.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when automating Twitter promotion of existing content.",
+          "quote": "You can also leverage tools like https://www.socialjukebox.com/ which acts like an hourglass that you load up with content, it will cycle through tweeting that content",
+          "lines": [
+            182,
+            183
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "A loaded queue of tweets/links to past content.",
+          "reason": "Lines 182-186 describe loading the tool with content.",
+          "lines": [
+            182,
+            186
+          ]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Content already published with links to promote.",
+          "reason": "Lines 174-175 (links to blog, LinkedIn, FB, IG posts).",
+          "lines": [
+            174,
+            175
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Load the tool with content; 2) it tweets through the queue; 3) when exhausted it flips and repeats from last to first.",
+          "quote": "once it’s gone through everything in it that you’ve loaded up, it will ‘flip’ like an hourglass promoting from the last thing to the first thing that’s been loaded into it prior.",
+          "lines": [
+            184,
+            186
+          ]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No branch."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "The body gives no condition for removing stale or expired items; the spec's review requirement is not sourced."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures."
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "Not addressed."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "A perpetual scheduled tweet queue.",
+          "quote": "This can be highly effective as it provides a way to have tweets always going out that are scheduled and enables all historical content to be used again in the future",
+          "lines": [
+            187,
+            189
+          ]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "'highly effective' is asserted without a metric."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/social_media_content.txt#p08",
+      "source_variant_note": "Closing principle (226-227) echoing lines 12 and 84-89: quality over quantity; every post strategic. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to every post and every cross-promotion decision.",
+          "quote": "Quality > Quantity. Every post is strategic. Do not ever just post, to post",
+          "lines": [
+            226,
+            227
+          ]
+        },
+        "member_inputs": {
+          "status": "not_applicable",
+          "reason": "Principle."
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "Principle."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "Before posting, apply the viewer test: would I care to watch this if I weren't me; consider the viewer, not your own cross-promotion motives.",
+          "quote": "Always consider the selfish rule of thumb, “Would I actually care to watch this if I wasn’t me?”",
+          "lines": [
+            12,
+            12
+          ]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No branch."
+        },
+        "exceptions": {
+          "status": "not_applicable",
+          "reason": "None."
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Do not post merely to have something posted.",
+          "quote": "All content should be created with an intention, and should never be created just to have something to post",
+          "lines": [
+            12,
+            12
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures."
+        },
+        "rights_approval": {
+          "status": "not_applicable",
+          "reason": "Principle."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "Principle."
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Failure signal: lowered engagement and a turned-off audience when done wrong; no measurement window.",
+          "quote": "Do this wrong and you’ll turn off the audience and lower your engagement immensely.",
+          "lines": [
+            224,
+            225
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

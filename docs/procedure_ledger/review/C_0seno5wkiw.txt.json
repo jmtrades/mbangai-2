@@ -1,0 +1,107 @@
+{
+  "source_id": "C/0seno5wkiw.txt",
+  "raw_sha256": "53af81053d4572c5b0091e4b0e64c93520294bc80fc7db60a91a2902f2ecf759",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 13",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or author statement. The body is a recorded group coaching call: a host runs 'weekly wins' and addresses members by first name ('Walter', line 11; 'Harris', line 50; 'Zane or India', line 113). Programme hosting only; no named author.",
+    "Heavily degraded transcript. Lines 134-138 are a corrupted hand-off ('I've got to say that' repeated); lines 168-172, 176-178, 182-185, 188, 193-203 and 206-209 are fragmentary or truncated; lines 215-230 are a pure auto-transcription artefact ('I'm sorry, I'm sorry ...') with no content.",
+    "The indexed title 'Unique Mechanism Mastery Pt.2 - Leveraging Content' is not borne out by the surviving body: there is no unique-mechanism teaching; the lesson portion (139-214) is about upfront pricing for B2B buyers, the 7/11/4 exposure heuristic, call transcription for objection content, and prioritising content. The title cannot be used as evidence of what was taught.",
+    "7/11/4 is stated here as 'seven hours ... Eleven different touch points on four different locations' (lines 166-167); the sibling source C/3l3vz6szha.txt (lines 35-36) states 11 locations and 4 touch points. The units are swapped between sources, and neither cites anything beyond 'Google' / the speaker.",
+    "Figures in lines 1-135 are members' self-reported weekly wins, not teaching; they are recorded as examples only.",
+    "Lines 156-158 ('you might not even be able to afford us as a service yet ... Grow up a little bit') and 186-192 (dress, watch, background as wealth signals) are posture advice to the member about their own presentation; recorded as context, not as procedure fields."
+  ],
+  "procedures": [
+    {
+      "id": "C/0seno5wkiw.txt#p01",
+      "source_variant_note": "The spec summary bundles five separate fragments into one 'procedure'; the body does not present them as one procedure. They are: (a) host's coaching to Walter that serving existing clients near capacity is a top revenue action and licence to charge more (lines 30-45); (b) host's coaching to Harris on finding the one bottleneck, doubling it and redoing the math (lines 76-106); (c) lesson: with B2B/rich buyers state the price up front and give all information before the call (lines 139-162); (d) 7/11/4 exposure heuristic (lines 163-168); (e) transcribe calls, run through an LLM, build objection-handling and trust-building content, prioritise content (lines 173-214, degraded). Steps below are listed as the body orders them, but the text never links them into one flow. Lines 134-138 and 168-214 are partly corrupted, so any detail there is at best inferred.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "The one clearly scoped rule applies when selling B2B to wealthy buyers: price goes up front, before the sales call. The other fragments apply to agency owners near capacity (a), to an operator scaling a client (b), and to anyone running sales calls or making content (d, e).",
+          "quote": "When you're selling B2B to rich people, please, I beg you, tell them the price of front, tell them, tell them even before they hop on the sales column.",
+          "lines": [145, 146]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Recorded sales calls (to transcribe), access to an LLM, the member's funnel statistics (show rate, cost per booked call), their price, and content production capacity.",
+          "reason": "Each is required by the fragments (transcribe calls 175-177; statistics named 101-102; price up front 145; content 207-213) but the body never lists inputs.",
+          "lines": [101, 213]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "The body does not state what must be in place first; the degraded lesson portion gives no preconditions."
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "As the body orders them: 1) When near capacity, prioritise getting existing clients better results (renewals/upsells) and leverage that to charge more. 2) Identify the single bottleneck statistic with the highest impact, take one big swing to double it, then redo the math; ignore the rest. 3) With B2B/rich buyers, state the price before the call and give all information up front rather than stacking value and ending on price. 4) Ensure 7/11/4-level exposure before the call. 5) Transcribe sales calls, run them through an LLM to surface objections, and turn those into objection-handling, testimonial and behind-the-scenes trust content. 6) Prioritise content production.",
+          "reason": "These are six separate pieces of advice at lines 30-45, 94-105, 143-162, 164-167, 175-181 and 207-213; the body never numbers or links them, and lines 176-185 and 206-209 are too garbled to confirm the exact wording of step 5-6.",
+          "lines": [30, 214]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Pricing disclosure depends on who you sell to: B2B vs B2C differ, and for B2B/rich buyers the price is given up front and all information is shared before the call.",
+          "quote": "depending who you're selling to, selling B2B is different. If you're selling B2C is also different.",
+          "lines": [143, 145]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not present the full value proposition and then reveal price at the end to a B2B buyer; the price 'dips' and becomes a cliffhanger that forces 'I need to think about it'. Do not try to fix a thousand things at once.",
+          "quote": "As if, when you tell them, ah, it's this, this, this, this value proposition and this and this and this and this and you tell them price, boom, it dips and now they have to think about it.",
+          "lines": [152, 154]
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Hold off on scattered fixes: focus on one bottleneck and ignore the rest until the math is redone.",
+          "reason": "'we do one big swing and not a thousand swings at the same time. No, just focus on one ignore the rest' is a stop-doing instruction, not a hard refusal condition.",
+          "lines": [96, 99]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "All examples, not rules: Walter ~8k then 'a little less 7k' weekly revenue from existing clients, 4 campaigns (23-27); host quotes '30k a month' to prospects (36); Harris's client 90k followers, ~200k/month, Harris targets 20k and a 10% rev share, host pushes 'a million a month' and 'the hundred pay out not 20k' (56-66, 72, 107); Zane's 4k and 5k retainers vs prior ~175, ~27k cash collected in a week (121-128, 135); 7/11/4 heuristic: 7 hours, 11 touch points, 4 locations (166-167); host has '70 hours' of inner-circle content (204).",
+          "quote": "They have to spend seven hours with you. Eleven different touch points on four different locations.",
+          "lines": [23, 204]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "No permission, budget or rights step is mentioned; putting client call transcripts into an LLM (175-177) raises consent questions the body does not address."
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "Call transcripts and LLM objection summaries; objection-handling content; testimonial posts; behind-the-scenes trust-building content; a recomputed funnel math model after each bottleneck fix.",
+          "reason": "Named in fragmentary form at 175-181 and 105; the sentences are truncated so the list is reconstructed.",
+          "lines": [105, 181]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Doubling the targeted statistic after one focused action; 'motion' and 'traction' on the agency side after ramping content. No window or measurement method given.",
+          "reason": "Lines 96 and 105 describe the intended outcome of bottleneck focus; lines 210-212 describe traction from content; neither is measured.",
+          "lines": [96, 212]
+        }
+      },
+      "unsafe_or_rejected": [
+        "lines 86-90: host tells the member to 'Almost pretend like you're about to die or something if this webinar is not going well' and have setters 'dial all the leads make sure you show up'. Reminder calls are fine; the manufactured-urgency framing toward the team is recorded here and not turned into a procedure field."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/0seno5wkiw.txt#p02",
+      "source_variant_note": "The spec summary clause 'Title is the indexed lesson title' is a remark about metadata, not a procedure in the body. No lines are cited and the body contains no corresponding teaching; all fields are not_applicable. The spec author's point stands: the indexed title ('Unique Mechanism Mastery Pt.2 - Leveraging Content') is not evidence that unique-mechanism teaching survived in this transcript (see source_notes).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Not a procedure; a metadata remark with no body content."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not a procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "rights_approval": {"status": "not_applicable", "reason": "Not a procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Not a procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not a procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

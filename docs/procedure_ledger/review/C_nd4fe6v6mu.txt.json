@@ -1,0 +1,270 @@
+{
+  "source_id": "C/nd4fe6v6mu.txt",
+  "raw_sha256": "735ffad25877885a9ce3fec2f2cf20aad3d08c7a340cf4530648e7dee5229313",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 03",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Auto-transcribed group call with two hosts ('not only for for me or for my brother', line 20; 'I don't know if my brother already told about it', line 31). Attendees named: Kevin, Brenda (26), Marko/Marco (37, 158, 164), 'matches' (208), CD (158-159), Brandon (165), Steve (137); JJ is a referenced client (291, 442). No author can be asserted.",
+    "Heavily degraded in places: lines 3, 7-9, 72, 127-128 (repeated 'I,'), 137, 141, 145, 160-164 (repetition), 183-186, 255-262 and 276-287 (repeated 'Yeah.'), 326-327 ('a, a, a paper month'), 360, 383-394, 457-458 ('He is paper ... come to up'), 480 ('50% Russia'), 489-493. 'base for the four' (385-403) = Base44. Quotes keep transcribed words.",
+    "Subject: promoting Base44 (a third-party AI app builder) as a low-ticket front end for which the platform pays the operator a $250 CPA per activated paid signup (64-66, 138-140). The spec summary's statement that 'provider-specific promotion/payout is blocked by existing root policy' is product policy, not in the body.",
+    "Unavailable content: the knowledge-base portal with SOPs, team structure, activation SOP, sales playbook and eligible plans is shown on screen and promised for 'October 1st' (54-62, 130, 240-243); Slack/Discord channels (71, 135, 460, 467); a prior Wednesday lesson on dialer team sizing (157); the recording to be posted (145). None is in the body.",
+    "The spec summary mentions 'changing source CPA 150 elsewhere' — no $150 figure appears in this body."
+  ],
+  "procedures": [
+    {
+      "id": "C/nd4fe6v6mu.txt#p01",
+      "source_variant_note": "Overview of the Base44 model (30-36, 79-87, 501-522): acquire clients, activate them on Base44, deliver the promised product (free course/community), then ascend to higher ticket. Three traffic models: paid traffic -> VSL opt-in -> dialer/sales activation -> fulfilment; webinar (direct, not recommended, or as downsell for non-buyers/no-shows/unqualified); existing community/lead list. The spec's one-line statement 'Base44 model lesson' is matched by this overview.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to growth operators/agencies whose clients have a high-ticket offer, webinar, VSL funnel or a large free community, as a low-ticket front end that ascends to high ticket.", "quote": "You activate them on base 44 you deliver the product that you promised them. And then in the back end you can send them to a higher ticket, right? Because you kind of have to see it as a low ticket to high ticket funnel in the long run.", "lines": [82, 84]},
+        "member_inputs": {"status": "inferred", "text": "A client (or own) offer, a free course/product to bundle with Base44 signup, traffic source (paid ads, webinar registrants, or community), a dialer/sales team, and the Base44 partner account.", "reason": "Lines 85-86 (free course), 99-103 (traffic, webinar, community), 133 (dialer team), 51-57 (partner portal and activation process).", "lines": [51, 133]},
+        "prerequisites": {"status": "explicit", "text": "Acceptance into the Base44 partner cohort launching October 1 and following its activation process, otherwise no commission and risk of removal from the partnership.", "quote": "even like SOP on how to activate the people because they have to have like a specific process. Now you want to activate them otherwise you will not get the commission and stuff.", "lines": [56, 57]},
+        "ordered_steps": {"status": "explicit", "text": "1) Acquire clients (traffic -> VSL opt-in -> dialer -> sales/activation); 2) activate them on Base44 (paid plan); 3) deliver the promised product (free course, dedicated community, weekly implementation call) so they actually use it; 4) ascend fit buyers to the higher-ticket programme. Alternatives: downsell webinar non-buyers/no-shows/unqualified into Base44; send an existing community into it.", "quote": "So traffic VSL opt in. Diler sales activation and then your fulfillment needs to be tight. And then we have the webinar. So this is a webinar where you sell them directly into the base 44. Right. This one, I don't really recommend too much though.", "lines": [503, 508]},
+        "decisions": {"status": "explicit", "text": "Model by situation: VSL funnel (main); webinar direct to Base44 (not recommended) vs webinar high-ticket first with Base44 as back-end downsell (recommended); existing community/lead list where available. Paid traffic preferred over organic for a high-ticket client.", "quote": "You know, and then if you do a webinar, I recommend that you do high ticket first. a lot of. You can literally run the webinar high ticket and then down' down sell backhand. Simultaneously with the VSL buyer.", "lines": [509, 512]},
+        "exceptions": {"status": "explicit", "text": "Do not drive the high-ticket offer organically into this (attracts 'broke people'); use paid traffic and a separate cold-traffic funnel for beginners.", "quote": "I suggest you do pay that because let's say you have a high ticket product. You don't want to mess with that organically because you're going to attract all the broke people. You don't want that.", "lines": [130, 131]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Product/fulfilment must make users actually use Base44; that comes before the numbers.", "quote": "Like you have to make sure that the product itself is in it, it's like explained, in the way that they actually use it.", "lines": [143, 143]},
+        "numerical_assumptions": {"status": "explicit", "text": "$250 USD CPA per activated signup (64-65, 105, 140; stated program term at the time); 400 signups/month -> $100K gross (66); 1,000 signups -> $250K gross (104-106, 115); 1,000 registrants x 30% show -> '700' non-shows (95-96, speaker's arithmetic); 20K-person free community example (103, 108); minimum paid plan ~$50/month, yearly ~$198 (209-214); course usually ~$3,000 (289); 4K downsell/mid-ticket (182, 306); one 30-minute Sunday call (135); launch 'first of October, which is in five days like six days' (73). All gross, pre-cost, hypothetical.", "quote": "like a CPA of 250 250 USD per side. You know, so that means that what that you sign of 400 people in the month you make 100 you make 100 K.", "lines": [64, 66]},
+        "rights_approval": {"status": "explicit", "text": "Commission depends on activating users per Base44's process; poor performance can get the operator removed from the partnership. No member/client approval step is described.", "quote": "Because if you don't do a great job, like you will you will be kicked. Like not from the program but like from the base 44 typeship.", "lines": [76, 77]},
+        "artifacts": {"status": "explicit", "text": "VSL funnel (ad scripts, landing page, confirmation page, VSL, post-opt-in confirmation video), dialer team, free course, dedicated Discord community with a weekly call, downsell email sequence.", "quote": "So what we do, we have like a separate discord, where, we put all these people in and then there's a call like one 30 minute call on Sunday, that just helps them implement the stuff so they actually use.", "lines": [135, 135]},
+        "success_evidence": {"status": "inferred", "text": "Activated paid signups (commission events) and later high-ticket ascensions; no window or measurement defined.", "reason": "Lines 56-57 and 140 tie payment to activation; 83-86 describe ascension as the long-run goal.", "lines": [56, 140]}
+      },
+      "unsafe_or_rejected": [
+        "lines 130-131: 'you're going to attract all the broke people' — classist targeting language; not adopted.",
+        "lines 215-224: selling the bundled course on the gap between a $50 subscription and learning 'how to make ... 30 K or 20 K or 10 K' — income-outcome framing with no proof requirement.",
+        "lines 423-427: student says 'no results, no case studies. We don't care' about pricing at 5K; coach says keep it at 5K — pricing a new offer with no proof; recorded as context."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p02",
+      "source_variant_note": "Lines 51-62, 71-78, 130, 240-245 promise a portal/knowledge base (funnel builds, team structure, activation SOP, sales playbook, offer framework, eligible plans) and a Slack channel from October 1. The body contains none of that material; eligible plans are 'in the dark' (240). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "unavailable", "reason": "The activation SOP, eligibility and playbooks live in an external portal promised for October 1 (lines 54-58, 130, 241-243); not in the body."},
+        "member_inputs": {"status": "unknown", "reason": "Not stated; depends on the external SOPs."},
+        "prerequisites": {"status": "explicit", "text": "Being added to the Slack channel and the October 1 cohort launch.", "quote": "We're going to have to put you in a Slack channel. First of all ive the the the launches will be on the first of October, which is in five days like six days and then we launch like a new cohort of creators basically.", "lines": [71, 74]},
+        "ordered_steps": {"status": "unavailable", "reason": "The speaker says 'I won't read everything' (130) and defers to the portal; only topic headings are given (54-62)."},
+        "decisions": {"status": "unknown", "reason": "Eligible plans and tiers are undetermined in the body (237-240)."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Until October 1 members can only prepare (build VSL/webinar funnel or community plan); activation itself cannot start.", "reason": "Lines 150-152 answer 'what can I do right now to prepare myself' with preparation tasks only.", "lines": [150, 152]},
+        "numerical_assumptions": {"status": "explicit", "text": "Launch October 1, 'in five days like six days' (dates the call to ~25 September).", "quote": "You will get access to all of this. I'm just showing you guys so you see it visually, but you will get access to all of this on October 1st as well.", "lines": [130, 130]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "unavailable", "reason": "Portal, knowledge base, SOPs, playbooks exist only as on-screen references (54-62)."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p03",
+      "source_variant_note": "Economics: $250 CPA; 400 signups = $100K; 1,000 = $250K; Base44 pays operators to stabilise its own CPA (138-140). Asked about higher payouts/KPI tiers the host says 'I don't know ... I think they can choose whatever they want' (235-239) and eligible plans are 'in the dark' (240). All gross hypotheticals, as the spec says. No $150 CPA appears in this body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when sizing the opportunity or pitching it to clients/sales teams.", "quote": "But the rate that I'm saying this is because I want you guys to articulate it by the same way to to your client.", "lines": [116, 117]},
+        "member_inputs": {"status": "inferred", "text": "Expected signup volume (from ad spend, webinar non-buyers, or community size) and engagement rate.", "reason": "Lines 104-115 derive revenue from assumed signup counts.", "lines": [104, 115]},
+        "prerequisites": {"status": "not_applicable", "reason": "Arithmetic illustration."},
+        "ordered_steps": {"status": "explicit", "text": "Multiply activated signups by $250 to estimate gross payout.", "quote": "Can somebody tell me quick math? The CP is 250 per sign up. Feel free to unmute yourself. Just one K. Yeah, if you have one K, people sign up. That's that's how easy it kind of is.", "lines": [105, 106]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "unknown", "reason": "Costs, refunds, splits and tier changes are not addressed."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "$250 CPA per signup (64-65, 105, 112, 140, 233); 400/month -> $100K (66); 1,000 -> $250K (104-106, 115); 'thousands' from a 20,000 community (113-114, speculative); higher tiers/maximum unknown (234-239); eligible plans unknown (240). All gross, hypothetical, undated beyond 'now we are getting 250' (233).", "quote": "Like because now we are getting 250 per one client, right? Yeah, how like what is the maximum here? If we were more well, let's say, okay, I don't know. I don't know. I think they can choose whatever they want.", "lines": [233, 237]},
+        "rights_approval": {"status": "not_applicable", "reason": "Illustration."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "unknown", "reason": "No verified payout, profit or window is given."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p04",
+      "source_variant_note": "Strategy specifics: build now one of VSL funnel / webinar funnel / community plan (151-152); VSL build list (154-156); separate cold-traffic beginner funnel (132); fulfilment via dedicated Discord + Sunday call (134-135); webinar downsell of non-buyers/no-shows/unqualified (93-100); email sequence sending non-buyers to a page (197); community source (102-115). The spec's 'preserve consent / do not classify nonbuyer as opted in' is a gloss; the body treats webinar registrants and community members as contactable without discussion.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies now, before launch, to prepare a funnel; and to clients already running a high-ticket webinar, who downsell non-buyers rather than build a new funnel.", "quote": "So essentially what you can do right now is one of these three things. You build out a via cell phone or a webinar funnel or you create like a plan to send people from like a community", "lines": [151, 152]},
+        "member_inputs": {"status": "explicit", "text": "For a VSL build: ad scripts, landing page, confirmation page, VSL, post-opt-in confirmation video; dialer team sized per the earlier lesson.", "quote": "So the only thing that you actually need to do is like create ad scripts, okay, create the landing page and the confirmation page, create a via cell, and create a post post up 10 video, so confirmation page video.", "lines": [154, 155]},
+        "prerequisites": {"status": "inferred", "text": "For the downsell path: an existing webinar with registrants and show/buy data; for the community path: an engaged community.", "reason": "Lines 93-96, 113.", "lines": [93, 113]},
+        "ordered_steps": {"status": "explicit", "text": "VSL path: 1) ad scripts; 2) landing + confirmation pages; 3) VSL; 4) confirmation video telling them a team member will call from a given number; 5) dialer team calls and activates; 6) fulfil in a dedicated community with a weekly implementation call. Webinar path: after the webinar, downsell those who didn't buy, didn't show, or weren't qualified into the Base44 free course; email non-buyers to a page. Community path: offer the free course to the community.", "quote": "You can just downsell the people that didn't buy, didn't show up or just weren't qualified, you know. Let's say you have a thousand registrants and like fucking 30% show up. That's already 700 people.", "lines": [94, 96]},
+        "decisions": {"status": "explicit", "text": "Choose path by what the client already has: high-ticket VSL -> add Base44 downsell quickly; running webinar -> downsell non-buyers; big free community -> community offer. Paid vs organic: paid recommended.", "quote": "So yeah, how you can run those is like you don't really need to have like a total new funnel. If you don't want to with your clients because it can be like friction", "lines": [88, 89]},
+        "exceptions": {"status": "explicit", "text": "Don't build a whole new funnel where it creates friction; keep high-ticket out of organic traffic.", "quote": "You don't want to mess with that organically because you're going to attract all the broke people.", "lines": [131, 131]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated for these paths."},
+        "numerical_assumptions": {"status": "explicit", "text": "1,000 registrants, 30% show, '700' non-shows (95-96, hypothetical); 20K community (103); 30-minute Sunday call (135); 'we just do 50' (124, unclear referent, degraded).", "quote": "Let's say you have a client that has like fucking 20 K people in the free community.", "lines": [102, 103]},
+        "rights_approval": {"status": "unknown", "reason": "No consent or client-approval language for emailing non-buyers or calling opt-ins."},
+        "artifacts": {"status": "explicit", "text": "Ad scripts, landing page, confirmation page, VSL, confirmation video, dialer script/objection-handling playbook (91-92), Discord community, weekly call, downsell email sequence.", "quote": "the objection handling playbook. So you guys can just literally give this to your team, make sense.", "lines": [91, 92]},
+        "success_evidence": {"status": "unknown", "reason": "No metric or window given for these paths."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p05",
+      "source_variant_note": "Lines 187-202: a friend with volume reactivates non-buyers via Q&A/webinar; four webinars a month at 1,000 registrants each 'means ... 4,000 leads' to downsell in the first week of the next month. The body equates registrations with leads; the uniqueness caveat is the spec author's.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to clients running frequent webinars with many non-buyers.", "quote": "So let's say you did four webinars in a month, right? Yeah. The first week of the next month, so after the four webinars, you will have a lot of people that didn't buy.", "lines": [191, 193]},
+        "member_inputs": {"status": "inferred", "text": "Webinar registrant and buyer lists per event.", "reason": "Line 194-195 'you will have 4,000 leads ... that data that you actually have in real time'.", "lines": [194, 195]},
+        "prerequisites": {"status": "not_applicable", "reason": "Illustration."},
+        "ordered_steps": {"status": "explicit", "text": "1) Run the month's webinars; 2) in the first week of the next month, take all non-buyers; 3) email them to a page / reactivate via Q&A-webinar offering the Base44 free course.", "quote": "And then for other people that didn't buy or some share that didn't book in you kind of sell a sound like an email sequence that sends them to a weekly page.", "lines": [197, 197]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "4 webinars x 1,000 registrants = 4,000 'leads' (hypothetical; counts registration events, not necessarily unique people — the body does not distinguish).", "quote": "Like you will have like, let's say you have 1000 registrants per webinar, that means that you will have 4,000 leads basically.", "lines": [194, 194]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "Downsell email sequence to a page; Q&A/webinar reactivation.", "quote": "So all the people that don't buy he reactivates them. Or a Q&A slash webinar.", "lines": [189, 190]},
+        "success_evidence": {"status": "inferred", "text": "Non-buyers transacting (the free 'taste') and later buying 'the whole cake'; no figures.", "reason": "Lines 198-202.", "lines": [198, 202]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p06",
+      "source_variant_note": "Lines 289-316: if the course given free with Base44 is the one usually sold at ~$3,000, it can no longer be a paid downsell; instead leave modules out of the free version, make the difference visible, and present a ladder (free -> group -> 1:1 -> done-for-you). The host cites the early Skool pattern of locked modules that unlock after booking a call (301-305) as the model. The spec's 'never retroactively lock paid material' is a gloss; the body locks modules in the FREE version, not in paid material.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when the member's existing paid course would be given away as the Base44 incentive.", "quote": "So obviously, if you're given the course, which is usually like 3000 on to base 44. That means you can no longer sell it as a downsell offer.", "lines": [289, 290]},
+        "member_inputs": {"status": "inferred", "text": "The member's course module list and existing downsell/mid-ticket offers.", "reason": "Lines 299-316.", "lines": [299, 316]},
+        "prerequisites": {"status": "not_applicable", "reason": "None beyond having a course."},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep the full course for paid tiers; 2) create the free version by leaving modules out; 3) make the difference between versions known; 4) present the ladder: free -> group -> one-on-one -> done-for-you (or free -> 4K mid-ticket -> high ticket).", "quote": "I mean, you can have the same course, which you just leave things out. You know, you have to make that known as well. They have to see the difference between you are here. The second step is here, the third step is there.", "lines": [310, 313]},
+        "decisions": {"status": "explicit", "text": "If a 4K downsell already exists, treat it as mid-ticket and make Base44 the lowest step.", "quote": "I think who else said that he already had like a 4K downsell sound, but something like that well, you can consider that as a mid ticket, you know, and then the downsell downsell is, pretty much, is pretty much based 44.", "lines": [306, 308]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Course 'usually like 3000' (289); 4K downsell (306); ladder of four tiers (314-316). Examples.", "quote": "You know, for example, as we have OK, you have to free. Then you have the group. Then you have the one on one and then you have to done for you.", "lines": [314, 316]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "A reduced free course variant with locked/omitted modules and a visible tier ladder.", "quote": "Modules that you literally leave out and put it in the free one. So you can literally show them like, no, there's a difference between this one and the other one.", "lines": [299, 300]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 301-305: model of showing locked modules that unlock only after 'book in a call' leading to a high-ticket pitch — acceptable only if the lock applies to unpaid content and the gating is disclosed; recorded as a caution."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p07",
+      "source_variant_note": "Lines 318-320: asked how the $250 is split, the host says 'with the creator, 50, 50 split' and that the seller is 'like a closure basically'. Line 480 ('free is only 50% you go 50% Russia') is degraded. No contract, fee, reversal or net/gross terms appear; the spec's requirements are the spec author's.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when the operator works with a creator/client whose audience is sent into Base44.", "quote": "So with the creator, 50, 50 split,, the saddle gets, it's not really a set of it's like a closure basically.", "lines": [320, 320]},
+        "member_inputs": {"status": "unknown", "reason": "No terms beyond the split percentage."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "not_applicable", "reason": "A single example split, no steps."},
+        "decisions": {"status": "unknown", "reason": "Whether the split is of gross CPA, net, or after seller commission is not stated."},
+        "exceptions": {"status": "unknown", "reason": "None."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "50/50 split with the creator (example from the host's own arrangement; basis undefined).", "quote": "So with the creator, 50, 50 split", "lines": [320, 320]},
+        "rights_approval": {"status": "unknown", "reason": "No contract or consent language."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p08",
+      "source_variant_note": "Lines 322-342: do not assign high-ticket closers to the Base44 activation calls; use people ramping up or a dedicated team; it is 'not really selling'; one person, 'basically receptionist', no separate setter. Lines 326-327 (earnings per month) are degraded. The spec's 'not taught AI phone implementation' is correct: the receptionist is a human role analogy.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when staffing the dialer/activation calls for Base44 signups.", "quote": "That's why I told you like, you don't want to put your high ticket closures into that. Like you really want to put like, maybe people are ramping up or like a dedicated team.", "lines": [322, 323]},
+        "member_inputs": {"status": "inferred", "text": "Available junior/ramping sales staff.", "reason": "Lines 323-325.", "lines": [323, 325]},
+        "prerequisites": {"status": "not_applicable", "reason": "Staffing choice."},
+        "ordered_steps": {"status": "explicit", "text": "1) Assign one junior/dedicated person per flow (no setter + closer split); 2) they take the activation call, handle objections about the course, and get the signup; 3) volume makes it lucrative for them.", "quote": "Like, it's literally one person. This is not like how I think it's still something. Okay. There's no there's no set. There's just like one person, which is basically receptionist.", "lines": [340, 342]},
+        "decisions": {"status": "explicit", "text": "High-ticket closers stay on high ticket; juniors on activation.", "quote": "But they want to they want to get into it and, you know, because if you put volume through there, they can make a lot.", "lines": [325, 325]},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "A rep who cannot sell this should not be on the team.", "quote": "Like if you cannot sell people on this one, then you have a real problem. You shouldn't be on the team.", "lines": [330, 331]},
+        "numerical_assumptions": {"status": "degraded", "reason": "Lines 326-327 ('if you target 250 K. the closer, the closer slash setter will be able to make between a, a, a paper month') lose the earnings figure to transcription."},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "not_applicable", "reason": "Role assignment."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p09",
+      "source_variant_note": "Lines 168-181 and 265-270: teach clients to build the tools they use daily on Base44 (outreach agents, dashboards, funnels, trackers) so they keep using it; 'be creative'. Suggestions, as the spec says. The spec's 'no false all-in-one parity 530 in prior chapter' has no counterpart; line 530 is 'Cool. Awesome.'",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when designing the free course/fulfilment so users have recurring reasons to use Base44.", "quote": "So you can literally teach them on how to build the stuff that they will use every day.", "lines": [172, 172]},
+        "member_inputs": {"status": "inferred", "text": "Knowledge of the tools the client's audience already uses day to day.", "reason": "Lines 170-178.", "lines": [170, 178]},
+        "prerequisites": {"status": "not_applicable", "reason": "Idea list."},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify the daily tools the audience uses; 2) teach them to build equivalents in Base44 (outreach agents, dashboards, funnels, trackers); 3) rely on ongoing tweaks to keep usage.", "quote": "Okay, what should I call it? Like outreach agents, dashboards, you know, funnels, all this stuff. Well, they build a funnel with base 44. They're going to have to use it all the time.", "lines": [174, 175]},
+        "decisions": {"status": "not_applicable", "reason": "Open-ended suggestions."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "explicit", "text": "Base44-built outreach agents, dashboards, funnels, trackers.", "quote": "You can kind of like kind of brainstorm and see how they can build their own trackers, whatever they actually want.", "lines": [265, 266]},
+        "success_evidence": {"status": "inferred", "text": "Continued platform usage (which the partnership rewards).", "reason": "Lines 175-181 stress 'they're going to have to use it all the time'.", "lines": [175, 181]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p10",
+      "source_variant_note": "Lines 381-404: always start with high ticket because it earns more, then put profits toward building the Base44 funnel alongside; example timeline: wait two weeks for the webinar, cash-collect high ticket, have Base44 ready for those who couldn't buy, fund it from profits. Lines 411-417: with little data, optimise for speed of data acquisition, set client expectations, 'not saying that you need to rush'. The spec's 'approved budget' qualifier is a gloss; the body says 'all the profits that we made, we put the specific budget' (403).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when sequencing a client's offers: high ticket first, Base44 built alongside/after; and when a new offer has little data.", "quote": "one thing you want to do always is start with high-take it first because with high-take it you need to make more.", "lines": [381, 382]},
+        "member_inputs": {"status": "inferred", "text": "The client's high-ticket offer, upcoming webinar date, and profits available to allocate.", "reason": "Lines 395-404.", "lines": [395, 404]},
+        "prerequisites": {"status": "explicit", "text": "A good, well-communicated high-ticket offer.", "quote": "Yeah, if they have a good offer, bro, you will sell people on the high take it, like, and if you communicate the offer well", "lines": [395, 396]},
+        "ordered_steps": {"status": "explicit", "text": "1) Run the high-ticket webinar and cash-collect; 2) have the Base44 funnel ready for those who couldn't buy; 3) allocate a specific budget from the profits to the Base44 build; 4) for low-data offers, run a fast data-acquisition phase with expectations set.", "quote": "We do the webinar, we cash collect high-take it, all the people that couldn't, we have base for it for already ready for them. All the profits that we made, we put the specific budget to what the base for the four from right now.", "lines": [401, 404]},
+        "decisions": {"status": "explicit", "text": "If little data on the client: optimise for speed of data acquisition and set expectations about what will be collected.", "quote": "Now let's find like when you don't have a lot of data, what you want to do, you want to optimize for speed. Now when you optimize for speed, you need to set the expectations of right with the client in terms of what will actually be collected", "lines": [411, 414]},
+        "exceptions": {"status": "explicit", "text": "Speed does not mean rushing.", "quote": "I'm not saying that you need to rush, and I'm saying like you need to acquire data fast.", "lines": [414, 415]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'wait two weeks because we want to wait for the webinar' (399, case timeline).", "quote": "we're going to wait two weeks because we want to wait for the webinar and then now we are ready to build the base for the four on the back end.", "lines": [399, 400]},
+        "rights_approval": {"status": "inferred", "text": "Allocating profits to the Base44 build is a spend decision made with the client; the body gives no approval step.", "reason": "Line 403 'All the profits that we made, we put the specific budget'.", "lines": [403, 404]},
+        "artifacts": {"status": "not_applicable", "reason": "Sequencing strategy."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p11",
+      "source_variant_note": "Lines 420-453: a student proposes dropping from 5K to 3K because they have no results/case studies; the host says 'never think like that' (427), price signals value (428), anchoring high yields higher AOV in negotiation (433-434), then 'You can always lower the price itself' (436); JJ's AOV is ~3.25K on a 6.5K price (447-449) and AOV is 'always ... half maybe a little bit more than half' (453). Spec's contradiction note matches: 427 vs 436.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when setting or considering lowering a high-ticket price for a new offer.", "quote": "we thought about putting the prices down like the three K, so it's not five K, it's going to be three K.", "lines": [420, 422]},
+        "member_inputs": {"status": "inferred", "text": "Current list price, ICP, and observed AOV/negotiation outcomes.", "reason": "Lines 433-434, 447-449.", "lines": [433, 449]},
+        "prerequisites": {"status": "not_applicable", "reason": "Pricing stance."},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep the list price (5K) rather than pre-emptively lowering; 2) sell the outcome relative to the price; 3) expect negotiation to land at roughly half to a bit more than half of list (AOV).", "quote": "So let's say you say something, there will be more inclined to give you three or 3.5. If you say something is 3, they will give you 1.5.", "lines": [434, 434]},
+        "decisions": {"status": "contradictory", "text": "Whether to lower price: 'never never think like that' vs 'You can always lower the price itself'.", "reason": "Line 427 rejects lowering; line 436 permits lowering at any time. Both are the host's statements within ten lines.", "lines": [427, 436]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "5K vs 3K list (420-422); anchor 5 -> 3-3.5 collected, anchor 3 -> 1.5 (434, illustrative); JJ AOV ~3.25K at 6.5K price (447-449, one case); AOV 'always ... half maybe a little bit more than half' of price (453, generalisation from cases).", "quote": "Because the AOV even for JG, or AOV is like 3.250 something like that. And the actual price point is 6.5.", "lines": [447, 449]},
+        "rights_approval": {"status": "not_applicable", "reason": "Pricing decision is the member's."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "inferred", "text": "Higher AOV; the body gives JJ's AOV as the illustration, no window.", "reason": "Lines 433, 447-453.", "lines": [433, 453]}
+      },
+      "unsafe_or_rejected": [
+        "lines 423-427: pricing at 5K with 'no results, no case studies. We don't care' — recorded as context; no proof requirement in the body."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p12",
+      "source_variant_note": "Lines 455-483: asked about financing, a participant uses PayPal ('He is paper', degraded) and the host offers to connect members with 'my guy' for lower payment-processor fees via the Discord, for themselves and their clients; nothing about terms. Lines 480-483 about creators disliking upfront payment are degraded. Spec's 'unverified offer' matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to members wanting financing options or lower processor fees for themselves or clients.", "quote": "Because everybody's using like payment processors and this and that. And they're taking crazy percentages of the transactions. Like we have like people inside that can get you lower fees. And not only for yourself, but like for your clients too.", "lines": [472, 475]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated."},
+        "prerequisites": {"status": "explicit", "text": "Ask in the Discord/group chat to be connected.", "quote": "Like, you have to ask the in the discord. Yeah, we can get your guys his fees low.", "lines": [460, 461]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask in the Discord; 2) host connects you with his contact; 3) negotiate fees with that contact.", "quote": "I will set you guy up with my guy.", "lines": [459, 459]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None."},
+        "numerical_assumptions": {"status": "degraded", "reason": "No fee figures; line 480 ('free is only 50% you go 50% Russia') is unintelligible."},
+        "rights_approval": {"status": "unknown", "reason": "Establishing a processor or financing partner is a member/client decision; the body gives no terms or approval step."},
+        "artifacts": {"status": "not_applicable", "reason": "Referral only."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/nd4fe6v6mu.txt#p13",
+      "source_variant_note": "'Native outgoing actions remain blocked' is a product-policy statement with no counterpart anywhere in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Not a source procedure; product policy from the spec author."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not in the body."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not in the body."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not in the body."},
+        "decisions": {"status": "not_applicable", "reason": "Not in the body."},
+        "exceptions": {"status": "not_applicable", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Not in the body."},
+        "rights_approval": {"status": "not_applicable", "reason": "Not in the body."},
+        "artifacts": {"status": "not_applicable", "reason": "Not in the body."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

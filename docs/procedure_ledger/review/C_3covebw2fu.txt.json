@@ -1,0 +1,125 @@
+{
+  "source_id": "C/3covebw2fu.txt",
+  "raw_sha256": "81c9436ab14b9b65997eaf924f044e98fd7b53143a24f0a95d53f0e4f311e3e7",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 08",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or 'this is by' statement. Auto-transcribed mastermind group call; a host speaker addresses members ('you guys') and names participants (Ramesh at line 290, Simon Isaac 224, JJ 331, 'Jay' 348). The host cites 'one of my mentors' (line 64) without naming them. Authorship cannot be asserted from the text.",
+    "Degraded ranges: lines 1-35 are fragments ('I'm a man.' repeated, half-sentences about creators and revenue figures); 117-137 fragmentary cross-talk; 152-157, 183-192, 229-231, 266-270, 359-361 garbled. Transcription artefacts: 'real/reals' = reel(s); '100 gay followers' (250) is almost certainly '100k followers'; 'lume' (308) = Loom; 'school/skull' (369-379) = Skool; 'saiders' (376) probably = setters; 'webby' = webinar; 'a stapler' (335) likely = a strategist/leader (unclear).",
+    "Slurs and insults appear in the host's speech: 'gay shit' (141), 'retarded' (187), 'retard' (363), 'you have to fucking have autism' (365), 'he's sad bro' (368), and client-facing insults at 311-312. Recorded under unsafe_or_rejected where they touch a procedure; none of this language is to be reproduced.",
+    "Line 65-68 describes a mentor locating addresses of big creators via a website and mailing handwritten letters as pitches; this is unwanted physical mail from enriched private addresses and is recorded as rejected, not as a procedure.",
+    "Lines 272-273 contain the host's personal voice-note script claiming 'not a sadder, not no AI bullshit, it's really me'. This is a human authenticity claim and must never be reproduced by an automated sender."
+  ],
+  "procedures": [
+    {
+      "id": "C/3covebw2fu.txt#p01",
+      "source_variant_note": "Two linked teachings: (a) work in time blocks with deadlines because tasks without a time frame do not get done (36-53); (b) outreach to high-value prospects should be intentional and personalized - two to five minutes of genuine research on each prospect, then a creative pitch that shows the research, rather than generic video pitches (59-100). The host frames (b) as deliberately 'unscalable' and 'inefficient' (93) but the way he works today (96). The spec summary matches the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Time-blocking applies to any task the member or team must get done. Personalized research applies when pitching high-value prospects ('richer people', big creators) rather than sending volume video pitches.", "quote": "do you work on time blocks? Do you work on time constraints?", "lines": [36, 37]},
+        "member_inputs": {"status": "inferred", "text": "A list of big-account prospects to reach; access to each prospect's content to research; a creative angle (joke, reference to their work) for the pitch.", "reason": "Lines 249-250 call for 'a list of just big people'; lines 83-91 describe studying the prospect's content before pitching.", "lines": [83, 250]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say what must exist beforehand beyond the prospect list."},
+        "ordered_steps": {"status": "explicit", "text": "1) Put a time block/deadline on the task; 2) spend two to five minutes doing genuine research on the prospect's content; 3) work out the best way to pitch them; 4) show in the pitch that you did the research; 5) send with a creative, intentional approach (jokes, come in hot).", "quote": "So the main work that you need to do is just two to five minutes. Do genuine research man. Look at what they're actually fucking. If look at her shit, you know, and analyzing come up with the best way to pitch them and show that you did.", "lines": [82, 86]},
+        "decisions": {"status": "inferred", "text": "Choice of pitch medium: video pitch, voice note or other creative format; the mentor's handwritten-letter example is cited as a creative extreme but is rejected below.", "reason": "Lines 65-76 contrast letters and video pitches and conclude 'you have to have a creative approach'.", "lines": [65, 77]},
+        "exceptions": {"status": "explicit", "text": "Do not rely on generic, un-researched video pitches sent in volume; prospects perceive them the way the host perceives generic DMs.", "quote": "But that is also an inefficient way. That's the same way that coaches view you when you just send a video pitch right now.", "lines": [59, 60]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/wait condition is stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Two to five minutes research per prospect (rule of thumb); first four hours of the day on own appointment setting (98, example); 'seven calls this morning' (100, anecdote); prospects with ~100k followers (250, transcribed '100 gay'); 140k followers (223, example). Early fragments mention 150k a month, 450, 300-400 (23-29) without usable context.", "quote": "I think I think today because the first four hours I do I do the own the own appointment setting only for the for the richer people and shit. And I booked like seven calls this morning", "lines": [98, 100]},
+        "rights_approval": {"status": "inferred", "text": "Outreach is outgoing contact sent from the member's own accounts; the body names no approval step.", "reason": "Lines 95-100 and 251-252 describe the host sending pitches and voice notes himself.", "lines": [95, 100]},
+        "artifacts": {"status": "inferred", "text": "A personalized pitch (video, voice note or message) per prospect.", "reason": "Lines 73-77 and 85-86 describe the pitch as the output of the research.", "lines": [73, 86]},
+        "success_evidence": {"status": "explicit", "text": "Calls booked from the morning's outreach (anecdote: seven in one morning); 'the results have been phenomenal'. No measured rate or window.", "quote": "And bro, the results have been phenomenal.", "lines": [97, 97]}
+      },
+      "unsafe_or_rejected": [
+        "lines 65-69: mentor 'would find the advises of people of like fucking big creators' via a website 'And then he would just send them handwritten letters' - unsolicited physical mail using enriched private addresses; not to be implemented.",
+        "lines 95: 'Make jokes come in hot...' is acceptable only as tone; no insults (see 311-312, 363)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3covebw2fu.txt#p02",
+      "source_variant_note": "Three threads: (a) a member's new client with no website/back end is told to start work this week rather than wait (102-116), with the host endorsing eagerness 'it's not even pushy'; (b) challenge clients' revenue targets - go for a million rather than optimizing for 100k so fulfillment systems are not rebuilt later (138-161); (c) 'narrative management' - members live inside the offer owner's story and must change it, including when a client refuses to reinvest (163-203). The body does NOT contain the spec's guardrail that goal alignment is no authority to override a client's refusal to spend; on the contrary it treats refusal as a 'mindset issue' to be exposed (180). That stance is recorded under unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a client sets a modest target (e.g. 'crack the 100k first') or hesitates to reinvest after a win; also at onboarding when scope/start date is being set.", "quote": "we just go straight for a million why optimize for 100k if we optimize for that that means that the fulfillment and everything will break and we have to scale back", "lines": [141, 143]},
+        "member_inputs": {"status": "inferred", "text": "The client's stated revenue goal, current fulfillment capacity, and reinvestment appetite; the agreed scope of what the member will provide.", "reason": "Lines 105 ('exactly what I'm going to provide'), 139-145 (goal vs fulfillment), 174-175 (reinvestment).", "lines": [105, 175]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask the client for five minutes after their day; 2) raise the goal conversation and challenge the number; 3) stretch the target and align systems to it; 4) agree start/next steps (the body's example: start the work today, talk details next week).", "quote": "you guys don't sit down and say like you know client do you have do you have five minutes like just just after after dinner with your family and I just want to talk with you", "lines": [149, 150]},
+        "decisions": {"status": "inferred", "text": "Start the work immediately vs wait for the client's proposed next-week timing; the host favours starting now and being eager.", "reason": "Lines 105-109 and 111-113.", "lines": [105, 113]},
+        "exceptions": {"status": "unknown", "reason": "The body does not say when not to push a bigger goal."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no condition under which the member stops pushing; a client's 'I don't want to spend any more' (175) is treated as something to overcome, which is rejected below rather than recorded as a step."},
+        "numerical_assumptions": {"status": "explicit", "text": "100k vs a million as targets (140-141, illustrative); 'a hundred bands first month launch' and 'reinvest 25k' (174, example); '5k and 35% up to 4k' (188-189, fragment, context lost); five minutes for the conversation (149-150).", "quote": "we made a hundred bands first month launch both that's reinvest 25k what no no no I don't want to do that man boom I don't want to spend any more or I don't want to spend on that stuff", "lines": [174, 175]},
+        "rights_approval": {"status": "inferred", "text": "Reinvestment/spend decisions belong to the client; the body shows a client refusing to spend, which the member cannot override.", "reason": "Lines 174-175 record the client's refusal; nothing in the body grants the member authority over the client's budget.", "lines": [174, 175]},
+        "artifacts": {"status": "unknown", "reason": "No document or asset is named for this conversation."},
+        "success_evidence": {"status": "unknown", "reason": "No measure given; the host asserts 'it's just one conversation' (161)."}
+      },
+      "unsafe_or_rejected": [
+        "lines 110-114: 'you have to push to push it in, you have to be eager ... it's not even pushy' - pressure framing of client onboarding.",
+        "lines 174-182: client says 'I don't want to spend any more' and the host answers 'mindset issues man you just have to really expose them' - pressure after a refusal to spend; a client's refusal must stand.",
+        "lines 199-203: 'keep it black and white ... you want it or you don't want it, bro? ... take it or leave it ... draw the line' - ultimatum framing.",
+        "lines 141 and 187: slurs ('gay shit', 'retarded') in the host's speech; never reproduce."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3covebw2fu.txt#p03",
+      "source_variant_note": "Follow-up content strategy: follow up with pipeline prospects roughly every week to week-and-a-half, always with a reel or long-form video; content is built from the problems the current pipeline is facing ('prequel asset'), and proof of results is shown; short-form is sent 'sniper' style to specific people with context. The spec summary matches. The '100% response rate' at line 239 is an anecdotal claim, not a measured rate.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When following up with prospects already in the pipeline (about weekly), especially higher-value prospects who respond to reels.", "quote": "That's kind of still cycling and occasionally it can be longer, but when I follow up, it's always with a real or long form video.", "lines": [206, 207]},
+        "member_inputs": {"status": "inferred", "text": "The pipeline list and each prospect's current problems/objections; genuine results to show (payments, client wins).", "reason": "Lines 234-235 derive content from pipeline problems; lines 209 and 212 show results in the reel.", "lines": [209, 235]},
+        "prerequisites": {"status": "inferred", "text": "An active pipeline and real results to display.", "reason": "Lines 212-214: the reel is made 'with all the payments behind me' and sent to everyone in the pipeline.", "lines": [212, 214]},
+        "ordered_steps": {"status": "explicit", "text": "1) Review who is in the pipeline and what problems they face; 2) make a reel (or long-form video) that addresses those problems and shows results; 3) send it to the pipeline - short-form with context to specific people, long-form similarly; 4) repeat on each follow-up cycle (about weekly).", "quote": "what are they facing with a lot of problems that they're having, and that's what you make your own rules from, and that's your content", "lines": [234, 235]},
+        "decisions": {"status": "explicit", "text": "Short-form for precise, contextual sends to individuals; long-form works the same way but less surgically.", "quote": "and long form, it's kind of the same shit, but when it comes to short but when it comes to short form, you can really be super sniper, hyper efficient and just send it to people like that, with context,", "lines": [236, 238]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Follow-up cadence about a week to a week and a half (204-205, the host's practice); '100% response rate' (239, anecdotal claim, not a rule); prospect with 140k followers (223, example).", "quote": "I guess I think I follow up with people who like a week or something, sometimes a week and a half week too, for the clothes.", "lines": [204, 205]},
+        "rights_approval": {"status": "inferred", "text": "Sending content to the pipeline is outgoing contact from the member's own accounts; no approval step is described.", "reason": "Line 214: 'I sent it to everyone in the pipeline'.", "lines": [214, 214]},
+        "artifacts": {"status": "explicit", "text": "Reels and long-form videos used as follow-up assets ('prequel asset').", "quote": "real is a prequel asset, bro, every single one, I'm trying to influence the minds of these people by being in front of their face but also in an entertaining kind of way", "lines": [232, 233]},
+        "success_evidence": {"status": "explicit", "text": "Pipeline prospects respond and move after receiving the reel; the host claims a 100% response rate on contextual short-form sends (anecdotal).", "quote": "and these people love it, bro, bro, 100% response rate, one, 100%", "lines": [239, 239]}
+      },
+      "unsafe_or_rejected": [
+        "line 239: '100% response rate' - unsupported anecdotal claim; never present as an expected or guaranteed reply rate."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3covebw2fu.txt#p04",
+      "source_variant_note": "Lines 267-284: the host's morning routine - check overnight engagement, send personal voice notes to engagers saying it is really him ('not a sadder, not no AI bullshit, it's really me'), offer help/free resources, add jokes and creative angles, make a quick reel if an idea strikes. The spec's 'transparent non-impersonation wins over literal style' is not stated in the body; it is the correct handling: the personal-authenticity claim must never be copied by an automated sender. Recorded as a human-only procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Each morning on waking, for people who engaged with the member's content overnight; performed personally by the member.", "quote": "so for me, once, once I wake up, bro, I look at the engagement from when I was asleep, I send voice notes", "lines": [271, 272]},
+        "member_inputs": {"status": "inferred", "text": "Overnight engagement list (likes, comments, DMs); the member's own voice; any free resource to offer.", "reason": "Lines 271-275 describe reviewing engagement and offering 'some free shit'.", "lines": [271, 275]},
+        "prerequisites": {"status": "inferred", "text": "Content already posted that generates engagement; messaging channel (WhatsApp/DMs) with the engagers.", "reason": "Lines 251-252 (WhatsApp voice notes) and 271-272 (engagement from content).", "lines": [251, 272]},
+        "ordered_steps": {"status": "explicit", "text": "1) On waking, review engagement received overnight; 2) send a personal voice note to each engager introducing yourself; 3) offer help, answers or a free resource and invite them to DM; 4) add energy, jokes and creative angles; 5) if a content idea arises, record a quick reel and send it too; 6) keep this to the first four hours.", "quote": "yo, it's a bang here man, not a sadder, not no AI bullshit, it's really me breath, yeah, if you have anything, any questions, anything, help, left, right, I can send you some free shit, or I have to fucking DMs immediately", "lines": [272, 275]},
+        "decisions": {"status": "not_applicable", "reason": "Single routine; no branch stated."},
+        "exceptions": {"status": "unknown", "reason": "None stated in the body; see refusal_hold_conditions for the derived constraint."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "An automated or assistant-sent message must never claim to be the member personally or claim 'not AI'; this routine is human-only or must be transparently labelled.", "reason": "Lines 272-273 are an explicit human-authenticity claim; reproducing it by automation would be impersonation of a named person.", "lines": [272, 273]},
+        "numerical_assumptions": {"status": "explicit", "text": "First four hours of the day for this outreach (282-283, the host's practice).", "quote": "the first four hours, the war, but I'm slicing people, that's how crazy you need to be, bro, that's the level of intention,", "lines": [282, 283]},
+        "rights_approval": {"status": "inferred", "text": "Outgoing voice notes from the member's own account; nothing here may be sent by an assistant posing as the member.", "reason": "Lines 272-273.", "lines": [272, 273]},
+        "artifacts": {"status": "explicit", "text": "Voice notes; ad-hoc reels.", "quote": "oh, this is a good real, bro, let me make a real right quick, boom, I take the real, the cock, send them a squalty", "lines": [281, 282]},
+        "success_evidence": {"status": "inferred", "text": "Replies to the voice notes ('that's a response').", "reason": "Lines 277-278.", "lines": [277, 278]}
+      },
+      "unsafe_or_rejected": [
+        "lines 272-273: 'it's a bang here man, not a sadder, not no AI bullshit, it's really me' - a human-authenticity claim; must never be sent by an AI or automation (impersonating a named person)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3covebw2fu.txt#p05",
+      "source_variant_note": "Three items the spec bundles: (a) acquisition time-block - first four hours of each day on 'new money' (outreach, follow-ups, relationships) before client work (285-299), plus a mention of bringing on a sales manager (296-297) and a new pitch deck (300); (b) a webinar critique - a creator with 300k followers sold one 2.5K seat with a 15-slide direct-checkout webinar; the host sent a Loom and says limiting factors must be addressed bluntly (305-321); (c) a Skool community launch plan - waitlist, '46 Reels' (likely 4-6), minimum two YouTube videos, daily stories, Q&As, polls, setters active (369-376). The body gives these as advice/conversation, not numbered procedures.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Daily, especially for members without clients yet: the first four hours go to new-money activity. Webinar critique applies after a client's webinar underperforms. Launch plan applies to a community launching on a set date.", "quote": "first, four hours of the day, do the, do the, do the unscalable things, new money first, bro, new money, bro, you don't have clients, you don't have none of that,", "lines": [285, 287]},
+        "member_inputs": {"status": "inferred", "text": "Prioritized list of people to reach and follow up; for the critique, the client's webinar recording/slides and metrics; for the launch, reels, YouTube videos, stories, Q&A/poll content and setter availability.", "reason": "Lines 288-289, 305-308, 374-376.", "lines": [288, 376]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "Time-block: 1) first four hours - identify the best people to reach out to and follow up; 2) do the outreach/follow-ups (new money, new relationships); 3) then move to client work. Critique: 1) review the webinar; 2) send a Loom with blunt feedback; 3) on the call, name the limiting factors. Launch: 1) open a waitlist; 2) post reels and at least two YouTube videos; 3) daily story sequence with Q&As, talking-head Q&As and polls; 4) setters on standby.", "quote": "the first four hours the day, you don't, bro, you think about yourself, you think about the best people that you need to reach out to follow up with, boom, boom, boom, new money, new relationships, and then after that, you go into your work", "lines": [288, 290]},
+        "decisions": {"status": "inferred", "text": "Whether to reactivate an underperforming client with a critique (305) and whether to bring on a sales manager after a webinar if he performs (296-297).", "reason": "Lines 296-297 and 305.", "lines": [296, 305]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "First four hours per day; webinar example: one sale at 2.5K, 15 slides, 300,000 followers, 'should have made 10' (anecdote); launch: '46 Reels' (transcription ambiguous, probably 4-6), minimum two YouTube videos, daily stories; Skool launch 'on Monday' (370).", "quote": "he had a webinar, he, sold one person, for one person, for 2.5K, and he had directly checkout, he had like 15 slides in hiss webinar", "lines": [305, 306]},
+        "rights_approval": {"status": "inferred", "text": "Bringing on a sales manager is an employment decision; publishing reels/YouTube/stories and opening a waitlist are publishing actions on the client's channels; none of these are authorized by the body itself.", "reason": "Lines 296-297 (hire), 371-376 (publish).", "lines": [296, 376]},
+        "artifacts": {"status": "explicit", "text": "Waitlist, reels, YouTube videos, daily story sequence with Q&As and polls; a Loom critique; a new pitch deck (300).", "quote": "Story sequence is daily, story sequence is Q&As, talking head Q&As, polls full engagement and saiders need to be fucking on it.", "lines": [375, 376]},
+        "success_evidence": {"status": "unknown", "reason": "No metric or window is given for the time-block, the critique or the launch."}
+      },
+      "unsafe_or_rejected": [
+        "lines 311-314: coaching a client with 'you sold one person, what the fuck is this, bro' - insulting client-facing language; critique must be direct without insults.",
+        "lines 363-366: 'when you stop acting like a retard' / 'you have to fucking have autism' - slurs; never reproduce."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

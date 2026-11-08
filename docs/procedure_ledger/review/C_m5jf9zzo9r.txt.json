@@ -1,0 +1,396 @@
+{
+  "source_id": "C/m5jf9zzo9r.txt",
+  "raw_sha256": "1edabbbbe85320ea7e19d7b636329008a15b5248a7c1dbe7a8ef5792c2039f1e",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 07",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or author statement. Auto-transcribed group Q&A call by an unnamed host ('today's lesson, it's mainly just like a Q&A and tailored to you guys', lines 129-131). The host refers to 'my brother' ('back of the day when my brother was doing the Facebook license stuff', line 359) and to 'one of the mantos like Jeremy ... in a WhatsApp group with all all these people like Thai Lopez' (lines 592-593), i.e. Jeremy (Haynes, not surnamed here) as a mentor, not as the speaker. Author not established.",
+    "Participants by first name: Sergio (lines 2-4), Isaac and 'Dad' (line 2), Ted (line 134), Bradley (line 325), 'eras' / Harris (lines 381, 400, 575, 600), Timo (lines 433, 607), Daniel (lines 49, 140, 159, 201, 551), 'Lana Harris' (line 600). Third parties cited: Grant Cardone (line 94), Brandon Carter (line 215), Robert Nass (line 335, a prospect). Programme references: 'IPM' / 'ipm2' and 'the kajabi' (lines 119, 411, 519).",
+    "Degraded/garbled ranges: lines 38 ('13 years'), 44-47 (concert chatter, '700 firm'), 128, 301-307, 318-323, 337, 384-388, 449, 464-469 ('We do the time form' repeated). Transcription substitutions: 'show-off rate' = show rate (lines 5, 16), 'pre-dads' = paid ads (line 26), 'ex-roers' = registrants (line 27), 'food pullers' = freeloaders (line 89), 'school' = Skool (lines 102, 105), 'webby' = webinar (lines 314-323), 'quote loan videos' = Loom videos (line 475), 'Cuban link method' = this programme's warm-intro method (lines 117, 473, 577-580), 'clarinet thing' (line 528), 'knit ticket' = mid ticket (lines 269, 279).",
+    "All performance figures are participants' self-reports or the host's claims (50% show, 28/18/8/7 funnel, 2.5-3K ad spend for ~39K collected, 13 cost per registrant, 17k in six days, 134K followers, 20k best month, 72-hour rule, 40/50 DM limit, 5-7% setter commission, 5k retainer + 10k rev share x 7 = 100k). None is verified; recorded as examples.",
+    "Rejected passages (not turned into steps): heavy call/text follow-up presuming 'people will find money' (lines 78-87); 'if you don't join this week I literally won't let you in' (lines 201-202); setter working inside the member's own Instagram account (line 469); asking questions 'almost as if you're interested yourself in jumping into what he has' (line 542); voice notes chosen so recipients cannot preview in the notification (lines 548-549)."
+  ],
+  "procedures": [
+    {
+      "id": "C/m5jf9zzo9r.txt#p01",
+      "source_variant_note": "The spec summary's 'Tailored webinar Q&A' is the call's format, not a procedure: the host says the lesson is a Q&A tailored to each member's situation with action steps for the week (lines 129-133). No member-facing procedure exists under this id.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Describes the call format only: Q&A tailored to members' current situations.", "quote": "today's lesson, it's mainly just like a Q&A and tailored to you guys the specific situations right now. So you can work with some, you know, action steps for the rest of the week", "lines": [129, 132]},
+        "member_inputs": {"status": "not_applicable", "reason": "Call format, not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Call format."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No procedure; the substantive content is split across p02-p19."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p02",
+      "source_variant_note": "Body lines 5-16: Sergio self-reports an organic webinar: about 50% show rate, 28 at the start, 18 at the end, 8 calls booked, 7 closed. Host: good for the volume; organic audiences have higher trust so close rates run high; with paid traffic you focus on volume and must build trust in the pre-frame window before the webinar. The figures are self-reported, as the spec summary says; the different denominators (registrants, start, end, booked, closed) are distinct stages.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Reading webinar results: distinguish organic (high trust, small volume) from paid (volume, trust must be built pre-webinar).", "quote": "Because it is different with an organic audience. That's why I see that the closure rate was high because with the organic people, the trust is usually really up there, you know.", "lines": [10, 16]},
+        "member_inputs": {"status": "explicit", "text": "Registrants, show rate, attendees at start and end, calls booked, calls closed.", "quote": "Then we had 28 of the start of the webinar, 18 at the end of the webinar. And then out of those 18, we got about eight calls booked. So out of those eight calls booked at close 7.", "lines": [5, 8]},
+        "prerequisites": {"status": "not_applicable", "reason": "Reporting, not an action."},
+        "ordered_steps": {"status": "explicit", "text": "1) Record each funnel stage separately (registrants -> show -> retained to end -> booked -> closed). 2) Interpret in light of traffic source: organic trust vs paid volume. 3) For paid traffic, build trust in the window between registration and the webinar so people show.", "quote": "With traffic, you can like focus on the volume. But then you really have to, you know, build that trust even before they even hop on the webinar. In that timeframe between, you know, the pre-framing window and the actual webinar actually occur.", "lines": [5, 16]},
+        "decisions": {"status": "explicit", "text": "Organic -> expect high close, low volume; paid -> expect volume, invest in pre-frame trust.", "quote": "With traffic, you can like focus on the volume.", "lines": [11, 15]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "Self-reported, single small organic webinar: ~50% show; 28 start; 18 end; 8 booked; 7 closed. Not generalisable.", "quote": "Yeah, so the numbers were, we had about 50% show-off rate.", "lines": [5, 8]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "A per-stage results record.", "reason": "Lines 5-8.", "lines": [5, 8]},
+        "success_evidence": {"status": "explicit", "text": "Host judges 50% show and 7 of 8 closed as good for the volume.", "quote": "To make sure that they show up, so 50% show-off rate for webinar. That's good, that's good too.", "lines": [9, 17]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p03",
+      "source_variant_note": "Body lines 17-54: next step is volume via ads, but spend depends on the financial model: how many registrants are needed for the cash target, given cost per registrant/call; you may increase or reduce spend. Host anecdote: 2.5-3K on paid ads for the first webinar collected ~39K within two days plus more from follow-ups; cost per registrant around 13 is 'still high', aim for about 10 because a free webinar should convert easily; Daniel advised 1-2K spend to start; host would spend more to fill a WhatsApp group of 500-600. Spec summary matches, including that the anecdote does not justify automatic spend increases.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After a first organic webinar, when deciding whether and how much to spend on ads for the next one.", "quote": "I think for the next one, what would be better is just to focus on volume as well. And then take one round for that. Yeah, to run ads to it.", "lines": [17, 25]},
+        "member_inputs": {"status": "explicit", "text": "Cash target, cost per registrant / cost per call, current registrant numbers, group size target.", "quote": "you have to see how many registrants you would need to get a certain, you know, cash collected. So depending on the cost per call or cost per registrants, I mean, then you can see like, okay, you can start spending more here or maybe reduce the spend", "lines": [21, 24]},
+        "prerequisites": {"status": "explicit", "text": "A financial model for the webinar.", "quote": "You have to do the financial model for it.", "lines": [25, 25]},
+        "ordered_steps": {"status": "explicit", "text": "1) Set the cash-collected target. 2) Work back to registrants needed using show, booking and close rates. 3) Using cost per registrant, set the ad budget; increase or reduce as the model dictates. 4) Test outcomes at a modest budget first, then scale to fill the pre-webinar group.", "quote": "So that's yeah, like for me, I would even say if you can like spend more, I would spend more just to get a bigger, you know, a bigger group inside", "lines": [21, 54]},
+        "decisions": {"status": "explicit", "text": "Spend more if registrants are short of target; reduce if already on track. Cost per registrant too high -> fix ad creative.", "quote": "so that means that, okay, was the ad creative not, you know, persuasive enough or because if you get something to free, normally people should, you know, you should register for it like immediately.", "lines": [23, 43]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Host anecdote: 2.5-3K ad spend; ~39K collected two days after; cost per registrant ~13 (member), host target ~10; Daniel's starting budget 1-2K; group target 500-600 people. All examples.", "quote": "first webinar, we spend about like 2.5 to 3K on pre-dads, so not really that much.", "lines": [26, 54]},
+        "rights_approval": {"status": "inferred", "text": "Ad spend is the client's/member's budget decision; the body gives advice, not authorisation.", "reason": "Lines 49-52.", "lines": [49, 52]},
+        "artifacts": {"status": "explicit", "text": "A webinar financial model; ad budget; new webinar ads (member filming them).", "quote": "I'm going to film the ads right now.", "lines": [25, 48]},
+        "success_evidence": {"status": "explicit", "text": "Cost per registrant trending toward ~10 and cash collected vs spend.", "quote": "Like you need to aim. Yeah, yeah, you need to aim for like 10.", "lines": [39, 40]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p04",
+      "source_variant_note": "Body lines 54-69: combine paid ads with organic content and a podcast/community collaboration (member talking to Iceland podcasters); show your face constantly, go live, post YouTube, and always include the CTA to join the masterclass: on-screen chapter text in shorts, in the TikTok bio, and in every video description. Spec summary matches; 'actual event/asset/license' is spec-author wording.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Promoting a webinar across paid and organic channels simultaneously.", "quote": "So it's not only that you're going to run ads, you're going to do the organic content also.", "lines": [57, 60]},
+        "member_inputs": {"status": "inferred", "text": "Short-form and long-form content, the registration link, platform bios/descriptions, any podcast/community partners.", "reason": "Lines 54-69.", "lines": [54, 69]},
+        "prerequisites": {"status": "inferred", "text": "A live registration page for the webinar.", "reason": "Lines 67-68 refer to the register link.", "lines": [67, 68]},
+        "ordered_steps": {"status": "explicit", "text": "1) Publish content first (optionally via podcast partners), then run ads, and keep organic going simultaneously. 2) Show your face often: lives, YouTube. 3) In each short, agitate a problem or give a solution, then show on-screen text 'join my free class'. 4) Put the register link in the bio and in every video description.", "quote": "you know, the chapter text on the screen that says like join my free class and then you also put it in your bio of your TikTok, you know, the register link and then also in the description of any other video, the register.", "lines": [54, 69]},
+        "decisions": {"status": "inferred", "text": "CTA placement adapts to platform (on-screen text in shorts, bio link, description).", "reason": "Lines 66-68.", "lines": [66, 68]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "Short video length '45 seconds, 60 seconds' (example).", "quote": "can be like 45 seconds, 60 seconds, you know, just a real and then you have like the, the pop-up,", "lines": [66, 66]},
+        "rights_approval": {"status": "not_applicable", "reason": "Own channels; podcast appearances need the host's agreement (member is arranging it)."},
+        "artifacts": {"status": "explicit", "text": "Shorts/reels with CTA overlays, YouTube videos, lives, bio and description links, podcast appearances.", "quote": "Going live, posting YouTube videos and then with the, with the CTA to join the masterclass always.", "lines": [61, 62]},
+        "success_evidence": {"status": "inferred", "text": "Registrations into the webinar/group.", "reason": "Lines 52-53, 72-73.", "lines": [52, 73]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p05",
+      "source_variant_note": "Body lines 73-87: before the webinar focus on getting them to show; after it, actively and heavily follow up with everyone who did not close: call on WhatsApp, text then call, so they 'feel the presence'; gather feedback on why they did not act and what is holding them back (usually urgency/scarcity); if they truly have no money accept it 'a little bit', but most people 'will find it' if they want it. The spec summary correctly separates the legitimate feedback aim (82-84) from the pressure framing (78-81, 86-87), which is rejected below.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After a webinar, for attendees who did not close.", "quote": "So all the guys that you didn't close, you need to actively follow up with them heavily.", "lines": [77, 78]},
+        "member_inputs": {"status": "inferred", "text": "List of non-closed attendees and their contact channel.", "reason": "Lines 77-80.", "lines": [77, 80]},
+        "prerequisites": {"status": "inferred", "text": "The webinar has run and contact details exist.", "reason": "Lines 75-78.", "lines": [75, 78]},
+        "ordered_steps": {"status": "explicit", "text": "1) Before the webinar, concentrate on show-up. 2) After, contact non-closers (text and/or call). 3) Ask for feedback: what steps they want to take, why they did not act, what is holding them back. 4) Use the answers to decide next steps.", "quote": "And then you can take the process like, you know, kind of feedback. And then you get the conversation going, seeing what steps they want to take. Why didn't take action, you know, for the purpose of you knowing what to do next", "lines": [75, 84]},
+        "decisions": {"status": "explicit", "text": "If they literally have no money, accept it (partly); otherwise treat the objection as urgency/scarcity to work on.", "quote": "if they literally don't have money, okay, then we can, you know, we can accept that a little bit, but most of the time, people will find it, they will, if they really want it, they will.", "lines": [85, 87]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no opt-out or do-not-contact exception."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; the body does not say when to stop following up."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "Calling and texting attendees relies on the consent given at registration; not discussed in the body.", "reason": "Lines 78-80.", "lines": [78, 80]},
+        "artifacts": {"status": "inferred", "text": "Follow-up messages/calls and feedback notes.", "reason": "Lines 79-84.", "lines": [79, 84]},
+        "success_evidence": {"status": "inferred", "text": "Re-engaged conversations and understanding of what blocks buyers.", "reason": "Lines 82-85.", "lines": [82, 85]}
+      },
+      "unsafe_or_rejected": [
+        "lines 78-81: 'follow up with them heavily ... call them, text them, whatever you want ... they need to feel the presence' - aggressive multi-channel follow-up with no stop condition; recorded, not adopted as cadence.",
+        "lines 86-87: 'most of the time, people will find it, they will, if they really want it' - presumes affordability objections are not real; caution against coercive spend pressure.",
+        "lines 201-202 (Ted quoting Daniel): 'if you don't join this week, I literally won't let you in' - deadline threat as incentive; fake scarcity unless genuinely enforced."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p06",
+      "source_variant_note": "Body lines 88-104 and 229-279: organic audiences include many 'broke' people, so have offers for every bucket (Grant Cardone reference), with lower offers designed to lead toward the high ticket; for Ted's fitness mentor (4k one-to-one, affordability issues) the host says the main focus stays high ticket because group vs one-to-one is 'the same effort' at first; price any lower tier by doing the math on how much you need from it and per person; low ticket exists to get people into a buying state and upsell; for this case the host would do a mid ticket (~1,000 group coaching) rather than low ticket because it yields similar upsells with fewer sales. The spec summary correctly notes 'same effort' (line 242) is not literally same cost, and that mid-ticket preference is case-specific.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When an audience contains people who cannot afford the main offer, or when deciding whether to add a lower tier.", "quote": "You can put a low ticket offer in place, but the main focus should be the high ticket offer.", "lines": [88, 239]},
+        "member_inputs": {"status": "explicit", "text": "Target revenue from the tier, resulting per-person price, the main offer's price, delivery capacity (who coaches the group).", "quote": "if I put this low ticket community in place I need to at least have this so that means per person I need to get this does that make sense", "lines": [262, 267]},
+        "prerequisites": {"status": "inferred", "text": "A main high-ticket offer exists.", "reason": "Lines 239-240.", "lines": [239, 240]},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep the high-ticket offer as the main focus. 2) Decide how much you want to make from a lower tier and price it per person accordingly. 3) Design the lower tier as a path toward the high ticket. 4) For a new mentor, prefer a mid-ticket group offer (~1,000) with trainings and upsell on results, over a 47-97 low ticket.", "quote": "I wouldn't do a low ticket I would do a mid ticket I would probably do like a thousand for to get started in like the group coaching potentially and then get access to like trainings and then upsell them if they get results", "lines": [239, 279]},
+        "decisions": {"status": "explicit", "text": "Prospect can afford one-to-one -> sell it; cannot -> downsell to group/mid ticket; low ticket only to create a buying state and filter non-buyers.", "quote": "the low tickets purely there to get them in like a buying stay from you so like they actually purchase from you and it's like fun let all the people that will never actually buy from you and then second from that it's like they do upsell from it if they see the value initially", "lines": [255, 273]},
+        "exceptions": {"status": "explicit", "text": "Do not let a lower tier displace the high-ticket focus; if a prospect can truly do one-to-one, do not downsell.", "quote": "Obviously one-to-one is like the main focus and if they literally it's impossible for them not to do it then don't do it", "lines": [256, 257]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: $500 Skool community and $100 tier (host's own, lines 102-106); 4k one-to-one (Ted's client); 17k in six days with 1,500 group / 3k one-to-one (Ted's other client); ~1,000 mid-ticket suggestion; '47-97' as low ticket range; 'same effort' claim for group vs one-to-one (line 242).", "quote": "she did 17k and in like six days it was literally her having 1,500 as the group coaching and then 3k for the one-to-one.", "lines": [102, 279]},
+        "rights_approval": {"status": "inferred", "text": "Offer architecture and pricing are the client's decision; the body advises only.", "reason": "Lines 229-238.", "lines": [229, 238]},
+        "artifacts": {"status": "inferred", "text": "An offer ladder with priced tiers.", "reason": "Lines 255-279.", "lines": [255, 279]},
+        "success_evidence": {"status": "explicit", "text": "Cash collected and upsells per tier; fewer sales needed at mid ticket for the same revenue.", "quote": "you'll probably still get the same amount of upsells and you have to sell a lot less people into it to get the same amount of revenue", "lines": [277, 279]}
+      },
+      "unsafe_or_rejected": [
+        "line 242-243: 'the same effort that he's going to put in with is like one to one. There's also the same effort that he needs to put in with like a group setting' - stated as fact; group and one-to-one delivery costs differ; caution."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p07",
+      "source_variant_note": "Body lines 104-126: asked what content differs between the $500 and $100 tiers, host says it is the same base; they prefer tailor-made course material because courses go stale fast; it is tailored but also general because everyone faces the same roadblocks (acquisition then fulfilment); members told 'you learn this in the course' are then coached in group live, which is better because they implement and get live feedback. The spec summary's cautions (no false pre-existing course promise; 'everyone same problem' does not license generic copy) are spec-author gates.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Designing course/community content for paid tiers.", "quote": "That's the thing with courses and stuff. Like, we like the tailor-made ones, right? Specifically to the situation that people are facing right now, because courses are going to get so outdated so fast, you see?", "lines": [104, 110]},
+        "member_inputs": {"status": "inferred", "text": "Members' current situations and problems.", "reason": "Lines 108-116.", "lines": [108, 116]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Build course material tailored to what members face now, organised by phase (acquisition, fulfilment). 2) Where a recorded lesson exists, point to it; otherwise coach live in the group so members implement and get feedback immediately. 3) Update as situations change rather than relying on stale videos.", "quote": "and that's even better because then they can implement also like at the same time right away, they can ask live feedback.", "lines": [108, 126]},
+        "decisions": {"status": "explicit", "text": "Lesson exists -> reference it; member says they want the course ready -> build it simultaneously while coaching live.", "quote": "So when somebody like for you, for example, you said, okay, I want to have the course ready, you can do it simultaneously even if you want to.", "lines": [116, 118]},
+        "exceptions": {"status": "explicit", "text": "Do not rely on videos alone; people watch, fall asleep, and do nothing.", "quote": "Because if you just give them the videos, they're going to watch it, maybe follow sleep and then next week, they still can do anything.", "lines": [125, 126]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Tier prices $500 and $100 (host's community, example).", "quote": "But the paid one, the $500 and the $100. What kind of content do you have there inside? Road. It's the same content.", "lines": [105, 107]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "explicit", "text": "Tailored course material; live group coaching sessions.", "quote": "we have like literally tailored-made course material, you see?", "lines": [111, 111]},
+        "success_evidence": {"status": "explicit", "text": "Members implement faster with live feedback.", "quote": "Okay, how can I do this? This and this and then they move faster too.", "lines": [124, 124]}
+      },
+      "unsafe_or_rejected": [
+        "lines 120-121: 'I don't have a course as I told them, yeah, you learn this in the course, this in the course' - telling members content is 'in the course' when it does not yet exist; caution against false pre-existing course claims."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p08",
+      "source_variant_note": "The spec summary's clause about the 'latest member coaching policy' not forcing visible module links is an internal product policy note, not a source procedure. The only body text is the host saying 'we have a lesson about that here' (lines 116-117) and later pointing to 'the lesson I did in IPM ... it's in the kajabi' (line 411) and 'a lesson about that on ipm2 ... booking meetings on social media' (lines 519-520). The body simply references lessons; it imposes no citation rule.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Product policy note; the body only references programme lessons (lines 116-117, 411, 519-520)."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "explicit", "text": "Body evidence only: the host points members to existing lessons when a question matches one.", "quote": "Of course, these people, they're all facing this specific problem. Okay, we have a lesson about that here.", "lines": [116, 117]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "unavailable", "reason": "The referenced lessons (IPM 72-hour rule, IPM2 booking meetings on social media) are external to the body."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p09",
+      "source_variant_note": "Body lines 134-228 and 301-324: Ted signed a fitness mentor with 134K followers whose engagement and conversion are weak. Host and Ted diagnose: attention is not enough; check relatability, who actually books calls, lead quality (broke personal trainers), whether the offer gives a strong reason/outcome (e.g. '10K a month ... in 90 days'), and whether the audience is for fitness clients or coach-business mentorship. Ted states a heuristic that 100k followers posting business content should make at least 50k/month (line 162); the host does not endorse that number. Prescriptions: clear outcome, incentives, webinar with constant CTA, frequency by engagement, content that sells them on believing they can do it. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a client has a large audience but low conversion to calls or sales.", "quote": "but just trying to look at his page and think why is it that people aren't buying from him because he's been posting the same type of content and really getting people to convert because he has the attention.", "lines": [140, 149]},
+        "member_inputs": {"status": "explicit", "text": "The client's page and content mix, who has booked/bought, lead quality, current offer and outcome statement, which audience (end clients vs coaches) is targeted.", "quote": "And for the people that that bought from them, is it a little bit, you know, the specific avatar? Is he always talking about them? Okay, like share a screen because then you actually have to see that.", "lines": [164, 168]},
+        "prerequisites": {"status": "inferred", "text": "Access to the client's analytics and sales history.", "reason": "Lines 166-168.", "lines": [166, 168]},
+        "ordered_steps": {"status": "explicit", "text": "1) Check relatability and the avatar actually buying. 2) Separate lead quality from booking volume. 3) Define a clear outcome and reason to act. 4) Clarify which audience (fitness clients vs aspiring coaches) the offer serves. 5) Add a webinar with the CTA in all content; set frequency by audience size and engagement. 6) Make content that proves attainability so prospects believe they can do it.", "quote": "Yeah, what is the outcome that is from this audience? What is the outcome, reason is strong enough for them to, you know, get further along in the sales cycle or even buy what he's selling?", "lines": [150, 323]},
+        "decisions": {"status": "explicit", "text": "Big audience -> webinar frequency can be weekly, biweekly or monthly depending on engagement.", "quote": "and it's like with a big audience you can choose like to up the frequency as well like that's the down like by week like every two weeks or once a month right yeah yeah no depending on the engagement as well", "lines": [320, 322]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member claims/heuristics: 134K/136K followers; best month ~20k (25k later); stories 10 times a day; Ted's heuristic '50k a month off ... 100k followers'; outcome example '10K a month ... in the next 90 days'; personal trainers making '2k'; Ted's projection '50k ... 10k a month client in the next probably 30 60 days'; mentorship opened 'six weeks a month ago'; one student 'five K in one week'. None verified.", "quote": "obviously if you're not making at least 50k a month off a audience with at least 100k followers that you actually post business content about, then there's like there's fairly something not right,", "lines": [135, 318]},
+        "rights_approval": {"status": "not_applicable", "reason": "Diagnosis for a signed client."},
+        "artifacts": {"status": "inferred", "text": "Revised offer/outcome statement, webinar with CTA, content plan; host promised a psychology-triggers doc (not in body).", "reason": "Lines 193-224.", "lines": [193, 224]},
+        "success_evidence": {"status": "inferred", "text": "More calls booked from existing attention; Ted's own target of 50k/month for the client.", "reason": "Lines 176-179 and 317-318.", "lines": [176, 318]}
+      },
+      "unsafe_or_rejected": [
+        "line 162: '100k followers' must make '50k a month' - member's heuristic treated as diagnostic; not a rule.",
+        "lines 201-202: 'if you don't join this week, I literally won't let you in' - deadline pressure (also listed under p05)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p10",
+      "source_variant_note": "Body lines 325-380: Bradley is building an offer for a prospect (Robert Nass) and proposes a 'guarantee of 10 customers in 90 days'; host: depends on what a customer is worth to him; you need data first: what he wants, numbers, narratives of what he tried that failed and what worked; then offer what he actually wants. Also: Bradley has strong client results, so lead with them rather than a low-ticket trial. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Before proposing an offer or guarantee to a specific prospect.", "quote": "but would you say a guarantee of 10 customers for in 90 days or something in terms of in terms of what you can offer him yes exactly and it depends on how much a customer is worth to him too", "lines": [340, 342]},
+        "member_inputs": {"status": "explicit", "text": "From the prospect: customer value, what they want, their numbers, and narratives of past attempts (failed and successful).", "quote": "you need more information you need to expect more information from them you need data you need numbers you need narratives things that they have tried that failed things that they have done that were you know successful all of that right", "lines": [347, 351]},
+        "prerequisites": {"status": "explicit", "text": "A conversation with the prospect to collect the data.", "quote": "so I'm now on the point to just message message him yeah all right yeah yeah sentiment message about that", "lines": [344, 346]},
+        "ordered_steps": {"status": "explicit", "text": "1) Message the prospect. 2) Ask what a customer is worth, what they want, their numbers, what they tried. 3) Only then shape the offer (and any guarantee) around what they actually want. 4) Lead with your real results rather than a low-ticket trial.", "quote": "and when you have that then you can be like okay let me offer this guy this because this is actually what he wants you know", "lines": [344, 369]},
+        "decisions": {"status": "explicit", "text": "Have strong results -> lead with them and a straight offer with a downsell; no results -> work on perceived value first.", "quote": "like some some of these people like they don't even have results then you have to say like okay how can I create this is this or how can I up my perceived value for you it's already there", "lines": [363, 376]},
+        "exceptions": {"status": "explicit", "text": "Do not build the offer before having the data; do not start with a low-price first-30-days offer when results exist.", "quote": "you don't have to be like okay let me try to do a low ticket thing or this no you just come with the results that you have", "lines": [366, 367]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold the guarantee/offer until customer-value data is known.", "reason": "Lines 341-351.", "lines": [341, 351]},
+        "numerical_assumptions": {"status": "explicit", "text": "Proposed '10 customers ... in 90 days' guarantee (member's idea, not endorsed as is); prospect's audience 'making one million in a year' (member's description).", "quote": "making one million in a year with their business the higher standard and they don't have a personal brand", "lines": [330, 340]},
+        "rights_approval": {"status": "inferred", "text": "A guarantee commits the member; it must be grounded in the prospect's economics.", "reason": "Lines 340-343.", "lines": [340, 343]},
+        "artifacts": {"status": "inferred", "text": "A data-gathering message and a tailored offer.", "reason": "Lines 344-352.", "lines": [344, 352]},
+        "success_evidence": {"status": "explicit", "text": "'Sell them what they want to buy' - the prospect accepts because the offer matches stated wants.", "quote": "like literally sell them what they want to buy you've been saying this for ages", "lines": [355, 358]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p11",
+      "source_variant_note": "Body lines 405-427: the host's '72 hour rule' (taught in IPM, in Kajabi): leave a test running 72 hours, judge, double down or move to the next highest-value action; gives about 10 tests in 30 days; apply to content messaging and to clients. Spec summary correct that it is a heuristic, and the lesson itself is external.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When testing content, messaging, offers or campaigns.", "quote": "it's like okay you just leave it for 72 hours see if it's like okay maybe it's better the next day or the day after then we can just you know keep doing that or maybe tweak it a little bit", "lines": [410, 418]},
+        "member_inputs": {"status": "inferred", "text": "A testable variant and a way to observe its result.", "reason": "Lines 412-420.", "lines": [412, 420]},
+        "prerequisites": {"status": "unavailable", "reason": "The full lesson is in Kajabi/IPM (line 411), not in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Launch a test. 2) Leave it for 72 hours. 3) If good, double down; if not, tweak or move to the next highest-value action. 4) Repeat (~10 tests per 30 days).", "quote": "if you apply the 72 hour rule you have like 10 different tests in 30 day like in a 30 day time frame you see that is like okay what was good okay we can double down on that right", "lines": [412, 415]},
+        "decisions": {"status": "explicit", "text": "Good -> double down; unclear -> tweak and continue; wrong move -> flag and change.", "quote": "but if it's still you know like okay this this is the wrong move that's something else you know but then you flag yeah like 10 iterations", "lines": [418, 419]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "72 hours per test; about 10 tests per 30 days. Heuristic, not statistical sufficiency.", "quote": "I was talking about the 72 hour rule um it's like the purpose of that is like testing", "lines": [411, 414]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "A log of tests and outcomes.", "reason": "Lines 413-419.", "lines": [413, 419]},
+        "success_evidence": {"status": "explicit", "text": "Observed improvement that can be doubled down on.", "quote": "what was good okay we can double down on that right or we can be like okay what's the next highest average action that we can take", "lines": [414, 415]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p12",
+      "source_variant_note": "Body lines 432-462: for lead-flow problems the answer is the math: set the revenue goal, derive clients needed, calls needed given close rate, outreach needed given response rates, then focus on daily inputs; when results fall short, find the bottleneck (e.g. 40% of booked people showing); same for clients, and you must know their numbers before promising anything. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a member or client has inconsistent lead flow or unclear daily targets.", "quote": "now with that is like the answer to that is simply the math right you just need to find some model you know the big goal and then break it down to daily you know to daily actions", "lines": [436, 437]},
+        "member_inputs": {"status": "explicit", "text": "Revenue goal, price per client, close rate, response/booking rates, show rate.", "quote": "if I want to have this revenue number I need to have at least you know three clients you know that pay me this much yeah that before okay how many calls do I need to get like in my calendar if my closing rate is this", "lines": [438, 441]},
+        "prerequisites": {"status": "explicit", "text": "Your own stats to reverse engineer from.", "quote": "yeah you need to you need to like reverse engineer your own stats you need to reverse engineer like your own stats right", "lines": [441, 442]},
+        "ordered_steps": {"status": "explicit", "text": "1) Set the revenue goal. 2) Derive clients needed. 3) Derive calls needed from close rate. 4) Derive outreach needed from response/booking rates. 5) Execute the daily input numbers. 6) If results lag, locate the bottleneck (responses, show-up, etc.) and fix it. 7) Do the same for each client, after learning their numbers.", "quote": "if I do this number of outreach and the numbers say the same I know that at the end I have this result you just literally have to get and then with this test if you see like okay one is like down um they can see okay I need a tweak", "lines": [436, 462]},
+        "decisions": {"status": "explicit", "text": "Result below model -> something is broken; find and attack the bottleneck.", "quote": "we've got the result that you have that means like okay something is maybe broken somewhere okay let's find the bottleneck", "lines": [450, 455]},
+        "exceptions": {"status": "explicit", "text": "Do not promise a client results without knowing their numbers.", "quote": "but he doesn't he didn't ask the number so he can't even tell him like okay I can promise you this you see", "lines": [460, 461]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold promises until the client's numbers are known.", "reason": "Lines 457-461.", "lines": [457, 461]},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: 'at least ... three clients'; show-up '40% of them' as a problem example. Illustrative.", "quote": "if he looks at his numbers is he's gonna maybe see like eight the people that book in like 40% of them just just show up like that's crazy", "lines": [439, 448]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "A personal/clients' funnel model with daily input targets.", "reason": "Lines 436-449.", "lines": [436, 449]},
+        "success_evidence": {"status": "explicit", "text": "Hitting daily inputs produces the modelled result; deviations reveal bottlenecks.", "quote": "these are my numbers if I do this every day you know focus on the inputs I will get this result", "lines": [449, 450]}
+      },
+      "unsafe_or_rejected": [
+        "line 448: a 40% show rate called 'disrespectful' - tone caution; not a procedure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p13",
+      "source_variant_note": "Body lines 462-483: bring in an appointment setter on commission; teach them your outreach method including positive and bad conversations so they know what not to do; the member says the setter 'hops into my account' (line 469) which the host does not correct; pay 5-7% plus a bonus (e.g. 50-100) for a number of quality show-ups; incentivise and lead them. Spec summary's 'least privilege accounts, not raw credential sharing' is the spec author's gate against line 469.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When the member does not want to do all the outreach personally and needs consistent volume.", "quote": "like if you don't want to do a lot of outreach yourself why don't you bring in an appointment center you know just on a commission", "lines": [462, 465]},
+        "member_inputs": {"status": "explicit", "text": "The member's outreach method, examples of good and bad conversations, a commission and bonus structure.", "quote": "you teach them exactly what you do right now the way you reach out to be and you show them all the positive uh responses you know like the positive conversations and also the bad ones so he knows what not to do", "lines": [465, 467]},
+        "prerequisites": {"status": "inferred", "text": "A working outreach method with examples to teach.", "reason": "Lines 465-467.", "lines": [465, 467]},
+        "ordered_steps": {"status": "explicit", "text": "1) Recruit a commission-only setter. 2) Teach them your exact outreach, showing positive and negative conversation examples. 3) Agree 5-7% commission plus a bonus for quality show-ups. 4) Have the setter research/build lists and run volume while you focus on priority targets. 5) Lead and incentivise them.", "quote": "how much would you pay the setter like 5% 5 to 7 yeah 5 to 7 and always always try to be always have like a bonus structure too for them", "lines": [462, 483]},
+        "decisions": {"status": "inferred", "text": "Split: setter handles volume/list building; member handles high-value targets and content.", "reason": "Lines 626-639.", "lines": [626, 639]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Commission 5-7% (example agreed on the call); bonus 'extra like 50 hundred' for a set number of quality show-ups (example). Not automatic payouts.", "quote": "if they have like a certain number of quality show ups they give them you know a bonus extra like 50 hundred you just choose for yourself", "lines": [478, 480]},
+        "rights_approval": {"status": "inferred", "text": "Hiring and compensation are the member's decision; account access for a setter must be granted deliberately (the body's 'hops into my account' is credential sharing).", "reason": "Lines 468-469, 477-480.", "lines": [468, 480]},
+        "artifacts": {"status": "inferred", "text": "Setter training examples, compensation agreement, prospect sheets built by the setter.", "reason": "Lines 465-467, 627-633.", "lines": [465, 633]},
+        "success_evidence": {"status": "inferred", "text": "Consistent daily outreach volume and quality show-ups.", "reason": "Lines 462-463, 479.", "lines": [462, 479]}
+      },
+      "unsafe_or_rejected": [
+        "line 469: 'and then he just hops into my account and just does it yeah exactly' - a setter operating inside the member's personal Instagram account (shared credentials, platform-terms risk); recorded, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p14",
+      "source_variant_note": "Body lines 469-477: member asks whether Instagram allows only ~40 DMs; host is explicitly unsure ('I'm not sure if that's the case'), says be careful, then settles on '50 per day ... 50 absolute max', noting his team relies more on warm intros and inbound so they are careful; example plan: 10-15 personalised Loom videos a day yielding ~3 responses. The spec summary correctly flags the uncertainty and that the limit must be verified.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When planning daily DM volume on Instagram.", "quote": "what's the maximum you can do on insta is not only like 40 DMs or something oh is that not true is that what I thought I'm not sure if that's the case you have to be careful though", "lines": [469, 471]},
+        "member_inputs": {"status": "inferred", "text": "Current platform sending limits (to be verified), daily capacity for personalised videos.", "reason": "Lines 470-476.", "lines": [470, 476]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Stay well under the platform's DM limit (host's working figure 50/day max, stated with uncertainty). 2) Send a manageable number of personalised videos daily (example 10-15). 3) Track responses.", "quote": "if you know that you can send 10 perfect quote loan videos you know a day that would get you like three responses I'm just saying some examples here with that you know like okay let me just send 15", "lines": [472, 477]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "explicit", "text": "Be careful; the host's own team avoids heavy cold DM volume in favour of warm intros and inbound.", "quote": "because for us with with insta it's like we kind of use more the Cuban link method method and also the in-bounce so we are really careful also about that", "lines": [472, 474]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not push to the limit; verify the current limit before relying on it.", "reason": "Lines 470-472 express uncertainty and caution.", "lines": [470, 472]},
+        "numerical_assumptions": {"status": "contradictory", "text": "Member: '40 DMs'; host: 'I'm not sure', then '50 per day ... 50 absolute max'. Example: 10-15 Looms/day -> ~3 responses. Unverified, dated platform claim.", "reason": "Lines 469-472 give 40 then 50 with explicit uncertainty.", "lines": [469, 477]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "explicit", "text": "Responses per day (example ~3 from 10).", "quote": "that would get you like three responses I'm just saying some examples here", "lines": [475, 476]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p15",
+      "source_variant_note": "Body lines 484-546: Harris opens DMs with personal, contextual comments (teeth, car) and gets ~40% responses but struggles to move to business; host: the questions guide the conversation; be direct or subtle depending on the person; flow like a VSL that hides its structure; first objective is the response, second is data (what is working, what is not, 'bringing out the inefficiencies'), then educate and lead to the meeting; use voice notes and tonality. At line 542 the host suggests asking 'almost as if you're interested yourself in jumping into what he has', which the spec summary rejects as posing as a prospective buyer.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "DM outreach when the conversation is friendly but has not reached business.", "quote": "how do I take the conversation further to asking about how his business is going and like do you get what I'm trying to say like how do I get to that the actual part of the conversation", "lines": [505, 512]},
+        "member_inputs": {"status": "inferred", "text": "Something genuine to comment on, a set of discovery questions, a meeting objective.", "reason": "Lines 484-487, 513-526.", "lines": [484, 526]},
+        "prerequisites": {"status": "explicit", "text": "A response has been obtained first.", "quote": "you make that you get the response first that's literally the first objective but then the second is like okay I need data right", "lines": [533, 534]},
+        "ordered_steps": {"status": "explicit", "text": "1) Open with familiarity/context and get a response. 2) Ask questions, direct or subtle per the person, within the flow so it does not feel like a Q&A. 3) Gather data: what is working, what is not, why (inefficiencies). 4) Educate briefly on what you see. 5) Make the next step (meeting) the logical conclusion. 6) Use voice notes and tonality so the message lands as intended.", "quote": "the questions is going to lead the conversation you see so when you start asking these questions like in a subtle way which is like also in the flow of the conversation and it doesn't feel like a Q&A neither that is how you're going to guide the conversation towards the meeting", "lines": [513, 546]},
+        "decisions": {"status": "explicit", "text": "Direct vs subtle questioning depending on the person.", "quote": "for some people you can be really direct with it and with others you need to be like subtle with the questioning", "lines": [514, 515]},
+        "exceptions": {"status": "explicit", "text": "Do not interrogate robotically or pitch without context.", "quote": "I wasn't like the rest that's like maybe straight up pitching it directly or not even contextual or doesn't even sound like a human", "lines": [496, 497]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member's response rate '40%' (self-report); prospect 'a hundred K followers' (example).", "quote": "like my response rate isn't bad like tracking while it's like 40% I'm getting responses", "lines": [487, 492]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "DM conversation flow / question checklist; voice notes.", "reason": "Lines 523-526, 540-543.", "lines": [523, 543]},
+        "success_evidence": {"status": "explicit", "text": "The meeting is agreed (Harris got an in-person meeting).", "quote": "and then that worked and now I'm going to have an in-person meeting with him", "lines": [486, 486]}
+      },
+      "unsafe_or_rejected": [
+        "line 542: 'come across like genre like hey how does that look almost as if you're interested yourself in jumping into what he has' - posing as a prospective buyer to extract information; rejected.",
+        "lines 548-549: voice notes favoured because 'they can't just like look at what you said like in the notification they have to click the message' - choosing a format to defeat preview; caution, not adopted as a rationale."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p16",
+      "source_variant_note": "Body lines 540-549: use voice notes to control tonality so the message is received as intended; member adds that voice notes force a click because they cannot be previewed. The spec summary's 'permissioned voice, actual speaker, no impersonation, not notification evasion' is the spec author's gate; the body only recommends voice notes and tonality.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a DM question could be misread in text.", "quote": "you can play with the tonality on how you ask the question you see", "lines": [540, 541]},
+        "member_inputs": {"status": "inferred", "text": "The member's own voice recording.", "reason": "Lines 540-543.", "lines": [540, 543]},
+        "prerequisites": {"status": "not_applicable", "reason": "None."},
+        "ordered_steps": {"status": "explicit", "text": "1) Where tone matters, send a voice note instead of text. 2) Focus on how you say it so it is received as intended.", "quote": "so I give get their message the first one I get the response we can't just talk a little bit and then I just say like how's the coaching going like for example ... you can just send him a voice or two like that you can play with the tonality", "lines": [536, 546]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "not_applicable", "reason": "Own voice to a consenting conversation partner."},
+        "artifacts": {"status": "explicit", "text": "Voice notes.", "quote": "yeah nah yeah for sure the voice notes have been helping", "lines": [543, 547]},
+        "success_evidence": {"status": "explicit", "text": "Member reports voice notes 'works quite well'.", "quote": "they have to click the message it's it that's one thing I've been like okay that that works quite well", "lines": [549, 549]}
+      },
+      "unsafe_or_rejected": [
+        "lines 548-549: notification-preview evasion rationale (see p15)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p17",
+      "source_variant_note": "Body lines 550-600: systemise outreach with a sheet; separate time blocks: research prospects in the evening into the sheet, DM them first thing in the morning (sales first), then the rest of the day; keep a hit list of 10-15 people you really want to work with and work out how to reach them; use the 'Cuban link' (ask a mutual contact to connect you) because info people follow each other; networking groups and podcasts expand this. The spec summary's 'consented warm intro, no scraping private follows or MBang contact' is the spec author's gate; the body says 'DM your boy and be like can you connect me with him' (line 579).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When outreach is slow, unsystematic or the member loses track of who was contacted.", "quote": "it's not like all I clean in the sheet like you just said yeah if I want to get a you just have to put it like you just have to put time blocks on it too", "lines": [550, 557]},
+        "member_inputs": {"status": "inferred", "text": "A prospect sheet, a 10-15 person target list, and mutual contacts who can introduce.", "reason": "Lines 555-559, 571-579.", "lines": [555, 579]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Evening: research prospects and put them in a sheet. 2) Morning: message everyone on the sheet; start the day with sales. 3) Maintain a 10-15 person priority list and plan how to reach each. 4) Ask mutual contacts for introductions (Cuban link). 5) Optionally join networking groups/podcasts to widen the network.", "quote": "you just have people that you looked up on Instagram you put them on the sheet home immediately next morning you hit them up start the day with you know focusing on sales talking to you know and then afterwards you just continue with the structure of your day", "lines": [557, 591]},
+        "decisions": {"status": "explicit", "text": "Two separate blocks (research vs DMing) rather than doing both at once; setter can take over sheet-building later (p13).", "quote": "so you have two blocks because I'm doing both at once so then bro I go do like maybe 10 and that takes me so long", "lines": [565, 569]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'10-15 people' priority list; 'maybe 10' DMs when doing research and outreach together (member's example).", "quote": "you can also just put like a headless of 10-15 people that you actually really really want to work with", "lines": [567, 571]},
+        "rights_approval": {"status": "inferred", "text": "Warm introductions depend on the mutual contact's willingness; the body says simply to ask them.", "reason": "Line 579.", "lines": [577, 579]},
+        "artifacts": {"status": "explicit", "text": "Prospect sheet; 10-15 person target list.", "quote": "find it people with them in the sheet head them up easy I think that's a better way to do", "lines": [552, 571]},
+        "success_evidence": {"status": "explicit", "text": "Results with a few priority clients open doors; 'you only need a couple'.", "quote": "right yeah exactly because the thing is like bro you only need a couple", "lines": [573, 575]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p18",
+      "source_variant_note": "Body lines 602-611: Harris's math: 5k/month retainer plus 10k rev share per client -> seven clients to make 100k; host agrees and adds: for DFY keep few high-quality clients; consulting (like Timo) can take more because it is less hands-on. The spec summary notes 5k+10k = 15k x 7 = 105k gross, not exactly 100k net; the body does not do that arithmetic.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting a client-count target from pricing.", "quote": "I was I was running the numbers as well like if I charged like 5k a month with the 10k revshare if I make a client like if I can make 10k in the revshare of the client I just need like seven clients to make 100k", "lines": [602, 604]},
+        "member_inputs": {"status": "explicit", "text": "Retainer, expected rev share per client, revenue target, service type (DFY vs consulting).", "quote": "like especially if your service is done for you right if you have like a consulting in place as well like Timo for example okay then you can have like more people because you're not hands on", "lines": [602, 608]},
+        "prerequisites": {"status": "not_applicable", "reason": "Arithmetic planning."},
+        "ordered_steps": {"status": "explicit", "text": "1) Multiply retainer plus expected rev share per client. 2) Divide the target by that to get clients needed. 3) Cap DFY client count to quality clients; allow more for consulting.", "quote": "but like with a done for it's better to have like you know only quality quality clients that that you can generate a lot for and in return they pay you also accordingly you see", "lines": [602, 609]},
+        "decisions": {"status": "explicit", "text": "DFY -> few quality clients; consulting -> more clients possible.", "quote": "then you can have like more people because you're not hands on but like with a done for it's better to have like you know only quality quality clients", "lines": [606, 609]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "5k retainer + 10k rev share per client; seven clients -> '100k' (member's rounding; 7 x 15k = 105k gross, before costs/tax/refunds). Example, not a rule.", "quote": "I just need like seven clients to make 100k I could definitely do that seven clients yes", "lines": [603, 604]},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "inferred", "text": "A revenue/client-count plan.", "reason": "Lines 602-604.", "lines": [602, 604]},
+        "success_evidence": {"status": "inferred", "text": "Reaching the client count at the stated pricing.", "reason": "Lines 603-605.", "lines": [603, 605]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/m5jf9zzo9r.txt#p19",
+      "source_variant_note": "Body lines 612-621: Harris asks where to find a setter; the host offers to introduce him to people in communities that train setters and closers and asks him to send on Telegram a summary of the offer, pricing structure and the setter compensation structure. This is a personal offer from the host to a member in the recording; as the spec summary says, it is not authorisation for anyone else to contact or pay anyone.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "A member seeking a setter; the host offers a personal introduction.", "quote": "what's it where can I find a set off I was doing network groups and that yeah I will help you with that that's a good one of my people", "lines": [612, 613]},
+        "member_inputs": {"status": "explicit", "text": "Offer summary, pricing structure, setter compensation structure (sent via Telegram to the host).", "quote": "send me everything like you know a little small small summary of the offer and then the pricing structure for your offer the compensation structure for the center that the guys already have information if they if they asked for it", "lines": [618, 621]},
+        "prerequisites": {"status": "inferred", "text": "The host's personal network; not reproducible by others.", "reason": "Lines 613-616.", "lines": [613, 616]},
+        "ordered_steps": {"status": "explicit", "text": "Recorded as body evidence only: 1) member sends offer summary, pricing and setter comp to the host; 2) host introduces setter candidates from his network.", "quote": "I have some people in some good communities with service too like people who have like programs out here the train status and closures yeah yeah mine thought of them like I will hit you up with", "lines": [612, 621]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Not an instruction to contact or pay anyone on a member's behalf; depends entirely on the host's personal action.", "reason": "Lines 612-617.", "lines": [612, 617]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "inferred", "text": "Any introduction requires the member's and the candidates' agreement; nothing here authorises outreach.", "reason": "Lines 612-621.", "lines": [612, 621]},
+        "artifacts": {"status": "explicit", "text": "A short offer/pricing/compensation summary sent to the host.", "quote": "a little small small summary of the offer and then the pricing structure for your offer the compensation structure for the center", "lines": [619, 620]},
+        "success_evidence": {"status": "not_applicable", "reason": "Personal favour, not a procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

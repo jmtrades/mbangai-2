@@ -1,0 +1,141 @@
+{
+  "source_id": "S/boron_letters.txt",
+  "raw_sha256": "aa314f3e51fe72199beac949cfb47c25e49345754c317bc6b45f36390237fd61",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 01",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Authorship: the body is a third-party digest of Gary Halbert's book, not the book and not signed. Line 3: 'Gary Halbert's \"The Boron Letters\" is a remarkable collection of wisdom written by one of the most successful direct response copywriters in history. These letters, written to his son Bond while Halbert was in Boron Federal Prison Camp'. The digest's own author is unnamed ('Let me break down the core concepts and show how they can be applied to modern marketing.', line 3). Attribution is therefore mixed: principles attributed to Halbert; 'modern applications' sections (lines 88-199) are the anonymous digest author's extrapolation. No Jeremy Haynes or MBang attribution appears anywhere in the body.",
+    "Structure: Core Marketing Principles (5-50), Psychological Triggers (51-87), Applying to Modern Digital Marketing (88-182), Biggest Takeaways (183-190), Implementation Strategy (191-198). Lines 88-182 are not Halbert's words; they are the digest author's mapping.",
+    "Deception-adjacent tactics appear as neutral advice and are recorded under unsafe_or_rejected rather than as procedure fields where they would misrepresent: editorial look / hide the sale (35-39), journalistic bylines and dates on sales pages (117), ads that look like organic posts (153), 'explain why this particular viewer has been selected' (149), invented 'reason why' examples (66-68), scarcity/urgency techniques (53-57). The body itself qualifies several: 'relevant to the message' (50), 'unique and genuine' (69), 'Keep them real' is not in this body (that is the other S source).",
+    "Figures: five times readership (35); 77.6% and 31 days as examples of specificity (60-61); 1,000-5,000 people for small tests (170); 'at least 80% of your initial time' on research (192); four-email AIDA sequence (93-97). All are illustrative or the digest author's heuristics, none measured."
+  ],
+  "procedures": [
+    {
+      "id": "S/boron_letters.txt#p01",
+      "source_variant_note": "Body matches the spec's four pointers. (5-12) study markets not products: observe what people actually buy, look for hungry markets, use SRDS lists; 'starving crowd' beats everything. (13-39) A-pile/B-pile personal look, AIDA, first impressions, editorial look. (44-50) physical grabbers must be relevant. (58-69) specificity and 'reason why' with genuine reasons. These are principles, not an ordered procedure; the order below follows the body's numbering.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies before choosing or building any product/offer and when designing any outbound piece: pick a market with demonstrated buying first; then make the piece look personal, structure it AIDA, make a crisp first impression.", "quote": "The first rule of marketing success according to Halbert is: \"Sell people what they want to buy!\"", "lines": [5, 12]},
+        "member_inputs": {"status": "explicit", "text": "Evidence of what the target group already purchases (not what they say), list data such as SRDS, and the message/offer the piece will carry.", "quote": "Observe what people already purchase, not what they say they purchase", "lines": [9, 11]},
+        "prerequisites": {"status": "explicit", "text": "A 'starving crowd' (market with existing, demonstrated desire) identified before copy or offer work.", "quote": "No matter how good your product, copy, or offer is, nothing beats marketing to people with an existing, demonstrated desire.", "lines": [12, 12]},
+        "ordered_steps": {"status": "explicit", "text": "1) Study the market: observe actual purchases, find hungry markets, use list resources. 2) Make materials look personal (plain envelope, handwritten/typed address, real stamps, no teaser copy). 3) Structure with AIDA: attention (grabber), interest, desire, action. 4) Present a crisp first impression (quality, white space, inviting copy). 5) Use an editorial voice. 6) If using a grabber, make it relevant to the message. 7) Use specific numbers, time frames and testimonials with specific results. 8) Give a genuine reason why the offer exists.", "quote": "Attention: Capture interest immediately (often using a \"grabber\")", "lines": [5, 69]},
+        "decisions": {"status": "inferred", "text": "Whether to attach a grabber depends on whether one ties in naturally with what is sold.", "reason": "Line 50 conditions grabbers on relevance; no other branch is stated.", "lines": [45, 50]},
+        "exceptions": {"status": "explicit", "text": "Do not use a grabber that is not relevant to the message; do not study products/techniques instead of markets.", "quote": "The key is that these \"grabbers\" must be relevant to the message and tie in naturally with what you're selling.", "lines": [6, 50]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not proceed to product/copy until a market with demonstrated purchases is found.", "reason": "Lines 5-12 make market study the 'first rule'; this is a precedence, not a stated stop.", "lines": [5, 12]},
+        "numerical_assumptions": {"status": "explicit", "text": "Editorial content gets 'five times more readership than advertising' (asserted, uncited); 77.6% and 31 days are examples of specificity, not data.", "quote": "Exact numbers (77.6% instead of \"most people\")", "lines": [35, 61]},
+        "rights_approval": {"status": "inferred", "text": "Testimonials with specific results require real customers; the body does not mention consent explicitly.", "reason": "Line 63 asks for testimonials; nothing in the body addresses permission.", "lines": [63, 63]},
+        "artifacts": {"status": "explicit", "text": "Sales letters/mail pieces (envelope, address, stamp, body copy), AIDA-structured communications, editorial-style ads, grabbers, reason-why copy.", "quote": "Create sales letters that appear to be personal communications", "lines": [17, 39]},
+        "success_evidence": {"status": "inferred", "text": "Higher response rates; the body claims the 'You Are Special' approach 'dramatically increases response rates' without numbers.", "reason": "Line 43 is the only outcome statement in this range.", "lines": [43, 43]}
+      },
+      "unsafe_or_rejected": [
+        "lines 36-38: 'Design ads to look like newspaper or magazine articles' and 'Hide the \"sale\" aspect until after you've built interest' (misrepresenting a sales piece as editorial)",
+        "lines 66-68: reason-why examples ('I'm going out of business', 'I owe taxes and need to raise money quickly') would be fabricated stories if not literally true; body requires 'genuine' (69)",
+        "lines 53-57: scarcity/urgency techniques ('supplies are running out', 'price increases') would be fake scarcity unless true"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/boron_letters.txt#p02",
+      "source_variant_note": "Lines 88-182 are the digest author's modern mapping, not Halbert. Email (89-107): A-pile subject lines, four-email AIDA sequence, personalization beyond name, digital grabbers. Landing pages (108-128): first impression, editorial styling incl. bylines/dates, believability elements, market-focused messaging. VSLs (129-150): pattern interrupts, conversational delivery, structure with multiple CTAs, 'you are special' elements. Ad creatives (151-166): non-ad appearance, specificity, market focus, separate ad sets per segment. Funnel optimization (167-182): market-first tests of 1,000-5,000, sequential persuasion, measure by segment and time-to-purchase. Spec summary's 'verified circumstances' is the spec author's guard-rail; the body says 'Reference their specific circumstances' without a verification step.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when translating the principles to email, landing pages, VSLs, ad creatives and funnel testing in digital marketing.", "quote": "Applying These Principles to Modern Digital Marketing", "lines": [88, 88]},
+        "member_inputs": {"status": "explicit", "text": "Recipient-specific facts (circumstances, location, industry), proof assets (data, case studies with exact numbers, photos/video, third-party validation), testimonials with full names and locations, segment definitions.", "quote": "Reference their specific circumstances", "lines": [98, 166]},
+        "prerequisites": {"status": "explicit", "text": "Market tested first, before optimising offers or copy.", "quote": "Test markets before optimizing offers or copy", "lines": [168, 169]},
+        "ordered_steps": {"status": "explicit", "text": "1) Email: personal-looking subject lines; 4-email AIDA sequence; personalise beyond name; digital grabbers. 2) Landing page: clean/fast, value prop above fold, editorial styling, believability elements, market-focused messaging. 3) VSL: pattern-interrupt open, conversational delivery (read aloud before filming), hook-interest-desire structure with multiple CTAs and urgency close, 'only for' positioning. 4) Ads: non-ad appearance, precise numbers, real testimonials with names/locations, reason-why, separate ad sets per segment. 5) Funnel: test markets first with small tests, abandon products that do not fit; qualify first and hide order forms until after persuasion; track by segment and time-to-purchase; test grabbers and reason-why variants.", "quote": "Run small tests (1,000-5,000 people) before scaling", "lines": [89, 182]},
+        "decisions": {"status": "explicit", "text": "Segment-based: create separate ad sets for different customer segments; abandon products that do not fit active markets after small tests.", "quote": "Create separate ad sets for different customer segments", "lines": [166, 172]},
+        "exceptions": {"status": "explicit", "text": "Do not show obvious sales elements before engagement; do not show the order form until the persuasion sequence is complete.", "quote": "Hide order forms until after the full persuasion sequence", "lines": [113, 175]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Be willing to abandon a product that does not fit an active market after testing.", "quote": "Be willing to abandon products that don't fit active markets", "lines": [172, 172]},
+        "numerical_assumptions": {"status": "explicit", "text": "Small tests of 1,000-5,000 people before scaling (digest author's heuristic); four-email sequence; example copy figures '300 seasoned investors' (not in this body; see other source). All illustrative, no measured basis.", "quote": "Run small tests (1,000-5,000 people) before scaling", "lines": [93, 170]},
+        "rights_approval": {"status": "inferred", "text": "Showing 'real testimonials with full names and locations', real DMs/feedback, media mentions and certifications requires the subjects' permission and truth; the body does not mention consent.", "reason": "Lines 118, 122-123, 160 call for identified real people and third-party marks without any permission step.", "lines": [118, 160]},
+        "artifacts": {"status": "explicit", "text": "Email sequence (4 emails), landing page, VSL, ad creatives and ad sets, test plan and segment/time-to-purchase tracking.", "quote": "Email Sequences: Structure using the AIDA framework:", "lines": [93, 182]},
+        "success_evidence": {"status": "explicit", "text": "Engagement and conversion tracked by market segment; time-to-purchase; impact of grabbers/hooks and reason-why variants. No thresholds or windows given.", "quote": "Track engagement and conversion by market segment", "lines": [178, 182]}
+      },
+      "unsafe_or_rejected": [
+        "line 117: 'Include bylines, dates, and other journalistic elements' on a sales landing page (misrepresenting journalist/byline)",
+        "line 149: 'Explain why this particular viewer has been selected' (fabricated selection reason unless true)",
+        "lines 153-156: ads designed to look like organic posts / content recommendations / 'start like content, not commercials' (misrepresenting sponsorship)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/boron_letters.txt#p03",
+      "source_variant_note": "Implementation Strategy (191-198) in body order: 1) research first (at least 80% of initial time), 2) swipe file, 3) test one element at a time, 4) focus on attention, 5) monitoring systems, 6) reason-why for every offer, 7) read copy out loud before publishing. The spec's pointer covers items 2, 3, 5, 7; items 1, 4, 6 are also in the range and are recorded here.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies before creating any new campaign (research), when optimising an existing campaign (single-variable tests), and before publishing any piece (read aloud).", "quote": "Before creating any new marketing campaign, spend at least 80% of your initial time researching your market.", "lines": [191, 198]},
+        "member_inputs": {"status": "explicit", "text": "Market research findings (what they buy, language, problems), a collection of successful marketing examples, the campaign element to be tested, and the draft copy.", "quote": "Collect and study successful marketing examples that generate strong responses. Analyze why they work.", "lines": [192, 198]},
+        "prerequisites": {"status": "not_applicable", "reason": "Research is itself the first step; nothing earlier is required."},
+        "ordered_steps": {"status": "explicit", "text": "1) Market research first. 2) Create and study a swipe file. 3) Test one element at a time when optimising. 4) Prioritise capturing attention. 5) Build systems to monitor what the market buys and how it responds to competitors. 6) Develop a reason-why for every offer. 7) Read copy out loud before publishing.", "quote": "When optimizing existing campaigns, test one element at a time (subject lines, grabbers, offers, etc.) to identify what creates the biggest impact.", "lines": [192, 198]},
+        "decisions": {"status": "not_applicable", "reason": "Single sequence; no conditional branch in 191-198."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not publish before the read-aloud check.", "quote": "Before publishing any marketing piece, read it out loud to identify awkward phrasing, unnatural language, or flow problems.", "lines": [198, 198]},
+        "numerical_assumptions": {"status": "explicit", "text": "'at least 80% of your initial time' on research: digest author's heuristic, not a measured rule.", "quote": "spend at least 80% of your initial time researching your market.", "lines": [192, 192]},
+        "rights_approval": {"status": "inferred", "text": "A swipe file is for study and analysis; the body does not license copying others' work.", "reason": "Line 193 says 'Analyze why they work', not reproduce them.", "lines": [193, 193]},
+        "artifacts": {"status": "explicit", "text": "Swipe file, monitoring system, reason-why statement per offer, single-variable test plan.", "quote": "Create systems to track what your market is buying, how they're responding to competitors, and changes in their interests or needs.", "lines": [193, 197]},
+        "success_evidence": {"status": "inferred", "text": "Identify which single change 'creates the biggest impact'; no metric defined.", "reason": "Line 194 is the only outcome language.", "lines": [194, 194]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/boron_letters.txt#p04",
+      "source_variant_note": "This is the spec author's 'ethical override', not a body procedure. The body does ask for specific numbers (60-61), testimonials with specific results (63), 'genuine' reasons (69), real testimonials with full names/locations (160) and 'Third-party validation' (123), and calls for 'you are special' selection reasons (41-43, 149) and scarcity (53-57). It never adds a consent or evidence requirement. Fields below record what the body says; the 'require real evidence and consent' rule is marked inferred/unknown accordingly.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies whenever copy uses exact numbers, testimonials, authority marks, scarcity or a 'you were selected because' reason.", "quote": "\"I am offering you this deal because you (by virtue of some unique circumstance) are so special.\"", "lines": [41, 63]},
+        "member_inputs": {"status": "inferred", "text": "The actual figures, actual customer results, actual third-party validations and the true selection circumstance.", "reason": "The body asks for specifics (60-63, 120-123, 158-160) and 'genuine' reasons (69) but does not list evidence as an input.", "lines": [58, 69]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not state that evidence or consent must exist before using these elements."},
+        "ordered_steps": {"status": "unknown", "reason": "No steps for verifying claims or obtaining consent exist in the body."},
+        "decisions": {"status": "not_applicable", "reason": "Not a body procedure."},
+        "exceptions": {"status": "explicit", "text": "The only qualifier in the body: the more unique and genuine the reason, the more effective it is.", "quote": "The more unique and genuine the reason, the more effective it is.", "lines": [69, 69]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body never says to withhold a claim lacking evidence."},
+        "numerical_assumptions": {"status": "explicit", "text": "77.6% and 31 days are illustrative formats for specificity, not data to reuse.", "quote": "Precise time frames (31 days rather than \"about a month\")", "lines": [60, 61]},
+        "rights_approval": {"status": "unknown", "reason": "Consent for testimonials, names/locations or third-party marks is not addressed anywhere in the body."},
+        "artifacts": {"status": "explicit", "text": "Testimonials with specific results; real testimonials with full names and locations; third-party validation marks.", "quote": "Show real testimonials with full names and locations", "lines": [63, 160]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 41-43 and 149: 'you are special' / 'why this particular viewer has been selected' framing invites a fabricated selection reason unless the circumstance is real",
+        "lines 53-57: scarcity and urgency tactics invite fake scarcity/deadlines unless true"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/boron_letters.txt#p05",
+      "source_variant_note": "The spec statement ('Multiple VSL CTA placements can repeat one action, not violate Rule of One by inventing extra offers') is the spec author's reconciliation; the body only says 'Include multiple calls to action throughout' in the VSL structure (144) and, for AIDA, 'Tell them exactly what to do next' (27). The phrase 'Rule of One' does not appear in the body. Fields record the body's VSL structure.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when structuring a VSL.", "quote": "Video Sales Letters (VSLs)", "lines": [129, 145]},
+        "member_inputs": {"status": "inferred", "text": "The single next action the viewer should take, plus hook, information and transformation content.", "reason": "AIDA's Action (27) is singular ('exactly what to do next'); the VSL section lists hook/interest/desire/CTA/urgency (141-145).", "lines": [27, 145]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Attention-grabbing hook. 2) Build interest with fascinating information. 3) Create desire by describing transformations. 4) Include multiple calls to action throughout. 5) End with strong urgency elements.", "quote": "Include multiple calls to action throughout", "lines": [140, 145]},
+        "decisions": {"status": "not_applicable", "reason": "Single structure given."},
+        "exceptions": {"status": "unknown", "reason": "The body does not limit the number of distinct offers; the 'one action' constraint is the spec author's."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 129-150."},
+        "rights_approval": {"status": "not_applicable", "reason": "Structural guidance only."},
+        "artifacts": {"status": "explicit", "text": "A VSL script/structure with repeated CTAs and an urgency close.", "quote": "End with strong urgency elements", "lines": [140, 145]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 146-150: 'Explain why this particular viewer has been selected' and 'Create impression of insider or exclusive information' in a VSL (fabricated selection/exclusivity unless true)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/boron_letters.txt#p06",
+      "source_variant_note": "The spec statement ('80% research/1000-5000 test examples are not universally required or spend authority') is the spec author's caveat. The body does state both figures as recommendations (192: 'at least 80% of your initial time'; 170: 'Run small tests (1,000-5,000 people) before scaling'); neither is framed as optional in the body, and neither mentions money or authority. Recorded as explicit body heuristics with the caveat in this note.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies before any new campaign (research share) and before scaling (small test size).", "quote": "Test Small, Scale Winners: Halbert's approach of testing small (what he called \"A-Tests\") before investing heavily remains crucial in digital marketing.", "lines": [170, 192]},
+        "member_inputs": {"status": "inferred", "text": "Available time for research and an audience/list large enough for a 1,000-5,000-person test.", "reason": "Implied by the two figures; not listed.", "lines": [170, 192]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Spend at least 80% of initial time on market research. 2) Run a small test of 1,000-5,000 people. 3) Analyse objectively. 4) Scale winners; abandon non-fits.", "quote": "Analyze results objectively without ego", "lines": [168, 192]},
+        "decisions": {"status": "explicit", "text": "Scale only after a small test shows the market responds; otherwise abandon.", "quote": "Be willing to abandon products that don't fit active markets", "lines": [170, 172]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no case where the 80% or 1,000-5,000 figures do not apply."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not invest heavily before a small test.", "quote": "testing small (what he called \"A-Tests\") before investing heavily", "lines": [187, 187]},
+        "numerical_assumptions": {"status": "explicit", "text": "80% of initial time on research (unit: share of time; heuristic); 1,000-5,000 people per small test (unit: audience count; heuristic). Neither is measured or tied to a budget.", "quote": "Run small tests (1,000-5,000 people) before scaling", "lines": [170, 192]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not mention budgets, spend approval or who authorises tests."},
+        "artifacts": {"status": "inferred", "text": "A research dossier and a small-test plan.", "reason": "Implied by 192 and 170; no format given.", "lines": [170, 192]},
+        "success_evidence": {"status": "explicit", "text": "Small-test results analysed objectively before scaling; no metric or window stated.", "quote": "Analyze results objectively without ego", "lines": [171, 171]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

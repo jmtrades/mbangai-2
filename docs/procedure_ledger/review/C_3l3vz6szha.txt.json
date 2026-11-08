@@ -1,0 +1,348 @@
+{
+  "source_id": "C/3l3vz6szha.txt",
+  "raw_sha256": "be4932218d6b17a95a165e642ddf9ba6130defd3cb52dca4b6a69938815ba353",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 13",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or author statement. First-person trainer speaking to 'my close[r]' (line 13) and 'my salespeople and ... the salespeople of my client' (line 29); refers back to 'the last training that I did' (lines 7-8) and forward to 'the next video' (line 68). Programme hosting only; no named author.",
+    "Transcript is readable throughout. Minor garbles: 'two perfect cold video pictures' (line 53) and 'we got them from 0 to 360 branches in one one' (lines 61-62) are unrecoverable phrases.",
+    "The 7/11/4 rule here is stated as 'seven hours ... on 11 different locations on four different touch points' (lines 35-36); the sibling source C/0seno5wkiw.txt (lines 166-167) states it as 11 touch points on 4 locations. The two bodies swap the units, so the heuristic is internally inconsistent across sources; here it is attributed to Google (line 37) with no citation.",
+    "The spec summary's five procedure pointers exist in the body at the cited lines, but p02's 'never assert unsupported personal facts' and p05's 'no fabricated example results' are the spec author's guard-rails, not words in the body."
+  ],
+  "procedures": [
+    {
+      "id": "C/3l3vz6szha.txt#p01",
+      "source_variant_note": "Body frames this as the standard first-contact flow after a lead fills out a (Facebook) form: open by asking if they have questions, and when they ask one, give a direct explanation plus a longer video, rather than a bare video link. The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to every new lead who fills out the lead form and is contacted; the first point of contact asks whether they have questions, and the asset flow starts when they do.",
+          "quote": "when the potentially fills out the form, right? The fill out the form, simple Facebook platform, and they get contacted, we always initiate the first point of contact with a question if they have some additional questions that they want to get answered quickly",
+          "lines": [14, 16]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "A set of recorded sales-asset videos answering common questions (e.g. how the guarantee works), and a closer/setter who can write a concise explanation.",
+          "reason": "The flow requires 'a video that has a more lengthier explanation' to exist and someone to 'give them an explanation'; the body does not list inputs explicitly.",
+          "lines": [17, 21]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Sales-asset videos must already be recorded (by the business owner) and the lead must have come in via the form.",
+          "reason": "Lines 26-27 say the business owner records the sales aids; lines 14-15 start the flow from a submitted form.",
+          "lines": [14, 27]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) On first contact after the form, ask if they have additional questions they want answered quickly. 2) When they ask (e.g. about the guarantee), give an explanation in the message. 3) Also send the video with the longer, detailed explanation. 4) Keep sending the relevant sales assets so all their questions are answered as fast as possible.",
+          "quote": "We don't just send them a video. Hey, here's a one minute video that answers your question. No, like you want to make sure that you give them an explanation, okay? But you also give them a video that has a more lengthier explanation",
+          "lines": [13, 23]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Single path in the body: whatever the question, answer with explanation plus video (lines 17-21)."
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Do not reply with only a video link.",
+          "quote": "We don't just send them a video.",
+          "lines": [18, 18]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "The body gives no stop/wait condition for this step."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "About 5% of page visitors press play on the sales page video (reported from 'the last training', an observation not a rule); a 'one minute video' is the illustrative length of a bare video reply.",
+          "quote": "they watch only like only like 5% press play to watch this video",
+          "lines": [8, 18]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "No permission, budget or rights requirement is mentioned for sending explanations and videos."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Sales-asset videos (short and longer explanations per question) plus the written explanation sent with them.",
+          "quote": "that's what the sales assets come in. So that comes later down the sales process where we send them the sales assets and we give them all of these answers",
+          "lines": [21, 23]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Shorter buying cycle; by the call the lead has all answers so the call is only about pricing (and guarantee). No metric or window stated.",
+          "reason": "Lines 2-7 tie long sales cycles to late answers; lines 42-44 describe the desired end state of the call.",
+          "lines": [2, 44]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3l3vz6szha.txt#p02",
+      "source_variant_note": "Body: every question heard on a sales call is fed to the marketer so it can be pre-handled in the VSL and in sales-aid videos the business owner records; separately, salespeople guess which question a lead likely has at a given stage (using the lead form) and proactively send the matching asset as value-driven follow-up. The spec's 'never assert unsupported personal facts' is not in the body; the body only says to guess the question and send the asset.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies on every sales call (capture the questions) and at each stage of the sales process (guess and pre-empt the likely question with an asset).",
+          "quote": "we want to listen to every single question the person someone has on a sales call to make sure that the marketer, people like myself get that information and we pre-handle that in the VSL and in the sales aids",
+          "lines": [24, 26]
+        },
+        "member_inputs": {
+          "status": "explicit",
+          "text": "Questions raised on sales calls; the lead-form answers; the business owner's time to record the sales aids.",
+          "quote": "maybe depending on the lead form that they that they filled out, we send them the right sales asset",
+          "lines": [24, 33]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Sales calls are happening and being listened to; a lead form exists; a VSL exists to be updated.",
+          "reason": "Each is assumed by the described flow (lines 24-27, 32-33) but not stated as a precondition.",
+          "lines": [24, 33]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Listen to every question a prospect asks on a sales call. 2) Pass them to the marketer. 3) Pre-handle them in the VSL and in sales-aid videos the business owner records. 4) Use those assets inside the sales process, individually and creatively. 5) At each stage, guess the likely question (using the lead form) and send the matching asset as value-driven follow-up.",
+          "quote": "we always want to sometimes guess what kind of questions that they might have in this specific stage of the sales process, right? And therefore, with that information and when we guess the right, the right type of question that they might have, maybe depending on the lead form that they that they filled out, we send them the right sales asset",
+          "lines": [24, 34]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Which asset to send is chosen by the stage of the sales process and by what the lead form reveals.",
+          "quote": "maybe depending on the lead form that they that they filled out, we send them the right sales asset",
+          "lines": [29, 33]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "The body gives no case where this should not be done."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "No stop/wait condition in the body."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures in lines 24-34; the 7/11/4 figures at 35-37 are recorded under p03."
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "The business owner must agree to record the sales aids; no other permission is mentioned.",
+          "reason": "The body says the marketer wants 'the business owner then in this particular case to go and record', which presumes the owner's buy-in.",
+          "lines": [26, 27]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Updated VSL; recorded sales-aid videos per question; a question list gathered from calls.",
+          "quote": "we pre-handle that in the VSL and in the sales aids that we want the business owner then in this particular case to go and record",
+          "lines": [26, 27]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Lead gets their answer and is 'more nurtured' before the call; no measurement given.",
+          "reason": "Lines 33-34 state the intended effect only.",
+          "lines": [33, 34]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3l3vz6szha.txt#p03",
+      "source_variant_note": "Not a procedure: a heuristic the speaker calls the 'seven, eleven, four rule', attributed to Google without citation. In this body the units are 7 hours / 11 locations / 4 touch points; the sibling source C/0seno5wkiw.txt gives 11 touch points / 4 locations, so the figure is inconsistent across sources. The spec's 'inconsistent units' is confirmed only cross-source, not within this body.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Invoked as the reason to nurture leads with assets before the sales call: a buyer needs this much exposure to make an educated buying decision.",
+          "quote": "they get more nurtured because we want to follow, again, the seven, eleven, four rule",
+          "lines": [34, 35]
+        },
+        "member_inputs": {
+          "status": "not_applicable",
+          "reason": "A heuristic, not an action; nothing is supplied."
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "A heuristic, not an action."
+        },
+        "ordered_steps": {
+          "status": "not_applicable",
+          "reason": "The body states the rule but gives no steps for applying it beyond the nurture practices in p01/p02/p04."
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No branches."
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "7 hours of time with you; 11 different locations; 4 different touch points; stated as what a person needs 'according to Google' to decide. Presented as a rule of thumb, with no citation; the sibling source swaps the 11/4 units.",
+          "quote": "The seven, eleven, four rule means that they need to spend seven hours with you on 11 different locations on four different touch points. That's how long a person needs according to Google to make their educated buying decision.",
+          "lines": [35, 37]
+        },
+        "rights_approval": {
+          "status": "not_applicable",
+          "reason": "No action."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "No action."
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No validation of the heuristic is offered beyond 'according to Google'."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3l3vz6szha.txt#p04",
+      "source_variant_note": "Body: the speaker's team 'always' lets leads schedule only after about three days so the sales assets can answer every question and pre-sell before the call ('the seal before the seal'). Stated as the speaker's own standard practice, not as a universal rule for members; the spec's framing (this nurture strategy, not a universal restriction) is a fair reading but the word 'always' is the body's.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when a lead is about to book a sales call in this nurture-first process (ads, DMs or cold outreach): communication and asset delivery should happen before the call.",
+          "quote": "that's why we always give our leads a room of like three days, okay? To schedule, we always let them schedule after three days to make sure that we can indoctrinate them with these sales assets",
+          "lines": [47, 49]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The sales assets to deliver during the buffer, and control over the booking window.",
+          "reason": "The buffer exists 'to make sure that we can indoctrinate them with these sales assets'; both are presumed.",
+          "lines": [48, 50]
+        },
+        "prerequisites": {
+          "status": "explicit",
+          "text": "Communication must be established before the sales call; otherwise the lead arrives for education and the sale is lost.",
+          "quote": "if you don't establish communication before the sales call occurs, right? And this is the common rule. And this is a rule of thumb.",
+          "lines": [38, 39]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Establish communication before the call. 2) Let the lead schedule the call only after about three days. 3) During that window, send the sales assets and answer all their questions. 4) Pre-frame and pre-sell them so the call is only about pricing (and guarantee, if any).",
+          "quote": "They get all the answers and then on the call itself, it becomes only a question about pricing, maybe a guarantee if you have it in place.",
+          "lines": [38, 51]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Guarantee discussion on the call only applies if the member has a guarantee in place.",
+          "quote": "maybe a guarantee if you have it in place",
+          "lines": [44, 44]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Rule of thumb: the sale is killed when the lead comes to the call for education (questions unanswered beforehand), so do not run calls that way.",
+          "quote": "when the sale will be killed, if the lead comes to the call for education, right? So when they don't have their questions answered prior to the call occurring, then the sales call becomes a Q&A and then they need to think about it.",
+          "lines": [40, 42]
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Hold the call booking until roughly three days of nurture have passed.",
+          "reason": "'we always let them schedule after three days' is the speaker's gating rule; the body does not say what to do if a lead insists on booking sooner.",
+          "lines": [47, 49]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "About three days between first contact and the earliest call slot (the speaker's practice; 'like three days' is approximate).",
+          "quote": "we always give our leads a room of like three days",
+          "lines": [47, 48]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "No permission requirement mentioned."
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "A booking flow that opens slots three days out, and the pre-call asset sequence.",
+          "reason": "Implied by letting leads 'schedule after three days' and sending assets in between; not named as deliverables.",
+          "lines": [47, 50]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "The call reduces to a pricing (and guarantee) conversation because the lead has already made an educated decision.",
+          "quote": "And it gives them a lot of room to already make their educated buying decision themselves before they even hop on the call with you.",
+          "lines": [43, 47]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3l3vz6szha.txt#p05",
+      "source_variant_note": "Body: when sending a pre-selling video, 'sell them on watching it' by pre-framing it (this video answers your exact question / we updated the guarantee / here is a case study from a client in your situation). The spec's 'no fabricated example results' is the spec author's guard-rail; the body simply gives example scripts, one with a garbled result claim ('0 to 360 branches in one one').",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies every time a pre-selling video (question answer, update, case study) is sent to a lead.",
+          "quote": "if you want them to watch the pre-selling videos, you have to sell them on watching it, okay? So you want to hype it up, you want to pre-frame the video as well.",
+          "lines": [55, 57]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The lead's actual question; the relevant video or case-study video; any genuine update made to the thing being asked about.",
+          "reason": "The scripts reference 'the exact question that you had', 'a little update', and 'this case study video'; these must exist to be referenced.",
+          "lines": [57, 63]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "The video exists and is relevant to the lead's situation.",
+          "reason": "Pre-framing is described as wrapping an existing video; the body does not state prerequisites.",
+          "lines": [57, 59]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Tell the lead you have a specific video about their exact question (or a case study from a client like them). 2) Say what it contains or what changed. 3) Ask them to watch it and say where it is. 4) Treat non-viewing as your failure to sell the video, and improve.",
+          "quote": "hey, I got a specific video going over the exact question that you had about our guarantee and we did a little update on it. Please watch the video and the answer is there",
+          "lines": [57, 68]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Two framings: (a) a question-answer video framed around their exact question; (b) a case-study video framed around a client in their situation and why it applies to them.",
+          "quote": "Or, hey, we got this case study video from this specific line who was like in your situation. And I've seen that, yeah, we could use the same process for your case as well.",
+          "lines": [57, 63]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "'from 0 to 360 branches in one one' (lines 61-62) is an illustrative result inside a sample script; the figure is garbled and is an example, not a rule.",
+          "quote": "we got them from 0 to 360 branches in one one",
+          "lines": [61, 62]
+        },
+        "rights_approval": {
+          "status": "inferred",
+          "text": "Sharing a client's case-study video with prospects presumes that client's consent; the body does not mention it.",
+          "reason": "The case-study script names a specific client's situation and results.",
+          "lines": [59, 63]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Pre-frame messages (video notes) that accompany each pre-selling video.",
+          "quote": "When you send them a video note, I tell them, hey, I got a specific video going over the exact question that you had",
+          "lines": [57, 58]
+        },
+        "success_evidence": {
+          "status": "explicit",
+          "text": "Whether the lead watched the video; non-viewing means the pre-frame failed.",
+          "quote": "If they didn't watch the video, you didn't do a great job on selling the video, right? For them to watch it.",
+          "lines": [67, 68]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

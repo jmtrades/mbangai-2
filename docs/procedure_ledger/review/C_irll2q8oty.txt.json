@@ -1,0 +1,251 @@
+{
+  "source_id": "C/irll2q8oty.txt",
+  "raw_sha256": "0c55db8f32009ab12e75f1dec1d80b801b6dec80ee118c8c27f2adc92a709a01",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 04",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Auto-transcribed group call with an unnamed host (refers to 'my brother' and a COO, 509-512; based in the Netherlands, 484). Named participants: Isaac, Ted, Ben, Naro/Sam Naru (9-10, 53), Rochelle, Harry (441-442), Emil (348), 'Rinse's offer' (12). Speakers are not separated. Do not assert sole authorship.",
+    "Degraded ranges (unrecoverable): 30-33, 60-66, 98-113 (includes a stray CJK character at 113), 209-212, 226-229, 242-248, 292, 359, 395, 405, 426-433, 466. Line 514 is truncated mid-sentence.",
+    "Transcription artefacts: 'lube' (144) = Loom; 'Odia' (145) unclear; 'clock' (174-175) is probably 'Claude'; 'GROG' = Grok; 'chat GPD' = ChatGPT; 'Manichot' (277) = ManyChat; 'opus clips' (237) = OpusClip; 'base 44' = Base44; 'bands' = thousands of dollars.",
+    "Slurs and abusive language appear at 145 ('extremely lgbt' used pejoratively), 172, 187, 345, 402, 428 - recorded under unsafe_or_rejected and never carried into procedure text.",
+    "Lines 483-505 are the host's affiliate promotion of Base44 ('partnered up with a billion dollar AI company', '20 bucks a month', 'Payouts are becoming weekly', 'free fucking money') - unverified claims, recorded in p10/p11, not procedures.",
+    "Line 263 ('You guys have fucked on a shit that you bought that you gave me money for so you guys can just use anything') is the host permitting members to reuse purchased course material as lead magnets; it does not transfer copyright to the product or permit redistribution of others' material."
+  ],
+  "procedures": [
+    {
+      "id": "C/irll2q8oty.txt#p01",
+      "source_variant_note": "Wins round. A member reports two new clients and being at capacity ('six tops', 6-8). Another reports a 15k close and a Stripe hold of ~20k of client funds that cut webinar ad spend from a planned 12k to 5k (11-28); the host's reaction is 'just get your client to spend more' (29). A third member pitched 7K for a webinar build-out; the prospect's US bank blocked the payment so the deal is 'in limbo' (67-79). Spec's points - capacity check before adding clients, held/blocked payments are not collected cash, do not circumvent the bank - are supported by the body except that the body never says 'do not circumvent'; it simply waits for the bank call (74).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "At the weekly wins round, when a member reports growth or a pending payment.", "quote": "let me let me see like what is the capacity that you guys have for the agency right now", "lines": [6, 6]},
+        "member_inputs": {"status": "explicit", "text": "Current client count and fulfilment capacity; projected monthly revenue; status of any pending/held payments.", "quote": "I say probably like probably like six tops like that's it from like pushing it", "lines": [7, 8]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "inferred", "text": "1) Report wins (monetary or not). 2) State capacity before taking more clients. 3) Treat a held or bank-blocked payment as pending, not collected; wait for the payer to resolve with their bank. 4) Project the month.", "reason": "Assembled from the exchange at 2-8, 16-17, 72-79; the body does not present it as a procedure.", "lines": [2, 79]},
+        "decisions": {"status": "inferred", "text": "If at capacity (e.g., six clients), the member needs help/delegation before adding clients (4-8). If a payment is blocked by the bank, the prospect must call their bank; the deal stays open (72-79).", "reason": "Reviewer reading; the host offers no explicit rule.", "lines": [4, 79]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not count held (Stripe) or bank-blocked funds as cash collected or spend them.", "reason": "Lines 27-28 and 73-79 describe both as unavailable; the spec's phrasing is the reviewer's safeguard.", "lines": [27, 79]},
+        "numerical_assumptions": {"status": "explicit", "text": "Member-reported figures, not rules: 2 clients in 2 weeks (3); capacity 6 (8); 15k close (13); 'a hundred' (=$100k) projected this month (17); 25k ad budget to launch a new client (20); 100-150k per webinar (21); ~20k held by Stripe (27); 5k spent vs 12k intended (28); 7K pitched for webinar build-out (70); '4-M' at line 50 is garbled.", "quote": "because a striped fuck like took like 20k from the clients they held it so right now instead of spending 5k we should have spent like 12k for a webinar", "lines": [3, 70]},
+        "rights_approval": {"status": "inferred", "text": "Client ad budgets and payments belong to the client; 'get your client to spend more' (29) is a sales suggestion, not authority over client funds.", "reason": "Line 29.", "lines": [27, 29]},
+        "artifacts": {"status": "not_applicable", "reason": "Status conversation; nothing produced."},
+        "success_evidence": {"status": "explicit", "text": "Clients signed, cash collected, monthly projection.", "quote": "So what are you guys projecting for this month?", "lines": [16, 17]}
+      },
+      "unsafe_or_rejected": [
+        "line 29: 'just get your client to spend more bro' in response to a Stripe hold - pressure to increase client spend to cover a payment-processor issue; not a procedure.",
+        "line 50: '4-M loss' - garbled; do not record as a figure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/irll2q8oty.txt#p02",
+      "source_variant_note": "Deposit lesson (80-116). The host asks whether the member took a deposit; the member did not because the payment was promised within hours. The host teaches: use 'groupthink' language - 'usually when people verbally agree with us... we usually take a refundable deposit, doesn't matter how much it is' (94-97), framed as a standard 'you want to work with a person like me who's like that... consider yourself lucky' (114-115). The 'lock your place in' phrasing (90-93) is the member's client's office language. Spec's conditions (deposit refundable only if the contract says so; no invented scarcity) are safeguards; the body does not state them.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a prospect verbally agrees but payment is deferred (e.g., bank block, partner sign-off).", "quote": "Did you get the positive? I didn't because the thing is he originally said like he will be able to swear within like the next few hours.", "lines": [80, 82]},
+        "member_inputs": {"status": "inferred", "text": "A deposit amount and refund terms; the payment link.", "reason": "The script says 'doesn't matter how much it is' (97) and calls it refundable; nothing else is specified.", "lines": [96, 97]},
+        "prerequisites": {"status": "inferred", "text": "A verbal yes on the call.", "reason": "Line 96 conditions the ask on verbal agreement.", "lines": [96, 96]},
+        "ordered_steps": {"status": "explicit", "text": "1) After verbal agreement, state that a refundable deposit is your usual practice. 2) Frame it as a standard you hold. 3) Collect the deposit before ending the call.", "quote": "you say, hey, usually when people verbally agree with us and they say that they are willing to move forward, we usually take a refundable deposit, doesn't matter how much it is", "lines": [94, 97]},
+        "decisions": {"status": "not_applicable", "reason": "Single script."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Only call the deposit refundable if the agreement actually makes it refundable; do not invent 'lock your place in' scarcity.", "reason": "Reviewer safeguard; the body's 'lock your place in' (90-93) and 'consider yourself lucky' (115) are pressure framings.", "lines": [90, 115]},
+        "numerical_assumptions": {"status": "explicit", "text": "No fixed deposit amount ('doesn't matter how much it is'); 7K deal context.", "quote": "doesn't matter how much it is", "lines": [97, 97]},
+        "rights_approval": {"status": "inferred", "text": "Taking money is a payment action requiring the prospect's consent and the member's real refund terms; the product never collects a deposit on its own.", "reason": "Payment action; the body gives no approval step.", "lines": [94, 97]},
+        "artifacts": {"status": "inferred", "text": "A deposit invoice/payment and the refund terms.", "reason": "Implied by taking a refundable deposit.", "lines": [96, 97]},
+        "success_evidence": {"status": "inferred", "text": "Deposit received on the call; deal not left 'in limbo'.", "reason": "Lines 75 and 84-87 contrast the limbo with the deposit.", "lines": [75, 87]}
+      },
+      "unsafe_or_rejected": [
+        "lines 90-93: 'lock your place in' - scarcity framing; only usable if places are genuinely limited.",
+        "line 94: 'you just use groupthink' and 114-115: 'consider yourself lucky' - social-pressure framing; rejected as procedure wording.",
+        "lines 96-97: calling a deposit 'refundable' when terms are unspecified - must match the real agreement."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/irll2q8oty.txt#p03",
+      "source_variant_note": "B2B vs B2C generalisation (119-130): B2B buyers are richer with low urgency and longer cycles; B2C buyers have high urgency, little money and buy on impulse; the ideal is a rich B2C-like buyer with high urgency; you 'build your client up to that point' with pre-call assets and nurture (131-132). Line 127-128 says 'longer when it comes to B2C compared to B2C' - a slip (should be B2B vs B2C). Spec matches: a heuristic, not a categorical rule.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When designing follow-up for B2B prospects, who the host says have money but low urgency.", "quote": "We're selling to richer people. We're selling to people that have low urgency.", "lines": [120, 121]},
+        "member_inputs": {"status": "not_applicable", "reason": "Conceptual framing; nothing to supply."},
+        "prerequisites": {"status": "not_applicable", "reason": "Conceptual framing."},
+        "ordered_steps": {"status": "inferred", "text": "1) Recognise the prospect type (B2B low urgency vs B2C high urgency). 2) For low-urgency buyers, build urgency and trust through pre-call assets and nurture rather than expecting fast closes.", "reason": "Lines 125-132; the body states the diagnosis and the remedy loosely.", "lines": [119, 132]},
+        "decisions": {"status": "explicit", "text": "B2C: high urgency, no money, impulse buyers -> fast cycle. B2B: money, low urgency -> longer cycle, needs nurture.", "quote": "You want to understand that B2C, they usually have very high urgency, but no money, B2B money, low urgency, understand?", "lines": [125, 126]},
+        "exceptions": {"status": "contradictory", "text": "Line 127-128 says cycles are longer 'when it comes to B2C compared to B2C', contradicting line 125-126 where B2B is the low-urgency, longer-cycle side.", "reason": "Transcription or speaker slip; the intended meaning (B2B longer) is clear from 125-126 but the words conflict.", "lines": [125, 128]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Conceptual framing."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Conceptual framing."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 125-128: 'B2C... no money' / 'very highly emotional impulse buyers' - stereotype about consumer buyers; usable only as a loose heuristic, never as a screening rule."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/irll2q8oty.txt#p04",
+      "source_variant_note": "YouTube as a follow-up/nurture tool (132-169). Body: everyone should have YouTube; for the first six months it is nurture, not a search engine; make videos for leads already in the pipeline, optionally saying 'I made this video especially for you' (139-140); 10-25 minutes; a breakdown, an anchor, or a video on the prospect's bottleneck; titles/thumbnails around that (140-142); record simply with Loom, OBS or a whiteboard (144-147); pitch at the START of every video (148-157); description carries a free lead magnet plus paid options and a community link (158-168); send to pipeline (168). Spec matches; spec's caveat that the pitch-at-start/links rule is for this nurture strategy, not for cold no-CTA content, is a scope note.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "For leads already in the member's pipeline, during the first ~6 months of a YouTube channel; the videos are follow-up assets, not search content.", "quote": "It's not a search engine for you guys yet. It's not. It's to nurture the leads in the pipeline that you guys have right now today", "lines": [134, 139]},
+        "member_inputs": {"status": "explicit", "text": "Knowledge of the lead's bottleneck; a free lead magnet (training/guide/SOP); paid offer links; optional free community; recording setup (Loom/OBS/whiteboard).", "quote": "you ideally have a freebie something for free that you can get away some sort of a free trading or guide or whatever right to collect some leads and some some information and then you want to have your paid options as well", "lines": [140, 166]},
+        "prerequisites": {"status": "explicit", "text": "A YouTube channel; leads in the pipeline to send to.", "quote": "They always say that all of you guys should have YouTube by the way", "lines": [132, 133]},
+        "ordered_steps": {"status": "explicit", "text": "1) Pick a topic: breakdown, anchor, or the lead's current bottleneck. 2) Record 10-25 minutes, simply (Loom/OBS/whiteboard), clean and simple. 3) Open with the pitch: 'if you're watching this... check the links below for the right person', then start the content. 4) Build titles/thumbnails around the topic. 5) In the description, put a free lead magnet, paid options and optionally a free community link. 6) Send the video to pipeline leads.", "quote": "you want to pitch in every single video at the start, you don't want to wait till the f***ing end or at the middle", "lines": [139, 168]},
+        "decisions": {"status": "explicit", "text": "Video type: breakdown vs anchor vs bottleneck-specific. Recording: Loom (host dislikes it) vs OBS vs whiteboard. Funnel: free lead magnet and/or free community plus paid 1:1 or done-for-you links.", "quote": "It can be a breakdown, it can be an anchor, or it can be specifically to the bottleneck that they are facing today.", "lines": [141, 166]},
+        "exceptions": {"status": "explicit", "text": "Do not make videos longer than ~25 minutes; do not treat YouTube as search/SEO in the first six months; do not over-produce.", "quote": "the videos ideally you don't want to make them too long because they're still rich people you want to make in 10 minutes up to 25 minutes doesn't to be longer than that.", "lines": [140, 147]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "First six months = nurture phase (host heuristic, attributed to 'they say'); 10-25 minutes video length (guideline).", "quote": "they say the first six months the first six months is is nurture.", "lines": [134, 140]},
+        "rights_approval": {"status": "inferred", "text": "Publishing on the member's channel and sending to leads are the member's publish/outgoing actions; the 'I made this video especially for you' line must be true for the recipient.", "reason": "Lines 139-140 and 168; the body has no approval step.", "lines": [139, 168]},
+        "artifacts": {"status": "explicit", "text": "A 10-25 minute YouTube video with a pitch at the start, title, thumbnail, and a description containing free and paid links.", "quote": "So we have the pitches to start, we have the duration, we have free or paid, we send it to the people inside of our pipeline", "lines": [167, 168]},
+        "success_evidence": {"status": "inferred", "text": "Leads stay top of mind and move through the pipeline; no metric or window.", "reason": "Lines 192-194 describe the purpose ('staying top of mind... In the sales process').", "lines": [192, 194]}
+      },
+      "unsafe_or_rejected": [
+        "line 145: 'extremely lgbt to use' - slur used to disparage a tool; never reproduce.",
+        "line 139-140: 'I made this video especially for you you inspired me with your problems' - only sendable when true for that lead."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/irll2q8oty.txt#p05",
+      "source_variant_note": "Production shortcuts (170-186): no thumbnail designer or editor; edit in CapCut in five minutes; 'add it with clock' (likely edit with Claude); thumbnails via Grok or ChatGPT from a description; thumbnail should hint at content, blur parts for curiosity, may anchor to a revenue number, look professional, and show the member's face smiling. The spec notes these are the host's reported tool uses, not evidence of the product's connected tools, and that numbers/faces must be truthful and licensed.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When producing the follow-up YouTube videos and their thumbnails.", "quote": "Don't go crazy with, I maybe need a thumbnail designer or I need someone to fucking cut and edit my shit.", "lines": [170, 171]},
+        "member_inputs": {"status": "explicit", "text": "A thumbnail description; the member's own photo; optionally a real revenue number to anchor.", "quote": "I use chat GPD or GROG for the thumbnails. And you just make it descriptions.", "lines": [176, 177]},
+        "prerequisites": {"status": "inferred", "text": "The recorded video (p04).", "reason": "Editing and thumbnails follow recording.", "lines": [170, 171]},
+        "ordered_steps": {"status": "explicit", "text": "1) Edit quickly yourself (CapCut, ~5 minutes). 2) Generate the thumbnail with an AI image tool from a description. 3) Make it say what the video is about but blur parts for curiosity. 4) Optionally anchor to a revenue number. 5) Keep layout professional and clean. 6) Show your face clearly, smiling or professional.", "quote": "it has to say a little bit what it is about in the video video, but blur some parts out for curiosity, right? So it has to strike curiosity as well. Sometimes they can anchor to a number, so revenue number, that's pretty much it.", "lines": [171, 186]},
+        "decisions": {"status": "explicit", "text": "Lifestyle videos may justify an editor; otherwise self-edit.", "quote": "If you're doing some fucking lifestyle videos and shit, okay cool, that makes sense.", "lines": [173, 173]},
+        "exceptions": {"status": "explicit", "text": "Do not wait on editors; do not produce sloppy-looking thumbnails.", "quote": "Not some random ship, you know, that looks like ship, don't do that.", "lines": [172, 184]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'five minutes' for a CapCut edit (host's claim); 'anchor to a number, so revenue number' - any number used must be real.", "quote": "Oh, cap cut, I do it five minutes.", "lines": [171, 182]},
+        "rights_approval": {"status": "inferred", "text": "AI-generated thumbnails must use the member's own licensed likeness and true figures; third-party tools (Grok/ChatGPT/Claude/CapCut) are the host's choices, not product capabilities.", "reason": "Lines 174-186 name tools and a face; no rights discussion in the body.", "lines": [174, 186]},
+        "artifacts": {"status": "explicit", "text": "Edited video and an AI-generated thumbnail.", "quote": "Thumbnails, bro, you use fucking GROG for thumbnails, GROG or chat GPD.", "lines": [176, 176]},
+        "success_evidence": {"status": "unknown", "reason": "No measure stated (curiosity/click is implied, 180-181)."}
+      },
+      "unsafe_or_rejected": [
+        "line 172: 'retarded editors' - slur; never reproduce.",
+        "line 182: anchoring thumbnails to a revenue number - only with a real, attributable figure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/irll2q8oty.txt#p06",
+      "source_variant_note": "Clipping long-form into shorts and the lead-magnet CTA (220-290): clip with OpusClip or by hand-picking 'fire' snippets (237-240); title/copy must transfer a belief about you and your authority to a first-time viewer (250-257); always give away a lead magnet tied to the title - can reuse the same material with different angles (259-271); end-screen CTA to comment a congruent keyword (272-277), optionally automated with ManyChat; buyers then enter the sales process/CRM and receive YouTube videos, emails and more free help (278-290). Spec matches; spec's note that line 263 does not grant copyright/PII redistribution is correct.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After long-form videos exist, to produce short-form clips for omnipresence and lead capture.", "quote": "But that's when it comes to content. And then what you can do with this, you can clip it.", "lines": [220, 220]},
+        "member_inputs": {"status": "explicit", "text": "Long-form recordings; a lead magnet (can be existing material); the comment keyword; CRM; optional ManyChat.", "quote": "You want to have a lead magnet. You want to always give something away.", "lines": [237, 277]},
+        "prerequisites": {"status": "inferred", "text": "Long-form videos (p04) and a CRM to receive leads.", "reason": "Lines 237, 280.", "lines": [237, 280]},
+        "ordered_steps": {"status": "explicit", "text": "1) Clip the long-form with OpusClip or select snippets manually. 2) Write the title/copy to transfer the belief a first-time viewer needs about you and your authority. 3) Attach a lead magnet tied to the title and solution. 4) End the clip with an on-screen CTA to comment a keyword (e.g., 'webinars', '100k'), kept congruent; optionally automate delivery with ManyChat. 5) Move responders into the CRM/sales process; send them YouTube videos, emails and more free value.", "quote": "At the end of the video, you want them to comment that, but he wants to have it on-screen. He wants to have it on-screen at the end.", "lines": [237, 284]},
+        "decisions": {"status": "explicit", "text": "OpusClip vs manual snippet selection; ManyChat automation vs manual replies (host is 'not a fan' but allows it).", "quote": "Now with these, with these videos, I use opus, opus clips. Now, I use it, I use it most of the time, but sometimes I just, I just literally, I like, I recall something", "lines": [237, 277]},
+        "exceptions": {"status": "explicit", "text": "Do not publish content without something to give away.", "quote": "There is no reason. We don't make content.", "lines": [259, 262]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'100k' as an example comment keyword/anchor (example, not a rule).", "quote": "Webinars grow up, the 100k, whatever anchor you want it, but keep the word congruent as much as possible.", "lines": [276, 277]},
+        "rights_approval": {"status": "explicit", "text": "The host permits members to reuse material they bought from him as lead magnets; this is the host's permission for his own material only and does not cover third-party content or redistribution of personal data.", "quote": "You guys have fucked on a shit that you bought that you gave me money for so you guys can just use anything Just to give away and just tie it back to the title tie it back to what the solution actually is", "lines": [263, 264]},
+        "artifacts": {"status": "explicit", "text": "Short clips with titles, a lead magnet, a comment-keyword CTA, and CRM entries for responders.", "quote": "You put them into the CRM, boom, boom, boom, boom,", "lines": [280, 280]},
+        "success_evidence": {"status": "inferred", "text": "Comments/lead-magnet claims and leads entering the CRM; 'viral' is mentioned anecdotally (222) and is not promised.", "reason": "Lines 272-280 describe the capture mechanics; no metric.", "lines": [222, 280]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/irll2q8oty.txt#p07",
+      "source_variant_note": "Spec-author guardrail: clips must keep the substantive conditions, negations and permissions of the source even when short, and virality is not guaranteed. Not in the body; the body mentions going viral anecdotally (222, 326) and clipping 'crazy shit' (223).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Guardrail, not a body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Guardrail."},
+        "prerequisites": {"status": "not_applicable", "reason": "Guardrail."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Guardrail."},
+        "decisions": {"status": "not_applicable", "reason": "Guardrail."},
+        "exceptions": {"status": "not_applicable", "reason": "Guardrail."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Guardrail."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Guardrail."},
+        "artifacts": {"status": "not_applicable", "reason": "Guardrail."},
+        "success_evidence": {"status": "degraded", "text": "Body's only related claim is anecdotal virality ('I would like viral a couple of times', 222; 'it goes viral in shit', 326) - not a measure.", "reason": "Garbled, anecdotal; no metric.", "lines": [222, 326]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/irll2q8oty.txt#p08",
+      "source_variant_note": "'On-site' reels (313-357): when a real event or client issue happens, immediately make a spontaneous reel or YouTube video about it (green screen allowed, 325); these random, emotion-driven videos are 'the bangers' and build personal brand because the emotion and story are real (321-343). Example given is a car video insulting slow prospects (344-350). Spec: requires an actual event, not fabricated authenticity - supported by the body's own rationale (334-335, 'real life experiences and real life storytelling').",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a real event, client problem or frustration occurs that the member can speak about immediately.", "quote": "Oh, this happened. Boom. Let me make a video about it.", "lines": [327, 327]},
+        "member_inputs": {"status": "inferred", "text": "The real event/story; phone camera or green screen.", "reason": "Lines 325-327, 334-335.", "lines": [325, 335]},
+        "prerequisites": {"status": "explicit", "text": "An actual event with real emotion; it cannot be planned months ahead.", "quote": "So we're leveraging the emotion, real leveraging real life experiences and real life storytelling to transfer energy better", "lines": [328, 335]},
+        "ordered_steps": {"status": "explicit", "text": "1) Notice a real event/problem (e.g., a prospect's numbers reveal an issue). 2) Record immediately - a reel on site or a YouTube video, green screen if needed. 3) Speak with the real emotion of the moment. 4) Publish and, where relevant, send to the lead it concerns.", "quote": "You pull out your form. So literally, I call it on-site, on-site, on-site, or sometimes also YouTube videos. These random ones, these are usually the bangers", "lines": [315, 327]},
+        "decisions": {"status": "explicit", "text": "Reel vs YouTube video; on-location vs green screen.", "quote": "you can just do a green screen talk about Some crazy shit", "lines": [319, 326]},
+        "exceptions": {"status": "inferred", "text": "Does not apply when there is no real event - authenticity cannot be staged.", "reason": "Lines 328-329 and 334-335 ground the value in real events.", "lines": [328, 335]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "Talking about a client's issue on camera needs the client's consent and anonymisation; the body does not address it.", "reason": "Lines 315-317, 441-446 use client situations as content.", "lines": [315, 446]},
+        "artifacts": {"status": "explicit", "text": "An on-site reel or spontaneous YouTube video.", "quote": "on-site reels.", "lines": [322, 322]},
+        "success_evidence": {"status": "explicit", "text": "The host reports these as his best-performing videos and that they humanise/build the brand; anecdotal, no metric.", "quote": "One of the best videos that I have, even on Instagram right now, was when I was in my car driving", "lines": [343, 344]}
+      },
+      "unsafe_or_rejected": [
+        "lines 344-347: example reel content 'I don't want to be surrounded by retards anymore' - slur and contempt for prospects; never reproduce.",
+        "lines 328-330: 'Gary... making people grow on side' - unclear reference; not a procedure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/irll2q8oty.txt#p09",
+      "source_variant_note": "Personalised follow-up for known pipeline leads (361-399, with contrast at 187-193): once a lead has told you their bottleneck (via lead magnet, conversation or comment), make or send a reel/YouTube video/sales asset that addresses that exact problem rather than nagging 'is it done yet?'; the goal is trust and feeling safe about the investment; sending content without that relevance is 'forced consumption' (373-377). Lines 400-437 add 'framing' language about standards, using slurs to describe slow prospects - rejected. Spec's 'respect NO/opt-out' is a safeguard; the body says nothing about opt-outs.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "For leads in the pipeline whose issue the member knows, between first contact and close.", "quote": "in terms of the people that are in the pipeline, that you know, and you know their issues, you haven't conversation with them because they got a neat magnet from you, they saw your YouTube", "lines": [361, 363]},
+        "member_inputs": {"status": "explicit", "text": "The lead's stated bottleneck; existing reels/videos/sales assets or the ability to make one.", "quote": "Now I know what he's struggling with. What can I do? I can literally make an onsite room on site and maybe already have a real talking about this shit.", "lines": [367, 369]},
+        "prerequisites": {"status": "inferred", "text": "A prior interaction that revealed the issue (lead magnet download, DM, comment).", "reason": "Lines 362-367.", "lines": [362, 367]},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify the lead's specific struggle. 2) Make (or pick) a reel/YouTube video/sales asset about it. 3) Send it with a short note ('I made a real about that. Check this out'). 4) Keep sending help that makes them money; stay top of mind. 5) When trust is built, they ask you to come in.", "quote": "So when you do that you send them the reels or sales assets or sales assets too. I made a real about that. Check this out.", "lines": [361, 393]},
+        "decisions": {"status": "explicit", "text": "Use an existing reel/video if one covers the issue; otherwise make a new one.", "quote": "I maybe have a YouTube video or I need to make a YouTube video about that", "lines": [369, 370]},
+        "exceptions": {"status": "explicit", "text": "Do not send generic nagging follow-ups or content unrelated to their issue ('forced consumption').", "quote": "But right now you're forced, you're sending your sending forced consumption.", "lines": [187, 374]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop/opt-out rule; it urges omnipresence (392)."},
+        "numerical_assumptions": {"status": "degraded", "text": "'They reach fucking seven hours' (381) - garbled, unusable; 'a couple of videos' before the ask (382).", "reason": "Line 381 is unintelligible.", "lines": [381, 382]},
+        "rights_approval": {"status": "inferred", "text": "Each send is an outgoing message to a lead and requires member approval; the 'you inspired me' framing must be true.", "reason": "Lines 190-192, 372; no approval step in body.", "lines": [190, 372]},
+        "artifacts": {"status": "explicit", "text": "Bottleneck-specific reels, YouTube videos or sales assets sent to the lead.", "quote": "send them videos on how you can help them, develop new shit that can help them make more money.", "lines": [378, 379]},
+        "success_evidence": {"status": "explicit", "text": "The lead comes back asking for help ('I need this earlier'); trust present by the time of the call (member example 396-399). Anecdotal, no metric.", "quote": "by the time he shopped at a call like obviously I didn't close him but there was that trust there and I think that definitely helped out a lot", "lines": [396, 399]}
+      },
+      "unsafe_or_rejected": [
+        "lines 187-188: 'Is it done yet? Like a little bitch and shit' - abusive characterisation of follow-up; never reproduce.",
+        "lines 400-404, 428: 'why are you operating like a retard? Why are you so slow?... That's kind of the language that we use' - slur-based 'framing' of prospects; rejected.",
+        "lines 421-424: framing 'almost like spells... people want to protect their identity' - manipulation framing; rejected.",
+        "lines 388-393: 'You have to be omnipresent' with no opt-out or cap - follow-up must respect refusal and frequency limits."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/irll2q8oty.txt#p10",
+      "source_variant_note": "Not a member procedure. The host announces an affiliate partnership with Base44 (483-505): claims it is a 'billion dollar AI company', 'like loveable, does everything, has super agents', builds landing pages, stores, trading dashboards; 'they pay 20 bucks a month'; others are 'ripping a million dollars a month'; members can put clients under the host's affiliate link and get a payout dashboard with weekly payouts; 'free fucking money'. All unverified promotion. Spec matches.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Affiliate promotion, not a teaching procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Promotion."},
+        "prerequisites": {"status": "not_applicable", "reason": "Promotion."},
+        "ordered_steps": {"status": "explicit", "text": "Host's offer: message the host (or his brother/COO) if you want clients on Base44; he sets up a group chat and payout dashboard.", "quote": "Send me a chat, send me on what set if you guys want to have some ideas or want some clients to hop onto this. And I'll make sure that you guys are set up, group chat everyone gets their own dashboard for the payouts.", "lines": [502, 504]},
+        "decisions": {"status": "not_applicable", "reason": "Promotion."},
+        "exceptions": {"status": "not_applicable", "reason": "Promotion."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "No purchase, sign-up, referral or contact on this basis without the member's explicit decision; none of the claims are verified.", "reason": "Reviewer safeguard; the body is a sales pitch to members.", "lines": [483, 505]},
+        "numerical_assumptions": {"status": "explicit", "text": "Unverified promotional figures: 'billion dollar AI company' (483); '250 Baht' (486, garbled); '20 bucks a month' (496); 'a million dollars a month' earned by others (497); weekly payouts (504).", "quote": "the tool that is also super valuable and they pay 20 bucks a month. Who doesn't have 20 bucks a month?", "lines": [483, 504]},
+        "rights_approval": {"status": "inferred", "text": "Affiliate referrals, client sign-ups and payouts are financial/outgoing actions requiring member and client consent; no rights to Base44 branding or pricing are established here.", "reason": "Lines 485, 489, 503-504.", "lines": [485, 504]},
+        "artifacts": {"status": "not_applicable", "reason": "Promotion; the 'VSL for base 44' (477) is the host's own task."},
+        "success_evidence": {"status": "not_applicable", "reason": "Promotion."}
+      },
+      "unsafe_or_rejected": [
+        "lines 483-505: affiliate pitch with unverified wealth claims ('ripping a million dollars a month', 'free fucking money') - not to be repeated as fact or used to sell to members' clients.",
+        "lines 499-501: positioning Base44 as 'a great selling angle for the dumpery clients themselves' then 'upsell them in the back end' - disparages clients; rejected wording."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/irll2q8oty.txt#p11",
+      "source_variant_note": "Spec-author implementation note: if a per-affiliate payout dashboard (504) were ever productised it would need tenant isolation and real receipts; no automatic purchase/transfer/contact arises from this audit. The body only says 'everyone gets their own dashboard for the payouts. Payouts are becoming weekly' (504).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Implementation note, not a body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Implementation note."},
+        "prerequisites": {"status": "not_applicable", "reason": "Implementation note."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Implementation note."},
+        "decisions": {"status": "not_applicable", "reason": "Implementation note."},
+        "exceptions": {"status": "not_applicable", "reason": "Implementation note."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Implementation note."},
+        "numerical_assumptions": {"status": "explicit", "text": "Weekly payouts (host's claim, unverified).", "quote": "Payouts are becoming weekly forward as well.", "lines": [504, 505]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not say who operates the dashboard or under what terms."},
+        "artifacts": {"status": "explicit", "text": "A per-member payout dashboard (host's offering, not a product artifact).", "quote": "group chat everyone gets their own dashboard for the payouts.", "lines": [504, 504]},
+        "success_evidence": {"status": "not_applicable", "reason": "Implementation note."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

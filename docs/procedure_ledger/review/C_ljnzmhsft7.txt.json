@@ -1,0 +1,278 @@
+{
+  "source_id": "C/ljnzmhsft7.txt",
+  "raw_sha256": "36833db9550143e9b1ed995d7cfbbbd3d4e790a0201abcbc36ca028962084fce",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 04",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Auto-transcribed group coaching call with an unnamed host ('me and Zach', 532; 'my brother', 434; 'my partner back then', 498). Participants/third parties named: Isaac (136, 311, 347), 'Ramasa'/'romance' (294, 394, 400), David (209), Chris (257), Jordan (491), JJ (448, 536), Caleb (384), 'Yvonneu'/Ivan (548, 563), Samuel (552). Speakers are not separated. Do not assert sole authorship.",
+    "Heavy corruption: 18-35 ('Go.' x18), 43-54 (repeated 'of a turn'), 57-81 ('and' x24), 96, 358-379 ('We have almost a lot of people' x22), 401-422 (fragmentary), 507-516. The guarantee being described at 36-84 is only partly recoverable: '100% ... minimum or X return' (56) and '35k... back in the first... 14 days... 70 K on top' (81-84).",
+    "Unsafe or unsupportable sales tactics are present and recorded per procedure: guaranteeing investment back in 14 days / 100% minimum return (56, 82-84); 'usually I don't do this but for you' as a closing frame (159); burying SMS consent in T&Cs 'nobody really looks at' (225-227); tying client delays to daily money lost as pressure (258-267); 'we framed him so hard' (389); 'you don't sleep... pop caffeine pills' (433-434); claiming 'any niche' works right after admitting no fitness testimonials (299-309).",
+    "The spec summary's procedures p02, p12 and p13 are spec-author guardrails with little or no body text; recorded as such."
+  ],
+  "procedures": [
+    {
+      "id": "C/ljnzmhsft7.txt#p01",
+      "source_variant_note": "'Art of the deal' flexibility (132-188): when you have no client, get creative - e.g., take the first 10k from the client's webinar as the fee (139-141); start without an upfront fee and get paid later (143-144), though the host normally avoids this because non-paying clients are slow (145-146); a friend validates the offer in a ~10-day cohort launch and walks if it does not sell (148-156); bigger clients dislike paying upfront, so frame 'usually I don't do this but for you' (157-161). Example: they held a 35k floor with a top Dutch sales trainer who offered 15k and lost the deal while being 'literally broke' (167-181); a prior deal at 7.5k/month + 15% scaled to 1.7M (182-184). Lesson: judge what you can do with the offer and be flexible on structure (185-188). Spec matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a member has no or few clients and a prospect balks at the standard upfront price; also when the prospect's offer has clear potential.", "quote": "especially when you don't have a client you don't you don't have a client you don't have a client you have to make it happen you know sometimes it's going to be like OK maybe you do need to like take it take it take it's a chance to start with the guy guy without a often fee", "lines": [143, 144]},
+        "member_inputs": {"status": "explicit", "text": "The prospect's offer and its potential; the member's standard price; alternative structures (first-proceeds fee, reduced upfront, retainer + rev share, no upfront with later payment).", "quote": "Do I see what I can do with this offer? Yes or no. And that's one kind of also determined how you want to structure your deal.", "lines": [185, 185]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated beyond having a prospect on a call."},
+        "ordered_steps": {"status": "explicit", "text": "1) Get the prospect on a call and ask what would make them certain (104, 125-131). 2) Assess the offer's potential. 3) Choose a structure: fee from first webinar proceeds; reduced upfront + rev share; retainer + rev share; or no upfront with later payment. 4) Frame any concession as an exception tied to their potential. 5) Do not lose deals to a rigid floor.", "quote": "And that's one kind of also determined how you want to structure your deal. So I want you guys to really and my point actually don't try to make it's like be very flexible on how you make these deals with people.", "lines": [125, 188]},
+        "decisions": {"status": "explicit", "text": "(a) If the client can pay upfront -> standard fee. (b) If not and you need clients -> first-proceeds fee or deferred payment. (c) Friend's variant: validate in a ~10-day cohort launch; if it does not sell X people, leave. (d) Big clients: retainer + rev share (example 7.5k + 15%).", "quote": "I just validate the offer in the first like fucking 10 days or something like he does like a cohort launch. If he cannot sell X amount of people, so he determines what the client, right,", "lines": [139, 184]},
+        "exceptions": {"status": "explicit", "text": "Clients who pay nothing upfront tend to be uninvested and slow; the host usually avoids it (145-146, 109-111); flexibility must not become shooting yourself in the foot (187-188).", "quote": "usually I don't do this because clients when they do this, they're not really invested and they get things to me slow,", "lines": [145, 146]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples, not rules: 10k webinar price taken as fee (140); ~10-day validation (153); 35k floor (167-181); prospect's counter 15k (180); 5k 'too much profit' comment (174); past deal 7.5k/month + 15% scaled to 1.7 million (183-184); '5 in the portfolio' goal (7); '90% chance' close when price is known (17).", "quote": "I remember one of the deals that we had skilled like to 1.7 million, both the guy paid us like 7.5k per month and like 15%", "lines": [7, 184]},
+        "rights_approval": {"status": "inferred", "text": "Any fee structure, rev share or deferred payment is the member's commercial decision and must be put in a written agreement; the host gives none.", "reason": "Body discusses structures only verbally.", "lines": [139, 185]},
+        "artifacts": {"status": "inferred", "text": "A deal structure/proposal.", "reason": "Implied output; not named.", "lines": [185, 188]},
+        "success_evidence": {"status": "inferred", "text": "Deals signed instead of lost; the 1.7M case is offered as proof of the retainer + rev share structure.", "reason": "Lines 167-184 contrast a lost deal with a won one.", "lines": [167, 184]}
+      },
+      "unsafe_or_rejected": [
+        "line 144: 'you just kill him and then you know you get it later on' - aggressive framing of deferred payment; not procedure wording.",
+        "lines 159-161: 'usually I don't do this but for you I see that the fucking potential' - scripted false-exception frame; only usable if genuinely true.",
+        "lines 93-94: 'you're lucky because you know you have me' / 'Stop with the snitching' - pressure framing of members; not procedure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p02",
+      "source_variant_note": "Spec-author guardrail: payment, costs, refunds, exit and roles must be written, and no automatic '100% ROI' (56) or '35k back in 14 days' (82-84) claims. The body contains the opposite: a guarantee framing that the client's investment comes back within a time frame (40-45) and 'we know for 100% we can get like a minimum or X return' (56), '35k... back in the first let's say 14 days... 70 K on top' (82-84), with the caveat 'Don't don't overexaggerate' (40). Mostly degraded.",
+      "fields": {
+        "trigger_applicability": {"status": "degraded", "text": "Guarantee/certainty framing when closing a client: give a time frame to recoup the investment and an expected return.", "reason": "Lines 36-84 are heavily garbled; only fragments establish the framing.", "lines": [36, 84]},
+        "member_inputs": {"status": "unknown", "reason": "The body does not say what data the guarantee rests on."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "degraded", "text": "Fragments: make the buyer feel protected with a guarantee (36-37); give a time frame for recouping the initial investment (40-45); state a minimum return (56); example '35k back in 14 days' (82-84).", "reason": "Lines 43-81 unrecoverable.", "lines": [36, 84]},
+        "decisions": {"status": "explicit", "text": "The time frame 'depends on the funnel you run'.", "quote": "so depending on the funnel you run and all the stuff, or you give them a specific time frame on when you", "lines": [41, 42]},
+        "exceptions": {"status": "explicit", "text": "Do not over-exaggerate.", "quote": "Don't don't overexaggerate, but the thing that we do is like, yeah, in the first webinar,", "lines": [40, 40]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "No guarantee, ROI or payback claim may be made without a written, owner-approved term and a factual basis.", "reason": "Reviewer safeguard; the body's claims (56, 82-84) have no basis shown.", "lines": [56, 84]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example guarantee: 35k fee back within ~14 days and 70K additional (82-84); '100%... minimum or X return' (56); 30/60-day return targets (95). All examples, none substantiated.", "quote": "times three basically so the 35k that they already put in us is back in the first let's say 14 days", "lines": [56, 95]},
+        "rights_approval": {"status": "inferred", "text": "Guarantees commit the member financially; owner sign-off and written terms required.", "reason": "Body gives none.", "lines": [36, 84]},
+        "artifacts": {"status": "unknown", "reason": "No written guarantee document is mentioned."},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [
+        "line 56: 'we know for 100% we can get like a minimum or X return' - certainty claim about client results; rejected.",
+        "lines 82-84: '35k... back in the first let's say 14 days... 70 K more' - payback guarantee without basis; rejected as a template.",
+        "lines 36-37: 'they feel protected like you're literally like protecting them when you give them a guarantee, then it's easier for them to transfer the money' - guarantee used as emotional lever; only with real terms."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p03",
+      "source_variant_note": "Niche selection and answering a fitness prospect (284-309): host advocates 'sniping' the right kind of client because the same process earns far more with some niches (288-293); when asked about fitness webinars, the member should give a price range and tie it to promised average results while being transparent that there are no fitness-specific testimonials (298-303); then claims the systems work for 'literally any niche... which is actually the truth' (307-309). Spec: the 'any niche' line is an unsupported generalisation right after admitting no testimonials; agreed.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a prospect in a niche the member has not served asks for niche-specific track record and pricing.", "quote": "Have you ever done webinars with fitness offers and what's your typical price range? That's what he's asking me.", "lines": [298, 299]},
+        "member_inputs": {"status": "explicit", "text": "Usual price range; average results you actually get; honest statement of what testimonials exist.", "quote": "give the guy a time fucking a range of what you usually charge but die to the results that you promise him or that you promise on average,", "lines": [301, 302]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Be transparent that you lack niche-specific testimonials. 2) Give your usual price range. 3) Tie it to the average results you deliver. 4) Explain the systems and what they produce.", "quote": "because I don't have real testimonials that I can give to you for that to and to be honest, so I'm just transparent.", "lines": [299, 306]},
+        "decisions": {"status": "explicit", "text": "Choose clients strategically by offer attractiveness and market size rather than taking any client (288-296); if the prospect insists on niche specificity, speak to systems and outputs.", "quote": "I'm an advocate of like sniper him, you know, obviously you want to have a lot of volume, especially if you don't have client anything quick make like your portfolio.", "lines": [288, 296]},
+        "exceptions": {"status": "contradictory", "text": "The body says to be transparent about having no fitness testimonials (299-300) and then to assert it works for 'literally any niche... which is actually the truth' (307-309) - a generalisation the admitted evidence does not support.", "reason": "Lines 299-300 vs 307-309.", "lines": [299, 309]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not claim niche results or universal applicability without evidence; disclose unknowns.", "reason": "Reviewer safeguard following 299-300.", "lines": [299, 309]},
+        "numerical_assumptions": {"status": "explicit", "text": "'10x more' earned with a trader vs a fitness coach for the same work (290) - host's claim, no data.", "quote": "you're running up a fitness coach and running up a trader and I make like fucking 10x more.", "lines": [290, 290]},
+        "rights_approval": {"status": "not_applicable", "reason": "Conversation guidance; no outgoing action beyond the member's own reply."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 307-309: 'it really doesn't matter what niche, but it's like literally any niche that we can do it for, which is actually the truth' - unsupported universal claim; rejected as pitch text."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p04",
+      "source_variant_note": "SMS reminders in France (212-227): a member says France restricts SMS reminders; host's view: if it is a legal (consent) restriction, add an explicit consent checkbox for SMS/email on the form and mirror it in the terms and conditions; if it is a technical block (platform won't send to the country), contact support. Spec: a checkbox/T&C does not automatically override local law or provider rules; the host's 'you should normally be good' is hedged, and 'nobody really looks at that' (226) is recorded as rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When sending SMS reminders in a jurisdiction with legal restrictions (example: France).", "quote": "right now in France, there's a restriction from the government or some shit like that that people can do SMS reminder for SMS reminder.", "lines": [213, 214]},
+        "member_inputs": {"status": "inferred", "text": "The registration form; the actual legal requirement in the country; the SMS platform's country support.", "reason": "Lines 216-224.", "lines": [216, 224]},
+        "prerequisites": {"status": "explicit", "text": "Consent captured on the form before submission.", "quote": "Where people have to be like they have to consent to get like SMS and emails. And then they can submit the form.", "lines": [219, 220]},
+        "ordered_steps": {"status": "explicit", "text": "1) Determine whether the restriction is legal (consent) or technical. 2) If legal: add an explicit consent checkbox for SMS/email on the form and reference it in T&Cs. 3) If technical: contact the platform's support team.", "quote": "if it's really on a technical site where you click the button and won't send to the country, then we have a problem. You know that we need to start talking to the support support team or some shit, but If it's like only because of the law there, you can have the consent button", "lines": [217, 227]},
+        "decisions": {"status": "explicit", "text": "Legal restriction -> consent checkbox + T&C; technical restriction -> support ticket.", "quote": "If it's like only because of the law there, you can have the consent button and you should normally be good if people consent to", "lines": [222, 224]},
+        "exceptions": {"status": "inferred", "text": "The host hedges ('should normally be good'); the checkbox is not a guarantee of compliance.", "reason": "Lines 224, 227-228 use 'normally'.", "lines": [224, 228]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not send where local law or the provider prohibits it; consent language must be explicit, not buried.", "reason": "Reviewer safeguard; body's T&C remark (225-227) is the opposite.", "lines": [222, 227]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "explicit", "text": "Recipients must consent to SMS/email before messages are sent.", "quote": "they can literally be like now like people consenting to get these messages.", "lines": [218, 221]},
+        "artifacts": {"status": "explicit", "text": "A form consent checkbox and matching T&C clause.", "quote": "then you can also have a terms and conditions button to and in the terms and conditions you can have Like a similar type of thing", "lines": [225, 226]},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 225-227: 'nobody really looks at that, but when let's Say when things come around and you have that protected there' - treating T&Cs as a liability shield rather than real consent; rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p05",
+      "source_variant_note": "SMS provider setup (228-245): member uses Close as CRM; host notes GHL is easy, Twilio is most common, Klicksend exists; both require A2P registration, which takes time to approve; the platform shows the steps and will error if you try to send before A2P is done, often with a button to the registration page. Spec's 'never bypass through another provider' is a safeguard; the body does not suggest bypassing.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting up SMS sending through Twilio, Klicksend or similar.", "quote": "when it comes down to SMS and both Twilio and Klicksand, you have to make sure that you have the A to P registration and everything.", "lines": [233, 233]},
+        "member_inputs": {"status": "inferred", "text": "Business information for A2P registration; a phone number (bought in the platform).", "reason": "Lines 237-242.", "lines": [237, 242]},
+        "prerequisites": {"status": "explicit", "text": "A2P registration approved before sending.", "quote": "even if you want to send the SMS before you have the A to P it will give you like a error like set up this", "lines": [240, 241]},
+        "ordered_steps": {"status": "explicit", "text": "1) Create the account. 2) Follow the platform's setup steps; set up or buy a number. 3) Complete A2P registration (allow time for approval). 4) Only then send.", "quote": "so when you set up the account it will this, the steps and shit it will probably like it will literally, literally show you.", "lines": [233, 243]},
+        "decisions": {"status": "explicit", "text": "Provider choice: Twilio (most used) vs Klicksend (host has not used it); GHL integration is easy.", "quote": "I would probably connect, because Twilio is the most, I think most people use Twilio, but I've heard of Klicksand, but I've never used it.", "lines": [231, 232]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Sending before A2P approval produces an error; stop and complete registration.", "quote": "it will give you like a error like set up this and then probably sometimes with software They have like a button that go straight to that page where you can like fill out the information", "lines": [241, 242]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures ('can probably take some' time, 234)."},
+        "rights_approval": {"status": "inferred", "text": "A2P registration is a compliance requirement; it must be completed in the member's name with their approval.", "reason": "Lines 233-235.", "lines": [233, 235]},
+        "artifacts": {"status": "inferred", "text": "A registered A2P sender and number.", "reason": "Outcome of the steps.", "lines": [237, 242]},
+        "success_evidence": {"status": "inferred", "text": "Messages send without the A2P error.", "reason": "Line 241 describes the failure state.", "lines": [240, 243]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p06",
+      "source_variant_note": "Give ETAs and deadlines (315-352): always give a specific time ('give me 30 minutes'), deliver on it, so counterparties reciprocate; 'if there is no deadline it doesn't exist' (330-331); re-time if you slip (334-335); fast, punctual communication builds trust. Spec: ETAs must reflect real capacity, not fabricated guarantees. Agreed.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "In every exchange with prospects and clients where something is owed by either side.", "quote": "you want to be the fucking somebody that always gives like a fucking ETA. Like always give a specific time.", "lines": [318, 319]},
+        "member_inputs": {"status": "inferred", "text": "A realistic time estimate for each deliverable.", "reason": "Lines 316-321.", "lines": [316, 321]},
+        "prerequisites": {"status": "not_applicable", "reason": "None needed."},
+        "ordered_steps": {"status": "explicit", "text": "1) State a specific ETA ('30 minutes'). 2) Deliver on it. 3) If you need more time, say so with a new time. 4) Ask counterparties for deadlines in return; no deadline = not real.", "quote": "we always say if there is no deadline, it doesn't exist. Because people will. They will not prioritize it.", "lines": [316, 335]},
+        "decisions": {"status": "not_applicable", "reason": "Single practice."},
+        "exceptions": {"status": "inferred", "text": "Only promise what you can actually do in the time.", "reason": "Spec safeguard; body implies it by valuing being 'on point' (325-326).", "lines": [324, 326]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: 20-30 minutes (316, 321, 334), 'one hour' / '50 minutes more' (334-335) - illustrative only.", "quote": "Give me 30 minutes or give me 20 minutes.", "lines": [316, 335]},
+        "rights_approval": {"status": "not_applicable", "reason": "Communication habit; a stated deadline is not authority to send or act."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "explicit", "text": "Counterparties start giving ETAs back and trusting you.", "quote": "Hey, then of course they start trusting you in shit.", "lines": [329, 329]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p07",
+      "source_variant_note": "Slow client handling (246-282, 393-398): a member's client took a week to record a two-minute video and he wants to raise the price or drop him (248-250). Host: before dropping a client have a replacement ready and keep acquisition running (251-256, 393-398); first ask why they are slow and tie the delay to the goal/time frame and money lost daily ('leaking bucket', 257-267); ask for their agenda (270); the host dropped a very rich slow client where the money frame did not work (270-279). Spec: obtain the reason, no assumed failure or abusive firing; 'always acquire' cannot override fulfilment capacity.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a client is slow to deliver assets needed for launch.", "quote": "He's taking me one week to record a two-minute video. I might drop you, but", "lines": [249, 249]},
+        "member_inputs": {"status": "explicit", "text": "The agreed goal and time frame; the foundation assets required; the client's reasons/agenda.", "quote": "we try to really get the reasons why people are acting so slow", "lines": [257, 261]},
+        "prerequisites": {"status": "explicit", "text": "Before dropping any client, have someone ready to replace them; acquisition never stops.", "quote": "before dropping a client though, you always have to make sure you have somebody ready to swap.", "lines": [251, 253]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask the client why they are slow. 2) Tie the delay to the agreed target/time frame and to what they miss each day. 3) Ask for their agenda. 4) Keep acquisition running so a replacement exists. 5) If still slow and not fixable, drop and swap.", "quote": "You can straight up ask them for the agenda like the guy that we actually dropped that was being slow", "lines": [251, 280]},
+        "decisions": {"status": "explicit", "text": "If the money frame works -> client speeds up. If the client is too rich for the money frame and stays slow -> drop (host example).", "quote": "we couldn't really tie it down to the money because he already has too much money", "lines": [273, 279]},
+        "exceptions": {"status": "explicit", "text": "Do not drop without a replacement; acquisition targets (10-15) do not mean working with all of them.", "quote": "like go for 10 go for 15 you don't need to necessarily work with it but you can start swapping out people quick", "lines": [393, 398]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold any termination until the reason is known and a replacement exists.", "reason": "Lines 251 and 257.", "lines": [251, 257]},
+        "numerical_assumptions": {"status": "explicit", "text": "Examples: one week for a two-minute video (249); 'three weeks on my own' (255); client who sold two companies for ~28 million (275-276); 'four or five clients' capacity vs acquire 10-15 (395-397).", "quote": "he sold two companies that he had for like together like the combined money was like 28 million and stuff", "lines": [249, 397]},
+        "rights_approval": {"status": "inferred", "text": "Dropping or re-pricing a client is the member's decision under their contract; the product does not terminate relationships.", "reason": "Body gives no contractual process.", "lines": [250, 279]},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "inferred", "text": "Client delivers faster after the money/time frame; otherwise replaced.", "reason": "Lines 258-267 state the intent.", "lines": [258, 267]}
+      },
+      "unsafe_or_rejected": [
+        "lines 250, 279: 'I'm dropping his ass' / 'We had to drop his ass' - abusive framing; termination needs a contractual process.",
+        "lines 258-267: tying delay to 'money that they literally miss out on every single day' - acceptable only with real figures; otherwise fabricated loss pressure.",
+        "lines 388-390: 'we framed him so hard, and then it became a good client' - manipulation framing; rejected.",
+        "lines 433-434: 'You don't sleep. You sign a client... pop caffeine pills' - unsafe work advice; rejected."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p08",
+      "source_variant_note": "Ad script review (447-484): member scripted 20 ads (10 concepts, short and long) for a trading client's webinar launch; host: open with real social proof ('how I've made one million') or speak directly to the target (people with 50k funded) in the first sentence because 80-90% drop off early; grab attention in the first 3-5 seconds so they listen 10 seconds; test a first batch and iterate. Spec matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When scripting paid ads (short and 60-90 second) for a webinar launch.", "quote": "I scripted 20 different ads, but the same way you got out on with JJ, so 10 concerts short and long.", "lines": [447, 448]},
+        "member_inputs": {"status": "explicit", "text": "Real proof from the client (results, students); the ICP definition (e.g., traders with 50k funded accounts); the landing page.", "quote": "where you talk to like the people that have 50k funded for example like try to try to make a centers around that in the first thing or you make the first sentence one of the fucking results and why people should listen", "lines": [466, 469]},
+        "prerequisites": {"status": "explicit", "text": "Ads link to a finished landing page; a batch ready to test.", "quote": "obviously all of them follow to the landing page. And I just want to make sure that it's good to go,", "lines": [455, 456]},
+        "ordered_steps": {"status": "explicit", "text": "1) Put social proof or a direct ICP call-out in the first sentence. 2) Design the first 3-5 seconds to earn 10 seconds of attention. 3) Keep the rest of the structure. 4) Launch a first batch. 5) Read retention graphs in Ads Manager and iterate.", "quote": "we have like the lock that we can test a lot. So we can already have like a specific first batch we can test that um and then we can iterate from there.", "lines": [461, 484]},
+        "decisions": {"status": "explicit", "text": "Open with the proof line OR with a direct address to the ICP.", "quote": "So it's either you, you, um, you kind of read the first.", "lines": [462, 469]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "20 ads, 10 concepts (447-448); 60-90 second long ad (459); '50k funded' ICP (466); 80-90% drop-off before the proof line (474); 10 seconds attention target, 3-5 second window (482-483); '$1 million' proof claim is the client's (462, 475).", "quote": "you look at how people watch the shit how the graph goes all the people 80 90 percent won't even see it's- it's how I've made one million", "lines": [447, 483]},
+        "rights_approval": {"status": "inferred", "text": "Proof claims ('how I've made one million') must be the client's true, substantiated results; launching ads spends the client's budget and needs approval.", "reason": "Lines 462, 475, 485.", "lines": [462, 485]},
+        "artifacts": {"status": "explicit", "text": "Ad scripts (short and long) and a tested first batch.", "quote": "This is going to be a short ad that you seconds long. I've not finished scripting this and, and this would be like a 60 to 90 second ad that the guy goes through.", "lines": [458, 459]},
+        "success_evidence": {"status": "explicit", "text": "Audience retention graph in Ads Manager (how many reach the proof line); iterate from the first batch.", "quote": "you look at the ads manager and you look at how people watch the shit how the graph goes", "lines": [473, 474]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p09",
+      "source_variant_note": "Budget split for prospecting vs 'Hammer Them' retargeting (485-503): usual split 70/30, but only when the registrant audience is large enough to spend - with 35,000 registrants they ran ~10 Hammer campaigns of two videos each and spent 20k on one webinar; with a 5k budget and a small list the retargeting 'wasn't even spending' because the audience is too small; at 50k spend go 70/30, at 5k it makes no sense. Spec matches: conditional on scale and budget, examples are not spend permission.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When allocating a webinar ad budget between cold prospecting and Hammer Them retargeting.", "quote": "USD and I have to also script the hammer damage as well. So how much of the budget should I go into", "lines": [485, 486]},
+        "member_inputs": {"status": "explicit", "text": "Total ad budget; expected registrant count/audience size.", "quote": "it depends on how many people you can actually retort it as well, because if this like a smaller month, it wouldn't really make sense because it's not even going to spend,", "lines": [488, 489]},
+        "prerequisites": {"status": "explicit", "text": "A registrant list large enough for the retargeting ad sets to spend.", "quote": "so the spend needs to be there and the registrants amount so you can actually do a proper retargeting on this shit.", "lines": [501, 501]},
+        "ordered_steps": {"status": "explicit", "text": "1) Check budget and expected audience size. 2) If large (example 50k spend / 35k registrants): split ~70% prospecting / 30% Hammer Them with multiple retargeting campaigns. 3) If small (example 5k): put the budget into prospecting and use SMS/email for follow-up instead.", "quote": "so if you're spending like 50k, then yeah, go for go for hammer them and all that stuff and then split like fucking 70 30, but if you split like 70 30 from 5k is like, what are we doing with, you know.", "lines": [487, 504]},
+        "decisions": {"status": "explicit", "text": "Large budget/audience -> 70/30 with Hammer Them; small budget/audience -> no Hammer Them, use SMS and email.", "quote": "Okay, but then you're now in the SMS and email though, okay.", "lines": [487, 504]},
+        "exceptions": {"status": "explicit", "text": "Hammer Them does not spend when the audience is too small.", "quote": "they have seen that it wasn't even spending because you're your fucking audience sizes is too small to.", "lines": [499, 499]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not launch retargeting spend on a small cohort; do not raise budget merely to reach a platform threshold.", "reason": "Lines 489, 499, 503; spec safeguard.", "lines": [489, 503]},
+        "numerical_assumptions": {"status": "explicit", "text": "70/30 split (usual, conditional); 5k budget (member's case); 35,000 registrants, ~10 Hammer campaigns x 2 videos, 20k spent on one webinar (host's past case, examples); 50k as the scale where 70/30 applies.", "quote": "We did the thing with Jordan, we had like fucking 35,000 registrants, it's fucking in football stadium, you know. And then the hammer down, we had like fucking 10 hammer down campaigns or some shit", "lines": [485, 503]},
+        "rights_approval": {"status": "inferred", "text": "Any split is a client-budget decision requiring the client's approval; the examples are not spend permission.", "reason": "Body is advisory.", "lines": [485, 503]},
+        "artifacts": {"status": "inferred", "text": "A budget allocation plan.", "reason": "Implied output.", "lines": [487, 504]},
+        "success_evidence": {"status": "inferred", "text": "Retargeting ad sets actually spending and reaching registrants.", "reason": "Line 499 names non-spending as the failure signal.", "lines": [499, 501]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p10",
+      "source_variant_note": "Body line 504: when the budget is too small for retargeting, follow up registrants via SMS and email instead. Spec adds that the channels must be approved/eligible (consent, A2P from p04-p05) and that the answer is not to inflate budget. The body's content is one line.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When Hammer Them retargeting is not viable due to small budget/audience.", "quote": "Okay, but then you're now in the SMS and email though, okay. Yeah, sounds good.", "lines": [504, 504]},
+        "member_inputs": {"status": "inferred", "text": "Registrant contact data with consent; SMS/email sending set up.", "reason": "Depends on p04-p05 setup.", "lines": [218, 243]},
+        "prerequisites": {"status": "inferred", "text": "Consent captured and A2P registration complete.", "reason": "Lines 218-221, 233-241.", "lines": [218, 241]},
+        "ordered_steps": {"status": "inferred", "text": "1) Skip Hammer Them. 2) Run the hype/reminder sequence over SMS and email to registrants.", "reason": "Lines 504 and 517-520 (hype sequence) together.", "lines": [504, 520]},
+        "decisions": {"status": "not_applicable", "reason": "This is the small-budget branch of p09."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not send without consent/registration.", "reason": "Carried from p04-p05.", "lines": [218, 241]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "Outgoing SMS/email to registrants requires consent and member approval.", "reason": "Lines 218-221.", "lines": [218, 221]},
+        "artifacts": {"status": "inferred", "text": "SMS/email reminder sequence.", "reason": "Lines 517-518 ('hype sequence').", "lines": [517, 518]},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p11",
+      "source_variant_note": "Show-up and booking incentives (517-547): sequence the webinar properly, dial in the hype sequence, think of an incentive to show up and a reason to book (520-530); example with trading client JJ: a bonus for booking right now, plus a one-on-one call with JJ for those who booked and got pitched (534-536); they asked the client what people usually pay for and whether he was open to giving it as a bonus (537-541); result: booking rate 'went up 10%' - the speaker corrects 'double' to 'not double' (542) and whether 10% is relative or percentage points is unclear; sales manager needed to open more calendars (544); retention unchanged (545). Spec matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When webinar show-up or booking rate is lower than wanted.", "quote": "because our booking rate was lower than we wanted to, and then we did like a specific, what are we doing? We gave them a bonus for people that booked in literally right now.", "lines": [533, 534]},
+        "member_inputs": {"status": "explicit", "text": "From the client: something people usually pay for that can be given as a bonus; the client's willingness and capacity (e.g., 1:1 calls).", "quote": "we ask them, okay, what is valuable for them that people will usually pay for?", "lines": [537, 538]},
+        "prerequisites": {"status": "explicit", "text": "Webinar sequenced and hype sequence in place; client agrees to the bonus.", "quote": "Are you open to does a bonus? He was like, yeah, for sure.", "lines": [517, 541]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask why the ICP would show up; add a show-up incentive. 2) Ask why they would book; add a booking bonus. 3) Ask the client what people usually pay for and whether it can be a bonus. 4) Offer it to those who book now (and, in the example, a 1:1 with the client for those pitched). 5) Measure booking rate; ensure closer calendar capacity.", "quote": "Try to think of an incentive for people to show up as well. very important. Like, if you want people to take action in life, what is the reason for them to take that action?", "lines": [517, 547]},
+        "decisions": {"status": "inferred", "text": "Bonus type depends on what the client's audience values and the client can deliver.", "reason": "Lines 537-541.", "lines": [537, 541]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not promise a bonus (especially 1:1 time) the client has not approved or cannot fulfil.", "reason": "Lines 537-541 show approval being obtained.", "lines": [537, 541]},
+        "numerical_assumptions": {"status": "contradictory", "text": "Booking rate 'went up 10%' after the bonus (example result); speaker first says 'double' then corrects to 'not double'; whether 10% is relative or percentage points is not stated.", "reason": "Line 542: 'Well, we just literally double not not double. I think we the booking rate went up 10% to some shit' - self-corrected, ambiguous unit.", "lines": [542, 543]},
+        "rights_approval": {"status": "explicit", "text": "The client must agree to give the bonus (and to the 1:1 capacity).", "quote": "So we ask JJ, so you ask your client, obviously, or you can kind of see for yourself if you have the data,", "lines": [537, 541]},
+        "artifacts": {"status": "inferred", "text": "A show-up incentive and a booking bonus added to the webinar pitch/sequence.", "reason": "Lines 520, 534-536.", "lines": [520, 536]},
+        "success_evidence": {"status": "explicit", "text": "Booking rate increase with retention unchanged (example +10%, unit unclear); closer calendars filling.", "quote": "and also because the retention rate was the same. So we just actually pulled one lever which was that specific bonus,", "lines": [542, 546]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p12",
+      "source_variant_note": "Spec-author note on line 544: the sales manager had to open more calendars because bookings rose. Opening calendars requires real closer availability and approval. Body content is a one-line anecdote.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a booking incentive raises bookings beyond current closer capacity.", "quote": "our sales manager was like, fuck, I need like to open more calendars and shit because he wasn't expecting that,", "lines": [544, 545]},
+        "member_inputs": {"status": "inferred", "text": "Closer availability.", "reason": "Implied by 'open more calendars'.", "lines": [544, 544]},
+        "prerequisites": {"status": "not_applicable", "reason": "Anecdote only."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps in the body."},
+        "decisions": {"status": "not_applicable", "reason": "Anecdote."},
+        "exceptions": {"status": "not_applicable", "reason": "Anecdote."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not open calendar slots without confirmed closer availability and the owner's approval.", "reason": "Spec safeguard.", "lines": [544, 545]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "inferred", "text": "Calendar changes affect the sales team; need their and the owner's approval.", "reason": "Spec safeguard.", "lines": [544, 545]},
+        "artifacts": {"status": "inferred", "text": "Additional booking calendar slots.", "reason": "Line 544.", "lines": [544, 544]},
+        "success_evidence": {"status": "not_applicable", "reason": "Anecdote."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ljnzmhsft7.txt#p13",
+      "source_variant_note": "Spec-author guardrail: all figures in this call (35k fees, 1.7M scale, 35,000 registrants, 20k spend, 10% uplift, 'quantum leap' timelines of 11 days, etc.) are examples or projections, not verified receipts, and nothing is executed from this review. Not a body procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Guardrail."},
+        "member_inputs": {"status": "not_applicable", "reason": "Guardrail."},
+        "prerequisites": {"status": "not_applicable", "reason": "Guardrail."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Guardrail."},
+        "decisions": {"status": "not_applicable", "reason": "Guardrail."},
+        "exceptions": {"status": "not_applicable", "reason": "Guardrail."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Guardrail."},
+        "numerical_assumptions": {"status": "explicit", "text": "Projection examples: webinar launch 'next Sunday' with ads live Monday (450-451, 505); a set-up 'in 11 days' (506, 510); member claims of '100 grand as a fucking 19 year old' (418) and '7k and I'm 20 years old' (440-441); '30k' from one closer (348). None verified.", "quote": "Because you said last week you said you guys got up running in 11 days, I'm like why not just run out quick as well,", "lines": [348, 510]},
+        "rights_approval": {"status": "not_applicable", "reason": "Guardrail."},
+        "artifacts": {"status": "not_applicable", "reason": "Guardrail."},
+        "success_evidence": {"status": "not_applicable", "reason": "Guardrail."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

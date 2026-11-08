@@ -1,0 +1,259 @@
+{
+  "source_id": "C/iqh40dwkvy.txt",
+  "raw_sha256": "d07e2b52f68893cb9ce2ede2891fca45a4025f589652bb4e1c4f90b70636f4bc",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 03",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Auto-transcribed weekly group call led by an unnamed first-person coach who runs a paid group hosted on Kajabi ('All the weekly calls will always be on kajabi', line 778) and mentions a 'pre inner circle' (line 482). Programme hosting is not signed authorship. Named influences: Josh Troy / 'a wire from strangers' sales agency (lines 158-162), 'Mr. George George' (808), Eugene Schwartz's Breakthrough Advertising (549-562), Grant Cardone (536), Iman Ghazi and Charlie Morgan as competitors' products (708). Students named: Sergio, Freddie, Isaac, Timo, Kyle, Edwin (from Boston, 540). Attribution is mixed; no author can be asserted.",
+    "Transcription artefacts throughout: 'short rate(s)' = show rate (66), 'skill' = scale (177, 181, 504), 'AI diaries' = AI dialers (483), 'sills person' = salesperson (450-451), 'ribs' = reels (442), 'Ford level' = fourth level (298), 'tent of a penny' = tenth of a penny (260). Readable; quotes keep the transcribed words.",
+    "Lines 9-11 describe the group as one 'where people have to make money To be able to stay in there' — an income-conditioned membership rule; recorded under unsafe_or_rejected (p01) as context, not a procedure.",
+    "The Edwin anecdote (482-492) and the 100 vs 100,000 letters analogy (494-502) also appear in C/8ovmnzgkhm.txt. The 'at scale' threshold here is 'more than 15,000 dollars on ads' (504) versus $20K/month and 'six figures' in that file: a cross-source inconsistency, single-valued within this body.",
+    "The speaker uses 'market sophistication level' and 'level of awareness' interchangeably (lines 586, 589) and says 'level three level four is probably the same thing' (620); the five-level scheme is conceptually mixed and incomplete as presented.",
+    "Several transitions are unusable filler (1-7, 50, 63, 96, 419-425, 762-770, 798-803, 815-819) — not degraded content, just chatter."
+  ],
+  "procedures": [
+    {
+      "id": "C/iqh40dwkvy.txt#p01",
+      "source_variant_note": "Lines 21-48: after a student's robotic opener got ~0% response, the coach prescribes human, creative, contextual openings that react to something the prospect actually published (a YouTube video, a Skool community). The spec's 'no recorded full-watch claim without inspection' has no counterpart in the body; the only watch mention is Sergio's report that 'a lot more people watch the looms' (25).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to cold outreach opening messages (text + Loom) sent by the members' client-acquisition teams, when response rates are low or the opener reads like a template.", "quote": "the opening message that you guys had was like a robotic It looked like a fucking email", "lines": [29, 30]},
+        "member_inputs": {"status": "explicit", "text": "Something specific the prospect has published or belongs to (a YouTube video, a Skool community) and a genuine observation about it.", "quote": "You have to make it human react to something you saw a YouTube video from them Talk about what you liked about the YouTube video You're in the school community you infiltrated in there Tell them what you liked about the school community give them some contextual feedback", "lines": [39, 43]},
+        "prerequisites": {"status": "inferred", "text": "A prospect list and prior research on each prospect; access to the prospect's public content/community.", "reason": "Lines 39-42 presuppose having watched their video or joined their community; line 77 'it shows that you've done your research'.", "lines": [39, 77]},
+        "ordered_steps": {"status": "explicit", "text": "1) Research the prospect's content/community; 2) open with a human, creative, contextual message that references what you liked and gives feedback or a compliment; 3) only then present the pitch/Loom. Three checks: human, creative, contextual.", "quote": "You have to be human that's first you have to be creative And it needs to be contextual as well All right, so when you check these these free boxes of There you go your response rates just goes through the roof, right?", "lines": [45, 48]},
+        "decisions": {"status": "not_applicable", "reason": "Single approach; no branches stated."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not send template/robotic openers with a Loom underneath.", "reason": "Lines 32-37 say such texts are perceived as a bot and not a real person.", "lines": [32, 37]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotes, not rules: ~5-10 people messaged with stories yielding 2 replies (23-24); 70 pitches in two days with ~0% response and one Loom view (67-70); 'You only need ten' clients (19).", "quote": "in that case you guys are like 70 pitches in the last two days. Yeah The response rate was low So then I know that okay boom response weight is like well was 0% almost yeah", "lines": [67, 69]},
+        "rights_approval": {"status": "unknown", "reason": "No consent or permission language about contacting prospects."},
+        "artifacts": {"status": "inferred", "text": "Personalised opening messages (text) and Loom videos.", "reason": "Lines 25, 35, 70 refer to Looms accompanying the texts.", "lines": [25, 70]},
+        "success_evidence": {"status": "explicit", "text": "Response rate rises; tracked per person in the funnel statistics sheet (p02). No window.", "quote": "And therefore you get your response rate up see But now you guys need to update it in here and we calculate what to what the response rate is for every single person", "lines": [78, 79]}
+      },
+      "unsafe_or_rejected": [
+        "lines 9-11: group membership conditioned on making money ('group where people have to make money To be able to stay in there') — income-conditioned expulsion; context, not adopted.",
+        "line 41: 'You're in the school community you infiltrated in there' — joining a third party's paid/free community to pitch its members; flagged as a platform/community-rules risk."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/iqh40dwkvy.txt#p02",
+      "source_variant_note": "Lines 55-94: the coach shares a 'financial model' / funnel statistics sheet with a separate version per funnel type (VSL, webinar, video pitches) and requires every member to update it; each call then reviews stage metrics and assigns actions. The sheet itself is promised 'tomorrow' (94) and is not in the body. The spec's 'missing data unknown, not zero' is the spec author's rule, not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to every member running a VSL, webinar or video-pitch funnel; weekly review on the group call.", "quote": "This is for a VSL funnel, right For the people that do webinars We have a different uh funnel for that funnel funnel statistics Going to make sure that everyone has their own", "lines": [59, 62]},
+        "member_inputs": {"status": "explicit", "text": "Per-stage counts: video pitches sent, response rate, scheduled calls, show rates, sales; revenue goal.", "quote": "Same thing if you're doing video pitches, right? We have the then the risk the the the video pitches sent response weight on that And the scheduled calls from it short rates and then uh the sales", "lines": [64, 66]},
+        "prerequisites": {"status": "unavailable", "reason": "The spreadsheet/model being described on screen is not in the body and was to be delivered later ('I think it's tomorrow that everything is done', line 94)."},
+        "ordered_steps": {"status": "explicit", "text": "1) Each member keeps their own funnel-statistics sheet for their funnel type; 2) update every stage's numbers; 3) calculate response rate etc.; 4) walk every step of the funnel on each call and tweak; 5) list potential actions/improvements; 6) hold each person accountable to deploying those actions next call.", "quote": "And then boom boom boom boom boom we go to every step of the funnel and we start tweaking every single call We're going to make sure that we have some potential actions and some improvements that we need to make listed out here And then every single call that we have everyone will be held accountable", "lines": [80, 83]},
+        "decisions": {"status": "explicit", "text": "Sheet variant by funnel type: VSL, webinar, or video pitch.", "quote": "This is for a VSL funnel, right For the people that do webinars We have a different uh funnel", "lines": [59, 61]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example only: 70 pitches / 2 days / ~0% response (67-69). Student anecdotes: client's first month $24,000 revenue, $13,000 cash collected (131); pipeline deal $3K-$5K (147-149); 'four calls this week' booked organically (102-104).", "quote": "A little over 24,000 dollars revenue than 13,000 cash collecting", "lines": [131, 131]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal tracking; no spend or outgoing action."},
+        "artifacts": {"status": "explicit", "text": "A funnel statistics / financial model sheet per member, with an actions list.", "quote": "Financial model that I'm going to share with all of you guys So what's important here is that I'm going to Make sure that every single one of you updates this right", "lines": [55, 57]},
+        "success_evidence": {"status": "explicit", "text": "Being on pace to the revenue goal, judged from every metric at any time; no window beyond weekly review.", "quote": "That's how you do it you get confronted with the fact that if you are on pace on hitting your goal your revenue goal or not right and then tweaking the statistics", "lines": [90, 91]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/iqh40dwkvy.txt#p03",
+      "source_variant_note": "Lines 108-117: student Freddie says a rule change 'last week' stops sole traders getting a verified (A2P 10DLC) number, and proposes Kixie because it does not need that verification for power dialing; he will present it to his client. The coach's only reply is 'make sure that you get the numbers up'. This is a student's dated, unverified claim plus an implied workaround; recorded as unsafe, not as a procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Arises when a member wants to auto-dial leads who did not finish a form but cannot obtain a verified business number for their sole-trader client.", "quote": "And I want to implement the dialing system so that when people don't even if they don't finish the form we can still ring them up Um, but yeah, we just haven't got that set up because my clients are sole trader and like the whole ATP 10V or see thing", "lines": [108, 109]},
+        "member_inputs": {"status": "not_applicable", "reason": "Not adopted as a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not adopted as a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "The only steps described are to adopt a tool that avoids registration; refused and recorded below."},
+        "decisions": {"status": "not_applicable", "reason": "Not adopted."},
+        "exceptions": {"status": "not_applicable", "reason": "Not adopted."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body contains no caution; the coach endorses getting 'the numbers up' (117)."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "explicit", "text": "The student intends to present the tool to the client before implementing.", "quote": "So I think I'm going to present that to my client because she's away right now And when she comes back, I'll bring that in", "lines": [115, 116]},
+        "artifacts": {"status": "not_applicable", "reason": "Not adopted."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not adopted."}
+      },
+      "unsafe_or_rejected": [
+        "lines 109-116: claim that sole proprietors 'can't have a verified number' after a change 'last week' and proposal to use Kixie because 'you don't really need a ATP 10V or see verification to go and do like any sort of power dialing' — dated, unverified, and amounts to evading A2P 10DLC registration/compliance; must not be implemented.",
+        "line 108: dialing people who did not finish the form (no completed opt-in) — consent gap."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/iqh40dwkvy.txt#p04",
+      "source_variant_note": "Lines 192-275 tell one client case: sales team complained leads were cold; a nurture training (211-218) and iMessage/selfie-video best practices (220-228) lapsed after a week; the coach then blocked bookings in the first 72 hours, retargeted bookers with heavy content, and had reps send video notes; result: more closed deals. The body presents this as what he did for that client, with a generalised lesson about the 'framing window'. The spec's note that other files teach soonest-call booking is a cross-file comparison, not in this body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies between the moment a prospect books a call and the call itself (the 'framing window'), especially where leads arrive cold/unaware and the sales team struggles with them.", "quote": "Now what you need to understand once people book a call And they show up on a call there is a time frame in there a framing window", "lines": [192, 193]},
+        "member_inputs": {"status": "inferred", "text": "Control over the booking calendar availability; a retargeting content library (long and short form); salespeople willing to send video notes and content manually.", "reason": "Lines 251-255 (calendar gap), 257-260 (retarget with content), 263-264 (reps send video notes and content manually).", "lines": [251, 264]},
+        "prerequisites": {"status": "inferred", "text": "A direct-book call funnel with ads running and a booking calendar; retargeting audiences built from opt-ins/bookings.", "reason": "Lines 198-199 (ads to a direct book call funnel), 437-441 (retarget those who opted in and booked).", "lines": [198, 441]},
+        "ordered_steps": {"status": "explicit", "text": "1) Keep the calendar closed for the first 72 hours after opt-in so the earliest call is after 3 days; 2) during the gap, retarget the booker with a lot of content (engagement/retargeting ads, cheap); 3) have salespeople also send video notes and content manually to interact personally; 4) the call then happens with a prospect who has consumed long and short form content.", "quote": "So what I did was instead of opening up the calendar for only three days I allowed the calendar to be open after 72 hours All right, so I left the gap open so that they keep they can't even book in the first three days just after it And then the calendar is open", "lines": [251, 255]},
+        "decisions": {"status": "inferred", "text": "The 72-hour gap was chosen because that sales team wanted 'laid-down deals' and would not sell cold leads; a stronger team selling cold might not need it (the coach first wanted them to 'just sell them anyways', 205).", "reason": "Lines 204-207 vs 249-255 show the gap as a response to a specific team's behaviour, not a universal rule.", "lines": [204, 255]},
+        "exceptions": {"status": "explicit", "text": "Some prospects will not consume content and prefer to talk to a salesperson; do not withhold the sale from them (see p08).", "quote": "So I'm not saying if they don't watch any content that you that you don't sell them. No, fuck no", "lines": [407, 407]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not assume a booked prospect will show; do not rely on 'selfish' automated reminders alone.", "quote": "Yeah, they book the call, you know They they expressed interest so I can just put some marketing automation in there Just some reminders selfish reminders and you know Just assume that they will show up No, fuck no, there are interest levels", "lines": [289, 293]},
+        "numerical_assumptions": {"status": "explicit", "text": "72 hours / three days calendar gap (case figure); best practices dropped 'after like a week' (228); retargeting content cost 'a tent of a penny' per engagement (260, rhetorical); coach considered firing the client 'in a month' (233).", "quote": "Uh with content for like a tent of a penny right with engagement ads and retargeting", "lines": [260, 260]},
+        "rights_approval": {"status": "unknown", "reason": "Retargeting ad spend and messaging prospects are described without any approval or consent step."},
+        "artifacts": {"status": "explicit", "text": "Booking calendar with a 72h embargo; retargeting content sequence; salesperson video notes; a nurture training for the sales team (did not work on its own).", "quote": "I gave them best practices like to have the selfie videos to i-message which you should do anyways", "lines": [220, 220]},
+        "success_evidence": {"status": "explicit", "text": "The sales team 'started closing more deals' after the change; no figures or window.", "quote": "So I convinced them to do that. Okay cool. What happened? They started closing more deals", "lines": [270, 271]}
+      },
+      "unsafe_or_rejected": [
+        "line 221: 'Buy yourself an iPhone if you can't because otherwise people will think your port [poor]' — phone-brand classism and unrequested spend advice; not adopted.",
+        "lines 195-196, 232-233: coach knowingly took a client with a sales team he considered a 'huge red flag' because 'I wanted to money' — context only."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/iqh40dwkvy.txt#p05",
+      "source_variant_note": "Lines 286-302: four interest levels (curious, genuinely interested, highly interested, completely sold); bookers generally arrive merely curious and it is the seller's job to move them up. Presented as a belief the coach installs in salespeople; the spec's 'hypothesis, not verified mental state' is the spec author's caveat.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies whenever a prospect books a call: assume they are only curious, not sold.", "quote": "Is when they are generally it just curious That's what they come in and it's up to you to get them up in the interest level", "lines": [301, 302]},
+        "member_inputs": {"status": "not_applicable", "reason": "A classification/mindset, no inputs."},
+        "prerequisites": {"status": "not_applicable", "reason": "Mindset."},
+        "ordered_steps": {"status": "explicit", "text": "1) Recognise the four levels: curious -> genuinely interested -> highly interested -> completely sold; 2) treat a fresh booking as level 1; 3) use the framing window (p04/p06) to raise the level before the call.", "quote": "The first level of interest is just curious Second level is they are genuinely interested right Third level is they are highly interested Ford level is they are completely sold like they come in", "lines": [295, 298]},
+        "decisions": {"status": "not_applicable", "reason": "No branch; the body gives no way to diagnose which level a given prospect is at."},
+        "exceptions": {"status": "explicit", "text": "Level-4 prospects arrive already sold ('where's the wire from let's get started').", "quote": "They already know everything like they grow like where's the wire from let's get started right", "lines": [299, 299]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Remove the belief that a booking means interest sufficient for automation-only reminders.", "quote": "Don't go off that belief just I want you really to remove that belief of Yeah, they book the call", "lines": [288, 289]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "Four ordinal levels, no quantities."},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "not_applicable", "reason": "None produced."},
+        "success_evidence": {"status": "unknown", "reason": "The body does not say how to measure a prospect's level or its change."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/iqh40dwkvy.txt#p06",
+      "source_variant_note": "Lines 304-418 and 428-442: four content 'quadrants' in sequence — (1) first-layer questions mined from actual sales calls (what do you do, how will you get me results); (2) second-layer questions arising from those answers (is it for me, who has succeeded), answered with contextual case studies, a client video, or access to a current client; (3) objections including guarantee terms; (4) general FAQ. Clients at scale have 20-40 pieces. Delivered by retargeting ads (shorts/reels) and emails after opt-in/booking. Spec summary matches; 'relevant real consented case evidence' is the spec author's qualifier.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to building the pre-call nurture content for any offer whose prospects book calls; aim is to pre-answer what they would otherwise ask on the call.", "quote": "So how do you do that the four quadrants of of of of content so I always I always pull it pull it up like this", "lines": [304, 304]},
+        "member_inputs": {"status": "explicit", "text": "Recordings/notes of the member's (or their clients') actual sales calls; the offer's process, timeline and results; real client stories/case studies matched to prospect situations; objection and guarantee details.", "quote": "You analyze your own sales calls or them from your clients and see what the most frequent questions are That get that get asked inside of the sales column and you pre-handle them there", "lines": [309, 310]},
+        "prerequisites": {"status": "inferred", "text": "Enough sales calls to identify frequent questions; existing clients willing to appear in or take calls about case studies; retargeting and email infrastructure.", "reason": "Lines 309 (analyze calls), 339-344 (client access/testimonial), 430-441 (retargeting + emails).", "lines": [309, 441]},
+        "ordered_steps": {"status": "explicit", "text": "1) Mine sales calls for the most frequent first questions (typically 'what do you do / how will you get me results'); 2) create content answering them (transformation, timeline, typical results); 3) guess the second-layer questions that follow (is it for me, how many succeeded, will you help me get staff) and answer with a contextual example — a case-study video of a client in a similar position, or access to a client/contact; 4) transition to objection content ('what if this... and the guarantee'); 5) add general FAQ content; 6) deliver via retargeting ads (shorts/reels) and emails that extrapolate the video and include it, triggered when they opt in/book.", "quote": "Like the first layer of questions secondly of questions objectives objection handling and then frequently ask questions right like Just some just some general stuff", "lines": [416, 417]},
+        "decisions": {"status": "explicit", "text": "For second-layer proof, choose between giving access to a current client/contact (incentivised if the prospect converts) or showing a contextual testimonial/case study matched to the prospect's situation.", "quote": "Giving them an example giving them access to a client or something or or a contact that they can always like Have a talk with And you make sure that you incentivize that client as well if they if they jump over the fence or We just showed them a testimonial over case study", "lines": [339, 344]},
+        "exceptions": {"status": "explicit", "text": "A demographic (e.g. wealthy buyers) will not binge content and prefers to talk to a salesperson; the content is 'just to aid the consumption rate', not the main lever.", "quote": "Like you don't want to solely rely on these things. This is just to aid The consumption rate. That's what I call it right", "lines": [446, 447]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated beyond not relying solely on automated content (446, 513)."},
+        "numerical_assumptions": {"status": "explicit", "text": "'80% of the time' the first question is what do you do/how will you get me results (319, an estimate); clients at scale have 20-40 content pieces across the four boxes (366-369); four quadrants; two question layers.", "quote": "Put them in these four boxes and in these four boxes literally like for my clients at skill like we have like Bucking 20 to 40 of these of these content pieces long form and short form", "lines": [366, 368]},
+        "rights_approval": {"status": "inferred", "text": "Using a named client's story/video (e.g. 'Freddy') and giving prospects access to a client require that client's agreement; incentivising a client for referrals is a paid arrangement. The body does not state consent or disclosure.", "reason": "Lines 342 (incentivize that client), 351-358 (sample video narrating Freddy's story).", "lines": [342, 358]},
+        "artifacts": {"status": "explicit", "text": "20-40 long- and short-form content pieces across four boxes (first-layer answers, second-layer case studies, objection/guarantee content, FAQ); retargeting ad sequence; emails summarising and linking the videos.", "quote": "Yeah, yeah, I I read targeting with ads I send emails and even in the emails I just extrapolate what's inside of the video And I send the video as well", "lines": [430, 432]},
+        "success_evidence": {"status": "explicit", "text": "Calls advance further and prospects decide faster; the failure mode is a call that becomes a Q&A ending in 'I need time to think'. No metric or window.", "quote": "Is it advances the conversation when they actually jump on a call with you See they don't need to Like think about okay like what what what are you going to do for me?", "lines": [371, 373]}
+      },
+      "unsafe_or_rejected": [
+        "line 342: 'make sure that you incentivize that client as well if they jump over the fence' — paying an existing client to act as a reference/testimonial for prospects without any disclosure mentioned; needs consent and disclosure, not adopted as written."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/iqh40dwkvy.txt#p07",
+      "source_variant_note": "The spec compares this body's fourth quadrant (FAQ) with a 'Hammer SOP' from another source. Only the FAQ definition is in this body (lines 364, 416-417); the comparison and 'selected strategy contracts, not flattening' are the spec author's cross-file notes.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "The fourth content box in this body is generic frequently-asked-questions content, after objections.", "quote": "And then you have to frequently ask questions So I always Put them in these four boxes", "lines": [364, 366]},
+        "member_inputs": {"status": "not_applicable", "reason": "Cross-file comparison; no procedure in this body beyond p06."},
+        "prerequisites": {"status": "not_applicable", "reason": "See p06."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Covered in p06; nothing further in this body."},
+        "decisions": {"status": "not_applicable", "reason": "No branch in this body."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "explicit", "text": "FAQ content pieces ('just some general stuff').", "quote": "objection handling and then frequently ask questions right like Just some just some general stuff", "lines": [416, 417]},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/iqh40dwkvy.txt#p08",
+      "source_variant_note": "Lines 402-411 are an explicit carve-out: a demographic (the coach includes himself as a 'rich person') will not watch the content and wants a salesperson; never refuse to sell them for not consuming. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a booked prospect has consumed little or none of the nurture content.", "quote": "But now there is a specific demographic That isn't really going to watch all of that content", "lines": [402, 403]},
+        "member_inputs": {"status": "not_applicable", "reason": "Exception rule."},
+        "prerequisites": {"status": "not_applicable", "reason": "Exception rule."},
+        "ordered_steps": {"status": "explicit", "text": "Still take the call and sell; let them get their answers from the salesperson.", "quote": "Some people like myself just want to talk to a salesperson and just get my answers out of that And just I make my decisions faster", "lines": [408, 409]},
+        "decisions": {"status": "not_applicable", "reason": "Single rule."},
+        "exceptions": {"status": "explicit", "text": "This is itself the exception to the content-consumption strategy; the main aim remains maximum consumption for the rest.", "quote": "So you need to factor that as well But we want to get the highest probability of them engaging and consuming As much as humanly possible", "lines": [411, 415]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Never refuse or withhold the sale because the prospect did not watch content.", "quote": "So I'm not saying if they don't watch any content that you that you don't sell them. No, fuck no", "lines": [407, 407]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/iqh40dwkvy.txt#p09",
+      "source_variant_note": "Lines 449-473: the qualification form asks what the prospect needs solved right away / biggest pain point; the salesperson then sends a personal intro video that references that exact form answer, gives a quick rundown of how it is solved and how long it takes, and asks permission to send an in-depth video. Lines 479-536: Edwin anecdote (AI dialers, automated SMS from a random number with green text) and the 100 vs 100,000 letters analogy; automation 'can help' but must not be relied on solely; threshold 'more than 15,000 dollars on ads'. The spec's 'not pretend human face/iPhone' is a gloss; the body values a real face and iMessage, and never discusses pretending.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to the first salesperson touch after a prospect submits the qualification form and books, for any member not yet at scale (< ~$15K/month ad spend).", "quote": "And literally you're not at scale if you're not spending more than fucking 15,000 dollars on ads, right Like you're not at scale So you need to do the the unscalable actions", "lines": [504, 506]},
+        "member_inputs": {"status": "explicit", "text": "The prospect's form answer (what they want solved right away / biggest pain point); a salesperson able to record a personal video; an in-depth explainer video to offer.", "quote": "What would they would like to have sold right away Like the biggest pain point Then they filled that out and then you have the sales guy reaching out", "lines": [458, 460]},
+        "prerequisites": {"status": "explicit", "text": "A qualification form that captures the immediate need, feeding the sales rep.", "quote": "sometimes the first layer of questions is already in In the in the qualification for right like what they need help with immediately", "lines": [454, 456]},
+        "ordered_steps": {"status": "explicit", "text": "1) Rep records a video: introduces himself with his face; 2) explains what the sales process will look like and that content will be sent; 3) references the specific question from the form; 4) gives a short rundown of how it is solved and how long it takes, citing what clients have seen; 5) offers an in-depth video and asks 'would you like to have that one?'; 6) on yes, sends the video (first-layer question handled).", "quote": "But I saw a specific question that you had inside of the form right And you know the way we solve that problem actually is fairly simple like we do we take this action And we then apply this strategy and it would then take this long to for that to Be solved right away. That's what we've seen with our clients But just this is just a quick rundown. I will send you a video If you want to have an in-depth explanation on how we implement it I'll send it I will send it as well like would you like to to to have that one?", "lines": [466, 472]},
+        "decisions": {"status": "explicit", "text": "At scale (100,000 letters / Grant Cardone-level lead volume) automated outreach is acceptable; below scale, personalise everything.", "quote": "You make it as personalized as possible unless you're fucking In Grand Cardone fucking use university, you know, and you get hundreds of thousands of leads every single day", "lines": [534, 536]},
+        "exceptions": {"status": "explicit", "text": "Marketing automation is not to be neglected; it can help, but must not be the sole mechanism.", "quote": "Like I'm not saying neglect all the marketing automation. No No, no, no, no, that can help But don't if you rely on this solely Ah, bro. No, it's done", "lines": [511, 514]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not run AI dialers / automated SMS with block text from a random number as the follow-up when not at scale.", "quote": "And he was like yeah, I have AI diaries calling my leads and you know I have automations set up where It would send the video automatically with with a block text and with I said, bro, do you do true true? SMS is a yeah, yeah, yeah with automation You know with some random number and with a green fucking text, you know Like bro You know how easy it is to ignore Fucking automation", "lines": [483, 491]},
+        "numerical_assumptions": {"status": "explicit", "text": "Scale threshold 'more than 15,000 dollars on ads' (504; period unstated; differs from $20K/month and 'six figures' in C/8ovmnzgkhm.txt); 100 vs 100,000 letters analogy (495-499); 'hundreds of thousands of leads every single day' (536, hyperbole).", "quote": "You're going to fucking make sure that you just write the letters and Put them out there, right if you get a hundred back all good But if you only have a hundred, bro", "lines": [496, 498]},
+        "rights_approval": {"status": "explicit", "text": "The rep asks permission before sending the in-depth video.", "quote": "I'll send it I will send it as well like would you like to to to have that one? Yeah, yeah sure, but boom Send the video", "lines": [472, 473]},
+        "artifacts": {"status": "explicit", "text": "Personal intro/response video from the rep; qualification form; in-depth explainer video.", "quote": "When someone really goes out of their way to film a video Introducing themselves like finding the the right answers From the questions that you have right away", "lines": [522, 524]},
+        "success_evidence": {"status": "inferred", "text": "Higher likelihood the prospect consumes the long-form video and shows up; reciprocity makes it 'hard to let that person down'. No metric.", "reason": "Lines 475-476 and 525-530 assert likelihood qualitatively.", "lines": [475, 530]}
+      },
+      "unsafe_or_rejected": [
+        "line 488: disparaging 'green fucking text' (non-iMessage) — see p04's iPhone remark; phone-platform classism noted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/iqh40dwkvy.txt#p10",
+      "source_variant_note": "Lines 547-676: the coach recommends Breakthrough Advertising and recounts five 'market sophistication levels': 1 unpitched market, 2 competitors appear (win by spending more/outreach first), 3 copycats and burned buyers create skepticism (be more articulate, unique mechanism), 4 'probably the same thing' as 3, 5 brand/personality so you no longer compete. He conflates sophistication and awareness (586, 589). Lesson: gauge where the market is (653) and the individual's level of being sold (701). Spec summary's caveats match the body's own gaps.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when writing ads, content and sales answers: first gauge the market's sophistication level and the individual prospect's level of being sold.", "quote": "We need to be able to gauge Where the market sophistication level is right now", "lines": [652, 653]},
+        "member_inputs": {"status": "inferred", "text": "Knowledge of how long the market has been pitched, what competitors promise, and what the prospect has already bought/been burned by.", "reason": "Lines 566-573 (unpitched market), 598-611 (copycats, burned buyers, skepticism), 708-712 (prospect bought other courses).", "lines": [566, 712]},
+        "prerequisites": {"status": "unknown", "reason": "None stated beyond reading the book (551-553)."},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify the level: unpitched (1); competitors copying/multiple options (2); burned, skeptical buyers (3; 4 treated as same); brand-dominated (5); 2) at level 2 win by spending more or reaching the customer first; 3) at level 3+ be far more articulate about the step-by-step process, add a unique mechanism, and build a personal brand; 4) write ads/answers accordingly.", "quote": "So the second level of awareness is where the solution there is just to Reach spend more as one Or fucking do more outreach And did to the person to the customer to the client first Whoever gets the first sells them", "lines": [589, 594]},
+        "decisions": {"status": "explicit", "text": "Branch by level: level 1 sell directly; level 2 outspend/outreach first; level 3+ unique mechanism and articulated process; level 5 brand.", "quote": "That means that we have to be way more articulate About a how we're going to get people results. Okay Of course, you want to factor in that they need to build their brand and etc", "lines": [644, 646]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Five levels; 'level three level four is probably the same thing' (620) so effectively four distinct; Breakthrough Advertising 'fucking 500 bucks right now' (555, price claim); read 'at least once a year' (553).", "quote": "So that's level three level three level four is probably the same thing right", "lines": [620, 620]},
+        "rights_approval": {"status": "not_applicable", "reason": "Diagnostic framework."},
+        "artifacts": {"status": "inferred", "text": "A unique mechanism name (e.g. 'Speed to trust funnel', 665-666) and ads/answers tuned to the level.", "reason": "Lines 655-666 work an example for Sergio.", "lines": [655, 666]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated; the framework is offered as awareness, not a measured procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/iqh40dwkvy.txt#p11",
+      "source_variant_note": "Lines 678-748: write to an 'in-market' demographic that already knows the problem (hook example: 'You're still charging people like baby retainers'), not to 9-to-5 beginners who only want to know if it is real; invested prospects (Isaac) ask different questions; counter-example of a $40,000 done-for-you Amazon store sold with 'financial freedom' ads aimed at 9-to-5 people. The spec's 'real proof, not generic health or wealth stereotype' is a gloss.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when writing ads and sales answers: match copy to whether the prospect is in-market (already aware of problem and solutions) or a novice.", "quote": "I always think of I need to speak to an in market demographic The market that already knows What I'm doing, right They're already aware of the problems sometimes also of the solutions And I'm giving them a better solution", "lines": [679, 684]},
+        "member_inputs": {"status": "inferred", "text": "The prospect's circumstances: current pricing model, prior programmes bought, whether they already have clients.", "reason": "Lines 686-688 (charging baby retainers), 708-712 (bought Ghazi/Morgan courses), 728-731 (Isaac had clients, charged low).", "lines": [686, 731]},
+        "prerequisites": {"status": "unknown", "reason": "None stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Decide which demographic the offer serves (in-market vs novice); 2) write the hook to that demographic's actual problem; 3) adapt sales-process answers to their different questions; 4) tighten messaging whenever entering a business.", "quote": "So I need to speak in a different way. I need to write my ads in a different way I need to like answer questions in a different way In some of the sales process", "lines": [714, 716]},
+        "decisions": {"status": "explicit", "text": "Novice (9-to-5) wants to know if it is real to make money; invested in-market prospect has different questions about the mechanism/better solution.", "quote": "You will talk differently to a person that comes inside your buying process as just work the 95 He probably just wants to know if it's even real to make To make money But the person that's like Isaac and already invested in programs and stuff He has different questions", "lines": [720, 724]},
+        "exceptions": {"status": "explicit", "text": "Do not sell a high-priced sophisticated offer with novice 'financial freedom' messaging.", "quote": "And in his ads that looked like he was talking to 9 to 5 people Like do you want financial freedom type shit You know Those make any sense right No", "lines": [742, 746]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Counter-example: done-for-you Amazon automation store costing 'like 40,000 bucks' (739); prospect stuck with '40 hours of post-content' (709). Anecdotes.", "quote": "Done for your automation story and it costs like 40,000 bucks", "lines": [739, 739]},
+        "rights_approval": {"status": "not_applicable", "reason": "Copy strategy."},
+        "artifacts": {"status": "explicit", "text": "Ad hooks addressed to the in-market problem.", "quote": "You're still charging people like baby retainers What are you doing man That's literally my hook, you know", "lines": [687, 689]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 708-709: names competitors' products ('Iman Ghazi scores in Charlie Morgan') as having left buyers stuck — comparative claim about named people; not to be repeated as fact."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/iqh40dwkvy.txt#p12",
+      "source_variant_note": "Lines 775-789: the coach announces new SOP-style trainings (finding hooks for clients' ads, funnels) to be finished 'around tomorrow' and hosted on Kajabi under weekly private masterclasses. Nothing from those trainings is in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "unavailable", "reason": "The referenced trainings/SOPs are external future content hosted on Kajabi (lines 775-789); not in the body."},
+        "member_inputs": {"status": "not_applicable", "reason": "Announcement only."},
+        "prerequisites": {"status": "not_applicable", "reason": "Announcement only."},
+        "ordered_steps": {"status": "unavailable", "reason": "Content described only by topic: 'how to find majority hooks for your clients ads' and funnels (785-788)."},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "None."},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "explicit", "text": "Future Kajabi trainings/SOPs on hooks and funnels; recordings of weekly calls.", "quote": "I don't like to call it course material because it's just SOPs if this and that Type of things on how to find majority hooks for your clients ads", "lines": [784, 785]},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

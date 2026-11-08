@@ -1,0 +1,92 @@
+{
+  "source_id": "C/of0gaid7hz.txt",
+  "raw_sha256": "4a75fc0770a75f3486cb8330a0fe5d310960a36f0b09b063fc32313307f52e7f",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 05",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. The speaker is an unnamed host of a live class; line 129 'So Zach and me and my brother will always be active inside of the group chat' names co-hosts Zach and 'my brother' without naming the speaker. Isaac (lines 45, 68, 145) is a participant. Do not assert an author.",
+    "Degraded ranges: lines 1-12 (repeated 'so, so, so'; small talk), 20-23 (repeated 'a bit more intense for now'), 41 (repeated), 46-51 (dashes and 'so yeah'), 57-58 (word salad), 69-77 (repeated 'I don't know if it's on this workspace'), 131-135 (repeated 'active inside of the group chat'). The screen-share content (prompt text, project contents, documents) is not in the body (unavailable).",
+    "'cloud code' (line 35) and 'ultra code' (line 36) are transcription renderings of a tool name; quotes keep them as written.",
+    "The demonstration job never finishes within the recording: 'this one is still loading' (line 87) and 'it's been 30 minutes now' (line 111)."
+  ],
+  "procedures": [
+    {
+      "id": "C/of0gaid7hz.txt#p01",
+      "source_variant_note": "The body shows (via a screen share not in the text) an AI 'project' created for the class, given a prompt plus two documents containing the SOPs, sent to a coding/AI tool and left to run (26-39). It is said to create a different file per date (53-54), to let the member ask what went wrong this week (55-56), and to route every ad script and email through the SOPs for the member's ICP (60-65). A paragraph describing how the member talks gives it the member's voice (66-68, 93-97). The spec summary matches, except 'not impersonating named teachers/voice cloning' is the spec author's constraint: the body only says each person has their own voice folder (68) and should use 'your own voice' (93).",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies to a member running an agency/coaching operation who wants to put SOP-driven work (ad scripts, emails, client updates) through an AI project rather than doing it by hand.", "reason": "Lines 13-18 frame the lesson as getting SOPs out the door using AI projects, the speaker's 'AI brain behind the scenes'; lines 63-65 give ad scripts and emails as the work routed through SOPs.", "lines": [13, 18]},
+        "member_inputs": {"status": "inferred", "text": "The member's SOP documents (the 'two documents' with everything), the ICP document, a prompt, and a written paragraph describing how the member talks (voice).", "reason": "Lines 31-33 reference two documents containing everything; line 60 the ICP document; line 29 the prompt; lines 66-67 a paragraph that 'explains the way I talk'. The exact contents are on the screen share and unavailable.", "lines": [29, 67]},
+        "prerequisites": {"status": "explicit", "text": "SOPs already built (with the programme) that the AI can apply; an ICP document.", "quote": "So now every single ad script is going to go through the SOPs that we built together", "lines": [63, 63]},
+        "ordered_steps": {"status": "explicit", "text": "1) Make a new AI project (named 'class 721' for the day). 2) Give it the prompt. 3) Supply the two SOP documents. 4) Send it to the coding/AI tool at the deepest setting. 5) Let it run. 6) It creates a different file for every date; ask it e.g. what went wrong this week. 7) Ad scripts and emails are then generated through the SOPs for the specific ICP. 8) Add a paragraph describing your voice so output sounds like you. Gaps: the prompt and document contents are on screen, not in the body.", "quote": "And then I made a new project today. I called it class 721 just for today. And essentially, I'm just going to go to the top. I gave it that exact prompt and then I gave it", "lines": [26, 29]},
+        "decisions": {"status": "explicit", "text": "Run the tasks separately one by one for better output, or batch them for speed (the class demo batches); input by voice or by typing, whichever is easier.", "quote": "If we do it separately one by one, it's going to come out better, but for now for the sake of the class which can do like this", "lines": [37, 38]},
+        "exceptions": {"status": "unknown", "reason": "No case is given where the AI project should not be used."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated. The body does not say to wait for or review output before use."},
+        "numerical_assumptions": {"status": "explicit", "text": "'class 721' is a project name, not a figure; the speaker claims the member's own setup 'will take you five, ten minutes' (line 92, garbled context) while the demo job runs 30+ minutes (line 111).", "quote": "can's do it literally will take you five, ten minutes.", "lines": [92, 92]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not discuss approval before AI-generated ad scripts or emails are used or sent."},
+        "artifacts": {"status": "explicit", "text": "An AI project; a file per date; ad scripts and emails written according to the SOPs for the ICP; a voice-description paragraph.", "quote": "Different file for every single date and then you can give it like okay I just want to make a prompt for a I needed to tell me exactly what went wrong this week", "lines": [54, 56]},
+        "success_evidence": {"status": "unknown", "reason": "The demo never completes ('this one is still loading', 87; 'it's been 30 minutes now', 111), and no quality or outcome measure is stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/of0gaid7hz.txt#p02",
+      "source_variant_note": "Two threads: (a) every morning the member can have the AI produce a professional-looking client PDF in the member's own voice summarising what is being built (email sequences, copy) so the client knows what is going on (93-107); (b) the programme will collect members' numbers every week via form questions so volume is visible on a countable level, with an example of catching a member sending only ~10 messages a day (138-148). The spec summary matches; 'polished PDF is not proof actions finished' is the spec author's caution, not source words.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "(a) Daily client reporting by a member with active clients; (b) weekly, for every member in the programme.", "quote": "I want up to see every single week what your numbers are.", "lines": [138, 138]},
+        "member_inputs": {"status": "explicit", "text": "Weekly numbers (volume of outreach, e.g. messages per day) entered in the form; for the PDF, the member's voice description and the current work status.", "quote": "those questions will be in the form. So we will really see on a countable level, what is the average volume that you're doing up to.", "lines": [142, 142]},
+        "prerequisites": {"status": "inferred", "text": "A weekly form containing the performance questions; for the PDF, the AI project with the member's voice from p01.", "reason": "Line 142 says the questions 'will be in the form'; lines 93-97 build on the voice paragraph from lines 66-67.", "lines": [93, 142]},
+        "ordered_steps": {"status": "explicit", "text": "(a) 1) Each morning generate a client PDF in your voice. 2) It states what is being built (new email sequences, new copy) and what is still being figured out. 3) Send so the client knows the team is on it. (b) 1) Each week answer the performance questions in the form. 2) Programme reviews average volume and raises implementation issues on calls.", "quote": "every every morning you can really send a client a PDF that looks so professional, corporate whatever it is that doesn't sound the add that looks like your exact voice.", "lines": [94, 97]},
+        "decisions": {"status": "unknown", "reason": "No branches are stated for either thread."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; the body does not say to check the PDF's claims before sending."},
+        "numerical_assumptions": {"status": "explicit", "text": "'10 messages a day or something like that' — an example of a member's low volume discovered via tracking, not a target; 'past 100k' (line 121) is an aspiration about deal structure, not a rule.", "quote": "we saw that he was only sending out 10 messages a day or something like that", "lines": [141, 141]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not say who approves a client-facing PDF before it is sent, nor whether members consent to their weekly figures being discussed; both are left open."},
+        "artifacts": {"status": "explicit", "text": "A daily client progress PDF; weekly form answers with performance numbers.", "quote": "send a client a PDF that looks so professional", "lines": [95, 95]},
+        "success_evidence": {"status": "inferred", "text": "The programme can see each member's average volume weekly and spot under-implementation (e.g. only ~10 messages/day); the client stays up to date. No target or window beyond 'every single week'.", "reason": "Lines 138-142 describe weekly visibility and the detection example; lines 103-107 describe the client knowing what is going on.", "lines": [103, 142]}
+      },
+      "unsafe_or_rejected": [
+        "lines 144-148: peer 'competition' framing ('Isaac is running the labs... we can't have that happen') used as pressure; recorded, not a product tactic. No fabricated-proof instruction appears, but a 'professional' PDF that reports work 'figuring out this still' (101) must not be presented as completed work."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/of0gaid7hz.txt#p03",
+      "source_variant_note": "Not a procedure. The demo job started at ~line 39 is 'still loading' at line 87 and has run '30 minutes' by line 111; at line 92 the speaker says doing it yourself 'will take you five, ten minutes' (garbled lead-in 'when you can's do it'). The recording ends without the job completing, so no output is shown.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Status note about the demo, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "No procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "No procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No procedure; the run itself is p01 step 5."},
+        "decisions": {"status": "not_applicable", "reason": "No procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "No procedure."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Treat the demonstrated run as pending/unfinished; do not describe it as having produced output.", "reason": "Lines 87 and 111 state the job is still loading after 30 minutes and the body ends without results.", "lines": [87, 111]},
+        "numerical_assumptions": {"status": "contradictory", "text": "Speaker's claim 'five, ten minutes' (92) versus the demo running '30 minutes' and still loading (111). The line-92 clause may refer to the member's own quick setup rather than the full run (context garbled), so the conflict is possible rather than certain, but no duration can be promised.", "reason": "Line 92 vs line 111 give incompatible durations for what appears to be the same kind of run.", "lines": [92, 111]},
+        "rights_approval": {"status": "not_applicable", "reason": "No action."},
+        "artifacts": {"status": "unavailable", "reason": "The output of the run was to be shown on screen but never appears; the screen share is not in the body."},
+        "success_evidence": {"status": "unknown", "reason": "No completion or result is recorded."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/of0gaid7hz.txt#p04",
+      "source_variant_note": "The speaker frames the set-up as 'my AI brain essentially behind the scenes' (18) and suggests members feed this class transcript to their own AI to analyse ('everything's just AI to AI to AI', 79-84). This is framing plus one suggested action; no API, product embedding or voice/machine rights are described.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Offered to any member after the class who wants to extract the lesson with their own AI.", "quote": "You can even use this transcript itself to send to your own AI and analyze and say, okay,", "lines": [79, 80]},
+        "member_inputs": {"status": "inferred", "text": "The class transcript and access to the member's own AI tool.", "reason": "Lines 79-80 name the transcript and 'your own AI'.", "lines": [79, 80]},
+        "prerequisites": {"status": "unknown", "reason": "Nothing stated beyond having an AI tool."},
+        "ordered_steps": {"status": "explicit", "text": "1) Take this transcript. 2) Send it to your own AI. 3) Ask it to analyse and extract what applies.", "quote": "send to your own AI and analyze and say, okay,", "lines": [80, 80]},
+        "decisions": {"status": "not_applicable", "reason": "Single suggestion, no branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in these lines."},
+        "rights_approval": {"status": "inferred", "text": "The speaker invites members to reuse this class transcript with their own AI; no wider rights (recordings of others, voice cloning, API embedding) are granted or discussed.", "reason": "Line 79 'You can even use this transcript itself' is the host's own invitation limited to this transcript.", "lines": [79, 80]},
+        "artifacts": {"status": "inferred", "text": "An AI analysis/summary of the class transcript.", "reason": "Lines 79-80 ask the AI to analyse the transcript; no named output.", "lines": [79, 80]},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

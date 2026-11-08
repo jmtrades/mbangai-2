@@ -1,0 +1,108 @@
+{
+  "source_id": "C/pgdzgtnbry.txt",
+  "raw_sha256": "933a93bedc16a1a39411b63563324f0f136a3b07f937ae8b4c80624559b1f0a1",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 09",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or 'this is by' statement in the body. First-person coaching transcript ('I had a client call', line 1); speaker unnamed. Authorship not asserted.",
+    "Body is a short (37-line) video transcript about reframing a bank-balance qualification question. It is advice on wording, not a multi-step procedure; most spec 'procedures' are the spec author's safety glosses rather than source instructions.",
+    "The 50k figure (lines 11, 23) is explicitly tied to one client's roofing-information-product case (lines 13-14), not stated as a general minimum."
+  ],
+  "procedures": [
+    {
+      "id": "C/pgdzgtnbry.txt#p01",
+      "source_variant_note": "Body frames this as: when your offer requires the buyer to have additional capital (ads, staff, software, your own fees), explain WHY you need the financial information instead of asking a bare 'how much liquid do you have' question. The spec summary matches; the 50k roofing case is the worked example, not a universal minimum.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when qualifying prospects for a more sophisticated offer where the buyer needs additional capital to succeed (ad spend, staff, software, service fees).", "quote": "But we all have these type of questions to really qualify people if you have a more sophisticated offer. When it comes to buying your service, sometimes people need additional capital to be able to play the game when they work with you.", "lines": [4, 6]},
+        "member_inputs": {"status": "inferred", "text": "The member must know what the buyer will actually need to spend (ads, staff, software, service fees) and the typical capital size of their clients, so the 'why' can be stated truthfully.", "reason": "The reframed script lists concrete costs and a typical capital size; the member must supply these for their own offer.", "lines": [19, 23]},
+        "prerequisites": {"status": "inferred", "text": "A qualification conversation already exists in which the question is asked (one-on-one with a salesperson or in marketing/forms).", "reason": "The advice is about how to ask the question in an established communication.", "lines": [18, 18]},
+        "ordered_steps": {"status": "explicit", "text": "1) Replace selfish questions with value-added questions. 2) Explain why you need the additional information. 3) When communication is established, give the perspective: clients typically need software, ad cash, and to pay for the service. 4) State the typical capital size. 5) Offer the funding-partner alternative. 6) Ask whether they can get approved for funding or have capital.", "quote": "You have to make sure that you explain why you need that additional information. And I told him, you need to just go in when you establish communication and you ask them, like, just straight forward.", "lines": [15, 26]},
+        "decisions": {"status": "explicit", "text": "Prospect either has the capital themselves, or prefers to use a funding partner and keep their own capital; the question is posed as either/or.", "quote": "So are you either in the position to get approved for funding or can do you have capital, right?", "lines": [24, 25]},
+        "exceptions": {"status": "unknown", "reason": "The source does not say when not to ask or to ask differently."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The source gives no stop/wait condition."},
+        "numerical_assumptions": {"status": "explicit", "text": "$50,000 (USD) cash in bank account as the minimum for ONE client's roofing-business offer (lines 11-12) and as the 'typical' client capital size in the example script (line 23). Example figure for that case, not a rule.", "quote": "they need at least 50 grand in their bank account to be able to play the game.", "lines": [11, 12]},
+        "rights_approval": {"status": "inferred", "text": "The prospect is giving out private financial information; the source frames the explanation as the reason they agree to share it. Nothing about permission from the member.", "reason": "Line 29 describes the prospect choosing to give private information after understanding why.", "lines": [29, 29]},
+        "artifacts": {"status": "inferred", "text": "A reworded qualification question/script (the 'spin').", "reason": "The output of the advice is a changed question wording.", "lines": [27, 28]},
+        "success_evidence": {"status": "inferred", "text": "The prospect understands why and shares the information; no measured window or metric.", "reason": "Line 29 states the outcome qualitatively.", "lines": [29, 29]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/pgdzgtnbry.txt#p02",
+      "source_variant_note": "The spec summary's 'offer optional range / refusal, do not demand bank credentials or label withholding as lying' is a spec gloss; the body does NOT say this. The body says people lie on marketing qualification forms because the question is personal (lines 31-34). It never tells the member to offer an optional range, nor to demand statements. Marked accordingly.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to intimate qualification questions asked in marketing/forms versus one-on-one.", "quote": "Because when you ask these more intimate questions and the qualifications and in your marketing, they could lie, right.", "lines": [31, 31]},
+        "member_inputs": {"status": "not_applicable", "reason": "This is an observation about prospect behaviour, not an action requiring member inputs."},
+        "prerequisites": {"status": "not_applicable", "reason": "Observation, not a procedure."},
+        "ordered_steps": {"status": "unknown", "reason": "The body states that people lie on public forms and that it is a personal question (lines 31-34); it does not give steps for offering a range or handling refusal as the spec summary states."},
+        "decisions": {"status": "unknown", "reason": "No branch given in the source for this point."},
+        "exceptions": {"status": "unknown", "reason": "Not addressed."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The source does not tell the member to stop, nor does it instruct demanding statements; the spec's 'do not demand bank credentials' is not in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 30-35."},
+        "rights_approval": {"status": "inferred", "text": "The source recognises the information as 'vulnerable' and personal and that prospects may not want it on the internet; this is the source's acknowledgment of the prospect's privacy, not a consent procedure.", "reason": "Line 34 explicitly calls it personal and vulnerable information.", "lines": [34, 34]},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "unknown", "reason": "Not addressed."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/pgdzgtnbry.txt#p03",
+      "source_variant_note": "The body mentions a funding-partner option as part of the example script (lines 24-25). The spec summary's restriction ('not authorization to recommend debt/approve loan…') is a spec gloss; the body neither recommends nor forbids arranging funding. It only mentions the alternative in the question.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when the prospect does not want to spend their own cash and might use a funding partner instead.", "quote": "Or they don't want to spend that cash that they already have and want to have the funding partner to spend their cash and they can keep their capital, right, instead.", "lines": [24, 24]},
+        "member_inputs": {"status": "unknown", "reason": "The source does not say whether the member has a funding partner or how it works."},
+        "prerequisites": {"status": "inferred", "text": "A funding partner relationship exists for the offer, since the script presents it as available.", "reason": "The script says 'the funding partner', implying one exists.", "lines": [24, 24]},
+        "ordered_steps": {"status": "explicit", "text": "1) Mention the funding-partner alternative. 2) Ask whether the prospect can get approved for funding or has capital.", "quote": "So are you either in the position to get approved for funding or can do you have capital, right?", "lines": [24, 25]},
+        "decisions": {"status": "explicit", "text": "Either own capital or funding approval.", "quote": "are you either in the position to get approved for funding or can do you have capital", "lines": [25, 25]},
+        "exceptions": {"status": "unknown", "reason": "Not addressed."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not addressed in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 24-25 beyond the $50,000 recorded under p01."},
+        "rights_approval": {"status": "unknown", "reason": "The body does not discuss loan approval authority, credit checks or who decides; the spec gloss is not sourced."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced beyond the question wording."},
+        "success_evidence": {"status": "unknown", "reason": "Not addressed."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/pgdzgtnbry.txt#p04",
+      "source_variant_note": "The spec summary's 'Ask ≠ known answer; record supplied facts/uncertainty; keep financial details isolated and out of logs' has no counterpart in the body. The body says nothing about recording, logging or data handling. This procedure does not exist in the source as described.",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "Not in the body; spec gloss only."},
+        "member_inputs": {"status": "unknown", "reason": "Not in the body."},
+        "prerequisites": {"status": "unknown", "reason": "Not in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "The body contains no steps about recording facts or isolating financial details."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not in the body."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures relevant to this gloss."},
+        "rights_approval": {"status": "unknown", "reason": "Not in the body."},
+        "artifacts": {"status": "unknown", "reason": "Not in the body."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/pgdzgtnbry.txt#p05",
+      "source_variant_note": "Body says you have the highest chance of getting this information one-on-one with a salesperson (lines 30, 35) because people lie on public marketing qualifications (31-34). The spec's 'neither automatically more trustworthy / blanket authorization' is a spec gloss; the body clearly prefers one-on-one as more reliable.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies whenever intimate financial qualification information is sought; the source prefers collecting it one-on-one via a salesperson rather than in marketing forms.", "quote": "You have the highest chance of getting this type of information with a salesperson one on one for yourself.", "lines": [30, 30]},
+        "member_inputs": {"status": "inferred", "text": "A salesperson available to conduct the one-on-one conversation.", "reason": "The recommended channel is a salesperson one-on-one.", "lines": [30, 35]},
+        "prerequisites": {"status": "not_applicable", "reason": "Channel preference, not a sequenced procedure."},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask the intimate question one-on-one via a salesperson. 2) The salesperson frames it by explaining why access to the information is needed for the best returns.", "quote": "So you have the best chances with the salesperson one on one and the salesperson needs to frame it in the right way to explain to them why they need to have access to that kind of information to be able to get them the best returns on the service that you're trying to sell.", "lines": [35, 35]},
+        "decisions": {"status": "inferred", "text": "Marketing-form answer vs one-on-one answer: the source treats form answers as less reliable ('people lie a lot').", "reason": "Lines 31-32 contrast the two channels.", "lines": [31, 32]},
+        "exceptions": {"status": "unknown", "reason": "Not addressed."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not addressed."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in lines 30-35."},
+        "rights_approval": {"status": "inferred", "text": "The source acknowledges the information is personal and vulnerable; prospects may decline to put it online.", "reason": "Line 34.", "lines": [34, 34]},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "unknown", "reason": "No metric; only 'highest chance' claimed."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

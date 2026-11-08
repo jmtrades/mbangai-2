@@ -1,0 +1,95 @@
+{
+  "source_id": "C/sd6zyow7rw.txt",
+  "raw_sha256": "e8dfccc7ed0d9a0a1f5897c26243bc27a75e7171224f65c732c5b19c47e67af8",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 11",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or named author. The speaker self-describes biographically: 'I was a professional football player before this, right, played in Belgium, England.' (lines 4-5) and refers to 'the previous videos' (line 188) and 'the next video' (line 243), so this is one episode of a training series by an unnamed speaker. Authorship cannot be asserted.",
+    "Auto-transcription artifacts: 'short rate' (line 42, likely 'show rate'), 'closures' (lines 71, 86, 155, 184; likely 'closers'), 'sales costs'/'the course' (lines 63-67, 143; likely 'sales calls'), 'let them lose' (line 224, 'loose'), 'solo-prinor' (line 181), 'as a Muslim' (line 230, artifact; not a religious scheduling rule), 'stop sales person' (line 215, likely 'top'). Meaning recoverable throughout; no range is degraded beyond use.",
+    "The body is a single monologue mixing a football analogy (lines 23-31, 48-62, 136-154) with instructions; the instructions are repeated in several places (daily 9 a.m. meeting at lines 19-21, 88, 129-132, 228-231), so line ranges below point to the clearest statement of each step."
+  ],
+  "procedures": [
+    {
+      "id": "C/sd6zyow7rw.txt#p01",
+      "source_variant_note": "The body matches the spec chain in substance but not as a single ordered list: daily morning meeting and roleplay (19-22, 33-34), pair-up and listen-in only 'if you have a bigger organization' (35-38), collective stats dashboard (39-47), call review at least twice a week (63-67), financial-model-based deal targets (95-104), constructive criticism for A players (117-126), call-out and two-week performance rule (160-175), onboarding content (191-210), week 1 shadow / week 2 lead / then release with weekly review (212-227). The 9 a.m. Monday-to-Saturday schedule is the speaker's own practice offered as the model ('I have my morning meetings... 9 a.m.', 'I have us from Monday to Saturday'), not a stated rule for others.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to anyone running a sales organisation (closers and setters) from the moment a salesperson joins, and continuously thereafter; the source says the same discipline applies to a solo operator (see p02).", "quote": "So when a salesperson comes into your sales organization, you have to make sure that they train on the ongoing basis.", "lines": [17, 18]},
+        "member_inputs": {"status": "inferred", "text": "Offer knowledge and sales training videos for new reps; the library of sales assets; testimonials and case studies with their back-stories; each rep's income goal and the ticket price (to set deal targets); call recordings and performance statistics.", "reason": "Lines 191-205 list what new reps must be given (footage, sales trainings, the offer, the library of sales assets, testimonies and case studies); lines 98-104 use the rep's target income and ticket price to set a deal number; lines 40-43 and 157-158 presuppose stats and call footage.", "lines": [191, 205]},
+        "prerequisites": {"status": "inferred", "text": "A statistics dashboard (show rate, close rate, cancellations, reschedules), recorded sales calls to review, and a financial model exist before the routine can run.", "reason": "Lines 40-43 'we have a dashboard where we see every single statistic'; lines 63-67 and 157-158 assume calls are recorded; line 95 'I always do a financial model' pointing to another video (96-97).", "lines": [40, 43]},
+        "ordered_steps": {"status": "explicit", "text": "Daily routine: 1) morning meeting every morning, everyone present (19-22); 2) roleplay every day; in a bigger organisation pair reps up and walk around listening for improvements (33-38); 3) put the stats dashboard in front of all reps collectively and hold them accountable (39-47, 91-94); 4) review recorded sales calls at least twice a week (63-67); 5) hold each rep to a deal number derived from their income goal and the ticket price (98-104); 6) give constructive criticism; call out non-performers immediately, one-week office conversation asking what they need, two-week limit (117-126, 160-175). Ramp-up for a new closer: 7) footage, sales trainings, offer education, asset library, testimonials/case studies known by heart; client wins reviewed four times a week (191-210); 8) week one: shadow the top salesperson or you (212-217); 9) week two: new rep leads, veteran listens in and steps in when necessary, heavy call review (218-223); 10) after week two release them, with a once- or twice-weekly call and the same standard as everyone (224-227).", "quote": "You want to make sure that they, for one week, they can just listen in and just, you know, tag along with the veteran either of this yourself or someone in the sales organization that's, you know, the stop sales person.", "lines": [212, 215]},
+        "decisions": {"status": "explicit", "text": "Team size branch: in a bigger organisation, pair reps up for roleplay and walk around listening in; a solo operator roleplays and trains themself (p02). Ramp route branch (setter or cleaner role first) is under p03.", "quote": "If you have a bigger organization, you pair people up and you make sure that you just walk around, you just listen into it, see if there are any improvements to be made.", "lines": [35, 38]},
+        "exceptions": {"status": "inferred", "text": "The source admits no exception to the daily routine; the only variation is that a solo operator applies it to themself instead of to a team.", "reason": "Lines 15-16 and 32 ('same thing with yourself') extend rather than exempt; nothing in the body says when to skip meetings or reviews.", "lines": [15, 32]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not let a new rep run calls unsupervised until the two-week ramp (shadow week, then supervised lead week) is complete. Separately, the source's termination rule: a rep who does not perform within two weeks 'is out' (163-164), with a one-week call-out and offer of help first (166-170).", "quote": "And then after week two, you can let them lose.", "lines": [224, 224]},
+        "numerical_assumptions": {"status": "explicit", "text": "Speaker's own practice offered as the model, not stated rules: morning meeting at 9 a.m. (20-21, 88); training Monday to Saturday (131); call review at least twice a week (67); client wins reviewed four times a week (207-208); after release, once- or twice-weekly call (225). Performance rule: call out after one week, out after two weeks (163-167). Ramp: one week shadowing, then one week leading (212-218). Illustrative example figures: rep wants 20 grand or 50 grand a month on a 5k or 10k ticket (100-101). Analogy-only figures: two matches without scoring (50), house left 10 years (80), 45 minutes rest (148).", "quote": "I have us from Monday to Saturday, every single morning, you roleplay with them, because they need to warm up, they need to prep, they need to be energized.", "lines": [131, 134]},
+        "rights_approval": {"status": "unknown", "reason": "The body reviews recorded calls and uses testimonials/case studies (63-67, 157-158, 201-205) but never mentions consent for recording, permission to use client stories, or any sign-off. The spec's 'call recording permission' is the spec author's requirement, not a source statement."},
+        "artifacts": {"status": "explicit", "text": "A statistics dashboard (show rate, close rate, cancelled and rescheduled calls); a financial model per rep; recorded call footage; a library of sales assets; a set of testimonials and case studies with their stories; onboarding sales videos/trainings.", "quote": "Look at the stats, we have a dashboard where we see every single statistic from the short rate to the close rate and to the canceled calls we scheduled once.", "lines": [40, 43]},
+        "success_evidence": {"status": "explicit", "text": "Each rep hits the deal count implied by their income goal and the ticket price; stats (show rate, close rate, cancellations) are reviewed every morning; non-performance over one to two weeks is the failure signal. Business-level evidence is revenue ('watch your revenue go', 241).", "quote": "Man, they have to hit a certain number of deals to be able to hit that call. So you hold them accountable to that specific number.", "lines": [102, 104]}
+      },
+      "unsafe_or_rejected": [
+        "lines 46-47: 'we want to call them out in front of a group and just hold them accountable to it' plus lines 159-161 (bring it up collectively, call them out immediately) teach public call-outs of underperformers; recorded as a pressure tactic to be reviewed, not turned into a procedure field.",
+        "lines 51-52: football analogy where a manager comes to the player's house 'to ask me if there was something wrong mentally'; this is an anecdote, not an instruction, and must not be read as a rule to probe reps' mental health.",
+        "lines 105-115: 'You have to be ruthless... it's your job to make people feel uncomfortable'; management-style exhortation, not a procedure field.",
+        "lines 163-164: 'Give them two weeks, if they don't perform in two weeks, they are out.' Automatic termination rule recorded verbatim under refusal_hold_conditions; it is an employment decision for the owner, not an action the product may take.",
+        "line 230: 'morning role plays every single day as a Muslim' is a transcription artifact; no religious or scheduling rule is implied."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd6zyow7rw.txt#p02",
+      "source_variant_note": "The body says the solo operator is the salesperson and must apply the same ongoing practice to themself (15-16, 32, 87-90, 181-182). The spec's 'not fake helper' is spec-author policy with no counterpart in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when the member is a one-person operation doing their own sales: the training routine targets the member personally.", "quote": "If you're alone, if you're a solo trainer, that's you, right?", "lines": [15, 16]},
+        "member_inputs": {"status": "unknown", "reason": "The source does not say what the solo operator must supply beyond doing the practice."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated for the solo case."},
+        "ordered_steps": {"status": "inferred", "text": "Apply the p01 routine to yourself: daily morning preparation and roleplay, review your own call footage, hold yourself to the same standard.", "reason": "Line 32 'Same thing with sales teams, same thing with yourself'; line 158 'that you see the footage as well'; line 227 'including yourself'. The body gives no separate step list for solo operators.", "lines": [32, 32]},
+        "decisions": {"status": "not_applicable", "reason": "No branch; this is the solo variant of p01."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated for the solo case."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures specific to the solo case; schedule figures are under p01."},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "not_applicable", "reason": "No deliverable beyond the p01 artifacts."},
+        "success_evidence": {"status": "inferred", "text": "The solo operator's own performance; the source states the negative consequence only.", "reason": "Lines 181-182: 'if you're solo-prinor and you don't perform yourself, man, you will stay poor, literally.'", "lines": [181, 182]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd6zyow7rw.txt#p03",
+      "source_variant_note": "The body gives the ramp route as an option: place a new closer as a setter first, or in a 'cleaner role', then ascend them (186-190). The 'cleaner role' is defined only in previous videos not in this body. The spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when ramping up a newly hired closer.", "quote": "one last thing, how to ramp up your closures. So, how you ramp them up, you can initially place them as a setter first, and then ascend them, or put them inside of a cleaner role.", "lines": [184, 187]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated."},
+        "prerequisites": {"status": "unavailable", "reason": "The 'cleaner role' is described only in other videos: 'One of the roles that I talked about in the previous videos is to make sure to watch those as well.' (lines 188-189). Its definition is not in this body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Place the new closer as a setter first, or in a cleaner role. 2) Later ascend them to closer. The onboarding/shadowing steps that follow (191-227) are recorded under p01.", "quote": "you can initially place them as a setter first, and then ascend them, or put them inside of a cleaner role.", "lines": [186, 187]},
+        "decisions": {"status": "explicit", "text": "Two entry roles are offered (setter or cleaner); the source gives no criterion for choosing between them.", "quote": "and then ascend them, or put them inside of a cleaner role.", "lines": [187, 187]},
+        "exceptions": {"status": "unknown", "reason": "The source does not say when to skip the entry role and start someone directly as a closer."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No condition for when ascension is allowed is given; 'later, then ascend them' (190) has no criterion."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures attached to the ramp route."},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "not_applicable", "reason": "A staffing route, no deliverable."},
+        "success_evidence": {"status": "unknown", "reason": "The source does not say how to tell when a setter/cleaner is ready to ascend."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/sd6zyow7rw.txt#p04",
+      "source_variant_note": "This 'procedure' is the spec author's safety bundle (call recording permission, privacy/role visibility, genuine proof, no unscoped outgoing autonomy). None of it is stated in the body. The body's related hooks are: reviewing recorded calls (63-67, 143-158, 222-223), putting stats in front of the whole team (44-47, 91-92), and using testimonials/case studies (201-205). It has no line citation in the ledger.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Relevant wherever p01 reviews recorded calls, displays individual performance to the group, or uses client testimonials; the body itself states no permission trigger.", "reason": "Lines 63-67 (review calls), 44-47 (stats shown collectively), 201-205 (testimonies and case studies) are the activities the spec bundle attaches to.", "lines": [63, 67]},
+        "member_inputs": {"status": "unknown", "reason": "The body never mentions recording consent, privacy settings or proof provenance as inputs; the spec's 'call recording permission' input is not in the source."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "No steps exist in the body for obtaining permissions or verifying proof."},
+        "decisions": {"status": "unknown", "reason": "Not in the body."},
+        "exceptions": {"status": "unknown", "reason": "Not in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body states no hold conditions; 'no unscoped outgoing autonomy' is operator policy, not a source statement."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "unknown", "reason": "The body uses call recordings and testimonials without discussing consent or rights (63-67, 201-205); it establishes nothing about approval."},
+        "artifacts": {"status": "not_applicable", "reason": "Policy clause; nothing produced in the body."},
+        "success_evidence": {"status": "unknown", "reason": "Not in the body. The spec's 'recording' keyword refers to call footage used for review (158), not to evidence of success."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

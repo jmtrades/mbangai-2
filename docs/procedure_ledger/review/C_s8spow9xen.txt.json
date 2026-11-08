@@ -1,0 +1,91 @@
+{
+  "source_id": "C/s8spow9xen.txt",
+  "raw_sha256": "b179183f5f98752afdd789c94cf45c60ccbdb8374cc90501e61f7b877208e585",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 11",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or named author in the body. The speaker self-identifies only as a category: 'People like myself, marketing agencies that come in and ramp people up into multiple six figures' (lines 55-56). Part of a video series: 'as I would say in the previous video' (line 49) and 'So that would be that for the training video, watch the next one.' (line 60). Authorship cannot be asserted.",
+    "Auto-transcription artifacts throughout but meaning recoverable: 'lexedasical' (line 2, likely 'lackadaisical'), 'super dragon' (line 6), 'toss fund' (line 37), 'fat cat closures' (line 48, likely 'closers'), '20 percent growth' (line 23, likely 'gross'). Not degraded beyond use.",
+    "The whole body is an opinion piece supported by a single anecdote (lines 17-42). It contains no numbered procedure; the ledger's four 'procedures' are the spec author's segmentation of an argument."
+  ],
+  "procedures": [
+    {
+      "id": "C/s8spow9xen.txt#p01",
+      "source_variant_note": "The body states a position (in-house sales team beats outsourced on incentives) rather than a procedure. The spec summary's statement matches the body's thesis; there are no steps to confirm.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to business owners deciding how to staff their sales organisation (in-house closers vs an outsourced sales agency); the source extends the incentive test to other outsourced areas of the business.", "quote": "It's always better from an incentive perspective to have an in-house team than have an outsourced sales team.", "lines": [8, 9]},
+        "member_inputs": {"status": "unknown", "reason": "The source never says what facts or assets the business owner must supply to make this decision."},
+        "prerequisites": {"status": "unknown", "reason": "No preconditions stated beyond the owner being willing to take on responsibility, which is covered under p02."},
+        "ordered_steps": {"status": "not_applicable", "reason": "This is a thesis/argument (lines 8-16, 50-59), not a sequence of actions. The recruit/train/track steps are recorded under p02."},
+        "decisions": {"status": "explicit", "text": "Single branch: choose in-house over outsourced. The source's criterion is whose interest the team's incentive serves: outsourced = the agency's own interest; in-house = the actual business.", "quote": "the outsourced sales team, the incentive is for themselves, is egotistical, like they are doing it for their own interest, and the in-house sales team, the incentive, is the actual business, right?", "lines": [14, 16]},
+        "exceptions": {"status": "unknown", "reason": "The source gives no condition under which an outsourced team is acceptable; it only acknowledges outsourcing is 'appealing' (lines 10-13) before rejecting it."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "The source treats outsourcing the sales function completely as something not to do ('a no go').", "reason": "Lines 39 and 50-51 call an outsourced sales team 'really a no go' and 'from an incentive perspective, it's not good'; this is an advisory stance, not a stop/wait rule for a process.", "lines": [39, 51]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "All figures in the body (20k fee, 20 percent, two weeks, six to ten deals/day, multiple six figures) are recorded under p02 and p04."},
+        "rights_approval": {"status": "unknown", "reason": "The source does not mention any permission, budget sign-off or contract authority."},
+        "artifacts": {"status": "not_applicable", "reason": "An opinion/position produces no deliverable."},
+        "success_evidence": {"status": "inferred", "text": "The claimed benefit is independence: not being dependent on any outside party for sales capacity. No metric or time window is given.", "reason": "Lines 6-7: 'if you do that well and you have an in-house team, you're not dependent on nobody'.", "lines": [6, 7]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s8spow9xen.txt#p02",
+      "source_variant_note": "The body gives the in-house duties as one sentence (recruit, train, make sure they perform, track statistically, hold to a higher standard; lines 4-5), then an anecdote about an agency withdrawing its reps (lines 21-41), then a list of things outsourced part-time reps will not do (lines 43-47). The spec summary's line ranges match the body.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Applies when a business owner runs (or decides to build) an in-house sales team and must own recruiting, training and performance management.", "reason": "Lines 1-7 frame these duties as the responsibility that comes with an in-house sales organisation.", "lines": [1, 7]},
+        "member_inputs": {"status": "unknown", "reason": "The source does not say what the owner must supply (candidates, budget, tracking data, etc.)."},
+        "prerequisites": {"status": "inferred", "text": "The owner must be willing to carry the responsibility of running a sales organisation rather than being hands-off.", "reason": "Lines 1-3 and 18-20 contrast the hands-off owner who 'didn't want to train, get a sales manager' with the owner who does the work.", "lines": [1, 3]},
+        "ordered_steps": {"status": "explicit", "text": "1) Recruit closers. 2) Train them up. 3) Make sure they perform. 4) Track them statistically. 5) Hold them to a higher standard (accountability).", "quote": "You have to recruit them, like train them up, you know, and then, and then, like make sure that they perform and track them statistically and hold them to a higher standard", "lines": [4, 5]},
+        "decisions": {"status": "not_applicable", "reason": "Single path; the only branch (in-house vs outsourced) is recorded under p01."},
+        "exceptions": {"status": "unknown", "reason": "The source does not describe when to skip or alter these duties."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/wait condition is given for building the team."},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdote figures, not rules: the agency refunded the client about two weeks after starting (line 27); the competing offer was 'closing like six to ten deals every single day' (line 31).", "quote": "there's this other offer, where this business is closing like six to ten deals every single day", "lines": [27, 31]},
+        "rights_approval": {"status": "unknown", "reason": "No permission or sign-off is mentioned for hiring or training."},
+        "artifacts": {"status": "inferred", "text": "Statistical performance tracking of the reps (some form of tracked numbers); the calendar is named only as the thing outsourced reps fail to fill, not as something produced.", "reason": "Line 5 'track them statistically'; line 46 'when there's a wide space in the calendar'. The spec's 'calendar' artifact is a keyword hit, not a deliverable in the body.", "lines": [5, 46]},
+        "success_evidence": {"status": "inferred", "text": "Reps are performing as shown by their tracked statistics, and the business is not dependent on anyone outside. No specific metric or window.", "reason": "Lines 5-7.", "lines": [5, 7]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s8spow9xen.txt#p03",
+      "source_variant_note": "The body asserts 'in-house teams, always better' (lines 41-42, also 8-9) on the strength of one anecdote. The spec summary's procedure ('compare actual contracts/cost/capacity/incentive alignment/continuity', 'retain permitted white-label handoff variant') does NOT exist in the body: the source never mentions contracts, cost comparison, capacity analysis, white-label or handoff. Those are the spec author's mitigations, so the procedure fields below are mostly unknown.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "The source's absolute claim applies whenever a sales team is being staffed; the spec author's reframing (treat as opinion, compare options) has no trigger in the body.", "quote": "told you, in-house teams, always better, right?", "lines": [41, 42]},
+        "member_inputs": {"status": "unknown", "reason": "The body never mentions contracts or any inputs for a comparison; the spec's 'contracts' input is not in the source."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated in the body."},
+        "ordered_steps": {"status": "unknown", "reason": "No comparison procedure exists in the body; the only content is the assertion at lines 8-9 and 41-42 and the supporting anecdote at lines 17-40."},
+        "decisions": {"status": "unknown", "reason": "The body offers no conditional branches; it states one answer for all cases."},
+        "exceptions": {"status": "unknown", "reason": "None given; the source admits no exception to 'always better'."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body states no hold condition. The spec's 'not empirical universal rule' is the spec author's caveat, not a source instruction."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "This clause carries no figures; anecdote figures are under p02 and p04."},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned in the body."},
+        "artifacts": {"status": "unknown", "reason": "The spec lists 'contract' but the word does not appear in the body; nothing is produced by this clause."},
+        "success_evidence": {"status": "unknown", "reason": "The only evidence offered is the anecdote (client left 'at ground zero', line 41); no measured outcome is defined."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/s8spow9xen.txt#p04",
+      "source_variant_note": "The body recounts one agency's fee (about 20k upfront plus 20 percent of every deal, lines 22-25) and calls that 'normal'. The spec's 'not current pricing/payment authority', 'no new employment/purchase autonomy', 'explicit SLA/ownership permissions' are spec-author policy, not in the body. Line 48 ('fat cat closures') is a pejorative aside, not a step.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Relevant when an owner is quoted terms by an outsourced sales agency; the source presents the fee structure as typical for such agencies.", "reason": "Lines 21-25 describe the agency's charge in the anecdote and label it 'normal'.", "lines": [21, 25]},
+        "member_inputs": {"status": "unknown", "reason": "The source does not say what the owner must supply."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "not_applicable", "reason": "This is an anecdote about pricing and a characterisation of agency closers, not a procedure."},
+        "decisions": {"status": "unknown", "reason": "No branch is given on fee terms; the source's only decision (avoid outsourcing) is under p01."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop/hold rule. The spec's 'no new employment/purchase autonomy' is an operator policy, not a source statement."},
+        "numerical_assumptions": {"status": "explicit", "text": "Historical example figures, not current pricing or a rule: roughly 20,000 (currency not stated, 'grand') charged upfront; 20 percent taken on every deal, described as 'normal' (lines 22-25). Also 'multiple six figures' as the agency's claimed outcome for clients (lines 55-56).", "quote": "charged him like 20 grand for his services, right? 20 grand of one, and took 20 percent growth of every single deal, which is normal, right?", "lines": [22, 23]},
+        "rights_approval": {"status": "unknown", "reason": "The body does not discuss who must approve paying an agency or hiring; the spec's approval language is not from the source."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing is produced; this is an anecdote."},
+        "success_evidence": {"status": "unknown", "reason": "The anecdote reports the agency 'was closing deals here and there' (lines 26-27) before leaving; no success measure is defined."}
+      },
+      "unsafe_or_rejected": [
+        "lines 48-49: 'fat cat closures' is a pejorative characterisation of agency closers (referenced from a previous video); recorded as tone, not turned into a screening or procedure field."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

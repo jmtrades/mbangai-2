@@ -1,0 +1,205 @@
+{
+  "source_id": "S/forester.txt",
+  "raw_sha256": "50c8a611f58bedfd3bab366fc60a2ccdb18c664bd2b9cde2ed65ee2632d7e20c",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 09",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Byline present: 'The Forester Ad Strategy' / 'Presented By Jeremy Haynes' (lines 1-2). Sole named author; also references his own 'Venus Fly Trap ad strategy I've created' (line 18). No other authors named.",
+    "Diagrams/screenshots are referenced but absent: 'Here's a visual of the process:' (19, blank 20-31); 'Here above is an example of a content cycle bin ad set view' (87-91); image of cold vs warm budgets (152-156); differences example (192-199). Unavailable.",
+    "Textual contradiction: line 140 says the second content cycle bin ad sets use 'the same cold audience targeting', but line 159 says 'The targeting for these ad sets will be the same as your direct response ads, a warm audience.' Lines 134-149 appear copy-pasted from bin 1 (60-81). Recorded as contradictory on p04.",
+    "Example lists: Bin 1 and Bin 2 example video IDs overlap (449757672617236 and 341642520557347 appear in both, lines 227-228 and 241-242), which conflicts with 'The content should be different from the cold content selected' (162). Recorded on p05. Links are URLs only; no video content observed.",
+    "Cost figures ($.01, $.0001 per engagement; 52,000 data points) are the author's historical claims about Facebook, not current platform facts."
+  ],
+  "procedures": [
+    {
+      "id": "S/forester.txt#p01",
+      "source_variant_note": "Body: overall Forester flow — cold audience sees value content with no pitch/CTA via engagement and video-view campaigns (13-14); anyone who watches 10 seconds of one bin-1 video or interacts with FB/IG profiles/posts becomes warm (18, 84, 122); then warm audience gets direct response ads AND a second content bin concurrently (116). Explicitly not a sequence (103). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "For personal brands, companies and anyone with high-quality social content wanting to maximise reach across channels; works with all funnel types, used mainly for mini-webinar application funnels and some product funnels; best for lower-ad-spend clients with room to scale (205).", "quote": "This works great for any company with good content, and all different funnels types. I’ve mainly used it for mini webinar application funnels and some product funnels for scaled advertising results.", "lines": [10, 11]},
+        "member_inputs": {"status": "explicit", "text": "5-12 pieces of attention-capturing content with no pitch or CTA; Facebook/Instagram pages; a Facebook ads account with the audience tool.", "quote": "You’re taking a cold audience, and putting content in front of them, with no pitches or call to actions, with engagement campaigns and video view objectives in the Facebook ads manager, and then leveraging the Facebook audience tool to capture video viewers and those interacted with your Facebook and Instagram pages and posts (warm audience).", "lines": [14, 14]},
+        "prerequisites": {"status": "inferred", "text": "High-quality social content already exists; Facebook ads manager access.", "reason": "Lines 10 and 14.", "lines": [10, 14]},
+        "ordered_steps": {"status": "explicit", "text": "1) Put no-pitch content in front of a cold audience via engagement/video-view campaigns (bin 1). 2) Capture 10-second viewers and social interactors as a warm audience. 3) Run direct response ads to the warm audience. 4) At the same time run a second content bin to the warm audience to keep CPMs down and frame beliefs.", "quote": "the goal here in the Forester is to simply get a warm audience created from people watching 10 seconds of 1 video we’ll put in front of them out of 5-12 total videos that FB could have served up to them - THEN we hit them with direct response.", "lines": [13, 18]},
+        "decisions": {"status": "explicit", "text": "Not a forced sequence: people can enter the warm audience via any one of the videos ('spider web'), unlike the author's Venus Fly Trap sequence.", "quote": "This is not a sequence of content, it’s like a spider web. We want to allow multiple options for where people can get caught into becoming aware of your brand rather than forcing them to go through a specific set of videos in order before seeing the direct response creatives.", "lines": [103, 103]},
+        "exceptions": {"status": "unknown", "reason": "The source gives no case where the strategy should not be used."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Warm audience built for less than $.01 per person (author's claim); 10 seconds of video view threshold; 5-12 videos; retargeting usable up to 1 year (35). Author's historical figures, not guarantees.", "quote": "into an audience of people aware of your brand for less than $.01 (warm audience).", "lines": [13, 18]},
+        "rights_approval": {"status": "inferred", "text": "Ad spend on a client's account; the author spends 'however much the client will allow' (69), implying client budget approval.", "reason": "Line 69.", "lines": [69, 69]},
+        "artifacts": {"status": "explicit", "text": "Engagement campaign(s), a captured warm audience, direct response ads, a second content bin campaign.", "quote": "We then are going to convert that newly created warm audience and run direct response ads, and more content towards that person to keep CPMs down and to get a high volume of excited buyers.", "lines": [13, 13]},
+        "success_evidence": {"status": "explicit", "text": "Lower CPMs and lower cost per main KPI (purchase, lead, call) for warm vs cold; author's observational claim.", "quote": "This is very effective strategy that time and time again lowers CPM costs, which therefore lowers the cost of the main campaign KPI (cost per purchase, lead, call, etc).", "lines": [50, 50]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/forester.txt#p02",
+      "source_variant_note": "Body (57-100): Cycle Bin 1 = one engagement-optimised campaign with 5-12 ad sets on ABO, each with the same cold audience and one video; audience = lookalike stack of past customers, qualified leads and qualified email list, else cold interest targeting; spend from $5/day up to client allowance; optionally duplicate the campaign optimised for ThruPlay. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "First step of the Forester: building the cold-to-warm content campaign.", "quote": "We call this ‘Cycle Bin 1’ - and the intention is simple. We want to take up to 5-12 different pieces of content that capture attention well, frame the brand the right way, and get people interested into a campaign,", "lines": [60, 60]},
+        "member_inputs": {"status": "explicit", "text": "5-12 videos; past customers, past qualified leads and qualified email list for lookalikes (if available); a daily budget the client allows.", "quote": "I like to use a lookalike stack of past customers, past qualified leads, and all qualified people on the email list. If unavailable I’ll use cold targeting options that fit the ideal buyer profile.", "lines": [66, 66]},
+        "prerequisites": {"status": "inferred", "text": "Customer/lead data suitable for lookalikes, or a defined ideal buyer profile for cold targeting.", "reason": "Line 66 conditions the audience on availability of this data.", "lines": [66, 66]},
+        "ordered_steps": {"status": "explicit", "text": "1) Create one campaign optimised for engagement. 2) Add 5-12 ad sets with ad set budget optimisation. 3) Give each ad set the same cold audience. 4) Put 1 of the 5-12 videos in each ad set (one video per ad set). 5) Spend from $5/day per ad set upward. 6) After it finishes, duplicate the campaign and change optimisation to video views (ThruPlay). 7) Goal: 10-second views to capture the audience.", "quote": "The campaign is going to be set up optimized for engagement, and will have 5-12 different ad sets within it optimized for ad set budget optimization.", "lines": [63, 84]},
+        "decisions": {"status": "explicit", "text": "Audience: lookalike stack if customer/lead data is available; otherwise cold targeting matching the ideal buyer profile. Optional: duplicate for ThruPlay.", "quote": "If unavailable I’ll use cold targeting options that fit the ideal buyer profile.", "lines": [66, 81]},
+        "exceptions": {"status": "explicit", "text": "The bin does not work effectively unless every ad set targets the same audience and all sit in one campaign.", "quote": "It is important to note that for the Content Cycle Bin to work effectively, you need to be targeting the same audience within each ad set, and all these ad sets should be consolidated into 1 campaign.", "lines": [100, 100]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "5-12 videos/ad sets; $5/day minimum per ad set (author's practice); $.01 average to $.0001 per engagement (author's historical claim); example screenshot: 9 ad sets at $30/day each (91); 52,000 data points per user (author's claim, 94). Examples/claims, not rules.", "quote": "The costs will be very low, I average $.01 to sometimes as low as $.0001 (1/100th of a penny) cost per engagement.", "lines": [69, 94]},
+        "rights_approval": {"status": "explicit", "text": "Spend is bounded by what the client allows.", "quote": "I like to spend anywhere from $5/day to however much the client will allow me to spend on these because of the effectiveness of this particular step.", "lines": [69, 69]},
+        "artifacts": {"status": "explicit", "text": "One engagement campaign with 5-12 ABO ad sets; optional duplicate ThruPlay campaign; the resulting warm audience.", "quote": "Each ad set contains 1 of the 5-12 videos. 1 video per ad set.", "lines": [75, 81]},
+        "success_evidence": {"status": "explicit", "text": "Cost per engagement around $.01 and volume of people added to the warm audience, read from the ad set view; author's example.", "quote": "You can see above the cost per engagement averaged out to $.01, and some pieces of content performed much better than the others in both cost and volume of getting people added into the warm audience.", "lines": [97, 97]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/forester.txt#p03",
+      "source_variant_note": "Body (122-128): warm audience = 10-second viewers of bin-1 videos or people who interacted with FB/IG profiles; select all interaction options (visited profile, engaged with post/ad, pressed ad button, messaged page, saved post); use 365-day audience buckets to widen size; optional 30-day window to limit size at the cost of missing later-ready buyers. Spec summary matches; the 'requires actual rights/provider support' is a spec gloss.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When building the warm audience for the direct response and bin-2 campaigns.", "quote": "A warm audience in this case is people who watched 10 seconds of one of your content cycle bin 1 videos, or interacted with your social media profiles (both FB and IG).", "lines": [122, 122]},
+        "member_inputs": {"status": "inferred", "text": "Access to the FB and IG pages' engagement audiences and bin-1 video view audiences.", "reason": "Lines 122 and 125.", "lines": [122, 125]},
+        "prerequisites": {"status": "inferred", "text": "Bin 1 has run and produced 10-second viewers.", "reason": "Line 116 'newly created warm audience... after watching 10 seconds'.", "lines": [116, 116]},
+        "ordered_steps": {"status": "explicit", "text": "1) Create the warm audiences selecting every option: visited social profile, engaged with post or ad, pressed ad button, messaged page, saved post. 2) Include 10-second video viewers. 3) Create 365-day audience buckets.", "quote": "Make sure when selecting all the audiences to select all of the options available, including visited social profile, engaged with post or ad, pressed ad button, messaged page or saved post.", "lines": [125, 125]},
+        "decisions": {"status": "explicit", "text": "365-day window (default, widens audience, lowers costs) vs ~30-day window (limits audience and spend on newer warm people but misses people ready to buy later).", "quote": "You could keep the time window around 30 days if you want to limit the audience size which would allow you to spend less on technically more newly warm people, the downside is you miss out on people who have been warmed up and might be ready to buy outside of the 30 day window.", "lines": [125, 128]},
+        "exceptions": {"status": "not_applicable", "reason": "The 30-day alternative is the only variant and is recorded under decisions."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "10 seconds view threshold; 365-day audience window (recommended); 30-day window (alternative); retargeting 'up to 1 year' (35).", "quote": "Be sure to create for 365 day audience buckets, this widens the audience size which lowers costs.", "lines": [122, 128]},
+        "rights_approval": {"status": "unknown", "reason": "The source does not discuss data rights or consent for audience building."},
+        "artifacts": {"status": "explicit", "text": "Saved warm audiences (engagement + video-view) with 365-day (or 30-day) windows.", "quote": "Be sure to create for 365 day audience buckets", "lines": [125, 125]},
+        "success_evidence": {"status": "inferred", "text": "Larger audience size and lower costs with 365-day buckets.", "reason": "Line 125 'this widens the audience size which lowers costs'.", "lines": [125, 125]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/forester.txt#p04",
+      "source_variant_note": "Not a procedure but a flagged conflict. Lines 134-149 describe the second content bin as 'set up just like the 1st' and line 140 repeats bin-1 text 'the same cold audience targeting', while line 159 says the bin-2 ad sets target 'the same as your direct response ads, a warm audience', and lines 116, 119 and 165 consistently describe bin 2 as aimed at the warm audience. The weight of the text favours warm; line 140 reads as a copy-paste from line 66. Recorded as contradictory.",
+      "fields": {
+        "trigger_applicability": {"status": "contradictory", "reason": "Line 140 says bin-2 ad sets use 'the same cold audience targeting that you want to turn into customers'; line 159 says 'The targeting for these ad sets will be the same as your direct response ads, a warm audience.' Lines 116, 119, 165 support warm."},
+        "member_inputs": {"status": "not_applicable", "reason": "Conflict record, not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Conflict record."},
+        "ordered_steps": {"status": "contradictory", "reason": "Same conflict: bin-2 targeting stated as cold (140) and as warm (159)."},
+        "decisions": {"status": "inferred", "text": "Read bin 2 as warm-targeted: the strategy's stated purpose (116, 119, 165) and the explicit line 159 outweigh the copy-pasted line 140.", "reason": "Lines 116, 119, 159 and 165 all describe bin 2 as warm; only 140, which duplicates line 66's bin-1 wording, says cold.", "lines": [116, 165]},
+        "exceptions": {"status": "not_applicable", "reason": "Conflict record."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Conflict record."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures at issue."},
+        "rights_approval": {"status": "not_applicable", "reason": "Conflict record."},
+        "artifacts": {"status": "not_applicable", "reason": "Conflict record."},
+        "success_evidence": {"status": "not_applicable", "reason": "Conflict record."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/forester.txt#p05",
+      "source_variant_note": "Body (162) says bin-2 content should differ from the cold content, yet the Bin 1 and Bin 2 example lists share two video IDs (449757672617236 at 227 and 241; 341642520557347 at 228 and 242). Flagged discrepancy; the rule at 162 stands, the example lists are inconsistent with it. Links are URLs only; content not observed.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When choosing content for the second (warm) content bin.", "quote": "The content should be different from the cold content selected.", "lines": [162, 162]},
+        "member_inputs": {"status": "explicit", "text": "Content that supports the sales cycle: credibility, authority, social proof, belief-setting and objection-handling pieces.", "quote": "I always use content here that helps establish the right beliefs about the product and the brand, and the right biases as well. Content that gives credibility, authority and establishes social proof with the warm audience.", "lines": [168, 168]},
+        "prerequisites": {"status": "inferred", "text": "Knowledge of the main set of common objections.", "reason": "Line 171.", "lines": [171, 171]},
+        "ordered_steps": {"status": "explicit", "text": "1) Select warm content different from bin 1. 2) Choose content that supports the sales cycle (credibility, authority, social proof, beliefs). 3) Identify the main common objections and turn each into a content piece targeted at the warm audience.", "quote": "Commonly there’s one main set of objections that are the most common for why people won’t buy from you. Turn those into pieces of content that will be targeted towards warm audiences at this stage", "lines": [162, 171]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "contradictory", "reason": "Rule at line 162 (bin-2 content differs from bin-1) versus example lists sharing IDs 449757672617236 and 341642520557347 at lines 227-228 and 241-242."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "9 example videos per bin (counts of examples, not a rule); bin 2 averages a frequency of 3-5 pieces per month depending on spend (217).", "quote": "A lot of the framing is done in the second content cycle bin which averages a frequency of 3-5 pieces of content in a month depending on spend levels.", "lines": [217, 217]},
+        "rights_approval": {"status": "inferred", "text": "Social-proof content (testimonials) implies rights/consent from those featured; not discussed in the source. Example links are from 'personal brands we've worked with' (220).", "reason": "Lines 168 and 220.", "lines": [168, 220]},
+        "artifacts": {"status": "explicit", "text": "Bin-2 content pieces including objection-handling videos.", "quote": "Turn those into pieces of content that will be targeted towards warm audiences", "lines": [171, 171]},
+        "success_evidence": {"status": "inferred", "text": "Higher probability of converting on the concurrent direct response ad because the objection was handled; no metric.", "reason": "Line 171.", "lines": [171, 171]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/forester.txt#p06",
+      "source_variant_note": "Body (131): direct response ads to the warm audience use the conversion objective optimised for whatever standard event you want (purchase, lead, scheduled call, add to cart). Spec summary ('no universal lead objective') matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting up the direct response campaign to the warm audience.", "quote": "Our goal here is to run standard response ads towards ‘warm audiences.’", "lines": [119, 119]},
+        "member_inputs": {"status": "explicit", "text": "The desired outcome event for the funnel (purchase, lead, scheduled call, add to cart, etc.).", "quote": "optimized for whatever standard event you’re wanting as an outcome (purchase, lead, scheduled call, add to cart, etc).", "lines": [131, 131]},
+        "prerequisites": {"status": "inferred", "text": "A warm audience exists (p03) and the standard event is tracked.", "reason": "Lines 116-131.", "lines": [116, 131]},
+        "ordered_steps": {"status": "explicit", "text": "1) Create the direct response campaign targeting the warm audience. 2) Select the conversion objective. 3) Optimise for the standard event matching the desired outcome.", "quote": "You’re going to want to make sure you select the conversion objective for your direct response ads optimized for whatever standard event you’re wanting as an outcome (purchase, lead, scheduled call, add to cart, etc).", "lines": [131, 131]},
+        "decisions": {"status": "explicit", "text": "Objective event depends on the funnel outcome wanted (purchase vs lead vs scheduled call vs add to cart).", "quote": "whatever standard event you’re wanting as an outcome (purchase, lead, scheduled call, add to cart, etc)", "lines": [131, 131]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Ideally equal per-ad-set spend on cold and warm; example image had $30/day cold vs $5/day warm because the client constrained it (156). Example, not rule.", "quote": "sometimes clients try to control the process and that’s why in this image above we had $30/day on cold and only $5/day on warm.", "lines": [156, 156]},
+        "rights_approval": {"status": "inferred", "text": "Client controls budgets (156).", "reason": "Line 156.", "lines": [156, 156]},
+        "artifacts": {"status": "explicit", "text": "A conversion-objective direct response campaign aimed at the warm audience.", "quote": "select the conversion objective for your direct response ads", "lines": [131, 131]},
+        "success_evidence": {"status": "explicit", "text": "Lower cost and higher volume for the optimised event versus cold; author's example: half the cost and more than double booked calls.", "quote": "is half the cost, and more than double the booked call volume on a funnel that has an opt in, then an application with mini webinar, then a call scheduler and closing with the confirmation of call page.", "lines": [199, 199]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/forester.txt#p07",
+      "source_variant_note": "Body (176-185): always run standard cold direct response ads to the same destination concurrently as a comparison baseline; author observes warm performs better in volume and cost. Spec summary matches; 'observational not randomized' is the spec's gloss and is accurate to the text (it is a side-by-side observation, 196-202).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever running the Forester; the cold DR control is called essential to know it is working.", "quote": "There is one very important element to this entire advertising strategy to ensure it’s working. And that’s running standard cold direct response ads towards wherever you’re sending traffic to.", "lines": [176, 179]},
+        "member_inputs": {"status": "inferred", "text": "Direct response creatives and a cold audience for the control.", "reason": "Line 179.", "lines": [179, 179]},
+        "prerequisites": {"status": "inferred", "text": "Warm DR campaign (p06) is running at the same time.", "reason": "Line 182 'at the same time'.", "lines": [182, 182]},
+        "ordered_steps": {"status": "explicit", "text": "1) Run standard cold DR ads to the same destination concurrently with the warm DR ads. 2) Compare cost and response volume between warm and cold.", "quote": "This allows you to see the difference in costs, and volume of response between the warmed up audience being targeted with direct response ads vs the ice cold audience being targeted with direct response ads at the same time.", "lines": [179, 182]},
+        "decisions": {"status": "not_applicable", "reason": "No branch; a standing control."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Author's example: warm was half the cost, more than double booked calls, and more than double the closing rate of cold (199-202). Observational anecdote, not a rule.", "quote": "The buyer volume was also more than double the closing rate of cold audience because the audience was aware of the brand and was excited to get on the phone, vs cold was much more skeptical although people still bought profitably from that cold direct response audience too.", "lines": [199, 202]},
+        "rights_approval": {"status": "unknown", "reason": "Not discussed."},
+        "artifacts": {"status": "explicit", "text": "A cold direct response campaign (control).", "quote": "running standard cold direct response ads towards wherever you’re sending traffic to.", "lines": [179, 179]},
+        "success_evidence": {"status": "explicit", "text": "Warm outperforms cold in volume and cost for the optimised event; cold still performs; compared side by side.", "quote": "We typically see direct response still perform well, we just see warmed up audiences perform that much better in both more volume and lower costs for whatever the campaigns are optimized for.", "lines": [185, 185]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/forester.txt#p08",
+      "source_variant_note": "Body (205-217): best for lower-spend clients; scale bin-1 daily ad set budgets first; bin 2 and DR scale only when bin 1 has created more audience volume; bin 2 averages 3-5 pieces per month depending on spend. Spec summary matches; the 'Hammer 15-20 in 72h' contrast is to another source, not in this body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When ready to scale a running Forester setup; best deployed with lower-budget clients.", "quote": "Remember, this strategy is best deployed when working with lower ad spend budget clients giving you a ton of room to scale up with.", "lines": [205, 205]},
+        "member_inputs": {"status": "inferred", "text": "Additional budget for bin-1 ad sets.", "reason": "Line 208.", "lines": [208, 208]},
+        "prerequisites": {"status": "explicit", "text": "Bin 1 has been scaled and created more warm audience volume before bin 2 / DR are scaled.", "quote": "The content cycle bin 2 and direct response ads should only scale in spend when there’s more audience volume created from scaling content cycle bin 1 first.", "lines": [211, 211]},
+        "ordered_steps": {"status": "explicit", "text": "1) Scale bin-1 daily ad set budgets first. 2) Only then scale bin-2 and DR spend as warm audience volume grows.", "quote": "Scale the content cycle bin 1 daily ad set budgets when ready to scale, as this is what fills the warm audiences being targeted in content cycle bin 2 and the direct response ads.", "lines": [208, 211]},
+        "decisions": {"status": "explicit", "text": "Scale downstream only if bin-1 scaling has increased audience volume.", "quote": "should only scale in spend when there’s more audience volume created from scaling content cycle bin 1 first.", "lines": [211, 211]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not scale bin 2 / DR before bin 1 has produced more audience volume.", "quote": "should only scale in spend when there’s more audience volume created from scaling content cycle bin 1 first.", "lines": [211, 211]},
+        "numerical_assumptions": {"status": "explicit", "text": "Bin 2 averages 3-5 pieces of content per month per person depending on spend (frequency, observational).", "quote": "which averages a frequency of 3-5 pieces of content in a month depending on spend levels.", "lines": [217, 217]},
+        "rights_approval": {"status": "inferred", "text": "Budget increases on a client account are bounded by what the client allows (69, 156).", "reason": "Lines 69 and 156.", "lines": [69, 156]},
+        "artifacts": {"status": "not_applicable", "reason": "Budget changes to existing campaigns; nothing new produced."},
+        "success_evidence": {"status": "explicit", "text": "Significant reduction in cost per optimised DR event.", "quote": "you should see a significant reduction in costs per whatever you’re optimizing your direct response campaigns for (purchase, lead, add to cart, scheduled call, etc).", "lines": [214, 214]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/forester.txt#p09",
+      "source_variant_note": "Not a procedure: a record of the author's cost/platform claims ($.01 to $.0001 per engagement, 52,000 data points, 'time and time again lowers CPM costs'). The body presents them as the author's experience; they are historical claims, not current platform facts. The spec's cited line 52 is blank; the figures are at 13, 50, 72, 94, 97.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Claims record, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Claims record."},
+        "prerequisites": {"status": "not_applicable", "reason": "Claims record."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Claims record."},
+        "decisions": {"status": "not_applicable", "reason": "Claims record."},
+        "exceptions": {"status": "not_applicable", "reason": "Claims record."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Claims record."},
+        "numerical_assumptions": {"status": "explicit", "text": "Less than $.01 per warm-audience person (13); $.01 average to $.0001 per engagement (72); 52,000 average data points FB tracks per user (94); $.01 average in example screenshot (97). All the author's historical claims/examples, not guarantees or current facts.", "quote": "We want to trust FB algorithms and the 52,000 average data points FB tracks per user to allow FB to decide which person sees which piece of content.", "lines": [72, 97]},
+        "rights_approval": {"status": "not_applicable", "reason": "Claims record."},
+        "artifacts": {"status": "not_applicable", "reason": "Claims record."},
+        "success_evidence": {"status": "inferred", "text": "The author's 'time and time again' claim is experiential, with no dataset, window or control described beyond the single comparison at 196-202.", "reason": "Line 50 states the claim without evidence.", "lines": [50, 50]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/forester.txt#p10",
+      "source_variant_note": "Spec gloss 'money examples never override owner caps/approval'. The body's only related statements: spend 'however much the client will allow' (69) and clients sometimes 'control the process' limiting warm budget (156). The body does support that client budget allowance bounds spend; it does not state a general approval rule.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Whenever setting budgets on a client's account.", "quote": "I like to spend anywhere from $5/day to however much the client will allow me to spend on these", "lines": [69, 69]},
+        "member_inputs": {"status": "inferred", "text": "The client's budget allowance.", "reason": "Line 69.", "lines": [69, 69]},
+        "prerequisites": {"status": "not_applicable", "reason": "Budget boundary, not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps."},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Spend does not exceed what the client allows.", "reason": "Line 69.", "lines": [69, 69]},
+        "numerical_assumptions": {"status": "explicit", "text": "$5/day floor per ad set (author's practice); $30/day cold vs $5/day warm (example constrained by client).", "quote": "we had $30/day on cold and only $5/day on warm", "lines": [69, 156]},
+        "rights_approval": {"status": "explicit", "text": "Client allowance governs spend; clients may constrain budgets.", "quote": "but sometimes clients try to control the process", "lines": [156, 156]},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "not_applicable", "reason": "Boundary, not outcome."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "source_id": "S/messaging_mastery.txt",
+  "raw_sha256": "eca5ac994d76db7d23e096c32d4b566cb74e8a1065341329da79d58b912045d6",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 12",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Attribution: line 2 'Presented By Jeremy Haynes' under 'Messaging Mastery SOP' (1). First-person throughout ('the exact frameworks I teach', 24); the mechanic story addresses the narrator as 'Jeremy' (492). Line 325 refers to 'one Jeremy's Inner Circle members offer' in the third person, suggesting compiled call notes. Mixed influences named: Chet Holmes' 'Stadium Pitch' (242-243), Culture Index circles/triangles/squares (255). Recorded as Haynes-presented with named third-party frameworks.",
+    "Unavailable content: blank image placeholders at 5, 60, 251, 284; the 'Hammer Them strategy' is referenced (444, 462) but not in the body.",
+    "Named cases are coaching-call anecdotes about other people's businesses (Max 241-246, LuxLocker 248, Ted 262-281 and 433-462, Alex 292-295, Andrew 297-308, the 'noncompliant' Amazon seller 322, Peter 392-408, Daniel 409-419, John 420-427, Rod and Titan Network 520-545); their figures are not the member's.",
+    "Sections 344-357 and 551-576 are the same four-step plan stated twice (thinking sessions vs weeks); 358-374 and 582-604 are the same 'dumb shit to avoid' list, the second adding friction and modelling points.",
+    "Internal tension: line 365/413/589 'say everything on the list' vs line 396 criticising a message that 'was peppering in a few different types of people' - reconciled by the body as one avatar's full list per ad (348) and all archetypes only in a VSL/webinar (424)."
+  ],
+  "procedures": [
+    {
+      "id": "S/messaging_mastery.txt#p01",
+      "source_variant_note": "Core frameworks (30-69, 311): CPO - Circumstances (how the prospect sees their world), Problems (the real block, usually different from what they think), Outcomes at three levels (grand, milestone, tiny) (36-49); the Three-Part Bridge across ads, funnels and sales conversation, all congruent (50-57, 311); Conditions over demographics - risk tolerance, time, emotional state (62-69); Amplifiers paired with problems (145-148). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Any business generating leads and sales from content/ads - personal brands, high-ticket, capital raising, e-commerce, lead gen, sales and marketing teams - whose messaging is attracting the wrong people or failing to convert.", "quote": "If you get your messaging wrong, you’re just burning cash. You’re attracting the wrong people, your funnels are breaking, and you’re wondering why nothing is converting. It’s because your message is off.", "lines": [18, 18]},
+        "member_inputs": {"status": "inferred", "text": "For each customer type: their Circumstances (the story they tell), the real Problem, their grand/milestone/tiny Outcomes, and their Conditions (risk tolerance, time, emotional state, life situation); the member's ads, funnel assets and sales conversation.", "reason": "Lines 40-46, 54, 66-69.", "lines": [40, 69]},
+        "prerequisites": {"status": "not_applicable", "reason": "Foundational framework; nothing must pre-exist."},
+        "ordered_steps": {"status": "explicit", "text": "1) Articulate the prospect's Circumstances and desired Outcomes so they feel understood. 2) Present your solution as the way to solve their true Problems. 3) Make the Bridge congruent across ads (promise), funnels (process) and sales conversation (personalisation). 4) Speak to their Conditions, not just demographics. 5) Pair each stated problem with an amplifier.", "quote": "So the whole game is this: you articulate their Circumstances and their desired Outcomes so they feel like you are reading their mind. Then, you present your solution as the way to solve their true Problems.", "lines": [49, 49]},
+        "decisions": {"status": "explicit", "text": "In-market audiences with a burning problem may care about the bridge immediately; everyone else must first feel understood.", "quote": "The only people who care about the bridge right away are the in-market audiences who already have a burning problem, but even then, you still have to show you understand that problem.", "lines": [57, 57]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Illustrative only: grand outcome 'selling their company for a hundred million', milestone 'hitting a million a month' (46); two 35-year-old agency owners at $50k a month (69); '80 hours a week' (66).", "quote": "There is the grand outcome, which is their big, long-term dream, like selling their company for a hundred million. Then there is the milestone outcome, which is the next big step, like hitting a million a month.", "lines": [46, 46]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "Messaging that is congruent across ads, funnel pages/VSL/application and sales calls.", "reason": "Lines 54, 311.", "lines": [54, 311]},
+        "success_evidence": {"status": "inferred", "text": "Ads work better, sales calls are smoother, higher-level clients attracted; no metric or window.", "reason": "Line 21.", "lines": [21, 21]}
+      },
+      "unsafe_or_rejected": [
+        "lines 145-148: amplifiers defined as 'emotional hot buttons you press' including fear of missing out - emotional-pressure technique (see p02 for the lists)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/messaging_mastery.txt#p02",
+      "source_variant_note": "Lines 72-143 list example Conditions (financial, time/energy, emotional, business, lifestyle) and lines 151-232 list example Amplifiers (fear, frustration, desire, envy/comparison, identity/ego, urgency/loss) 'to help you with ideation'. The spec correctly treats these as possible contexts, not facts about any individual. Several urgency/loss amplifiers would be fake scarcity if untrue; listed below.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "During avatar/CPO ideation, to think through possible prospect conditions and emotional amplifiers.", "quote": "Here’s a list of some example conditions to think with to get the brain juices flowing:", "lines": [72, 72]},
+        "member_inputs": {"status": "inferred", "text": "Knowledge of the actual customer types to match against the example lists.", "reason": "The lists are prompts; the member supplies which apply.", "lines": [72, 151]},
+        "prerequisites": {"status": "not_applicable", "reason": "Ideation aid."},
+        "ordered_steps": {"status": "explicit", "text": "1) Review the condition lists and pick those that fit each avatar. 2) Review the amplifier lists. 3) Pair each stated problem with an amplifier when writing.", "quote": "You do not just state their problem. You pair it with an amplifier.", "lines": [148, 148]},
+        "decisions": {"status": "not_applicable", "reason": "Lists, no branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example conditions only: 'Working 80-hour weeks' (89); 'Agency owner plateaued at $50k/mo' (119); 'Just hit seven figures' (82).", "quote": "* Agency owner plateaued at $50k/mo", "lines": [119, 119]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "Selected conditions and amplifiers feeding the CPO document.", "reason": "Lines 348, 558.", "lines": [348, 558]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated for the lists."}
+      },
+      "unsafe_or_rejected": [
+        "lines 225-232: Urgency & Loss amplifiers - 'Time is running out', 'The window is closing', 'Opportunities like this don't come twice', 'Someone else is already taking your spot' - fake scarcity/deadlines if not literally true",
+        "lines 153-163: fear-based amplifiers ('Fear of losing it all', 'Fear of looking stupid') - exploiting fear as a messaging lever",
+        "lines 198-205: envy/comparison amplifiers ('Seeing beginners outperform you') - exploiting insecurity"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/messaging_mastery.txt#p03",
+      "source_variant_note": "Lines 240-246: find in-market buyers first (Chet Holmes 'Stadium Pitch': ~3-4% in-market, ~30% need convincing, the rest colder); speak to the 3-4% first, move to the 'needs convinced' crowd only after tapping out the hot market; a bad show rate usually means mismatched messaging to the wrong group; Max's land-flipping fix. The spec correctly notes the 3-4% is a heuristic from a book, not a verified population fact.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When offers look like they are for people who need convincing, or when show rates are poor.", "quote": "We do not want people who need to be convinced when seeking lay up deals and the highest ROAS. We want people who are already in the market, people who are probable to buy.", "lines": [241, 241]},
+        "member_inputs": {"status": "inferred", "text": "Current headline/VSL messaging; identification of who in the market has the burning problem now.", "reason": "Lines 243-246.", "lines": [243, 246]},
+        "prerequisites": {"status": "not_applicable", "reason": "Strategy choice."},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify the in-market segment with a burning problem now. 2) Write messaging directly to them (their current pain; your offer as the obvious alternative). 3) Only after tapping out that market, address the 'needs convinced' crowd.", "quote": "We always want to find a way to communicate directly to that three to four percent first. When you scale, after you have tapped out that hot market, then you can start talking to the “needs convinced” crowd.", "lines": [243, 243]},
+        "decisions": {"status": "explicit", "text": "Struggling / poor show rate -> you are talking to the wrong group; fix the messaging to the in-market buyer.", "quote": "But if you are struggling, if your show rate is shit, it is almost always because you are talking to the wrong group with mismatched messaging.", "lines": [243, 243]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Stadium heuristic attributed to Chet Holmes: ~3-4% in-market, ~30% need convincing (243). Not a verified fact.", "quote": "The smallest group, maybe three to four percent, are your in-market buyers. These are the people with a burning problem right now.", "lines": [243, 243]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "Rewritten headline/VSL aimed at the in-market buyer (e.g. 'fed up with tenants and toilets').", "reason": "Line 246.", "lines": [246, 246]},
+        "success_evidence": {"status": "inferred", "text": "Show rate and ROAS as indicators of talking to the right group.", "reason": "Lines 241, 243.", "lines": [241, 243]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/messaging_mastery.txt#p04",
+      "source_variant_note": "Lines 247-261: talking to wealthy buyers - vision over claims, short punchy ads (LuxLocker example: $75k-$900k per investor, 28% historical annualized return cited in all assets); Culture Index framing - circles (executives, vision), triangles (management, process), squares (employees, details); marketing must speak to circles. The spec correctly flags the typology as an unverified heuristic, not an inference about protected traits.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When marketing to wealthy or sophisticated buyers (e.g. accredited investors, executives).", "quote": "When you are talking to rich folks, you have to change your language. They operate on vision. They operate on big perspectives.", "lines": [248, 248]},
+        "member_inputs": {"status": "inferred", "text": "The big-picture vision of the offer; any verifiable track record.", "reason": "Lines 248, 261.", "lines": [248, 261]},
+        "prerequisites": {"status": "not_applicable", "reason": "Messaging guidance."},
+        "ordered_steps": {"status": "explicit", "text": "1) Lead with vision and big perspective, not tactics. 2) Keep ads short and punchy. 3) Address the 'circles' (decision-makers); let triangles and squares follow.", "quote": "Your marketing must speak to the Circles. You sell the vision. The Triangles will get on board to execute the vision. The Squares will follow.", "lines": [261, 261]},
+        "decisions": {"status": "explicit", "text": "Speaking to squares (details) in marketing repels circles.", "quote": "If you try to talk to the Squares in your marketing, you will repel the Circles, and you will lose the sale.", "lines": [261, 261]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "LuxLocker example: investors at $75k-$900k each; 'historical return of twenty-eight percent annualized' stated in videos, copy, pages and sales process (248). Client claim, not verified in the body.", "quote": "They have a historical return of twenty-eight percent annualized for their investment offer, which is awesome. We are sure to mention that in the videos, copy and landing pages, as well as the sales process.", "lines": [248, 248]},
+        "rights_approval": {"status": "inferred", "text": "Marketing an investment offer with return figures to accredited investors involves regulatory constraints the body does not mention.", "reason": "Line 248 describes the practice without compliance notes.", "lines": [248, 248]},
+        "artifacts": {"status": "inferred", "text": "Vision-led ads and pages for high-net-worth audiences.", "reason": "Lines 248, 261.", "lines": [248, 261]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [
+        "line 248: repeating a 'historical return of twenty-eight percent annualized' across ads and sales process - financial performance claim requiring substantiation and compliance; not to be copied without evidence"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/messaging_mastery.txt#p05",
+      "source_variant_note": "Lines 262-357 (and 551-604): audacious claims attract low-quality, skeptical leads except in rare numbers-game cases like Alex (292-295); 9M-in-9-months Amazon seller closed 8 of 490 calls (322); be realistic - lead with process and milestones (325); visuals are messaging - no cheap/incongruent colour schemes, avoid red headline text (327-333); inauthentic delivery -> use slides instead (278, 439). Game plan: 2-4 avatars with CPO documents; 5-10 hooks each, VSL scripts, ad copy; week-3 audit of ads/funnels/sales process/application form; ongoing testing with numbers, call review and feedback (348-357, 555-576). Avoid cherry-picking the CPO list (365, 589). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "The implementation plan for any business applying the frameworks; and whenever claims or visuals risk attracting the wrong buyer.", "quote": "Alright, here is your roadmap. Do not just read this and do nothing. This is a plan. Execute it.", "lines": [345, 345]},
+        "member_inputs": {"status": "inferred", "text": "Two to four main customer types; existing ads, funnels, sales process and application form; tracked numbers and sales-call recordings.", "reason": "Lines 348-357.", "lines": [348, 357]},
+        "prerequisites": {"status": "inferred", "text": "Understanding of CPO, Bridge, Conditions (p01).", "reason": "The plan applies those frameworks.", "lines": [348, 354]},
+        "ordered_steps": {"status": "explicit", "text": "Week 1: define 2-4 avatars and build a full CPO document (plus Conditions) for each. Week 2: write 5-10 hooks per avatar, story-based VSL scripts, ad copy; practise aloud. Week 3: audit ads, funnels, sales process and application form for consistency and quality signals. Week 4+: test, track numbers, listen to calls, gather feedback, refine.", "quote": "Figure out two to four of your main customer types. And for each one, you are gonna build out a full CPO document.", "lines": [348, 348]},
+        "decisions": {"status": "explicit", "text": "If a script cannot be delivered authentically, use a slide deck instead of a talking-head VSL. Lead with realistic milestones rather than the biggest possible claim unless you are in a rare numbers-game position.", "quote": "If you cannot deliver a script authentically, you are better off just using a slide deck where reading is expected. Do not try to fake it. People can feel it.", "lines": [278, 278]},
+        "exceptions": {"status": "explicit", "text": "Audacious claims worked for Alex only because of a huge following and documented trades - an extremely uncommon case.", "quote": "But this is an extremely uncommon, low-probability situation. Most businesses cannot get away with this.", "lines": [295, 295]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not use red headline text, cheap incongruent colour schemes, or hype claims aimed at sophisticated buyers; do not cherry-pick the CPO list.", "reason": "Lines 319, 327-333, 365.", "lines": [319, 365]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotes: Alex $100 -> over $379k in three months; course $1,500-$3,000; 38,000 webinar registrants; $7M made (292-295). Noncompliant seller: $9M in 9 months claim, calls under $30, closed 8 of 490 (322). $10k -> $100k/month is a 10x 'edge of audacious' claim (325). Stare at red text for five seconds (330). Plan parameters: 2-4 avatars, 5-10 hooks each, week 3 audit (348-354).", "quote": "He gets a shitload of calls for under thirty dollars a pop, but they are all turds. He closed eight people out of four hundred and ninety calls.", "lines": [322, 322]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "CPO document per avatar ('messaging bible'); hook library; story-based VSL scripts; ad copy; messaging audit; central source of truth for messaging (368).", "quote": "You are gonna write five to ten messaging hooks for each avatar. You are gonna script out your story-based VSLs. You are gonna write your ad copy. You are building a whole library of content you can pull from.", "lines": [351, 351]},
+        "success_evidence": {"status": "explicit", "text": "Track which messages hit or miss; listen to sales calls; gather feedback; refine on an ongoing basis.", "quote": "You have to track your numbers. See which messages are hitting and which ones are missing. Listen to your sales calls. Get feedback. And then you refine.", "lines": [357, 357]}
+      },
+      "unsafe_or_rejected": [
+        "lines 292-295: '$100 into a million' challenge and '$9M in 9 months' (322) examples - income claims that the body itself says attract skeptics and unqualified leads; not to be modelled",
+        "line 330: 'Red is a terrible color for text. It physically hurts your eyes' - presented as a physiological fact without evidence (recorded as unverified, not unsafe)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/messaging_mastery.txt#p06",
+      "source_variant_note": "Lines 420-427: for ads, articulate one individual's CPO; for a VSL or webinar, pepper in almost all archetypes so everyone feels understood; with a dozen different types, segment into separate webinars; a handful can share one. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When one webinar or VSL serves several customer avatars.", "quote": "He was selling to multiple different avatars on the same webinar. Some of his people were brand new and needed sales training. Others were doing a hundred thousand a month and had a sales team they were trying to train.", "lines": [421, 421]},
+        "member_inputs": {"status": "inferred", "text": "The list of avatars and their CPOs; how many distinct types there are.", "reason": "Lines 421-427.", "lines": [421, 427]},
+        "prerequisites": {"status": "inferred", "text": "CPO documents per avatar (p05).", "reason": "Implied.", "lines": [348, 348]},
+        "ordered_steps": {"status": "explicit", "text": "1) In ads, speak to one individual's CPO. 2) In the VSL/webinar, include almost all archetypes. 3) If there are too many types, split into segmented webinars.", "quote": "When you look at a VSL or a webinar, that is typically where you pepper in almost all of these archetypes in one central place. That way, everybody feels understood.", "lines": [424, 424]},
+        "decisions": {"status": "explicit", "text": "A dozen types -> segment; a handful -> one webinar.", "quote": "Now, if you have got a dozen different types of people, it makes sense to segment the webinar.", "lines": [427, 427]},
+        "exceptions": {"status": "not_applicable", "reason": "The segmentation branch is the exception and is recorded under decisions."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'a dozen' types -> segment vs 'a handful' -> single webinar (427); example avatar doing $100k a month (421).", "quote": "Now, if you have got a dozen different types of people, it makes sense to segment the webinar.", "lines": [427, 427]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "One multi-archetype webinar, or several segmented webinars.", "reason": "Lines 424-427.", "lines": [424, 427]},
+        "success_evidence": {"status": "inferred", "text": "'everybody feels understood'; no metric.", "reason": "Line 424.", "lines": [424, 424]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/messaging_mastery.txt#p07",
+      "source_variant_note": "Line 436: Ted's VSL claims 'over one thousand executives and business owners' while his ad copy says 432 - 'The numbers do not even match.' The lesson is to keep proof figures consistent across assets. The spec correctly notes this is Ted's case, not the member's.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "During the messaging audit, when proof numbers appear in more than one asset.", "quote": "But his ad copy says four hundred and thirty-two. The numbers do not even match. That is sloppy.", "lines": [436, 436]},
+        "member_inputs": {"status": "inferred", "text": "All proof figures used across ads, VSL and pages.", "reason": "Line 436.", "lines": [436, 436]},
+        "prerequisites": {"status": "not_applicable", "reason": "Audit check."},
+        "ordered_steps": {"status": "inferred", "text": "Compare proof claims across assets and make them consistent (and true).", "reason": "The body states the mismatch as a flaw without an explicit fix step.", "lines": [436, 436]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not run assets whose proof figures conflict.", "reason": "Line 436.", "lines": [436, 436]},
+        "numerical_assumptions": {"status": "contradictory", "text": "Ted's VSL: 'over one thousand executives and business owners'; his ad copy: 432. Both are Ted's claims, flagged by the source as inconsistent.", "reason": "Line 436 presents both figures and says they do not match.", "lines": [436, 436]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "not_applicable", "reason": "Audit finding."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/messaging_mastery.txt#p08",
+      "source_variant_note": "Lines 440-462: application form friction. Remove 'Did you watch the video?' (people never finish VSLs; 17% press play, under 23% finish) (441-444); first question easy, not contact details, not a hard financial disqualifier up front (447); ask price directly - can you pay in cash, get funding, or is it too much (450); drop high-friction and obvious 'duck' questions (453-456); the income question can go if the direct price question is used (459); remove the 'will you show up' pledge - show rate is improved by follow-up (Hammer Them), in-market targeting and selling the call (462). Spec's 'compare show-guide contact-all approach conditionally, never change answered-no into qualified' is not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When auditing an application form that adds friction or lets unqualified people through.", "quote": "Now let's talk about his application form. The first question was, \"Did you watch the ten minute video?\" This is the most novice question ever, and it does not matter.", "lines": [441, 441]},
+        "member_inputs": {"status": "inferred", "text": "The current application questions; the programme's actual price; VSL engagement stats.", "reason": "Lines 441-459.", "lines": [441, 459]},
+        "prerequisites": {"status": "unavailable", "reason": "The recommended substitute for video-gating and show-up pledges is the 'Hammer Them strategy' (444, 462), not in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Remove 'Did you watch the video?'. 2) Make the first question easy and engaging - not contact details, not a hard financial disqualifier. 3) Ask about price directly: can you pay in cash, get approved for funding, or is it too much. 4) Remove high-friction and obvious questions. 5) Drop the income question if the direct price question is used. 6) Remove the show-up pledge; drive show rate with follow-up, in-market targeting and selling the call.", "quote": "The first question should always be something easy to answer. It should never start with contact details. And honestly, it can be a disqualifier, but it should not be like a financial disqualifier right off the bat.", "lines": [447, 447]},
+        "decisions": {"status": "explicit", "text": "Income-threshold question vs direct price/funding question: the latter is the real qualifier and the former can be removed.", "quote": "This can be a qualifier, but if you just ask the question of \"Do you have this amount of money for the program? Yes, I can get approved for funding, or no,\" that can be the real qualifier and you can take this out.", "lines": [459, 459]},
+        "exceptions": {"status": "explicit", "text": "The first question may still be a disqualifier, just not a financial one up front.", "quote": "it can be a disqualifier, but it should not be like a financial disqualifier right off the bat", "lines": [447, 447]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not gate applications on video completion or on a show-up pledge.", "reason": "Lines 441-444, 462.", "lines": [441, 462]},
+        "numerical_assumptions": {"status": "explicit", "text": "VSL engagement: 17% press play, under 23% watch to the end (444) - stated as general fact without source; 'six emails a day' via Hammer Them (444); 'ten minute video' (441); income question '$125k annually' (459). ", "quote": "Seventeen percent of people hit the page and even press play. Less than twenty-three percent watch to the end.", "lines": [444, 444]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "Revised application form with a direct price/funding question.", "quote": "Be like, \"Hey, Trader Foundation on average costs this much. Do you have the ability to pay that amount in cash, get approved for it via funding, or no, that is too much for you?\" Ask the question directly.", "lines": [450, 450]},
+        "success_evidence": {"status": "explicit", "text": "Show rate improves via follow-up, in-market demographics and selling the call - not via pledge questions.", "quote": "You know what improves show rate? The Hammer Them strategy. In-market demographics. Making people give a fuck and selling them to show up to the call through the follow-up material that happens after they book a call.", "lines": [462, 462]}
+      },
+      "unsafe_or_rejected": [
+        "line 450: funding ('get approved for it via funding') offered as a standard payment path in the qualifier - normalises financing a course; record as spend/debt-adjacent framing, not a procedure"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/messaging_mastery.txt#p09",
+      "source_variant_note": "Lines 392-408: Peter's weight-loss-clinic message. The body digs deeper by asking what the clinics sell (GLP-1 medications), how often (monthly) and how long patients stay ('About six months on average', 399), then rewrites the outcome as subscribers 'for close to life' and 'with you for years' (402, 405). The six-month average and the near-lifetime claim are incompatible; the spec correctly flags an unsupported clinical/retention leap.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a CPO message stays surface-level ('a predictable flow of new customers') and needs to go one or two steps deeper.", "quote": "But the bigger issue was that he was staying surface-level. He said they want \"a predictable, consistent flow of new customers.\" That is true, but it is not deep enough.", "lines": [399, 399]},
+        "member_inputs": {"status": "inferred", "text": "What the target business actually sells, purchase frequency and retention duration.", "reason": "Line 399's questions.", "lines": [399, 399]},
+        "prerequisites": {"status": "not_applicable", "reason": "Worked example."},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask what the business sells. 2) Ask how often customers buy. 3) Ask how long they stay. 4) Rewrite the outcome in terms of long-term value, not just new leads.", "quote": "And how often do people buy them? Every month. And how long do they stay on them? About six months on average.", "lines": [399, 399]},
+        "decisions": {"status": "not_applicable", "reason": "Single example."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "contradictory", "text": "Patients stay on GLP-1s 'About six months on average' (399) vs revised copy promising subscribers 'for close to life' and 'with you for years' (402, 405).", "reason": "Line 399 gives six months; lines 402 and 405 promise near-lifetime/years - incompatible.", "lines": [399, 405]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "Revised CPO message for the clinic avatar.", "quote": "So the revised message would sound like this: \"Congratulations, you just opened your weight loss clinic and now you are looking for that consistent stream of new customers that are gonna be recurring for a long duration of time, but you are struggling to get the customers to pour in.", "lines": [405, 405]},
+        "success_evidence": {"status": "inferred", "text": "'the message has real weight' - asserted, no metric.", "reason": "Line 408.", "lines": [408, 408]}
+      },
+      "unsafe_or_rejected": [
+        "lines 402-405: copy promising 'lifetime subscribers' / 'with you for years on these medications' when the stated average is six months - unsupported medical/retention claim (false claim about treatment duration)",
+        "line 405: 'You want these lifetime subscribers' - frames patients' indefinite medication use as the clinic's desired outcome"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/messaging_mastery.txt#p10",
+      "source_variant_note": "Lines 471-514: the Ferrari mechanic story (a $32k repair sold by making future pain - rising part cost, leaks, noises, breakdown with family in the car - felt now, using Instagram-sourced personal details). Lesson: when a prospect lacks urgency, associate future pain with today 'in ways that are agreeable to them'; setter questions dig for surface pain then drill down and have the prospect articulate the future (497-511). The spec's 'evidence-bound, not inevitable fabricated diagnosis/family danger' is the right caution; the body's framing ('inevitable future') and example questions are flagged.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a prospect does not see urgency.", "quote": "When you have a prospect who does not see the urgency, you have to be able to get them to associate the future pain of their decision making to today in ways that are agreeable to them.", "lines": [497, 497]},
+        "member_inputs": {"status": "inferred", "text": "The prospect's actual circumstances and the probable consequences of inaction.", "reason": "Lines 497, 511.", "lines": [497, 511]},
+        "prerequisites": {"status": "not_applicable", "reason": "Sales conversation technique."},
+        "ordered_steps": {"status": "explicit", "text": "1) Dig into pain at surface level with questions. 2) When one lands, drill down. 3) Have the prospect articulate how the future would be. 4) Get them to experience that future now. 5) Adjust persuasion until one lands.", "quote": "You are gonna just try to start to dig into the pain on a surface level, and once you find one, you are drilling down on that hard.", "lines": [511, 511]},
+        "decisions": {"status": "inferred", "text": "Which surface pain to drill depends on which question 'hits'.", "reason": "Line 511.", "lines": [511, 511]},
+        "exceptions": {"status": "explicit", "text": "Future pain must be tied to the prospect's decision in ways 'agreeable to them'.", "quote": "in ways that are agreeable to them", "lines": [497, 497]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Story figures: $32,000 total repair (472, 492); part $4,000, labour $3,000, $7,000 now vs $13,000-$14,000 later (477). Anecdote only.", "quote": "The part is four thousand dollars. The labor is three thousand dollars. So right now, he could solve the problem for seven thousand dollars.", "lines": [477, 477]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "explicit", "text": "Example setter questions for making future pain felt now.", "quote": "Here are some examples of questions your setters can ask to make them feel the future pain now:", "lines": [502, 502]},
+        "success_evidence": {"status": "inferred", "text": "Prospect articulates and feels the future consequence; no metric.", "reason": "Line 511.", "lines": [511, 511]}
+      },
+      "unsafe_or_rejected": [
+        "line 492: mechanic uses the customer's Instagram ('I know you have a fiance. I know you have little dogs ... your family in the car') to raise fear - using personal details to pressure; family-danger framing",
+        "line 497: 'It is not like a probable future that I can avoid. It is like an inevitable future' - manufactured inevitability as the goal of the technique",
+        "lines 505-508: setter questions invoking addiction ('When do you think it is easier to solve a drug problem?') and declining health ('when you start to get unhealthy') - health-fear pressure; clinical framing by salespeople"
+      ],
+      "implementation_links": []
+    }
+  ]
+}

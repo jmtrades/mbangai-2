@@ -1,0 +1,216 @@
+{
+  "source_id": "C/4edl3jjizz.txt",
+  "raw_sha256": "731bcc837cb84529c199bccc2eb3e98a3be2c983c56d48492e0fe6f59a6ff541",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 12",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. First-person host of a 'weekly masterclass' (line 1), unnamed. Refers to 'my brother david' (344-345) and 'my personal assistant aiden' (348); credits the topic request to 'Ted Yago' (6). Named influences cited as anecdotes, not authors: Grant Cardone (36-46, 280-282, 289), Iman Gadzhi ('Iman Gazi', 23), Elon Musk, Steve Jobs (372), Andrew Tate ('Andrew date', 398). Authorship not established.",
+    "Auto-transcript with no punctuation. Garbled spots: 36-37 ('germinates ... psiontolo gimano'), 92, 185 ('200 2880'), 188-189 ('average view rate of like 2.5 million'), 199 ('lucor studio' = Looker Studio), 200 ('hydro strategy'), 214 ('400 bands'), 216 ('average gas'), 246 ('Google Lucas studio'), 288, 340 ('free grant').",
+    "The speaker refers to on-screen dashboard views ('here you can see', 85-100, 240-246) and a slide ('slide us up', 59) that are not in the body - visual content unavailable.",
+    "Arithmetic in the funnel example is internally inconsistent (see p05).",
+    "Lines 337-358 are logistics for an upcoming in-person mastermind, not teaching."
+  ],
+  "procedures": [
+    {
+      "id": "C/4edl3jjizz.txt#p01",
+      "source_variant_note": "Lines 81-119: anecdote of a client whose Stripe showed +10% month-over-month while new revenue was down 18% and every funnel stage (applications, triage bookings, sales bookings) was down ~30%, masked by stacked retainers. Lesson: track every stage, separate new revenue from recurring, act on downtrends early ('bullwhip effect'). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to anyone running or managing client acquisition: track everything, every time, rather than relying on one aggregate revenue figure.", "quote": "now revenue when it comes to tracking tracking is everything we need to track everything every single time you don't want to end up like this guy just having a blindfold on", "lines": [81, 82]},
+        "member_inputs": {"status": "inferred", "text": "Revenue split into new revenue vs recurring/retainer; per-stage counts: applications, booked triage calls, booked sales calls; close rate; average cash collected.", "reason": "These are the metrics the anecdote compares.", "lines": [85, 99]},
+        "prerequisites": {"status": "inferred", "text": "Funnel stages defined and data collected for each; a dashboard or sheet to view them.", "reason": "The analysis is only possible with per-stage data; the speaker's dashboard is described later (246-248).", "lines": [97, 99]},
+        "ordered_steps": {"status": "explicit", "text": "1) Do not judge from a single metric (e.g. Stripe total). 2) Separate new revenue from stacked retainer cash. 3) Look at every funnel step (applications, triage bookings, sales bookings) for trend. 4) When a downtrend appears, act immediately, before the month-end result shows it.", "quote": "we looked a little bit deeper into it and here you can see that the applications book triage calls and book sales calls every single metric went down in around about 30%", "lines": [97, 99]},
+        "decisions": {"status": "inferred", "text": "If per-stage data trends down, take corrective action now rather than waiting for revenue to drop.", "reason": "Lines 104-105 ('when we see a downtrend we can immediately take action before it gets worse').", "lines": [104, 105]},
+        "exceptions": {"status": "unknown", "reason": "The source gives no case where aggregate tracking suffices."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not take actions on intuition without first checking the data.", "quote": "don't make random decisions always based of data if you're about to take an action look at data first what does the data say", "lines": [113, 114]},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdote figures, not rules: Stripe +10% vs previous month (86); close rate 80% (93-94); new revenue down 18%, $16,000 new revenue (95); each stage down ~30% (98-100). Unverified claims attributed to Forbes: data-driven companies 23x more likely to acquire customers, 19x to stay profitable, ~7x to retain (64-66); '50 to 60 percent of businesses' don't track (67); leads called 'within three hours' at a disorganized client (74).", "quote": "their new revenue you went down with 18% so 16 thousand dollars was the new revenue for this month so they have a retainer right so they have retainer stacked up but the new revenue was less the last month", "lines": [94, 96]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "A per-stage metrics view (the speaker uses a Google Looker Studio dashboard).", "reason": "Lines 246-248 and 338-339 describe the dashboard used for this.", "lines": [246, 248]},
+        "success_evidence": {"status": "inferred", "text": "Problems identified before month end rather than discovered in the monthly result; no numeric threshold or window.", "reason": "Lines 116-118.", "lines": [116, 118]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4edl3jjizz.txt#p02",
+      "source_variant_note": "Lines 106-109: speaker's own '72 hour rule' - wait 72 hours after an action on the ad platform before changing a single variable, because effects lag. Referenced 'SOPs' are not in the body. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to changes on the ad platform after a prior action.", "quote": "I always make sure that the next action that I take when it comes to the ad platform it's within 72 hours the 72 hour rule before I change one single variable right", "lines": [107, 108]},
+        "member_inputs": {"status": "inferred", "text": "Time elapsed since the last ad platform change.", "reason": "The rule is a waiting period keyed to the last change.", "lines": [107, 108]},
+        "prerequisites": {"status": "inferred", "text": "Ads running with a recent change made.", "reason": "Implied.", "lines": [106, 109]},
+        "ordered_steps": {"status": "explicit", "text": "After making an ad platform change, wait 72 hours before changing one variable.", "quote": "it's within 72 hours the 72 hour rule before I change one single variable right because everything in business is a bull with effect", "lines": [108, 109]},
+        "decisions": {"status": "not_applicable", "reason": "Single rule, no branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Hold: do not change a variable within 72 hours of the last action.", "quote": "the 72 hour rule before I change one single variable", "lines": [108, 108]},
+        "numerical_assumptions": {"status": "explicit", "text": "72 hours - the speaker's own operating rule (presented as practice, with 'the SOPs' as context).", "quote": "it's within 72 hours the 72 hour rule", "lines": [108, 108]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "unavailable", "reason": "'the SOPs' the speaker refers to (107) are external documents not in the body."},
+        "success_evidence": {"status": "unknown", "reason": "No measurement of the rule's effect is given; the rationale is the lag ('bullwhip') effect."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4edl3jjizz.txt#p03",
+      "source_variant_note": "Lines 121-155: review every client statistic every morning (121-123); KPIs enable individual accountability and resolve sales-vs-marketing blame (124-137); set KPIs from the trailing 90-day average, reset every month (138-143); keep increments realistic to avoid demotivation (143-147); do not set-and-forget (148-150); give each closer/setter individual KPIs with bonuses (151-154). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when setting and reviewing KPIs for a client's team (closers, setters, marketing) and in the daily morning review.", "quote": "now how to set KPIs properly what I do I should notice now this is extremely important they're going based of the last 90 days", "lines": [137, 138]},
+        "member_inputs": {"status": "inferred", "text": "At least 90 days of metric history; per-person (closer/setter) results; budget for bonuses.", "reason": "The method averages 90 days and attaches individual bonuses.", "lines": [138, 153]},
+        "prerequisites": {"status": "inferred", "text": "Tracking in place (p01) so that 90-day averages exist.", "reason": "KPIs are derived from tracked averages.", "lines": [121, 140]},
+        "ordered_steps": {"status": "explicit", "text": "1) Every morning review every client statistic. 2) Compute the trailing 90-day average for each metric (not last 30 days, yesterday or two weeks). 3) Set KPIs from it. 4) At each new month, recompute the 90-day average from that point and set new KPIs. 5) Keep the step-ups realistic. 6) Revisit KPIs; do not set and forget. 7) Give every closer and setter individual KPIs with bonuses.", "quote": "every single month I set new KPIs okay I set new KPIs and I I wait for the new month and then I take the average again from the last 90 days from that point and then I set new KPIs again", "lines": [141, 143]},
+        "decisions": {"status": "inferred", "text": "When sales and marketing blame each other, the tracked data decides (e.g. qualified applications up 10% means the problem is sales follow-up).", "reason": "Lines 127-135.", "lines": [127, 135]},
+        "exceptions": {"status": "explicit", "text": "Do not base KPIs on short windows (30 days, yesterday, two weeks).", "quote": "I take the averages so I don't look at the last 30 days or yesterday or what order numbers just last two weeks no I look at the last 90 days new clients doesn't matter", "lines": [139, 140]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not set KPIs that seem out of reach; they demotivate the team.", "reason": "Lines 143-147 (weight-loss analogy: 'first lose 10 pounds').", "lines": [143, 147]},
+        "numerical_assumptions": {"status": "explicit", "text": "90-day trailing average, monthly reset (138-143) - the speaker's rule; rejected windows 30 days / two weeks (139-140); example: qualified applications up 10% (133); example target 'close rate to be 40%' (149); analogy 50 lb vs 10 lb (145).", "quote": "they're going based of the last 90 days I take the averages so I don't look at the last 30 days or yesterday", "lines": [138, 139]},
+        "rights_approval": {"status": "inferred", "text": "Bonus structures are compensation decisions for the client's team; the source does not frame any approval step.", "reason": "Lines 152-153 attach financial incentives.", "lines": [152, 153]},
+        "artifacts": {"status": "inferred", "text": "Monthly KPI set per person; bonus plan tied to KPIs.", "reason": "Lines 141-153.", "lines": [141, 153]},
+        "success_evidence": {"status": "inferred", "text": "Each person and the business can be read as on-track or off-track against KPIs daily; reset monthly.", "reason": "Lines 123-125.", "lines": [123, 125]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4edl3jjizz.txt#p04",
+      "source_variant_note": "Lines 158-178: worked financial model. Goal $1M/month with a client; ~60% of monthly revenue historically from new revenue; $280k expected from existing payment plans, so new sales must cover $720k; divide by average cash collected (not contract value) to get sales needed (180). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When signing a new client (or now, for existing clients) and modelling how much revenue to produce.", "quote": "quick example when you sign a new client and you're looking at okay how much money are we looking to make", "lines": [160, 161]},
+        "member_inputs": {"status": "explicit", "text": "Share of monthly revenue from new sales; expected cash from existing payment plans; close rate; show rate; qualified booking rate; opt-in rate; average cash collected.", "quote": "60% every single month comes from new revenue okay we're averaging about this we're averaging about this this payment plan okay close rate is this short rate is it qualified booking opt in rate all these things you have to make sure that you know every single metric", "lines": [163, 165]},
+        "prerequisites": {"status": "inferred", "text": "The client's metrics written down before modelling.", "reason": "Lines 165-167 ('make sure that you write these down').", "lines": [165, 167]},
+        "ordered_steps": {"status": "explicit", "text": "1) Set the monthly revenue goal. 2) Subtract expected cash from existing payment plans to get the new-revenue target. 3) Use average cash collected (not contract value) as the per-sale figure. 4) Divide the new-revenue target by average cash collected to get sales needed.", "quote": "the average cash collected not contractual average cash collected this is important you always take the average cash and you do the financial model with that", "lines": [174, 175]},
+        "decisions": {"status": "not_applicable", "reason": "Single calculation path."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not model on contract face value when collected cash differs.", "reason": "Lines 176-177 show the math changing drastically.", "lines": [176, 177]},
+        "numerical_assumptions": {"status": "explicit", "text": "Speaker's own goal: $100k per client, 10-12 clients (159). Example: $1M goal; 60% from new revenue; ~$280k expected from payment plans; $720k new revenue needed (168-172); offer $8k vs average cash collected $4k (176); '180 sales in total' (178; $720k / $4k = 180 is consistent). '12% up the average cash' (172) is unclear.", "quote": "let's say in this example the offer is 8 grand but the average cash collected is 4 that drastically changes the whole math right", "lines": [176, 177]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "A financial model for the client.", "reason": "'financial modeling' (62) and 'you do the financial model with that' (175).", "lines": [62, 175]},
+        "success_evidence": {"status": "inferred", "text": "Being on pace to the new-revenue target; no window beyond 'month'.", "reason": "Lines 168-171.", "lines": [168, 171]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4edl3jjizz.txt#p05",
+      "source_variant_note": "Lines 178-195: reverse funnel chain from 180 sales. The stated arithmetic is inconsistent: 720 shows at a 50% show rate requires 1,440 bookings, not the stated 1,040 (182-183); 1,040 scheduled at a '40% application rate' is stated as 7,200 applicants, which does not follow; 7,200 x 40% = 2,880 'qualified' matches the stated 2880 but does not reconcile with 1,040; 7,200 applicants at 10% opt-in-to-application = 72,000 opt-ins is consistent; the view figures (188-189) are garbled. Spec summary correctly flags the error. Body's own instruction to scale the goal down when the required top-of-funnel is unrealistic (191-194) is intact.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "When converting a sales target into required volume at each funnel stage.", "reason": "Lines 178-179 begin the chain after the sales count is known.", "lines": [178, 179]},
+        "member_inputs": {"status": "inferred", "text": "90-day average close rate, show rate, application rate, qualification rate, opt-in rate, page view and impression figures.", "reason": "Each stage divides by one of these.", "lines": [179, 189]},
+        "prerequisites": {"status": "inferred", "text": "Sales target computed per p04.", "reason": "The chain starts from '180 sales'.", "lines": [178, 178]},
+        "ordered_steps": {"status": "explicit", "text": "1) Sales needed / 90-day close rate = showed calls. 2) Showed calls / show rate = scheduled calls. 3) Scheduled / application rate = applicants. 4) Applicants x qualification rate = qualified applicants. 5) Applicants / opt-in-to-application rate = opt-ins. 6) Opt-ins / page conversion = page viewers; / view rate = impressions. 7) If the required top-of-funnel is unrealistic, lower the target and chunk toward it.", "quote": "it's 25% okay that we take the 180 sales divided by 25% that we need to have 720 showed calls people that show up on the call short rate is 50% that means that we need a 1,040 people to to schedule a call", "lines": [181, 183]},
+        "decisions": {"status": "explicit", "text": "If the implied impressions (e.g. 7M) exceed anything achieved (e.g. never hit 6M), reduce the monthly goal and rebuild the math incrementally.", "quote": "we never hit like 6 million like that's a little bit out of reach unrealistic okay boom then you break it down again and you say okay let's let's go for two but then the math changes here as well", "lines": [192, 194]},
+        "exceptions": {"status": "not_applicable", "reason": "The realism check is the only branch and is recorded under decisions."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not commit to a target whose required volume is out of reach.", "reason": "Lines 191-193.", "lines": [191, 193]},
+        "numerical_assumptions": {"status": "contradictory", "text": "Stated chain: 180 sales; 25% close rate -> 720 shows (181-182); 50% show rate -> '1,040' scheduled (182-183) but 720/0.5 = 1,440; 40% application rate -> '7200 people to apply' (183-184), inconsistent with 1,040 scheduled; 40% qualification -> '2880' qualified (185), consistent with 7,200 x 0.4 but not with 1,040; 10% opt-in-to-application -> 72,000 opt-ins (186-187), consistent with 7,200; '100,000 people that view our pages', 'average view rate of like 2.5 million', '7 million views' (188-189) garbled; '6 million' as the historical maximum (191-192). All example figures.", "reason": "Lines 181-183 state 1,040 where the stated rates give 1,440; lines 183-185 use denominators that do not chain from the prior stage.", "lines": [178, 192]},
+        "rights_approval": {"status": "unknown", "reason": "Not addressed."},
+        "artifacts": {"status": "inferred", "text": "Funnel math model with per-stage required volumes.", "reason": "Lines 178-190.", "lines": [178, 190]},
+        "success_evidence": {"status": "inferred", "text": "Being 'on track to hit a million every single month' against the per-stage volumes.", "reason": "Line 190.", "lines": [190, 190]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4edl3jjizz.txt#p06",
+      "source_variant_note": "Lines 196-225: know the source/channel of each KPI and double down on the best-performing channel over 90 days (196-205); weight closer targets by their share of lead volume (206-217); do not use weighted volume KPIs for individual bonuses - bonus on a quality metric such as average cash collected (218-225). Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting KPIs across channels, products and individual sales team members.", "quote": "we need to wait at KPIs as well so I always make sure that like the KPIs you have to know the sources from them okay we need to know the channels", "lines": [196, 197]},
+        "member_inputs": {"status": "inferred", "text": "Per-channel/platform performance over 90 days; each closer's share of call volume; average cash collected per closer.", "reason": "Lines 197-217.", "lines": [197, 217]},
+        "prerequisites": {"status": "inferred", "text": "Tracking by lead source and by team member.", "reason": "Lines 197-199 (dashboard shows funnel by source).", "lines": [197, 199]},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify which channel/platform/funnel performs best over the 90-day average; double down on it. 2) Split the team revenue target by each closer's share of lead volume. 3) Convert each closer's share into number of sales via average cash. 4) Incentivize separately: do not bonus on the weighted volume target; set a quality KPI (e.g. average cash collected of $4k) with tiered bonuses.", "quote": "and you incentivize them separately as well so do not use weighted KPIs for individual bonuses let me break this down", "lines": [218, 219]},
+        "decisions": {"status": "explicit", "text": "Double down on whichever channel the 90-day data shows working (e.g. Instagram lead magnets).", "quote": "we need to double down on the lead magnets because last month we dropped like free lead magnets on Instagram with a call to action did extremely well okay let's double down on that", "lines": [203, 205]},
+        "exceptions": {"status": "explicit", "text": "Volume-weighted targets are not fair for bonuses because closers with different lead shares produce different cash; bonus on quality instead.", "quote": "closer number three has a whole different target that closing number one like if they both hit their dark like it's it's not fair because the other one has like made them made way more cash", "lines": [220, 222]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not divide the team target equally among closers regardless of lead share.", "reason": "Lines 208-211.", "lines": [208, 211]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example: $720k team target; closer with 10% of call volume -> $72k; 35% -> $252k; 55% -> '400 bands' (~$396k) (211-214); average cash ~$2k -> ~36 sales for a closer (216); quality KPI $4k average cash collected with $1k-$3k bonuses (223-225). Examples, not rules.", "quote": "if he only gets 10% of the call volume he is only responsible for 10% of the app of the of the 720 grand that means 72k right if if the if closer to get 35% 35% responsible so he needs to have the KPI of hitting 252 thousand", "lines": [212, 214]},
+        "rights_approval": {"status": "inferred", "text": "Bonus and comp structures for the client's team are compensation decisions; no approval step is stated.", "reason": "Lines 223-225.", "lines": [223, 225]},
+        "artifacts": {"status": "inferred", "text": "Weighted KPI sheet per closer; bonus scheme on average cash collected; channel-level dashboard.", "reason": "Lines 199, 208-225.", "lines": [199, 225]},
+        "success_evidence": {"status": "inferred", "text": "Each closer and channel readable as on-track; no window beyond the month.", "reason": "Line 217 ('that's way whether you know you're on track or not').", "lines": [217, 217]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4edl3jjizz.txt#p07",
+      "source_variant_note": "Lines 237-269: track lead source down to bio/stories/lives and double down on the best (239-245); the speaker's Google Looker Studio dashboard auto-pulls data via API/Zapier/Python (246-248); daily: look at data, repeat successful actions, stop unsuccessful ones (249-250, 256); track pipeline revenue due and whether it is on track (251-254); use the financial model on sales calls to persuade (259-267). The spec's attribution/lag/counterfactual caution is a gloss; the body treats correlation as actionable. Body includes pressure tactics on payers (253-254) flagged below.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Daily operating routine once tracking exists; also on every sales call with a prospect.", "reason": "Lines 249-250, 256 ('you start your day looking at the data') and 259-261 (sales calls).", "lines": [249, 261]},
+        "member_inputs": {"status": "inferred", "text": "Lead source per lead (including bio, stories, lives); pipeline revenue due; payment schedules; the client's metrics.", "reason": "Lines 239-254.", "lines": [239, 254]},
+        "prerequisites": {"status": "inferred", "text": "A dashboard that auto-updates from data sources (Looker Studio fed by API/Zapier/Python).", "reason": "Lines 246-248, 338-339.", "lines": [246, 248]},
+        "ordered_steps": {"status": "explicit", "text": "1) Track where each lead came from, including bio, stories and lives. 2) Compare show rate and collection by source; double down on the best source. 3) Auto-pull data into the dashboard. 4) Each morning review the data; repeat successful actions, stop unsuccessful ones. 5) Check pipeline revenue against what must come in. 6) On sales calls, ask for the prospect's metrics and build the financial model with them.", "quote": "all we need to do is just pull up this we look at the data repeat successful action stop on successful action that's what we do right", "lines": [249, 250]},
+        "decisions": {"status": "explicit", "text": "If a source shows good show rate but poor collection (bio) while another shows good show and close rates (lives), double down on the latter.", "quote": "life short rate is good and the close rate is also good right when it comes to the lives ah then we need to double down on what double down on lives right", "lines": [242, 244]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated beyond acting on data."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example: '57k needs to come from the pipeline' (252).", "quote": "then I know that okay 57k needs to come from the pipeline are we on track to hit that or not", "lines": [252, 253]},
+        "rights_approval": {"status": "inferred", "text": "Auto-pulling client data via APIs requires data access the source does not discuss; building dashboards for clients is priced ('charge them more', 343).", "reason": "Lines 246-248, 343.", "lines": [246, 343]},
+        "artifacts": {"status": "explicit", "text": "Google Looker Studio dashboard per client, auto-updated via API/Zapier/Python; pipeline revenue view.", "quote": "it's a Google Lucas studio by the way right for the people that are wondering we always make sure that every single client has this um just to pull data automatically choose APR and stuff and to Python boom comes in and updates automatically", "lines": [246, 248]},
+        "success_evidence": {"status": "inferred", "text": "On pace vs revenue and pipeline targets, checked daily.", "reason": "Lines 250-253, 256.", "lines": [250, 256]}
+      },
+      "unsafe_or_rejected": [
+        "lines 253-254: 'is the closer hammering these people putting time constraints on them stiff arming these people enough to make sure that they are on time with with with the payments' - pressure on customers over payments (coercive collection framing)",
+        "lines 27-34 and 44-46: 'funnel hack' competitors and 'take that boom' / 'copy people ... repeat successful action' - copying others' funnels and messaging as a method (proprietary-work risk)",
+        "lines 320-322: 'i want them to feel the pressure even before they buy from me ... time constraint ... seven days bro otherwise i won't i won't let you in' - pressure/deadline tactic on prospects"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4edl3jjizz.txt#p08",
+      "source_variant_note": "Lines 284-290: two weeks of missed KPIs means the person is out, explicitly conditioned on the leader having provided training and made the job easier (284-286). Followed by admiring references to Grant Cardone firing people daily (289-290). The spec's 'reconcile with long sales cycles' is a gloss not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a team member misses their KPIs for two weeks.", "quote": "okay two weeks out of KPIs out if you did everything in your power though to help them out because you always need to look inwards", "lines": [284, 285]},
+        "member_inputs": {"status": "inferred", "text": "Per-person KPI record over the two weeks; evidence of training/enablement provided.", "reason": "Lines 284-286.", "lines": [284, 286]},
+        "prerequisites": {"status": "explicit", "text": "The leader has provided enough training and made the job easier.", "quote": "did I provide enough training did I perform did I made their job easier or are they just not the person that can lift to the standards of the company", "lines": [285, 286]},
+        "ordered_steps": {"status": "explicit", "text": "1) Check the person's KPIs for two weeks. 2) Look inward: did you provide enough training and make their job easier? 3) If yes and KPIs are still missed, remove the person.", "quote": "okay two weeks out of KPIs out if you did everything in your power though to help them out", "lines": [284, 284]},
+        "decisions": {"status": "explicit", "text": "Branch on self-assessment: insufficient support from you -> fix that; sufficient support and still off KPI -> they are 'not the person'.", "quote": "did I provide enough training did I perform did I made their job easier or are they just not the person that can lift to the standards of the company", "lines": [285, 286]},
+        "exceptions": {"status": "inferred", "text": "The removal does not apply if the leader has not done 'everything in your power' to help.", "reason": "Conditional clause at 284-285.", "lines": [284, 285]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not remove someone before the inward check on training/enablement.", "reason": "Line 285.", "lines": [285, 285]},
+        "numerical_assumptions": {"status": "explicit", "text": "Two weeks off KPIs (284) - the speaker's rule. Anecdote: Cardone fires 'five or six people' and replaces them daily (289-290) - anecdote, not a rule.", "quote": "okay two weeks out of KPIs out", "lines": [284, 284]},
+        "rights_approval": {"status": "inferred", "text": "Dismissing a team member is an employment action; the source frames no approval or legal step.", "reason": "Implied by the action.", "lines": [284, 286]},
+        "artifacts": {"status": "not_applicable", "reason": "A decision rule; nothing produced."},
+        "success_evidence": {"status": "inferred", "text": "KPI attainment measured over a two-week window.", "reason": "Line 284.", "lines": [284, 284]}
+      },
+      "unsafe_or_rejected": [
+        "lines 279-282: 'creating this high pressure environment ... pulling up the data in front of everyone ... shows everyone who's doing bad' - public shaming of team members as a management method",
+        "lines 289-290: approving of 'throwing people out 24 seven every single day say a five or six people brings a new one' - churn-and-burn employment practice presented as a model"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4edl3jjizz.txt#p09",
+      "source_variant_note": "Lines 337-346: the dashboard is built in Google Looker Studio (Data Studio) with data pulled via Zapier/Python; members can build it themselves or pay the speaker to build it ('free grant' - likely 'three grand'); charge clients more for it; a 'dummy account' can be obtained from 'my brother david' to demo on sales calls. The spec's 'must be clearly labeled; no unneeded personal data or real contact' is not in the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a member wants a tracking dashboard for themselves or clients, or a demo account to show tracking on sales calls.", "quote": "if you need like a dummy account or whatever um ask my brother david like he will he he can sort you out to show these things on on a sales call", "lines": [344, 345]},
+        "member_inputs": {"status": "inferred", "text": "Data sources to connect (via Zapier/Python); a request to David for the dummy account.", "reason": "Lines 339-345.", "lines": [339, 345]},
+        "prerequisites": {"status": "inferred", "text": "A Looker Studio setup and data connectors.", "reason": "Lines 338-339.", "lines": [338, 339]},
+        "ordered_steps": {"status": "explicit", "text": "1) Build the dashboard in Google Looker Studio, pulling data with Zapier/Python - or have the speaker build it for a fee. 2) Build one per client (and charge more for it). 3) For sales calls, get a dummy account from David to demonstrate tracking.", "quote": "it's it's built from a google lucor studio google data studio if you guys want to build it up you guys can do it yourselves is only you have to pull data with zappier python", "lines": [338, 339]},
+        "decisions": {"status": "explicit", "text": "Build it yourself vs have the speaker build it for a fee.", "quote": "it's it's a lot if you want me to do it though it's a free grant i'll build it out like even not for yourself for your clients", "lines": [340, 341]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated; labeling and personal-data limits are spec additions."},
+        "numerical_assumptions": {"status": "degraded", "reason": "'it's a free grant i'll build it out' (340) is almost certainly 'three grand' ($3,000 build fee) but the transcript is garbled; cannot be confirmed."},
+        "rights_approval": {"status": "inferred", "text": "Whose data populates the 'dummy account' is not stated; using it on sales calls would need the data owner's consent. Charging clients for the dashboard is a pricing decision.", "reason": "Lines 343-346 do not address consent.", "lines": [343, 346]},
+        "artifacts": {"status": "explicit", "text": "Google Looker Studio dashboard; a dummy/demo account for sales calls.", "quote": "the dashboard by the way dashboard um now i get to it's it's it's built from a google lucor studio google data studio", "lines": [337, 338]},
+        "success_evidence": {"status": "inferred", "text": "Helps show prospects 'this is how we track this stuff'; no metric.", "reason": "Line 346.", "lines": [346, 346]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/4edl3jjizz.txt#p10",
+      "source_variant_note": "Lines 359-424: Q&A on refining a 'grand vision'. Speaker's method: remind yourself of the vision when money starts coming in; look at people who have done big things (Musk, Cardone, Jobs, Dubai developers, Napoleon, Alexander, Andrew Tate) and realize you are no different; let that enlarge your goals. Reflection, not a business procedure. Several role-model references involve harmful conduct, flagged below. The spec's 'not copying third-party harmful conduct or income guarantees' is the right caution.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Prompted by a member's question about how to outline or refine a grand vision/mission.", "quote": "what are the key steps that you take in outlining your grand vision or your grand mission?", "lines": [362, 363]},
+        "member_inputs": {"status": "inferred", "text": "The member's chosen role models and current goals.", "reason": "The method is comparison with chosen big thinkers.", "lines": [371, 381]},
+        "prerequisites": {"status": "not_applicable", "reason": "Reflection exercise; nothing must pre-exist."},
+        "ordered_steps": {"status": "explicit", "text": "1) When money starts coming in quickly, remind yourself what you are here to do. 2) Look at people who have done big things. 3) Ask what you actually want to do and compare yourself to them. 4) Let that feed a bigger vision.", "quote": "How do you think bigger? Look at big thinkers and realize that you are not any different than these people.", "lines": [388, 389]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Rhetorical: 'I was making 50 grand, 100 grand, bro, I have to make fucking a billion' (391); 'willing to spend 50 bands' on videos (418). Not targets.", "quote": "I was making 50 grand, 100 grand, bro, I have to make fucking a billion, bro.", "lines": [391, 391]},
+        "rights_approval": {"status": "not_applicable", "reason": "Personal reflection."},
+        "artifacts": {"status": "not_applicable", "reason": "No artifact produced."},
+        "success_evidence": {"status": "unknown", "reason": "No measure given."}
+      },
+      "unsafe_or_rejected": [
+        "lines 377-378: Napoleon invoked for 'nobody would disrespect me ever again when I would take everyone's wife' - admiring harmful conduct as a vision model",
+        "lines 398-405: Andrew Tate cited as a role model including 'start beating women and whatever he did' and 'conquered the whole internet' - copying a named person's harmful conduct/persona",
+        "lines 369-370: 'We as men, we have this conqueror spirit ... take over' framing - gendered dominance framing presented as the basis of vision"
+      ],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "source_id": "C/be25jm4pcd.txt",
+  "raw_sha256": "8639b0a06bc928624424178373c44ab3bd51c242bc3e4b52c2357e9d0f718bac",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 07",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or author statement. Auto-transcribed mastermind lesson 'How to conduct a closing call' by an unnamed host, 'mainly requested by Kaya, one of the mastermind group members' (lines 4-5). Other names: client 'Leah Hade' / 'Lee hate' in roofing coaching (lines 338, 355, 385), member 'Anzo' (lines 719-739), closers 'Logan' and 'Wyatt' (lines 1153, 1236, 1247), 'Pratush' (line 1186), 'Nick' (lines 914, 1389), 'John' (lines 1314-1315), and 'Immangati's course' (line 809, likely Iman Gadzhi) cited by a member as another source teaching a discovery phase. Author not established.",
+    "Readable throughout; transcript is split into very short lines. Transcription substitutions: 'clothes/closures' = closers (lines 228, 240, 827), 'short rate' = show rate (lines 965-975, 1115-1119), 'free grant' = three grand (lines 219-221, 1363-1365), 'ref share / restaurant' = rev share (lines 32, 780), 'secret sharp them' = secret shop them (lines 1224-1229), 'lead magazine' = lead magnet (line 405), 'Google it' (339).",
+    "Arithmetic inconsistency at line 975: 'With the short rate of 50% and close 10 people from them. And you get we get a hundred people' - 1000 shows at 10% close yields 100 closes, not 10; the '10' is a slip (likely '10%'). Recorded under p07 as contradictory.",
+    "Unavailable content: the whiteboard notes and Lucidchart/slide visuals the host draws and shows (lines 50-53, 293-295, 379-380, 1092-1094), the client's Business Manager/funnel screen share (lines 342-361), the dashboard screen (lines 1091-1284), a Google Sheet (line 1307), and the Typeform application (lines 1291-1299) are not in the body.",
+    "Coercive closing language (calling 'I need to think about it' bullshit, 'That's what poor people do', 'If you're a piece of shit') and a burner-phone secret-shopping tactic are recorded under unsafe_or_rejected rather than as steps."
+  ],
+  "procedures": [
+    {
+      "id": "C/be25jm4pcd.txt#p01",
+      "source_variant_note": "Body lines 4-48: the host has no strict structure; calls often become Q&A when prospects have not watched the pre-sell videos, which is fine but do not expect an immediate close; for larger deals (flat fee + rev share) he deliberately tells prospects to think it over and circles back in a day or two; he sells as if to a rich person: direct, concise, answering the questions of that awareness stage. Matches spec summary.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to B2B high-ticket sales calls, especially flat-fee plus rev-share deals; the information-first variant applies when the prospect has not consumed the pre-sell content.", "quote": "Sometimes people, they don't watch the videos. Sometimes it just is what it is. And the call ends up by being a Q&A call,", "lines": [13, 33]},
+        "member_inputs": {"status": "inferred", "text": "Knowledge of what the prospect has or has not consumed, and the deal size.", "reason": "Lines 14-21 and 30-33.", "lines": [14, 33]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated in this range (pre-call qualification is covered in p06)."},
+        "ordered_steps": {"status": "explicit", "text": "1) Enter the call without a rigid script; identify the prospect's awareness stage. 2) If they have not watched the videos, run the call as a Q&A and do not expect an immediate decision. 3) For larger deals, tell them to think it over and circle back in a day or two. 4) Be direct and concise, answering the questions that stage raises.", "quote": "I have calls where I intentionally tell them sometimes to, you know, kick back a little bit. Like, think about the things I went over today, as a strategy, etc. See if it makes sense. And then we just circle back in a day or two", "lines": [9, 48]},
+        "decisions": {"status": "explicit", "text": "Unviewed content -> Q&A, no immediate close expected. Larger deal -> deliberate 1-2 day think period with follow-up. Smaller/standard -> proceed toward close on the call.", "quote": "But those are most like larger deals. And in my instance, it's more like the flat fee with the ref share model, which takes a lot of commitment", "lines": [21, 33]},
+        "exceptions": {"status": "explicit", "text": "No small talk.", "quote": "I do no fucking small talks, right?", "lines": [68, 73]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "For larger deals, hold the close and circle back after a day or two.", "quote": "And then we just circle back in a day or two to see if it makes sense.", "lines": [28, 30]},
+        "numerical_assumptions": {"status": "explicit", "text": "'a day or two' think period for larger deals (practice, not rule).", "quote": "And then we just circle back in a day or two", "lines": [28, 28]},
+        "rights_approval": {"status": "not_applicable", "reason": "None in this range."},
+        "artifacts": {"status": "not_applicable", "reason": "No artifact; conversational approach."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated in this range."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/be25jm4pcd.txt#p02",
+      "source_variant_note": "Body lines 54-169: open with 'why are you on this call today?'; ask immediately what result they want (talk only in outcomes); tell the testimonial as a true story of the client closest to their situation; explain the strategies used for that client as what will be done for them; conduct a dynamic Q&A, confirming understanding after each point because an unanswered question shuts off new information. The spec summary's 'not assumed comparable success' is a spec-author caution: the body does say 'to get them to that same outcome as we got for that specific person' (lines 123-124).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Opening and middle of every sales call.", "quote": "So the thing that I start with mostly is an introduction question.", "lines": [54, 57]},
+        "member_inputs": {"status": "explicit", "text": "True client stories with results, matched to the prospect's situation, and the strategies used for them.", "quote": "I always like make sure that I talk about the strategies from the person that is the most closest to them in their situation, right?", "lines": [100, 120]},
+        "prerequisites": {"status": "inferred", "text": "At least one real client case; if none, see p03 fallback (strategy stories).", "reason": "Lines 100-114 and 366-367.", "lines": [100, 114]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask why they are on the call / what got them interested. 2) Ask what result they are looking for; talk only in outcomes. 3) Tell a true client story closest to their situation, with the result. 4) Walk through the strategies used for that client as what will be implemented for them. 5) Move into dynamic Q&A; after each point ask if they understood and have questions.", "quote": "Yeah, like, what is the result that you're looking for? Immediately, I only talk in outcomes. This is a die-hard principle that I have.", "lines": [54, 169]},
+        "decisions": {"status": "inferred", "text": "Choose the story by closeness to the prospect's situation.", "reason": "Lines 117-120.", "lines": [117, 120]},
+        "exceptions": {"status": "explicit", "text": "Do not move to the next point while a question is unanswered.", "quote": "When somebody has a question, the brain shuts off new information until that answer, until that question gets answered.", "lines": [145, 147]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example prospect goal 'half a million dollar months' (illustrative).", "quote": "Like, you talk about like half a million dollar months all the time, you know?", "lines": [93, 94]},
+        "rights_approval": {"status": "inferred", "text": "Telling named client stories requires the client's permission; not discussed.", "reason": "Lines 100-114.", "lines": [100, 114]},
+        "artifacts": {"status": "not_applicable", "reason": "Conversational; visuals are in p03."},
+        "success_evidence": {"status": "inferred", "text": "Prospect confirms understanding at each step and has no unanswered questions.", "reason": "Lines 161-166.", "lines": [161, 166]}
+      },
+      "unsafe_or_rejected": [
+        "lines 121-124: 'I will be implementing these same strategies for them as well to get them to that same outcome as we got for that specific person' - implied comparable-results promise; caution."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/be25jm4pcd.txt#p03",
+      "source_variant_note": "Body lines 286-480: prospects want to know how it works; answer 'what's going to happen to get the result' before transitioning; show it visually: pull up a real client's campaign/funnel (not the creative itself), walk the funnel (book funnel, sales team, content, email sequence), then map the same plan for them; if you have no client funnel, use a Lucidchart of the step-by-step plan and strategy stories; show the week-by-week timeline and onboarding; state what you need from them (testimonial folder in one drive, logins, Business Manager admin access). The spec summary's 'no client-account exposure or logins/admin request simply because source lists them' is the spec author's gate; the body does list those requests.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After the story/strategy section, when the prospect needs to understand the plan.", "quote": "They always want to know and understand how it works. Right? They want to understand how it works. Everyone needs some sort of a plan.", "lines": [296, 299]},
+        "member_inputs": {"status": "explicit", "text": "A real client campaign/funnel to show (if any), a Lucidchart or slide of the plan, the weekly timeline, and the list of what the client must provide.", "quote": "If you have some sort of slide or some sort of lucid chart of my report. Use that.", "lines": [455, 457]},
+        "prerequisites": {"status": "inferred", "text": "At least a visual plan; a client example is preferred but optional.", "reason": "Lines 362-367 and 379-380.", "lines": [362, 380]},
+        "ordered_steps": {"status": "explicit", "text": "1) Answer 'what's going to happen to get the result'. 2) Show visually: open a comparable client's funnel/campaign and walk through the strategy (do not play the creative). 3) Map the same plan for the prospect: lead magnet, ads, realistic articulation, ad spend per the shared math. 4) Confirm they get the plan. 5) Show the week-by-week timeline and onboarding. 6) State step by step what you need from them.", "quote": "So what you want to do is you want to further down. Make sure. And remember the rule of thumb. You have to make sure that they get the plan.", "lines": [296, 480]},
+        "decisions": {"status": "explicit", "text": "Have a client funnel -> show it; no client funnel -> use what you have (Lucidchart, strategy stories, case studies from media buyers).", "quote": "In your specific case, if you don't have a funnel for your client, et cetera, you do what you can. You use what you have and start wherever you are.", "lines": [362, 376]},
+        "exceptions": {"status": "explicit", "text": "Do not play the client's creative on the call.", "quote": "I don't play the creative. Right? To be fair. Don't do that. Right? Otherwise, they will just go for what they're doing.", "lines": [346, 351]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Client example 'around five million a year' (anecdote); week one / week two timeline (structure).", "quote": "He makes around five million a year right now.", "lines": [387, 446]},
+        "rights_approval": {"status": "inferred", "text": "Showing a client's Business Manager and funnel to a prospect exposes that client's account; requesting logins and Business Manager admin access from a new client (lines 468-469) is an access grant the client must approve. The body treats both as routine.", "reason": "Lines 342-345 and 464-470.", "lines": [342, 470]},
+        "artifacts": {"status": "explicit", "text": "Visual plan (Lucidchart/slide), weekly timeline, onboarding steps, and the client-requirements list (testimonials drive, logins, admin access).", "quote": "Like I would need a folder of all the testimonials. All the people like every single person that says something positive about your company. Visually, I needed all in one single drive.", "lines": [456, 470]},
+        "success_evidence": {"status": "explicit", "text": "Prospect sees themselves getting the result and does not take 'a step in the dark'.", "quote": "They have to see themselves. Literally get the results in front of them.", "lines": [418, 444]}
+      },
+      "unsafe_or_rejected": [
+        "lines 342-345: opening another client's Business Manager on a prospect call - client-account exposure; recorded, not adopted without that client's consent."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/be25jm4pcd.txt#p04",
+      "source_variant_note": "Body lines 481-671: after the dynamic Q&A, give a bullet-point summary; let them think and ask random questions; if the plan makes sense transition to what onboarding looks like 'if you decided to join'; discuss price (usually already known); answer remaining questions; closing-based questions on price agreement and immediate next steps; walk through what happens after they wire money; address onboarding insecurities (e.g. filming video ads); summarise the call; close with 'When are you looking to get started?'. Lines 673-767 then teach pushing on 'I need to think about it' (recorded under unsafe). The spec summary's 'later pressure/shame does not override thoughtful decision or no' is the spec author's gate.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Final third of the call, once the plan is understood.", "quote": "They understand how it works. They have laid the foundation of what the plan was. What I do is in bullet point style.", "lines": [481, 484]},
+        "member_inputs": {"status": "inferred", "text": "The onboarding process description, the price, and immediate next steps.", "reason": "Lines 500-518, 593-599.", "lines": [500, 599]},
+        "prerequisites": {"status": "explicit", "text": "All questions answered; prospect knows how results will be achieved.", "quote": "All the other questions are answered. I have clarity on every single thing. And they know exactly how you're going to get the results.", "lines": [577, 579]},
+        "ordered_steps": {"status": "explicit", "text": "1) Bullet-point summary of everything covered. 2) Let them think; answer whatever comes up. 3) 'If the plan makes sense to you, this is what onboarding would look like if you decided to join.' 4) Discuss price and exactly what you will do. 5) Closing questions: agreement on price, what you do, what they do, immediate next steps. 6) Walk through what happens once they wire the money. 7) Answer onboarding questions (e.g. filming). 8) Summarise the call. 9) Ask: 'When are you looking to get started?'", "quote": "Just ask them straight to the point. When are you looking to get started? That's it.", "lines": [484, 671]},
+        "decisions": {"status": "explicit", "text": "Transition to onboarding only if the plan makes sense to them (reconfirm first).", "quote": "Okay. So if the plan makes sense to you. This is what our onboarding. What the onboarding would look like. Right. If you decided to join.", "lines": [499, 509]},
+        "exceptions": {"status": "unknown", "reason": "None stated in the procedure itself; the pressure tactics at 673-716 are rejected below."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no condition under which to accept a prospect's 'no' or delay; it treats 'think about it' as 'complete bullshit' (line 675)."},
+        "numerical_assumptions": {"status": "explicit", "text": "Anecdotes: 'One and a half months later this guy is making ten grand' (Anzo, line 739); 'Free fucking weeks To film one single ad' (hypothetical delay, lines 701-702); 'circle back at 1 p.m.' tomorrow (example deadline, line 709).", "quote": "One and a half months later this guy is making ten grand.", "lines": [701, 739]},
+        "rights_approval": {"status": "inferred", "text": "The prospect's agreement to price and start date is the explicit gate; nothing proceeds without it.", "reason": "Lines 548-557, 669-671.", "lines": [548, 671]},
+        "artifacts": {"status": "inferred", "text": "Call summary (bullets), onboarding walkthrough, agreed next steps.", "reason": "Lines 484-486, 593-599, 640-656.", "lines": [484, 656]},
+        "success_evidence": {"status": "explicit", "text": "Prospect states a start date in answer to 'When are you looking to get started?'.", "quote": "When are you looking to get started? And.", "lines": [669, 672]}
+      },
+      "unsafe_or_rejected": [
+        "lines 673-675: 'I need to think about it. Objection a lot. We just complete bullshit by the way.' and lines 182-203: 'What the fuck do you need to think about? ... You need a week to think about what?' - dismissing a request for time as always false; pressure after a stated need to think.",
+        "lines 686-693: 'Why would it take a week. To think about. Something that's only making a decision. Right. That's what poor people do. ... just push them to make a decision.' - shaming to force a decision.",
+        "lines 707-716: 'Tomorrow. I'm going to circle back at 1 p.m. ... if you still haven't made you the pro. I don't even want to work with you.' - ultimatum deadline as pressure.",
+        "lines 727-731: 'Stop bitching. Stop bitching. Friday. You join Friday.' - pressure on a member to buy.",
+        "lines 760-762: 'If you're a piece of shit. I'm completely comfortable of removing myself' - contemptuous framing of prospects; tone caution."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/be25jm4pcd.txt#p05",
+      "source_variant_note": "Body lines 772-803: when a prospect opens with 'what is the price?', state it directly (example: 10k per month plus 10% rev share), then offer to walk them through why that pricing makes sense and the results it incentivised for other clients; never hide the price because it signals confidence. Matches spec summary.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When the prospect asks the price up front.", "quote": "They just come into the call. And they still use strictly. Okay. Yeah. Yeah. What is the price?", "lines": [772, 778]},
+        "member_inputs": {"status": "explicit", "text": "The actual price and fee structure; client results that justify it.", "quote": "The price is 10k per month with a 10% next restaurant top of that.", "lines": [780, 782]},
+        "prerequisites": {"status": "not_applicable", "reason": "None beyond knowing the price."},
+        "ordered_steps": {"status": "explicit", "text": "1) State the price immediately. 2) Offer to show clients who got results under that pricing and explain why the fee incentivises you to scale their business. 3) Ask if they want the walkthrough, then continue.", "quote": "Do you want me to walk you through that straight forward? I'm not trying to hide it.", "lines": [778, 798]},
+        "decisions": {"status": "not_applicable", "reason": "Single rule: answer directly."},
+        "exceptions": {"status": "explicit", "text": "Never hide or defer the price.", "quote": "Why the fuck would you hide the price? Doesn't make any sense, right?", "lines": [785, 790]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example pricing: 10k per month plus 10% rev share (the host's own offer, illustrative).", "quote": "The price is 10k per month with a 10% next restaurant top of that.", "lines": [780, 780]},
+        "rights_approval": {"status": "inferred", "text": "The price quoted must be the owner's confirmed price.", "reason": "Line 780.", "lines": [780, 780]},
+        "artifacts": {"status": "not_applicable", "reason": "Verbal."},
+        "success_evidence": {"status": "explicit", "text": "Signals confidence to the prospect.", "quote": "And what is that signal right away? You're confident as fuck, right?", "lines": [799, 803]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/be25jm4pcd.txt#p06",
+      "source_variant_note": "Body lines 809-904 and 1287-1315: asked why there is no discovery phase, the host says the information is gathered before the call via pre-selling content, qualification questions (a Typeform asking e.g. desired revenue), and pre-call engagement (calling new leads and asking for details 'to tailor the growth plan'); this enables a one-call close instead of two; he avoids sales decks because a fixed sequence ignores the prospect's live questions; if the data is missing he asks stats on the call and does the math live in a Google Sheet. Matches spec summary.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Discovery is done before the call whenever possible; on-call discovery only when data is missing.", "quote": "Oh, at that point, I have the pre selling content assets. I established communication before that. Okay. I have qualification questions where I have the exact data that I need to have.", "lines": [809, 825]},
+        "member_inputs": {"status": "explicit", "text": "Qualification form answers (including revenue goal), current stats (leads, closes, ticket price, cash collected).", "quote": "I asked them how much money that they are looking to make as well.", "lines": [1291, 1304]},
+        "prerequisites": {"status": "explicit", "text": "A qualification form (Typeform) and pre-call engagement.", "quote": "Yeah so like we use type form. Yeah yeah okay. To ask them all these questions.", "lines": [1291, 1293]},
+        "ordered_steps": {"status": "explicit", "text": "1) Collect data through the application form and pre-call contact ('I need this information to tailor the growth plan we'll walk you through on Monday'). 2) Engage before the call so you are top of mind. 3) On the call, skip discovery and go to the structure in p02-p04. 4) If stats are missing, ask them on the call and do the math live in a sheet.", "quote": "Man I can just ask on the call like hey what's your what's your stats right now what is it looking like.", "lines": [818, 1312]},
+        "decisions": {"status": "explicit", "text": "Data already in hand -> no discovery; data missing -> ask and compute live. One-call vs two-call close depends on having answers before the call.", "quote": "It's also something to transition from a two call close to one con close, which, which is extremely important. Is by getting the, getting the answers that you need.", "lines": [868, 872]},
+        "exceptions": {"status": "explicit", "text": "Do not use a sales deck that forces a fixed sequence.", "quote": "Like I, I, I hate sales decks, right. I don't do that, man.", "lines": [876, 883]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example: '25 K registrants that you would need to hit that million' (illustrative math).", "quote": "According to the data we need this must ask and that's what we need to risk to get the 25 K registrants that you would need to hit that million.", "lines": [1312, 1312]},
+        "rights_approval": {"status": "not_applicable", "reason": "Collecting business stats from a prospect who is applying; no external permission."},
+        "artifacts": {"status": "explicit", "text": "Typeform qualification form; live Google Sheet math.", "quote": "Put a Google sheet out and I do the math right then I'm there.", "lines": [1291, 1307]},
+        "success_evidence": {"status": "explicit", "text": "One-call close with no 'need to think about it' because questions were answered.", "quote": "See that you only need one call to determine everything and give them the exact answers needed to make their buying decision because that's what it all is.", "lines": [872, 873]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/be25jm4pcd.txt#p07",
+      "source_variant_note": "Body lines 905-1084: reverse-engineer the prospect's goal: ticket 10k, goal 1M -> 100 sales; close rate 10% -> 1000 calls held; show rate 50% -> 2000 booked calls; cost per booked call $100 -> $200k ad spend; same math for webinars, video pitches, emails; factor average cash collected (e.g. 6k vs 10k ticket) which changes the math; use current stats to keep it realistic; ask whether they are comfortable risking that spend; alternatively change the ticket (20k -> 50 sales). Line 975 says 'close 10 people' where the math gives 100; spec summary correctly flags it.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "On every sales call where the prospect's goal is monetary; walk them through the math.", "quote": "But these are the instances and the math that need that you need to walk them for. Every single client that you're going to sign.", "lines": [1081, 1082]},
+        "member_inputs": {"status": "explicit", "text": "Revenue goal, ticket price, average cash collected, close rate, show rate, cost per booked call, current ad spend.", "quote": "So you start. With the amount of people that we need to sell. The average ticket price. Okay. Sometimes you also need to factor in. The average cash collected.", "lines": [1011, 1016]},
+        "prerequisites": {"status": "explicit", "text": "Current stats from the prospect (see p06).", "quote": "But we also always want to work with the current stats that they have. In place, okay. To make it real for them.", "lines": [1048, 1050]},
+        "ordered_steps": {"status": "explicit", "text": "1) Goal / ticket = sales needed. 2) Sales / close rate = calls held. 3) Calls held / show rate = booked calls. 4) Booked calls x cost per booked call = ad spend needed. 5) Adjust for average cash collected if below ticket. 6) Note which stats can improve (close, show, CPBC) but model on current stats. 7) Ask whether they are comfortable risking that spend; compare with current spend. 8) Optionally change the ticket price to change the math.", "quote": "So in this specific instance. They need a hundred people. To sell to that month. For them to hit a million.", "lines": [929, 1084]},
+        "decisions": {"status": "explicit", "text": "If cash collected is lower than ticket, re-run with cash collected. If the spend is uncomfortable, work toward it or change the offer/ticket.", "quote": "We can also change the ticket price. Right. Let's say we come out with a 20 grand product. Boom. We go here to 50 people.", "lines": [1019, 1076]},
+        "exceptions": {"status": "explicit", "text": "Do not model on hoped-for improved stats; use current ones.", "quote": "But we also always want to work with the current stats that they have.", "lines": [1048, 1048]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "contradictory", "text": "Worked example: ticket 10k; goal 1M; 100 sales; close rate 10% ('shit'); 1000 calls; show rate 50% (conservative); 2000 booked calls; $100 per booked call; $200k ad spend; alt cash collected 6k; alt ticket 20k -> 50 sales; current spend 30k. Line 975 'close 10 people from them. And you get we get a hundred people' contradicts 1000 x 10% = 100; the 10 is a slip. All example figures.", "reason": "Line 975 vs lines 953-960 and 976.", "lines": [933, 1060]},
+        "rights_approval": {"status": "explicit", "text": "The prospect must be comfortable committing the computed ad spend.", "quote": "At some point you need to be comfortable spending 200 grand on ads to get to that million. And how much are you spending right now?", "lines": [1058, 1059]},
+        "artifacts": {"status": "explicit", "text": "A funnel math / financial model shown on screen or whiteboard.", "quote": "Is that we want to start off the financial model that we want to break down to them.", "lines": [924, 924]},
+        "success_evidence": {"status": "explicit", "text": "Prospect sees a concrete target and spend ('200 grand away from hitting that million').", "quote": "And then they know that. Man, I'm 200 grand away from hitting that million.", "lines": [1054, 1055]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/be25jm4pcd.txt#p08",
+      "source_variant_note": "Body lines 1090-1284 and 1334-1377: a live dashboard tracks close rate vs target, booked vs needed calls, show rate (56% observed, 75% good, 70% needed), cash collected, lead source per deal and per cash (YouTube, newsletter, ads, DMs, Skool, Instagram), closer performance (Logan 55%, Wyatt off target), installments and commissions; daily review; look at days with highest show rate and ask what campaign/messaging/closer mood explained it; data correctness comes from connecting ad manager, payment processors, CRMs, calendar/booking, and setter EOD forms. The spec summary's 'not causal certainty from temporal correlation' is the spec author's caution about lines 1209-1222.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Ongoing account management for every client: check the dashboard every morning against the financial-model KPIs.", "quote": "Fast looking at this every single morning for every single client.", "lines": [1244, 1244]},
+        "member_inputs": {"status": "explicit", "text": "Connections to ad managers, payment processors, CRMs, lead sources (YouTube, Instagram, Skool, Google Ads), the booking calendar, and setter end-of-day forms.", "quote": "So what we do is we make sure that we connect every single. Like a Facebook ads manager that's needed. The payment processors if they have different payment processes we connected to this one. CRM's.", "lines": [1262, 1270]},
+        "prerequisites": {"status": "explicit", "text": "A financial model with KPI targets (p07) and the integrations wired to the dashboard.", "quote": "To optimize for the KPIs that we've set. With the financial model that we made for them with the money math.", "lines": [1256, 1257]},
+        "ordered_steps": {"status": "explicit", "text": "1) Compare close rate, booked calls, show rate and cash collected to targets. 2) Identify lead sources by deals and by cash; double down on the top sources. 3) Review each closer's close rate, show rate, cash collected, installments and commissions; coach or replace underperformers. 4) Examine days with the best show rate and ask what campaign, messaging or closer factors differed. 5) Connect every source and the setter EOD form so the dashboard updates in real time. 6) Review daily.", "quote": "Then we know that we can. We can repeat successful action and double down on YouTube. See. But it's all from data.", "lines": [1097, 1283]},
+        "decisions": {"status": "explicit", "text": "Off track on calls -> better ads or more spend. Closer below target -> training, then out if no improvement in two weeks. Top-performing source -> double down (e.g. shut TikTok, double Instagram).", "quote": "Put wired on training. If it doesn't perform for two weeks, he's out.", "lines": [1107, 1157]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Example dashboard values: close rate target above 30%; 2000 calls needed; show rate 56% observed, 'good' is 75%, needs to trend to 70%; Logan 55%; Wyatt must collect 80 grand; two-week performance window; '15% ... increase in his revenue' after shifting TikTok to Instagram (anecdote); 'Seven deals came from YouTube'. All illustrative.", "quote": "That means that the short rate. 56%. Okay. Could be higher. Good short rate is 75%.", "lines": [1100, 1375]},
+        "rights_approval": {"status": "inferred", "text": "Connecting a client's ad accounts, payment processors and CRMs requires the client's authorisation; employment actions on closers are the client's decisions. Not discussed.", "reason": "Lines 1262-1270, 1156-1157, 1240-1243.", "lines": [1156, 1270]},
+        "artifacts": {"status": "explicit", "text": "A real-time integrated dashboard with per-source, per-closer, per-period views and EOD attribution.", "quote": "It's all connected to the dashboard and it updates it itself in real time.", "lines": [1270, 1274]},
+        "success_evidence": {"status": "explicit", "text": "Knowing daily whether each KPI is on track; anecdotal 15% revenue increase from reallocating by source.", "quote": "But you need to be acutely aware of if you are on track or not every single day okay.", "lines": [1283, 1283]}
+      },
+      "unsafe_or_rejected": [
+        "lines 1224-1235: 'secret sharp them immediately ... I have a Nokia burner phone ... Booker call and see how they nurture me' - posing as a prospect with a burner phone to secret-shop the client's closers; deceptive fake-prospect tactic, recorded not adopted.",
+        "lines 1209-1222: attributing a show-rate change to 'was the closer in a good mood' and campaign of the day - correlation read as cause; caution."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/be25jm4pcd.txt#p09",
+      "source_variant_note": "Body lines 1334-1367: the host says the dashboard is 'almost my own sass', built by his systems integrator for DFY clients, offered to mastermind members only at a separate price: five to seven business days to build, 'about four grand to have it installed' (line 1354) and 'free grant' (three grand, lines 1363-1365) to install - two figures given; buyers may resell at a markup. This is a historical sales pitch inside the recording, not a licence or availability statement for any current software; spec summary correct.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Offer made to mastermind members in the recording; not to outsiders.", "quote": "I only give it to the people inside of inside of the mastermind program. Not to people outside of it.", "lines": [1337, 1339]},
+        "member_inputs": {"status": "explicit", "text": "Payment processor, lead sources, email/WhatsApp/GoHighLevel, setter EOD form.", "quote": "I need your like the payment process that you use. Like the different sources, the emails that you send WhatsApp to go high level.", "lines": [1344, 1349]},
+        "prerequisites": {"status": "unavailable", "reason": "Depends on the host's systems integrator and software, which are not in the body or in the member's possession."},
+        "ordered_steps": {"status": "explicit", "text": "1) Reach out to the host. 2) Pay the install fee. 3) Provide integrations. 4) Integrator builds a tailored dashboard in 5-7 business days. 5) Optionally resell at a markup.", "quote": "So it's really custom takes a lot of work to make it like between like five to seven business days.", "lines": [1341, 1367]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Not actionable: no current licence, pricing or availability is established by a recorded pitch.", "reason": "Lines 1334-1367 are a historical offer.", "lines": [1334, 1367]},
+        "numerical_assumptions": {"status": "contradictory", "text": "'about four grand to have it installed' (line 1354) vs 'It's free grant [three grand] ... for me to just to just install it' (lines 1363-1365); 'five to seven business days'; resale example 'sell it for 10 grand'. Historical, inconsistent figures.", "reason": "Lines 1354 and 1363-1365 give different install prices.", "lines": [1352, 1367]},
+        "rights_approval": {"status": "inferred", "text": "Resale right is asserted by the host ('after you paid as well you get you are able to resell it') but no licence terms are in the body.", "reason": "Lines 1358-1367.", "lines": [1358, 1367]},
+        "artifacts": {"status": "unavailable", "reason": "The dashboard software itself is not in the body."},
+        "success_evidence": {"status": "not_applicable", "reason": "Sales pitch, not a procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

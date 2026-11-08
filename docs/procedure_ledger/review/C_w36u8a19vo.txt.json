@@ -1,0 +1,152 @@
+{
+  "source_id": "C/w36u8a19vo.txt",
+  "raw_sha256": "f8a7a9cf8a52cb5197db42b65001799a84113dacefd9d21c1dbcd1ff76aea5c8",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 12",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Group training call; host first-person, unnamed. Participants named in passing: Isaac (56), Aslan/Oslan (137, 161, 554), Walter (584), Jordan (657, 799), 'David. He's the tag guy' (825), 'Ryan ... Germany's inner circle' (332). Host mentions 'the Kajabi lessons' (174) as the programme's course platform. Authorship not established.",
+    "Auto-transcript with heavy crosstalk and dictation fragments. Degraded ranges: 34-50, 53, 126-128, 155-158, 194-230 (one-word answers), 286-287, 324-326, 443-490 (VoIP discussion), 505-507, 522-527, 609-616, 649-661, 697-699, 749-758, 764-766, 793-797, 813-817, 823-836. Recoverable product names at 196-218: 'high level'/'G HL' (GoHighLevel), 'five drive'/'pipe drive' (Pipedrive), 'Hobbes'/'How's part' (HubSpot?), 'Close that come' (Close.com), 'clickfunnels', 'perspective' (Perspective), 'Web flow'; 229-281: 'high rows' (Hyros), 'triple will/triple rows' (Triple Whale), 'Looker studio'; 379-385: 'Click send' (ClickSend), 'simple text' (SimpleTexting); 391: 'type form' (Typeform); 513-515: Klarna, Afterpay; 617: Trello; 821: Kajabi.",
+    "The spec title 'Launch Preparation Full Breakdown & Best Practices (Updated Version)' is metadata; the body never states it.",
+    "The host's remark that a client refusing payment-processor viewer access is 'obviously trying to fuck you' (353-354) and the team-says-tracking-unnecessary exchange (232-242) are strong opinions, recorded as source positions only."
+  ],
+  "procedures": [
+    {
+      "id": "C/w36u8a19vo.txt#p01",
+      "source_variant_note": "The body is a back-and-forth inventory of everything to set up when launching a client's offer, in roughly this order: unique mechanism/offer documents (191-192); marketing tech stack - email/SMS platform, CRM, landing page builder (195-218); tracking - Hyros/Triple Whale for ads, Looker Studio overall, spreadsheet (229-281, 360-366, 436-438); payment processor viewer access (337-354); CRM, Zapier/Make, Kit, ClickSend SMS (370-388); Typeform integrated with the calendar (390-433); Slack/Zoom/Klarna/Afterpay (493-515); contract (528); two financial models (revenue, sales capacity) with three scenarios (531-544); market research on the audience (552-582); refine offer, marketing strategy (reels frequency, value emails, up to six/day post-booking), write emails, record ads, short/long form, lead magnets (583-643); launch with the whole strategy/presentation written (662-669); daily sales training (672-680); setter invites to WhatsApp group and introduces closer by video note (688-696); selfie videos enforced (704-706); always hiring with a pilot period (714-724); project-based contracts, commission-based sales (730-733); copywriter paid 10% of the agency's 20% on email-attributed revenue (736-745); a sales director per offer (768-770); Kajabi for courses (820-822). Spec summary matches, including that the 10% is of the agency's take, not of total revenue. Many tool names are alternatives offered by participants, not requirements.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When launching a new service for a client or onboarding a new client, to cover every marketing-to-sales element and avoid blind spots.", "quote": "Now when it comes to launching a new service or taking on a client we know that the process of signing them we already know that right.", "lines": [177, 179]},
+        "member_inputs": {"status": "inferred", "text": "The client's offer and unique mechanism documents; their following/audience data; access to their platforms (email/SMS, CRM, funnel builder, payment processor viewer access); their current metrics (show rate, close rate, AOV); the sales team roster.", "reason": "Each inventory item asks for one of these (191-192, 337-354, 556-563, 800-806).", "lines": [191, 806]},
+        "prerequisites": {"status": "inferred", "text": "Client signed (the inventory begins after signing); a contract in place before financial modelling.", "reason": "Lines 178, 528.", "lines": [178, 528]},
+        "ordered_steps": {"status": "explicit", "text": "1) Collect offer/unique mechanism docs. 2) Set up marketing platforms (email, SMS), CRM and landing page builder. 3) Set up tracking (ad tracker optional, Looker Studio, spreadsheet). 4) Get payment processor viewer access. 5) Add CRM, automations (Zapier/Make), SMS (ClickSend). 6) Typeform qualification integrated with the booking calendar. 7) Comms (Slack), Zoom, financing (Klarna/Afterpay). 8) Sign contract; build two financial models (revenue; sales capacity) with conservative/prediction/ambitious scenarios. 9) Market research on who the audience is and why they follow. 10) Refine offer; set marketing strategy (reels cadence, value emails, up to six/day after booking); write emails; record ads; short and long form; lead magnets. 11) Launch day with the whole presentation written. 12) Daily sales training. 13) Setter adds booked lead to a WhatsApp group named offer + person, sends a video note introducing the closer, hands over. 14) Always hiring, with a pilot period; project-based contracts; commission-based sales. 15) Compensation: copywriter gets 10% of the agency's email-attributed share. 16) Sales director per offer, daily projections. 17) Host courses on Kajabi.", "quote": "First, when they broke a call from like any type of a conversion mechanism, you put the setter, invites them to a WhatsApp group. can name it like the offer name, and then the person's name.", "lines": [688, 691]},
+        "decisions": {"status": "explicit", "text": "Which roles to hire vs do yourself depends on what you cover: copywriting, tech, media buying and sales training can be done yourself; sales people, a client success manager and perhaps a tech person are the likely hires. Typeform vs other forms is decided by calendar integration (428-433). Hyros/Triple Whale are optional (437).", "quote": "Like if you do your own if you do your own copywriting and all that stuff, like most of these things you can do yourself like a tech and shit.", "lines": [784, 785]},
+        "exceptions": {"status": "explicit", "text": "Not every position is required: 'for the rest, you don't need that shit' if you cover the functions yourself; ad trackers are optional.", "quote": "Maybe it's sales people and client success manager and maybe a tech guy that you pay or whatever. But for the rest, you don't need that shit, bro. You're good.", "lines": [787, 789]},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Never let closers/setters take calls without daily sales training.", "quote": "Don't let closers, setters roll out of bed, jumping to sales calls. Never. That's rule number one.", "lines": [674, 678]},
+        "numerical_assumptions": {"status": "explicit", "text": "Participant and host figures, all examples: client with 50k Instagram followers (17); webinar with 120 shows and 3-4 closes (28-29); $8.8k from a story sequence to ~70 people (60-70); $2.5k offer, 20 spots at $1.5k (132-135); '20 bands every single day' as 'truly rich' (144); $400/day ad spend (234); Hyros ~$30k over two months / $15k a month at high spend (300-305), 'almost six' (333); three scenarios (536-539); up to six emails/day after booking (588-590); 2-3 long-form videos a week (602); lead making '10 million plus a year' (655); agency takes 20%, $200k on $1M, copywriter gets 10% of that email-attributed share, ~$15k paid (737-745); charge ~$20k/month for the full operation (780); sales director called ~five times a day (774); directors doing '100 Gs a month', student '50 grand' (810-811).", "quote": "up to six emails per day going out and also when people enter the sales process when they book a call so when they book a call you can have like six up to ix a day but that's after they go call", "lines": [588, 590]},
+        "rights_approval": {"status": "explicit", "text": "Ask the client for viewer-only access to the payment processor (not full account access); contracts with project-based hires. No other approvals are discussed.", "quote": "Ask for viewer access but not. Because they could be scared of just giving away their account.", "lines": [344, 345]},
+        "artifacts": {"status": "explicit", "text": "Tech stack accounts; tracking spreadsheet/Looker dashboard; two financial models; Typeform + calendar; email sequences; ads; short/long-form content; lead magnets; written launch strategy/presentation; WhatsApp handoff group and video note; contracts; Kajabi course.", "quote": "And we have a financial model for salespeople, the capacity, salespeople capacity for on the calendar, two times of financial models.", "lines": [532, 533]},
+        "success_evidence": {"status": "explicit", "text": "Track every sales metric: pickup rates, booking rates, collected dollars per booked call, qualified-booked-to-show rate; spreadsheets 'do the talking'.", "quote": "Make sure that you have like every single small, small in terms of picker rates, average booking rates collected collected dollars per book call.", "lines": [800, 802]}
+      },
+      "unsafe_or_rejected": [
+        "lines 704-706: 'if I catch them not doing selfie videos twice ...' (fragment) - implied punitive enforcement of a sales-rep behaviour; consequence not stated",
+        "line 37: 'stiff forming them 247 now' (stiff-arming prospects 24/7) - pressure framing in a participant's update"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/w36u8a19vo.txt#p02",
+      "source_variant_note": "Lines 229-281 insist tracking is non-negotiable even when a marketing team says spend is too low (232-244); Hyros/Triple Whale are ad trackers whose price scales with spend (294-320); Looker Studio recommended for everyone, can be built from YouTube videos (277-279); 'the most simplest thing' is a spreadsheet with every metric (360-366); at 437 the host lists 'High rows, triple, optional'. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When choosing the tracking layer for a client launch.", "quote": "High rows, triple, optional, right? And we have the spreadsheet, etc.", "lines": [437, 438]},
+        "member_inputs": {"status": "inferred", "text": "Monthly ad spend level (drives tracker cost); the metrics to put on the sheet.", "reason": "Lines 307-314, 364-366.", "lines": [307, 366]},
+        "prerequisites": {"status": "not_applicable", "reason": "Starting choice; nothing must pre-exist."},
+        "ordered_steps": {"status": "explicit", "text": "1) Track everything regardless of spend. 2) Keep a simple spreadsheet with every metric. 3) Add Looker Studio for overall tracking. 4) Optionally add Hyros/Triple Whale for ad attribution, budgeting for their spend-based pricing.", "quote": "Spread sheet man. Just a simple spreadsheet. Your whole business should be should be a spreadsheet man.", "lines": [361, 363]},
+        "decisions": {"status": "explicit", "text": "Paid ad tracker cost depends on spend; budget for it or skip it (optional). Reject the claim that tracking is unnecessary at low spend.", "quote": "So it depends on how much you spend. Yeah. On this specific software. And they eat with you.", "lines": [307, 310]},
+        "exceptions": {"status": "explicit", "text": "The host rejects the exception a marketing team offered (tracking 'not necessary' at ~$400/day).", "quote": "But, it told, like, if you spend these two low, it's not necessary. But I'm spending like, what is it? 400 a day or a day and they, they're telling me it's not necessary. No, no, no, no, no, bro.", "lines": [232, 235]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "$400/day spend (234); Hyros cost 'up to like 30 grand' over 'two months', '15k a month' at high spend (300-305); another operator spends 'almost six' (presumably $6k) on Hyros at '~five million' (333-336). Examples, not current pricing.", "quote": "The 15k a month, like you're spending on high rows.", "lines": [305, 305]},
+        "rights_approval": {"status": "inferred", "text": "Tracker fees are a budget decision ('make sure that you have the budgets ... to spend on that tech').", "reason": "Lines 313-314.", "lines": [313, 314]},
+        "artifacts": {"status": "explicit", "text": "A metrics spreadsheet; a Looker Studio dashboard; optionally an ad-tracker account.", "quote": "I recommend everyone having. Looker studio. You can even build it yourself from YouTube videos.", "lines": [277, 279]},
+        "success_evidence": {"status": "inferred", "text": "Numbers clear enough to run financial models instead of guessing.", "reason": "Lines 245-256.", "lines": [245, 256]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/w36u8a19vo.txt#p03",
+      "source_variant_note": "Lines 337-354: request viewer (read-only) access to the client's payment processor (e.g. Stripe) so you can see revenue and confirm you are not being underpaid; clients may fear giving away the account, hence viewer-only. The host adds that a client who refuses is 'obviously trying to fuck you' (353-354). The spec correctly treats refusal as not proof of fraud; the body says otherwise - recorded as source position.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "At client onboarding, when setting up tracking of revenue you are paid on.", "quote": "Payment process view viewer access. So when you have a payment process like stride, for example.", "lines": [341, 342]},
+        "member_inputs": {"status": "inferred", "text": "The client's payment processor account.", "reason": "Line 342.", "lines": [342, 342]},
+        "prerequisites": {"status": "inferred", "text": "A performance-based arrangement where you need to verify revenue.", "reason": "Lines 348-349 ('see how much money we are making you').", "lines": [348, 349]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask the client for viewer access (not full access) to the payment processor. 2) Explain it is so you can see the revenue you generate. 3) Use it for tracking.", "quote": "So I can see how much money we are making you. So that you are not fucking us.", "lines": [348, 349]},
+        "decisions": {"status": "explicit", "text": "Source position: if the client refuses viewer access, treat it as bad faith.", "quote": "If they if they refuse to give you this. They're obviously trying to fuck you.", "lines": [353, 354]},
+        "exceptions": {"status": "not_applicable", "reason": "No exception given; the refusal case is covered under decisions."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Source implies not proceeding with a client who refuses visibility; stated as suspicion, not as a procedure.", "reason": "Lines 351-354.", "lines": [351, 354]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "explicit", "text": "The client's consent to grant read-only access is required; full access is not requested.", "quote": "Ask for viewer access but not.", "lines": [344, 344]},
+        "artifacts": {"status": "inferred", "text": "A viewer-role grant on the client's payment processor.", "reason": "Lines 341-348.", "lines": [341, 348]},
+        "success_evidence": {"status": "inferred", "text": "Being able to see collected revenue directly.", "reason": "Line 348.", "lines": [348, 348]}
+      },
+      "unsafe_or_rejected": [
+        "lines 353-354: refusal of account access treated as proof the client is 'trying to fuck you' - unjustified accusation/pressure framing toward clients"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/w36u8a19vo.txt#p04",
+      "source_variant_note": "Lines 567-582: a participant's four fundamental Typeform questions - financial qualifier (annual/monthly revenue), what they do for work (business owner, agency owner), goals/transformation, what got them interested in the niche - plus niche-specific questions; answers also feed back into the offer. The spec's 'conditional niche minimal data, not universal wealth screening' is a reading; the body presents the financial qualifier as standard.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When designing the Typeform used for audience research and lead qualification before the booking calendar.", "quote": "what kind of questions do you ask in the type form in terms of audience research yeah what what do you need to know the financial qualifier right", "lines": [567, 569]},
+        "member_inputs": {"status": "inferred", "text": "The niche being sold into and any niche-specific qualifiers.", "reason": "Lines 571-572.", "lines": [571, 572]},
+        "prerequisites": {"status": "inferred", "text": "A Typeform placed before the calendar in the funnel.", "reason": "Lines 396-408.", "lines": [396, 408]},
+        "ordered_steps": {"status": "explicit", "text": "Ask four fundamental questions: 1) financial qualifier (annual/monthly revenue); 2) what they do for work; 3) their goals/transformation; 4) what got them interested in the niche. Add niche-specific questions as needed; use answers to refine the offer.", "quote": "mostly those four questions and then depending on the niche need specific questions as well but those four are the fundamental questions that I always ask", "lines": [571, 573]},
+        "decisions": {"status": "explicit", "text": "Add questions depending on the niche.", "quote": "depending on the niche need specific questions as well", "lines": [571, 572]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'four questions' as the fundamental set (571, 575).", "quote": "those four questions are the fundamental ones that I ask", "lines": [575, 576]},
+        "rights_approval": {"status": "unknown", "reason": "Collecting income data from applicants; consent/privacy not discussed in the body."},
+        "artifacts": {"status": "explicit", "text": "The Typeform question set.", "quote": "Type form is for is for to qualify leads.", "lines": [396, 396]},
+        "success_evidence": {"status": "inferred", "text": "Fewer unqualified leads reaching calls; a better-fitting offer.", "reason": "Lines 398-400, 573-574.", "lines": [398, 574]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/w36u8a19vo.txt#p05",
+      "source_variant_note": "Lines 586-592: value-dense emails ('value-danced') in general, and once someone books a call, up to six emails per day until the call, educating with the process/VSL/product video. The body does not discuss email consent; the spec's 'not consent waiver' is a policy note.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After a lead books a call (pre-call period).", "quote": "when they book a call you can have like six up to ix a day but that's after they go call", "lines": [589, 590]},
+        "member_inputs": {"status": "inferred", "text": "Educational content: the process explanation, VSL or product video.", "reason": "Lines 590-592.", "lines": [590, 592]},
+        "prerequisites": {"status": "inferred", "text": "An email platform (195-196) and a booked-call trigger.", "reason": "Implied.", "lines": [195, 589]},
+        "ordered_steps": {"status": "explicit", "text": "1) Send value-dense emails to the general list. 2) When a call is booked, send up to six educational emails per day until the call.", "quote": "up to six emails per day going out and also when people enter the sales process when they book a call", "lines": [588, 589]},
+        "decisions": {"status": "explicit", "text": "General audience cadence vs post-booking cadence (up to six/day).", "quote": "so when they book a call you can have like six up to ix a day but that's after they go call", "lines": [589, 590]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Up to six emails per day after a call is booked.", "quote": "up to six emails per day going out", "lines": [588, 588]},
+        "rights_approval": {"status": "unknown", "reason": "Email consent/opt-out is not discussed."},
+        "artifacts": {"status": "explicit", "text": "Value-dense email sequence and post-booking educational emails.", "quote": "in terms of value-danced emails yeah right", "lines": [586, 586]},
+        "success_evidence": {"status": "unknown", "reason": "Not stated in this passage."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/w36u8a19vo.txt#p06",
+      "source_variant_note": "Lines 818-836: the host hosts all courses on Kajabi for consumption analytics, automations and integrations (820-822); a participant describes a navigation quirk where clicking the logo lands on a wrong page and they must type 'library' into the URL (823-836); the host says to go over it with David ('the tag guy') and will check it. This is a support report about the programme's own portal, not a procedure. Lines 828-836 are degraded.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Course hosting choice; and a reported navigation issue in the programme's Kajabi portal.", "quote": "So in terms of what we host the courses I always virus to is Kajabi. Always. I can see how much people consume, which videos, etc.", "lines": [820, 821]},
+        "member_inputs": {"status": "not_applicable", "reason": "Support report; no member procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Support report."},
+        "ordered_steps": {"status": "explicit", "text": "Issue to be handled with David; the host will check it.", "quote": "You should go over it with David. He's a, he's the tag guy. Let's see. It can help you with that.", "lines": [824, 825]},
+        "decisions": {"status": "not_applicable", "reason": "None."},
+        "exceptions": {"status": "not_applicable", "reason": "None."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "None."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "None."},
+        "artifacts": {"status": "explicit", "text": "Kajabi as the course host.", "quote": "Kajabi is the best.", "lines": [822, 822]},
+        "success_evidence": {"status": "degraded", "reason": "Lines 828-836 describing the bug and the workaround are garbled; no resolution is recorded."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/w36u8a19vo.txt#p07",
+      "source_variant_note": "Lines 444-490: a participant asks whether VoIP software is used for calls so call recordings, average call time, minutes and call counts can be reviewed (444-477); tools named in passing: Aircall, Ringover (482); the speaker 'I don't know the best ones' (484); the person asked does not use one (488-489). Heavy crosstalk; no provider verified, no setup described, nothing about recording consent. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Raised as a question about reviewing sales calls via VoIP call software.", "quote": "Do you use a VoIP software for a college?", "lines": [444, 444]},
+        "member_inputs": {"status": "inferred", "text": "The sales team's calling setup; desired call metrics (average call time, minutes, number of calls).", "reason": "Lines 457-476.", "lines": [457, 476]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "inferred", "text": "Use a VoIP system so calls go through a tracked number; listen to calls and review average call time, minutes called and call counts.", "reason": "Lines 447-449, 462-463, 474-477; no explicit steps given.", "lines": [447, 477]},
+        "decisions": {"status": "unknown", "reason": "No tool is recommended; 'I don't know the best ones' (484)."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "degraded", "reason": "'And box a month.' (486) appears to be a price fragment ('bucks a month') with no amount recoverable."},
+        "rights_approval": {"status": "unknown", "reason": "Call recording/listening consent is not discussed."},
+        "artifacts": {"status": "inferred", "text": "A VoIP account with call recordings and call-time reporting (examples named: Aircall, Ringover).", "reason": "Lines 449, 462, 482.", "lines": [449, 482]},
+        "success_evidence": {"status": "inferred", "text": "Visibility of call minutes, counts and average call time per rep.", "reason": "Lines 462, 474-476.", "lines": [462, 476]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

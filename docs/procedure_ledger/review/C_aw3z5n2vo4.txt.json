@@ -1,0 +1,98 @@
+{
+  "source_id": "C/aw3z5n2vo4.txt",
+  "raw_sha256": "a1aec88a3b5b6b5839ff06f13341a27a77a1beef05415494af87a4927308e820",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 11",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or named author. Multi-speaker group coaching call led by an unnamed host; members addressed include 'Isaac' (lines 9, 137), 'Ansbro' (10), 'Sino' (45), 'Romance' (60). Third parties cited: 'Brandon Carter' (66-68, an influencer clip played aloud: 'one of my dogs'), 'Zahari'/'Zachary' (182, 296, referred to for technical questions), 'my brother' (296), 'Elon' (277-288, analogy). Influences are mixed; authorship cannot be asserted.",
+    "Degraded ranges (repetition, dropped words, non-text): lines 1-2, 6-8, 23-30, 36-44, 56-65, 88-100, 119-120, 205-210, 264-267, 283-287, 299-306. The question that prompts the communication advice (205-210) is lost; only the answer (209-243) survives.",
+    "Transcription substitutions likely: 'weapon' for 'webinar' (247), 'hundred capability' for 'hundred k' (22), 'scared done' (249), 'reprain' (193), 'I have a message' for 'iMessage' (297).",
+    "The host repeatedly uses 'gay' as an insult (lines 50-51, 156, 184, 305) and plays/endorses a clip about drug use (66-88). These are listed under unsafe_or_rejected and not carried into any field."
+  ],
+  "procedures": [
+    {
+      "id": "C/aw3z5n2vo4.txt#p01",
+      "source_variant_note": "The body's teaching (101-204) is an exhortation: members near the 100k/month mark drop the actions that created momentum, hide problems from the group out of fear of looking like failures, and should instead tell the group early, break what they need into learnable steps, ask for a framework and accountability, and use the chats to get many perspectives. The spec summary's framing matches but the body contains no numbered steps; it is delivered as a speech with a live example (181-184). The body also asserts that sub-100k members 'subconsciously' feel not good enough and self-sabotage (168-173); that psychological inference is recorded as rejected, not as a rule.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to members approaching but not yet past the 100k/month mark who have some momentum (a launch going well) and either start dropping the actions that created it or sit on a known gap without asking for help.", "quote": "When you see it and a lot of momentum, this is something that high performers always fucking protect with their fucking spirit, bro.", "lines": [112, 114]},
+        "member_inputs": {"status": "inferred", "text": "A plain statement of the pattern or blocker the member is stuck on, broken into the specific things they need to learn or do (e.g. 'what buttons to press, how to structure ad campaigns').", "reason": "The live example at lines 181-184 and the script at 192-193 show the member supplying the gap and asking for steps.", "lines": [181, 193]},
+        "prerequisites": {"status": "inferred", "text": "Access to the group and its chats where coaches and peers answer questions.", "reason": "Lines 151 ('You guys can ask us anything') and 165-167 ('Hammer the chats... get as many perspectives').", "lines": [151, 167]},
+        "ordered_steps": {"status": "explicit", "text": "1) Recognise the pattern (fear, stagnation, self-sabotage) and name it in plain language (186-189, 192). 2) Tell the group early, before things go wrong, that you are putting something off and need help (152, 191-192). 3) Break what you need into the things you must learn or do (181, 193). 4) Ask for a framework, steps and accountability (183, 193). 5) Be active in the chats and gather many perspectives (163-167). 6) When momentum appears, increase the actions that created it (double content, double outreach) and do not let it drop (132-134, 147-148).", "quote": "Attack it and just recognize the pattern. I need you guys literally telling the group, bro, hey, bro, I'm recognizing this pattern. Help me.", "lines": [192, 192]},
+        "decisions": {"status": "not_applicable", "reason": "Single exhortation; the body offers no branches."},
+        "exceptions": {"status": "unknown", "reason": "The source gives no case where staying quiet or slowing down is advised."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not wait until 'everything goes fucked' before raising a problem; raise it while there is still momentum.", "reason": "Lines 152 and 191 ('I hope that you guys don't wait till it's fucking too late'). This is an anti-delay instruction, not a stop condition.", "lines": [152, 191]},
+        "numerical_assumptions": {"status": "explicit", "text": "100k per month as the threshold being discussed (126, 129, 141, 168); 'double the content', 'double the outreach' as the momentum response (132-134); a member at 10 grand wanting 100 (198-199); intro context figures from a member: client with 370,000 Instagram followers, 10,000 comments on last post, 'another four clients' to reach a hundred (19-22); clip figure 'my first million' (70-71). All are examples or targets, not rules.", "quote": "go and break through that what the fucking 100k, right it's like you almost get there. And you fucking self sabotage.", "lines": [126, 128]},
+        "rights_approval": {"status": "unknown", "reason": "Nothing in the segment needs permission or budget; none is mentioned."},
+        "artifacts": {"status": "inferred", "text": "A message to the group naming the pattern and asking for help, and a broken-down list of steps/things to learn.", "reason": "Lines 192-193 script the message; line 181 'You broke it up into the things that you need to learn'.", "lines": [181, 193]},
+        "success_evidence": {"status": "inferred", "text": "Momentum sustained and the 100k/month mark broken through; no measurement or window is given.", "reason": "Lines 126-129, 199-200 ('you will see 100 G's have the highest probability').", "lines": [199, 200]}
+      },
+      "unsafe_or_rejected": [
+        "lines 66-88: host plays a clip ('if you don't feel... it's probably because you're not taking enough drugs') and says the first thing he asks a client is 'what drugs are you using?... it's a normal thing'; recommends stimulant/drug use as a performance lever. Rejected; not a procedure field.",
+        "lines 50-51, 156, 184, 305: 'not acting gay', 'gay ass talks', 'call me gay' used as insults; discriminatory slurs, not carried anywhere.",
+        "lines 168-173: 'you guys are at a sub 100k a month subconsciously... you guys already don't feel good enough... you guys are sometimes self sabotaging'; asserts a psychological diagnosis from revenue level. Recorded as rejected inference; low revenue is not evidence of self-sabotage.",
+        "lines 183-184: member asks to be 'kicked in the ass' or 'called gay' if a deadline is missed; coercive accountability framing, not adopted."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/aw3z5n2vo4.txt#p02",
+      "source_variant_note": "The body (209-243) answers a lost question (205-210 degraded) about communicating so points land. It gives a sequence: release yourself (shout outdoors), express with hands and energy, circle the point until it lands, study great speakers' wording and emphasis, then review your own recordings first by listening, then by watching without sound for body language and face, then collectively; daily or weekly. The spec's 'don't claim visual evidence from audio or text only' is the spec author's operating rule derived from the audio-then-video split; the body does not state it.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member wants to become a better communicator so that what they say lands with the listener.", "quote": "So, for you, one of the most important things to understand, first of all, step number one, and being a better, communicator is stop holding holding yourself back, just being a state of release.", "lines": [214, 216]},
+        "member_inputs": {"status": "inferred", "text": "Recordings of the member's own speaking (audio and video) and examples of great speakers to study.", "reason": "Lines 227-229 (listen to great speakers), 233-236 (listen to yourself, then watch your body language).", "lines": [227, 236]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Stop holding back; get into a state of release (go outside and shout) (215-217). 2) Express openly with hands, intensity and high energy (221-223). 3) If the listener does not get the point, keep circling it until it lands (225-226). 4) Listen to great speakers; note what hooked you, how they said it and where they put emphasis; take what you like (227-232). 5) Listen back to yourself; where it does not sound good, change how you speak (233-234). 6) Then watch yourself without listening: body language, face, conviction; note each thing to change (234-240). 7) Finally review everything collectively (241-242). Do this every day or at least once a week (243).", "quote": "And now you just, instead of listening, you I just watch. Just look at your body language. Look? Look at how it how you move your face.", "lines": [234, 236]},
+        "decisions": {"status": "explicit", "text": "Frequency is left to the member: every day or once a week.", "quote": "Okay, you can do this every day or even once a week.", "lines": [243, 243]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None given in the body; the spec's 'don't claim visual evidence from audio' is spec-author policy."},
+        "numerical_assumptions": {"status": "explicit", "text": "Practice cadence: every day or once a week (243). No other figures.", "quote": "Okay, you can do this every day or even once a week.", "lines": [243, 243]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "Audio/video recordings of the member speaking and a list of things to change.", "reason": "Lines 233-240 presuppose recordings to listen to and watch, and produce 'I need to change this... change that'.", "lines": [233, 240]},
+        "success_evidence": {"status": "inferred", "text": "The point lands with the listener; no measure or window.", "reason": "Lines 209 ('If it actually landed with them. That's it.') and 225-226.", "lines": [209, 226]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/aw3z5n2vo4.txt#p03",
+      "source_variant_note": "A member asks a technical question about message speed/WhatsApp (292-295, partly garbled). The host explicitly declines ('That's a technical question. I would ask my brother or Zachary'), then casual suggestions follow: iMessage (297-298), noting the member has no US number (299), and 'try to use dialer dot IO' (301). None of this is a verified instruction; the spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member raises a technical question about outbound messaging tooling (WhatsApp send speed/half-life messages) on a coaching call.", "quote": "That's a technical question. I would, I would ask my brother or Zachary for that one.", "lines": [296, 296]},
+        "member_inputs": {"status": "unknown", "reason": "Not stated beyond the question itself (293-295, garbled)."},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Refer the technical question to the named technical people ('my brother or Zachary') rather than answering on the call. Suggestions offered in passing, unverified: 2) try iMessage (297-298); 3) if no US number, 'try to use dialer dot IO' (299-301).", "quote": "I would just use I have a message. I messaged. Yeah, I would say so too. Have you tried I message?", "lines": [297, 298]},
+        "decisions": {"status": "inferred", "text": "If the member has a US number, iMessage is suggested; otherwise a dialer tool is suggested.", "reason": "Lines 299-301: 'We don't have a US. I'm a number?... from try to use dialer dot IO.' The lines are garbled, so the branch is read, not quoted.", "lines": [299, 301]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "The host does not answer the technical question; treat the suggestions as unverified and route the question to the technical contacts.", "reason": "Line 296 is an explicit deferral.", "lines": [296, 296]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this segment."},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced; a deferred question."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/aw3z5n2vo4.txt#p04",
+      "source_variant_note": "The ledger clause ('Adapt feasible deadlines/resources, preserve uncertainty/actual capability') is the spec author's mitigation and has no line citation. The body's relevant passages say the opposite in tone: a member who does not know how to start a client webinar is told to ask for feedback, put a time constraint on the client, say 'within a month' then shorten it to two weeks in his head (246-255); and a member's stated constraint is dismissed as 'not real... Everyone complies. Everyone grows' with an Elon Musk six-months-versus-ten-years analogy (273-288). Fields record what the body says; the spec's feasibility caveat is not in it.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member must launch a webinar for a client, does not know how to start, and wants to move faster.", "quote": "I need to launch a weapon off of this fitness client, but I have no idea how to get started. Like, how can I move the speed of that and get just scared done?", "lines": [247, 249]},
+        "member_inputs": {"status": "inferred", "text": "The deliverable to be launched and the deadline the member will set with the client.", "reason": "Lines 247-248 (webinar for a fitness client), 252-254 (time constraint, a month, two weeks).", "lines": [247, 254]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask for feedback (from the group) and get it done as quickly as possible (251-252). 2) Put a time constraint on the client: say 'within a month'. 3) Internally shorten it to two weeks and work to that (253-255).", "quote": "Just put the time constraint on them, you say within a month. Bro, shorten it down to two weeks. Put it as two weeks things in your head and just make things done.", "lines": [253, 255]},
+        "decisions": {"status": "not_applicable", "reason": "Single path; no branch in the body."},
+        "exceptions": {"status": "unknown", "reason": "The body gives no condition under which a deadline should be relaxed; the spec's feasibility caveat is not in the source."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Deadline figures: tell the client within a month, work to two weeks (253-254). Host observation: people who frame themselves by income level stay at '40 to 80k after like three months' (263, anecdotal). Analogy only: Elon Musk, 10 years versus six months to build a rocket (277-281).", "quote": "Just put the time constraint on them, you say within a month. Bro, shorten it down to two weeks.", "lines": [253, 254]},
+        "rights_approval": {"status": "unknown", "reason": "Not mentioned."},
+        "artifacts": {"status": "inferred", "text": "A webinar launch for the fitness client.", "reason": "Lines 247-248.", "lines": [247, 248]},
+        "success_evidence": {"status": "inferred", "text": "The webinar is launched within the self-imposed two-week window; no other measure.", "reason": "Lines 254-255 'just make things done'.", "lines": [254, 255]}
+      },
+      "unsafe_or_rejected": [
+        "lines 253-255: tell the client 'within a month' while privately working to two weeks; a stated external deadline that differs from the internal one. Recorded, not adopted as a rule.",
+        "lines 273-276, 282-288: 'what you just articulated to me is not real... It doesn't exist in your world. Everyone complies. Everyone grows'; dismisses a member's stated constraint and frames limits as unreal. Coercive deadline/resource framing, rejected."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

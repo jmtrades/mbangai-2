@@ -1,0 +1,522 @@
+{
+  "source_id": "S/book_funnel.txt",
+  "raw_sha256": "90641d958c2c63c098013d5d3f2775db02459fee9173ae415f66c8a21e73135f",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 03",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Byline present: 'Presented by Jeremy Haynes' (line 3) and sign-off '— Jeremy Haynes' (line 99). No other authors named; written as an internal creative brief for the SaaS Academy book ('puts the SaaS Academy book in front of cold traffic', line 18; 'our ecosystem', line 11; 'our sales team', line 96).",
+    "Heading line 2 says 'For Physical or Digital Book Funnels' but the body treats the book as physical only (line 42 'This is a physical book'; line 72 'We'll ship it straight to you'; line 78 'We're not sending you a PDF'). Recorded as contradictory in p05.",
+    "Line 42 says 'Respect compliance. Respect platform policy.' while the AI prompt on line 43 instructs the tool 'Don't default to safe, compliant, or generic ... No disclaimers.' Recorded as contradictory in p02 and flagged under unsafe_or_rejected.",
+    "Lines 4-10, 13-14, 19-21 etc. are blank/separator lines (formatting, not degradation). Line 1 begins with a BOM character."
+  ],
+  "procedures": [
+    {
+      "id": "S/book_funnel.txt#p01",
+      "source_variant_note": "Lines 1-26 are framing: who the brief is for and what the funnel is (a qualifier for high-ticket conversations, a $29 front-end). The spec's statement that this is a creative brief, not a transaction/settlement SOP, matches: there is no checkout, fulfilment, or payment procedure anywhere in the body.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to anyone producing copy, images or ads that put the (SaaS Academy) book in front of cold traffic, as the front end of a high-ticket upsell path.",
+          "quote": "This is for anyone writing copy, designing images, building ads, or doing anything creative that puts the SaaS Academy book in front of cold traffic.",
+          "lines": [
+            18,
+            18
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "A real book product and its price point, the target buyer identity/pain, and a high-ticket back end the book feeds.",
+          "reason": "Lines 11 ($29 order, high ticket conversation) and 26 (present it aligned with their pain and desired identity) presuppose these; the source never lists inputs.",
+          "lines": [
+            11,
+            26
+          ]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "A book exists, a high-ticket offer / value ladder exists, and a sales team follows up with buyers.",
+          "reason": "Lines 23-25 call the funnel a 'trust installation tool that installs our value ladder'; line 96 says every buyer gets a call from 'our sales team'.",
+          "lines": [
+            23,
+            96
+          ]
+        },
+        "ordered_steps": {
+          "status": "not_applicable",
+          "reason": "Lines 1-26 are positioning and mindset, not steps; the steps live in p02 and p03."
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No branches in the framing section."
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "If the creator cannot control perception/provoke action, they should not work on the asset.",
+          "quote": "If you can’t do that, don’t touch the asset.",
+          "lines": [
+            18,
+            18
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Do not treat or present it as a 'free book' funnel.",
+          "quote": "So let’s be clear: this isn’t a “free book” funnel. This is a psychological qualifier for serious buyers.",
+          "lines": [
+            11,
+            11
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "$29 front-end order price (the SaaS Academy book's price, an example of this funnel, not a universal rule); 'off by even 10%' is rhetorical, not a measured threshold.",
+          "quote": "Not just for a $29 order—but for a potential high ticket conversation. If your copy, creative, and framing are off by even 10%, you lose the lead.",
+          "lines": [
+            11,
+            11
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "The framing section mentions no approvals, budgets or rights."
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "Creative assets (copy, images, ads) for the book funnel.",
+          "reason": "Line 11 'you're building the assets that introduce someone to our ecosystem through the book'.",
+          "lines": [
+            11,
+            18
+          ]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Buyers brought in by the ads book and buy on the subsequent sales calls; no metric or window is given.",
+          "reason": "Line 96: badly positioned ads mean 'They won't book. They won't buy.'",
+          "lines": [
+            96,
+            96
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/book_funnel.txt#p02",
+      "source_variant_note": "Body gives a 5-point image-ad framework (lines 33-43) and a copy strategy with short/mid/long forms and three 'never' rules (lines 47-58), followed by examples that must be rewritten, not reused (62-81). The spec summary matches. Line 43's AI prompt conflicts with line 42's compliance instruction.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when designing static image ads and writing primary text for the book funnel's cold-traffic ads.",
+          "quote": "CREATIVE STRATEGY — IMAGE ADS Every ad should feel like it was written by a founder, not a copywriter.",
+          "lines": [
+            30,
+            31
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Hero shots of the real book; knowledge of the buyer's environment (founder desk, Stripe dashboard, whiteboard, SaaS app) for context-matched backgrounds; the book's core promise for outcome headlines.",
+          "reason": "Lines 32 (hero shots of the book), 34 (background matches buyer's life), 36 (headline = outcome) presuppose these inputs.",
+          "lines": [
+            32,
+            36
+          ]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "A physical book that can be photographed and shipped.",
+          "reason": "Line 42 'This is a physical book'; line 35 'Show multiples'.",
+          "lines": [
+            35,
+            42
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "Image ads: 1) Context Match the background to the buyer's life; 2) show the book as a trophy (angled, framed, multiples); 3) headline = outcome (e.g. RECURRING REVENUE, BUILD ONCE. SELL FOREVER., SCALE WITHOUT CLIENTS, GET YOUR COPY, FOR SAAS FOUNDERS); 4) no buttons, no 'download now'; 5) optional AI image-tool prompt. Copy: write founder-to-founder, punchy, line break after every sentence; Short (2-4 lines): pain, introduce book, CTA; Mid (5-7): belief error, correction, book as solution, CTA; Long (8-12): market truth, why founders stall, book as blueprint, action as intelligence, CTA.",
+          "quote": "1. Context Match: The background of the ad should visually match the buyer’s life. Founder desk. Stripe dashboard. Whiteboard. SaaS app open. Do not design in a vacuum. 2. Book as a Trophy:",
+          "lines": [
+            34,
+            35
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Three copy-length variants with distinct structures; the source gives the structures but not a condition for choosing between them (all three are to be delivered, per line 89).",
+          "quote": "Short Form (2–4 lines): Call out a pain. Introduce the book. CTA. Done. Mid Form (5–7 lines): Call out the belief error. Reveal the correction. Anchor the book as the solution. CTA.",
+          "lines": [
+            52,
+            53
+          ]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Never sell the book as a gimmick; never pretend they're getting a deal; never use 'free + shipping' framing; no buttons or 'download now' in images.",
+          "quote": "Never sell the book like it’s a gimmick. * Never pretend they’re getting a deal. * Never use “free + shipping” energy. That attracts broke energy.",
+          "lines": [
+            56,
+            58
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Do not ship assets that are not clean, strategic and dialed in.",
+          "quote": "If it’s not clean, strategic, and dialed in — don’t ship it.",
+          "lines": [
+            91,
+            91
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "Copy lengths: short 2-4 lines, mid 5-7 lines, long 8-12 lines (rules for this brief). '$100M+' in the AI prompt (line 43) and '7- and 8-figures' (line 80) are example claims inside prompt/sample copy, not verified facts.",
+          "quote": "Short Form (2–4 lines): Call out a pain. Introduce the book. CTA. Done.",
+          "lines": [
+            52,
+            52
+          ]
+        },
+        "rights_approval": {
+          "status": "contradictory",
+          "text": "Line 42 requires respecting compliance and platform policy; line 43's AI prompt tells the tool not to default to compliant output and to add no disclaimers.",
+          "reason": "Lines 42 ('Respect compliance. Respect platform policy. Respect user expectations.') and 43 ('Don't default to safe, compliant, or generic ... No disclaimers.') are incompatible instructions.",
+          "lines": [
+            42,
+            43
+          ]
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Static image ads with dark gradients, bold white headlines and book hero shots; headlines; primary text in short/mid/long forms.",
+          "quote": "We are going to use dark gradients, bold white headlines, and hero shots of the book. That’s the visual style.",
+          "lines": [
+            32,
+            32
+          ]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "No metric, test, or window is given for whether an image ad or copy variant worked; line 33 asks 'how to make a static image convert' but defines no measure."
+        }
+      },
+      "unsafe_or_rejected": [
+        "line 43: AI image-generation prompt instructs the tool 'Don't default to safe, compliant, or generic' and 'No disclaimers', which conflicts with line 42 and reads as an instruction to disregard compliance/platform policy; do not adopt as a procedure field.",
+        "line 43: prompt asks the tool to role-play a creative director 'who's already scaled $100M+' — an invented credential inside a prompt; harmless as a prompt but must not surface as a proof claim.",
+        "line 80: sample copy claims 'It's what we use now to coach clients doing 7- and 8-figures' — example proof claim that must not be reused for a member who cannot substantiate it (the body itself says 'REWRITE, DON'T REUSE', line 62)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/book_funnel.txt#p03",
+      "source_variant_note": "Lines 85-91 are an explicit delivery checklist headed 'NON-NEGOTIABLE'. Spec summary matches exactly.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to whoever delivers the creative package for the book funnel.",
+          "quote": "DELIVERY STANDARDS — NON-NEGOTIABLE You will ship:",
+          "lines": [
+            85,
+            86
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The finished image ads, headlines and copy variants produced under p02.",
+          "reason": "The checklist lists outputs of the preceding sections (lines 87-90).",
+          "lines": [
+            87,
+            90
+          ]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "p02 creative work completed.",
+          "reason": "The deliverables are the p02 outputs.",
+          "lines": [
+            87,
+            90
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "Ship: 1) 5-10 image ads in 1:1 and 4:5; 2) 10 mobile-optimized headlines; 3) 10 primary-text variations across short/mid/long; 4) all assets organized by type and format.",
+          "quote": "* 5–10 image ads (1:1 and 4:5) * 10 headlines (mobile optimized) * 10 primary text variations (short, mid, long) * All assets organized by type and format",
+          "lines": [
+            87,
+            90
+          ]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "Single fixed checklist, no branches."
+        },
+        "exceptions": {
+          "status": "not_applicable",
+          "reason": "None stated; headed 'NON-NEGOTIABLE' (line 85)."
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Do not ship if not clean, strategic and dialed in.",
+          "quote": "If it’s not clean, strategic, and dialed in — don’t ship it.",
+          "lines": [
+            91,
+            91
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "5-10 image ads; aspect ratios 1:1 and 4:5; 10 headlines; 10 primary text variations. These are delivery requirements (rules for this brief).",
+          "quote": "* 5–10 image ads (1:1 and 4:5) * 10 headlines (mobile optimized) * 10 primary text variations (short, mid, long)",
+          "lines": [
+            87,
+            89
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "No approval or sign-off step is named for the delivery."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "5-10 image ads (1:1, 4:5), 10 headlines, 10 primary text variations, organized asset set.",
+          "quote": "* All assets organized by type and format",
+          "lines": [
+            90,
+            90
+          ]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "Delivery completeness is the only implied check; no performance measure given."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/book_funnel.txt#p04",
+      "source_variant_note": "The body is written specifically for the SaaS Academy book and tells readers to rewrite the sample copy, not reuse it (line 62). The spec's rule 'adapt to the actual member niche/product, not literal SaaS Academy or fake proof' is the spec author's generalisation; the body itself does not contemplate other niches. Only the 'rewrite, don't reuse' instruction is explicit.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies whenever the sample copy (lines 63-81) is used as a reference.",
+          "quote": "COPY EXAMPLES — REWRITE, DON'T REUSE",
+          "lines": [
+            62,
+            62
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The member's own book, niche, buyer identity and substantiated proof.",
+          "reason": "Body is tied to SaaS founders (lines 18, 26, 41); substituting another niche requires the member's equivalents. Not stated in the source.",
+          "lines": [
+            18,
+            41
+          ]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "The source does not address adapting to other niches."
+        },
+        "ordered_steps": {
+          "status": "inferred",
+          "text": "Use the examples as structural models and rewrite them in the member's own words and facts.",
+          "reason": "Line 62 heading plus the structures at 52-54.",
+          "lines": [
+            52,
+            62
+          ]
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No branch in the source."
+        },
+        "exceptions": {
+          "status": "not_applicable",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "The source does not say to stop when proof is unsubstantiated; that constraint is the spec author's, not the body's."
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "'7- and 8-figures' in the long sample copy is an example claim about SaaS Academy's clients, not a figure a member may reuse.",
+          "quote": "It’s what we use now to coach clients doing 7- and 8-figures.",
+          "lines": [
+            80,
+            80
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "Not addressed."
+        },
+        "artifacts": {
+          "status": "inferred",
+          "text": "Rewritten short/mid/long copy.",
+          "reason": "Lines 62-81 provide models for the three forms.",
+          "lines": [
+            62,
+            81
+          ]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "Not addressed."
+        }
+      },
+      "unsafe_or_rejected": [
+        "line 80: sample proof claim about clients at 7- and 8-figures must not be copied into a member's copy as if true for them (fabricated proof)."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "S/book_funnel.txt#p05",
+      "source_variant_note": "Heading (line 2) covers 'Physical or Digital Book Funnels' but every concrete instruction and example assumes a physical book shipped by mail (42, 72, 78). The spec's instruction 'do not tell digital-book customers they will get a physical shipment' is the spec author's inference from this gap; the body never addresses a digital variant.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "contradictory",
+          "text": "Heading says the SOP covers physical or digital books; body instructions apply only to a physical book.",
+          "reason": "Line 2 'For Physical or Digital Book Funnels' vs line 42 'This is a physical book' and line 78 'We're not sending you a PDF. We're mailing you the physical copy.'",
+          "lines": [
+            2,
+            78
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "Whether the member's book is physical or digital.",
+          "reason": "The delivery claims at 42/72/78 are only true for a physical product.",
+          "lines": [
+            42,
+            78
+          ]
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "No digital-book prerequisites exist in the body."
+        },
+        "ordered_steps": {
+          "status": "unknown",
+          "reason": "No steps for the digital case; the physical case's steps are in p02."
+        },
+        "decisions": {
+          "status": "contradictory",
+          "text": "Physical vs digital branch is implied by the heading but never worked out; all copy assumes physical shipment.",
+          "reason": "Line 2 vs lines 42, 72, 78.",
+          "lines": [
+            2,
+            78
+          ]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "No 'download now' buttons because the product is physical.",
+          "quote": "NO buttons. NO \"download now.\" This is a physical book.",
+          "lines": [
+            42,
+            42
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "The body does not say to stop or alter the copy for digital books; the spec's rule is inferred by the spec author."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures attach to the physical/digital distinction."
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "Not addressed."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Copy that states physical shipment ('We'll ship it straight to you').",
+          "quote": "Get the physical copy. We’ll ship it straight to you.",
+          "lines": [
+            72,
+            72
+          ]
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "Not addressed."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/book_funnel.txt#p06",
+      "source_variant_note": "Line 96 states as fact that every book buyer receives calls, texts and emails from the sales team. The spec's 'still require consent/approval and are not automatically activated' is a product-policy gloss; the body contains no consent, approval, or activation procedure.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies after a book purchase: the buyer enters sales follow-up (calls, texts, emails).",
+          "quote": "Every person that buys this book is getting a call (many calls, text and emails).",
+          "lines": [
+            96,
+            96
+          ]
+        },
+        "member_inputs": {
+          "status": "unknown",
+          "reason": "The body names no inputs for the follow-up; it only states that follow-up happens."
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "A sales team exists to make the calls.",
+          "reason": "Line 96 'our sales team is going to feel it'.",
+          "lines": [
+            96,
+            96
+          ]
+        },
+        "ordered_steps": {
+          "status": "unknown",
+          "reason": "No follow-up steps, sequence or cadence are given."
+        },
+        "decisions": {
+          "status": "not_applicable",
+          "reason": "No branch."
+        },
+        "exceptions": {
+          "status": "not_applicable",
+          "reason": "None stated."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "No stop/consent condition in the body."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "'many calls' is unquantified."
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "The body says nothing about consent to be called/texted/emailed; the requirement in the spec summary is not sourced here."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "No follow-up artefacts specified."
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Buyers book and buy on the follow-up calls.",
+          "reason": "Line 96 'They won't book. They won't buy.' as the failure mode.",
+          "lines": [
+            96,
+            96
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

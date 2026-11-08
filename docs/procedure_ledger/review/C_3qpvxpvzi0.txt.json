@@ -1,0 +1,126 @@
+{
+  "source_id": "C/3qpvxpvzi0.txt",
+  "raw_sha256": "093b90f11b7a23ce0adb6040ef9d216d0c7d2bfaa151cfadaed916a5c66a5c99",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 05",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or header. Unnamed host of a group call, a Dutch speaker ('in Dutch we say', 113), speaking from a hotel/residence abroad (553-565). Members addressed: Walter (rendered 'water', 'Votermal', 'Walter' at 291, 594, 601, 645), Isaac (30), Roy (477-479), 'surger' = Sergio (488), Ben? (none). Do not assert an author.",
+    "Mixed influences and anecdotes: Steve Jobs (160-165); an unnamed Indian yacht dealer who started with $20 and now makes ~800 million (167-233); a friend with a Richard Mille and 50 million (99-103); a contact 'directly under the Saudi prince' for AI build-outs (239-247); an 18-year-old South African girl charging 3.5k + 10% rev share (277-283). All are the host's unverified stories, offered as inspiration (334).",
+    "The body is one intact read (1-661); lines 1-9 are small talk, 546-566 are off-topic banter about the host's residence. Speaker turns are unmarked; 32-57, 345, 453-459, 481-483, 508-514 are members.",
+    "The host's method is explicitly psychological framing ('reality is a mirror', 121; 'perceived value... not even about the actual value', 422-424; 'I can make people do stuff like this because you have to frame it in a different way', 542-543). Several passages teach pressure, shaming or pretence; these are recorded under unsafe_or_rejected and are not procedures.",
+    "Derogatory/objectifying language at 517-539 ('bitch out', 'fuck off'), 575-578 ('highest quality women'), 627 ('crying like a bitch'); recorded only."
+  ],
+  "procedures": [
+    {
+      "id": "C/3qpvxpvzi0.txt#p01",
+      "source_variant_note": "Member Walter says his bottleneck is deal-making/pricing: he finds it hard to charge more because he doubts he is worth it and his clients do not get results at the price he wants (32-57). Host: changing price is just changing the number (64-78); do not attach importance to the number, money reflects self-image (80-98); be premium in your mind before reality proves it (105-122); premium clients are easier to close and reject cheap providers (123-149); choose to see yourself as a premium solution (154-158); stories (159-343) illustrate. The spec summary matches. Walter's concern about service results is not answered by the host.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a member hits the roadblock of charging a different (higher) price.", "quote": "Really think with every single time you get a front of these type of roadblocks and That is Charging a different price.", "lines": [62, 64]},
+        "member_inputs": {"status": "inferred", "text": "Current price; a few existing clients (so a 'no' is affordable); a vision for the business and reasons the member deserves the price; comparison points from others' pricing.", "reason": "Lines 116-117 rely on having a few clients; 319-320 ask the member to look at other people, themselves and their vision.", "lines": [116, 320]},
+        "prerequisites": {"status": "inferred", "text": "Enough existing clients that one refusal is survivable.", "reason": "Line 116: 'I have a few clients if this one says no I can...'; no other precondition is stated, and the member's own precondition (results that justify the price, 46) is not adopted by the host.", "lines": [116, 117]},
+        "ordered_steps": {"status": "explicit", "text": "1) Change the number: raise the price (e.g. 10 -> 20 -> 30). 2) Stop attaching importance to the number. 3) Decide to see yourself as a premium solution and hold that standard. 4) Be willing to say no to non-premium clients. 5) Build mental frames that make the new price feel normal (look at others, at your vision, at why you deserve it). 6) Act before 'reality proves it to you'.", "quote": "charging a different price is as easy as just changing the number bro That's all it is", "lines": [64, 66]},
+        "decisions": {"status": "explicit", "text": "A single yes/no self-positioning choice: premium solution or not.", "quote": "Am I viewing myself as a premium solution? Yes or no", "lines": [155, 156]},
+        "exceptions": {"status": "inferred", "text": "The member's condition that his service results must justify a higher price (46-49) is raised but not accepted by the host; the body gives no case where raising price is wrong.", "reason": "Lines 43-49 state the member's reservation; the host's answer (59 onward) does not address delivery quality.", "lines": [43, 49]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop or wait condition is given; the host argues against waiting (320-321, 626)."},
+        "numerical_assumptions": {"status": "explicit", "text": "All host anecdotes, not rules: AI solution price 10 -> 20 -> 30 'bands' (74-77); 30k easier to close than 500 (127); a 150-million client would reject $1-2k (142); 3.5k + 10% rev share by an 18-year-old (277); 20k/month + 20% rev share with milestone to 30% = 240k/year (306-309); six figures up front seen (310); 2-2.5k/month called not normal (290); yacht story $20 -> ~3 million first deal -> ~800 million (169, 205, 214); 50 million boat, 3 million down payment (177, 191).", "quote": "That's how I close like fucking a 20k a month deal With a 20% ref share with a milestone up to 30%", "lines": [306, 307]},
+        "rights_approval": {"status": "not_applicable", "reason": "The member's own pricing; no third-party permission or client spend in this passage."},
+        "artifacts": {"status": "inferred", "text": "A new price and deal structure (e.g. monthly fee plus rev share with milestones).", "reason": "Lines 74-78 and 306-307 describe price changes and a fee-plus-rev-share structure; no document is named.", "lines": [74, 307]},
+        "success_evidence": {"status": "inferred", "text": "Deals closing at the higher price; the host claims premium deals are easier to close. No metric or window.", "reason": "Lines 123-127 and 306-308 are claims from the host's own experience.", "lines": [123, 127]}
+      },
+      "unsafe_or_rejected": [
+        "lines 67-72: 'the biggest guys in the space... All they're doing is just pretending. Bro, they just come up with a fucking better number' — pretence presented as the method; recorded, not adopted.",
+        "lines 155-158: 'Even if you don't really feel like it. I feel a little bit phony and shit. Bro, that's how every single empire starts' — projecting status not yet earned; fake-status risk.",
+        "lines 142-149: contempt for providers who charge less ('You don't have don't even have the balls'); not a rule.",
+        "line 304: 'move like the person who's already five years ahead With fucking a thousand case studies' — must not translate into implying case studies one does not have."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3qpvxpvzi0.txt#p02",
+      "source_variant_note": "A member is trying to charge 10k/month plus 10% rev share (345). Host: it has to make sense to them with math; you need strategic partnerships and their case studies, your conviction, and the potential-growth math; show the KPIs that make the goal real with their current statistics; then it is a yes/no; the host can even work with the person whose case studies he uses so the result is delivered collectively (346-364). The spec summary's 'genuine attribution... not borrowed false case studies' is the spec author's gloss; the body's safeguard is that the partner is actually part of delivery (359-360).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When pitching a monthly fee plus rev-share deal and the member lacks their own proof.", "quote": "I'm trying to get 10k per month this 10% revs your a7", "lines": [345, 345]},
+        "member_inputs": {"status": "explicit", "text": "Strategic partnerships and their case studies; the member's conviction; the prospect's current statistics for the potential-growth math.", "quote": "I need some strategic partnerships. I need some strategic partnership case studies And I need my fucking conviction that I have anyways And and I just need to do the potential growth math", "lines": [348, 350]},
+        "prerequisites": {"status": "inferred", "text": "A real strategic partner with real case studies who will deliver alongside the member.", "reason": "Lines 357-360: the case studies come from a strategic partnership and the host 'can even work with a guy that I take the case studies from, delivered as a result collectively'.", "lines": [357, 360]},
+        "ordered_steps": {"status": "explicit", "text": "1) Do the potential-growth math on the prospect's current statistics. 2) Show the metrics/KPIs that make the goal (e.g. 500k or 1M a month) real. 3) Present strategic-partner case studies as proof. 4) Where used, have that partner deliver collectively. 5) Ask: are you ready to execute, yes or no. 6) State the fee: 10k/month plus 10% of revenue attributable to your actions.", "quote": "Show them the math and then it's okay. Are you ready to execute? Yes or no? I don't even sell", "lines": [356, 356]},
+        "decisions": {"status": "explicit", "text": "The prospect's yes/no after seeing the math; the host does not persuade further.", "quote": "I just dangle the carrot in front of them and just let them make a choice.", "lines": [352, 352]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not pitch without the math.", "reason": "Line 346 'without math. You're not gonna close nothing'.", "lines": [346, 346]},
+        "numerical_assumptions": {"status": "explicit", "text": "10k/month + 10% rev share on revenue from the member's actions (345, 363-364); goal framing 'a million a month or 500k a month' (353). Member's and host's examples, not rules.", "quote": "Okay, cool bro. It's fucking 10k month and a 10% direction net ratio every single action that comes to comes from me I take the 10% from this that sounds fair", "lines": [363, 364]},
+        "rights_approval": {"status": "inferred", "text": "Using a strategic partner's case studies requires the partner's agreement, and the body ties their use to the partner actually delivering with you; presenting them otherwise would be borrowed proof. Not stated as a rule in the body.", "reason": "Lines 357-360.", "lines": [357, 360]},
+        "artifacts": {"status": "inferred", "text": "Potential-growth math / KPI projection; strategic-partner case studies.", "reason": "Lines 350-358.", "lines": [350, 358]},
+        "success_evidence": {"status": "inferred", "text": "The prospect says yes; no metric or window.", "reason": "Lines 351, 361-362.", "lines": [351, 362]}
+      },
+      "unsafe_or_rejected": [
+        "lines 357-360: showing a strategic partner's case studies as your proof — acceptable only when the partner is disclosed and genuinely part of delivery (the body's own condition); otherwise borrowed/false proof."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3qpvxpvzi0.txt#p03",
+      "source_variant_note": "Two fragments. (a) 416-419: when a prospect balks at price, the host offers milestone pricing ('once we hit this we do this') as the lowest concession, then the client must decide. (b) 453-471: asked how to project an organic webinar launch, the host says he does not; he sets input KPIs (two, three, four reels a day with as many CTAs as possible), aims for the same registrant target as paid (100,000 registrants in his current launch) and notes there is no way to track it. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "(a) When a prospect pushes back on price. (b) When asked to forecast an organic launch.", "quote": "Yeah, but okay, let's do this. Let's do a milestone Once we hit this we do this once we hit that we do this That's the lowest thing that I can do, bro to help you", "lines": [416, 418]},
+        "member_inputs": {"status": "inferred", "text": "(a) Milestone thresholds and the fee at each. (b) A daily reel count and CTA plan; a registrant aim.", "reason": "Lines 417 and 461-467.", "lines": [417, 467]},
+        "prerequisites": {"status": "unknown", "reason": "Nothing stated."},
+        "ordered_steps": {"status": "explicit", "text": "(a) Offer staged pricing tied to results as the floor; leave the decision to the client. (b) Do not project organic results; set an input KPI (2-4 reels per day, maximum CTAs), aim for the registrant target, observe what happens.", "quote": "I just I just put a KPI on like let's do Two real-to-day, three real-to-day, four real-to-day With as many call-to-actions as possible and I wish you see what happens", "lines": [461, 463]},
+        "decisions": {"status": "explicit", "text": "Paid traffic: set a hard registrant threshold; organic: same aim but inputs only.", "quote": "On the paid side of things I make sure that we have a specific threshold Of okay, this is out this like we're going to pull at least 100,000 registrants from that right And from the organic we're just aiming to pull a hundred thousand as well", "lines": [464, 467]},
+        "exceptions": {"status": "explicit", "text": "Organic projections are not made because they cannot be tracked.", "quote": "Right, that's it though. There's no way to track that shit", "lines": [469, 469]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Milestone pricing is the lowest the host will go; beyond it the client must decide.", "reason": "Lines 418-419.", "lines": [418, 419]},
+        "numerical_assumptions": {"status": "explicit", "text": "100,000 registrants as the paid threshold and organic aim for one large launch (466-467, 470-471) — a single big-name case, not a norm; 2-4 reels per day (462).", "quote": "100,000 registrants from that right", "lines": [466, 466]},
+        "rights_approval": {"status": "inferred", "text": "The client decides whether to accept milestone pricing; nothing else requires permission.", "reason": "Line 419 'For the rest you have to make a decision'.", "lines": [419, 419]},
+        "artifacts": {"status": "inferred", "text": "A milestone pricing schedule; an organic posting KPI (reels/day).", "reason": "Lines 417, 461-463.", "lines": [417, 463]},
+        "success_evidence": {"status": "inferred", "text": "Registrants, but the host says organic attribution cannot be tracked; no window.", "reason": "Lines 466-469.", "lines": [466, 469]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3qpvxpvzi0.txt#p04",
+      "source_variant_note": "(a) 483-507: to get a client past fear of ad spend, use math; when onboarding a consulting client who did not know his last webinar numbers, the host refused to start, had him put every number in a Google sheet, then built the financial model. (b) 508-545: if a client still refuses more spend after seeing the numbers, it stems from their self-belief; the host's answer is to recall the goal agreed at the start and confront them: change behaviour or be dropped. The spec summary's 'preserve client refusal/budget authority' is the spec author's limit; the body both concedes the client's authority (485-486) and teaches overriding it by pressure (517-539).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a client fears spending on ads, and at onboarding of any consulting client before paid work starts.", "quote": "How do you make the client like go over the fear of spending much on ads? Math", "lines": [483, 484]},
+        "member_inputs": {"status": "explicit", "text": "The client's numbers (last webinar results and all business metrics) in a Google sheet.", "quote": "I was like, bro, what was the numbers on your last webby?", "lines": [494, 494]},
+        "prerequisites": {"status": "explicit", "text": "Clean numbers before any financial model or paid launch.", "quote": "We get clear on the numbers first because we're not going to fucking fly blind", "lines": [498, 498]},
+        "ordered_steps": {"status": "explicit", "text": "1) Ask for the client's numbers. 2) If unknown, do not start paid work; have the client clean up and enter every number in a Google sheet. 3) Build the financial model from the sheet. 4) Calculate and decide actions on the numbers. 5) Set the revenue expectation at the start of the engagement. 6) When spend is refused later, recall the agreed goal.", "quote": "Listen clean up your whole business everything in the Google sheet Boom boom get clear. We get clear on the numbers first because we're not going to fucking fly blind All the numbers boom boom boom boom I want them in the Google sheet We do a financial model from there", "lines": [497, 500]},
+        "decisions": {"status": "explicit", "text": "If the math makes sense to the client, they act; if they cannot see it, they will not act. If they still refuse after the numbers, the cause is their self-belief (514); host then confronts (535-539).", "quote": "Well, if it doesn't make sense, they don't do it, bro If they don't see it, they don't do it easy", "lines": [485, 486]},
+        "exceptions": {"status": "unknown", "reason": "No case is given where the numbers-first rule or the math approach does not apply."},
+        "refusal_hold_conditions": {"status": "explicit", "text": "Do not start paid work until the client's numbers are clear.", "quote": "He didn't know I was like, bro. No. No, no, no We're not going to start any paper Listen clean up your whole business everything in the Google sheet", "lines": [495, 497]},
+        "numerical_assumptions": {"status": "explicit", "text": "'90% of the time math' (host's rule of thumb, 487); consulting cadence one call a week, one hour (489); example agreed goal 'a hundred vans in three months' (522) and '100K a month' (530). Illustrative.", "quote": "The answer is 90% of the time math 90% of the time", "lines": [487, 487]},
+        "rights_approval": {"status": "contradictory", "text": "The ad budget is the client's decision.", "reason": "Lines 485-486 concede that if the math does not make sense to the client they do not spend; lines 517-539 teach confronting a client who declines more spend ('fucking bitch out', 'Or you change your behavior quickly or we have to drop you'). The body gives both positions without reconciling them.", "lines": [485, 539]},
+        "artifacts": {"status": "explicit", "text": "Google sheet of business numbers; financial model; a consulting log/back-end system.", "quote": "Like we have a whole consulting log all systems in the back end for that", "lines": [490, 490]},
+        "success_evidence": {"status": "inferred", "text": "The client's actions change once the numbers are visible and real to them; no metric or window.", "reason": "Lines 502-507.", "lines": [502, 507]}
+      },
+      "unsafe_or_rejected": [
+        "lines 517-539: when a client declines to increase ad spend, 'fucking bitch out... fuck off', 'Or you change your behavior quickly or we have to drop you' — pressure after a refusal and coercive spend advice; rejected.",
+        "lines 540-543: 'I can make people do stuff like this because you have to frame it in a different way' — manipulation framed as skill; recorded only."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/3qpvxpvzi0.txt#p05",
+      "source_variant_note": "Closing motivation (568-647): find 'egotistical' reasons to get richer (women, watches, private travel), write them down, sit an hour if needed, look for reasons 24/7; charge more and let the pressure force service delivery up, even if it means not sleeping; the host says he made ~20k today and aims for 30k a day; he is considering launching a crypto coin (653-656). The one actionable exercise is 'write down your new reasons'. The spec summary's exclusions (no shaming, sleep deprivation, crypto, fake status, guaranteed revenue) are the spec author's; the body contains each of those elements.",
+      "fields": {
+        "trigger_applicability": {"status": "inferred", "text": "Offered to all members at the end of the call as a mindset exercise.", "reason": "Lines 568-579 address 'guys' and 'everyone on the score'.", "lines": [568, 579]},
+        "member_inputs": {"status": "inferred", "text": "The member's honest personal reasons for wanting more money.", "reason": "Lines 575-578 ask for honest, egotistical reasons.", "lines": [575, 578]},
+        "prerequisites": {"status": "not_applicable", "reason": "Reflection exercise; nothing must pre-exist."},
+        "ordered_steps": {"status": "explicit", "text": "1) Find reasons to get richer, including egotistical ones. 2) Write them down. 3) Sit with it for up to an hour if needed. 4) Keep looking for reasons continuously.", "quote": "So everyone on the score write down your new reasons, bro Sit there for fucking one hour if you need if need be but look for the reasons", "lines": [579, 580]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Host's claims: ~20k made today, aiming at 30k every day (649-650); 'five figures' charged without testimonials (629); 50k/month (632); a 10k/month client at risk (639); 'a few mil' from a crypto coin (653). None is a rule or verified.", "quote": "I made about like 20k today so it's good I tried to make 30k every day now", "lines": [649, 650]},
+        "rights_approval": {"status": "not_applicable", "reason": "Personal reflection; no external permission."},
+        "artifacts": {"status": "inferred", "text": "A written list of personal reasons.", "reason": "Line 579 'write down your new reasons'.", "lines": [579, 579]},
+        "success_evidence": {"status": "unknown", "reason": "None stated."}
+      },
+      "unsafe_or_rejected": [
+        "lines 571-572: 'the reason that you guys are fucking broke right now Is because you guys don't see the real reasons' — shaming; recorded only.",
+        "lines 575-578: 'I want the highest fucking quality fucking women' as a motivation to write down — objectifying; excluded.",
+        "lines 640-643: 'you're fucking not sleeping at night and all of a sudden you have a new AI prompt... just because you haven't slept' — sleep deprivation framed as productive; excluded.",
+        "lines 652-656: 'launching in a crypto coin right now and make a few mil' — speculative crypto deployment; excluded.",
+        "lines 627-629: charging five figures with no testimonials ('crying like a bitch. I never did that once') — acceptable only without implying proof one lacks; fake-status risk."
+      ],
+      "implementation_links": []
+    }
+  ]
+}

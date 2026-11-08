@@ -1,0 +1,167 @@
+{
+  "source_id": "S/mastering_vsls.txt",
+  "raw_sha256": "9f74cc9ae122bded50de68366246afee3522a5772fa88397871fe2f150dba5b8",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 07",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "Byline/signature check: the body carries NO byline, 'Presented By', signature or author name anywhere. The header is only 'Mastering VSLs' / '(Video Sales Letter Creation) SOP' / 'Made For:' (lines 1-3). The pack title field reads 'None'. The only personal name in the body is inside an example script: 'Hey guys, my name is Mbang. I can help you master internet marketing.' (line 29), which is an illustrative VSL hook, not a statement of authorship. The first-person voice ('I've seen countless marketers', line 11) is unsigned. Author: not established by the text; do not assert one.",
+    "Body is a clean, typed SOP (not auto-transcribed); no degraded ranges. One BOM character precedes line 1.",
+    "The body is addressed to 'Personal Brands, High Ticket Product or Service Businesses, Digital Marketers, Entrepreneurs' (line 6) and positions itself as the alternative to a template: 'If you're not using a mini webinar template or any kind of VSL-based template, there's a simple flow' (line 11).",
+    "External/unavailable content: 'Attachment A: Mini Webinar 1.0 Template' and 'Attachment B: Mini Webinar 2.0 Template' (lines 139-140) are named only; no link or content is present in the body. 'Use tools like Wistia' (line 121) is a tool mention with no setup or connection described.",
+    "All dollar figures, durations and timelines in the body ('$1000', 'eight weeks', 'three to five hours', '30 days') sit inside text labelled 'Example:' and describe a hypothetical 'Marketing Mastery Live program'; they are not member facts."
+  ],
+  "procedures": [
+    {
+      "id": "S/mastering_vsls.txt#p01",
+      "source_variant_note": "Body matches the spec summary's nine-step flow. The body frames it as optional relative to a template: 'If you're not using a mini webinar template or any kind of VSL-based template, there's a simple flow' (line 11) and 'When you run a VSL and you're going off-script, or you just want to make your own template' (line 12). Steps 1-9 run lines 22-100; each has a 'How to Do It' or 'Key Points' list and an 'Example' script. Spec summary's 'PRICE UPFRONT' and 'no inflated value stack' are both in the body (lines 52, 54).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to anyone building a VSL without a mini-webinar or other VSL template, going off-script, or wanting to build their own template; audience is personal brands, high-ticket product/service businesses, digital marketers and entrepreneurs.", "quote": "If you're not using a mini webinar template or any kind of VSL-based template, there's a simple flow that works like magic every single time.", "lines": [6, 12]},
+        "member_inputs": {"status": "inferred", "text": "Member must supply: what they can do for the viewer (hook), their relevant experience and believable concrete numbers, industry facts/trends, the actual offer with its price and inclusions, the common objections and honest answers, ideal-client and not-for descriptions, the CTA destination, real testimonials (screenshots, names, photos), and the refund policy if one exists.", "reason": "Each step's 'How to Do It' list names the content the creator has to provide (lines 34-35, 43-45, 52-53, 61-62, 72-73, 85-86, 95); the source does not list inputs as a single set.", "lines": [22, 97]},
+        "prerequisites": {"status": "inferred", "text": "An existing offer with a set price and defined inclusions, and real client results to show.", "reason": "Step 4 requires stating the price and breaking down 'everything they get' (lines 52-53); step 8 requires 'real messages, emails, or posts from satisfied clients' (line 85). Both presuppose the offer and results already exist.", "lines": [49, 91]},
+        "ordered_steps": {"status": "explicit", "text": "1) Hook: state directly what you can help them with. 2) Establish credibility: relevant experience, believable specifics, no irrelevant backstory. 3) Sell the opportunity/bigger picture: industry value, compare/contrast, facts and trends. 4) Present the offer: price upfront, explain inclusions, no inflated value stacking. 5) Handle objections before they are asked: list common questions, answer clearly and honestly. 6) Qualify: who it is for and who it is not for. 7) Clear call to action. 8) Authentic testimonials: real screenshots, names and photos if possible, not over-polished. 9) Reiterate value: refund policy if you offer one, repeat key benefits, final CTA.", "quote": "1. Hook Them Immediately: What You Can Help Them With", "lines": [22, 100]},
+        "decisions": {"status": "explicit", "text": "Template vs own flow: use this flow if not using a mini webinar/VSL template or when going off-script; otherwise the attachments are offered as references. Refund policy: include it only 'If you offer one'. Names/photos in testimonials: 'If possible'.", "quote": "* Refund Policy: If you offer one, explain it clearly.", "lines": [11, 12]},
+        "exceptions": {"status": "explicit", "text": "Do not dance around the price; do not invent fake high prices to slash (value stacking with inflated prices); do not include irrelevant backstory; do not over-polish testimonials.", "quote": "* Avoid Value Stacking with Inflated Prices: Don't make up fake high prices just to slash them. It's dishonest and kills trust.", "lines": [36, 87]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "The source does not say 'stop', but it rules out proceeding with fabricated prices and implies testimonials must be real ('Actual Screenshots', 'real messages'); if real proof or a real price is not available the step cannot be done as taught.", "reason": "Lines 54 and 83-85 require honesty and real proof; no explicit halt condition exists.", "lines": [54, 85]},
+        "numerical_assumptions": {"status": "explicit", "text": "All figures are inside labelled examples, not rules: program price $1000; eight weeks of live classes; each class three to five hours; '30 days' full refund window; 'stand behind our program 100%'. The objection example '$1000' repeats the example price.", "quote": "My Marketing Mastery Live program costs $1000. Let me explain what comes with it. You're going to get access to eight weeks of live classes, each about three to five hours long, covering different topics each week.", "lines": [56, 99]},
+        "rights_approval": {"status": "inferred", "text": "Using clients' screenshots, names and photos (lines 85-90) requires those clients' permission; the source does not say so, it only says to use real ones 'If possible'. Stating the price and refund policy commits the business, so the owner must confirm the actual price and policy.", "reason": "Lines 85-90 instruct showing real client messages with names and photos; the body is silent on consent, so this is a reviewer-identified requirement, not a source instruction.", "lines": [85, 90]},
+        "artifacts": {"status": "explicit", "text": "A VSL (video sales letter) following the nine-part flow; the body also references two template attachments (Mini Webinar 1.0 and 2.0) as alternative references.", "quote": "Create a VSL that grabs your audience by the collar, holds their attention, and compels them to take action.", "lines": [17, 17]},
+        "success_evidence": {"status": "explicit", "text": "The VSL holds attention and compels action; measured via play rate, engagement rate / drop-off points and conversions (detailed in p05). No target values or window are given.", "quote": "Our goal here is simple: Create a VSL that grabs your audience by the collar, holds their attention, and compels them to take action.", "lines": [17, 17]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/mastering_vsls.txt#p02",
+      "source_variant_note": "This 'procedure' is the spec author's guardrail about the body's example figures, not a procedure the body teaches. In the body, '$1000', 'eight weeks' (line 56), 'payment plans or financing options' (line 66) and 'not satisfied within 30 days, we'll give you a full refund' (line 99) all appear under 'Example:' headings for a hypothetical program. The body itself makes the refund conditional: 'Refund Policy: If you offer one, explain it clearly.' (line 95). The spec summary's reading (examples are not member facts; never invent a 30-day risk-free guarantee) is consistent with the body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when filling in steps 4, 5 and 9 of the flow: the body's price, inclusions, financing and refund lines are examples, and the refund section applies only if the business actually offers a refund.", "quote": "* Refund Policy: If you offer one, explain it clearly.", "lines": [95, 95]},
+        "member_inputs": {"status": "inferred", "text": "The member's actual price, actual inclusions, actual payment-plan/financing availability and actual refund policy (or confirmation there is none).", "reason": "The body's figures are labelled 'Example:' (lines 55, 63, 98) and the refund item is conditional (line 95), so the real values must come from the member.", "lines": [55, 99]},
+        "prerequisites": {"status": "not_applicable", "reason": "This is a constraint on how to read examples, not an action with preconditions."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps; the body offers scripts as examples only (lines 55-57, 63-67, 98-99)."},
+        "decisions": {"status": "explicit", "text": "Include a refund statement only if a refund policy exists.", "quote": "* Refund Policy: If you offer one, explain it clearly.", "lines": [95, 95]},
+        "exceptions": {"status": "inferred", "text": "Do not copy the example's '$1000', 'eight weeks', financing answer or '30 days' refund into a member's VSL as if they were facts.", "reason": "All are under 'Example:' labels (lines 55, 63, 98) describing a hypothetical 'Marketing Mastery Live program'; the body never presents them as defaults.", "lines": [55, 99]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "If the member has no refund policy, the refund line is omitted; if the member's price/inclusions are unknown, the offer step cannot be scripted.", "reason": "Follows from line 95's conditional and line 52's 'State the Price Upfront'; the source does not phrase it as a stop condition.", "lines": [52, 95]},
+        "numerical_assumptions": {"status": "explicit", "text": "Example figures only: $1000 program price; eight weeks of live classes; three to five hours per class; 30-day full refund; '100%' stand-behind claim. 'Typically, our students start seeing results within...' is left unfinished in the body (line 67).", "quote": "\"We stand behind our program 100%. If you're not satisfied within 30 days, we'll give you a full refund. There's no risk to you.", "lines": [56, 99]},
+        "rights_approval": {"status": "inferred", "text": "The owner must confirm the real price and refund policy before they are stated publicly.", "reason": "Price and refund are binding commitments (lines 52, 95-99); the body does not discuss approval.", "lines": [52, 99]},
+        "artifacts": {"status": "not_applicable", "reason": "Constraint on content, not a producing step."},
+        "success_evidence": {"status": "unknown", "reason": "The body gives no way to measure this constraint."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/mastering_vsls.txt#p03",
+      "source_variant_note": "Body step 8 (lines 82-91) instructs using actual screenshots of client messages, with names and photos 'If possible', and not over-polishing. The body says nothing about rights, privacy or consent; the spec summary's 'need rights + privacy consent, not copy private data' is the spec author's addition. Recorded here as inferred rights requirement.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies at step 8 of the flow, when adding proof to the VSL.", "quote": "8. Provide Authentic Testimonials: Show Proof", "lines": [82, 82]},
+        "member_inputs": {"status": "explicit", "text": "Real client messages, emails or posts (screenshots), and where possible the clients' names and photos; testimonials should highlight specific results.", "quote": "* Use Actual Screenshots: Show real messages, emails, or posts from satisfied clients.", "lines": [85, 91]},
+        "prerequisites": {"status": "inferred", "text": "Satisfied clients with results exist and their messages are available.", "reason": "Line 85 presupposes 'satisfied clients' whose messages can be shown.", "lines": [85, 85]},
+        "ordered_steps": {"status": "explicit", "text": "1) Collect actual screenshots of real client messages/emails/posts. 2) Include names and photos if possible. 3) Do not over-polish. 4) Insert them in the VSL with a framing line and make sure they show specific results or experiences.", "quote": "[Insert actual screenshots of testimonials from Telegram or other platforms, showing names and photos.]", "lines": [84, 91]},
+        "decisions": {"status": "explicit", "text": "Names and photos are included only 'If possible'.", "quote": "* Include Names and Photos: If possible, to add authenticity.", "lines": [86, 86]},
+        "exceptions": {"status": "explicit", "text": "Do not make testimonials look too slick.", "quote": "* Avoid Over-Polishing: Don't make them look too slick; authenticity trumps production value here.", "lines": [87, 87]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "If no real testimonials exist, this step cannot be completed as taught; the body only allows real proof.", "reason": "Lines 83-85 insist on 'real testimonials' and 'Actual Screenshots'; no fabrication path is offered.", "lines": [83, 85]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in this step."},
+        "rights_approval": {"status": "inferred", "text": "Publishing clients' private messages, names and photos requires their consent and the right to use the material; the body does not mention this.", "reason": "Lines 85-90 direct showing private Telegram/email messages with names and photos; consent is a reviewer-identified requirement absent from the text.", "lines": [85, 90]},
+        "artifacts": {"status": "explicit", "text": "Testimonial segment of the VSL: screenshots with names/photos and a framing line.", "quote": "\"Here's what some of our students have to say:", "lines": [89, 90]},
+        "success_evidence": {"status": "unknown", "reason": "The body does not say how to tell the testimonial section worked beyond the general metrics in p05."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/mastering_vsls.txt#p04",
+      "source_variant_note": "Body lines 105-113 give two audience buckets with preferred VSL lengths and reasoning, closing with 'Tailor your VSL length to the financial status and decision-making style of your target audience.' The body states this as a rule ('Remember:'), not explicitly as a heuristic; the spec summary's 'heuristic NOT wealth determinism; adapt to actual resources/needs/test results' is the spec author's softening. The body's drop-off analysis (line 119) is the only test-based adjustment mentioned.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when deciding how long the VSL should be, based on the target audience's affluence and decision style.", "quote": "Understand that different audiences require different approaches when it comes to the length of your VSL.", "lines": [105, 106]},
+        "member_inputs": {"status": "inferred", "text": "A description of the target audience: affluence level and whether they decide quickly or analytically.", "reason": "The two buckets are defined by 'Affluent, Action-Taking' vs 'Less Affluent, More Analytical' (lines 107, 110); the member must know which applies.", "lines": [107, 113]},
+        "prerequisites": {"status": "unknown", "reason": "Not stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify whether the audience is affluent/action-taking or less affluent/analytical. 2) Choose length accordingly: 2-10 minutes for the first, 15-45 minutes or longer for the second.", "quote": "Remember: Tailor your VSL length to the financial status and decision-making style of your target audience.", "lines": [107, 113]},
+        "decisions": {"status": "explicit", "text": "Affluent, action-taking audience -> 2 to 10 minutes (they value time, decide quickly). Less affluent, more analytical audience -> 15 to 45 minutes, sometimes longer (need more information and reassurance).", "quote": "* Affluent, Action-Taking Audiences:\n   * Preferred Length: 2 to 10 minutes.", "lines": [107, 112]},
+        "exceptions": {"status": "unknown", "reason": "The body gives no exception to the two-bucket rule."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "No stop condition is relevant to choosing a length."},
+        "numerical_assumptions": {"status": "explicit", "text": "2 to 10 minutes (affluent/action-taking); 15 to 45 minutes, sometimes longer (less affluent/analytical). Stated as preferred lengths, i.e. guidance figures.", "quote": "* Preferred Length: 15 to 45 minutes, sometimes even longer.", "lines": [108, 111]},
+        "rights_approval": {"status": "not_applicable", "reason": "No permission, rights or spend involved in choosing a length."},
+        "artifacts": {"status": "inferred", "text": "A target length for the VSL.", "reason": "The output of the section is a length decision (lines 108, 111).", "lines": [108, 111]},
+        "success_evidence": {"status": "inferred", "text": "Engagement rate and drop-off points (line 118-119) are the body's only way to check whether length suits the audience.", "reason": "The length section itself gives no measure; the adjacent performance section says to identify where viewers lose interest and adjust (line 119).", "lines": [118, 119]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/mastering_vsls.txt#p05",
+      "source_variant_note": "Body lines 114-121 list three metrics (play rate, engagement rate with drop-off analysis, conversions) with improvement tips for play rate and a tool mention ('Use tools like Wistia'). Matches the spec summary; the Wistia mention is a suggestion, not a connected integration.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies once the VSL is live and being viewed; ongoing monitoring.", "quote": "Keep an eye on key metrics to understand how your VSL is performing.", "lines": [114, 115]},
+        "member_inputs": {"status": "inferred", "text": "Access to video analytics (play rate, average watch/engagement, drop-off, conversions) from the hosting tool and page.", "reason": "The three metrics require analytics data; the body suggests Wistia as a source (line 121) but names no setup.", "lines": [116, 121]},
+        "prerequisites": {"status": "inferred", "text": "The VSL is published on a page with a video host that reports analytics.", "reason": "Metrics like 'percentage of visitors who click play' (line 116) presuppose a live page and tracking.", "lines": [116, 121]},
+        "ordered_steps": {"status": "explicit", "text": "1) Track play rate (percentage of visitors who click play); improve with compelling thumbnails, page design that focuses on the video, and ads that frame expectations. 2) Track engagement rate (how much viewers watch on average); identify drop-off points and adjust content. 3) Track conversions (how many viewers take the desired action). 4) Use a tool such as Wistia for detailed analytics.", "quote": "* Play Rate: The percentage of visitors who click play.", "lines": [116, 121]},
+        "decisions": {"status": "inferred", "text": "Low play rate -> fix thumbnail, page design, ad framing. Drop-off at a point -> adjust content there.", "reason": "Lines 117 and 119 pair each metric with a remedy; no thresholds are given.", "lines": [117, 119]},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Monitoring section; no stop condition."},
+        "numerical_assumptions": {"status": "unknown", "reason": "The body names metrics but gives no target values or benchmarks."},
+        "rights_approval": {"status": "not_applicable", "reason": "No permission or spend in the body for this section (a tool subscription is not discussed)."},
+        "artifacts": {"status": "inferred", "text": "Analytics readings for play rate, engagement/drop-off and conversions.", "reason": "Lines 116-121 describe the metrics to collect; no report format is named.", "lines": [116, 121]},
+        "success_evidence": {"status": "explicit", "text": "Conversions ('how many viewers take the desired action') are the ultimate measure; play and engagement rates are leading indicators. No window is given.", "quote": "* Conversions: Ultimately, how many viewers take the desired action.", "lines": [120, 120]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/mastering_vsls.txt#p06",
+      "source_variant_note": "Body lines 122-127 ('Always Disclose the Price Upfront') restate step 4's 'State the Price Upfront' (line 52) with three reasons and an explicit prohibition on hiding prices for lead volume. This is internally consistent within the body; the spec summary's 'conflicts with generic price hiding' refers to a conflict with other sources/practice, not within this body.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to every VSL: always disclose the price.", "quote": "Always Disclose the Price Upfront", "lines": [122, 123]},
+        "member_inputs": {"status": "explicit", "text": "The actual price of the offer.", "quote": "* State the Price Upfront: Don't dance around it. Be transparent.", "lines": [52, 52]},
+        "prerequisites": {"status": "inferred", "text": "The price must be set and known.", "reason": "You cannot disclose a price that is not fixed (lines 52, 122).", "lines": [52, 122]},
+        "ordered_steps": {"status": "explicit", "text": "1) State the price in the offer section of the VSL. 2) Do not hide it to get more leads.", "quote": "Don't hide your prices thinking it'll get you more leads. Quality over quantity.", "lines": [122, 127]},
+        "decisions": {"status": "not_applicable", "reason": "Single rule, no branch: always disclose."},
+        "exceptions": {"status": "explicit", "text": "Do not hide the price even if you think it would produce more leads.", "quote": "Don't hide your prices thinking it'll get you more leads. Quality over quantity.", "lines": [127, 127]},
+        "refusal_hold_conditions": {"status": "inferred", "text": "If the actual price is unknown, the VSL offer section cannot be written as the body requires.", "reason": "Lines 52 and 122 require upfront disclosure; the body does not describe the unknown-price case.", "lines": [52, 122]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures; the only price in the body ($1000, line 56) is an example recorded under p02."},
+        "rights_approval": {"status": "inferred", "text": "The owner must confirm the public price.", "reason": "Public price disclosure commits the business (line 122); approval is not discussed in the body.", "lines": [122, 127]},
+        "artifacts": {"status": "not_applicable", "reason": "A content rule applied inside the VSL, not a separate artifact."},
+        "success_evidence": {"status": "explicit", "text": "Stated benefits: trust, filtering out unqualified leads, aligned expectations. No metric or window.", "quote": "* Filters Out Unqualified Leads: Saves you time and resources.", "lines": [124, 126]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/mastering_vsls.txt#p07",
+      "source_variant_note": "Body lines 128-133 ('Maintaining Sales Team Morale') argue that qualified, well-informed leads from a transparent VSL keep sales morale high, convert better and avoid burnout. It is a rationale, not a procedure; the spec summary's 'not clinical guarantee' is the spec author's caution that 'Avoiding Burnout' is not a clinical claim.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to businesses whose VSL feeds a sales team: the VSL's qualification and price transparency should produce qualified, informed leads for the team.", "quote": "By providing qualified, well-informed leads, you keep your sales team's morale high.", "lines": [128, 129]},
+        "member_inputs": {"status": "not_applicable", "reason": "Rationale section; no inputs beyond those of the VSL itself."},
+        "prerequisites": {"status": "inferred", "text": "A sales team receiving leads from the VSL.", "reason": "Line 133 presumes 'Your sales team is a critical part of your business.'", "lines": [128, 133]},
+        "ordered_steps": {"status": "not_applicable", "reason": "No steps; the section lists outcomes of following the VSL flow (lines 130-132)."},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Rationale only."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Nothing requiring permission."},
+        "artifacts": {"status": "not_applicable", "reason": "Nothing produced."},
+        "success_evidence": {"status": "explicit", "text": "Claimed outcomes: higher morale, better conversions, less burnout. Stated as tendencies ('often leads to'), unmeasured.", "quote": "* Better Conversions: Higher morale often leads to better performance.", "lines": [130, 132]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "S/mastering_vsls.txt#p08",
+      "source_variant_note": "Body lines 137-141 name two attachments (Mini Webinar 1.0 and 2.0 templates) and instruct 'file -> make a copy'. No link, path or template content is in the body. The spec summary correctly notes these are named only; the templates must not be treated as read.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Optional: for members who prefer a structured template over the free flow.", "quote": "For those who prefer a structured approach, here are the \"Mini Webinar\" and \"Mini Webinar 2.0\" templates you can use as references.", "lines": [138, 141]},
+        "member_inputs": {"status": "not_applicable", "reason": "No inputs; the member would copy a template."},
+        "prerequisites": {"status": "unavailable", "reason": "The templates themselves (Attachment A and B, lines 139-140) are external documents not present in the body."},
+        "ordered_steps": {"status": "explicit", "text": "1) Open the Mini Webinar 1.0 or 2.0 template. 2) Make a copy via file -> make a copy. 3) Use it to guide VSL creation if additional support is needed.", "quote": "Be sure to press “file -> make a copy”", "lines": [138, 141]},
+        "decisions": {"status": "explicit", "text": "Use the templates only if you want a structured approach or need additional support; otherwise follow the nine-step flow.", "quote": "Use these templates to guide your VSL creation if you need additional support.", "lines": [141, 141]},
+        "exceptions": {"status": "not_applicable", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "unavailable", "reason": "Template content is not in the body; nothing can be executed from it."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "unknown", "reason": "The body does not say whose templates they are or under what terms they may be copied."},
+        "artifacts": {"status": "unavailable", "reason": "The artifacts are the two template documents (lines 139-140), which are referenced but not provided."},
+        "success_evidence": {"status": "not_applicable", "reason": "Reference material; no outcome measure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

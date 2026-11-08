@@ -1,0 +1,331 @@
+{
+  "source_id": "C/8ovmnzgkhm.txt",
+  "raw_sha256": "7d95ed11ada18b2e6331e672d6dc5fc5fcb718154be1b339b054e4ebb776ab75",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 03",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or 'this is by' statement anywhere in lines 1-62. First-person speaker ('I'm always talking about', line 3) addresses salespeople and recounts a student named Edwin (lines 15-30). Authorship cannot be asserted from the text.",
+    "Auto-transcription artefacts throughout: 'short rate' (lines 17, 30) is almost certainly 'show rate'; 'at skill'/'a skill' (lines 22, 23, 37, 53-54) is almost certainly 'at scale'. Readable, not degraded, but quotes keep the transcribed words.",
+    "Spend thresholds for 'at scale' are given twice and differ: 'at least 20 K on ads every single month' (lines 23-24) vs 'six figures on ads' (lines 53-54). Recorded as contradictory in p03."
+  ],
+  "procedures": [
+    {
+      "id": "C/8ovmnzgkhm.txt#p01",
+      "source_variant_note": "The body frames this as 'non-scalable actions' a seller should do while not yet at scale: selfie videos, manual contextual texting, personalized framing, value-driven touchpoints. It is a general practice talk with one anecdote, not a step-by-step procedure. Spec summary matches the body's thrust; the 'every touch adds value' phrase corresponds to lines 60-61.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies to sellers/closers following up with booked leads before the call while they are NOT at scale (not spending six figures / at least $20K per month on ads, not hundreds of calls per day). Goal: get people to show up and buy.",
+          "quote": "So make sure you're not a skill yet. You're not spending six figures on ads, right, and filling up your calendar with hundreds of scheduled calls every single day. So you want to use all the non-scalable actions that you can right now",
+          "lines": [
+            53,
+            57
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The member must personally record short selfie videos and write contextual texts for each lead, so they need the lead list with each lead's context/'where they're at' and their own presence on camera.",
+          "reason": "Lines 6-9 name the actions (selfie videos, manual texting 'contextually and mentally where they're at'); lines 10-13 assume a daily list of people to follow up with. The source never lists inputs as such.",
+          "lines": [
+            6,
+            13
+          ]
+        },
+        "prerequisites": {
+          "status": "inferred",
+          "text": "Leads already booked for a call (follow-up happens 'prior to the call'); a daily follow-up list exists.",
+          "reason": "Lines 10-12 describe 'a hundred people to follow up with ... prior to the call every single day'.",
+          "lines": [
+            10,
+            12
+          ]
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "Not strictly ordered in the source. Actions named: 1) send selfie videos (10-30 s each); 2) manually follow up and text each lead contextually, framed to where they are mentally, personalized; 3) make every touchpoint value-driven, not selfish; 4) keep reminding yourself and salespeople to keep doing it because it falls out of behaviour after ~2 weeks.",
+          "quote": "sending selfie videos, right, manually following up and texting these people more contextually and mentally where they're at and framing them in the right way and making it more personalized",
+          "lines": [
+            6,
+            9
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Branch on scale: with ~100 'letters' (small volume) do personalized manual work; with 100,000 'letters' automated/AI-written outreach is acceptable.",
+          "quote": "If you have 100,000 letters to send, you can do automated letters and you know, right, made them written by AI, etc. But when you are like constricted and you only have 100 letters to send, you want to make sure that you kiss the letter.",
+          "lines": [
+            38,
+            42
+          ]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "When the member IS at scale (at least $20K/month ad spend per lines 23-24; 'six figures on ads' per 53-54) the source does not demand the non-scalable actions.",
+          "quote": "If you're not at skill, I'm talking about you're spending at least 20 K on ads every single month, right? You aren't in the position to really not treat every single lead",
+          "lines": [
+            23,
+            26
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "inferred",
+          "text": "Do not let automated texts/AI calls be the whole follow-up process while at small volume.",
+          "reason": "Lines 28-32 present automated texts as the cause of the 40% show rate and 'extremely easy to ignore'; this is a criticism, not a literal stop instruction.",
+          "lines": [
+            28,
+            32
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "100 people to follow up per day (hypothetical); ~2 hours/day of selfie videos; 10-30 seconds per video; 40% show rate ('short rate') as the bad-case anecdote, not a target; at least $20K/month ad spend as the 'at scale' line (lines 23-24); 'six figures on ads' as the alternate 'at scale' line (53-54); 100 vs 100,000 letters (analogy); 'hundreds of scheduled calls every single day' (at-scale description); ~2 weeks until the habit falls out of behaviour (49-50). All are illustrative figures, not rules.",
+          "quote": "if you do that and you have a hundred people to follow up with or to manually follow up with prior to the call every single day, it can pile up to two hours of you doing selfie videos 10 to 30 seconds every single day",
+          "lines": [
+            10,
+            13
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "The source never mentions consent, permission, or approval for texting or video outreach to leads."
+        },
+        "artifacts": {
+          "status": "explicit",
+          "text": "Short selfie videos (10-30 s) and personalized follow-up text messages per lead.",
+          "quote": "make sure to use the selfie videos and creatively follow up with these people, right, contextually.",
+          "lines": [
+            58,
+            60
+          ]
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Higher show rate and higher conversion probability; the source gives a 40% show rate as the failure case but no target figure or measurement window.",
+          "reason": "Lines 13-14 claim it will 'significantly increase the probability of them converting'; lines 17 and 30 use show rate as the diagnostic. No measured window.",
+          "lines": [
+            13,
+            30
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8ovmnzgkhm.txt#p02",
+      "source_variant_note": "The body criticises a student who used automated texts and AI calls as his follow-up while not at scale (lines 21-32). It is a cautionary anecdote, not a general statement about autonomous products; the spec's 'NOT teaching a fully autonomous human-equivalent product' is the spec author's gloss, not source words.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Applies when a seller below scale is relying on automated messages / AI calls for pre-call follow-up.",
+          "quote": "yeah, but I'm sending them the automated messages and AI calls them and I was like, bro, you're not at skill yet. Why use AI, right?",
+          "lines": [
+            21,
+            23
+          ]
+        },
+        "member_inputs": {
+          "status": "unknown",
+          "reason": "The anecdote names no inputs beyond the member's current follow-up setup."
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "This is a diagnostic/criticism, not a build procedure."
+        },
+        "ordered_steps": {
+          "status": "explicit",
+          "text": "1) Check whether the seller is at scale; 2) if not, stop treating automated texts as the follow-up process; 3) make follow-up as personalized as possible.",
+          "quote": "So I told him like, man, you're sending them automated texts to watch the videos and that's your follow-up process.",
+          "lines": [
+            28,
+            29
+          ]
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "At scale (100,000 letters) automation/AI is acceptable; at small volume (100 letters) it is not.",
+          "quote": "If you have 100,000 letters to send, you can do automated letters and you know, right, made them written by AI, etc.",
+          "lines": [
+            38,
+            39
+          ]
+        },
+        "exceptions": {
+          "status": "explicit",
+          "text": "Automation is not criticised for sellers who are at scale.",
+          "quote": "If you're not at skill, I'm talking about you're spending at least 20 K on ads every single month",
+          "lines": [
+            23,
+            24
+          ]
+        },
+        "refusal_hold_conditions": {
+          "status": "explicit",
+          "text": "Do not use AI/automated follow-up as the main process while below scale.",
+          "quote": "bro, you're not at skill yet. Why use AI, right?",
+          "lines": [
+            22,
+            23
+          ]
+        },
+        "numerical_assumptions": {
+          "status": "explicit",
+          "text": "40% show rate in the anecdote (bad case, not a rule); $20K/month ad spend as the scale threshold here.",
+          "quote": "I said, of course your follow-up is like your short rate is like a 40%.",
+          "lines": [
+            30,
+            30
+          ]
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "No consent/permission language about AI calls or texts in the source."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "This procedure removes/replaces an artefact (automated text) rather than producing one."
+        },
+        "success_evidence": {
+          "status": "inferred",
+          "text": "Show rate rising above the 40% anecdote level.",
+          "reason": "The 40% show rate is the only diagnostic figure given (lines 17, 30); no target or window stated.",
+          "lines": [
+            17,
+            30
+          ]
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8ovmnzgkhm.txt#p03",
+      "source_variant_note": "The spec summary asserts 'spend thresholds vary within the passage'. The body does state two different 'at scale' markers: $20K/month on ads (23-24) and 'six figures on ads' plus hundreds of calls per day (53-55). Neither is framed as a hardware requirement. This is a threshold statement, not a procedure.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "explicit",
+          "text": "Defines when a seller counts as 'at scale' (and thus may automate): at least $20K/month on ads per one passage; six figures on ads and hundreds of booked calls per day per another.",
+          "quote": "If you're not at skill, I'm talking about you're spending at least 20 K on ads every single month, right?",
+          "lines": [
+            23,
+            24
+          ]
+        },
+        "member_inputs": {
+          "status": "inferred",
+          "text": "The member's current monthly ad spend and daily booked-call volume.",
+          "reason": "Both thresholds are stated in terms of ad spend and calendar volume (lines 23-24, 53-55).",
+          "lines": [
+            23,
+            55
+          ]
+        },
+        "prerequisites": {
+          "status": "not_applicable",
+          "reason": "Threshold definition, no build steps."
+        },
+        "ordered_steps": {
+          "status": "not_applicable",
+          "reason": "No actions; it is a classification used by p01/p02."
+        },
+        "decisions": {
+          "status": "explicit",
+          "text": "Below threshold: non-scalable personal actions. At/above threshold: automation permitted.",
+          "quote": "You're not spending six figures on ads, right, and filling up your calendar with hundreds of scheduled calls every single day. So you want to use all the non-scalable actions that you can right now",
+          "lines": [
+            53,
+            57
+          ]
+        },
+        "exceptions": {
+          "status": "not_applicable",
+          "reason": "None stated beyond the threshold itself."
+        },
+        "refusal_hold_conditions": {
+          "status": "not_applicable",
+          "reason": "None stated."
+        },
+        "numerical_assumptions": {
+          "status": "contradictory",
+          "text": "Two incompatible 'at scale' markers: 'at least 20 K on ads every single month' vs 'six figures on ads'.",
+          "reason": "Lines 23-24 set the scale line at $20K/month; lines 53-54 set it at six figures (period unstated). Both are offered as the point below which the member must do non-scalable actions.",
+          "lines": [
+            23,
+            54
+          ]
+        },
+        "rights_approval": {
+          "status": "not_applicable",
+          "reason": "No spend or outgoing action is instructed; the figures describe the member's existing state."
+        },
+        "artifacts": {
+          "status": "not_applicable",
+          "reason": "None produced."
+        },
+        "success_evidence": {
+          "status": "not_applicable",
+          "reason": "Classification only."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/8ovmnzgkhm.txt#p04",
+      "source_variant_note": "The body contains no statement about disclosing identity/capability, faking a human recording, or guaranteeing conversion lift. The spec's procedure is a product-policy gloss. Nearest source material: AI-written letters are acceptable only at scale (38-39); the personal selfie video is valued precisely because it is genuinely personal (40-47). The source does not establish this procedure.",
+      "fields": {
+        "trigger_applicability": {
+          "status": "unknown",
+          "reason": "The body never discusses productized or AI-assisted recordings or their disclosure."
+        },
+        "member_inputs": {
+          "status": "unknown",
+          "reason": "Not in the source."
+        },
+        "prerequisites": {
+          "status": "unknown",
+          "reason": "Not in the source."
+        },
+        "ordered_steps": {
+          "status": "unknown",
+          "reason": "No steps about disclosure or productization exist in lines 1-62."
+        },
+        "decisions": {
+          "status": "inferred",
+          "text": "The only related branch is scale-based: AI-written/automated messages are tolerated at 100,000-letter volume, not at 100-letter volume.",
+          "reason": "Lines 36-42 contrast automated AI letters at scale with hand-crafted letters at small volume.",
+          "lines": [
+            36,
+            42
+          ]
+        },
+        "exceptions": {
+          "status": "unknown",
+          "reason": "Not in the source."
+        },
+        "refusal_hold_conditions": {
+          "status": "unknown",
+          "reason": "The source never says 'never fake a human recording' or anything about guarantees; it says not to rely on automated texts when small (28-32), which is covered in p02."
+        },
+        "numerical_assumptions": {
+          "status": "not_applicable",
+          "reason": "No figures attach to this gloss."
+        },
+        "rights_approval": {
+          "status": "unknown",
+          "reason": "Not in the source."
+        },
+        "artifacts": {
+          "status": "unknown",
+          "reason": "Not in the source."
+        },
+        "success_evidence": {
+          "status": "unknown",
+          "reason": "Not in the source; the body also never promises a specific conversion lift, only 'significantly increase the probability' (lines 13-14)."
+        }
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

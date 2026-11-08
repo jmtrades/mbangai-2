@@ -1,0 +1,166 @@
+{
+  "source_id": "C/lxdxy75z5r.txt",
+  "raw_sha256": "d9464ddaa3f2a05b510288ac36ab4d9521232ded10f479433afe6106bc6de071",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 08",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline, header or named speaker. A single first-person speaker refers to 'my salespeople' (line 6), 'my mastermind' (line 39) and 'at the time of filming this' (line 60), so it is a course video transcript by an unnamed presenter. Authorship cannot be asserted from the text.",
+    "Body is clean and complete (lines 1-67); no degraded ranges.",
+    "The whole chapter frames deadlines and penalties as 'incentives'. Several passages explicitly endorse fabricating scarcity ('you can just recreate them out of thin air', lines 59-60), punishing slow deciders (lines 16, 25, 55-56), high-pressure environments (lines 49, 66-67) and the speaker admits 'I could just bullshit' (line 44). These are recorded under unsafe_or_rejected and are not turned into procedure fields.",
+    "Two decision windows are given for the speaker's own practice: 30 days 'back in the days' (lines 19-22) and 'around two weeks' now (lines 60-61). The body presents this as a change over time, not a contradiction."
+  ],
+  "procedures": [
+    {
+      "id": "C/lxdxy75z5r.txt#p01",
+      "source_variant_note": "The chapter's thesis: people act faster only when given a clear incentive/reason (lines 2-6). The body then gives the speaker's method (time-limited incentive with explained reward/penalty, lines 15-25), examples of incentives (33-37, 56-59) and anecdotes (38-46). The spec summary's 'Incentives chapter' matches the body as a whole.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to sales organizations/clients who want prospects in their pipeline to decide faster, especially those that do not run seasonal or Black Friday discount offers.", "quote": "mainly like how can we get people to take action faster, right? And it all comes down to one thing. Now, and that one thing is incentives.", "lines": [2, 3]},
+        "member_inputs": {"status": "inferred", "text": "An incentive the prospect genuinely cares about (discount, penalty such as a price bump, or a relevant bonus) and a decision window.", "reason": "Lines 15-16 call for a time-limited incentive; lines 33-37 say the incentive must be something they 'truly care about' and list discount, punishment or a relevant bonus.", "lines": [15, 37]},
+        "prerequisites": {"status": "inferred", "text": "A prospect already in the pipeline who has received the offer/sales page to review.", "reason": "Lines 11-12 speak of 'people that are in your in your pipeline' and lines 20-22 of reviewing the offer and sales page during the window.", "lines": [11, 22]},
+        "ordered_steps": {"status": "explicit", "text": "1) Put a time-limited incentive on the offer; 2) explain to the prospect why it exists (reward action takers); 3) state the consequence at the deadline; 4) hold to it.", "quote": "So, in this specific case, what I like to do is to put in an incentive that is time limited.", "lines": [15, 16]},
+        "decisions": {"status": "explicit", "text": "Choice of incentive type: a discount, a penalty (price bump), or a relevant bonus; speaker prefers the penalty. Alternative occasions: holidays, limited-seat webinars.", "quote": "If it's a discount, if they get punished, I like the punishment one, right? Just to make sure that there's some scarcity involved.", "lines": [37, 38]},
+        "exceptions": {"status": "explicit", "text": "Do not use throwaway bonuses (e-books etc.) the prospect does not care about.", "quote": "like don't come up with some e-books or something like some of that bullshit, make sure that it's something that they will truly care about.", "lines": [35, 37]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no condition under which the speaker stops or waits; the only 'stop' is refusing late deciders (lines 44-45, 62-63), which is recorded under unsafe_or_rejected."},
+        "numerical_assumptions": {"status": "explicit", "text": "30-day window (speaker's past practice); 10% price bump; $40,000 to $44,000 (illustrative price); one week to strike a deal for a bonus (line 34); 'till Sunday' deadline in an anecdote (line 43); two weeks (current practice, line 61). All are the speaker's examples, not rules.", "quote": "like we will have a price bump of 10%. So, instead of charging in $40,000, like we will, the price will go up to $44,000.", "lines": [23, 24]},
+        "rights_approval": {"status": "inferred", "text": "Setting or changing offer terms (expiry, price bump, bonus) is the offer owner's decision; the body speaks only in the owner's own voice and does not mention anyone else approving.", "reason": "Lines 19-24 and 60-63 are the speaker describing his own offer terms ('in my specific case').", "lines": [19, 24]},
+        "artifacts": {"status": "inferred", "text": "The stated deadline/consequence and its explanation, possibly as a copy page.", "reason": "Line 32 'you can just take that one copy page or it's about that' is garbled but suggests a reusable written explanation.", "lines": [32, 32]},
+        "success_evidence": {"status": "inferred", "text": "The prospect decides before the deadline (anecdote: 'he joined on Saturday'). No metric or window is given.", "reason": "Only evidence offered is a single anecdote at line 46.", "lines": [46, 46]}
+      },
+      "unsafe_or_rejected": [
+        "lines 59-60: 'use real scarcity. And you can just recreate them out of thin air, just like I do' - endorses fabricated scarcity/deadlines.",
+        "lines 16-17 and 25: 'I like to punish non-action takers and reward action takers' - penalty framing of slow deciders.",
+        "lines 43-45: 'you get till Sunday to make the decision because I could just bullshit ... otherwise, I just won't let you in' - admitted bluffing and pressure.",
+        "lines 49-55 and 66-67: 'it should be a high pressure environment ... we just punish people that take a long time ... create a high pressure environment' - pressure tactics.",
+        "line 62: 'If they need to go out and do something, you know, I pressure them into doing that.'"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lxdxy75z5r.txt#p02",
+      "source_variant_note": "The body's concrete method: real scarcity (line 11-12), a relevant benefit the prospect cares about (33-37), and the speaker's past practice of a 30-day review window followed by a 10% price bump, explained up front (19-25). The spec summary's figures (40000 x 1.10 = 44000) are at lines 23-24. 'Owner-approved' and 'honest contract' are spec-author framing; the body does not mention approval or a contract.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "For organizations that do not use Black Friday or seasonal discounts and need another reason for prospects to decide.", "quote": "because we have a lot of organizations that we work with that don't really work with these Black Friday offers or you know specific seasons or occasions where they can give it this count", "lines": [12, 14]},
+        "member_inputs": {"status": "inferred", "text": "Offer price; length of decision window; size of price bump or the specific bonus; a benefit the prospect truly cares about.", "reason": "Lines 20-24 use a 30-day window, $40,000 price and 10% bump; lines 33-37 require a benefit they 'truly care about'.", "lines": [20, 37]},
+        "prerequisites": {"status": "explicit", "text": "The scarcity must be real.", "quote": "But it's some real scarcity there. You have to create scenarios and real scarcity for people that are in your in your pipeline.", "lines": [11, 12]},
+        "ordered_steps": {"status": "explicit", "text": "1) Give the prospect a fixed window (example 30 days) to discuss with spouse/partners and review the offer and sales page; 2) tell them that after the window the price rises (example 10%, $40,000 to $44,000); 3) explain that this rewards action takers; 4) optionally add a time-bound bonus they care about.", "quote": "I give them a time for more 30 days where you can discuss it with your spouse, business partners, review the offer, you know, like review the whole sales page and all that stuff to be able to make your educated buying decision. But after these 30 days to be fair, like we will have a price bump of 10%.", "lines": [20, 23]},
+        "decisions": {"status": "explicit", "text": "Incentive can be a discount, a penalty (price bump) or a relevant bonus such as an extra setter placement or Google review management.", "quote": "Sometimes, we tell them, hey, if we strike a deal between now and a week, like you get an extra setter placement or you get some Google review management", "lines": [34, 35]},
+        "exceptions": {"status": "explicit", "text": "Not with irrelevant bonuses (e-books).", "quote": "don't come up with some e-books or something like some of that bullshit, make sure that it's something that they will truly care about.", "lines": [35, 37]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/wait condition is given for this method."},
+        "numerical_assumptions": {"status": "explicit", "text": "30 days (example window); 10% bump; $40,000 to $44,000 (example price); 'between now and a week' for a bonus (line 34). All examples.", "quote": "like we will have a price bump of 10%. So, instead of charging in $40,000, like we will, the price will go up to $44,000.", "lines": [23, 24]},
+        "rights_approval": {"status": "inferred", "text": "The offer owner sets price, expiry and bonuses; the body does not describe any approval step or contract.", "reason": "All terms are stated in the speaker's own voice as his offer (lines 19-24).", "lines": [19, 24]},
+        "artifacts": {"status": "inferred", "text": "A written/stated offer term: window, consequence and explanation (possibly a 'copy page').", "reason": "Line 32 mentions a copy page; otherwise the artifact is the spoken explanation.", "lines": [32, 32]},
+        "success_evidence": {"status": "unknown", "reason": "No measure given; the only outcome is an anecdote about one mastermind member joining (line 46)."}
+      },
+      "unsafe_or_rejected": [
+        "line 25: 'you want to punish the non-action takers' - penalty framing; implement only as a truthful, pre-announced price change, never as a fake deadline."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lxdxy75z5r.txt#p03",
+      "source_variant_note": "The body gives two windows for the speaker's own practice: 30 days 'what I used to do back in the days' (lines 19-20) and 'around two weeks' 'right now, at the time of filming this' (lines 60-61), with the consequence now being a price bump or not being admitted (62-63). Both are described as the speaker's practice at different times; neither is stated as a universal rule. The spec summary reads this correctly.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When a prospect enters the speaker's pipeline (current practice).", "quote": "Right now, at the time of filming this, when people come into my pipeline, I usually give them around two weeks to make their buying decision.", "lines": [60, 61]},
+        "member_inputs": {"status": "inferred", "text": "The member's chosen decision-window length.", "reason": "The body shows the window is a settable parameter that changed from 30 days to two weeks.", "lines": [19, 61]},
+        "prerequisites": {"status": "not_applicable", "reason": "This procedure only records the window variants; prerequisites are in p02."},
+        "ordered_steps": {"status": "not_applicable", "reason": "No additional steps beyond p02; only the window length and consequence differ."},
+        "decisions": {"status": "explicit", "text": "Window options: 30 days (former practice) or about two weeks (current practice). Consequence options at expiry: price bump, or no longer admitted.", "quote": "Otherwise, either they will get a price bump or I just altogether don't let them in anymore.", "lines": [62, 63]},
+        "exceptions": {"status": "unknown", "reason": "The body does not say when one window is preferred over the other."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "30 days (former); around two weeks (current). Both are the speaker's own practice, not rules.", "quote": "what I used to do back in the days was I give them a time for more 30 days", "lines": [19, 20]},
+        "rights_approval": {"status": "inferred", "text": "Owner's choice of window; no approval step described.", "reason": "Speaker sets his own window (lines 19-20, 60-61).", "lines": [60, 61]},
+        "artifacts": {"status": "not_applicable", "reason": "Variant of p02; no new artifact."},
+        "success_evidence": {"status": "unknown", "reason": "No comparison of outcomes between the two windows."}
+      },
+      "unsafe_or_rejected": [
+        "lines 62-63: refusing to admit prospects who miss the window ('I just altogether don't let them in anymore') is the speaker's gatekeeping stance; do not implement as automatic exclusion or pressure."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lxdxy75z5r.txt#p04",
+      "source_variant_note": "Refuse-and-record item. The body teaches fabricating scarcity ('recreate them out of thin air', 59-60), punishing non-takers (16-25), and high-pressure environments (43-55, 66-67). The spec summary correctly says these must not be implemented as fake urgency, guilt or denial of reflection time. No procedure fields are derived from these passages.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Rejected content; not to be implemented."},
+        "member_inputs": {"status": "not_applicable", "reason": "Rejected content."},
+        "prerequisites": {"status": "not_applicable", "reason": "Rejected content."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Rejected content; the only truthful residue (pre-announced, real price change with explanation) is already recorded in p02."},
+        "decisions": {"status": "not_applicable", "reason": "Rejected content."},
+        "exceptions": {"status": "not_applicable", "reason": "Rejected content."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not generate scarcity that is not real; do not pressure a prospect after they ask for time; do not frame reflection time as a character flaw.", "reason": "Derived as the negation of lines 59-60, 62 and 49-55 per the brief's refuse-and-record rule.", "lines": [49, 62]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "The spec's '60' is a line number, not a figure; no figures belong to the rejected passages beyond those recorded in p02/p03."},
+        "rights_approval": {"status": "not_applicable", "reason": "Rejected content."},
+        "artifacts": {"status": "not_applicable", "reason": "Rejected content."},
+        "success_evidence": {"status": "not_applicable", "reason": "Rejected content."}
+      },
+      "unsafe_or_rejected": [
+        "lines 59-60: 'use real scarcity. And you can just recreate them out of thin air, just like I do.' - fake scarcity.",
+        "lines 16-17, 25: 'I like to punish non-action takers and reward action takers' / 'you want to punish the non-action takers'.",
+        "lines 43-45: 'Nah, man, you get till Sunday ... because I could just bullshit. You get till Sunday to make the decision otherwise, I just won't let you in.' - bluffed deadline and pressure.",
+        "lines 49-55: 'it should be a high pressure environment. It should be uncomfortable to come in ... we just punish people that take a long time'.",
+        "line 62: 'I pressure them into doing that.'",
+        "lines 66-67: 'create a high pressure environment because that's you ... You have to make sure that you are high pressure.'"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lxdxy75z5r.txt#p05",
+      "source_variant_note": "Lines 26-31 are a talking point the speaker tells prospects: slow decisions 'dramatically decrease the chances' of results. It is asserted without evidence and is a persuasion argument, not an established fact; the spec summary's 'slow decision not equal to proven failure likelihood' is the right reading.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Said to a prospect while explaining the deadline incentive.", "quote": "And you can like I literally tell them like we, you will dramatically decrease the chances of them getting results if they make slow decisions.", "lines": [26, 28]},
+        "member_inputs": {"status": "not_applicable", "reason": "A talking point; nothing supplied by the member."},
+        "prerequisites": {"status": "not_applicable", "reason": "Talking point only."},
+        "ordered_steps": {"status": "explicit", "text": "Tell the prospect that slow decision-making now predicts slow decisions during the engagement and lower probability of results.", "quote": "and they take like 30 days or two weeks to make a civil decision, it will drastically decrease the probability of them getting actual results from working with you.", "lines": [30, 31]},
+        "decisions": {"status": "not_applicable", "reason": "Single statement."},
+        "exceptions": {"status": "unknown", "reason": "None stated."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Talking point only."},
+        "numerical_assumptions": {"status": "explicit", "text": "'30 days or two weeks' used as examples of a slow decision; no probability figure is given despite the claim.", "quote": "and they take like 30 days or two weeks to make a civil decision,", "lines": [30, 30]},
+        "rights_approval": {"status": "not_applicable", "reason": "No action beyond speech."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "unknown", "reason": "The claim that slow deciders get worse results is not supported by any data in the body."}
+      },
+      "unsafe_or_rejected": [
+        "lines 26-31: unsupported outcome claim ('you will dramatically decrease the chances of them getting results if they make slow decisions') used as pressure; must not be presented to prospects as an established fact."
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lxdxy75z5r.txt#p06",
+      "source_variant_note": "Lines 34-35 mention 'an extra setter placement' and 'some Google review management' only as examples of a bonus the prospect would value if they sign within a week. The body gives no procedure for delivering either and no evidence of capability; the spec summary is correct that these are mentions, not native procedures.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Used as a time-bound bonus when the prospect signs within about a week.", "quote": "Sometimes, we tell them, hey, if we strike a deal between now and a week, like you get an extra setter placement or you get some Google review management", "lines": [34, 35]},
+        "member_inputs": {"status": "inferred", "text": "A bonus the member can actually deliver and the prospect cares about.", "reason": "Lines 35-37 insist the bonus be something they 'truly care about'; the specific examples are the speaker's own services.", "lines": [34, 37]},
+        "prerequisites": {"status": "unknown", "reason": "The body does not say what must exist to offer setter placement or review management."},
+        "ordered_steps": {"status": "unknown", "reason": "No steps for delivering these bonuses are given."},
+        "decisions": {"status": "not_applicable", "reason": "Example list, no branch."},
+        "exceptions": {"status": "explicit", "text": "Not e-books or similar low-value bonuses.", "quote": "don't come up with some e-books or something like some of that bullshit", "lines": [35, 36]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'between now and a week' - example bonus window.", "quote": "if we strike a deal between now and a week", "lines": [34, 34]},
+        "rights_approval": {"status": "inferred", "text": "Promising a setter placement or review-management work commits delivery resources; this is the offer owner's commitment and the body describes no approval or automatic posting of reviews.", "reason": "The bonus is spoken by the business owner about his own services (lines 34-35).", "lines": [34, 35]},
+        "artifacts": {"status": "unknown", "reason": "Nothing beyond the verbal bonus offer is described."},
+        "success_evidence": {"status": "unknown", "reason": "Not stated."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/lxdxy75z5r.txt#p07",
+      "source_variant_note": "The spec statement 'actual policy/terms first' and 'no teacher/institution impersonation or income claims' has no counterpart in the body; it is a spec-author guardrail. The nearest body text is the instruction to be transparent about why the incentive exists ('you can just explain to them why you're doing it', lines 18-19; 'by being straightforward and explaining why that incentive is there', line 46).",
+      "fields": {
+        "trigger_applicability": {"status": "unknown", "reason": "No passage about policy or terms exists; transparency about the incentive is the only related content (lines 18-19, 46-47)."},
+        "member_inputs": {"status": "not_applicable", "reason": "No such procedure in the body."},
+        "prerequisites": {"status": "not_applicable", "reason": "No such procedure in the body."},
+        "ordered_steps": {"status": "explicit", "text": "Explain to the prospect why the incentive/deadline exists.", "quote": "So, you can just explain to them why you're doing it.", "lines": [18, 19]},
+        "decisions": {"status": "not_applicable", "reason": "No branch."},
+        "exceptions": {"status": "not_applicable", "reason": "No such procedure in the body."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Body has none; the guardrail is the spec author's."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "unknown", "reason": "The body says nothing about policies, terms or who approves them."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "inferred", "text": "Speaker claims straightforward explanation 'just makes sense' and reinforces behaviour; anecdotal.", "reason": "Lines 46-48.", "lines": [46, 48]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}

@@ -1,0 +1,208 @@
+{
+  "source_id": "C/ohooffmrfo.txt",
+  "raw_sha256": "a846bba4e207a358473af867935a318fe6d3e6e0e3ee83011c579bff909b4bf2",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 09",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline. Group coaching call transcript; the coach is addressed once as 'Daniel' by a member quoting himself ('He told me, hey, Daniel, I don't know, man', 291). Participants named: Harry (closer, 60, 109, 158), Agil/Agile/'A guild' (155, 172-181, 244), Zai (155), Huda, Raymond, Ben, Jackie Mann, Felipe/Philippe (157-163, 191-193), Jo and Joseph (337, 365), Mark (233). Authorship not asserted beyond the single 'Daniel' address.",
+    "Seasonal context: recorded in late December 2024 ('squeeze everything out of 2024 to build momentum into 2025', 58); dates are historical, not current.",
+    "The 'wealth math' Google Sheet is shared on screen and promised via the group chat (168, 403-405); it is NOT in the body. Only the spoken arithmetic is recorded.",
+    "Arithmetic inconsistency on screen: a 30% tax factor is chosen (195) but the sheet shows '6,000 bucks... we net 4k' on 10k gross (201-202), i.e., 60%; the coach then says 'There's no way that I'm paying 6k to the government... I'm appealing to the average people' (203-205). Recorded as contradictory in p06.",
+    "Rejected content (recorded under unsafe_or_rejected, not as procedure): family/partner/kid stereotypes (40-43), holiday guilt and deliberate 'make them feel horrible' (87, 117-119), price 'punishment' for lawful deferral (69-72, 78, 104-106, 111-112), poverty shaming (36-37, 243), alleged Steve Jobs abuse of staff presented as fact (319-321), empathy-makes-less-money and quick firing (323-333), coercive no-room-to-reflect contract signing (340-362), slur at 314.",
+    "Transcription slips: 'four the dogs' = 'for the dogs'; 'after-general' (104-105) = after January; 'gas collected' (130) = cash collected; 'maladies' (163) = Maldives; 'belasting' (194) is Dutch for tax; 'webbing' (287) = webinar; 'pictures/pitches' (256-257, 422) = video pitches; 'tweaker mom/mode' (225, 258, 424)."
+  ],
+  "procedures": [
+    {
+      "id": "C/ohooffmrfo.txt#p01",
+      "source_variant_note": "The 'for the dogs sequence' is end-of-year (late Dec 2024 → 2025) messaging aimed at people who keep working through the holidays (1-58). The spec summary's point is that the dates are seasonal, not current. The body's messaging is recorded, with the discriminatory/guilt elements under unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to prospecting, ads, emails and sales calls during the last days of the year, aimed at prospects who want to build momentum into the new year.", "quote": "Using the last few days of the year to build that momentum from the January 1st onwards, right? And truly, truly, truly, truly change their life in 2025, right? So that's the messaging that you want to have.", "lines": [51, 53]},
+        "member_inputs": {"status": "inferred", "text": "An offer and a bonus/incentive to attach; channels (ads, email sequences, sales calls).", "reason": "Lines 49, 79-82.", "lines": [49, 82]},
+        "prerequisites": {"status": "not_applicable", "reason": "Messaging angle; no setup prerequisites stated."},
+        "ordered_steps": {"status": "explicit", "text": "1) Gear all messaging to people who care about momentum at year end. 2) State in ads/prospecting that the offer is for those who want to build momentum now. 3) Invite them to book a call. 4) Use the same angle in email sequences and on sales calls.", "quote": "you want to make sure that you have that in your ads, right? You want to have that in your like I'm doing it in my email sequences that will be coming up. And especially, you want to make sure that you have it in your sales cause.", "lines": [44, 82]},
+        "decisions": {"status": "explicit", "text": "The coach explicitly excludes non-'dogs' from the message ('if that's you, I'm not talking to you').", "quote": "No, this is not for the people that are fucking off laying around, just doing nothing for the holidays, right? Kicking their feet up, drinking beers. No, if that's you, I'm not talking to you. I'm talking to the dogs.", "lines": [53, 55]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "'80% of the time' people booking calls now are 'dogs' (coach's estimate, not measured); year references 2024/2025.", "quote": "most of the people that will book sales calls right now, there are people that are mostly dogs, 80% of the time,", "lines": [115, 116]},
+        "rights_approval": {"status": "unknown", "reason": "Not discussed."},
+        "artifacts": {"status": "inferred", "text": "Ad copy, email sequence copy and call talk-track carrying the year-end angle.", "reason": "Lines 79-83.", "lines": [79, 83]},
+        "success_evidence": {"status": "inferred", "text": "Prospects 'feel appreciated' and book; CPLs during the slump are to be turned around; no metric or window.", "reason": "Lines 85-86, 119-121.", "lines": [85, 121]}
+      },
+      "unsafe_or_rejected": [
+        "lines 40-43: 'People that are dogs, mainly are single people, right? Or they have no kids, right? These are mainly people that don't have partners' (targeting/segmenting by family status; stereotype)",
+        "lines 36-37: 'being poor and being broke is not the way man. You don't want to, like, end of the year fucking poor as fuck' (poverty shaming in messaging)",
+        "lines 86-88: contrasts prospects with people 'opening gifts for their kids and all that stuff and not really caring about their momentum' (holiday guilt framing)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ohooffmrfo.txt#p02",
+      "source_variant_note": "Body (59-114): a 'for the dog incentive' — a bonus and lower price for prospects who buy before New Year, while those who say they will join after January 'will pay more' and are to be 'literally punish[ed] for their inaction'; stated in ads, emails and sales calls; the coach will not call it a discount but will say the price is going up. The spec's conditions (honest, approved deadline; cannot punish deliberation) are correctives. The body does state a real planned price increase, but frames it as punishment and aims to make non-buyers 'feel horrible' (117-119). Legitimate residue: a genuine time-bound bonus/price before a real price rise. Punishment/guilt framing recorded as unsafe.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies to prospects who say they want to start after January; applies to all conversations from 'today onwards, till New Year's'.", "quote": "Even for myself, every single person we talk to from today onwards, till fucking New Year's, I'm going to reward them for buying from me during this time.", "lines": [74, 76]},
+        "member_inputs": {"status": "inferred", "text": "A specific bonus/incentive and a real post-January price.", "reason": "Lines 60-65, 111-112.", "lines": [60, 112]},
+        "prerequisites": {"status": "inferred", "text": "A genuine decision to raise the price after the period (the coach says he will 'bump up the price').", "reason": "Lines 111-112.", "lines": [111, 112]},
+        "ordered_steps": {"status": "explicit", "text": "1) Brief the closers on the incentive. 2) Tell prospects who act now that they get a bonus and pay less. 3) Tell them later joiners will pay more. 4) Put the incentive in ads, email sequences and sales calls. 5) Reply to 'I'll start next year' with the same message (442-451).", "quote": "I want to incentivize you with the four-dog incentive we have incentives for people. We have a bonus for you specifically for the people that take action during this time, right?", "lines": [59, 114]},
+        "decisions": {"status": "explicit", "text": "Act now → bonus and lower price; defer to after January → higher price.", "quote": "And for the people that tell me that they will join after January, for them, they will pay more.", "lines": [68, 69]},
+        "exceptions": {"status": "explicit", "text": "The coach will not call it a 'discount'; he frames it as a coming price increase.", "quote": "I will not say discount, but I will make them aware that we are going to bump up the price", "lines": [111, 112]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No specific bonus value or price delta is given in 59-114."},
+        "rights_approval": {"status": "inferred", "text": "The price change and bonus are the business owner's decision; the coach instructs his own closers (Harry) to use it.", "reason": "Lines 59-60, 108-109.", "lines": [59, 109]},
+        "artifacts": {"status": "inferred", "text": "Incentive messaging in ads, emails and call scripts; a reply framework for 'start later' emails (442-451).", "reason": "Lines 79-83 and 442-451.", "lines": [79, 451]},
+        "success_evidence": {"status": "inferred", "text": "Prospects take action before year end; the coach claims they feel appreciated; no metric.", "reason": "Lines 71-73, 85-86.", "lines": [71, 86]}
+      },
+      "unsafe_or_rejected": [
+        "lines 69-72, 78, 104-106, 111-112: 'I will literally punish them for their inaction', 'they will be punished by paying more', 'You literally want to punish them and fucking raise the prices' (price framed as punishment for lawful deliberation)",
+        "lines 117-119: 'the people that are not dogs, they will feel horrible... And you really want to make them feel that psychological thing' (deliberate guilt/shame pressure)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ohooffmrfo.txt#p03",
+      "source_variant_note": "Spec gloss: 'Course style is not personality impersonation or abuse.' The body contains the coach's profanity-laden, 'business is war' style (312-335) and anecdotes about Steve Jobs and Elon Musk (318-322). Nothing in the body instructs imitating the coach's persona; the character-trait material is at 373-382 (p09). Recorded as not a source procedure; the abusive-leadership content is listed under unsafe_or_rejected.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Spec gloss about the review's treatment of the coach's style; not a source procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not a procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "numerical_assumptions": {"status": "explicit", "text": "'Elon Musk comes into Twitter, far as fucking 80% of people' (claim about a named person, unverified).", "quote": "Elon Musk comes into Twitter, far as fucking 80% of people, don't care, ruthless as fuck,", "lines": [322, 322]},
+        "rights_approval": {"status": "not_applicable", "reason": "Not a procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Not a procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Not a procedure."}
+      },
+      "unsafe_or_rejected": [
+        "lines 319-321: 'Steve Jobs, he used to slap, it's fucking employees... he used to hang people from the fucking window' (alleged abuse by a named real person presented as fact and as a model)",
+        "lines 323-333: 'the more... good-hearted you are in business, the sympathy and empathy, the less money you make... scared to fucking fire people... you slack a little bit, bro, you're fired... almost heartless' (abusive leadership framed as success behaviour)",
+        "line 314: ableist slur used by the coach"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ohooffmrfo.txt#p04",
+      "source_variant_note": "Body (128-146, 169-225): the 'wealth math' exercise: sum all PERSONAL expenses for 2025 on an annual basis (rent incl. any new place, car lease, food/living) plus separate one-time purchases/trips; then take average deal size × deals per month → gross, subtract tax, split net into invested and 'free money'; compare to the expense vision; then decide whether to raise deal size, sell more deals, or improve funnel metrics. Spec summary matches. The sheet itself is unavailable.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "A perspective/planning exercise the coach does with his brother and asks all members to do: set the cost of the lifestyle vision against current deal economics.", "quote": "This exercise is called the wealth math, right? And I usually do this with my brother. We talk about, okay, what's the average deal size that we get in, right?", "lines": [128, 129]},
+        "member_inputs": {"status": "explicit", "text": "Annual personal expenses (rent, new-place rent if moving, car lease, food/living) plus desired one-time purchases/trips for 2025; average deal size; deals per month; tax rate; investment split.", "quote": "So rent, even if you're moving to a new place, rent of the new place, lease of your new car, cost of food, living, etc, right? What else if you want to buy some stuff like that you would like to have new purchases?", "lines": [136, 138]},
+        "prerequisites": {"status": "explicit", "text": "Personal expenses only, not business expenses.", "quote": "Does business expenses include the tone down to personal expenses or only pure personal expenses? No, personal expenses.", "lines": [145, 146]},
+        "ordered_steps": {"status": "explicit", "text": "1) Sum yearly recurring expenses (rent, car) and add separate one-time purchases/trips for the year. 2) Take average deal size and deals per month to get monthly gross. 3) Subtract tax at your rate. 4) Split net into invested and free money. 5) Compare free money to the expense vision. 6) Decide which lever to tweak: deal size, number of deals, or funnel metrics (pitches sent, response rate, close rate).", "quote": "So your fucking rent on a yearly basis, sum it up, right? Car payments on a yearly basis, sum it up. The things that you want to buy separately as well, right? That you would like to acquire in 2025, sum it up, put it in there.", "lines": [141, 225]},
+        "decisions": {"status": "explicit", "text": "If moving, include rent for the new place for the actual months; the only-a-few-months case is acknowledged. Levers: raise deal size, sell more, or charge more per person.", "quote": "Oh, you're still living at home, so unless you want to move away from home next year, then you will have to pay rent from. Yeah, a few months only.", "lines": [159, 161]},
+        "exceptions": {"status": "explicit", "text": "Business expenses are excluded.", "quote": "No, personal expenses.", "lines": [146, 146]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Member figures (annual expense visions): 450k, 100k, 100k, 570k, 375k, 130k, 125k, 100k (155-163); group average ~300k/year ≈ 25k/month (164-165); Agil example: 5k deal size, 1-2 (modelled as 2) deals/month → 10k gross (174-181). Examples of members' numbers, not rules.", "quote": "That means around the bout of like 300k, right, for the average here. Do the math. That's almost like slightly above 25k a month in expenses, right.", "lines": [164, 165]},
+        "rights_approval": {"status": "not_applicable", "reason": "Personal planning exercise; no outgoing action."},
+        "artifacts": {"status": "unavailable", "reason": "The wealth-math Google Sheet shown on screen and shared via the program group chat (168, 403-405) is not in the body."},
+        "success_evidence": {"status": "explicit", "text": "The sheet is reviewed monthly for accountability: deals closed, price raised, average cash collected, not 'in the red'.", "quote": "Every single time you have your mom's stuff, your mom's AC, you look at the deals close, you look at the amounts that you've raised your pricing and all that stuff and the average gets collected, it keeps you accountable, right?", "lines": [248, 251]}
+      },
+      "unsafe_or_rejected": [
+        "line 150: 'New bags for your girlfriend, factor it in' (gendered example; minor)",
+        "lines 243-246: '10k per month is fucking bullshit. You're close to death, bro' and 'they are literally fisting you' (poverty shaming / crude pressure in an accountability context)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ohooffmrfo.txt#p05",
+      "source_variant_note": "Not a procedure: the group's average expense vision came to ~300k/year ≈ 25k/month (164-166), which the coach calls 'not much money'. It is the average of that call's attendees, not a universal need. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "A group-specific figure, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Figure only."},
+        "prerequisites": {"status": "not_applicable", "reason": "Figure only."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Figure only."},
+        "decisions": {"status": "not_applicable", "reason": "Figure only."},
+        "exceptions": {"status": "not_applicable", "reason": "Figure only."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Figure only."},
+        "numerical_assumptions": {"status": "explicit", "text": "~300k/year average expense vision across attendees ≈ 25k/month (derived from member-submitted figures on this call; example, not a baseline).", "quote": "I see the roundabout here is like 300kish. Yeah, 300k.", "lines": [161, 166]},
+        "rights_approval": {"status": "not_applicable", "reason": "Figure only."},
+        "artifacts": {"status": "not_applicable", "reason": "Figure only."},
+        "success_evidence": {"status": "not_applicable", "reason": "Figure only."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ohooffmrfo.txt#p06",
+      "source_variant_note": "Worked example for Agil: 2 deals × 5k = 10k gross (181); tax factor chosen as 30% (195); but the on-screen result is '6,000 bucks... we net 4k' (201-202), which is 60%, and the coach disclaims it ('There's no way that I'm paying 6k... I'm appealing to the average people', 203-205). The visible inputs do not produce the shown output; marked contradictory. Spec summary matches.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Worked example within p04, not a separate procedure."},
+        "member_inputs": {"status": "explicit", "text": "Deal size, deals per month, tax rate.", "quote": "Month one, he closes two deals on 5k. 10k net gross. What's your tax amount again?", "lines": [181, 181]},
+        "prerequisites": {"status": "not_applicable", "reason": "Example."},
+        "ordered_steps": {"status": "contradictory", "reason": "Inputs 10k gross at 30% tax (181, 195) should give 3k tax / 7k net; the screen shows 6,000 tax and 4k net (201-202). The sheet's hidden logic is not in the body."},
+        "decisions": {"status": "not_applicable", "reason": "Example."},
+        "exceptions": {"status": "not_applicable", "reason": "Example."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Example."},
+        "numerical_assumptions": {"status": "explicit", "text": "10k gross (2 × 5k); 30% tax factor chosen; shown tax 6,000 and net 4k (inconsistent with 30%); 'monthly average net, let's say it's 4k' then half invested = 2k, free money 2k (212-213). All example figures.", "quote": "So let me just factor it like this. So there's 6,000 bucks, right? 6,000, that means that we net 4k in a gills case when he would pay.", "lines": [195, 213]},
+        "rights_approval": {"status": "not_applicable", "reason": "Example."},
+        "artifacts": {"status": "unavailable", "reason": "The sheet producing the figures is on screen, not in the body."},
+        "success_evidence": {"status": "not_applicable", "reason": "Example."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ohooffmrfo.txt#p07",
+      "source_variant_note": "Tax chatter (181-195): Dubai 'doesn't count'; '9%' over 100k profit, reducible to 6-7% (Agil's claim); Netherlands 21% VAT; 'VAT starts after 100k profit... 5% VAT' (unclear jurisdiction); members claim 10-15%, 30%, 25%; the coach picks 30% as an average. Investment (207-213): the coach invests half his money, targeting a portfolio paying 4% per year in retirement, and tells members to do the same. The spec summary (hearsay; not advice/guarantee) is accurate. Recorded as figures and as the coach's personal practice; not endorsed.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Side discussion of tax rates and the coach's investment habit; not a procedure."},
+        "member_inputs": {"status": "inferred", "text": "Each member's own tax rate for the model.", "reason": "Lines 186-188 ask members to drop their tax rate in the chat.", "lines": [186, 188]},
+        "prerequisites": {"status": "not_applicable", "reason": "Not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Not a procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Not a procedure."},
+        "numerical_assumptions": {"status": "explicit", "text": "Tax: 9% over 100k profit (Dubai, member claim), reducible to 6-7%; 21% VAT (Netherlands); 5% VAT over 100k (unclear); members 10-15%, 25%, 30%; 30% chosen as the model average. Investment: coach invests 50% of income; targets 'a few mill' portfolio paying 4% per year. All hearsay/personal practice, not verified or advice.", "quote": "For me, half of my money is going to investments, half of it, right? Because I'm already calculating when I want to fucking retire and fucking I want to portfolio or fucking a few mill, right? That is going to pay me 4% every single year, right?", "lines": [181, 213]},
+        "rights_approval": {"status": "not_applicable", "reason": "Not a procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "None."},
+        "success_evidence": {"status": "not_applicable", "reason": "None."}
+      },
+      "unsafe_or_rejected": [
+        "lines 207-211: 'I don't know if you guys invest your money, but you better fucking do... half of my money is going to investments... you guys should do the same' (personal investment directive to members; not financial advice to adopt)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ohooffmrfo.txt#p08",
+      "source_variant_note": "Body (219-225, 239-250): after the wealth math, 'tweak' levers: raise deal size, sell more deals, or charge more per client; 'If I go from 5 to 10, everything doubles' (221-222); plug monthly deal sizes into the sheet as they rise (5k, 6k, 7.5k, 10k, 15k 'whatever... this can vary'); check funnel metrics (pitches sent, response rate, close rate). Spec summary (scenarios, not auto updates; doubling price does not guarantee doubled net) is a corrective; the body does assert doubling. Recorded as the source's claim.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies after the wealth-math comparison shows a shortfall; choose which lever to change.", "quote": "and see, okay, fuck, I need to maybe tweak my fucking deal size up, or I need to fucking sell more, get this amount of up the number of deals, or I need to fucking figure out how I need to charge more and get more money from a single person, right?", "lines": [219, 221]},
+        "member_inputs": {"status": "explicit", "text": "Planned monthly deal sizes; number of pitches sent; response rate; close rate.", "quote": "okay, a amount of deals need to go up, okay, like how many pages am I sending? What is the response rate? What is the sales cost taken? Then deals closer.", "lines": [222, 224]},
+        "prerequisites": {"status": "inferred", "text": "The wealth-math sheet with current numbers.", "reason": "Lines 238-239.", "lines": [238, 239]},
+        "ordered_steps": {"status": "explicit", "text": "1) Plug in planned deal sizes month by month as pricing rises. 2) Watch the sheet to stay out of the red. 3) Reverse-engineer activity: increase pitches (e.g., from 25 to 100), cut distractions. 4) Review monthly.", "quote": "Your average deal size for month one is maybe 5k and then the second month is maybe 6k because you're up to price, third month is maybe 7 and a half, then 10, then 15, whatever, right? And this can vary as well.", "lines": [239, 258]},
+        "decisions": {"status": "explicit", "text": "Three levers: raise deal size, increase deal count, or charge more per client; which to pull depends on the gap.", "quote": "If I go from 5 to 10, everything doubles, right? If I go double the deal sizes, everything doubles.", "lines": [221, 222]},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "explicit", "text": "Scenario deal sizes 5k → 6k → 7.5k → 10k → 15k (illustrative, 'this can vary'); pitches 25 → 100 minimum (example, 257); 'from 5 to 10, everything doubles' (source claim, not verified); coach's Dubai rent ~60k, car lease 4.5k, living 30-50k (personal anecdotes, 227-231); member generated $300,000 for a client while earning ~10k/month (244-245, anecdote).", "quote": "Only 25, bro, I need, this is going to be serious, I need to 100 minimum", "lines": [221, 258]},
+        "rights_approval": {"status": "not_applicable", "reason": "Internal planning."},
+        "artifacts": {"status": "unavailable", "reason": "The sheet is external; the body only describes plugging numbers in."},
+        "success_evidence": {"status": "explicit", "text": "Monthly review of deals closed, pricing raised, average cash collected; not in the red.", "quote": "it keeps you accountable, right? To see that you're not going into the fucking minus, into the red, right?", "lines": [250, 251]}
+      },
+      "unsafe_or_rejected": [
+        "lines 259-263: coach pitches members that 'the inner circle price is going up' during the lesson (self-promotion with price-rise pressure; not a member procedure)"
+      ],
+      "implementation_links": []
+    },
+    {
+      "id": "C/ohooffmrfo.txt#p09",
+      "source_variant_note": "Body (373-382): identity/character work: if unhappy with the year's result, ask which character traits to adopt and which to let go; the coach tells his salespeople to write the traits of their '2.0' version (confident, high energy, composed, connected, challenging cadence, direct) and put it above the laptop to read before sales calls. The surrounding material (340-368) models a 'no room to reflect' close and 'less tolerant' character, recorded under unsafe_or_rejected. Spec summary (optional, non-clinical reflection) is a fair reading of 373-382 alone.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "Applies when a member is unhappy with a result and wants to change behaviour; also a pre-call ritual for salespeople.", "quote": "if you are not happy with a certain result that you've gotten this year, right, you really need to look inwards and say what kind of character traits do I need to get a different outcome,", "lines": [374, 376]},
+        "member_inputs": {"status": "explicit", "text": "A self-chosen list of character traits for the '2.0' version.", "quote": "I write down the character traits of fucking your version, 2.0, put it above your fucking MacBook, you have your sales call, you look at, okay, I'm gonna be that, okay, confident, high energy, composed, connected and challenging cadence, okay, direct, put it,", "lines": [379, 381]},
+        "prerequisites": {"status": "not_applicable", "reason": "Personal reflection."},
+        "ordered_steps": {"status": "explicit", "text": "1) Identify traits needed for a different outcome and traits to let go. 2) Write the 2.0 traits down and place them above the laptop. 3) Read them before each sales call and embody them.", "quote": "what kind of character traits do I need to let go of right now that's holding me back from the result that I want to get, that's what you want to do, right, even told my salespeople,", "lines": [376, 382]},
+        "decisions": {"status": "not_applicable", "reason": "Single path."},
+        "exceptions": {"status": "unknown", "reason": "Not stated."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "Not stated."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures in 373-382."},
+        "rights_approval": {"status": "not_applicable", "reason": "Personal practice."},
+        "artifacts": {"status": "explicit", "text": "A written list of 2.0 character traits displayed at the workstation.", "quote": "put it above your fucking MacBook", "lines": [379, 380]},
+        "success_evidence": {"status": "unknown", "reason": "No measure given; the coach claims Jo and Joseph 'would make double the money' with a character switch (365-368), an assertion."}
+      },
+      "unsafe_or_rejected": [
+        "lines 340-362: modelled close that denies the prospect time to reflect: 'I'll send you the contract right now, you go to a room... you come back... you sign it right now... we have kids to feed... you don't give him any room bro' (coercive contract-signing pressure)",
+        "lines 365-368: 'they're nice guys man... if they only made that switch, and being more of a direct person, being more less tolerant' framed as the fix for not closing (pressure/low-empathy as a sales trait)"
+      ],
+      "implementation_links": []
+    }
+  ]
+}

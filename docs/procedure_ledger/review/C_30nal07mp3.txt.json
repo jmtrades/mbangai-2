@@ -1,0 +1,129 @@
+{
+  "source_id": "C/30nal07mp3.txt",
+  "raw_sha256": "f938e4807fd8c1ae6f9344917b6b71b306720ddf8ce819b21ec9249bca90f5d3",
+  "reviewer": "claude-fable-5-1 in-session semantic review, batch 04",
+  "reviewed_at": "2026-11-08",
+  "source_notes": [
+    "No byline or named author. First-person screen-share narration by an unnamed ads operator setting up a campaign for 'this client' (lines 2-3). Do not assert sole authorship.",
+    "Screen-share transcript: many steps refer to on-screen controls ('this option here', 'right here', line 9, 19, 27) whose exact labels are only partly spoken. Where the label is spoken it is quoted; otherwise marked inferred.",
+    "Degraded ranges: line 55 is a repeated garbled fragment ('So you can make it.' x4); line 56 fragment; line 99 ('of the item compete with the big') garbled; line 149 truncated mid-sentence.",
+    "Contradiction inside the body: audience naming uses '360' (line 78) and then '365' (line 84, 137) for the retention days. Recorded in p02 and p04.",
+    "Lines 52-53 and 115-116 are the client's on-screen post captions being read aloud, not instructions."
+  ],
+  "procedures": [
+    {
+      "id": "C/30nal07mp3.txt#p01",
+      "source_variant_note": "Body matches the spec summary: create a Meta campaign named 'Hammer Them' targeting a custom audience of people who recently booked calls, optimized for engagement -> video views -> ThruPlay, with CBO on and a budget scaled to audience size; use original audience options, uncheck 'reach people beyond', and set placements to Instagram only unless the content was cross-posted to Facebook. Variants: post engagement vs video views (speaker prefers video views); budget tiers by audience size; placements by cross-post status.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "When setting up a content retargeting ('Hammer Them') sequence that shows already-published organic videos to people who recently booked a sales call.", "quote": "set up the Hammer Them Strategy for a content retargeting sequence", "lines": [1, 3]},
+        "member_inputs": {"status": "explicit", "text": "A retargeting audience of recent call bookers (customer list upload or website audience of the booking page); a daily budget; the Instagram/Facebook page; already-published video posts.", "quote": "this could be like a customer list, or this could also be like a website audience of people who like recently hit the book of call page", "lines": [29, 33]},
+        "prerequisites": {"status": "explicit", "text": "Content to be used must already be published on the page; the booked-call audience must exist in the Audiences section; cross-posting to Facebook determines whether Facebook placements are allowed.", "quote": "we want the content we're going to use to ideally already be published.", "lines": [46, 48]},
+        "ordered_steps": {"status": "explicit", "text": "1) Go to Audiences section and make sure the booked-call audience exists (4-5). 2) Press Create campaign; name it e.g. 'Hammer Them - recent book calls' (6-8). 3) Select 'Optimize for engagement' (9). 4) Turn campaign budget optimization on and set a daily budget (10-17). 5) Name the ad set 'vid one - people booked calls'; set conversion location 'on your ad'; choose video views; maximize for ThruPlay (18-26). 6) In targeting, 'switch to original audience options' -> 'use original audience'; select the booked-calls audience (27-33). 7) Uncheck 'reach people beyond' (33-34). 8) Placements: manual; uncheck everything but Instagram unless the post was cross-posted to Facebook (35-43).", "quote": "you could either do post engagement or video views, I always like doing video views and then doing this maximize for through play.", "lines": [4, 43]},
+        "decisions": {"status": "explicit", "text": "(a) Post engagement vs video views: speaker always chooses video views + ThruPlay (20-22). (b) Budget: $25/day possible; with 100-200 people the example runs $100/day; with fewer than 170 people use ~$50-$75/day (11-16). (c) Placements: if post exists only on Instagram -> Instagram only; if cross-posted -> Facebook may be added (38-40).", "quote": "if you've only posted it to Instagram and you did not cross posted to Facebook, then you can only do it on Instagram. If you did cross posted to Facebook, then you can also select the Facebook option.", "lines": [11, 40]},
+        "exceptions": {"status": "explicit", "text": "Never enable 'reach people beyond' your audience (Advantage expansion).", "quote": "Right here where it says reach people beyond unchecked that fucking box. Do not check that box. Make sure it is unselected.", "lines": [33, 34]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "The body gives no stop/wait condition for this part; it goes straight through to publish."},
+        "numerical_assumptions": {"status": "explicit", "text": "'10 or less' audiences (line 5, meaning unclear - degraded); $25/day as a possible budget; 100-200 people in audience as a typical size; example: $100/day, first nine days of the month, 170 people reached 27 times each (example, not rule); <170 people -> $50 or $75/day (recommendation); ThruPlay = 15-second video views; 30-day booked calls as a naming example (line 8).", "quote": "this as an example is 100 bucks a day, and this is just for the first nine days of the month, we've already hit people 170 people 27 times, so like if you've got less than 170 people, I would encourage maybe like a $50 a day budget, a $75 a day budget", "lines": [5, 22]},
+        "rights_approval": {"status": "inferred", "text": "Launching the campaign spends the member's ad budget and publishes ads from their page; the body tells the operator to 'press publish' but names no approval step. Member budget sign-off and page access are required.", "reason": "Budget and publish are the member's spend/publish actions; the body is silent on approval.", "lines": [10, 17]},
+        "artifacts": {"status": "explicit", "text": "A Meta campaign ('Hammer Them') with CBO, one ad set per video ('vid one...'), targeting the booked-calls custom audience.", "quote": "we're going to name it like the Hammer Them, and then you could put like recent book calls, or like 30-day book calls", "lines": [6, 8]},
+        "success_evidence": {"status": "inferred", "text": "The body cites frequency (people reached x times) as the working signal; no target or window is set for this part.", "reason": "Line 14 reports '170 people 27 times' as a progress figure; the explicit feedback use of frequency is in p03.", "lines": [13, 14]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/30nal07mp3.txt#p02",
+      "source_variant_note": "Body matches the spec summary: use an existing published post (grab its URL from Instagram), then for each video create a 3-second-view custom audience and exclude it from that video's ad set so nobody sees a video twice; duplicate the ad set per video, swapping both the creative and its exclusion. The retention-days figure is stated as 360 and then 365 (contradiction).",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After the campaign/ad set shell is built (p01), when adding each already-published video as its own ad set with a self-exclusion.", "quote": "we have to create an audience, custom audience for a video, okay? We're gonna select three second video views", "lines": [57, 66]},
+        "member_inputs": {"status": "explicit", "text": "The page/Instagram account to run from; the URL or identity of each published post to use.", "quote": "you see up here in the URL bar, where it has this right here. So I can grab that and I can actually use that", "lines": [45, 54]},
+        "prerequisites": {"status": "explicit", "text": "The videos are already published on the page (ideally reels); the campaign from p01 exists.", "quote": "this is content that's already published on these pages.", "lines": [46, 48]},
+        "ordered_steps": {"status": "explicit", "text": "1) Select the page to run from (45-46). 2) Ad Setup -> Use Existing Post; select the post, or copy its URL from Instagram (48-54). 3) Go to the Audiences tab (progress is saved) (58-62). 4) Create custom audience -> Video -> 3-second video views -> select the Instagram account -> find the video (63-72). 5) Name it '3 seconds - <first words of caption> - 365' (73-84). 6) Back in the campaign, open the ad set, Add Exclusions, exclude that audience (87-99). 7) Duplicate the ad set as 'Vid two'; remove the old exclusion; change the video at ad level (105-118). 8) Create the new video's 3-second audience and exclude it (124-143). 9) Repeat for every video (144-145). 10) Press publish (163-164).", "quote": "as soon as somebody sees three seconds of this right here, as soon as they see three seconds of it, they'll never see it again, okay? And then we do that for every video that we want to add.", "lines": [45, 145]},
+        "decisions": {"status": "inferred", "text": "Select post in Ads Manager's picker vs paste the Instagram post URL - both offered as ways to identify the existing post.", "reason": "Lines 49-54 describe both routes without naming a condition for choosing one.", "lines": [49, 54]},
+        "exceptions": {"status": "explicit", "text": "When duplicating an ad set, remove the previous video's exclusion because it belongs to the other video.", "quote": "Just get rid of that exclusion because it's for the other video.", "lines": [109, 110]},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "No stop/wait conditions stated."},
+        "numerical_assumptions": {"status": "contradictory", "text": "3-second video views define the exclusion audience (rule); audience retention named as '360' on line 78 and '365' days on lines 84 and 137; 31 videos in the finished example (example, not rule, line 148).", "reason": "Line 78 says 'dash 360 button' while lines 84 and 137 say '365 representing the amount of days' / 'caption, 365' - incompatible figures for the same label. Verify the platform's supported retention rather than pick one.", "lines": [78, 84]},
+        "rights_approval": {"status": "inferred", "text": "Requires access to the member's Instagram account/page and Ads Manager, and member sign-off to publish; the body's 'press publish' (163) is an instruction to the operator, not authorization.", "reason": "The body does not discuss permission.", "lines": [163, 164]},
+        "artifacts": {"status": "explicit", "text": "One 3-second-video-view custom audience per video, named '3 seconds - <caption words> - 365'; one ad set per video with that audience excluded.", "quote": "So you wanna do three seconds and then dash the name and then dash 360 button.", "lines": [73, 84]},
+        "success_evidence": {"status": "unknown", "reason": "This part gives no success measure beyond the finished structure (line 146-149, truncated)."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/30nal07mp3.txt#p03",
+      "source_variant_note": "Body matches: once ad sets run, higher-frequency ad sets reveal videos people do not watch for 3 seconds, which is feedback on the organic hook. Brief observation, not a full procedure.",
+      "fields": {
+        "trigger_applicability": {"status": "explicit", "text": "After the Hammer Them campaign has run and per-video frequencies are visible.", "quote": "So you can also tell very easily, by the way, like in terms of the higher frequencies,", "lines": [150, 151]},
+        "member_inputs": {"status": "not_applicable", "reason": "Reads existing Ads Manager data; nothing extra to supply."},
+        "prerequisites": {"status": "inferred", "text": "The per-video ad sets with 3-second exclusions (p02) are live.", "reason": "Frequency only separates watched/unwatched videos because of the exclusions set up in p02.", "lines": [100, 105]},
+        "ordered_steps": {"status": "explicit", "text": "1) Compare frequency per ad set. 2) Treat high-frequency videos as ones people do not watch 3 seconds of. 3) Use that to revise the organic opening hook.", "quote": "these are the videos that people are essentially not watching three seconds of the first time. So it also gives you some feedback on your organic content", "lines": [150, 158]},
+        "decisions": {"status": "not_applicable", "reason": "Single observation, no branch."},
+        "exceptions": {"status": "unknown", "reason": "None given."},
+        "refusal_hold_conditions": {"status": "unknown", "reason": "None given."},
+        "numerical_assumptions": {"status": "explicit", "text": "3 seconds as the watched threshold; no frequency threshold stated.", "quote": "not watching three seconds of the first time", "lines": [153, 153]},
+        "rights_approval": {"status": "not_applicable", "reason": "Reading analytics; no outgoing or spend action."},
+        "artifacts": {"status": "inferred", "text": "A note on which videos need a new opening hook.", "reason": "The body says 'potentially you need to change the opening hook' (157) but names no written output.", "lines": [156, 158]},
+        "success_evidence": {"status": "explicit", "text": "Per-video frequency in Ads Manager as the indicator; no window given.", "quote": "in terms of the higher frequencies, these are the videos that people are essentially not watching three seconds of", "lines": [151, 153]}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/30nal07mp3.txt#p04",
+      "source_variant_note": "Not a procedure; a spec-author flag of the 360/365 contradiction in the audience-naming step. The body indeed says '360' (line 78) then '365' (line 84) and again '365' (line 137).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Flag, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Flag, not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Flag, not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Flag, not a procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Flag, not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Flag, not a procedure."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Do not resolve 360 vs 365 by guessing; confirm the platform's supported retention window.", "reason": "Spec-author instruction; the body itself gives no resolution.", "lines": [78, 84]},
+        "numerical_assumptions": {"status": "contradictory", "text": "360 (line 78) vs 365 days (lines 84, 137) for the custom-audience retention label.", "reason": "Two different figures for the same value within six lines.", "lines": [78, 84]},
+        "rights_approval": {"status": "not_applicable", "reason": "Flag, not a procedure."},
+        "artifacts": {"status": "not_applicable", "reason": "Flag, not a procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Flag, not a procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/30nal07mp3.txt#p05",
+      "source_variant_note": "Not a procedure; spec-author guardrail. The body does instruct 'press publish' (lines 163-164) and references the final page before publish (line 35); that is a narration step, not member authorization.",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Guardrail, not a procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Guardrail, not a procedure."},
+        "prerequisites": {"status": "not_applicable", "reason": "Guardrail, not a procedure."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Guardrail, not a procedure."},
+        "decisions": {"status": "not_applicable", "reason": "Guardrail, not a procedure."},
+        "exceptions": {"status": "not_applicable", "reason": "Guardrail, not a procedure."},
+        "refusal_hold_conditions": {"status": "inferred", "text": "Hold before publishing until the member approves the campaign, budget and creatives.", "reason": "Reviewer/product rule; the body only says to publish.", "lines": [163, 164]},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "explicit", "text": "The body's publish instruction exists but is a tutorial step; it is not authorization to spend or publish on a member's account.", "quote": "Just make sure you go up here and press publish and then, you know, publish your way.", "lines": [163, 164]},
+        "artifacts": {"status": "not_applicable", "reason": "Guardrail, not a procedure."},
+        "success_evidence": {"status": "not_applicable", "reason": "Guardrail, not a procedure."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    },
+    {
+      "id": "C/30nal07mp3.txt#p06",
+      "source_variant_note": "Not a procedure and not in the body at all; the spec author is noting that the product's generic ad launcher (lead/traffic objective, Advantage audience) does not implement this engagement/ThruPlay/original-audience strategy. The body's relevant requirements are: Optimize for engagement (9), video views + ThruPlay (21-22), original audience options (27-28), 'reach people beyond' unchecked (33-34).",
+      "fields": {
+        "trigger_applicability": {"status": "not_applicable", "reason": "Implementation note, not a body procedure."},
+        "member_inputs": {"status": "not_applicable", "reason": "Implementation note."},
+        "prerequisites": {"status": "not_applicable", "reason": "Implementation note."},
+        "ordered_steps": {"status": "not_applicable", "reason": "Implementation note."},
+        "decisions": {"status": "not_applicable", "reason": "Implementation note."},
+        "exceptions": {"status": "explicit", "text": "The body requires the opposite of Advantage audience expansion: original audience options with 'reach people beyond' unchecked.", "quote": "There's this option that says switch to original audience options, click that, press this use original audience button", "lines": [27, 34]},
+        "refusal_hold_conditions": {"status": "not_applicable", "reason": "Implementation note."},
+        "numerical_assumptions": {"status": "not_applicable", "reason": "No figures."},
+        "rights_approval": {"status": "not_applicable", "reason": "Implementation note."},
+        "artifacts": {"status": "not_applicable", "reason": "Implementation note."},
+        "success_evidence": {"status": "not_applicable", "reason": "Implementation note."}
+      },
+      "unsafe_or_rejected": [],
+      "implementation_links": []
+    }
+  ]
+}
