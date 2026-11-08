@@ -64341,7 +64341,7 @@
     "note": "Attribution evidence only. No authentication of sole authorship exists for any supplied body; programme hosting, headers and mentions do not prove who authored or certified anything.",
     "package01_tag": {
      "authorship": "mbang-signed",
-     "evidence": "project signature record (SIGNED_BY_MBANG)",
+     "evidence": "project signature record (SIGNED_BY_MBANG); no byline in the body: unconfirmed, owner decision pending (docs/procedure_ledger/REVIEW_FINDINGS.md)",
      "source": "mbang"
     },
     "primary_class": "named_teacher_mention",

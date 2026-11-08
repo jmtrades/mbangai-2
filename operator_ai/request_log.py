@@ -30,6 +30,23 @@ STATS = {"dropped": 0}
 _err_check = {"at": 0.0}
 _salts = {}
 
+_ABS_PATH = re.compile(r"""(?:[A-Za-z]:[\\/]|(?<![\w.])/(?:home|root|srv|var|tmp|opt|usr|etc|workspace|mnt|data|app|Users)/)[^\s'"<>:,;)]*""")
+_SECRET = re.compile(r"(xai-|sk-|Bearer\s+|Key\s+)[A-Za-z0-9_:.\-]{8,}")
+_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z0-9.-]+")
+_LONG_ID = re.compile(r"(?<![A-Za-z0-9])(?=[A-Za-z_-]*[0-9])[A-Za-z0-9_-]{24,}(?![A-Za-z0-9])")   # a digit, so long code names survive
+def scrub_error_text(s):
+    """Error-log text: no server paths, keys, addresses or long tokens. Keeps the file's own name, which is what a reader needs."""
+    s = _ABS_PATH.sub(lambda m: "[path]/" + re.split(r"[\\/]", m.group(0).rstrip("\\/"))[-1], str(s or ""))
+    s = _SECRET.sub(lambda m: m.group(1) + "[REDACTED]", s)
+    return _LONG_ID.sub("[id]", _EMAIL.sub("[email]", s))
+def scrub_error_record(rec):
+    """Also applied on read, so lines written before this existed don't leak through the owner's error page."""
+    out = dict(rec)
+    for k in ("msg", "path"):
+        if k in out: out[k] = scrub_error_text(out[k])
+    if "at" in out: out["at"] = re.split(r"[\/]", str(out["at"]))[-1]   # file:line only
+    return out
+
 def _logs_dir(): return Path(config.DATA_DIR) / "logs"
 def log_path(): return _logs_dir() / "requests.jsonl"
 def errors_path(): return _logs_dir() / "errors.jsonl"

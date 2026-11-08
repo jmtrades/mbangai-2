@@ -317,9 +317,12 @@ def test_lifecycle_plan_enroll_and_worker_releases_drafts_only(w):
     queued = [s["id"] for s in _steps(e2["seq_id"]) if s["status"] == "queued"]
     assert queued and _cancel(e2["seq_id"]) == len(queued)                   # a fresh sequence: every unreleased step is cancelled, and counted
     from operator_ai import lifecycle as LC
-    with tenancy.use(w["ta"]):   # a cancelled plan leaves the HTTP surface (404 below), so read the steps where they live
+    with tenancy.use(w["ta"]):
         assert [s["status"] for s in LC.steps(e2["seq_id"]) if s["id"] in queued] == ["cancelled"] * len(queued)
-    assert a.get(P + f"/lifecycle/sequences/{e2['seq_id']}/steps").status_code == 404
+    over_http = {s["id"]: s for s in _steps(e2["seq_id"])}                    # the owner can still read what was stopped, and why
+    assert all(over_http[i]["status"] == "cancelled" and over_http[i]["error"] == "DEMO stop" for i in queued)
+    assert w["b"].get(P + f"/lifecycle/sequences/{e2['seq_id']}/steps").status_code == 404     # still this workspace's only
+    assert a.post(P + f"/lifecycle/sequences/{e2['seq_id']}/cancel", json={"why": "again"}).status_code == 404   # and it can't be cancelled twice
     _bad_shapes(c, "POST", P + "/lifecycle/plans")
     assert c.post(P + "/lifecycle/plans", json={"contact": {"name": "no address"}}).status_code == 400
 

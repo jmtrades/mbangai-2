@@ -29,7 +29,8 @@ SECRETS_FILE = Path(_env("OPERATOR_SECRETS_FILE", "/home/box/.config/growthops/s
 # Knowledge data center (datacenter-v1, operator_ai/knowledge_store.py): the ONLY place the app reads knowledge from.
 # Append-only, versioned, content-addressed; views/current is the read view materialised from the ledger. The raw originals
 # (course, SOPs, KB ingest dirs, Haynes crawl) are only ever read by the store's sync, never by the app.
-KNOWLEDGE_STORE = Path(_env("OPERATOR_KNOWLEDGE_STORE", "/workspace/operator-ai/data/knowledge_store"))
+REPO_ROOT = Path(__file__).resolve().parent.parent
+KNOWLEDGE_STORE = Path(_env("OPERATOR_KNOWLEDGE_STORE", REPO_ROOT / "data" / "knowledge_store"))
 STORE_VIEW = KNOWLEDGE_STORE / "views" / "current"
 # READ-ONLY corpus locations: inside the store's read view
 TRANSCRIPTS_DIR = Path(_env("OPERATOR_TRANSCRIPTS", STORE_VIEW / "course" / "transcripts"))
@@ -39,7 +40,7 @@ METHOD_FILE = Path(_env("OPERATOR_METHOD_FILE", STORE_VIEW / "method" / "mbang_m
 
 # Extended knowledge base (SPEC_MBANG_v2.md). Ingested public material lives under KB_DIR/<corpus>/ (gitignored, never in /workspace/course or /sops).
 KB_DIR = Path(_env("OPERATOR_KB_DIR", DATA_DIR / "kb"))   # ingestion WRITE side; the app reads kb_sources.read_root()
-KB_STORE_SOURCE = Path(_env("OPERATOR_KS_KB_SRC", "/workspace/operator-ai/data/kb"))   # the KB dir the store syncs from
+KB_STORE_SOURCE = Path(_env("OPERATOR_KS_KB_SRC", REPO_ROOT / "data" / "kb"))   # the KB dir the store syncs from
 # Third-party public material (licence_status=licence_pending). Junior switched it ON (21 Oct 2026, 13:10 UK, via Grok Bot).
 # Public still does not mean licensed for a paid product: every third-party chunk carries licence_pending, the owner view shows it,
 # and students only ever see neutral method labels. Set OPERATOR_KB_THIRD_PARTY_PUBLIC=0 to switch it off again.

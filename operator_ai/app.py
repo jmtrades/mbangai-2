@@ -280,10 +280,11 @@ async def _unhandled(request, exc):
     try:
         ERR_LOG.parent.mkdir(parents=True, exist_ok=True)
         fr = _tb.extract_tb(exc.__traceback__)[-1:] if exc.__traceback__ else []
+        from . import request_log as _rl
         rec = {"ts": time.time(), "ref": ref, "method": request.method, "path": request.url.path[:200],
                "who": "member" if (request.headers.get("x-session") or request.cookies.get("opai_session") or "").startswith("T.") else "owner/staff",
-               "type": type(exc).__name__, "msg": str(exc)[:300], "at": f"{fr[0].filename.rsplit('/', 1)[-1]}:{fr[0].lineno}" if fr else ""}
-        with open(ERR_LOG, "a") as f: f.write(json.dumps(rec) + "\n")
+               "type": type(exc).__name__, "msg": str(exc)[:300], "at": f"{os.path.basename(fr[0].filename)}:{fr[0].lineno}" if fr else ""}
+        with open(ERR_LOG, "a") as f: f.write(json.dumps(_rl.scrub_error_record(rec)) + "\n")
     except Exception: pass
     return JSONResponse({"detail": f"Something went wrong on our side. It's logged (ref {ref}); please try again.", "ref": ref}, status_code=500)
 
@@ -293,7 +294,9 @@ def ops_errors(limit: int = 100, u=Depends(auth.require("console"))):
     except FileNotFoundError: lines = []
     out = []
     for l in reversed(lines):
-        try: out.append(json.loads(l))
+        try:
+            from . import request_log as _rl
+            out.append(_rl.scrub_error_record(json.loads(l)))
         except Exception: pass
     return {"errors": out, "count": len(out), "file": "data/logs/errors.jsonl"}
 

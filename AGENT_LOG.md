@@ -129,3 +129,12 @@ Tests/results: Focused only. New: test_schema_after_db_replaced 20 passed (faile
 What's next: Small residuals (hardcoded paths, error log scrubbing, blank knowledge-store setting, cancelled steps over HTTP), then the user's choice on large-usage items.
 Blockers: docs/PRODUCTION_PASS_HANDOFF.md.
 ```
+
+```text
+Date/time: 2026-11-08 20:17 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Store paths follow the checkout; blank settings mean unset. Cancelled lifecycle steps readable over HTTP. Error log and its page scrubbed. Regenerated a one-line stale procedure ledger. No paid call, send, real account change, push or deployment.
+Tests/results: Focused only, see the commit. Full integrated and per-file runs not repeated. No Linux run.
+What's next: User's choice on large-usage items.
+Blockers: docs/PRODUCTION_PASS_HANDOFF.md.
+```

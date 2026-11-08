@@ -18,11 +18,14 @@ CLI:  python -m operator_ai.knowledge_store {sync|ingest --source haynes <dir|ma
 import argparse, contextlib, datetime as dt, fcntl, hashlib, io, json, os, re, shutil, sqlite3, struct, subprocess, sys, tarfile, tempfile, time
 from pathlib import Path
 
-LIVE_ROOT = "/workspace/operator-ai"
-ROOT = Path(os.environ.get("OPERATOR_KNOWLEDGE_STORE", f"{LIVE_ROOT}/data/knowledge_store"))
-REPLICA = Path(os.environ.get("OPERATOR_KNOWLEDGE_REPLICA", "/var/lib/mbang-knowledge/replica"))
-MIRROR = Path(os.environ.get("OPERATOR_KNOWLEDGE_MIRROR",
-                             "/cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge/datacenter"))
+LIVE_ROOT = str(Path(__file__).resolve().parent.parent)   # this checkout, wherever it's deployed
+def _env_path(name, default):
+    """Blank counts as unset, same as config._env. Path("") would otherwise mean the current directory, and the store writes there."""
+    return Path((os.environ.get(name) or "").strip() or default)
+ROOT = _env_path("OPERATOR_KNOWLEDGE_STORE", f"{LIVE_ROOT}/data/knowledge_store")
+REPLICA = _env_path("OPERATOR_KNOWLEDGE_REPLICA", "/var/lib/mbang-knowledge/replica")
+MIRROR = _env_path("OPERATOR_KNOWLEDGE_MIRROR",
+                   "/cursor/stores/store-06a394ba-a9d1-4489-969b-8604c9c7e63a/knowledge/datacenter")
 PACK_MAX = int(os.environ.get("OPERATOR_KNOWLEDGE_PACK_MAX", str(48 * 1024 * 1024)))
 # the agent-store mount refuses any single file over ~100MB (EINVAL), so a pack bigger than VOL_MAX is written as volumes:
 # pNNN.tar (first VOL_MAX bytes) + pNNN.tar.v002, .v003 ...; the pack's sha256/size are over the volumes concatenated in order.
@@ -43,7 +46,7 @@ GENESIS = "0" * 64
 FORMAT = "mbang-knowledge-store/1"
 
 # ---- sync sources (the ONLY module allowed to know where the raw originals live; everything else reads views/current) ----
-def _src(env, default): return Path(os.environ.get(env, default))
+def _src(env, default): return _env_path(env, default)
 def sources():
     return [
         dict(name="course", root=_src("OPERATOR_KS_COURSE_SRC", "/workspace/course"), view="course"),

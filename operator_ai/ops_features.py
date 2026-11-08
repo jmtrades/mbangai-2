@@ -572,10 +572,11 @@ def lc_enroll(u, pid):
     S.update(rec["id"], "lifecycle_plan", u, data={**d, "enrolment": e}, status="enrolled", scope="team", event="enrolled", detail={"seq_id": e["seq_id"]})
     return {**e, "note": "Steps are scheduled. Each one becomes an approval-queue draft when it falls due (ops worker / lifecycle tick); nothing is sent here."}
 
-def _lc_seq_owned(u, seq_id):
-    """A sequence id is only addressable through this workspace's enrolled plans."""
-    for r in S.list_("lifecycle_plan", u, scope="team", status="enrolled", limit=500):
-        if str((r["data"].get("enrolment") or {}).get("seq_id")) == str(seq_id): return r
+def _lc_seq_owned(u, seq_id, statuses=("enrolled",)):
+    """A sequence id is only addressable through this workspace's plans in these states."""
+    for st in statuses:
+        for r in S.list_("lifecycle_plan", u, scope="team", status=st, limit=500):
+            if str((r["data"].get("enrolment") or {}).get("seq_id")) == str(seq_id): return r
     raise S.NotFound("lifecycle_sequence")
 
 def lc_cancel(u, seq_id, b):
@@ -587,7 +588,7 @@ def lc_cancel(u, seq_id, b):
 
 def lc_steps(u, seq_id):
     from . import lifecycle as LC
-    _lc_seq_owned(u, seq_id)
+    _lc_seq_owned(u, seq_id, ("enrolled", "cancelled"))   # what was stopped, and why, stays readable after a cancel
     return LC.steps(int(seq_id))
 
 def lc_prefs_get(u, recipient):

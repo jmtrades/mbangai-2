@@ -61,7 +61,7 @@ def _probe(docs=False):
 
 def test_production_defaults_read_from_store_view():
     p = _probe(); v = p["view"]
-    assert v.endswith("knowledge_store/views/current")
+    assert Path(v).as_posix().endswith("knowledge_store/views/current")
     for k in ("transcripts", "sops", "course", "method", "kb_read", "active"): assert p[k].startswith(v), (k, p[k])
     assert all(r.startswith(v) for r in p["roots"]), p["roots"]
 
