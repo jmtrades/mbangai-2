@@ -165,3 +165,12 @@ Tests/results: 3 shards, 39 minutes: 5,024 passed, 25 failed, 1 error, 31 skippe
 What's next: User's decision on the citation path finding.
 Blockers: /api/coaching sends logged-in users absolute server paths in citations. Not fixed.
 ```
+
+```text
+Date/time: 2026-11-08 22:14 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Fixed the citation path leak on the user's instruction. Coaching, critique and diagnostic citations carry doc_id instead of the absolute server path. /api/source takes doc and refuses a path. /api/runs/{id} strips path and _path from citations on read, which covers saved runs. Classic screen updated to open by doc_id.
+Tests/results: CONTROLLED. New test_source_refs. With coaching, diagnostic, core, buyer isolation, public proxy, webinar chain and attribution files: 122 passed, 1 skipped. test_coaching unchanged and passing. No full rerun, no Linux run, classic screen not opened in a browser.
+What's next: User's choice on large-usage items.
+Blockers: Remaining path exposure not audited route by route. vslfunnel.py:503 still returns path in owner-only grounding.
+```

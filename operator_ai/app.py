@@ -673,14 +673,18 @@ def owner_notes(q: str = "", k: int = 5, u=Depends(R("settings"))):
     return {"visibility": "owner_only", "docs": [d["title"] for d in docs],
             "results": [{"title": c.title, "lines": f"{c.line_start}-{c.line_end}", "score": sc, "text": c.text} for sc, c in hits[:max(1, min(k, 20))]]}
 @app.get("/api/source")
-def source(path: str, start: int = 1, end: int = 0):
-    allowed = {d["path"]: d for d in corpus.list_documents()}   # only switched-on corpora are servable
-    if path not in allowed: raise HTTPException(403, "not a corpus file")
-    lic = allowed[path].get("licence_status", "owner")
+def source(doc: str = "", start: int = 1, end: int = 0):
+    """One corpus document by its doc_id. Callers never send or receive a server path."""
+    allowed = {d["doc_id"]: d for d in corpus.list_documents()}   # only switched-on corpora are servable
+    if doc not in allowed: raise HTTPException(403, "not a corpus file")
+    path = allowed[doc]["path"]
+    lic = allowed[doc].get("licence_status", "owner")
     lines = open(path, errors="ignore").read().splitlines(); end = end or start + 30
     lo, hi = max(1, start - 3), min(len(lines), end + 3)
     from . import knowledge_store as _ks
-    return {"path": _ks.display_path(path), "from": lo, "to": hi, "highlight": [start, end], "lines": [scrub_ref(l, lic) for l in lines[lo - 1:hi]]}
+    shown = _ks.display_path(path)
+    if Path(shown).is_absolute(): shown = allowed[doc].get("title") or doc   # a file outside the store view has no relative name to show
+    return {"path": shown, "from": lo, "to": hi, "highlight": [start, end], "lines": [scrub_ref(l, lic) for l in lines[lo - 1:hi]]}
 
 # ---- agents ----
 @app.post("/api/coach")
@@ -716,15 +720,15 @@ def api_ful(p: dict = Body(...), u=Depends(R("fulfilment"))):
     V.scalars(p, ("name", "email", "offer", "niche", "goal", "monthly_goal", "price", "start"), maxlen=4000)
     return {"run_id": launch(fulfilment.run, p)}
 # ---- diagnostic engine + self-critique (SPEC_MBANG_v2 M2/M3): deterministic, zero AI calls ----
-def _with_paths(o):
-    """Add a servable path to every benchmark/rule citation whose file is a live corpus document (so the UI can open the line)."""
+def _with_sources(o):
+    """Add a doc_id to every benchmark/rule citation whose file is a live corpus document, so the UI can open the line through /api/source."""
     from . import diagnostic
-    allowed = {d["path"] for d in corpus.list_documents()}
+    allowed = {d["path"]: d["doc_id"] for d in corpus.list_documents()}
     def walk(x):
         if isinstance(x, dict):
             if x.get("file") and x.get("line") and "quote" in x:
                 p = str(diagnostic._src(x["file"]))
-                if p in allowed: x["path"] = p
+                if p in allowed: x["doc_id"] = allowed[p]
             for v in x.values(): walk(v)
         elif isinstance(x, list):
             for v in x: walk(v)
@@ -742,7 +746,7 @@ def api_diag(p: dict = Body(...), u=Depends(R("diagnostic"))):
         raise HTTPException(400, "Send at least one of outbound / webinar / ads with numbers")
     out = diagnostic.diagnose(p)
     db.audit(u["username"], "diagnostic", "demo" if out["demo"] else "input", f"bottleneck={(out['bottleneck'] or {}).get('key')}")
-    return _with_paths(out)
+    return _with_sources(out)
 @app.post("/api/critique")
 def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
     from . import critique
@@ -753,7 +757,7 @@ def api_critique(p: dict = Body(...), u=Depends(R("critique"))):
     out = critique.run(text, V.s(p, "kind", "auto", maxlen=40) or "auto", rewriter=None, max_rewrites=cap, token_budget=budget)
     if out["status"] == "needs_human":
         db.audit(u["username"], "critique_needs_human", out["kind"], "; ".join(f["label"] for f in out["failing"])[:500])
-    return _with_paths(out)
+    return _with_sources(out)
 # ---- M5 part 1: student coaching mode (line-level fixes, zero AI) ----
 @app.get("/api/coaching/demo")
 def api_coaching_demo(u=Depends(R("coaching"))):
@@ -769,7 +773,7 @@ def api_coaching(p: dict = Body(...), u=Depends(R("coaching"))):
     cap = min(int(settings.get("critique_max_rewrites", critique.MAX_REWRITES)), critique.MAX_REWRITES)
     out = coaching.review(text, V.s(p, "kind", "auto", maxlen=40) or "auto", max_rewrites=cap, token_budget=int(settings.get("critique_token_budget", 0)))
     db.audit(u["username"], "coaching_review", out["kind"], f"score={out['score']} fixes={len(out['line_fixes'])} demo={bool(p.get('demo'))}")
-    out = _with_paths(out)
+    out = _with_sources(out)
     def neutral(x):   # internal folder names never reach the student UI; the cite keeps title, timestamp, line and quote
         if isinstance(x, dict): return {k: (v.replace("refs/mbang_kajabi/", "kajabi/") if k == "file" and isinstance(v, str) else neutral(v)) for k, v in x.items()}
         if isinstance(x, list): return [neutral(v) for v in x]
@@ -882,7 +886,8 @@ def can_see_run(u, r):
 def run_detail(rid: int, u=Depends(R("coach"))):
     r = _run(rid)
     if not can_see_run(u, r): raise HTTPException(404, "run not found")   # 404, not 403: don't confirm another user's run exists
-    return r
+    from . import attribution
+    return attribution.drop_source_paths(r)   # runs saved earlier carry them too, so this is done on read
 
 # ---- burst + jobs ----
 @app.post("/api/burst")

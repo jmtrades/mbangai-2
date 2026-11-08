@@ -213,6 +213,16 @@ Integrated run at `389f3894`, 3 shards, 39 minutes: 5,024 passed, 25 failed, 1 e
 - `test_signup_nocode::test_logout_ends_the_server_side_session` failed once with an expired-link 403. It passed alone and with the three files before it in its shard. It ran before the new provider tests in that shard. Cause unknown; not dismissed.
 - `test_reliability` cron and venv tests were errors before and now fail too, with WinError 193 (a shell script started directly on Windows). Windows-specific by that error; needs the Linux run to confirm.
 
+## Citation path fix (after a7c1b3bc)
+
+Replaces the "Not fixed" note on `test_coaching` in the section above. CONTROLLED only. Nothing is REAL VERIFIED and no Linux run was done.
+
+- Coaching, critique and diagnostic citations now carry the document's `doc_id`, not its absolute server path. `/api/source` takes `doc` and refuses anything else, including an allow-listed path. The allow-list and licence handling are unchanged.
+- `GET /api/runs/{id}` removes `path` and `_path` from citations on read, so runs saved earlier are covered. Evidence keeps its path inside the process because `attribution.origin_of` classifies by it.
+- The classic screen opens citations by `doc_id`. The new React interface has no `/api/source` call. The classic screen was not opened in a browser.
+- Focused run: `test_source_refs` (new) with coaching, diagnostic, core, buyer isolation, public proxy, webinar chain and attribution files: 122 passed, 1 skipped. `test_coaching::test_api_roles_demo_labels_and_no_internal_names` passes, unchanged. No full rerun.
+- Not covered: other places a citation can leave the process were not audited route by route. Known remaining: `vslfunnel.py:503` returns `path` in owner-only grounding. Owner screens such as live data and store status also show paths; they aren't citations and were left alone.
+
 ## Isolation, hold and journey update (2026-11-09)
 
 Integrated run at `7ee81236`, 3 shards: 4,866 passed, 25 failed, 2 errors, 35 skipped, 0 deselected, 0 timeouts (logs: docs/baselines/2026-11-08-production-pass is the earlier pin; this one is docs/baselines/2026-11-09-isolation). Shared-only failures fell from 68 to 3; those were fixed afterwards in tests only and rerun in a small group, not in a full run. No per-file full run since `fe04f19d`. Levels unchanged; no row is REAL VERIFIED. P18: public signup was blocked at the door, fixed. P38: one goal walked through the UI to the adapter boundary with nothing connected, and through real adapter code with fake providers (docs/MEMBER_JOURNEY_2026-11-09.md). P42: hold now denies spending.

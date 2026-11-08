@@ -255,6 +255,14 @@ _DROP_KEYS = {"_path", "_origin", "_lines", "method_internal"}   # outside citat
 def _is_cite(d):
     return isinstance(d, dict) and ("quote" in d or "ref" in d or "_origin" in d) and ("title" in d or "quote" in d) and (any(k in d for k in _CITE_KEYS) or ("ref" in d and "kind" in d))
 
+def drop_source_paths(o):
+    """Remove server paths from every citation in a JSON value. The doc_id stays: it is what /api/source takes. Evidence keeps its path
+    inside the process because origin_of classifies by it, so this runs where evidence leaves for a client."""
+    if isinstance(o, dict):
+        return {k: drop_source_paths(v) for k, v in o.items() if not (k in ("path", "_path") and _is_cite(o))}
+    if isinstance(o, list): return [drop_source_paths(v) for v in o]
+    return o
+
 def member_json(o, answer=""):
     """Walk a JSON value: every citation-like dict is rebuilt into the member shape; stray internal keys are dropped; string values pass
     through text_net. `answer` lets a sibling citation list take previews from the answer next to it."""
