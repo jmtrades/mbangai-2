@@ -102,9 +102,9 @@ def now() -> float:
 
 def init():
     p = str(db.path())
-    if p in _READY: return
+    if db.prepared(_READY, "ge_chat_intake"): return   # the newest table, so a restored older database gets it too
     with _RL:
-        if p in _READY: return
+        if db.prepared(_READY, "ge_chat_intake"): return
         for s in SCHEMA: db.x(s)
         goals._ensure()
         _READY.add(p)

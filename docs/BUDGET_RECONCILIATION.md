@@ -3,6 +3,8 @@
 Status: **HELD**. A ledger hold now also denies new chargeable calls until a named person releases it (2026-11-09). Every chargeable path fails closed (operator_ai/ai_ledger.py: mandatory gate, no environment switch). Nothing in this
 document is an authorisation; it records what could be established on this machine without any initialisation, activation or paid call.
 
+Hold coverage: tests/test_ledger_hold_callers.py exercises each chargeable caller with fake transports. No ledger was created or changed by this work and no paid call was made.
+
 ## Authority as recorded
 - Ceiling: **USD 40 TOTAL for the evaluation, with the USD 15 smoke slice INCLUDED** (not 55, not new credit, not a confirmed remaining balance).
 - Any activation needs: verified current pricing for the exact model(s) (`ai_ledger.pricing_verified`), a human-written activation record

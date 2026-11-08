@@ -2477,9 +2477,9 @@ _CID_RE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 _CID_READY = set()
 def _cid_init():
     k = db.path()
-    if k in _CID_READY: return
+    if db.prepared(_CID_READY, "agent_client_msgs"): return
     db.x("CREATE TABLE IF NOT EXISTS agent_client_msgs(username TEXT, cid TEXT, thread_id INTEGER, mid INTEGER, at REAL, PRIMARY KEY(username, cid))")
-    _CID_READY.add(k)
+    _CID_READY.add(str(k))
 def client_id(v):
     v = str(v or "").strip()
     return v if _CID_RE.match(v) else None

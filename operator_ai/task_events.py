@@ -55,9 +55,9 @@ class TaskEventError(ValueError):
 
 def _ensure():
     p = str(db.path())
-    if p in _ready: return
+    if db.prepared(_ready, "task_progress"): return
     with _rl:
-        if p in _ready: return
+        if db.prepared(_ready, "task_progress"): return
         for s in SCHEMA: db.x(s)
         _ready.add(p)
 

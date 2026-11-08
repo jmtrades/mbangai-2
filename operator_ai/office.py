@@ -378,7 +378,7 @@ STAGE_LABEL = {"lead": "Lead", "contacted": "Contacted", "call_booked": "Call bo
 _ready = set()
 def _deals_init():
     p = str(db.path())
-    if p in _ready: return
+    if db.prepared(_ready, "office_deals"): return
     db.x("""CREATE TABLE IF NOT EXISTS office_deals(id TEXT PRIMARY KEY, owner TEXT, name TEXT, company TEXT, email TEXT, stage TEXT, value REAL,
             currency TEXT, next_step TEXT, due TEXT, notes TEXT, source TEXT, created REAL, updated REAL, stage_changed REAL, closed REAL)""")
     _ready.add(p)

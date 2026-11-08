@@ -80,7 +80,7 @@ STOP = re.compile(r"^\s*(?:no|nope|not now|cancel|stop|don'?t|skip)\b", re.I)
 _ready = set()
 def _init():
     p = str(db.path())
-    if p in _ready: return
+    if db.prepared(_ready, "automation_pending"): return
     db.x("CREATE TABLE IF NOT EXISTS automation_pending(thread_id INTEGER PRIMARY KEY, plan TEXT, how TEXT, text TEXT, kinds TEXT, created REAL)")
     _ready.add(p)
 

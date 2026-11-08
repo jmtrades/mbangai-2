@@ -254,7 +254,8 @@ def wipe(key):
 _ready = set(); _rl = threading.Lock()
 def _init():
     p = str(_owner_db())
-    if p in _ready: return
+    with db.use(_owner_db()):
+        if db.prepared(_ready, "agentpc_jobs"): return
     with _rl, db.use(_owner_db()):
         db.x("CREATE TABLE IF NOT EXISTS agentpc_jobs(id INTEGER PRIMARY KEY, ts REAL, day TEXT, member TEXT, tenant TEXT, username TEXT, "
              "task TEXT, kind TEXT, secs REAL, cpu_secs REAL, mem_peak_mb REAL, exit INTEGER, flags TEXT)")

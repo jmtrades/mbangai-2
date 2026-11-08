@@ -42,7 +42,7 @@ def _day(ts=None): return time.strftime("%Y-%m-%d", time.gmtime(ts or time.time(
 
 def _init():
     p = str(db.path())
-    if p in _ready: return
+    if db.prepared(_ready, "usage_events"): return
     with _rl:
         db.x("CREATE TABLE IF NOT EXISTS usage_events(id INTEGER PRIMARY KEY, ts REAL, day TEXT, username TEXT, kind TEXT, qty REAL, detail TEXT)")
         db.x("CREATE INDEX IF NOT EXISTS usage_day_kind ON usage_events(day, kind)")

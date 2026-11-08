@@ -434,7 +434,7 @@ _DB_READY: set = set()
 def _db_ensure():
     from .. import db
     k = str(db.path())
-    if k in _DB_READY: return db
+    if db.prepared(_DB_READY, "browser_sessions"): return db
     for q in _SCHEMA: db.x(q)
     if "worker_url" not in {r["name"] for r in db.q("PRAGMA table_info(browser_sessions)")}: db.x("ALTER TABLE browser_sessions ADD COLUMN worker_url TEXT")
     _DB_READY.add(k); return db

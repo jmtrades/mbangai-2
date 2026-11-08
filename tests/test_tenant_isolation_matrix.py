@@ -82,7 +82,7 @@ def _fill(path, ids):
 
 def _digest(p):
     c = sqlite3.connect(p); h = hashlib.sha256()
-    for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('sessions','audit','usage_events','fl_cursors') ORDER BY name"):   # fl_cursors: the flows worker's own bookkeeping, which it writes on a tick with no request at all
+    for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('sessions','audit','usage_events') ORDER BY name"):
         for row in c.execute(f"SELECT * FROM '{t}' ORDER BY 1"): h.update(repr(row).encode())
     c.close(); return h.hexdigest()
 
@@ -113,7 +113,11 @@ def test_every_get_route_hides_other_workspace_and_owner(world, seeded):
     assert n > 120, n
     assert not bad, bad
 
-def test_object_routes_by_id_cannot_touch_other_workspace(world, seeded):
+def test_object_routes_by_id_cannot_touch_other_workspace(world, seeded, monkeypatch):
+    # The flows worker moves A's own cursors on its timer, with no request involved. It's paused here so that any change to fl_cursors during the
+    # crawl is B's doing; test_flow_ticks_keep_cursor_bookkeeping_in_its_own_workspace covers what the worker itself writes.
+    from operator_ai import flows
+    monkeypatch.setattr(flows, "tick_all", lambda *a, **k: {})
     before = _digest(seeded["a_db"]); b = world["b"]; bad = []
     for m, p in _routes(world["app"], {"POST", "PUT", "PATCH", "DELETE"}):
         if "{" not in p or p.startswith("/t/") or "webhook" in p or "/s/" in p: continue
@@ -123,6 +127,24 @@ def test_object_routes_by_id_cannot_touch_other_workspace(world, seeded):
         if CAN_A in r.text or CAN_O in r.text: bad.append((m, url, r.status_code))
     assert not bad, bad
     assert _digest(seeded["a_db"]) == before, "workspace B's requests changed workspace A's data"
+
+def _cursors(path):
+    c = sqlite3.connect(path)
+    try: return sorted(c.execute("SELECT tenant, source, last FROM fl_cursors").fetchall())
+    finally: c.close()
+
+def test_flow_ticks_keep_cursor_bookkeeping_in_its_own_workspace(world, seeded):
+    from operator_ai import flows, tenancy
+    ta, tb = world["ta"], world["tb"]; a_db, b_db = seeded["a_db"], tenancy.db_path(tenancy.get(tb))
+    with tenancy.use(tenancy.get(ta)): flows.tick()
+    a0 = _cursors(a_db); assert [r for r in a0 if r[0] == ta], "A's tick recorded no cursor, so this test would prove nothing"
+    with tenancy.use(tenancy.get(tb)): flows.tick()
+    assert _cursors(a_db) == a0, "a tick in workspace B changed workspace A's cursors"
+    assert {r[0] for r in _cursors(b_db)} == {tb}, "workspace B holds cursor rows belonging to another workspace"
+    assert not [r for r in a0 if r[0] == tb]
+    canary_rows = [r for r in a0 if r[0] not in (ta,)]                     # the seeded canary row: a tick must neither adopt nor advance it
+    with tenancy.use(tenancy.get(ta)): flows.tick()
+    assert [r for r in _cursors(a_db) if r[0] not in (ta,)] == canary_rows
 
 def test_other_workspace_door_rejects_session(world, seeded):
     b = world["b"]; ta = world["ta"]

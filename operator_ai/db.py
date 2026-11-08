@@ -33,6 +33,12 @@ class PathLock:
 _lock = PathLock()
 
 def path(): return _CUR.get() or DB
+def prepared(seen, table):
+    """True when this database was already prepared by a module (its set of paths, `seen`) AND still has that module's table. A database
+    replaced at the same path (a restore, a reset file) loses the table, so the module prepares it again rather than trusting its memory."""
+    if str(path()) not in seen: return False
+    try: return bool(q("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,), one=True))
+    except Exception: return False
 def is_demo_db(): return split() and Path(path()) == Path(DEMO_DB)
 def is_tenant_db():
     """True when the current connection is a member workspace DB (DATA_DIR/tenants/...), not the owner's own DB."""

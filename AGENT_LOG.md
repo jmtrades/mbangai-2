@@ -120,3 +120,12 @@ Tests/results: Integrated 3 shards at 7ee81236: 4,866 passed, 25 failed, 2 error
 What's next: Junior's MBANG_AI_COMPLETE_MASTER_PROMPT_2026-11-08.txt, by the user's instruction.
 Blockers: docs/PRODUCTION_PASS_HANDOFF.md.
 ```
+
+```text
+Date/time: 2026-11-08 20:11 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Read the master prompt in full (594 lines) and began its residuals. Database replaced at the same path now re-prepares its tables in eight modules, not only the goal engine. fl_cursors back in the tenant-isolation digest. Hold tested on every chargeable caller. No paid call, send, real account change, push or deployment.
+Tests/results: Focused only. New: test_schema_after_db_replaced 20 passed (failed before the fix), test_ledger_hold_callers 14 passed. Eight related files: 107 passed before two test-call corrections in the new hold file. Modules touched: 196 passed, 3 skipped. Full integrated and per-file runs not repeated. No Linux run.
+What's next: Small residuals (hardcoded paths, error log scrubbing, blank knowledge-store setting, cancelled steps over HTTP), then the user's choice on large-usage items.
+Blockers: docs/PRODUCTION_PASS_HANDOFF.md.
+```

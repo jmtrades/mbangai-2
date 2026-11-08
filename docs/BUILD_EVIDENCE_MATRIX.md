@@ -194,6 +194,13 @@ writes and migration; Stripe payment links/invoices/readback; Google Sheets expo
 uploads and activation; social publishing; site/VSL/webinar public hosting, DNS and TLS; Zoom/YouTube (currently unsupported);
 Linux member desktop runtime; real-microphone voice; 700-member representative load; mirror/replica restore drill.
 
+## Master prompt residuals, first batch
+
+Controlled tests only; levels unchanged and no row is REAL VERIFIED. Focused runs only: **no full integrated or per-file run on this code.**
+- P38/P43: a database replaced at the same path now gets its tables back in the running process. Fixed in goal_engine, task_events, usage, automation, office, agent client ids, browser sessions and the sandbox job log (`db.prepared`). tests/test_schema_after_db_replaced.py failed first for that reason, now 20 passed.
+- s17: the tenant-isolation crawl digest includes `fl_cursors` again and still shows workspace A unchanged, with the flows worker paused for the crawl. New test: a tick writes cursors only in its own workspace. What the worker does on its timer during the crawl is covered by that test, not by the digest.
+- P42: hold denies text, stream, vision, xAI image, xAI video, Higgsfield, speech to text (2 callers), text to speech and voice clone with no provider request; also a retry after a hold placed mid-call, an unknown charge staying held and reconcilable, and racing threads (tests/test_ledger_hold_callers.py, 14 passed). Demo path checked only for no request.
+
 ## Isolation, hold and journey update (2026-11-09)
 
 Integrated run at `7ee81236`, 3 shards: 4,866 passed, 25 failed, 2 errors, 35 skipped, 0 deselected, 0 timeouts (logs: docs/baselines/2026-11-08-production-pass is the earlier pin; this one is docs/baselines/2026-11-09-isolation). Shared-only failures fell from 68 to 3; those were fixed afterwards in tests only and rerun in a small group, not in a full run. No per-file full run since `fe04f19d`. Levels unchanged; no row is REAL VERIFIED. P18: public signup was blocked at the door, fixed. P38: one goal walked through the UI to the adapter boundary with nothing connected, and through real adapter code with fake providers (docs/MEMBER_JOURNEY_2026-11-09.md). P42: hold now denies spending.
