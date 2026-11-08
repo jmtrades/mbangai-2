@@ -15,7 +15,15 @@ that says whether a lead's call is requested, confirmed, cancelled or unknown (o
 path (public page, every draft, ICS, pixel, CRM note) reads it, so a request never says booked. Reminders are reminder_ladder.draft_ladder.
 The SPEC section 6 scorecard is the publish gate (hard fail or <70 blocks; 70-84 publish with fix list; >=85 ready); publishing is an
 approval-queue item the member taps. Nothing here invents proof, prices, results, scarcity or names a real person: proof slots stay marked
-placeholders (hidden on the live page) until the member supplies real results. Spec: /workspace/launch-e2e/vslfunnel/SPEC.md."""
+placeholders (hidden on the live page) until the member supplies real results. Spec: /workspace/launch-e2e/vslfunnel/SPEC.md.
+
+Package 27: fidelity() checks the page + script with sop_ledger.check('mastering_vsls', ..., the member's own facts) plus the SOP's
+structure on the rendered page (hook first, story, mechanism, plain price + no inflated stack, one CTA); a generic page is a publish-gate
+hard fail. proof_slot() / video_state(): only member-supplied verified proof and the member's own video file/link ever show; otherwise an
+honest empty slot / 'video not recorded yet' with the script outline. qualify(): application answers go through the shared sales
+normaliser (operator_ai.agents.sales), unknowns stored as unknown (lead.qual). flow='form_first' is the Hydra variant (application, then
+VSL, then book) where not watching is never a reason to reject. mobile_a11y(): static 360px / label / focus-order checks. Indexing
+metadata (canonical, description) only on the approved, published watch page; previews and per-applicant pages stay noindex."""
 from __future__ import annotations
 import csv, datetime as dt, html, io, json, re, secrets, threading, time, zipfile
 from pathlib import Path
@@ -246,7 +254,7 @@ def _ensure():
          "answers TEXT, route TEXT, score INTEGER, partial INTEGER DEFAULT 1, step INTEGER DEFAULT 0, utm TEXT, status TEXT DEFAULT 'New', booked INTEGER DEFAULT 0, "
          "booked_at TEXT, windows TEXT, survey TEXT, created REAL, updated REAL, contacted_at REAL, demo INTEGER DEFAULT 0, px TEXT DEFAULT '', drafts TEXT DEFAULT '')")
     db.x("CREATE INDEX IF NOT EXISTS vsl_leads_slug ON vsl_leads(slug, created)")
-    _add_cols("vsl_leads", ("booking_id TEXT", "personal_video TEXT", "opted_out INTEGER DEFAULT 0"))
+    _add_cols("vsl_leads", ("booking_id TEXT", "personal_video TEXT", "opted_out INTEGER DEFAULT 0", "qual TEXT DEFAULT ''", "watched REAL DEFAULT 0"))   # Package 27: normalised qualification (asked / unanswered); Hydra watch-page-opened time (info only)
 
 def _add_cols(table, defs):
     """Idempotent ALTER TABLE ... ADD COLUMN (Package 13 columns: linked booking, consented personal video, opt-out flag)."""
@@ -472,7 +480,8 @@ def build(user, a, thread_id=None):
          "not_for_text": a.get("not_for") or "", "mechanism": a.get("mechanism") or "", "timeframe": a.get("timeframe") or "", "refund": a.get("refund") or "",
          "length": "short" if pn >= 3000 or pn == 0 else "long", "video": "", "video_file": "", "confirm_video": "", "confirm_video_file": "",
          "video_plan": a.get("video") or "text", "booking_url": a.get("booking") if is_cal(a.get("booking") or "") else "", "gap_hours": 48, "routing": "lenient",
-         "pixel": "", "proof": _proof_from(a), "proof_confirmed": bool(_proof_from(a)), "rep": _rep_name(user), "research": [], "ad_promise": "", "hours": 24, "reschedule": ""}
+         "pixel": "", "proof": _proof_from(a), "proof_confirmed": bool(_proof_from(a)), "rep": _rep_name(user), "research": [], "ad_promise": "", "hours": 24, "reschedule": "",
+         "flow": "form_first" if a.get("flow") in ("form_first", "hydra") else "vsl_first"}
     # funnelpro: per-member design (STANDARDS S-P3/S-X1) — accent/type/hero from their profile, never a shared template look
     try:
         from . import funnel_design as FD, workers
@@ -553,6 +562,7 @@ XCSS = """
 .checks div span{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--acc)}.ph{border:2px dashed #b45309;background:#fffbeb;color:#7a4b00;padding:16px;border-radius:12px;font-size:14px}
 .res{display:grid;gap:8px}.res a{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-weight:600;text-decoration:none}
 .fine2{font-size:12px;color:var(--muted);max-width:760px;line-height:1.5}
+img,video,iframe{max-width:100%}body{overflow-wrap:break-word}.outline{margin:10px 0 0 18px;padding:0}.outline li{margin:6px 0}
 @media(max-width:860px){.sticky{display:block}.proofs,.two,.grid4,.chap{grid-template-columns:1fr}.hero2{padding:26px 0 18px}.letter p{font-size:17px}}
 """
 
@@ -616,6 +626,12 @@ def booking_truth(lead, rec=None):
                 "source": "request", "label": TRUTH_LABEL["requested"]}
     return {**base, "state": "none", "booked": False, "requested": False, "cancelled": False, "when": None, "tz": "Europe/London", "start_utc": None, "guest_line": "", "source": "none"}
 
+def _seo_meta(m):
+    """Indexing metadata ONLY after the approval-queue publish (a preview keeps noindex): canonical = the approved live URL, description =
+    the member's own sub-head. No invented dates, ratings, reviews or schema claims."""
+    url = live_url(m); sub = _plain((m.get("copy") or {}).get("sub"), 160)
+    return (f'<link rel="canonical" href="{e(url)}">' if url.startswith("https://") else "") + (f'<meta name="description" content="{e(sub)}">' if sub else "")
+
 def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
     c = m["copy"]; live = bool(m.get("published")) or ctx.get("download")
     acc = c.get("accent") or "#2f5bff"
@@ -629,7 +645,7 @@ def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
             (" or income" if earn else "") + ". " + ("Page copy drafted with AI and approved by the business. " if m.get("ai") else "") +
             f"Your details are only used by {e(c['brand'])} to contact you about your application.")
     html_doc = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'{"" if m.get("published") else "<meta name=robots content=noindex>"}<title>{e(title)} · {e(c["brand"])}</title>'
+            f'{_seo_meta(m) if (m.get("published") and ctx.get("page") == "watch") else "<meta name=robots content=noindex>"}<title>{e(title)} · {e(c["brand"])}</title>'
             f'<style>{sites.CSS}{XCSS}:root{{--acc:{e(acc)};--soft:{soft}}}</style></head><body>{bar}'
             f'<nav><div class="wrap"><div class="mark"><span class="dot"></span>{e(c["brand"])}</div>{nav}</div></nav>{body}{sticky}'
             f'<footer><div class="wrap"><span>© {time.strftime("%Y")} {e(c["brand"])}</span><span class="fine2">{disc}</span></div></footer>'
@@ -643,16 +659,27 @@ def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
             pass
     return html_doc
 
+EMBED_HOSTS = tuple(x.split("//", 1)[1] for x in sites.FRAME_SRC.split())
+def video_state(m, which="watch"):
+    """Package 27: the ONLY videos a funnel page plays are the member's own: an uploaded file that really exists in this funnel's folder,
+    or an official embed of a link they pasted (YouTube / Vimeo / Loom / Wistia, via sites.video_embed). Anything else (a missing file,
+    a generated or unknown-host URL) is 'not_recorded': the page says so and shows the script outline; no recording is ever implied."""
+    c = m.get("copy") or {}; url = c.get("video" if which == "watch" else "confirm_video") or ""; f = c.get("video_file" if which == "watch" else "confirm_video_file") or ""
+    if f and MEDIA_RX.match(f) and m.get("slug") and (sites.root() / m["slug"] / f).is_file(): return {"state": "member_file", "src": f}
+    if url and _host(url) in EMBED_HOSTS and url.startswith("https://"): return {"state": "member_url", "src": url}
+    return {"state": "not_recorded", "src": None}
+
 def _player(m, which, ctx):
-    c = m["copy"]; url = c.get("video" if which == "watch" else "confirm_video"); f = c.get("video_file" if which == "watch" else "confirm_video_file")
-    if f and MEDIA_RX.match(f):
+    c = m["copy"]; vs = video_state(m, which); url = vs["src"] if vs["state"] == "member_url" else ""; f = vs["src"] if vs["state"] == "member_file" else ""
+    if f:
         src = f"{ctx['base']}/s/{m['slug']}/{f}" if ctx.get("download") else f"/s/{m['slug']}/{f}"
         return f'<div class="player"><video controls playsinline preload="metadata" src="{e(src)}"></video></div>'
     if url: return (f'<div class="player"><iframe src="{e(url)}" title="Video" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen '
                     f'style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe></div>')
     return ""
 
-def has_video(c, which="watch"): return bool(c.get("video" if which == "watch" else "confirm_video") or c.get("video_file" if which == "watch" else "confirm_video_file"))
+def has_video(c, which="watch"):   # copy-level check (older callers); pages and the QA gate use video_state(m), which also verifies the file / host
+    return bool(c.get("video" if which == "watch" else "confirm_video") or c.get("video_file" if which == "watch" else "confirm_video_file"))
 
 def _proof_block(m, ctx, kind="strip"):
     c = m["copy"]; ps = c.get("proof") or []
@@ -662,21 +689,50 @@ def _proof_block(m, ctx, kind="strip"):
         return f'<section><div class="wrap"><h2>{"Real results" if kind == "strip" else "Results across the range"}</h2><div class="proofs">{cards}</div>' \
                f'<p class="fine2" style="margin-top:12px">Individual results, shared with permission. Your results will vary.</p></div></section>'
     if m.get("published") or ctx.get("download"): return ""   # live page: no placeholder, nothing invented
-    what = "a home-run result, an average result and a less-than-ideal one" if kind == "range" else "name, what changed and how long it took, with their permission"
-    return f'<section><div class="wrap"><div class="ph"><b>[Proof placeholder]</b> Add real client results here ({what}). Nothing has been written for you. This box is hidden on your live page until you add real proof.</div></div></section>'
+    if ps and not c.get("proof_confirmed"):   # Package 27: member-supplied but not yet confirmed as real: shown nowhere until they tick it
+        return (f'<section><div class="wrap"><div class="ph" data-proof="unverified"><b>[Proof: waiting for your confirmation]</b> You added {len(ps)} result(s). '
+                'Tick "these are real results, shared with permission" to show them. Until then nothing shows on your live page.</div></div></section>')
+    what ="a home-run result, an average result and a less-than-ideal one" if kind == "range" else "name, what changed and how long it took, with their permission"
+    return f'<section><div class="wrap"><div class="ph" data-proof="empty"><b>[Proof placeholder]</b> Add real client results here ({what}). Nothing has been written for you. This box is hidden on your live page until you add real proof.</div></div></section>'
 
+def proof_slot(m):
+    """'verified' (member-supplied AND confirmed as real, shared with permission) / 'unverified' (supplied, not confirmed: shown nowhere) /
+    'empty' (nothing supplied: an honest empty slot the member fills). Proof is never written for them."""
+    c = m.get("copy") or {}; ps = c.get("proof") or []
+    st = "verified" if ps and c.get("proof_confirmed") else "unverified" if ps else "empty"
+    return {"state": st, "items": ps if st == "verified" else [], "shown_live": st == "verified"}
+
+PRICE_NOTE = "That is the real price, with no made-up 'worth' figure and nothing knocked off it for effect."
 def _offer_line(c):
     p = c.get("price")
     return f'{e(c.get("offer") or "The programme")} · {e(p)}' if p else ""
 
+def _not_recorded(m, ctx):
+    """No member video yet: an explicit 'video not recorded yet' state. Preview: plus the 9-part script outline to record from.
+    Live: one honest line; the page itself carries the message. No generated or stand-in recording is ever shown or implied."""
+    c = m["copy"]
+    if m.get("published") or ctx.get("download"):
+        return ('<section><div class="wrap narrow"><p class="fine" data-video-state="not-recorded">Video not recorded yet: '
+                'everything it will cover is written on this page.</p></div></section>')
+    sc = (c.get("script") or {}).get(c.get("length") or "short") or []
+    items = "".join(f'<li><b>{e(x["section"])}</b> ({e(x["time"])}): {e(_short(x["say"], 160))}</li>' for x in sc)
+    return (f'<section><div class="wrap narrow"><div class="ph" data-video-state="not-recorded"><b>[Video not recorded yet]</b> No video has been added and none is '
+            f'generated for you. Record it on your phone from this outline, upload it or paste your own YouTube / Vimeo / Loom / Wistia link. '
+            f'Until then the page runs as text.<ol class="outline">{items}</ol></div></div></section>')
+
 def render_page(m, page, ctx):
-    c = m["copy"]; s = m["slug"]; utm = ctx.get("utm") or {}
+    ctx = {**ctx, "page": page}; c = m["copy"]; s = m["slug"]; utm = ctx.get("utm") or {}
     link = ctx.get("link") or (lambda p, **kw: f"/s/{s}/{p}" + _qs(utm, **kw))
     apply = link("apply"); cta = c.get("cta") or "Apply for a call"
+    lead = ctx.get("lead") or {}
+    hydra = form_first(c) and lead.get("token") and lead.get("partial") == 0
+    if page == "watch" and hydra:   # Hydra (form before VSL): they've applied; the one action is booking, watched or not
+        apply = link("book", t=lead["token"]); cta = "Pick a time for your call"
     if page == "watch":
         vid = _player(m, "watch", ctx)
         price = f'<span class="price">{_offer_line(c)}</span>' if c.get("price") else ""
-        ctab = f'<div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a>{price}<span class="fine">2-minute application, then pick a time</span></div>'
+        sub_cta = ("Thanks for applying. Watching is optional: you can pick a time whether or not you watch." if hydra else "2-minute application, then pick a time")
+        ctab = f'<div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a>{price}<span class="fine">{e(sub_cta)}</span></div>'
         if vid:
             chap = "".join(f"<div>{e(x)}</div>" for x in c.get("chapters") or [])
             hero = (f'<header class="hero2"><div class="wrap center"><span class="pill"><i></i>{e(c.get("eyebrow"))}</span><h1>{e(c["headline"])}</h1><p class="sub">{e(c.get("sub"))}</p></div>'
@@ -687,6 +743,7 @@ def render_page(m, page, ctx):
                     f'<p class="sub">{e(re.sub(r"(?i)watch this (?:short )?video", "Read this short page", c.get("sub") or ""))}</p>{ctab}</div></header>')
             paras = "".join(f'<h3>{e(x["h"])}</h3><p>{e(x["p"])}</p>' for x in c.get("letter") or [] if not re.search(r"\[", x.get("p") or ""))
             body_letter = f'<section><div class="wrap letter">{paras}<div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>' if paras else ""
+            body_letter = _not_recorded(m, ctx) + body_letter
         bl = "".join(f"<div>{e(b)}</div>" for b in c.get("bullets") or [])
         fo = "".join(f"<div>{e(b)}</div>" for b in c.get("for") or []); no = "".join(f"<div>{e(b)}</div>" for b in c.get("not_for") or [])
         faq = "".join(f"<details><summary>{e(x['q'])}</summary><p>{e(x['a'])}</p></details>" for x in c.get("faq") or [] if not re.search(r"^Tell people", x.get("a") or ""))
@@ -695,7 +752,9 @@ def render_page(m, page, ctx):
                 f'<section><div class="wrap"><h2>What you&#39;ll get</h2><div class="list">{bl}</div><div class="cta"><a class="btn" href="{e(apply)}">{e(cta)}</a></div></div></section>'
                 f'<section><div class="wrap two"><div class="tile"><h3>This is for you if</h3><div class="list">{fo}</div></div><div class="tile"><h3>This is not for you if</h3><div class="list no">{no}</div></div></div></section>'
                 + (f'<section><div class="wrap narrow"><h2>The offer</h2><p style="font-size:18px">{e(c.get("offer"))}. The investment is <b>{e(c["price"])}</b>. '
-                   f'Apply below and we&#39;ll talk through whether it&#39;s the right fit.</p></div></section>' if c.get("price") else "")
+                   f'{e(PRICE_NOTE)} '
+                   + ("Pick a time below and we&#39;ll talk through whether it&#39;s the right fit." if hydra else "Apply below and we&#39;ll talk through whether it&#39;s the right fit.")
+                   + '</p></div></section>' if c.get("price") else "")
                 + (f'<section><div class="wrap narrow"><h2>Questions</h2>{faq}</div></section>' if faq else "")
                 + band("Ready to see if it's a fit?"))
         return _shell(m, ctx, c["headline"], body, (cta, apply))
@@ -732,12 +791,12 @@ def _apply_page(m, ctx):
                   '<label for="phone">Mobile number</label><input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="30" placeholder="Your mobile">'
                   '<label class="chk"><input type="checkbox" name="consent" value="1"> <span>Yes, you can text me about my application. (Optional. Reply STOP any time.)</span></label>')
     elif q.get("opts"):
-        fields = f'<div class="opts" role="radiogroup">' + "".join(f'<label><input type="radio" name="a" value="{e(o)}" {"required" if not q.get("optional") else ""}> {e(o)}</label>' for o in q["opts"]) + "</div>"
+        fields = f'<div class="opts" role="radiogroup" aria-labelledby="qlabel">' + "".join(f'<label><input type="radio" name="a" value="{e(o)}" {"required" if not q.get("optional") else ""}> {e(o)}</label>' for o in q["opts"]) + "</div>"
     else:
-        fields = f'<textarea name="a" maxlength="1500" required placeholder="A sentence or two is plenty"></textarea>'
+        fields = f'<textarea id="a" name="a" aria-labelledby="qlabel" maxlength="1500" required placeholder="A sentence or two is plenty"></textarea>'
     back = f'<a class="back" href="/s/{m["slug"]}/apply{_qs(ctx.get("utm"), t=lead["token"], s=step - 1)}">← Back</a>' if lead and step > 2 else ""
     body = (f'<header class="hero2"><div class="wrap narrow"><div class="stepbar"><i style="width:{pct}%"></i></div><p class="n">STEP {step} OF 6</p>'
-            f'<form class="card" method="post" action="{e(act)}">{alert}<h3 style="font-size:22px;margin-bottom:12px">{e(q["label"])}</h3>{_hidden(hid)}'
+            f'<form class="card" method="post" action="{e(act)}">{alert}<h3 id="qlabel" style="font-size:22px;margin-bottom:12px">{e(q["label"])}</h3>{_hidden(hid)}'
             f'<input class="hp" tabindex="-1" autocomplete="off" name="website" aria-hidden="true">{fields}'
             f'<button class="btn" type="submit">{"Continue" if step < 6 else "Submit application"}</button>'
             f'<p class="fine">{"Takes about 2 minutes. Your answers are saved as you go." if step == 1 else ("Optional: you can skip this one." if q.get("optional") else "")}</p></form>{back}</div></header>')
@@ -780,8 +839,8 @@ def _book_page(m, ctx):
         head = "Last step: pick a time for your call"
     else:
         opts = "".join(f'<label><input type="checkbox" name="w" value="{e(w)}"> {e(w)}</label>' for w in windows(c))
-        inner = (f'<form class="card" method="post" action="{e(act)}">{_hidden({"_page": "book", "t": tok, **(ctx.get("utm") or {})})}<h3>Pick up to 3 times that suit you</h3>'
-                 f'<p class="hint">UK time. We&#39;ll confirm one of them by {"text or " if lead.get("consent") else ""}email.</p><div class="opts">{opts}</div>'
+        inner = (f'<form class="card" method="post" action="{e(act)}">{_hidden({"_page": "book", "t": tok, **(ctx.get("utm") or {})})}<h3 id="wlabel">Pick up to 3 times that suit you</h3>'
+                 f'<p class="hint">UK time. We&#39;ll confirm one of them by {"text or " if lead.get("consent") else ""}email.</p><div class="opts" role="group" aria-labelledby="wlabel">{opts}</div>'
                  f'<button class="btn" type="submit">Request my call</button></form>')
         head = "Last step: when suits you for a call?"
     body = (f'<header class="hero2"><div class="wrap narrow"><div class="stepbar"><i style="width:100%"></i></div><p class="n">FINAL STEP</p>'
@@ -801,7 +860,7 @@ def _confirm_page(m, ctx):
     wt = ("Thanks for applying. Nothing is booked yet: we'll confirm one of your times shortly. " if requested else
           "Your call is no longer booked. Reply to our message if you'd like a new time. " if cancelled else "Thanks for booking. ") + \
          "Before we speak, here are quick answers to the questions people ask most, so you get the most from the call."
-    welcome = "" if has_video(c, "confirm") else f'<div class="card" style="margin-top:14px"><p style="font-size:17px">{e(wt)}</p></div>'
+    welcome = "" if video_state(m, "confirm")["state"] != "not_recorded" else f'<div class="card" style="margin-top:14px"><p style="font-size:17px">{e(wt)}</p></div>'
     status_line = f'<p class="sub" style="margin:8px auto 0">{e(truth["guest_line"])}</p>' if truth.get("guest_line") and truth["state"] != "none" else ""
     ics = f"/s/{m['slug']}/ics" + _qs({}, t=lead.get("token")) if truth["booked"] and truth.get("start_utc") else ""
     steps = [(("Look out for our message confirming your time (nothing is booked until then)" if requested else "Add the call to your calendar" + ("" if ics else " (the invite is in your booking email)")), ics),
@@ -865,31 +924,116 @@ def _lead(m, tok):
     _ensure(); r = db.q("SELECT * FROM vsl_leads WHERE token=? AND slug=?", (tok, m["slug"]), one=True)
     if not r: return None
     r = dict(r)
-    for k in ("answers", "utm", "windows", "survey", "px", "drafts", "personal_video"):
-        try: r[k] = json.loads(r.get(k) or ("{}" if k in ("answers", "utm", "px", "drafts", "personal_video") else "[]")) if r.get(k) not in (None, "") else ({} if k in ("answers", "utm", "px", "drafts", "personal_video") else [])
-        except Exception: r[k] = {} if k in ("answers", "utm", "px", "drafts", "personal_video") else []
+    D = ("answers", "utm", "px", "drafts", "personal_video", "qual")
+    for k in ("answers", "utm", "windows", "survey", "px", "drafts", "personal_video", "qual"):
+        try: r[k] = json.loads(r.get(k) or ("{}" if k in D else "[]")) if r.get(k) not in (None, "") else ({} if k in D else [])
+        except Exception: r[k] = {} if k in D else []
     return r
 
 def _upd(tok, **kw):
     kw["updated"] = time.time()
-    for k in ("answers", "utm", "windows", "survey", "px", "drafts", "personal_video"):
+    for k in ("answers", "utm", "windows", "survey", "px", "drafts", "personal_video", "qual"):
         if k in kw and not isinstance(kw[k], str): kw[k] = json.dumps(kw[k])
     db.x(f"UPDATE vsl_leads SET {', '.join(k + '=?' for k in kw)} WHERE token=?", (*kw.values(), tok))
 
-def route_of(ans):
-    """SPEC 3.3: qualified = identity yes, can invest (yes / plan), timing not 'just looking'. One miss = soft, identity no (or two misses) = hard."""
-    q2 = (ans.get("q2") or "").lower().startswith("yes")
-    miss = int((ans.get("q5") or "") == "Not right now") + int((ans.get("q4") or "") == "Just looking")
-    if not q2 or miss >= 2: return "H"
-    return "Q" if miss == 0 else "S"
+# Package 27 (with Package 11): every application answer goes through the ONE shared sales normaliser (operator_ai.agents.sales):
+# option answers map to its canonical values; free text (an embedded/external form, a typed answer) is parsed by it, so 'not now' /
+# 'not ready' / 'not me' are never positive and '1.5k' is 1,500. Asked-but-unanswered and unreadable answers stay UNKNOWN (stored on the
+# lead as qual.unanswered / qual.unknown): an unknown is never a negative and never a positive, it routes to 'S' (ask first), not 'H'.
+Q2_CANON = {"Yes, that's me": "yes", "No, not really": "no"}
+Q4_CANON = {"Now": "now", "In the next 30 days": "1-3 months", "In the next 90 days": "1-3 months", "Just looking": "later"}
+Q5_CANON = {"Yes": "yes", "With a payment plan": "some", "Not right now": "no"}
+Q6_CANON = {"Yes": "yes", "Probably, I'd need to plan it": "some", "Not at the moment": "no"}
+QUAL_MAP = (("identity", "q2"), ("timeline", "q4"), ("capital", "q5"), ("commitment", "q6"))
+QUAL_CORE = ("identity", "timeline", "capital")
+_YES_RX = re.compile(r"\b(?:yes|yeah|yep|yup|that'?s me|i am|i'?m one|definitely|absolutely|of course|sure|correct|exactly)\b", re.I)
 
-def score_of(ans):
-    s = 30 if (ans.get("q2") or "").lower().startswith("yes") else 0
-    s += {"Now": 25, "In the next 30 days": 20, "In the next 90 days": 10}.get(ans.get("q4") or "", 0)
-    s += {"Yes": 30, "With a payment plan": 20}.get(ans.get("q5") or "", 0)
-    s += {"Yes": 15, "Probably, I'd need to plan it": 8}.get(ans.get("q6") or "", 0)
+def _canon(raw, table):
+    return {"status": "answered", "value": table[raw], "raw": raw, "why": None, "contradiction": None}
+
+def _identity(v):
+    from .agents import sales as S
+    raw = _plain(v, 200)
+    if raw in Q2_CANON: return _canon(raw, Q2_CANON)
+    out = {"status": S.UNKNOWN, "value": S.UNKNOWN, "raw": raw, "why": None, "contradiction": None}
+    if S.NON_ANSWER_RX.match(raw.lower()): return {**out, "why": "not answered" if not raw else f"non-answer '{raw}'"}
+    pos, negpos = S._hits(_YES_RX, raw)
+    neg = [m.group(0) for m in S.NEG_RX.finditer(raw)] + negpos
+    if pos and neg: return {**out, "contradiction": f"identity: both '{pos[0]}' and '{neg[0]}' in '{raw}'", "why": "contradictory answer"}
+    if pos: return {**out, "status": "answered", "value": "yes"}
+    if neg: return {**out, "status": "answered", "value": "no", "why": f"negative answer ('{raw}')"}
+    return {**out, "why": f"could not read '{raw}'"}
+
+def _capital(v, price=""):
+    from .agents import sales as S
+    raw = _plain(v, 200)
+    if raw in Q5_CANON: return _canon(raw, Q5_CANON)
+    f = S.norm_choice(raw, "capital")
+    t = S.words_to_digits(raw.lower()); p = price_num(price) * (1000 if re.search(r"\d\s?[kK]\b", price or "") else 1)
+    if re.search(r"\d", t) and not S.NEG_RX.search(t) and p > 0:
+        pm = S.parse_money(raw)
+        if pm["status"] == "answered" and (pm["low"] or 0) > 0:   # a figure they can invest, compared with the member's own price
+            val = "yes" if pm["low"] >= p else "some"
+            return {**f, "status": "answered", "value": val, "amount": pm["low"], "contradiction": None,
+                    "why": f"can invest {pm['low']:,.0f} against a price of {p:,.0f}" + (" (payment plan or gap to discuss)" if val == "some" else "")}
+    return f
+
+def _timeline(v):
+    from .agents import sales as S
+    raw = _plain(v, 200)
+    return _canon(raw, Q4_CANON) if raw in Q4_CANON else S.norm_choice(raw, "timeline")
+
+def _commitment(v):
+    from .agents import sales as S
+    raw = _plain(v, 200)
+    if raw in Q6_CANON: return _canon(raw, Q6_CANON)
+    f = S.norm_choice(raw, "capital")   # yes / some / no reading of a free-text 'can you commit the time?' answer, negation-aware
+    return f
+
+def qualify(ans, price="", asked=None):
+    """Application answers -> {'fields', 'asked', 'unanswered', 'unknown', 'contradictions', 'route', 'reasons'} through the shared
+    sales normaliser. Route: identity 'no' or two misses (not ready + no budget) = H; any core unknown/contradiction = S (ask first,
+    nothing assumed); one miss = S; else Q. Not watching the video is not an input here (Hydra: never a reason to reject)."""
+    ans = dict(ans or {})
+    asked = [q for q in (asked if asked is not None else [k for _, k in QUAL_MAP if k in ans])]
+    F = {"identity": _identity(ans.get("q2")), "timeline": _timeline(ans.get("q4")), "capital": _capital(ans.get("q5"), price), "commitment": _commitment(ans.get("q6"))}
+    unanswered, unknown, contradictions = [], [], []
+    for k, q in QUAL_MAP:
+        f = F[k]
+        if f.get("contradiction"): f["status"] = "contradictory"; contradictions.append(f["contradiction"])
+        if f["status"] != "answered":
+            if not str(ans.get(q) or "").strip(): f["why"] = "asked, not answered" if q in asked else "not asked"
+            if q in asked: unanswered.append(q)
+            if k in QUAL_CORE: unknown.append(k)
+    idv = F["identity"]; misses = []
+    if F["timeline"]["status"] == "answered" and F["timeline"]["value"] == "later": misses.append("timing: not ready yet")
+    if F["capital"]["status"] == "answered" and F["capital"]["value"] == "no": misses.append("investment: not right now")
+    reasons = []
+    if idv["status"] == "answered" and idv["value"] == "no": route = "H"; reasons.append("says they are not the person this is for")
+    elif len(misses) >= 2: route = "H"; reasons += misses
+    elif unknown or contradictions:
+        route = "S"; reasons += misses + [f"unknown: {', '.join(unknown)} (ask before the call; not assumed)"] if unknown else misses
+        reasons += [f"contradiction to clear up: {c}" for c in contradictions]
+    elif misses: route = "S"; reasons += misses
+    else: route = "Q"; reasons.append("fits on identity, timing and investment")
+    return {"fields": F, "asked": asked, "unanswered": unanswered, "unknown": unknown, "contradictions": contradictions, "route": route, "reasons": reasons,
+            "normaliser": "operator_ai.agents.sales"}
+
+def route_of(ans, price=""):
+    """SPEC 3.3 via the shared normaliser: qualified = identity yes, can invest (yes / plan), timing not 'just looking'. One miss or an
+    unknown = soft, identity no (or two misses) = hard."""
+    return qualify(ans, price)["route"]
+
+def score_of(ans, price=""):
+    s = 0; F = qualify(ans, price)["fields"]
+    v = lambda k: F[k]["value"] if F[k]["status"] == "answered" else None
+    s += 30 if v("identity") == "yes" else 0
+    s += {"Now": 25, "In the next 30 days": 20, "In the next 90 days": 10}.get(ans.get("q4") or "", {"now": 25, "1-3 months": 15}.get(v("timeline"), 0))
+    s += {"yes": 30, "some": 20}.get(v("capital"), 0)
+    s += {"yes": 15, "some": 8}.get(v("commitment"), 0)
     return s
 
+def form_first(c): return (c or {}).get("flow") == "form_first"
 def sees_calendar(c, route): return route == "Q" or (route == "S" and (c.get("routing") or "lenient") == "lenient")
 ROUTE_LABEL = {"Q": "Qualified", "S": "Soft fail", "H": "Not a fit yet"}
 
@@ -989,6 +1133,8 @@ def _sync_leads_row(lead):
     ans = [{"q": q["key"], "a": (lead.get("answers") or {}).get(q["key"])} for q in qs[1:] if (lead.get("answers") or {}).get(q["key"])]
     try:
         truth = booking_truth(lead); note = f" · {truth['label']}" if truth.get("label") else ""
+        un = (lead.get("qual") or {}).get("unknown") or []
+        if un: note += " · unknown (ask, not assumed): " + ", ".join(un)
         db.x("UPDATE leads SET answers=?, message=? WHERE id=?", (json.dumps(ans), f"VSL funnel: {ROUTE_LABEL.get(lead.get('route'), 'application in progress')} · score {lead.get('score') or 0}{note}", lead["lead_id"]))
         try: db.x("UPDATE leads SET score=?, tier=? WHERE id=?", (lead.get("score") or 0, ROUTE_LABEL.get(lead.get("route"), "partial"), lead["lead_id"]))
         except Exception: pass
@@ -1021,20 +1167,21 @@ async def submit(m, request):
         if page == "apply":
             step = max(2, min(6, int(form.get("_step") or 2) if str(form.get("_step") or "").isdigit() else 2))
             q = _questions(c)[step - 1]; a = _plain(form.get("a"), 1500)
-            if q.get("opts") and a and a not in q["opts"]: a = ""
+            if q.get("opts") and a and a not in q["opts"]: a = _plain(a, 200)   # free text (an embedded form / typed answer): the shared normaliser reads it, never a default
             if not a and not q.get("optional"): return _go(m, "apply", utm, t=tok, s=step, e="answer")
             ans = dict(lead.get("answers") or {}); ans[q["key"]] = a
             if step < 6:
                 _upd(tok, answers=ans, step=step); return _go(m, "apply", utm, t=tok, s=step + 1)
-            route = route_of(ans); score = score_of(ans)
-            _upd(tok, answers=ans, step=6, partial=0, route=route, score=score)
+            ql = qualify(ans, c.get("price") or "", asked=[x["key"] for x in _questions(c)[1:]])
+            route = ql["route"]; score = score_of(ans, c.get("price") or "")
+            _upd(tok, answers=ans, step=6, partial=0, route=route, score=score, qual=ql)
             lead = _lead(m, tok); _sync_leads_row(lead)
             nm = lead.get("name") or lead.get("email")
             if route == "Q":
                 _notify(m, f"Qualified applicant: {nm} (score {score})", ("Text them now, then call: " + lead["phone"]) if lead.get("phone") else "Email them now, then call.")
             elif route == "S":
                 _notify(m, f"Applicant to call: {nm} (one answer didn't fit)", ("Worth a quick call: " + lead["phone"]) if lead.get("phone") else "Worth a quick reply.", kind="alert")
-            if sees_calendar(c, route): return _go(m, "book", utm, t=tok)
+            if sees_calendar(c, route): return _go(m, "watch" if form_first(c) else "book", utm, t=tok)   # Hydra: form first, then the VSL, then book
             _queue_nurture(m, lead)
             return _go(m, "received", utm, t=tok)
         if page == "book":
@@ -1101,12 +1248,17 @@ def page(m, page, request):
             return RedirectResponse(f"/s/{s}/apply" + _qs(utm), status_code=303)
         if page == "book" and lead and not (lead.get("route") and sees_calendar(m["copy"], lead["route"])): return RedirectResponse(f"/s/{s}/received" + _qs(utm, t=tok), status_code=303)
         if page == "confirm" and lead and lead.get("route") == "H": return RedirectResponse(f"/s/{s}/received" + _qs(utm, t=tok), status_code=303)
+        if page == "watch" and form_first(m["copy"]) and not lead and not (qp.get("preview") and not m.get("published")):
+            return RedirectResponse(f"/s/{s}/apply" + _qs(utm), status_code=303)   # Hydra: the short application comes before the VSL
+        if page == "watch" and lead and form_first(m["copy"]) and not lead.get("watched") and lead.get("partial") == 0:
+            _upd(lead["token"], watched=time.time())   # first-party, bound to this applicant's own token in this workspace; informational only, never a gate
         ctx = {"utm": utm or (lead or {}).get("utm") or {}, "lead": lead, "step": qp.get("s"), "base": ""}
         if qp.get("e") == "contact": ctx["err"] = "Please add your first name and a valid email."
         elif qp.get("e") == "answer": ctx["err"] = "Please pick an answer to carry on."
         elif qp.get("e") == "pick": ctx["err"] = "Please tick at least one time."
         if page == "apply" and lead and lead.get("partial") == 0:
-            return RedirectResponse(f"/s/{s}/{'book' if sees_calendar(m['copy'], lead.get('route')) else 'received'}" + _qs(ctx["utm"], t=tok), status_code=303)
+            nxt = ("watch" if form_first(m["copy"]) else "book") if sees_calendar(m["copy"], lead.get("route")) else "received"
+            return RedirectResponse(f"/s/{s}/{nxt}" + _qs(ctx["utm"], t=tok), status_code=303)
         h = render_page(m, page, ctx)
         if isinstance(h, Response): return h
         if lead and page in ("confirm", "received"):
@@ -1115,7 +1267,7 @@ def page(m, page, request):
             if "Schedule" in fired: px["sched"] = 1   # only a CONFIRMED qualified booking; a request fires nothing booking-shaped
             if px != (lead.get("px") or {}): _upd(lead["token"], px=px)
         _count_view(s, page)
-    return HTMLResponse(h, headers={**sites._HDR, "X-Robots-Tag": "noindex" if not m.get("published") else "all", "Content-Security-Policy": _csp(m, m["copy"])})
+    return HTMLResponse(h, headers={**sites._HDR, "X-Robots-Tag": "all" if (m.get("published") and page == "watch") else "noindex", "Content-Security-Policy": _csp(m, m["copy"])})
 
 def _count_view(slug, page):
     f = sites.root() / slug / "views.json"
@@ -1150,10 +1302,119 @@ def _all_text(m):
     parts += [x.get("subject", "") + " " + x.get("body", "") for x in c.get("emails") or []]
     return "\n".join(parts)
 
+# ---------------------------------------------------------------- Package 27: SOP fidelity x member personalisation (mastering_vsls ledger) -----------
+def member_facts(m):
+    """This member's own facts for the ledger (nothing invented: unknown stays None). Extra raw strings (who/result/timeframe/
+    mechanism) let the ledger accept numbers the member gave us ('lose 10 kg')."""
+    c = m.get("copy") or {}; it = m.get("intake") or {}
+    brand = c.get("brand") if (c.get("brand") or "Your business") != "Your business" else None
+    ps = proof_slot(m)["state"]
+    return {"offer": c.get("offer") or None, "niche": c.get("who") or None, "price": c.get("price") or None, "business_name": brand, "tenant": m.get("tenant"),
+            "has_clients": True if ps == "verified" else (False if it.get("proof_none") else None),
+            "result": c.get("result") or "", "timeframe": c.get("timeframe") or "", "mechanism": c.get("mechanism") or "", "who": c.get("who") or ""}
+
+def vsl_payload(m):
+    """The watch page + the recommended-length VSL script, in page order, as one payload for sop_ledger.check."""
+    c = m["copy"]; sc = (c.get("script") or {}).get(c.get("length") or "short") or []
+    return {"headline": c.get("headline") or "", "sub": c.get("sub") or "",
+            "offer": (f"{c.get('offer')}. The investment is {c['price']}. {PRICE_NOTE}" if c.get("price") else (c.get("offer") or "")),
+            "for": c.get("for") or [], "not_for": c.get("not_for") or [], "faq": [f"{x.get('q')} {x.get('a')}" for x in c.get("faq") or [] if not re.search(r"^Tell people", x.get("a") or "")],
+            "cta": c.get("cta") or "", "script": [f"{x['section']}: {x['say']}" for x in sc]}
+
+_HREF = re.compile(r'<a\b[^>]*\bhref="([^"]+)"', re.I)
+def fidelity(m, others=None):
+    """sop_ledger.check('mastering_vsls', page+script, THIS member's facts) plus the SOP's structural rules on the real rendered page:
+    hook within the first seconds naming who it's for, story (credibility, opportunity) before the offer, the member's mechanism when they
+    gave one, the price stated plainly when they gave one (and never an inflated value stack), ONE clear call to action, proof only when
+    verified, the member's own video or an explicit 'not recorded yet'. A generic page (none of the member's facts) fails."""
+    from . import sop_ledger
+    c = m["copy"]; facts = member_facts(m); pay = vsl_payload(m)
+    led = sop_ledger.check("mastering_vsls", pay, facts, others=others)
+    claims = [u for u in led["unsupported_details"] if re.search(r"[£$€%]|\dk\b", u["value"], re.I)]   # unsupported money / percent figures are claims
+    sc = (c.get("script") or {}).get(c.get("length") or "short") or []
+    who = (c.get("who") or "").lower(); price = c.get("price") or ""
+    html_w = render_page(m, "watch", {"utm": {}})
+    hook = sc[0] if sc else {}
+    st = {
+        "hook_first": bool(sc) and hook.get("section") == "Hook" and str(hook.get("time") or "").startswith("0:00") and bool(who) and who[:18] in (hook.get("say") or "").lower()
+                      and len((hook.get("say") or "").split()) <= 70 and who[:18] in (c.get("headline") or "").lower(),
+        "order": [x.get("section") for x in sc] == SECTIONS,
+        "story": len(sc) >= 3 and bool(sc[1].get("say")) and bool(sc[2].get("say")),
+        "mechanism": (not c.get("mechanism")) or c["mechanism"].lower() in " ".join(x.get("say") or "" for x in sc).lower(),
+        "price_plain": bool(price) and e(price) in html_w and price in (sc[3].get("say") if len(sc) > 3 else "") and e(PRICE_NOTE) in html_w,
+        "no_inflated_stack": not ANCHOR.search(_all_text(m) + "\n" + sop_ledger._flatten(pay)),
+        "one_cta": len(set(_HREF.findall(html_w)) - {"#"}) == 1,
+        "proof_truthful": proof_slot(m)["state"] == "verified" or 'class="proof"' not in html_w,
+        "video_truthful": video_state(m)["state"] != "not_recorded" or ('data-video-state="not-recorded"' in html_w and "<video" not in html_w and "<iframe" not in html_w),
+    }
+    try:
+        from . import positioning as _POS
+        pv = _POS.validate_vsl_usp(sop_ledger._flatten(pay), price_known=bool(price))
+        st["no_inflated_stack"] = st["no_inflated_stack"] and pv.get("no_inflated_stack", True)
+    except Exception:
+        pv = None
+    issues = [f"structure: {k}" for k, v in st.items() if not v]
+    if not price: issues.append("price not supplied: the SOP says state it upfront; ask the member (never invented)")
+    if led["constraints_missing"]: issues.append("ledger constraints missing: " + ", ".join(led["constraints_missing"]))
+    if led["generic"]: issues.append("generic: none of the member's own facts (offer, who it's for, business name, price) appear")
+    if led["violations"]: issues.append("ledger refusals hit: " + ", ".join(v["id"] for v in led["violations"]))
+    if led["cross_tenant"]: issues.append("another workspace's facts appear on this page")
+    if claims: issues.append("unsupported figures: " + ", ".join(u["value"] for u in claims))
+    ok = not issues
+    return {"ok": ok, "structure": st, "issues": issues, "ledger": {k: led[k] for k in ("constraints_met", "constraints_missing", "skipped_conditional", "generic", "member_refs",
+            "unsupported_details", "cross_tenant", "violations", "copied_spans", "score", "source_present")}, "positioning": pv,
+            "proof": proof_slot(m)["state"], "video": video_state(m)["state"], "flow": c.get("flow") or "vsl_first"}
+
+# ---------------------------------------------------------------- Package 27: static mobile / accessibility checks on rendered HTML -------------------
+_TAG = lambda name: re.compile(r"<" + name + r"\b([^>]*)>", re.I)
+def _attr(a, k):
+    mm = re.search(r'\b' + k + r'\s*=\s*"([^"]*)"', a or "", re.I) or re.search(r"\b" + k + r"\s*=\s*([^\s>]+)", a or "", re.I)
+    return mm.group(1) if mm else None
+def mobile_a11y(html_doc):
+    """Static checks a public funnel page must pass at a 360px-wide phone: viewport meta, lang, every visible form control labelled
+    (label[for], a wrapping <label>, or aria-label/aria-labelledby pointing at a real id), named radio/checkbox groups, no positive
+    tabindex (DOM focus order = reading order), titled iframes, alt on images, media capped at 100% width, and no fixed width /
+    min-width over 360px anywhere in the CSS or inline styles (so nothing forces a horizontal scroll)."""
+    h = html_doc or ""; issues = []
+    if not re.search(r'<meta name="viewport" content="width=device-width,\s?initial-scale=1"', h): issues.append("viewport meta missing")
+    if not re.search(r'<html lang="[a-z]{2}', h): issues.append("html lang missing")
+    ids = set(re.findall(r'\bid="([^"]+)"', h)); fors = set(re.findall(r'<label[^>]*\bfor="([^"]+)"', h))
+    wrapped = " ".join(re.findall(r"<label\b[^>]*>.*?</label>", h, re.S | re.I))
+    for name in ("input", "textarea", "select"):
+        for mm in _TAG(name).finditer(h):
+            a = mm.group(1); typ = (_attr(a, "type") or "").lower()
+            if typ in ("hidden", "submit", "button") or (_attr(a, "aria-hidden") or "") == "true": continue
+            if _attr(a, "aria-label"): continue
+            lb = _attr(a, "aria-labelledby")
+            if lb and all(x in ids for x in lb.split()): continue
+            if _attr(a, "id") and _attr(a, "id") in fors: continue
+            if mm.group(0) in wrapped: continue
+            issues.append(f"unlabelled {name}: {mm.group(0)[:80]}")
+    for mm in re.finditer(r'role="(radiogroup|group)"([^>]*)', h):
+        lb = _attr(mm.group(2), "aria-labelledby")
+        if not (lb and lb in ids) and not _attr(mm.group(2), "aria-label"): issues.append(f"{mm.group(1)} without a name")
+    for mm in re.finditer(r'tabindex="(-?\d+)"', h):
+        if int(mm.group(1)) > 0: issues.append("positive tabindex breaks focus order")
+    for mm in _TAG("iframe").finditer(h):
+        if not _attr(mm.group(1), "title"): issues.append("iframe without title")
+    for mm in _TAG("img").finditer(h):
+        if _attr(mm.group(1), "alt") is None: issues.append("img without alt")
+    if re.search(r"<(?:video|iframe)\b", h) and not re.search(r"(?:img,)?video,iframe\{max-width:100%\}", h): issues.append("media not capped at 100% width")
+    for mm in re.finditer(r"(?<![\w-])(width|min-width)\s*:\s*(\d+(?:\.\d+)?)px", h):
+        if float(mm.group(2)) > 360: issues.append(f"fixed {mm.group(1)} {mm.group(2)}px forces horizontal scroll at 360px")
+    for mm in re.finditer(r'\bwidth="(\d+)"', h):
+        if int(mm.group(1)) > 360: issues.append(f"width attribute {mm.group(1)} too wide for 360px")
+    if re.search(r"minmax\(\s*(?:3[6-9]\d|[4-9]\d\d|\d{4,})px", h): issues.append("grid minmax wider than 360px")
+    return {"ok": not issues, "issues": issues}
+
 def qa_score(m, owner=None):
     c = m["copy"]; owner = _is_owner({"role": "owner"}) if owner is None else owner
     txt = _all_text(m); h = c.get("headline") or ""; fails = []
     hard = []
+    fid = fidelity(m)   # Package 27: the mastering_vsls ledger check for THIS member is part of the publish gate
+    if fid["ledger"]["generic"]: hard.append({"rule": "generic", "label": "Generic page: none of your own facts", "match": "the page names none of your offer, who it's for, business name or price"})
+    for v in fid["ledger"]["violations"]: hard.append({"rule": "sop_" + v["id"], "label": v["text"][:80], "match": v["id"]})
+    if not fid["structure"]["proof_truthful"] or not fid["structure"]["video_truthful"]: hard.append({"rule": "phantom_asset", "label": "Proof or video shown that the member never supplied", "match": "proof/video"})
     for rule, mt in bad_text(txt):
         if rule == "fake_proof" and re.search(r"\[[^\]]*" + re.escape(mt[:20]), txt): continue
         hard.append({"rule": rule, "label": HARD.get(rule, rule), "match": mt[:80]})
@@ -1171,7 +1432,7 @@ def qa_score(m, owner=None):
     chk(2, not (HYPE.search(h) or re.search(r"\d+\s?(?:-|–|to)\s?\d+", h)) and len(h.split()) <= 26, "Make the headline one specific, believable claim: no ranges or hype words.")
     chk(3, 4 if not c.get("ad_promise") or any(w in hl for w in re.findall(r"[a-z]{5,}", c["ad_promise"].lower())[:6]) else 0, "Use the same promise in the headline as in your ad.")
     chk(4, len(set(re.findall(r'href="([^"]+)"', render_page(m, "watch", {"utm": {}})) ) - {"#"}) <= 2, "Keep one action on the page: every button goes to the application.")
-    chk(5, 5 if has_video(c) else 3, "Add your video (record it on your phone in the card): it goes straight into the first screen.")
+    chk(5, 5 if video_state(m)["state"] != "not_recorded" else 3, "Add your video (record it on your phone in the card): it goes straight into the first screen.")
     chk(6, len(sc) == 9 and all(x["say"] for x in sc), "Regenerate the script: it needs all 9 sections in order.")
     chk(7, bool(sc) and bool(who) and (who.split()[0] in sc[0]["say"].lower()), "Open the video by saying exactly who it's for and what the video covers.")
     chk(8, bool(c.get("price")) and not ANCHOR.search(txt), "State your real price on the page and in the offer section, with no 'worth £X' stack.")
@@ -1181,7 +1442,7 @@ def qa_score(m, owner=None):
     chk(12, bool(c.get("for")) and bool(c.get("not_for")), "Add a 'This is for you / not for you' section.")
     chk(13, len(_questions(c)) <= 6, "Cut the application to 6 questions.")
     chk(14, True, "")
-    chk(15, 8 if has_video(c, "confirm") else 6, "Record your 1–3 minute welcome video for the confirmation page.")
+    chk(15, 8 if video_state(m, "confirm")["state"] != "not_recorded" else 6, "Record your 1–3 minute welcome video for the confirmation page.")
     chk(16, True, "")
     chk(17, True, "")
     chk(18, 4 if c.get("pixel") else 3, "Paste your Meta pixel ID so ads can optimise for qualified bookings.")
@@ -1193,7 +1454,7 @@ def qa_score(m, owner=None):
     elif score >= 70: grade, can = "fix", True
     else: grade, can = "blocked", False
     cite = (lambda n: next(s for i, _, _, s in QA if i == n)) if owner else (lambda n: "Built-in guide")
-    return {"score": score, "grade": grade, "can_publish": can, "hard_fails": hard,
+    return {"score": score, "grade": grade, "can_publish": can, "hard_fails": hard, "fidelity": {k: fid[k] for k in ("ok", "issues", "structure", "proof", "video", "flow")},
             "checks": [{"n": i, "label": lab, "pts": p, "got": got.get(i, 0), "source": cite(i)} for i, lab, p, _ in QA],
             "fixes": [{**f, "source": cite(f["n"]), "label": next(l for i, l, _, _ in QA if i == f["n"])} for f in sorted(fails, key=lambda f: -f["lost"])]}
 
@@ -1210,8 +1471,8 @@ def live_url(m):
 def todo(m):
     c = m["copy"]; t = []
     if (c.get("brand") or "Your business") == "Your business": t.append({"key": "brand", "label": "Add your business name (the pages say 'Your business' until you do)."})
-    if not has_video(c): t.append({"key": "video", "label": "Record or add your VSL video (script ready). Until then the page runs as a text page."})
-    if not has_video(c, "confirm"): t.append({"key": "confirm_video", "label": "Record a short welcome video for the confirmation page."})
+    if video_state(m)["state"] == "not_recorded": t.append({"key": "video", "label": "Record or add your VSL video (script ready). Until then the page runs as a text page."})
+    if video_state(m, "confirm")["state"] == "not_recorded": t.append({"key": "confirm_video", "label": "Record a short welcome video for the confirmation page."})
     if not (c.get("proof") and c.get("proof_confirmed")): t.append({"key": "proof", "label": "Add real client results (proof boxes stay hidden on the live page until you do)."})
     if not c.get("booking_url"): t.append({"key": "booking", "label": "Paste your calendar link, or keep the request-a-time form (you confirm each time)."})
     if not c.get("pixel"): t.append({"key": "pixel", "label": "Optional: paste your Meta pixel ID."})
@@ -1229,7 +1490,8 @@ def state(m, u=None):
             "preview": f"/s/{s}/watch", "pages": [{"key": p, "label": sites.LABEL.get(p, p), "url": f"/s/{s}/{p}" + ("?preview=1" if p in ("book", "confirm") else "")} for p in PAGES],
             "published": m.get("published"), "live_url": url, "qa": qa, "todo": todo(m),
             "copy": {k: c.get(k) for k in ("headline", "headlines", "sub", "cta", "offer", "price", "who", "result", "length", "booking_url", "gap_hours", "routing", "pixel",
-                                           "rep", "accent", "video", "video_file", "confirm_video", "confirm_video_file", "proof", "proof_confirmed", "research", "reschedule", "hours", "ad_promise", "allow_iframe")},
+                                           "rep", "accent", "video", "video_file", "confirm_video", "confirm_video_file", "proof", "proof_confirmed", "research", "reschedule", "hours", "ad_promise", "allow_iframe", "flow")},
+            "video_state": video_state(m)["state"], "proof_slot": proof_slot(m)["state"],
             "script": c.get("script"), "confirm": c.get("confirm"), "questions": [q["label"] for q in _questions(c)],
             "stats": {"views": views, "applications": n.get("n") or 0, "qualified": n.get("q") or 0, "booked": n.get("b") or 0},
             "embed": embed(m) if url else None, "download": f"/api/assistant/vslfunnel/{s}/download.zip", "script_txt": f"/api/assistant/vslfunnel/{s}/script.txt"}
@@ -1271,7 +1533,7 @@ def on_queue_decision(item, decision, by="owner"):
     _notify(m, "Your funnel is live", live_url(m), kind="info")
 
 SETTABLE = {"brand", "booking_url", "gap_hours", "routing", "pixel", "rep", "accent", "headline", "sub", "cta", "price", "hours", "ad_promise", "reschedule", "allow_iframe", "proof", "proof_confirmed", "research",
-            "video_url", "confirm_video_url", "breakout_video"}
+            "video_url", "confirm_video_url", "breakout_video", "flow"}
 def settings_(slug, u, p):
     m = own(slug, u); c = m["copy"]; errs = []
     for k, v in (p or {}).items():
@@ -1282,6 +1544,7 @@ def settings_(slug, u, p):
             c["booking_url"] = v
         elif k == "gap_hours": c["gap_hours"] = 24 if v in (24, "24") else 72 if v in (72, "72") else 48
         elif k == "routing": c["routing"] = "strict" if v == "strict" else "lenient"
+        elif k == "flow": c["flow"] = "form_first" if v in ("form_first", "hydra") else "vsl_first"   # Package 27: Hydra = short application BEFORE the VSL
         elif k == "pixel":
             v = re.sub(r"\D", "", str(v or ""))[:20]
             if v and len(v) < 10: errs.append("A Meta pixel ID is 15–16 digits."); continue
