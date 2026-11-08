@@ -379,6 +379,12 @@ def ready_report(sysm, db_ok, app=None, with_scorecard=True):
         checks["vault_key"] = not connections.key_blocked()
     except Exception: checks["vault_key"] = None   # could not be determined here; never reported as fine
     if checks["vault_key"] is False: reasons.append("stored connections can't be read: the vault file exists but its key is missing (restore the key; a new one would orphan them)")
+    try:
+        from . import signup_mail
+        tr = signup_mail.transport(); st = signup_mail.provider_status() if tr == "provider" else None
+        checks["signup_mail"] = tr if st is None else ("provider" if st["configured"] else False)   # the setting's name, never its value
+        if st is not None and not st["configured"]: reasons.append("sign-up mail is set to use a provider but these settings are missing: " + ", ".join(st["missing"]))
+    except Exception: checks["signup_mail"] = None
     if live_ops.production():
         bad = []
         if not cand["identified"]: bad.append("production candidate unidentified (no git SHA, OPERATOR_BUILD_SHA or BUILD_STAMP)")

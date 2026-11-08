@@ -5,8 +5,11 @@ Transports (env OPERATOR_SIGNUP_MAIL, default "off"):
             the visitor neutrally and leaves the owner an in-app notice that mail is not configured.
   dev       local development and tests only: appends one labelled JSON line to <OPERATOR_DATA_DIR>/outbox/signup_mail.jsonl and
             returns {"transport": "dev", "delivered": False}. Nothing leaves the machine. Refused in production.
-  provider  a real, verified provider. NOT wired here: send() raises NotConfigured so no caller can ever believe a message went out.
-            A later package may register one with set_provider(fn); the function must return a truthful {"delivered": bool, ...}.
+  provider  a real provider, chosen by OPERATOR_SIGNUP_MAIL_PROVIDER (sendgrid or smtp) with OPERATOR_SIGNUP_MAIL_FROM and that provider's
+            settings (provider_status() names any that are missing). Missing settings raise NotConfigured, so no caller can believe a message
+            went out. set_provider(fn) overrides it; the function must return a truthful {"delivered": bool, ...}.
+            A provider accepting a message is not delivery: the answer is {"accepted": True, "delivered": False, "message_id": ...}.
+            Delivery and bounce status need the provider's event feed, which is not wired, so delivered stays False here.
 
 Rules: the token is never logged (the outbox line in dev mode is the one deliberate exception, and it is labelled DEV); callers store
 only its sha256; delivered=True is never fabricated."""
@@ -40,6 +43,68 @@ def outbox_path() -> Path:
 def set_provider(fn):
     """Register a verified provider callable(kind, to, token_or_link, tenant_hint) -> {"delivered": bool, ...}. None unregisters."""
     _PROVIDER["fn"] = fn
+
+def _setting(name): return (os.environ.get(name) or "").strip()
+
+def provider_status():
+    """Which provider is chosen and which settings are missing, by NAME only. Never reads out a value."""
+    p = _setting("OPERATOR_SIGNUP_MAIL_PROVIDER").lower()
+    need = {"sendgrid": ["OPERATOR_SIGNUP_MAIL_SENDGRID_KEY"], "smtp": ["OPERATOR_SIGNUP_MAIL_SMTP_HOST"]}.get(p)
+    if need is None: return {"provider": p or None, "configured": False, "missing": ["OPERATOR_SIGNUP_MAIL_PROVIDER (sendgrid or smtp)"]}
+    missing = [n for n in need + ["OPERATOR_SIGNUP_MAIL_FROM"] if not _setting(n)]
+    return {"provider": p, "configured": not missing, "missing": missing}
+
+def _not_accepted(provider, reason, unknown=False):
+    return {"provider": provider, "accepted": None if unknown else False, "delivered": False, "reason": reason}
+
+def _send_sendgrid(to, msg):
+    from .live import net
+    body = {"personalizations": [{"to": [{"email": to}]}], "from": {"email": _setting("OPERATOR_SIGNUP_MAIL_FROM"), "name": msg["from_name"]},
+            "subject": msg["subject"], "content": [{"type": "text/plain", "value": msg["text"]}],
+            # the link carries a single-use token: click tracking would rewrite it and pass it through the provider's redirect
+            "tracking_settings": {"click_tracking": {"enable": False, "enable_text": False}, "open_tracking": {"enable": False}}}
+    try:
+        r = net.request("POST", "https://api.sendgrid.com/v3/mail/send", json=body, attempts=1,
+                        headers={"Authorization": f"Bearer {_setting('OPERATOR_SIGNUP_MAIL_SENDGRID_KEY')}"})
+    except net.LiveError as e:
+        if e.status is None: return _not_accepted("sendgrid", "the provider did not answer; whether it took the message is unknown", unknown=True)
+        return _not_accepted("sendgrid", f"the provider refused the message (HTTP {e.status})")
+    if r.status_code != 202: return _not_accepted("sendgrid", f"unexpected provider answer (HTTP {r.status_code})")
+    return {"provider": "sendgrid", "accepted": True, "delivered": False, "message_id": r.headers.get("x-message-id")}
+
+def _send_smtp(to, msg):
+    import smtplib, ssl
+    from email.message import EmailMessage
+    from email.utils import formataddr
+    m = EmailMessage(); m["Subject"] = msg["subject"]; m["From"] = formataddr((msg["from_name"], _setting("OPERATOR_SIGNUP_MAIL_FROM"))); m["To"] = to
+    m.set_content(msg["text"])
+    host, user, pw = _setting("OPERATOR_SIGNUP_MAIL_SMTP_HOST"), _setting("OPERATOR_SIGNUP_MAIL_SMTP_USER"), _setting("OPERATOR_SIGNUP_MAIL_SMTP_PASSWORD")
+    port = int(_setting("OPERATOR_SIGNUP_MAIL_SMTP_PORT") or 587)
+    try:
+        ctx = ssl.create_default_context()
+        s = smtplib.SMTP_SSL(host, port, timeout=30, context=ctx) if port == 465 else smtplib.SMTP(host, port, timeout=30)
+        try:
+            if port != 465: s.starttls(context=ctx)   # never sends the login or the token in the clear
+            if user: s.login(user, pw)
+            refused = s.send_message(m)
+        finally:
+            try: s.quit()
+            except Exception: pass
+    except smtplib.SMTPServerDisconnected as e:
+        return _not_accepted("smtp", f"the mail server connection failed ({type(e).__name__}); whether it took the message is unknown", unknown=True)
+    except smtplib.SMTPException as e:   # a subclass of OSError, so it has to come first
+        return _not_accepted("smtp", f"the mail server refused the message ({type(e).__name__})")
+    except OSError as e:
+        return _not_accepted("smtp", f"the mail server connection failed ({type(e).__name__}); whether it took the message is unknown", unknown=True)
+    if refused: return _not_accepted("smtp", "the mail server refused this recipient")
+    return {"provider": "smtp", "accepted": True, "delivered": False, "message_id": m.get("Message-ID")}
+
+def _default_provider(kind, to, token_or_link, tenant_hint=""):
+    st = provider_status()
+    if not st["configured"]:
+        raise NotConfigured("OPERATOR_SIGNUP_MAIL=provider but these settings are missing: " + ", ".join(st["missing"]) + "; nothing was sent")
+    msg = compose(kind, token_or_link)
+    return (_send_sendgrid if st["provider"] == "sendgrid" else _send_smtp)(to, msg)
 
 def link_for(kind, token, request=None):
     """The link the message carries. Public base from OPERATOR_PUBLIC_URL / tunnel when known; else a relative path the door understands."""
@@ -83,9 +148,7 @@ def send(kind, to, token_or_link, tenant_hint=""):
                 "subject": msg["subject"], "from_name": msg["from_name"], "text": msg["text"]}
         with open(outbox_path(), "a", encoding="utf-8") as f: f.write(json.dumps(line) + "\n")
         return {"transport": "dev", "delivered": False, "outbox": str(outbox_path())}
-    fn = _PROVIDER["fn"]
-    if fn is None:
-        raise NotConfigured("OPERATOR_SIGNUP_MAIL=provider but no verified mail provider is wired; nothing was sent")
+    fn = _PROVIDER["fn"] or _default_provider
     out = fn(kind, to, token_or_link, tenant_hint)
     if not isinstance(out, dict) or "delivered" not in out:
         raise NotConfigured("mail provider returned no delivery status; treating as not sent")

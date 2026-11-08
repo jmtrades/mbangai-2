@@ -251,6 +251,14 @@ def _issue_pending(request, email, kind, display="", business=""):
                      (email, kind, _th(token), display, business, now, now + ttl, 1, _ip_hash(request), now, attempts + 1), write=True)
     return token
 
+def _record_mail(kind, email, r):
+    """What the provider said, for the owner's audit trail: accepted is not delivered. The address is hashed; the link is never recorded."""
+    try:
+        with db.use(db.DB):
+            state = "accepted" if r.get("accepted") else ("unknown" if r.get("accepted") is None else "refused")
+            db.audit("signup_mail", f"signup_mail_{state}", f"address:{_th(email)[:16]}", f"{kind} via {r.get('provider') or 'provider'}; message {r.get('message_id') or 'no id'}; delivery not known")
+    except Exception: pass
+
 def _hand_to_mail(request, kind, email, token, hint):
     """Give the token to the mail boundary. Returns the dev echo (token + link) only when signup_mail.dev_tokens_visible()."""
     from . import signup_mail
@@ -258,8 +266,12 @@ def _hand_to_mail(request, kind, email, token, hint):
     try: r = signup_mail.send(kind, email, link, hint)
     except signup_mail.NotConfigured as e:
         r = {"transport": "provider", "delivered": False, "reason": str(e)}
-    if r.get("transport") == "off" or (r.get("transport") == "provider" and not r.get("delivered")):
+    if r.get("transport") == "off" or (r.get("transport") == "provider" and not r.get("delivered") and "accepted" not in r):
         _owner_notice("Sign-up mail is not configured", f"A visitor asked for a {kind} link but no mail transport is set (OPERATOR_SIGNUP_MAIL). The link was not sent.")
+    elif r.get("transport") == "provider" and not r.get("accepted") and not r.get("delivered"):
+        _owner_notice("Sign-up mail failed", f"A visitor asked for a {kind} link but it may not have gone out: {str(r.get('reason') or 'no reason given')[:160]}. They can ask again.")
+    if r.get("transport") == "provider" and "accepted" in r:
+        _record_mail(kind, email, r)
     if signup_mail.dev_tokens_visible() and r.get("transport") == "dev":
         return {"dev_only": True, "dev_note": "DEV transport: this token is shown only because OPERATOR_SIGNUP_MAIL=dev on a non-production server. Nothing was emailed.",
                 "dev_token": token, "dev_link": link}
