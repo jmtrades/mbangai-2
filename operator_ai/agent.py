@@ -796,6 +796,13 @@ def plan(text, tid, user):
         rr = _roles.route(text, tid, user)
         if rr: return rr
     except ImportError: pass
+    try:   # A4: an OUTCOME with a measurable target ("get me 10 qualified booked calls a month ... by December") goes to the closed-loop goal engine's
+        from . import goal_engine as _ge   # intake (the HTTP path's function); it yields to goals.route_chat's own task phrasings, so one message starts one engine
+        er = _ge.route_chat(text, tid, user)
+        if er:
+            TOOLS.update(_ge.TOOLS_CHAT); LABELS.update(_ge.LABELS_CHAT)
+            return er
+    except ImportError: pass
     gr = _goals.route_chat(text, tid, user)       # "hire me a VA" / "find me 10 prospects and draft openers" / "launch a VSL funnel and ads": a team goal
     if gr: return gr
     try:   # api_ops wiring: explicit asks for the ops views/drafts ("show my practice plan", "thinking time questions", ...)

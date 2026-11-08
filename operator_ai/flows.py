@@ -626,6 +626,33 @@ def reconcile(now=None):
     _init()
     for r in db.q("SELECT * FROM fl_flows WHERE tenant=? AND pending_queue IS NOT NULL", (tenant_key(),)): _reconcile_flow(r, now)
 
+FLOW_CARD_KINDS = ("flow-publish", "flow-activate", "flow-crm-proposal")
+def is_flow_card(kind) -> bool:
+    """Queue card kinds this module makes: publish / activate / CRM proposal cards and the per-channel '<channel> flow message' drafts."""
+    k = kind or ""
+    return k in FLOW_CARD_KINDS or k.endswith(" flow message")
+
+def on_queue_decision(item, decision, by=None):
+    """db.decide hook (A4): a decision on a flow card reaches this module AT DECISION TIME instead of waiting for the next tick.
+    Publish / activate cards settle through _reconcile_flow, so the owner-only, unchanged-stamps and unchanged-version checks are exactly
+    the tick's: a non-owner approval is refused there and never applied; a second decision on the same card finds nothing pending and does
+    nothing. Action cards (a message draft, a CRM proposal) only mark the waiting enrolment due now: the worker advances it on its next
+    pass with every usual re-check. Nothing is sent, written or activated from here beyond what the tick would have done."""
+    if not is_flow_card(item.get("kind")): return None
+    _init()
+    meta = _j(item.get("meta"), {}) if isinstance(item.get("meta"), (str, type(None))) else dict(item.get("meta") or {})
+    fid = meta.get("flow")
+    if not fid or (meta.get("tenant") and meta.get("tenant") != tenant_key()): return None
+    if item.get("kind") in ("flow-publish", "flow-activate"):
+        r = db.q("SELECT * FROM fl_flows WHERE id=? AND tenant=? AND pending_queue=?", (fid, tenant_key(), item.get("id")), one=True)
+        if not r: return "nothing_pending"
+        _reconcile_flow(dict(r)); return "settled"
+    if meta.get("enrollment") and meta.get("flow_action"):
+        n = db.xn("UPDATE fl_enrollments SET next_due=?, updated=? WHERE id=? AND tenant=? AND state='awaiting_approval' AND wait_action=?",
+                  (time.time(), time.time(), str(meta["enrollment"]), tenant_key(), str(meta["flow_action"])))
+        return "due_now" if n else "nothing_waiting"
+    return None
+
 # ------------------------------------------------------------------ flow control
 def _move_flow(fid, to, frm, reason=None):
     if to not in set().union(*[FLOW_MOVES[f] for f in frm]): raise TransitionError("not allowed")

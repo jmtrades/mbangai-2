@@ -84,6 +84,8 @@ SCHEMA = [
        what TEXT, state TEXT, created REAL)""",
     "CREATE INDEX IF NOT EXISTS ge_goals_tm ON ge_goals(tenant, member, status)",
     "CREATE INDEX IF NOT EXISTS ge_checks_due ON ge_checks(state, due)",
+    """CREATE TABLE IF NOT EXISTS ge_chat_intake(tenant TEXT NOT NULL, thread TEXT NOT NULL, member TEXT NOT NULL, body TEXT, created REAL,
+       PRIMARY KEY(tenant, thread, member))""",   # A4: a chat outcome missing its deadline or its measurable target waits here for the member's answer
 ]
 _READY: set = set(); _RL = threading.Lock()
 _CLOCK = contextvars.ContextVar("goal_engine_now", default=None)
@@ -1903,3 +1905,178 @@ def summary(user, gid):
     ev = v["evaluation"] or {}
     return {"status": v["status"], "milestones": lines[-12:], "evaluation": ev.get("status"), "remaining": ev.get("remaining_obligations") or [],
             "blocked": ev.get("blocked_branches") or [], "approvals_needed": v["approvals_needed"]}
+
+
+# ------------------------------------------------------------------------------------------------------------------- chat entry point (A4)
+# A plain chat message that is an OUTCOME with a measurable target ("get me 10 qualified booked calls a month for my coaching offer by
+# December", "book 4 discovery calls a week from my inbound leads") comes here, to the same intake() the HTTP route uses: it builds the intake
+# body from the message (outcome, success criteria, deadline, scope words) and creates the goal record exactly as POST /goals/engine would.
+# Precedence: goals.route_chat (hire / find prospects + draft openers / launch) is checked first, so one message never starts two engines;
+# questions ("how do I ...") and negations never start anything. A decisive missing fact (the deadline, or the measurable target) is ASKED
+# for, never invented: the partial intake waits in ge_chat_intake for the member's next message in that chat (one hour), then is dropped.
+MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")
+_MON_RX = "|".join(m[:3] + r"\w*" for m in MONTHS)
+_NOUN = r"(calls?|bookings?|appointments?|assessments?|consultations?|clients?|customers?|enquir(?:y|ies)|inquir(?:y|ies)|registrations?|registrants?|sign-?ups?|attendees?|students?|members?|sales|deals?)"
+R_CHAT_METRIC = re.compile(r"\b(\d{1,4})\s+(?:more\s+)?(?:(?:new|extra|qualified|booked|confirmed|paying|discovery|sales|strategy|consult\w*|assessment|intro|inbound|live|free|paid)\s+){0,3}" + _NOUN
+                           + r"(?:\s+(?:a|per|each|every)\s+(?:week|month|quarter|day))?", re.I)
+R_CHAT_NOUN = re.compile(r"\b(?:more|new|extra)\s+(?:(?:qualified|booked|confirmed|paying|discovery|sales)\s+){0,2}" + _NOUN + r"\b", re.I)
+R_CHAT_WANT = re.compile(r"\b(?:get|book|land|bring|generate|fill|win|close|sign|qualify|convert|deliver|hit|reach|add|enrol|enroll|register|i want|i need|we want|we need|help me get|aim for|target)\b", re.I)
+R_CHAT_SCOPE = re.compile(r"\b(?:for|from|using|with|through|via)\s+(?:my|our)\s+([a-z][\w' -]{1,40}?)(?=\s+(?:by|before|until|till|within|in|over|a|per|each|every|and|so|this|next)\b|[.,;!?]|$)", re.I)
+R_DL_MONTH = re.compile(r"\b(?:by|before|until|till|no later than)\s+(?:the\s+)?(?:end\s+of\s+(?:the\s+)?)?(?:(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?)?(" + _MON_RX + r")(?:\s+(\d{1,2})(?:st|nd|rd|th)?)?(?:,?\s+(\d{4}))?\b", re.I)
+R_DL_ISO = re.compile(r"\b(?:by|before|until|till|no later than)\s+(\d{4})-(\d{2})-(\d{2})\b", re.I)
+R_DL_IN = re.compile(r"\b(?:within|in|over|inside)\s+(?:the\s+next\s+)?(\d{1,3})\s+(day|week|month)s?\b", re.I)
+R_DL_END = re.compile(r"\b(?:by\s+(?:the\s+)?end\s+of\s+(?:the\s+|this\s+)?|this\s+)(week|month|quarter|year)\b|\bby\s+next\s+(week|month|quarter)\b", re.I)
+R_DL_BARE = re.compile(r"^\s*(?:by\s+|before\s+|the\s+)?(?:end\s+of\s+(?:the\s+)?)?(?:(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?)?(" + _MON_RX + r")(?:\s+(\d{1,2})(?:st|nd|rd|th)?)?(?:,?\s+(\d{4}))?\s*[.!]?\s*$", re.I)
+CHAT_PENDING_S = 3600
+R_OLD_RUNNER = re.compile(r"\b(?:on auto-?pilot|autopilot|swarm|team of agents|agent team|run my agency|goal run|start a goal|goal runner|run (?:this|it) as a goal)\b", re.I)
+
+def _month_end(y, m):
+    return (dt.date(y + (m == 12), m % 12 + 1, 1) - dt.timedelta(days=1)).day
+
+def chat_deadline(text, today=None):
+    """The deadline a chat message states, as an ISO local date-time (23:59 Europe/London on that day), or None. A rate ('a month', 'per week')
+    is a success criterion, not a deadline. 'by December' is the end of the next December; a date already past rolls to next year."""
+    t = str(text or ""); today = today or dt.datetime.now(ZoneInfo("Europe/London")).date()
+    def _end(d): return f"{d.isoformat()}T23:59:00"
+    m = R_DL_ISO.search(t)
+    if m:
+        try: return _end(dt.date(int(m.group(1)), int(m.group(2)), int(m.group(3))))
+        except ValueError: return None
+    m = R_DL_MONTH.search(t) or R_DL_BARE.match(t)
+    if m:
+        mon = next((i + 1 for i, name in enumerate(MONTHS) if name.startswith(m.group(2)[:3].lower())), None)
+        day = int(m.group(1) or m.group(3) or 0); year = int(m.group(4)) if m.group(4) else None
+        if mon:
+            y = year or today.year
+            d = min(day, _month_end(y, mon)) if day else _month_end(y, mon)
+            cand = dt.date(y, mon, d)
+            if year is None and cand < today: cand = dt.date(y + 1, mon, min(d, _month_end(y + 1, mon)))
+            return _end(cand)
+    m = R_DL_IN.search(t)
+    if m:
+        n, unit = int(m.group(1)), m.group(2).lower()
+        if n <= 0: return None
+        if unit == "day": return _end(today + dt.timedelta(days=n))
+        if unit == "week": return _end(today + dt.timedelta(weeks=n))
+        mon = today.month - 1 + n; y = today.year + mon // 12; mon = mon % 12 + 1
+        return _end(dt.date(y, mon, min(today.day, _month_end(y, mon))))
+    m = R_DL_END.search(t)
+    if m:
+        unit = (m.group(1) or m.group(2)).lower(); nxt = bool(m.group(2))
+        if unit == "week": d = today + dt.timedelta(days=6 - today.weekday() + (7 if nxt else 0))
+        elif unit == "month":
+            mon = today.month + (1 if nxt else 0); y = today.year + (mon > 12); mon = (mon - 1) % 12 + 1; d = dt.date(y, mon, _month_end(y, mon))
+        elif unit == "quarter":
+            qm = ((today.month - 1) // 3 + 1) * 3 + (3 if nxt else 0); y = today.year + (qm > 12); qm = (qm - 1) % 12 + 1; d = dt.date(y, qm, _month_end(y, qm))
+        else: d = dt.date(today.year, 12, 31)
+        return _end(d)
+    return None
+
+def parse_chat_goal(text):
+    """-> {'outcome', 'criteria', 'deadline', 'scope', 'noun', 'complete'} when the message states an outcome with a measurable target and/or
+    a deadline, else None. 'complete' is True only when BOTH the measurable target and the deadline are present."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t or not R_CHAT_WANT.search(t): return None
+    crit = [m.group(0).strip() for m in R_CHAT_METRIC.finditer(t)]
+    dl = chat_deadline(t)
+    nm = R_CHAT_METRIC.search(t) or R_CHAT_NOUN.search(t)
+    noun = (nm.group(nm.lastindex) if nm and nm.lastindex else "").lower()
+    if not crit and not (dl and noun): return None
+    outcome = re.sub(r"^\s*(?:please\s+|can you\s+|could you\s+|would you\s+|i (?:want|need) you to\s+|help me\s+)+", "", t, flags=re.I).strip(" .!")
+    return {"outcome": outcome[:500], "criteria": crit[:5], "deadline": dl, "scope": [s.strip() for s in R_CHAT_SCOPE.findall(t)][:5], "noun": noun or "results",
+            "complete": bool(crit and dl)}
+
+def chat_intake_body(p):
+    """The intake() body the HTTP client would have sent for this parsed chat message (nothing invented: only what the member said)."""
+    body = {"outcome": p["outcome"], "success_criteria": list(p.get("criteria") or []), "scope": list(p.get("scope") or []), "business_context": {"source": "chat"}}
+    if p.get("deadline"): body["deadline"] = p["deadline"]
+    return body
+
+def _chat_key(tid, user): return (tenant_key(), str(tid or ""), _who(user))
+def chat_pending(tid, user):
+    init(); k = _chat_key(tid, user)
+    r = db.q("SELECT body, created FROM ge_chat_intake WHERE tenant=? AND thread=? AND member=?", k, one=True)
+    if not r: return None
+    if now() - float(r["created"] or 0) > CHAT_PENDING_S: chat_pending_clear(tid, user); return None
+    return _j(r["body"], None)
+def chat_pending_set(tid, user, p):
+    init(); k = _chat_key(tid, user)
+    db.x("INSERT OR REPLACE INTO ge_chat_intake(tenant, thread, member, body, created) VALUES(?,?,?,?,?)", (*k, _dump(p), now()))
+def chat_pending_clear(tid, user):
+    init(); db.x("DELETE FROM ge_chat_intake WHERE tenant=? AND thread=? AND member=?", _chat_key(tid, user))
+
+def _chat_merge(pend, text):
+    """The member's next message answers the one missing fact: a deadline, or a measurable target (a count, with or without the noun)."""
+    p = dict(pend); t = str(text or "").strip()
+    if not p.get("deadline"):
+        dl = chat_deadline(t)
+        if dl: p["deadline"] = dl
+    if not p.get("criteria"):
+        m = R_CHAT_METRIC.search(t) or re.match(r"^\s*(\d{1,4})(?:\s+(?:a|per|each|every)\s+(?:week|month|quarter|day))?\s*[.!]?\s*$", t, re.I)
+        if m:
+            c = m.group(0).strip(" .!")
+            if not R_CHAT_METRIC.search(t): c = re.sub(r"^(\d{1,4})", lambda g: f"{g.group(1)} {p.get('noun') or 'results'}", c)
+            p["criteria"] = [c]
+    p["complete"] = bool(p.get("criteria") and p.get("deadline"))
+    return p
+
+def route_chat(text, tid, user):
+    """agent.plan() hook: (plan, 'fast') when this message is an outcome request for the closed-loop engine, else None (the older task runner
+    and every other route keep their phrasings). Checked BEFORE goals.route_chat in agent.py, so it yields to that router's own matches."""
+    t = re.sub(r"\s+", " ", str(text or "")).strip()
+    if not t or len(t) > 600 or (user or {}).get("role") not in ("owner", "coach"): return None
+    if goals.NOT_ASK.search(t) or goals.NOT_DO.search(t) or "[Attached " in t or goals.route_chat(t, tid, user): return None
+    if R_OLD_RUNNER.search(t) or goals.R_GOAL_STATUS.search(t) or goals.R_GOAL_CTRL.search(t): return None   # the swarm runner named by name stays its own
+    try: pend = chat_pending(tid, user)
+    except Exception: pend = None
+    p = parse_chat_goal(t)
+    if pend and not (p and p.get("complete")):
+        merged = _chat_merge(pend, t)
+        if merged != pend: return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": merged}]}, "fast"
+    if not p: return None
+    return {"action": "tools", "say": "", "calls": [{"tool": "goal_engine_intake", "parsed": p}]}, "fast"
+
+def _chat_card(turn, v):
+    """The chat card mirrors what the Goals view (web/src/views/GoalRuns.tsx) reads from GET /goals/engine/{id}: id, title, status, the one
+    open question, approvals needed, version and deadline; the view itself is the place to answer, approve and follow."""
+    q = (v.get("questions") or [None])[0]
+    turn.emit({"t": "card", "kind": "goal_engine", "id": v["id"], "title": v["title"], "status": v["status"], "outcome": v.get("outcome"),
+               "version": v.get("version"), "deadline": v.get("deadline"), "question": q, "approvals_needed": v.get("approvals_needed") or [],
+               "steps": len(((v.get("plan") or {}).get("steps")) or []), "intake": {k: v["intake"].get(k) for k in ("success_criteria", "scope", "deadline")} if v.get("intake") else {},
+               "href": "#/goal-engine"})
+
+def t_goal_engine_intake(turn, sid, c, user):
+    """Chat tool: create the goal through intake() (the HTTP path's function), or ask for the one decisive missing fact. Never starts an external
+    effect: intake only records the goal and its first plan version; anything that acts for the member still waits for its own approval."""
+    p = dict(c.get("parsed") or {}); tid = getattr(turn, "tid", None)
+    if not (p.get("criteria") and p.get("deadline")):
+        try: chat_pending_set(tid, user, p)
+        except Exception: pass
+        if not p.get("deadline"):
+            q = ("By when do you want this? Give me a date or a window (for example 'by 31 March', 'by the end of June' or 'within 8 weeks'). "
+                 "I won't pick a deadline for you.")
+            lab = "Need the deadline before I take this on"
+        else:
+            q = (f"How many {p.get('noun') or 'results'} count as success, and over what period (for example '10 booked calls a month')? "
+                 "I won't invent the number.")
+            lab = "Need the measurable target before I take this on"
+        turn.step(sid, label=lab, status="done", tool="goal_engine_intake", detail="nothing started yet")
+        turn.question(q, [])
+        return {"tool": "goal_engine_intake", "asked": "deadline" if not p.get("deadline") else "criteria", "final": True}
+    turn.step(sid, label="Taking the goal into the goal engine", status="running", tool="goal_engine_intake")
+    try: v = intake(user, chat_intake_body(p))
+    except (PermissionError, OverflowError, GoalError, TransitionError) as e:
+        turn.step(sid, label="Couldn't take the goal on", status="blocked", tool="goal_engine_intake"); turn.say(str(e)); return {"tool": "goal_engine_intake", "final": True}
+    try: chat_pending_clear(tid, user)
+    except Exception: pass
+    q = (v.get("questions") or [None])[0]
+    turn.step(sid, label=f"Goal recorded: {v['title'][:80]}", status="done", tool="goal_engine_intake", detail=f"plan v{v.get('version') or 0}, {v['status'].replace('_', ' ')}")
+    _chat_card(turn, v)
+    when = dt.datetime.fromtimestamp(float(v["deadline"]), ZoneInfo("Europe/London")).strftime("%d %b %Y") if v.get("deadline") else "no deadline"
+    turn.say(f"Taken on as a goal: \"{v['title']}\" (success: {'; '.join(p['criteria'])}; by {when}). "
+             + (f"One question before I plan: {q['text']} Answer it in Goals. " if q else "I'm reading your saved context and accounts and preparing the first plan. ")
+             + "Nothing is sent, published or spent from this: anything that acts for you waits for your approval in Goals and the approval queue.")
+    return {"tool": "goal_engine_intake", "goal_id": v["id"], "status": v["status"], "final": True}
+
+TOOLS_CHAT = {"goal_engine_intake": t_goal_engine_intake}
+LABELS_CHAT = {"goal_engine_intake": "Goal engine"}

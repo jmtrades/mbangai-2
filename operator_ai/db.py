@@ -248,4 +248,7 @@ def decide(qid, decision, by="owner", note="", body=None):
     if (item.get("kind") or "") == "webinar-publish":   # webrun: approving is the ONLY way a done-for-you webinar goes live
         from . import webinarrun
         webinarrun.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
+    if (item.get("kind") or "") in ("flow-publish", "flow-activate", "flow-crm-proposal") or (item.get("kind") or "").endswith(" flow message"):
+        from . import flows   # A4: a flow card is settled at decision time with the tick's own owner-only / stale checks (the tick stays as the fallback)
+        flows.on_queue_decision({**item, "meta": json.dumps(meta)}, decision, by=by)
     return q("SELECT * FROM queue WHERE id=?", (qid,), one=True)
