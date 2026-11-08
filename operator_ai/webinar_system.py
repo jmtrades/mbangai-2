@@ -618,11 +618,16 @@ def series_tick(now=None):
 DEMO_PEOPLE = [("Ava Test (DEMO)", "ava.demo@example.test"), ("Ben Sample (DEMO)", "ben.demo@example.test"), ("Cara Example (DEMO)", "cara.demo@example.test"),
                ("Dev Placeholder (DEMO)", "dev.demo@example.test"), ("Eli Fictional (DEMO)", "eli.demo@example.test")]
 
-def create(text, user, site=None, tz="Europe/London", starts=None, recording_url="", demo=False, prof=None):
-    eid = secrets.token_hex(7); p = plan(text, user, prof=prof)
+def create(text, user, site=None, tz="Europe/London", starts=None, recording_url="", demo=False, prof=None, *, template="classic", variant=None):
+    """template: classic (default) | cold | warm (TEMPLATES: the run-of-show). variant: live | recorded (default) | automated | on_demand | replay | popup
+    (VARIANTS: what the copy may promise). Both go through plan() (the one place that branches on them) and are stored on the event."""
+    if template not in TEMPLATES: raise ValueError("template must be one of: " + ", ".join(TEMPLATES))
+    if variant is not None and variant not in VARIANTS: raise ValueError("variant must be one of: " + ", ".join(VARIANTS))
+    eid = secrets.token_hex(7); p = plan(text, user, prof=prof, template=template, variant=variant)
     st, picked = (starts, True) if starts else parse_start(text, tz)
     ev = {"id": eid, "tenant": _tid(), "username": user["username"], "created": time.time(), "plan": p, "when": {**when_obj(st, tz), "picked": picked},
           "site": site, "recording_url": recording_url, "mode": "evergreen", "status": "scheduled", "demo": bool(demo),
+          "template": template, "variant": p["variant"],
           "adapters": adapters(), "queued": [], "label": "DEMO webinar: test registrants are fictional" if demo else ""}
     save(ev); _save_people(eid, {})
     if demo: add_demo(eid)
@@ -893,15 +898,16 @@ def _noshow_index(ttl=20):
     _NS.update(at=now, root=r, idx=idx); return idx
 
 def adapters():
-    z = bool(os.environ.get("ZOOM_ACCOUNT_ID") and os.environ.get("ZOOM_CLIENT_ID")); y = bool(os.environ.get("YOUTUBE_OAUTH_TOKEN"))
-    # Addendum 13: the Zoom / YouTube Live handlers (areas/webinar.py zoom_create / youtube_live) are explicitly UNSUPPORTED in this build: they never
-    # create anything even with keys present, so this never says "ON". An embedded external video is not provisioned live hosting.
+    # Addendum 13 / A9 (P28): the Zoom / YouTube Live handlers (areas/webinar.py zoom_create / youtube_live) are explicitly UNSUPPORTED in this build: they never
+    # create anything even with keys present, so this never says "ON". The status is read from webinar_hosting.describe() (the provider interface, its
+    # needs and what only a real authorised broadcast would prove) instead of being hard-coded here. An embedded external video is not provisioned live hosting.
+    from . import webinar_hosting as WH
+    d = WH.describe()
+    def _p(x): return {"on": bool(x["on"]), "supported": bool(x["supported"]), "keys_present": bool(x["keys_present"]), "note": x["note"], "needs": x["needs"],
+                       "proven_only_by": x["proven_only_by"], "embedded_video_note": x["embedded_video_note"]}
     return {"in_app_room": {"on": True, "supported": True, "live_hosting": False,
                             "note": "Evergreen room: plays your uploaded recording or the slide deck with speaker notes at the scheduled time. This is a scheduled showing, not live video hosting."},
-            "zoom_webinar": {"on": False, "supported": False, "keys_present": z,
-                             "note": "UNSUPPORTED in this build: no Zoom webinar is created" + (" even though Zoom keys are present." if z else ". Live video would need a Zoom Webinar licence + Server-to-Server OAuth app and a supported adapter.")},
-            "youtube_live": {"on": False, "supported": False, "keys_present": y,
-                             "note": "UNSUPPORTED in this build: no YouTube Live broadcast is created" + (" even though a token is present." if y else ". True live streaming would need a YouTube channel with live enabled and a supported adapter.")}}
+            "zoom_webinar": _p(d[WH.ZOOM_CID]), "youtube_live": _p(d[WH.YT_CID])}
 
 # ------------------------------------------------------------------ watch room (public, evergreen)
 def room_html(ev, token="", replay=False, now=None):
@@ -997,7 +1003,9 @@ def _own(eid, u):
     if ev["tenant"] != _tid() or (u.get("role") not in ("owner", "coach") and ev["username"] != u["username"]): raise HTTPException(404, "not found")
     return ev
 def public(ev):
+    tmpl = ev.get("template") or (ev.get("plan") or {}).get("template") or "classic"; var = ev.get("variant") or (ev.get("plan") or {}).get("variant") or "recorded"
     return {"id": ev["id"], "title": ev["plan"]["title"], "when": ev["when"], "status": ev["status"], "demo": ev.get("demo"), "label": ev.get("label"),
+            "template": tmpl, "variant": var, "variant_label": VARIANTS.get(var, var),
             "site": ev.get("site"), "room": f"/w/{ev['id']}/room", "ics": f"/w/{ev['id']}/event.ics", "deck_html": f"/api/webinar/{ev['id']}/deck.html",
             "deck_pptx": f"/api/webinar/{ev['id']}/deck.pptx", "stats": stats(ev["id"]), "queued": ev.get("queued", []), "adapters": ev.get("adapters") or adapters()}
 def mine(u):
@@ -1025,7 +1033,10 @@ def api_get(eid: str, u=Depends(R("mbang"))):
     ev = _own(eid, u); sync_site(eid); return {**public(load(eid)), "plan": ev["plan"], "registrants": list(people(eid).values())}
 @router.post("/api/webinar/create")   # was /api/webinar: shadowed the Webinar ops run (app.py api_web), breaking its run_id contract
 def api_create(b: dict = Body(...), u=Depends(R("mbang"))):
-    ev = create(str(b.get("request") or b.get("text") or "")[:1000], u, tz=str(b.get("tz") or "Europe/London"), recording_url=str(b.get("recording_url") or "")[:500], demo=bool(b.get("demo")))
+    try:
+        ev = create(str(b.get("request") or b.get("text") or "")[:1000], u, tz=str(b.get("tz") or "Europe/London"), recording_url=str(b.get("recording_url") or "")[:500], demo=bool(b.get("demo")),
+                    template=str(b.get("template") or "classic"), variant=(str(b["variant"]) if b.get("variant") else None))
+    except ValueError as e: raise HTTPException(400, str(e))
     if b.get("build_pages", True):   # the registration / confirm / replay pages, wired to lead capture (extends sites.py, no new page builder)
         try:
             from . import sites as _s
