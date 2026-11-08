@@ -169,6 +169,8 @@ def _clip(s, n=MAX_TEXT): return re.sub(r"\s+", " ", str(s or "")).strip()[:n]
 # ---------------------------------------------------------------- member side
 @router.post("/api/support/ticket")
 def ticket(p: dict, u=Depends(R("support"))):
+    for f in ("kind", "category", "severity", "scope"):   # wrong-shaped body: a 400, never a 500
+        if p.get(f) is not None and not isinstance(p.get(f), str): raise HTTPException(400, f"{f} must be text")
     kind = (p.get("kind") or "stuck").lower()
     if kind not in ("stuck", "human", "bug"): raise HTTPException(400, "kind must be stuck, human or bug")
     text = _clip(p.get("text"))

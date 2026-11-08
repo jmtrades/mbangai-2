@@ -9,8 +9,18 @@ B = "/api/methodlab"
 
 def _v(fn, *a, **k):
     try: return fn(*a, **k)
+    except HTTPException: raise
     except ValueError as e: raise HTTPException(400, str(e))
     except KeyError as e: raise HTTPException(404, f"Not found: {e}")
+    except (TypeError, AttributeError) as e:   # wrong-shaped body (a list or number where text belongs): the caller's 400, never a 500
+        raise HTTPException(400, f"Some fields have the wrong type ({type(e).__name__}). Send text for text fields.")
+
+def _guard(fn):
+    """Wrap a route body so malformed input is a 400 (robustness contract: no 5xx on wrong-shaped bodies)."""
+    import functools
+    @functools.wraps(fn)
+    def w(*a, **k): return _v(fn, *a, **k)
+    return w
 
 def _text(p, key="text", n=20000):
     t = str(p.get(key) or "")[:n]
@@ -18,12 +28,15 @@ def _text(p, key="text", n=20000):
     return t
 
 @router.post(B + "/ad-check")
+@_guard
 def ad_check(p: dict = Body(default={}), u=Depends(R("methodlab"))): return AC.check(_text(p), p.get("kind") or "ad")
 
 @router.post(B + "/hooks")
+@_guard
 def hooks(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(H.hooks, p)
 
 @router.post(B + "/headlines")
+@_guard
 def headlines(p: dict = Body(default={}), u=Depends(R("methodlab"))):
     if p.get("headline"):
         b = _v(H.brief_from, dict(p, topic=p.get("topic") or p["headline"]))
@@ -31,16 +44,19 @@ def headlines(p: dict = Body(default={}), u=Depends(R("methodlab"))):
     return _v(H.headlines, p, int(p.get("n") or 10), p.get("ad_promise") or "")
 
 @router.post(B + "/market-stage")
+@_guard
 def market_stage(p: dict = Body(default={}), u=Depends(R("methodlab"))):
     r = M.stages(p); r["desire"] = M.desire(" ".join(str(v) for v in p.values())); r["markdown"] = M.markdown_stages(r); return r
 
 @router.post(B + "/majority-hook")
+@_guard
 def majority(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(M.majority_hook, p.get("pains") or [])
 
 @router.get(B + "/biases")
 def biases(u=Depends(R("methodlab"))): return {"biases": M.biases()}
 
 @router.post(B + "/persona")
+@_guard
 def persona(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(M.persona, p)
 
 def _member(u):
@@ -51,11 +67,13 @@ def _member(u):
     except Exception: return {}
 
 @router.post(B + "/convo-audit")
+@_guard
 def convo(p: dict = Body(default={}), u=Depends(R("methodlab"))):
     rep = p.get("rep"); rep = str(rep)[:60] if isinstance(rep, (str, int)) and str(rep).strip() else None
     a = _v(CA.audit, _text(p, n=60000), rep, _member(u)); a["markdown"] = CA.markdown(a); return a
 
 @router.post(B + "/sop")
+@_guard
 def sop(p: dict = Body(default={}), u=Depends(R("methodlab"))):
     s = _v(S.update, p["existing"], _text(p, n=60000), p.get("title")) if p.get("existing") else _v(S.build, p.get("title") or "Procedure", _text(p, n=60000), p.get("owner") or "", p.get("trigger") or "")
     s["markdown"] = S.markdown(s); return s
@@ -85,15 +103,19 @@ def insights(days: int = 30, u=Depends(R("methodlab_owner"))):
 from . import ad_playbook as AP
 
 @router.post(B + "/copy-check")
+@_guard
 def copy_check(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(AP.copy_check, _text(p), p.get("kind") or "ad", p.get("temperature") or "cold")
 
 @router.post(B + "/ad-script")
+@_guard
 def ad_script(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(AP.script, p, p.get("kind") or "cold_60")
 
 @router.post(B + "/angles")
+@_guard
 def angles(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(AP.angles, p)
 
 @router.post(B + "/creative-plan")
+@_guard
 def creative_plan(p: dict = Body(default={}), u=Depends(R("methodlab"))):
     pl = p.get("platforms")
     try: n = max(1, min(6, int(p.get("concepts") or 3)))
@@ -101,4 +123,5 @@ def creative_plan(p: dict = Body(default={}), u=Depends(R("methodlab"))):
     return _v(AP.creative_plan, p, pl if isinstance(pl, list) else None, n)
 
 @router.post(B + "/media-check")
+@_guard
 def media_check(p: dict = Body(default={}), u=Depends(R("methodlab"))): return _v(AP.media_check, p.get("plan") if isinstance(p.get("plan"), dict) else p)
