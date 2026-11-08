@@ -194,6 +194,10 @@ writes and migration; Stripe payment links/invoices/readback; Google Sheets expo
 uploads and activation; social publishing; site/VSL/webinar public hosting, DNS and TLS; Zoom/YouTube (currently unsupported);
 Linux member desktop runtime; real-microphone voice; 700-member representative load; mirror/replica restore drill.
 
+## Isolation, hold and journey update (2026-11-09)
+
+Integrated run at `7ee81236`, 3 shards: 4,866 passed, 25 failed, 2 errors, 35 skipped, 0 deselected, 0 timeouts (logs: docs/baselines/2026-11-08-production-pass is the earlier pin; this one is docs/baselines/2026-11-09-isolation). Shared-only failures fell from 68 to 3; those were fixed afterwards in tests only and rerun in a small group, not in a full run. No per-file full run since `fe04f19d`. Levels unchanged; no row is REAL VERIFIED. P18: public signup was blocked at the door, fixed. P38: one goal walked through the UI to the adapter boundary with nothing connected, and through real adapter code with fake providers (docs/MEMBER_JOURNEY_2026-11-09.md). P42: hold now denies spending.
+
 ## Production-completion pass results (candidate fe04f19df01161a0f7fc86b4a52ee225f00046c3, 2026-11-08)
 
 Junior's Prompt A only; Prompts B and C were not run. No level below changes and **no row is REAL VERIFIED**. Reconciliation of every package: docs/RESIDUAL_CROSSWALK.md. State before edits: docs/STATE_RECORD_2026-11-08.md. Raw logs: docs/baselines/2026-11-08-production-pass/.

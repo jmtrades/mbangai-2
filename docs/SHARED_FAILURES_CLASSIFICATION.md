@@ -1,5 +1,8 @@
 # Shared-process test failures, classified (run at fe04f19d, 2026-11-08)
 
+> **Update 2026-11-09: superseded by a fix and a rerun.** `tests/conftest.py` now gives each test file its own data dir, environment and no leftover background loops when files share a process. Integrated run at `7ee81236` (3 shards, nothing deselected, 0 timeouts): **4,866 passed, 25 failed, 2 errors, 35 skipped.** 24 of the 27 failing ids are on the per-file list classified in TEST_RUN_CLASSIFICATION_fdb1e55a.md, and 3 were shared-only. Those 3 were then traced: a harness side effect on a source-reading test, the owner page's 5-second memo carrying between files, and a pid-reuse race in the test (the likely cause; it needed no product change). All three now pass together with their neighbours (119 passed, 6 skipped), but **the full integrated run hasn't been repeated since those test-only changes**.
+> Caveats: in a shared run the recurring background loops stay off, so their timing isn't exercised there; per-file runs still start them. Most of the 47 "inferred" labels below were never proven individually; they stopped failing once state was isolated, which fits pollution but doesn't prove each one. The original table is kept below as history.
+
 68 tests failed only when test files shared a process (4-shard run). Each passes when its own file runs alone. **Result: 1 real product defect, now fixed. The other 67 are classified as test pollution, but only part of that is proven**: the bisect was stopped early at the user's request.
 
 | How firmly each was established | Tests |

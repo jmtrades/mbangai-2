@@ -85,9 +85,12 @@ def _iso_set_paths(root):
 def _iso_quiet_loops():
     """No recurring background loop in a shared run; the job workers are stopped and restarted per file by the app's own startup."""
     import importlib
-    noop = lambda *a, **k: None
     for mod, attr in (("agent_schedules", "start"), ("goals", "start_ticker"), ("api_v3", "start_scheduler"), ("app", "_start_ops_worker")):
-        m = importlib.import_module("operator_ai." + mod); setattr(m, attr, noop)
+        m = importlib.import_module("operator_ai." + mod); real = getattr(m, attr)
+        if getattr(real, "_iso_quiet", False): continue
+        def noop(*a, **k): return None
+        noop._iso_quiet = True; noop.__wrapped__ = real   # inspect.getsource still reads the real function
+        setattr(m, attr, noop)
 
 def _iso_stop_workers():
     from operator_ai import jobs, leader
@@ -103,5 +106,7 @@ def _file_isolation():
     os.environ.clear(); os.environ.update(_ISO["env"]); os.environ["OPERATOR_FLOWS_WORKER"] = "0"
     _ISO["n"] += 1
     _iso_stop_workers(); _iso_set_paths(os.path.join(_tmp, f"file{_ISO['n']}")); _iso_quiet_loops()
+    oc = sys.modules.get("operator_ai.owner_command")
+    if oc is not None: oc._MEMO.update(ver=-1, at=0.0, out=None)   # its 5-second answer memo would otherwise carry over from the previous file
     yield
     _iso_stop_workers()

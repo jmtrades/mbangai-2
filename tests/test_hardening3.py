@@ -203,7 +203,7 @@ def test_retry_after_the_worker_died_reruns_the_reply_without_a_second_message(m
     now = time.time()
     db.x("INSERT INTO messages(thread_id, role, text, meta, created) VALUES(?,?,?,?,?)", (tid, "user", "DEMO q", "{}", now))
     p = subprocess.Popen(["sleep", "0"]); p.wait()
-    dead = f"{p.pid}:{agent._pstart(p.pid) or '1'}"
+    dead = f"{p.pid}:never-matches-a-live-process"   # reading the start token after exit could pick up a live process that reused the pid
     aid = db.x("INSERT INTO messages(thread_id, role, text, meta, created) VALUES(?,?,?,?,?)", (tid, "assistant", "", json.dumps({"status": "running", "w": dead}), now))
     got = agent.cid_resume(u, cid)
     assert got == (tid, None, True) and not db.q("SELECT 1 FROM messages WHERE id=?", (aid,), one=True)   # dead empty reply removed; rerun, no 2nd message

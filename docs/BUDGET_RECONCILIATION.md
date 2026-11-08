@@ -1,6 +1,6 @@
 # AI spend: budget and ledger reconciliation state (2026-11-08, Europe/London)
 
-Status: **HELD**. Every chargeable path fails closed (operator_ai/ai_ledger.py: mandatory gate, no environment switch). Nothing in this
+Status: **HELD**. A ledger hold now also denies new chargeable calls until a named person releases it (2026-11-09). Every chargeable path fails closed (operator_ai/ai_ledger.py: mandatory gate, no environment switch). Nothing in this
 document is an authorisation; it records what could be established on this machine without any initialisation, activation or paid call.
 
 ## Authority as recorded

@@ -1,0 +1,298 @@
+FILES: tests\test_api_ops.py tests\test_browser_handoff.py tests\test_webinar_states.py tests\test_meta_run_ads.py tests\test_spend_mandatory.py tests\test_migration_plan.py tests\test_goals.py tests\test_method_lab.py tests\test_prospect_evidence.py tests\test_parity_v3.py tests\test_voice_binding.py tests\test_financial_model.py tests\test_signup_nocode.py tests\test_brand_surfaces.py tests\test_goals_durability.py tests\test_parity_v5.py tests\test_content_policy.py tests\test_icp_offer_fidelity.py tests\test_strategy_manifests.py tests\test_hiring_lifecycle.py tests\test_booking_pending.py tests\test_task_events.py tests\test_fix4_answers.py tests\test_followup_lifecycle.py tests\test_ads_analysis.py tests\test_team_cadence.py tests\test_agentichard_agentpc.py tests\test_meaning_stream.py tests\test_experiments.py tests\test_demo_split.py tests\test_polish1.py tests\test_webinarrun.py tests\test_production_isolation.py tests\test_reporting_truth.py tests\test_thinking_time.py tests\test_booking_state.py tests\test_oauth_connect.py tests\test_public_proxy.py tests\test_webinar_lifecycle.py tests\test_webinar_system.py tests\test_hardening2_crash.py tests\test_readiness.py tests\test_mbang_method.py tests\test_parity_v4.py tests\test_support_v1.py tests\test_content_engine.py tests\test_referrals.py tests\test_deep_review.py tests\test_coaching.py tests\test_outgoing_paths.py tests\test_webinar_chain.py tests\test_deception.py tests\test_book_funnel.py tests\test_access_and_budget.py tests\test_builder.py tests\test_webinar_task_unique.py tests\test_drill_per_member.py tests\test_retention_star.py tests\test_calendar_live.py tests\test_watchdog_policy.py tests\test_topnames_layer.py tests\test_grok_parity_honesty.py tests\test_ad_design.py tests\test_robustness.py tests\test_usage_metering.py tests\test_perfect_inputs.py tests\test_higgsfield_api.py tests\test_browser_worker_routing.py tests\test_member_memory.py tests\test_exec_sheets.py tests\test_office_chat.py tests\test_honesty1.py tests\test_member_journey_controlled.py tests\test_tenancy.py tests\test_exec_calendly.py tests\test_api_exec.py tests\test_exec_notify.py tests\test_creative_gate.py tests\test_member_office_cards.py tests\test_exec_polish.py tests\test_ads_library_layer.py tests\test_procedure_review.py tests\test_voice_style.py tests\test_sites.py tests\test_webinar_registration_tracking.py tests\test_launch_polish.py tests\test_ui_headless.py tests\test_fix5q_dates.py tests\test_db_conn_cache.py tests\test_call_json_harden.py tests\test_identity.py tests\test_fix7_competitor.py tests\test_fix5q_domain_gbp.py tests\test_fix3_brand.py tests\test_personalise_unique.py tests\test_agent_memory_recall.py tests\test_win_fcntl_shim.py tests\test_inhouse_ad.py tests\test_ten_pass.py tests\test_funnelpro_crm.py tests\test_coach_accuracy.py tests\test_agentichard_publish.py tests\test_fix5q_lead.py
+........................................................................ [  6%]
+........................................................................ [ 12%]
+........................................................................ [ 19%]
+........................................................................ [ 25%]
+........................................................................ [ 31%]
+.................................................s...................... [ 38%]
+........................................................................ [ 44%]
+........................................................................ [ 50%]
+........................................................................ [ 57%]
+F....................................................................... [ 63%]
+......................................F.............ss.................. [ 69%]
+.............................................................s.......... [ 76%]
+..................F..................................................... [ 82%]
+.....FF............F.................................................... [ 88%]
+........................................................................ [ 95%]
+........sss....F..F....s................................                 [100%]
+================================== FAILURES ===================================
+___________ test_vault_stores_keys_encrypted_and_never_returns_them ___________
+
+env = {'app': <fastapi.applications.FastAPI object at 0x0000016A05603380>, 'owner': <starlette.testclient.TestClient object ...ject at 0x0000016A3DE89040>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1344/live0')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000016A04529010>
+
+    def test_vault_stores_keys_encrypted_and_never_returns_them(env, monkeypatch):
+        from operator_ai import connections, config
+        o = env["owner"]; secret = "xoxb-test-only-" + "9" * 20
+        r = o.post("/api/owner/connections/slack", json={"values": {"bot_token": secret, "signing_secret": "sig-test-only"}})
+        assert r.status_code == 200 and secret not in r.text and r.json()["ready"]
+        for p in ("/api/owner/connections", "/api/audit", "/api/settings", "/api/integrations"):
+            assert secret not in o.get(p).text, p
+        d = Path(config.DATA_DIR) / "secrets"
+>       assert stat.S_IMODE(d.stat().st_mode) == 0o700 and stat.S_IMODE((d / "vault.bin").stat().st_mode) == 0o600 and stat.S_IMODE((d / "vault.key").stat().st_mode) == 0o600
+E       AssertionError: assert (511 == 448)
+E        +  where 511 = <built-in function S_IMODE>(16895)
+E        +    where <built-in function S_IMODE> = stat.S_IMODE
+E        +    and   16895 = os.stat_result(st_mode=16895, st_ino=844424931857929, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=0, st_atime=1794165697, st_mtime=1794165697, st_ctime=1794165685).st_mode
+E        +      where os.stat_result(st_mode=16895, st_ino=844424931857929, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=0, st_atime=1794165697, st_mtime=1794165697, st_ctime=1794165685) = stat()
+E        +        where stat = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_j110voyy/file30/secrets').stat
+
+tests\test_demo_split.py:134: AssertionError
+___________ test_reminders_do_not_wait_for_the_slow_workspace_sweep ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000016A3DE7D8D0>
+
+    def test_reminders_do_not_wait_for_the_slow_workspace_sweep(monkeypatch):
+        """At 300+ members exec_hub's per-workspace sweep took minutes; reminders ran only after it. Now the reminder loop skips the hub
+        and the hub has its own loop."""
+        from operator_ai import agent_schedules as S, exec_hub
+        calls = []
+        monkeypatch.setattr(exec_hub, "tick", lambda now=None: calls.append(now) or 0)
+        S.tick(hub=False)
+        assert calls == []
+        S.hub_tick()
+        assert calls                      # the hub still runs, on its own loop
+        import inspect
+        src = inspect.getsource(S.start)
+>       assert "hub=False" in src and "hub_tick" in src
+E       AssertionError: assert ('hub=False' in '    noop = lambda *a, **k: None\n')
+
+tests\test_hardening2_crash.py:143: AssertionError
+________________ test_live_26_source_lines_cited_in_docs_exist ________________
+
+    def test_live_26_source_lines_cited_in_docs_exist():
+        f = glob.glob("/workspace/refs/mbang_kajabi/videos/live_26*/breakdown.md")
+>       assert f, "Live #26 breakdown missing"
+E       AssertionError: Live #26 breakdown missing
+E       assert []
+
+tests\test_deception.py:90: AssertionError
+_ test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once _
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1344/test_slow_server_needs_consecu0')
+
+    def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(tmp_path):
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "3", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+>           assert _wait(lambda: "(re)starting" in read()), read()                    # nothing running -> started at once
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 
+E           assert False
+E            +  where False = _wait(<function test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once.<locals>.<lambda> at 0x0000016A47C48180>)
+
+tests\test_watchdog_policy.py:50: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1344/test_slow_server_needs_consecu0')
+
+    def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(tmp_path):
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "3", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+            assert _wait(lambda: "(re)starting" in read()), read()                    # nothing running -> started at once
+            assert "process not running" in read()
+            assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+            n0 = read().count("(re)starting")
+            Path(str(flag) + ".now").write_text("1")                                   # server alive but slow
+            assert _wait(lambda: "slow:" in read() and "(1/3)" in read())
+            assert read().count("(re)starting") == n0                                  # one miss: no restart
+            os.remove(str(flag) + ".now")                                              # recovers before the 3rd miss?
+            assert _wait(lambda: "health back after" in read() or read().count("(re)starting") > n0)
+            Path(str(flag) + ".now").write_text("1")
+            assert _wait(lambda: read().count("(re)starting") > n0, 60), read()        # stays slow: restarted after 3 misses
+            assert "(3/3)" in read() or "no /health answer" in read()
+            os.remove(str(flag) + ".now")
+            n1 = read().count("(re)starting"); time.sleep(3)
+            subprocess.run(["pkill", "-f", f"fake.py operator_ai.app:app --host 127.0.0.1 --port {port}"])
+            assert _wait(lambda: read().count("(re)starting") > n1), read()           # killed -> restarted promptly
+        finally:
+>           os.killpg(wd.pid, 15)
+            ^^^^^^^^^
+E           AttributeError: module 'os' has no attribute 'killpg'. Did you mean: 'kill'?
+
+tests\test_watchdog_policy.py:67: AttributeError
+---------------------------- Captured stderr call -----------------------------
+C:\Users\ramse\AppData\Local\Temp\pytest-of-ramse\pytest-1344\test_slow_server_needs_consecu0\app\scripts\watchdog.sh: line 32: flock: command not found
+_________ test_wedged_idle_server_is_restarted_after_two_quick_misses _________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1344/test_wedged_idle_server_is_res0')
+
+    def test_wedged_idle_server_is_restarted_after_two_quick_misses(tmp_path):
+        """hardening3: a worker that stops answering AND uses no CPU (wedged loop / SIGSTOP) is restarted on 2 quick misses, not 4 slow ones."""
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "4", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+>           assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+E           assert False
+E            +  where False = _wait(<function test_wedged_idle_server_is_restarted_after_two_quick_misses.<locals>.<lambda> at 0x0000016A33270C20>)
+
+tests\test_watchdog_policy.py:78: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1344/test_wedged_idle_server_is_res0')
+
+    def test_wedged_idle_server_is_restarted_after_two_quick_misses(tmp_path):
+        """hardening3: a worker that stops answering AND uses no CPU (wedged loop / SIGSTOP) is restarted on 2 quick misses, not 4 slow ones."""
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "4", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+            assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+            time.sleep(6)                                                              # let the watchdog finish its /readyz start-up wait
+            n0 = read().count("(re)starting"); Path(str(flag) + ".hang").write_text("1"); t0 = time.time()
+            assert _wait(lambda: read().count("(re)starting") > n0, 30), read()
+            assert "frozen: 2 missed checks" in read() and "slow:" not in read() and time.time() - t0 < 25
+        finally:
+>           os.killpg(wd.pid, 15)
+            ^^^^^^^^^
+E           AttributeError: module 'os' has no attribute 'killpg'. Did you mean: 'kill'?
+
+tests\test_watchdog_policy.py:84: AttributeError
+---------------------------- Captured stderr call -----------------------------
+C:\Users\ramse\AppData\Local\Temp\pytest-of-ramse\pytest-1344\test_wedged_idle_server_is_res0\app\scripts\watchdog.sh: line 32: flock: command not found
+_________________ test_every_evidence_pointer_exists_in_repo __________________
+
+    def test_every_evidence_pointer_exists_in_repo():
+        for it in G.ITEMS:
+            assert it["evidence"], it["id"]
+            for ev in it["evidence"]:
+                if ev == G.NO_EVIDENCE: continue
+                rel, _, line = ev.partition(":")
+                p = ROOT / rel
+>               assert p.exists(), f"{it['id']}: {ev}"
+E               AssertionError: grok_bot_whole_product_parity: CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md:96
+E               assert False
+E                +  where False = exists()
+E                +    where exists = WindowsPath('C:/Users/ramse/AppData/Local/Temp/claude/5edb371b5aa68e97/eb04bffb-4ba9-411e-b257-d55b772df381/scratchpad/final_7ee8/snap/CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md').exists
+
+tests\test_grok_parity_honesty.py:43: AssertionError
+________________________ test_reuse_and_replaced_file _________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1344/test_reuse_and_replaced_file0')
+
+    def test_reuse_and_replaced_file(tmp_path):
+        a = tmp_path / "a.db"
+        with db.use(a):
+            db.x("CREATE TABLE t(v)"); db.x("INSERT INTO t VALUES(1)")
+            c1 = db._cached(); assert db._cached() is c1                       # reused
+            assert db.q("SELECT v FROM t") == [{"v": 1}]
+            # another process/connection writes: visible
+            o = sqlite3.connect(a); o.execute("INSERT INTO t VALUES(2)"); o.commit(); o.close()
+            assert len(db.q("SELECT v FROM t")) == 2
+            # file replaced (restore) -> new data, not the old inode
+            b = tmp_path / "b.db"; s = sqlite3.connect(b); s.execute("CREATE TABLE t(v)"); s.execute("INSERT INTO t VALUES(9)"); s.commit(); s.close()
+>           os.replace(b, a)
+E           PermissionError: [WinError 5] Access is denied: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1344\\test_reuse_and_replaced_file0\\b.db' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1344\\test_reuse_and_replaced_file0\\a.db'
+
+tests\test_db_conn_cache.py:16: PermissionError
+__________________ test_settings_init_once_and_after_replace __________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1344/test_settings_init_once_and_af0')
+
+    def test_settings_init_once_and_after_replace(tmp_path):
+        p = tmp_path / "s.db"
+        with db.use(p):
+            assert settings.get("nope", 5) == 5
+>           os.remove(p)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1344\\test_settings_init_once_and_af0\\s.db'
+
+tests\test_db_conn_cache.py:51: PermissionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_api_ops.py::test_rev_share_agreement_statement_invoice_gated
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_api_ops.py::test_rev_share_agreement_statement_invoice_gated
+tests/test_api_ops.py::test_rev_share_agreement_statement_invoice_gated
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_api_ops.py::test_rev_share_agreement_statement_invoice_gated
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\operator_ai\api_flows.py:153: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+tests/test_api_ops.py::test_rev_share_agreement_statement_invoice_gated
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\operator_ai\app.py:1228: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_webinar_states.py: 8 warnings
+tests/test_webinar_lifecycle.py: 15 warnings
+tests/test_webinar_system.py: 10 warnings
+tests/test_webinar_task_unique.py: 1 warning
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\operator_ai\webinar_system.py:179: DeprecationWarning: 'maxsplit' is passed as positional argument
+    _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+295.25s call     tests/test_robustness.py::test_no_5xx_on_wrong_shaped_bodies
+165.83s call     tests/test_robustness.py::test_no_5xx_on_any_get_for_any_role
+41.38s call     tests/test_watchdog_policy.py::test_wedged_idle_server_is_restarted_after_two_quick_misses
+40.16s call     tests/test_watchdog_policy.py::test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once
+36.01s call     tests/test_webinar_chain.py::test_owner_only_notes_never_reach_students
+26.22s setup    tests/test_api_ops.py::test_rev_share_agreement_statement_invoice_gated
+20.86s call     tests/test_member_office_cards.py::test_member_ad_image_is_made_in_house_and_viewable
+16.61s call     tests/test_identity.py::test_no_hardcoded_first_name_in_ui_copy_or_pitch
+15.23s call     tests/test_browser_handoff.py::test_real_journey_login_handoff_mask_resume
+13.97s call     tests/test_webinar_task_unique.py::test_processes_racing_to_claim_the_same_task_get_exactly_one_winner
+13.60s call     tests/test_webinar_task_unique.py::test_processes_racing_to_draft_the_same_reminder_create_one_draft
+12.82s setup    tests/test_browser_handoff.py::test_real_journey_login_handoff_mask_resume
+11.20s call     tests/test_content_policy.py::test_segments_gone_from_live_index_and_retrieval
+10.45s call     tests/test_browser_handoff.py::test_real_profiles_isolated_and_persistent
+9.78s call     tests/test_webinar_task_unique.py::test_restart_finds_the_existing_task_instead_of_drafting_again
+=========================== short test summary info ===========================
+FAILED tests/test_demo_split.py::test_vault_stores_keys_encrypted_and_never_returns_them
+FAILED tests/test_hardening2_crash.py::test_reminders_do_not_wait_for_the_slow_workspace_sweep
+FAILED tests/test_deception.py::test_live_26_source_lines_cited_in_docs_exist
+FAILED tests/test_watchdog_policy.py::test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once
+FAILED tests/test_watchdog_policy.py::test_wedged_idle_server_is_restarted_after_two_quick_misses
+FAILED tests/test_grok_parity_honesty.py::test_every_evidence_pointer_exists_in_repo
+FAILED tests/test_db_conn_cache.py::test_reuse_and_replaced_file - Permission...
+FAILED tests/test_db_conn_cache.py::test_settings_init_once_and_after_replace
+SKIPPED [1] tests\test_content_policy.py:211: FINAL_SUMMARY.md not on this machine
+SKIPPED [1] tests\test_mbang_method.py:25: course files not on this box
+SKIPPED [1] tests\test_mbang_method.py:38: course files not on this box
+SKIPPED [1] tests\test_webinar_chain.py:55: owner sources not on this box
+SKIPPED [2] tests\test_ui_headless.py:31: no Chrome/Chromium on this machine
+SKIPPED [1] tests\test_ui_headless.py:38: no Chrome/Chromium on this machine
+SKIPPED [1] tests\test_fix7_competitor.py:9: member computer venv not installed
+8 failed, 1120 passed, 8 skipped, 40 warnings in 1459.15s (0:24:19)
+
+EXIT 1 after 2307s

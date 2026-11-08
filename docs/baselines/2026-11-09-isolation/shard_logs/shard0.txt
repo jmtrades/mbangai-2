@@ -1,0 +1,684 @@
+FILES: tests\test_flows.py tests\test_member_computer_lifecycle.py tests\test_v2.py tests\test_challenge.py tests\test_grokparity4.py tests\test_reminder_ladder.py tests\test_fix6.py tests\test_webinar_hosting.py tests\test_exec_booking.py tests\test_agentpc_isolation.py tests\test_grokparity2.py tests\test_lifecycle_segments.py tests\test_parity_pack.py tests\test_goal_adapters_live.py tests\test_vsl_funnel_complete.py tests\test_owner_command_truth.py tests\test_memory_durability.py tests\test_practice_plan.py tests\test_observability.py tests\test_fix5_routes.py tests\test_buyer_isolation.py tests\test_knowledge_store.py tests\test_local_seo.py tests\test_credits.py tests\test_kb_sources.py tests\test_sop_ledger.py tests\test_procedure_ledger.py tests\test_backup_restore_full.py tests\test_build1.py tests\test_vslfunnel.py tests\test_video_ads_chat.py tests\test_grokparity.py tests\test_client_memory.py tests\test_mbang_ai.py tests\test_lead_magnet.py tests\test_agent_meta.py tests\test_accountability_dedupe.py tests\test_journey_states.py tests\test_profile_funnel.py tests\test_member_memory_context.py tests\test_agentpc.py tests\test_web_ops_screens.py tests\test_growth_systems_t215.py tests\test_beyond.py tests\test_funnelpro.py tests\test_diagnostic_fidelity.py tests\test_ent_multiprocess.py tests\test_exec_google_ads.py tests\test_fulfilment_state.py tests\test_meta_live.py tests\test_exec_tiktok.py tests\test_outreach_loop.py tests\test_viktor_office.py tests\test_studio.py tests\test_readiness_candidate.py tests\test_browser_service.py tests\test_owner_command.py tests\test_checkout_truth.py tests\test_exec_social.py tests\test_exec_stripe.py tests\test_chat_controls.py tests\test_ux1_lockdown.py tests\test_realify.py tests\test_exec_publish.py tests\test_web_chat.py tests\test_l48_security.py tests\test_exec_ghl.py tests\test_scale1_kbstore.py tests\test_objection_drills.py tests\test_agentichard_adpolicy.py tests\test_agentichard_liveguard.py tests\test_lead_followups.py tests\test_legal.py tests\test_fix1.py tests\test_egress_dns.py tests\test_wiring_money_and_stream.py tests\test_fix3_nav.py tests\test_lock_interprocess.py tests\test_ledger_hold.py tests\test_migrate_demo_default.py tests\test_live_guard_root.py tests\test_reliability.py tests\test_agent_ops.py tests\test_index_compact.py tests\test_video_ads_live.py tests\test_deploy_bundle.py tests\test_translate.py tests\test_brief.py tests\test_backup_restore.py tests\test_credits_concurrency.py tests\test_fix7_unit_economics.py tests\test_fix5q_ads.py tests\test_browser_watchdog.py tests\test_builder_headless.py tests\test_scaling_plan.py tests\test_full_build.py tests\test_fix3_coach.py tests\test_fix7_setup_msg.py tests\test_meaning_units.py tests\test_agent_ops_crm_read.py tests\test_db_pathlock.py tests\test_checkin_missing_student.py tests\test_fix3_setup_a11y.py tests\test_audit_input_types.py
+........................................................................ [  5%]
+............................................................s........... [ 10%]
+.......................................................s................ [ 15%]
+........................................................................ [ 20%]
+....................................s......................F............ [ 26%]
+........................................................................ [ 31%]
+........................................................................ [ 36%]
+........................................................................ [ 41%]
+.......Fs............................................................... [ 46%]
+s........s...................................................F.......... [ 52%]
+........................................................................ [ 57%]
+.................s...................s.................................. [ 62%]
+....................................................F................... [ 67%]
+...............................................................s........ [ 72%]
+......................................ssssss..F......................... [ 78%]
+........................................................................ [ 83%]
+........................................................................ [ 88%]
+........................................................................ [ 93%]
+.......EE..............s..FF.....s...F....s....s.sss.................... [ 98%]
+..............                                                           [100%]
+=================================== ERRORS ====================================
+___ ERROR at setup of test_cron_reinstalled_without_touching_other_entries ____
+
+    @pytest.fixture(scope="module")
+    def clone():
+        d = Path(tempfile.mkdtemp(prefix="opai_clone_"))
+>       subprocess.run(["git", "clone", "-q", str(ROOT), str(d / "repo")], check=True)
+
+tests\test_reliability.py:16: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = False, timeout = None, check = True
+popenargs = (['git', 'clone', '-q', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b257-d55b772df381\\scratchpad\\final_7ee8\\snap', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_clone_f6w2k_r3\\repo'],)
+kwargs = {}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['git', 'clone', '-q', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b257-d55b772df381\\scratchpad\\final_7ee8\\snap', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_clone_f6w2k_r3\\repo']' returned non-zero exit status 128.
+
+..\..\..\..\..\..\..\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+---------------------------- Captured stderr setup ----------------------------
+fatal: 'C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap' does not appear to be a git repository
+fatal: Could not read from remote repository.
+
+Please make sure you have the correct access rights
+and the repository exists.
+_______ ERROR at setup of test_deleted_venv_is_rebuilt_and_app_comes_up _______
+
+    @pytest.fixture(scope="module")
+    def clone():
+        d = Path(tempfile.mkdtemp(prefix="opai_clone_"))
+>       subprocess.run(["git", "clone", "-q", str(ROOT), str(d / "repo")], check=True)
+
+tests\test_reliability.py:16: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+input = None, capture_output = False, timeout = None, check = True
+popenargs = (['git', 'clone', '-q', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b257-d55b772df381\\scratchpad\\final_7ee8\\snap', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_clone_f6w2k_r3\\repo'],)
+kwargs = {}
+
+    def run(*popenargs,
+            input=None, capture_output=False, timeout=None, check=False, **kwargs):
+        """Run command with arguments and return a CompletedProcess instance.
+    
+        The returned instance will have attributes args, returncode, stdout and
+        stderr. By default, stdout and stderr are not captured, and those attributes
+        will be None. Pass stdout=PIPE and/or stderr=PIPE in order to capture them,
+        or pass capture_output=True to capture both.
+    
+        If check is True and the exit code was non-zero, it raises a
+        CalledProcessError. The CalledProcessError object will have the return code
+        in the returncode attribute, and output & stderr attributes if those streams
+        were captured.
+    
+        If timeout (seconds) is given and the process takes too long,
+         a TimeoutExpired exception will be raised.
+    
+        There is an optional argument "input", allowing you to
+        pass bytes or a string to the subprocess's stdin.  If you use this argument
+        you may not also use the Popen constructor's "stdin" argument, as
+        it will be used internally.
+    
+        By default, all communication is in bytes, and therefore any "input" should
+        be bytes, and the stdout and stderr will be bytes. If in text mode, any
+        "input" should be a string, and stdout and stderr will be strings decoded
+        according to locale encoding, or by "encoding" if set. Text mode is
+        triggered by setting any of text, encoding, errors or universal_newlines.
+    
+        The other arguments are the same as for the Popen constructor.
+        """
+        if input is not None:
+            if kwargs.get('stdin') is not None:
+                raise ValueError('stdin and input arguments may not both be used.')
+            kwargs['stdin'] = PIPE
+    
+        if capture_output:
+            if kwargs.get('stdout') is not None or kwargs.get('stderr') is not None:
+                raise ValueError('stdout and stderr arguments may not be used '
+                                 'with capture_output.')
+            kwargs['stdout'] = PIPE
+            kwargs['stderr'] = PIPE
+    
+        with Popen(*popenargs, **kwargs) as process:
+            try:
+                stdout, stderr = process.communicate(input, timeout=timeout)
+            except TimeoutExpired as exc:
+                process.kill()
+                if _mswindows:
+                    # Windows accumulates the output in a single blocking
+                    # read() call run on child threads, with the timeout
+                    # being done in a join() on those threads.  communicate()
+                    # _after_ kill() is required to collect that and add it
+                    # to the exception.
+                    exc.stdout, exc.stderr = process.communicate()
+                else:
+                    # POSIX _communicate already populated the output so
+                    # far into the TimeoutExpired exception.
+                    process.wait()
+                raise
+            except:  # Including KeyboardInterrupt, communicate handled that.
+                process.kill()
+                # We don't call process.wait() as .__exit__ does that for us.
+                raise
+            retcode = process.poll()
+            if check and retcode:
+>               raise CalledProcessError(retcode, process.args,
+                                         output=stdout, stderr=stderr)
+E               subprocess.CalledProcessError: Command '['git', 'clone', '-q', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b257-d55b772df381\\scratchpad\\final_7ee8\\snap', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_clone_f6w2k_r3\\repo']' returned non-zero exit status 128.
+
+..\..\..\..\..\..\..\Programs\Python\Python313\Lib\subprocess.py:578: CalledProcessError
+================================== FAILURES ===================================
+___________________________ test_publish_validation ___________________________
+
+base = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1343/test_publish_validation0')
+
+    def test_publish_validation(base):
+        k = "a" * 32; d = sb.store(k) / "todo"; d.mkdir(parents=True)
+        (d / "app.py").write_text("from flask import Flask\napp=Flask(__name__)\n"); (d / ".env").write_text("X=1")
+        (d / "venv").mkdir(); (d / "venv" / "big").write_text("x")
+        with pytest.raises(A.AppError): A.publish(k, "todo", start="pip install flask && python3 app.py")
+        with pytest.raises(A.AppError): A.publish(k, "nope")
+        r = A.publish(k, "todo", start="python3 app.py")
+        assert r["url"] == f"/p/{r['tok']}/" and A.find(r["tok"]) and r["zip"] == "todo.zip" and (sb.store(k) / "todo.zip").exists()
+        src = A.app_dir(k, r["tok"]) / "src"
+        assert (src / "app.py").exists() and not (src / ".env").exists() and not (src / "venv").exists()
+>       os.symlink("/etc/passwd", d / "pw.txt")
+E       OSError: [WinError 1314] A required privilege is not held by the client: '/etc/passwd' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1343\\test_publish_validation0\\members\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\files\\todo\\pw.txt'
+
+tests\test_grokparity2.py:49: OSError
+________________ test_production_defaults_read_from_store_view ________________
+
+    def test_production_defaults_read_from_store_view():
+        p = _probe(); v = p["view"]
+>       assert v.endswith("knowledge_store/views/current")
+E       AssertionError: assert False
+E        +  where False = <built-in method endswith of str object at 0x000001F2E09C16F0>('knowledge_store/views/current')
+E        +    where <built-in method endswith of str object at 0x000001F2E09C16F0> = '\\workspace\\operator-ai\\data\\knowledge_store\\views\\current'.endswith
+
+tests\test_knowledge_store.py:64: AssertionError
+_______________________ test_publish_preview_and_serve ________________________
+
+base = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1343/test_publish_preview_and_serve0')
+
+    def test_publish_preview_and_serve(base):
+        k = "e" * 32; d = sb.store(k) / "site"; d.mkdir(parents=True)
+        (d / "index.html").write_text("<h1>hi</h1>"); (d / "app.js").write_text("1"); (d / ".env").write_text("SECRET")
+>       os.symlink("/etc/passwd", d / "pw.css")
+E       OSError: [WinError 1314] A required privilege is not held by the client: '/etc/passwd' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1343\\test_publish_preview_and_serve0\\members\\eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\\files\\site\\pw.css'
+
+tests\test_grokparity.py:101: OSError
+_______ test_background_loops_run_in_exactly_one_process_and_fail_over ________
+
+    def test_background_loops_run_in_exactly_one_process_and_fail_over():
+        d = tempfile.mkdtemp(prefix="opai_leader_"); out = os.path.join(d, "starts.txt")
+        a = _spawn(d, out, 3)
+        time.sleep(1.0)
+        others = [_spawn(d, out, 6) for _ in range(3)]          # 4 workers on one data dir
+        time.sleep(1.5)
+        first = _lines(out)
+>       assert first == [str(a.pid)], first                      # only the first process started the loops; no double run
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: ['40452']
+E       assert ['40452'] == ['44020']
+E         
+E         At index 0 diff: '40452' != '44020'
+E         Use -v to get more diff
+
+tests\test_ent_multiprocess.py:35: AssertionError
+__________________ test_owner_sees_live_counts_and_drill_in ___________________
+
+app = <fastapi.applications.FastAPI object at 0x000001F2C8EC0590>
+boss = <starlette.testclient.TestClient object at 0x000001F2EA604270>
+
+    def test_owner_sees_live_counts_and_drill_in(app, boss):
+        c, tid = owner(app)
+        with tenancy.use(tid):
+            th = db.x("INSERT INTO threads(username,title,created,updated) VALUES(?,?,?,?)", ("member-x", "QA", time.time(), time.time()))
+            db.x("INSERT INTO messages(thread_id,role,text,meta,created) VALUES(?,?,?,?,?)", (th, "user", "build me a funnel for dads", "{}", time.time() - 3))
+            mid = db.x("INSERT INTO messages(thread_id,role,text,meta,created) VALUES(?,?,?,?,?)",
+                       (th, "assistant", "Here is your funnel", '{"status": "done", "ms": 1234, "events": [{"t": "step", "tool": "build", "label": "Building"}]}', time.time()))
+            n_user = db.q("SELECT COUNT(*) n FROM messages WHERE role='user'", one=True)["n"]
+        r = boss.get("/api/owner/command"); assert r.status_code == 200
+        d = r.json()
+        m = next(x for x in d["members"] if x["id"] == tid)
+>       assert m["chats"] == n_user
+E       assert 0 == 1
+
+tests\test_owner_command.py:46: AssertionError
+______________ test_blank_env_placeholders_fall_back_to_defaults ______________
+
+    def test_blank_env_placeholders_fall_back_to_defaults():
+        # a filled-in-later `KEY=` line in deploy/.env must not crash startup or point at "."
+        env = dict(os.environ, OPERATOR_PORT="", OPERATOR_SECRETS_FILE="", OPERATOR_SESSION_DAYS="", OPERATOR_COOKIE_SECURE="",
+                   OPERATOR_LLM_TIMEOUT="", OPERATOR_DISABLE_LLM="1")
+        code = ("from operator_ai import config, auth; assert config.PORT == 8850; assert str(config.SECRETS_FILE) != '.'; "
+                "assert auth.SESSION_TTL == 30*86400; assert auth.COOKIE_SECURE is False; assert config.LLM_TIMEOUT == 75")
+>       r = subprocess.run([PY, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_deploy_bundle.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\..\..\..\..\..\Programs\Python\Python313\Lib\subprocess.py:555: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\..\..\..\Programs\Python\Python313\Lib\subprocess.py:1040: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['C:\\Users\\ramse\\AppData\\Local\\Temp\\cla...>
+args = 'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b257-d55b772df381\\scratchpad\\f...E) != \'.\'; assert auth.SESSION_TTL == 30*86400; assert auth.COOKIE_SECURE is False; assert config.LLM_TIMEOUT == 75"'
+executable = None, preexec_fn = None, close_fds = False, pass_fds = ()
+cwd = 'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b257-d55b772df381\\scratchpad\\final_7ee8\\snap'
+env = {'AI_AGENT': 'claude-code_2-1-317_agent', 'ALLUSERSPROFILE': 'C:\\ProgramData', 'ANTHROPIC_BASE_URL': 'https://api.anthropic.com', 'API_TIMEOUT_MS': '900000', ...}
+startupinfo = <subprocess.STARTUPINFO object at 0x000001F2FF63BB50>
+creationflags = 0, shell = False, p2cread = Handle(16932), p2cwrite = -1
+c2pread = 11, c2pwrite = Handle(16984), errread = 32, errwrite = Handle(18724)
+unused_restore_signals = True, unused_gid = None, unused_gids = None
+unused_uid = None, unused_umask = -1, unused_start_new_session = False
+unused_process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       unused_restore_signals,
+                       unused_gid, unused_gids, unused_uid,
+                       unused_umask,
+                       unused_start_new_session, unused_process_group):
+        """Execute program (MS Windows version)"""
+    
+        assert not pass_fds, "pass_fds not supported on Windows."
+    
+        if isinstance(args, str):
+            pass
+        elif isinstance(args, bytes):
+            if shell:
+                raise TypeError('bytes args is not allowed on Windows')
+            args = list2cmdline([args])
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = list2cmdline([args])
+        else:
+            args = list2cmdline(args)
+    
+        if executable is not None:
+            executable = os.fsdecode(executable)
+    
+        # Process startup details
+        if startupinfo is None:
+            startupinfo = STARTUPINFO()
+        else:
+            # bpo-34044: Copy STARTUPINFO since it is modified above,
+            # so the caller can reuse it multiple times.
+            startupinfo = startupinfo.copy()
+    
+        use_std_handles = -1 not in (p2cread, c2pwrite, errwrite)
+        if use_std_handles:
+            startupinfo.dwFlags |= _winapi.STARTF_USESTDHANDLES
+            startupinfo.hStdInput = p2cread
+            startupinfo.hStdOutput = c2pwrite
+            startupinfo.hStdError = errwrite
+    
+        attribute_list = startupinfo.lpAttributeList
+        have_handle_list = bool(attribute_list and
+                                "handle_list" in attribute_list and
+                                attribute_list["handle_list"])
+    
+        # If we were given an handle_list or need to create one
+        if have_handle_list or (use_std_handles and close_fds):
+            if attribute_list is None:
+                attribute_list = startupinfo.lpAttributeList = {}
+            handle_list = attribute_list["handle_list"] = \
+                list(attribute_list.get("handle_list", []))
+    
+            if use_std_handles:
+                handle_list += [int(p2cread), int(c2pwrite), int(errwrite)]
+    
+            handle_list[:] = self._filter_handle_list(handle_list)
+    
+            if handle_list:
+                if not close_fds:
+                    warnings.warn("startupinfo.lpAttributeList['handle_list'] "
+                                  "overriding close_fds", RuntimeWarning)
+    
+                # When using the handle_list we always request to inherit
+                # handles but the only handles that will be inherited are
+                # the ones in the handle_list
+                close_fds = False
+    
+        if shell:
+            startupinfo.dwFlags |= _winapi.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = _winapi.SW_HIDE
+            if not executable:
+                # gh-101283: without a fully-qualified path, before Windows
+                # checks the system directories, it first looks in the
+                # application directory, and also the current directory if
+                # NeedCurrentDirectoryForExePathW(ExeName) is true, so try
+                # to avoid executing unqualified "cmd.exe".
+                comspec = os.environ.get('ComSpec')
+                if not comspec:
+                    system_root = os.environ.get('SystemRoot', '')
+                    comspec = os.path.join(system_root, 'System32', 'cmd.exe')
+                    if not os.path.isabs(comspec):
+                        raise FileNotFoundError('shell not found: neither %ComSpec% nor %SystemRoot% is set')
+                if os.path.isabs(comspec):
+                    executable = comspec
+            else:
+                comspec = executable
+    
+            args = '{} /c "{}"'.format (comspec, args)
+    
+        if cwd is not None:
+            cwd = os.fsdecode(cwd)
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        # Start the process
+        try:
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                                     # no special security
+                                     None, None,
+                                     int(not close_fds),
+                                     creationflags,
+                                     env,
+                                     cwd,
+                                     startupinfo)
+E                                    FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+..\..\..\..\..\..\..\Programs\Python\Python313\Lib\subprocess.py:1555: FileNotFoundError
+_____________________ test_preflight_never_prints_values ______________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1343/test_preflight_never_prints_va0')
+
+    def test_preflight_never_prints_values(tmp_path):
+        env_file = tmp_path / "deploy.env"
+        t = open(os.path.join(ROOT, "deploy", ".env.template")).read()
+        t = t.replace("\nXAI_API_KEY=\n", "\nXAI_API_KEY=sk-SENTINEL-not-a-real-key-42\n").replace("\nOPERATOR_DOMAIN=\n", "\nOPERATOR_DOMAIN=ops.example.com\n")
+        env_file.write_text(t); env_file.chmod(0o600)
+>       r = subprocess.run([PY, "scripts/preflight_live.py", "--env", str(env_file)],
+                           cwd=ROOT, capture_output=True, text=True, timeout=300)
+
+tests\test_deploy_bundle.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\..\..\..\..\..\Programs\Python\Python313\Lib\subprocess.py:555: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\..\..\..\..\..\Programs\Python\Python313\Lib\subprocess.py:1040: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['C:\\Users\\ramse\\AppData\\Local\\Temp\\cla...>
+args = 'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b257-d55b772df381\\scratchpad\\f...-env C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1343\\test_preflight_never_prints_va0\\deploy.env'
+executable = None, preexec_fn = None, close_fds = False, pass_fds = ()
+cwd = 'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b257-d55b772df381\\scratchpad\\final_7ee8\\snap'
+env = None, startupinfo = <subprocess.STARTUPINFO object at 0x000001F2FF6402D0>
+creationflags = 0, shell = False, p2cread = Handle(16560), p2cwrite = -1
+c2pread = 11, c2pwrite = Handle(16808), errread = 32, errwrite = Handle(18704)
+unused_restore_signals = True, unused_gid = None, unused_gids = None
+unused_uid = None, unused_umask = -1, unused_start_new_session = False
+unused_process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       unused_restore_signals,
+                       unused_gid, unused_gids, unused_uid,
+                       unused_umask,
+                       unused_start_new_session, unused_process_group):
+        """Execute program (MS Windows version)"""
+    
+        assert not pass_fds, "pass_fds not supported on Windows."
+    
+        if isinstance(args, str):
+            pass
+        elif isinstance(args, bytes):
+            if shell:
+                raise TypeError('bytes args is not allowed on Windows')
+            args = list2cmdline([args])
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = list2cmdline([args])
+        else:
+            args = list2cmdline(args)
+    
+        if executable is not None:
+            executable = os.fsdecode(executable)
+    
+        # Process startup details
+        if startupinfo is None:
+            startupinfo = STARTUPINFO()
+        else:
+            # bpo-34044: Copy STARTUPINFO since it is modified above,
+            # so the caller can reuse it multiple times.
+            startupinfo = startupinfo.copy()
+    
+        use_std_handles = -1 not in (p2cread, c2pwrite, errwrite)
+        if use_std_handles:
+            startupinfo.dwFlags |= _winapi.STARTF_USESTDHANDLES
+            startupinfo.hStdInput = p2cread
+            startupinfo.hStdOutput = c2pwrite
+            startupinfo.hStdError = errwrite
+    
+        attribute_list = startupinfo.lpAttributeList
+        have_handle_list = bool(attribute_list and
+                                "handle_list" in attribute_list and
+                                attribute_list["handle_list"])
+    
+        # If we were given an handle_list or need to create one
+        if have_handle_list or (use_std_handles and close_fds):
+            if attribute_list is None:
+                attribute_list = startupinfo.lpAttributeList = {}
+            handle_list = attribute_list["handle_list"] = \
+                list(attribute_list.get("handle_list", []))
+    
+            if use_std_handles:
+                handle_list += [int(p2cread), int(c2pwrite), int(errwrite)]
+    
+            handle_list[:] = self._filter_handle_list(handle_list)
+    
+            if handle_list:
+                if not close_fds:
+                    warnings.warn("startupinfo.lpAttributeList['handle_list'] "
+                                  "overriding close_fds", RuntimeWarning)
+    
+                # When using the handle_list we always request to inherit
+                # handles but the only handles that will be inherited are
+                # the ones in the handle_list
+                close_fds = False
+    
+        if shell:
+            startupinfo.dwFlags |= _winapi.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = _winapi.SW_HIDE
+            if not executable:
+                # gh-101283: without a fully-qualified path, before Windows
+                # checks the system directories, it first looks in the
+                # application directory, and also the current directory if
+                # NeedCurrentDirectoryForExePathW(ExeName) is true, so try
+                # to avoid executing unqualified "cmd.exe".
+                comspec = os.environ.get('ComSpec')
+                if not comspec:
+                    system_root = os.environ.get('SystemRoot', '')
+                    comspec = os.path.join(system_root, 'System32', 'cmd.exe')
+                    if not os.path.isabs(comspec):
+                        raise FileNotFoundError('shell not found: neither %ComSpec% nor %SystemRoot% is set')
+                if os.path.isabs(comspec):
+                    executable = comspec
+            else:
+                comspec = executable
+    
+            args = '{} /c "{}"'.format (comspec, args)
+    
+        if cwd is not None:
+            cwd = os.fsdecode(cwd)
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        # Start the process
+        try:
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                                     # no special security
+                                     None, None,
+                                     int(not close_fds),
+                                     creationflags,
+                                     env,
+                                     cwd,
+                                     startupinfo)
+E                                    FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+..\..\..\..\..\..\..\Programs\Python\Python313\Lib\subprocess.py:1555: FileNotFoundError
+_______________________ test_backup_restore_round_trip ________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1343/test_backup_restore_round_trip0')
+
+    def test_backup_restore_round_trip(tmp_path):
+        data, bk = tmp_path / "data", tmp_path / "bk"
+        _db(data / "operator.db", "one"); _db(data / "tenants/registry.db", "reg1"); _db(data / "tenants/acme/tenant.db", "acme1")
+        env = {**os.environ, "OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_DIR": str(bk)}
+        subprocess.run(["bash", str(ROOT / "scripts/backup.sh")], env=env, check=True, capture_output=True)
+        (arc,) = list(bk.glob("data_*.tgz"))
+>       assert oct(arc.stat().st_mode & 0o777) == "0o600"
+E       AssertionError: assert '0o666' == '0o600'
+E         
+E         - 0o600
+E         + 0o666
+
+tests\test_backup_restore.py:18: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+operator_ai\app.py:24
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+.venv\Lib\site-packages\fastapi\applications.py:4745
+.venv\Lib\site-packages\fastapi\applications.py:4745
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+operator_ai\api_flows.py:153
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\operator_ai\api_flows.py:153: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+operator_ai\app.py:1228
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\operator_ai\app.py:1228: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_member_computer_lifecycle.py::test_desktop_sensitive_window_masks_and_hands_over
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\tests\test_member_computer_lifecycle.py:363: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert set(shot.getdata()) == {(255, 0, 255)}                                    # the agent's view of it is a solid mask
+
+tests/test_fix5_routes.py::test_webinar_offer_not_next_instruction
+tests/test_fix5_routes.py::test_webinar_offer_not_next_instruction
+tests/test_fix5_routes.py::test_webinar_offer_not_next_instruction
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_7ee8\snap\operator_ai\webinar_system.py:179: DeprecationWarning: 'maxsplit' is passed as positional argument
+    _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+1412.40s call     tests/test_translate.py::test_coach_run_uses_the_english_query
+20.75s call     tests/test_grokparity2.py::test_video_per_member_daily_clip_cap_and_owner_status
+20.45s setup    tests/test_flows.py::test_http_two_businesses_two_tenants_full_cycle
+15.74s call     tests/test_knowledge_store.py::test_no_code_path_reads_transcripts_or_sops_directly
+13.19s call     tests/test_buyer_isolation.py::test_get_crawl_has_no_leaks
+12.52s call     tests/test_chat_controls.py::test_titles_search_rename_folders
+11.46s call     tests/test_video_ads_chat.py::test_tiktok_live_without_landing_page_asks_for_it
+11.34s call     tests/test_member_computer_lifecycle.py::test_real_two_members_permission_submit_once_verified
+10.75s call     tests/test_video_ads_chat.py::test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice
+10.38s call     tests/test_video_ads_chat.py::test_tiktok_hook_test_from_chat_practice_and_signed_file_route
+9.21s call     tests/test_flows.py::test_concurrent_multiprocess_delivery_enrols_and_drafts_exactly_once
+9.04s call     tests/test_video_ads_chat.py::test_pending_approval_wording_says_waiting_and_where_it_will_run
+7.96s call     tests/test_video_ads_chat.py::test_failed_video_upload_rolls_back
+7.68s call     tests/test_video_ads_chat.py::test_tiktok_live_without_public_address_says_so_before_queueing
+7.23s call     tests/test_meaning_units.py::test_no_control_characters_in_source_files
+=========================== short test summary info ===========================
+FAILED tests/test_grokparity2.py::test_publish_validation - OSError: [WinErro...
+FAILED tests/test_knowledge_store.py::test_production_defaults_read_from_store_view
+FAILED tests/test_grokparity.py::test_publish_preview_and_serve - OSError: [W...
+FAILED tests/test_ent_multiprocess.py::test_background_loops_run_in_exactly_one_process_and_fail_over
+FAILED tests/test_owner_command.py::test_owner_sees_live_counts_and_drill_in
+FAILED tests/test_deploy_bundle.py::test_blank_env_placeholders_fall_back_to_defaults
+FAILED tests/test_deploy_bundle.py::test_preflight_never_prints_values - File...
+FAILED tests/test_backup_restore.py::test_backup_restore_round_trip - Asserti...
+ERROR tests/test_reliability.py::test_cron_reinstalled_without_touching_other_entries
+ERROR tests/test_reliability.py::test_deleted_venv_is_rebuilt_and_app_comes_up
+SKIPPED [1] tests\test_member_computer_lifecycle.py:417: real Linux desktop runtime: needs Linux + Xvfb, xauth, xdotool, xwd|ffmpeg, mousepad and OPERATOR_DESKTOP_REAL=1 (missing here: Xvfb, xauth, xdotool, mousepad|galculator (no allow-listed desktop app installed))
+SKIPPED [1] tests\test_grokparity4.py:33: no member-computer venv on this box
+SKIPPED [1] tests\test_agentpc_isolation.py:83: asserts what a Linux box really reports
+SKIPPED [1] tests\test_knowledge_store.py:68: live store not built on this box
+SKIPPED [1] tests\test_procedure_ledger.py:77: CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md not present
+SKIPPED [1] tests\test_procedure_ledger.py:204: CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md not present
+SKIPPED [1] tests\test_agentpc.py:44: POSIX symlink case; Windows is covered by the junction in test_safe_path_refuses_escapes
+SKIPPED [1] tests\test_agentpc.py:122: needs the root launcher + staging base (set AGENTPC_REAL=1)
+SKIPPED [1] tests\test_readiness_candidate.py:31: not a git checkout here (git unavailable)
+SKIPPED [1] tests\test_browser_service.py:95: no chrome
+SKIPPED [1] tests\test_browser_service.py:102: no chrome
+SKIPPED [1] tests\test_browser_service.py:110: no chrome
+SKIPPED [1] tests\test_browser_service.py:116: no chrome
+SKIPPED [1] tests\test_browser_service.py:123: no chrome
+SKIPPED [1] tests\test_browser_service.py:132: no chrome
+SKIPPED [1] tests\test_deploy_bundle.py:8: caddy not installed
+SKIPPED [1] tests\test_translate.py:39: AI budget off
+SKIPPED [1] tests\test_fix7_unit_economics.py:22: member computer venv not installed
+SKIPPED [1] tests\test_browser_watchdog.py:8: no Chrome on this machine
+SKIPPED [3] tests\test_builder_headless.py:31: no Chrome/Chromium on this machine
+8 failed, 1350 passed, 22 skipped, 10 warnings, 2 errors in 2298.09s (0:38:18)
+
+EXIT 1 after 2307s

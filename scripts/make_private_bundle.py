@@ -48,6 +48,8 @@ def main():
     files = {str(p.relative_to(out)).replace("\\", "/"): sha(p) for p in sorted(out.rglob("*")) if p.is_file() and p.name != "MANIFEST.json"}
     man = {"base": base, "head": head, "branch": branch, "commits": int(git("rev-list", "--count", f"{base}..{head}")),
            "changed_files": len(rows) - 1, "secret_scan": "clean", "store_changes_committed": git("diff", "--name-only", f"{base}..{head}", "--", "data/knowledge_store").split(),
+           "tree": git("rev-parse", "HEAD^{tree}").strip(), "patches": len(list(pdir.glob("*.patch"))),
+           "uncommitted": [{"status": l[:2], "path": l[3:], "included": False, "why": ("runtime record or platform artifact" if "knowledge_store" in l else "input document or stray test folder, not part of the candidate")} for l in git("status", "--porcelain").splitlines()],
            "excluded_untracked_inputs": ["CLAUDE_CODE_COVERAGE_BUILD_PROMPTS.md", "Junior's follow-up addendum (.txt in the repo root, never committed)", "C/ (stray test artifact)"],
            "verify": "git bundle verify <bundle> (in a clone that has the base commit)", "files": files}
     (out / "MANIFEST.json").write_text(json.dumps(man, indent=1), encoding="utf-8")

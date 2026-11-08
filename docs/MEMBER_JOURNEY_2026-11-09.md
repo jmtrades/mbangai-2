@@ -38,7 +38,7 @@ Goal in the member's words: "Get me 12 booked discovery calls a month for my phy
 - After approval, a waiting step re-checks after up to 60 seconds, so it reads "Waiting for approval" for about a minute.
 - Progress says steps 8 and 9 wait "in the approval queue" while the action is actually in Flows.
 - Addresses starting `demo.` are silently refused at signup, which could confuse a real person with such an address.
-- The dev link isn't shown on the public door, by design; `example.com` wasn't tested separately.
+- With the dev mail transport, the link isn't shown on the public door's page, so the test link came from the local outbox.
 - The flow's name shows the internal goal id.
 
 ## What separates this from a live journey

@@ -111,3 +111,12 @@ Tests/results: Targeted only after pin fe04f19d: test_checkin_missing_student + 
 What's next: Handoff docs/PRODUCTION_PASS_HANDOFF.md. Owner decisions there.
 Blockers: Unchanged. Not engineering complete for review.
 ```
+
+```text
+Date/time: 2026-11-08 19:55 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Shared-process test isolation (conftest per-file data dir, env, no leftover loops; test globals fixed). Ledger hold now denies spending, with a named release; history and the $40 total including $15 unchanged; no ledger created. One member journey through the real UI with nothing connected, and through real adapter code with fake providers; five defects fixed: public signup blocked at the door, unfinished goals blanking the Goals screen, booked-calls goals unrecognised, a CRM card for a write that couldn't run, approval copy calling it an ad change. No paid call, send, real account change, push or deployment.
+Tests/results: Integrated 3 shards at 7ee81236: 4,866 passed, 25 failed, 2 errors, 35 skipped, 0 deselected, 0 timeouts. Shared-only 68 -> 3, then test-only fixes; those files together 119 passed, 6 skipped. Full integrated and per-file runs not repeated on final HEAD. No Linux run.
+What's next: Junior's MBANG_AI_COMPLETE_MASTER_PROMPT_2026-11-08.txt, by the user's instruction.
+Blockers: docs/PRODUCTION_PASS_HANDOFF.md.
+```
