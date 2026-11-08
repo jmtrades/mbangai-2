@@ -14,7 +14,7 @@ import argparse, hashlib, json, re, shutil, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SECRET = re.compile(r"(xai-[A-Za-z0-9]{20,}|sk-(live|proj)[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{30,}|EAA[A-Za-z0-9]{40,}|SG\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,})")
+SECRET = re.compile(r"(xai-[A-Za-z0-9]{20,}|sk-(live|proj)[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY|ghp_[A-Za-z0-9]{30,}|(?<![A-Za-z0-9+/])EAA[A-Za-z0-9]{40,}|SG\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,})")
 
 def git(*a, binary=False):
     r = subprocess.run(["git", *a], cwd=ROOT, capture_output=True, check=True)
