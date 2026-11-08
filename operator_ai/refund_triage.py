@@ -39,7 +39,7 @@ TRANSITIONS = {
     "assessed": {"proposed", "denied", "withdrawn", "disputed", "needs_human", "already_refunded"},
     "proposed": {"approved", "denied", "withdrawn", "disputed", "needs_human", "already_refunded"},
     "approved": {"authorized", "integration_revoked", "disputed", "withdrawn"},
-    "authorized": {"receipt", "ambiguous_timeout", "integration_revoked", "disputed"},
+    "authorized": {"receipt", "ambiguous_timeout", "integration_revoked", "disputed", "needs_human"},
     "ambiguous_timeout": {"receipt", "authorized", "integration_revoked", "disputed"},
     "integration_revoked": {"authorized", "receipt", "disputed", "withdrawn"},
     "receipt": {"reconciled"},
@@ -344,23 +344,42 @@ def handoff(case_id, user, scope, integration_status="connected"):
     retry after an ambiguous timeout re-presents the same request, never a second refund. A revoked integration produces no request."""
     case = get_case(case_id, user, scope)
     if _role(user) not in CAN_APPROVE: raise Forbidden("Only the owner hands an approved refund to the executor")
-    if case["state"] not in ("approved", "ambiguous_timeout", "integration_revoked"): raise TransitionError(case["state"], "authorized")
+    allowed = ("approved", "ambiguous_timeout", "integration_revoked") + (("authorized",) if integration_status != "connected" else ())
+    if case["state"] not in allowed: raise TransitionError(case["state"], "authorized")
     if case["state"] == "ambiguous_timeout" and not (case.get("readback") or {}).get("checked_after_timeout"):
         raise TriageError("readback_first", "Read the provider back before retrying: the first attempt may have gone through")
     if integration_status != "connected":
         _save(case_id, executor={"status": "integration_revoked", "at": time.time(), "integration_status": integration_status})
         if case["state"] != "integration_revoked": _move(case, "integration_revoked", user, f"integration {integration_status}: no request produced; a person must act in the provider")
         return {"request": None, "state": "integration_revoked", "note": "The payment integration isn't connected. No refund was attempted; nothing changed on the entitlement."}
-    ap = case["approval"] or {}
-    idem = hashlib.sha256(f"{case['id']}|{ap.get('at')}|{ap.get('amount_minor')}".encode()).hexdigest()[:24]
-    req = {"interface": EXECUTOR_INTERFACE, "op": "refund", "case_id": case["id"], "tenant": case["tenant"], "scope": scope, "charge_ref": case["charge_ref"],
-           "amount_minor": ap.get("amount_minor"), "currency": case["currency"], "idempotency_key": idem, "approved_by": ap.get("by"), "approved_at": ap.get("at"),
-           "requires_native_receipt": True, "executed_here": False}
+    req = executor_request(case, scope); idem = req["idempotency_key"]
     prior = (case.get("executor") or {}).get("request")
     if prior and prior.get("idempotency_key") != idem: raise TriageError("idem", "The approval changed; the earlier request must be voided first")
     _save(case_id, executor={"status": "handed_off", "at": time.time(), "request": req, "attempts": ((case.get("executor") or {}).get("attempts") or 0) + 1})
     _move(case, "authorized", user, f"handed to {EXECUTOR_INTERFACE} (not called here)")
     return {"request": req, "state": "authorized", "note": "Handed to the authorised executor. Nothing is settled until its native receipt is read back."}
+
+def executor_request(case, scope):
+    """What an executor may do for this approval, built only from the case. Nothing is called and no state changes."""
+    ap = case["approval"] or {}
+    idem = hashlib.sha256(f"{case['id']}|{ap.get('at')}|{ap.get('amount_minor')}".encode()).hexdigest()[:24]
+    return {"interface": EXECUTOR_INTERFACE, "op": "refund", "case_id": case["id"], "tenant": case["tenant"], "scope": scope, "charge_ref": case["charge_ref"],
+            "amount_minor": ap.get("amount_minor"), "currency": case["currency"], "idempotency_key": idem, "approved_by": ap.get("by"), "approved_at": ap.get("at"),
+            "requires_native_receipt": True, "executed_here": False}
+
+def note_executor(case_id, **fields):
+    """Add to the case's executor record (the action it's waiting on, a rehearsal) without touching its state."""
+    _save(case_id, executor={**(_load(_row(case_id)).get("executor") or {}), **fields})
+
+def executor_failed(case_id, user, scope, error):
+    """The provider definitely refused, so no refund exists from this attempt. The case goes back to a person, and a new approval gets a new key."""
+    case = get_case(case_id, user, scope)
+    if _role(user) not in CAN_APPROVE: raise Forbidden()
+    reason = scrub(str((error or {}).get("message") or "the provider refused"))[:300]
+    prior = case.get("executor") or {}
+    _save(case_id, executor={"status": "failed", "at": time.time(), "failed_request": prior.get("request"), "failed_action": prior.get("action"), "error_kind": (error or {}).get("kind"), "reason": reason})
+    _move(case, "needs_human", user, f"executor failed: {reason}")
+    return _load(_row(case_id))
 
 def executor_timed_out(case_id, user, scope):
     """The executor didn't answer. The case is ambiguous: no retry until a provider readback says what happened."""
@@ -412,6 +431,7 @@ def record_receipt(case_id, user, scope, refund, source="executor"):
     objs = refund if isinstance(refund, list) else [refund]
     objs = [o for o in objs if isinstance(o, dict) and o.get("id") and o.get("object", "refund") == "refund"]
     if not objs: raise TriageError("receipt", "A receipt is the provider's refund object (object=refund, id, status); a label isn't one")
+    if any(str(o["id"]).startswith("practice_") for o in objs): raise TriageError("receipt", "That refund came from practice mode: no money moved, so it isn't a receipt")
     if any(o.get("charge") and case["charge_ref"] and o["charge"] != case["charge_ref"] for o in objs): raise TriageError("receipt", "That refund belongs to a different charge")
     rec = {"at": time.time(), "source": source, "refunds": [{"id": o["id"], "status": o.get("status"), "amount_minor": o.get("amount"), "currency": (o.get("currency") or case["currency"] or "").lower(), "charge": o.get("charge")} for o in objs]}
     if not any(r["status"] in ("succeeded", None) for r in rec["refunds"]):

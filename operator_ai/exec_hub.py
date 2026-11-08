@@ -674,6 +674,15 @@ def reconcile(xid, user=None):
     db.audit(_who(user), "ex_reconcile_not_found", xid, f"{aid}.{op}")
     return {**public(xid), "readback": "not_found"}
 
+def close_not_found(xid, user=None):
+    """Close an 'unknown' action after a readback showed the provider has nothing for it, so the same op can be asked for again.
+    Only for ops whose retry can't double up (a stable provider idempotency key). It sends nothing."""
+    _init()
+    n = db.xn("UPDATE ex_actions SET status='failed', error=? WHERE id=? AND status='unknown'",
+              (json.dumps({"message": "The provider showed nothing for this after it failed to answer.", "fix": "It can be asked for again.", "kind": "not_found_after_readback", "code": None}), xid))
+    if n: db.audit(_who(user), "ex_closed_not_found", xid, "")
+    return public(xid)
+
 def recent(aid=None, limit=20):
     _init()
     rows = db.q("SELECT id FROM ex_actions" + (" WHERE area=?" if aid else "") + " ORDER BY created DESC LIMIT ?", ((aid, limit) if aid else (limit,)))

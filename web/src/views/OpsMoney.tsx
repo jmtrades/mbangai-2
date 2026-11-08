@@ -54,6 +54,8 @@ export const PANELS: OpsPanel[] = [
       { id: "rf-deny", label: "Deny", method: "POST", path: "/api/ops/refunds/{case_id}/deny", needsPick: true, fields: [SCOPE, { k: "reason", label: "Reason", t: "long", req: true }] },
       { id: "rf-ret", label: "Retention options", method: "POST", path: "/api/ops/refunds/{case_id}/retention-options", needsPick: true, fields: [SCOPE] },
       { id: "rf-handoff", label: "Hand off to the refund executor", method: "POST", path: "/api/ops/refunds/{case_id}/handoff", role: "ops_owner", needsPick: true, outgoing: true, fields: [SCOPE] },
+      { id: "rf-execute", label: "Refund through Stripe (needs a final approval)", method: "POST", path: "/api/ops/refunds/{case_id}/execute", role: "ops_owner", needsPick: true, outgoing: true, fields: [SCOPE] },
+      { id: "rf-settle", label: "Check the refund's outcome with Stripe", method: "POST", path: "/api/ops/refunds/{case_id}/settle", role: "ops_owner", needsPick: true, fields: [SCOPE] },
       { id: "rf-reply", label: "Draft a reply to the customer", method: "POST", path: "/api/ops/refunds/{case_id}/reply", needsPick: true, outgoing: true, fields: [SCOPE, { k: "text", label: "Reply", t: "long", req: true }] },
     ],
     views: [{ path: "/api/ops/refunds/{case_id}/export", label: "Export the selected case (scrubbed)", needsPick: true, fields: [{ ...SCOPE, q: true }] }],

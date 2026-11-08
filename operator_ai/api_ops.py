@@ -224,6 +224,12 @@ def rf_act(case_id: str, action: str, b: dict = Depends(J), u=Depends(MEMBER)):
                     f"[DRAFT] Refund request for case {case_id}", json.dumps(r, default=str, indent=1)[:15000],
                     {"refund_case": case_id, "money": True, "idempotency_key": r.get("idempotency_key")})
         return {**(req if isinstance(req, dict) else {"result": req}), "queue": g}
+    if action == "execute":   # puts the refund on the owner's approval card; no provider write happens until that card is approved
+        from . import refund_executor as RX
+        return run(RX.start, case_id, u, sc)
+    if action == "settle":    # reads the outcome back; it can't create a refund
+        from . import refund_executor as RX
+        return run(RX.settle, case_id, u, sc)
     if action == "reply":
         t = b.get("text")
         if not isinstance(t, str) or not t.strip(): raise HTTPException(400, "text is required")
