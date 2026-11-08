@@ -53,13 +53,13 @@ def test_routing():
     assert agent._attachment_plan(T("make 3 reels with captions from this", atts=att))[0]["calls"][0]["tool"] == "video_ads"
     assert agent._attachment_plan(T("Review this call.", atts=att))[0]["calls"][0]["tool"] == "review_call"     # a recorded call stays a call review
     aud = [{"id": "x", "name": "a.mp3", "ext": "mp3", "kind": "recording"}]
-    assert agent._attachment_plan(T("cut this into ads", atts=aud)) is None or agent._attachment_plan(T("cut this into ads", atts=aud))[0]["calls"][0]["tool"] != "video_ads"
+    assert agent._attachment_plan(T("cut this into ads", atts=aud)) is None   # an audio-only attachment never routes to video_ads
 
 @needs_ffmpeg
 def test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice(env):
     with tenancy.use(tenant()):
         m = _upload(env)
-        assert AP.fast_plan("Launch the A/B hook test", 1, OWNER) is None or AP.fast_plan("Launch the A/B hook test", 1, OWNER)[0]["calls"][0]["tool"] != "video_ads_launch"
+        assert AP.fast_plan("Launch the A/B hook test", 1, OWNER) is None   # no cut yet: nothing to launch, so the fast planner stays out of it
         t = T("cut this into ads", atts=[m]); r = AV.t_video_ads(t, "s", {}, OWNER)
         assert r["status"] == "rendering" and r["hooks"] >= 3
         card = t.cards("video_ads")[0]["pkg"]; assert card["status"] == "rendering" and card["hooks"][0]["reason"]

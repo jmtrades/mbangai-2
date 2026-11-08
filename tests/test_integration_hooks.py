@@ -85,8 +85,10 @@ def test_channel_reply_queued_before_a_reconnect_is_not_sent_live(monkeypatch):
 
 def test_channel_queue_meta_records_the_connection_stamp():
     from operator_ai import channels
+    from operator_ai import exec_hub
     st = channels._conn_stamp("sms")
-    assert st is None or set(st) == {"gen", "account"}
+    assert st is not None and set(st) == {"gen", "account"} and isinstance(st["gen"], int), st
+    assert st == exec_hub.conn_stamp("twilio")   # the channel's stamp is the stamp of its connection id
     assert channels.CONN_ID["sms"] == "twilio"
 
 def test_drill_routes_use_the_members_own_deck():

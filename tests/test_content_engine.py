@@ -86,8 +86,9 @@ def test_calendar_rows_are_drafts_whose_approval_does_not_publish():
     assert all(m.get("scheduled_at") and m.get("why") and "approving marks it ready" in m.get("publish_note", "") for m in metas)
     assert any(m["needs_media"] for m in metas if m.get("calendar") == cal["calendar"]) and all(m.get("inspected") in (None, False) for m in metas)
     assert any("think about it" in m["pillar"].lower() for m in metas)
-    assert not db.q("SELECT name FROM sqlite_master WHERE name='ex_social_queue'") or \
-        db.q("SELECT COUNT(*) c FROM ex_social_queue WHERE status='queued'", one=True)["c"] == 0        # nothing was handed to the publisher
+    from operator_ai.areas import social_schedule as SS
+    SS._init()   # the publisher's own queue table, so an empty result means "nothing handed over", not "no table"
+    assert db.q("SELECT COUNT(*) c FROM ex_social_queue", one=True)["c"] == 0        # nothing was handed to the publisher
     md = CE.calendar_markdown(cal); assert "## Pillars (and why)" in md and "does not publish" in md
 
 def test_chat_calendar_uses_member_resources_and_recorded_objections():

@@ -66,7 +66,13 @@ def test_bad_brief_is_held_by_the_guardrail(env):
     j = env["o"].post("/api/studio/outreach", json={"brief": {**BRIEF, "observation": "we guarantee you'll make $10k a month"}}).json()
     first = j["assets"][0]; assert first["queue_status"] == "blocked_guardrail" and first["review"]["blocked"]
     r = env["o"].post(f"/api/queue/{first['queue_id']}/decide", json={"decision": "approved"})
-    assert r.status_code in (200, 400, 409) and (r.status_code != 200 or r.json()["status"] == "blocked_guardrail")
+    assert r.status_code == 200 and r.json()["status"] == "blocked_guardrail", r.text   # the tap is answered, but the card stays held
+    from operator_ai import db
+    with db.use(db.DB):
+        row = db.q("SELECT status, decided FROM queue WHERE id=?", (first["queue_id"],), one=True)
+        assert row["status"] == "blocked_guardrail" and row["decided"] is None
+        acts = db.q("SELECT action FROM audit WHERE target=?", (f"queue:{first['queue_id']}",))
+        assert "approve_refused_guardrail" in [x["action"] for x in acts] and "approved" not in [x["action"] for x in acts]
 
 def test_ads_plan_is_a_paused_proposal_only(env):
     j = env["o"].post("/api/studio/ads", json={"brief": BRIEF}).json()

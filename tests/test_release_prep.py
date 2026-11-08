@@ -266,8 +266,10 @@ def test_backup_contents_manifest_and_secret_hygiene(env):
     assert not any(n.endswith(("vault.key", ".pem", "secrets.env")) for n in names), names
     assert man["format"] == sb.FORMAT and man["vault"]["keys_included"] is False
     assert set(man["vault"]["files"]) == {"secrets/vault.bin", "tenants/acme/secrets/vault.bin"}
-    for rel, meta in man["files"].items():
-        assert re.fullmatch(r"[0-9a-f]{64}", meta["sha256"]) and meta["bytes"] >= 0
+    with tarfile.open(arc) as tf:
+        for rel, meta in man["files"].items():
+            blob = tf.extractfile("./" + rel).read()   # the manifest must describe the member actually archived, byte for byte
+            assert meta["sha256"] == _sha(blob) and meta["bytes"] == len(blob), rel
     sc = man["schemas"]["operator.db"]
     assert sc["user_version"] == 7 and sc["data_layer_versions"] == {"app": 2} and "coach_tasks" in sc["tables"]
     ks = man["knowledge_store"]

@@ -157,7 +157,7 @@ def test_cleaner_assignment_records_transfer_and_excludes_fresh_and_never_contac
     rows = G.transfers("cleo")
     assert len(rows) == 2 and all(r["commission"].endswith("to cleo") and r["from_owner"] for r in rows)
     assert {LF.state(i)["status"] for i in (old, older)} == {"cleaner"} and {LF.state(i)["owner"] for i in (old, older)} == {"cleo"}
-    assert LF.state(fresh) is None or LF.state(fresh)["status"] == "open"   # fresh leads stay with the active setters/closers
+    assert LF.state(fresh) is None, LF.state(fresh)   # untouched fresh lead: no lifecycle row at all; it stays with the active setters/closers
     assert G.assign_cleaner("cleo", older_than_days=21, now=NOW)["assigned"] == []   # idempotent: already owned
     # the daily sweep leaves the cleaner's leads alone; the cleaner's reactivation sweep drafts for them (queue only)
     out = LF.sweep(3, NOW, owner="owner")
@@ -189,7 +189,8 @@ def test_two_members_leads_and_lifecycles_are_isolated(tmp_path):
     with db.use(p2):
         db.init(); mbang.init(); LF._init(); asset(owner="m2")
         b = lead("Member Two Lead", "two@example.com", days_old=30)
-        assert LF.state(a) is None or b == a and LF.state(b) is None   # member one's lifecycle row is not here
+        assert LF.state(a) is None and LF.state(b) is None               # member one's opted_out row is not here (even though the ids coincide)
+        with db.use(p1): assert LF.state(a)["status"] == "opted_out"     # ... it still exists where it was written
         assert G.transfers() == [] and LF.assets("m1") == []           # neither are their transfers or assets
         out = LF.sweep(3, NOW, owner="m2")
         assert out["checked"] == 1 and out["drafted"] == 1 and {r["recipient"] for r in fu_rows()} == {"two@example.com"}

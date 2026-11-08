@@ -139,7 +139,7 @@ def _sop_tag(stem, data):
     if ev["byline"]:
         extra["byline"] = ev["byline"]["name"]; extra["byline_line"] = ev["byline"]["line"]
     if stem in SIGNED_BY_MBANG:
-        extra["authorship_evidence"] = "project signature record (SIGNED_BY_MBANG)" + (f"; {ev['byline']['how']} line {ev['byline']['line']}" if ev["byline"] else "")
+        extra["authorship_evidence"] = "project signature record (SIGNED_BY_MBANG)" + (f"; {ev['byline']['how']} line {ev['byline']['line']}" if ev["byline"] else "; no byline in the body: unconfirmed, owner decision pending (docs/procedure_ledger/REVIEW_FINDINGS.md)")
         return "mbang", "mbang-signed", extra
     if stem in BOOK_DIGESTS:
         extra["authorship_evidence"] = "book digest (BOOK_DIGESTS)"
@@ -888,7 +888,8 @@ def verify(store=None, deep=True, write=True):
 def restore_drill(mirror_dir=None, keep=None, store=None, write=True):
     """Rebuild the whole store from the mirror packs ALONE (no access to the primary's blobs/ledger), then compare."""
     mirror_dir = Path(mirror_dir or MIRROR); st = store or Store(); t0 = time.time()
-    out = Path(keep) if keep else Path(tempfile.mkdtemp(prefix="ks_restore_", dir=os.environ.get("OPERATOR_KS_TMP", "/workspace/tmp")))
+    tmp_dir = os.environ.get("OPERATOR_KS_TMP") or ("/workspace/tmp" if os.path.isdir("/workspace/tmp") else tempfile.gettempdir())   # box default, else the system temp dir
+    out = Path(keep) if keep else Path(tempfile.mkdtemp(prefix="ks_restore_", dir=tmp_dir))
     rs = Store(out); (out / "ledger").mkdir(parents=True, exist_ok=True); (out / "blobs").mkdir(parents=True, exist_ok=True)
     problems = []; nblob = 0
     with open(rs.ledger, "wb") as led:

@@ -26,8 +26,19 @@ class LiveWriteRefused(PermissionError):
 
 def _truthy(v): return str(v or "").strip().lower() not in ("", "0", "false", "no", "off")
 
+BOX_ROOT = "/workspace/operator-ai"   # the datacenter box checkout; its data/ is the live state this guard was written for
+
+def _box_live_exists() -> bool: return os.path.isdir(BOX_ROOT + "/data")
+
 def live_roots() -> list[Path]:
-    roots = [os.environ.get("OPERATOR_LIVE_ROOT", "/workspace/operator-ai") + "/data"]
+    env_root = os.environ.get("OPERATOR_LIVE_ROOT")
+    roots = [(env_root or BOX_ROOT) + "/data"]
+    if not env_root and not _box_live_exists():
+        # Another host (Windows, docker, a laptop): the server runs with OPERATOR_DATA_DIR unset, i.e. on the checkout's default
+        # data dir (config.DATA_DIR before any override). Treat that as live too, so the guard is never inert here. Deliberately
+        # NOT config.DATA_DIR itself: a test/staging process pointed at its own dir must keep writing there freely.
+        from . import config
+        roots.append(str(config.ROOT / "data"))
     roots += [x for x in os.environ.get("OPERATOR_LIVE_DATA_DIRS", "").split(os.pathsep) if x.strip()]
     out = []
     for r in roots:

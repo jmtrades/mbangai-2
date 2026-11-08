@@ -18,7 +18,7 @@ def test_preview_served_with_csp_and_classic_ui_stays_default():
     a = c.get("/preview/" + asset); assert a.status_code == 200 and "immutable" in a.headers["cache-control"]
     assert c.get("/preview/anything/deep#/queue").text == r.text                       # SPA fallback
     assert c.get("/preview/..%2f..%2foperator_ai/app.py").text == r.text                # no traversal out of dist
-    assert c.get("/preview/../operator_ai/app.py").status_code in (200, 404) and "FastAPI" not in c.get("/preview/../operator_ai/app.py").text
+    tr = c.get("/preview/../operator_ai/app.py"); assert tr.status_code == 404 and "FastAPI" not in tr.text, (tr.status_code, tr.text[:120])   # traversal is refused, never served
     home = c.get("/"); assert home.status_code == 200 and home.text == r.text and '<div id="root">' in home.text   # new UI is the default
     assert "noindex" in home.headers.get("x-robots-tag", "") and "default-src 'self'" in home.headers["content-security-policy"]
     cl = c.get("/classic/"); assert cl.status_code == 200 and '<div id="root">' not in cl.text and 'id="login"' in cl.text   # classic fallback

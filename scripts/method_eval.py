@@ -40,9 +40,9 @@ def _norm(c):
 
 def _exists(f):
     f = str(f)
-    if f.startswith("sops/"): return os.path.exists("/workspace/" + f)
+    if f.startswith("sops/"): return os.path.exists(VIEW + "/" + f)              # store view, never the raw originals
     if f.startswith("transcripts/"): return os.path.exists(VIEW + "/course/" + f)
-    if f.startswith("course/"): return os.path.exists("/workspace/" + f)
+    if f.startswith("course/"): return os.path.exists(VIEW + "/" + f)
     return False
 
 def score(q, text, cites):

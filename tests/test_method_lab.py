@@ -118,7 +118,7 @@ def test_fast_routes(tool, texts):
 def test_no_false_routes():
     for t in ["hook up my calendar", "what's a good headline font?", "tell me about my ads", "how are you", "write my VSL script", "pause my ads"]:
         r = ML.fast(t, 0, {"username": "m", "role": "student"})
-        assert not r or r[0]["calls"][0]["tool"] not in ("ad_check", "insights"), t
+        assert r is None, (t, r)   # none of these is a method-lab ask: the fast router must leave them to the agent
     assert ML.fast("what are members asking?", 0, {"username": "m", "role": "student"}) is None
     assert ML.fast("what are members asking?", 0, {"username": "o", "role": "owner"})[0]["calls"][0]["tool"] == "insights"
 
@@ -252,7 +252,11 @@ def test_http(client):
     d = {"topic": "dental implants", "audience": "clinic owners", "problem": "empty chairs"}
     # ad_playbook.copy_check (Package 21) now needs a couple of sentences: a one-liner is a 400 with the reason, real copy is scored
     assert c.post(B + "/copy-check", json={"text": "Book a free call today."}).status_code == 400
-    assert c.post(B + "/copy-check", json={"text": "Struggling to fill your diary midweek? Our 3-step recall system brings lapsed patients back. Book a free call today to see if it fits your clinic."}).json()["score"] >= 0
+    copy = "Struggling to fill your diary midweek? Our 3-step recall system brings lapsed patients back. Book a free call today to see if it fits your clinic."
+    ok = c.post(B + "/copy-check", json={"text": copy}); assert ok.status_code == 200, ok.text
+    cj = ok.json(); assert 0 < cj["score"] <= 100 and cj["checks"] and cj["score"] == round(100 * sum(x["ok"] for x in cj["checks"]) / len(cj["checks"]))
+    claim = c.post(B + "/copy-check", json={"text": copy + " We guarantee you'll make $10k a month, results guaranteed or your money back."}).json()
+    assert claim["score"] < cj["score"] and not next(x for x in claim["checks"] if x["id"] == "compliance")["ok"]   # a guarantee claim is caught and costs score
     assert c.post(B + "/copy-check", json={}).status_code == 400
     assert c.post(B + "/ad-script", json=dict(d, kind="expert")).json()["beats"]
     assert c.post(B + "/angles", json=d).json()["count"] >= 8

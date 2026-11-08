@@ -89,5 +89,5 @@ def test_content_question_is_not_a_publish():
     from operator_ai import agent_plus as AP, agent_exec as AX
     from tests.exec_fakes import OWNER
     AX._load_area_chat()
-    assert AP.fast_plan("What should I post on Instagram this week to get coaching leads?", 1, OWNER) is None or \
-        AP.fast_plan("What should I post on Instagram this week to get coaching leads?", 1, OWNER)[0]["calls"][0]["tool"] != "social_post"
+    r = AP.fast_plan("What should I post on Instagram this week to get coaching leads?", 1, OWNER)
+    assert r and r[0]["calls"][0]["tool"] == "coach", r   # a content question goes to the coach, never to the publisher

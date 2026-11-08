@@ -310,7 +310,16 @@ def test_lifecycle_plan_enroll_and_worker_releases_drafts_only(w):
     assert all(r["status"] in ("pending", "blocked_guardrail") and r["decided"] is None for r in rows) and len(rows) >= before
     assert w["b"].get(P + f"/lifecycle/sequences/{e['seq_id']}/steps").status_code == 404
     assert w["stu1"].get(P + "/lifecycle/plans").status_code == 403
-    assert a.post(P + f"/lifecycle/sequences/{e['seq_id']}/cancel", json={"why": "DEMO stop"}).json()["cancelled_steps"] >= 0
+    def _steps(seq): return a.get(P + f"/lifecycle/sequences/{seq}/steps").json()["steps"]
+    def _cancel(seq): return a.post(P + f"/lifecycle/sequences/{seq}/cancel", json={"why": "DEMO stop"}).json()["cancelled_steps"]
+    assert not [s for s in _steps(e["seq_id"]) if s["status"] == "queued"] and _cancel(e["seq_id"]) == 0   # the tick released every step: nothing left to cancel
+    e2 = a.post(P + f"/lifecycle/plans/{c.post(P + '/lifecycle/plans', json={'contact': CONTACT, 'member': MEMBER}).json()['id']}/enroll").json()
+    queued = [s["id"] for s in _steps(e2["seq_id"]) if s["status"] == "queued"]
+    assert queued and _cancel(e2["seq_id"]) == len(queued)                   # a fresh sequence: every unreleased step is cancelled, and counted
+    from operator_ai import lifecycle as LC
+    with tenancy.use(w["ta"]):   # a cancelled plan leaves the HTTP surface (404 below), so read the steps where they live
+        assert [s["status"] for s in LC.steps(e2["seq_id"]) if s["id"] in queued] == ["cancelled"] * len(queued)
+    assert a.get(P + f"/lifecycle/sequences/{e2['seq_id']}/steps").status_code == 404
     _bad_shapes(c, "POST", P + "/lifecycle/plans")
     assert c.post(P + "/lifecycle/plans", json={"contact": {"name": "no address"}}).status_code == 400
 

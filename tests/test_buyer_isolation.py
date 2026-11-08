@@ -197,14 +197,17 @@ def test_tools_answer_without_owner_or_author_names(two):
             a.get("/api/diagnostic/demo"), a.get("/api/coaching/demo")]
     r = a.post("/api/review", json={"text": "Headline: Get more clients. Join my programme today and transform your life with my proven system.", "kind": "auto"})
     outs.append(r)
-    if r.status_code == 200 and "run_id" in r.json():
-        for _ in range(60):
-            rr = a.get(f"/api/runs/{r.json()['run_id']}")
-            if rr.status_code != 200 or rr.json().get("status") not in ("running", "queued"): break
-            time.sleep(0.2)
-        outs.append(rr)
+    assert r.status_code == 200 and r.json()["run_id"], r.text   # a signed-in buyer's review is accepted, not refused
+    for _ in range(60):
+        rr = a.get(f"/api/runs/{r.json()['run_id']}")
+        if rr.status_code != 200 or rr.json().get("status") not in ("running", "queued"): break
+        time.sleep(0.2)
+    assert rr.status_code == 200 and rr.json().get("status") not in ("running", "queued"), rr.text   # the buyer can read their own run to completion
+    outs.append(rr)
     for o in outs:
-        assert o.status_code in (200, 400, 403), (o.request.url, o.status_code, o.text[:200])
+        # every tool answers the buyer (a refusal would hide a leak); the one exception is the owner-only demo fixture in app.CLIENT_DENY
+        want = 403 if o.request.url.path == "/api/coaching/demo" else 200
+        assert o.status_code == want, (o.request.url, o.status_code, o.text[:200])
         assert not LEAK.search(o.text), (o.request.url, LEAK.search(o.text).group(0), o.text[:300])
 
 def test_signed_in_buyer_can_load_ui_chunks(two):

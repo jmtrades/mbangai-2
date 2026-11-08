@@ -41,9 +41,15 @@ def test_net_layer_refuses_other_generators(url):
     with pytest.raises(M.BlockedProvider, match="Higgsfield-only"):
         net.request("POST", url, json={})
 
-def test_net_layer_allows_normal_apis():
-    M.guard_url("https://graph.facebook.com/v19.0/act_1/campaigns"); M.guard_url("https://www.googleapis.com/youtube/v3/videos?id=x")
-    M.guard_url("https://api.x.ai/v1/chat/completions")
+def test_net_layer_allows_normal_apis(monkeypatch):
+    import httpx
+    seen = []
+    monkeypatch.setattr(net, "_TRANSPORT", httpx.MockTransport(lambda req: seen.append(str(req.url)) or httpx.Response(200, json={"ok": True})))
+    urls = ["https://graph.facebook.com/v19.0/act_1/campaigns", "https://www.googleapis.com/youtube/v3/videos?id=x", "https://api.x.ai/v1/chat/completions"]
+    for u in urls:
+        assert M.guard_url(u) is None   # allowed: returns, raises nothing
+        assert net.request("GET", u, attempts=1).json() == {"ok": True}   # ... and the call really reaches the transport
+    assert seen == urls
 
 @pytest.mark.parametrize("model", ["grok-imagine-image", "grok-imagine-video", "grok-2-image-1212", "dall-e-3", "gpt-image-1", "sora-2", "imagen-4", "veo-3"])
 def test_llm_refuses_image_video_models(model, monkeypatch):
@@ -51,8 +57,22 @@ def test_llm_refuses_image_video_models(model, monkeypatch):
     monkeypatch.setattr(llm, "_proxied", lambda: False); monkeypatch.setattr(llm, "_off", lambda: False)
     with pytest.raises(M.BlockedProvider): llm.chat("s", "u")
 
-def test_text_model_passes_guard():
-    M.guard_model("grok-4.20-0309-non-reasoning")
+def test_text_model_passes_guard(monkeypatch):
+    """Mirror of the refusal case: with a text model the guard lets llm.chat reach the (faked) transport."""
+    import httpx
+    model = "grok-4.20-0309-non-reasoning"
+    assert M.guard_model(model) is None
+    monkeypatch.setattr(config, "LLM_MODEL", model); monkeypatch.setattr(config, "DISABLE_LLM", False)
+    monkeypatch.setattr(llm, "_proxied", lambda: False); monkeypatch.setattr(llm, "_off", lambda: False); monkeypatch.setattr(llm, "_stub_on", lambda: False)
+    monkeypatch.setattr(llm, "_load_key", lambda: "DEMO-not-a-key"); monkeypatch.setattr(llm, "_cache_dir", lambda: None)
+    monkeypatch.setattr(llm, "_ledger_begin", lambda *a, **k: "rid"); monkeypatch.setattr(llm, "_ledger_end", lambda *a, **k: None)
+    monkeypatch.setattr(llm, "_record", lambda *a, **k: None); monkeypatch.setattr(llm, "_add_usage", lambda *a, **k: None)
+    posted = []
+    def fake_post(url, json=None, **k):
+        posted.append((url, json["model"])); return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}], "usage": {}}, request=httpx.Request("POST", url))
+    monkeypatch.setattr(llm.httpx, "post", fake_post)
+    assert llm.chat("s", "u")[0] == "ok"
+    assert posted == [(llm.BASE + "/chat/completions", model)]
 
 def test_generate_only_higgsfield():
     for p in ("xai", "openai", "grok", "stability", "placeholder"):

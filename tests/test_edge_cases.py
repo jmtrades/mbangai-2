@@ -43,7 +43,8 @@ def test_client_workspace_suspended_mid_project(app, net, boss):
     assert c.post("/api/owner/workspaces/" + tid + "/suspend").status_code in (401, 403)   # a client can't suspend anyone
     lst = boss.get("/api/owner/workspaces").json()["workspaces"]; assert any(w["id"] == tid and w["status"] == "active" for w in lst)
     r = boss.post(f"/api/owner/workspaces/{tid}/suspend").json(); assert r["status"] == "suspended" and r["cancelled_approvals"] == 1
-    assert c.get("/api/me").status_code in (200, 401) and c.get(P + "/areas").status_code == 401           # signed out
+    me = c.get("/api/me"); assert me.status_code == 401 or me.json().get("user") is None, me.text           # signed out: no user is served
+    assert c.get(P + "/areas").status_code == 401
     t = tenancy.get(tid); assert t["status"] == "suspended"
     with pytest.raises(tenancy.TenantError):
         with tenancy.use(tid): pass

@@ -135,9 +135,11 @@ def test_noshow_followup_hangs_off_the_webinar_and_queues_only_real_noshows_once
     a = W.register(ev["id"], "Nora Noshow", "nora@example.com", "", "registration page")
     b = W.register(ev["id"], "Andy Attend", "andy@example.com", "", "registration page")
     W.mark(ev["id"], b["token"], watch=600)
+    G._init(); systems_before = db.q("SELECT COUNT(*) n FROM followup_systems", one=True)["n"]
     t, r = _run("Set up an automated email follow-up for my webinar no-shows.")
     assert r is True and "didn't attend" in t.said() and "{" not in t.said() and t.cards("ex_table")
-    assert not G.latest() or "no-show" not in (G.latest()["trigger"] or "")   # not a generic new-lead system
+    assert db.q("SELECT COUNT(*) n FROM followup_systems", one=True)["n"] == systems_before   # hangs off the webinar: no generic new-lead system was created
+    assert not db.q("SELECT id FROM followup_systems WHERE LOWER(COALESCE(trigger,'')) LIKE '%no-show%'")
     assert W.load(ev["id"])["auto_noshow"]
     assert W.queue_noshows(ev["id"], now=ev["when"]["starts"] - 10) == 0      # not before the session ends
     end = ev["when"]["starts"] + 4 * 3600

@@ -55,7 +55,13 @@ def test_planning_spends_nothing_and_states_the_cost_before_render():
     p = CC.plan("video ad", "", chat=fake_chat); cut = CC.new_cut(p, "owner1")
     est = cut["estimate"]
     assert est["provider"] == "higgsfield" and est["jobs"] == 3 and est["seconds"] == p["duration"] and est["outgoing"] and est["paid"] and "Render" in est["requires"]
-    assert est["credits_per_job"] is None or est["credits_total"] == round(est["credits_per_job"] * 3, 2)   # unknown price stays None, never 0
+    per = C.HIGGSFIELD_QUALITY["video"]["credits"]   # the locked per-job price is configured, so the estimate must state it and the total
+    assert per and est["credits_per_job"] == per and est["credits_total"] == round(per * 3, 2)
+    assert CC.cost_estimate({"shots": []})["credits_total"] == 0 and CC.cost_estimate({"shots": []})["jobs"] == 0
+    try:   # unknown price stays None, never 0
+        C.HIGGSFIELD_QUALITY["video"].pop("credits")
+        assert CC.cost_estimate(p)["credits_per_job"] is None and CC.cost_estimate(p)["credits_total"] is None
+    finally: C.HIGGSFIELD_QUALITY["video"]["credits"] = per
     assert CC.public(cut)["estimate"] == est and cut["status"] == "planned" and cut["jobs"] == []            # nothing started
 
 def test_without_ffmpeg_render_is_blocked_before_any_paid_job(tmp_path, monkeypatch):

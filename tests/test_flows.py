@@ -595,7 +595,8 @@ def test_http_role_member_and_tenant_denials(w):
     assert c1.post(P + f"/{fid}/rollback", json={"version": 1}).status_code == 403
     assert c1.post(P + f"/{fid}/versions/1/review").status_code == 200
     f = c1.post(P + f"/{fid}/publish", json={"version": 1}).json(); qid = f["pending"]["queue_id"]
-    assert c1.post(f"/api/queue/{qid}/decide", json={"decision": "approved"}).status_code in (200, 403)   # a coach's tap never publishes
+    assert c1.post(f"/api/queue/{qid}/decide", json={"decision": "approved"}).status_code == 403   # a coach's tap never publishes: refused outright
+    card = [x for x in _queue(w["ta"], "flow-publish") if x["id"] == qid]; assert card and card[0]["status"] == "pending" and card[0]["decided"] is None
     assert c1.get(P + f"/{fid}").json()["active_version"] is None
 
 def test_http_wrong_shapes_are_400(w):

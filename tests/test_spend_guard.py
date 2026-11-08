@@ -316,7 +316,10 @@ def test_http_queue_card_coach_refused_owner_tap_runs_once_and_kill_switch(env):
     r = own.post(f"/api/queue/{qid}/decide", json={"decision": "approved"}); assert r.status_code == 200, r.text
     assert ad.get(live["id"])["daily_budget"] == new and actions.get(b["id"])["status"] == "executed"
     r2 = own.post(f"/api/queue/{qid}/decide", json={"decision": "approved"})               # replayed tap: nothing runs twice
-    assert r2.status_code in (200, 403, 404, 409) and ad.get(live["id"])["daily_budget"] == new
+    assert r2.status_code == 200 and r2.json().get("already_decided") is True and "nothing ran again" in r2.json()["delivery"], r2.text
+    assert ad.get(live["id"])["daily_budget"] == new
+    assert db.q("SELECT COUNT(*) n FROM actions WHERE queue_id=? AND status='executed'", (qid,), one=True)["n"] == 1   # exactly one execution for this card
+    assert db.q("SELECT COUNT(*) n FROM audit WHERE action='ads_action_executed' AND target=?", (f"action:{b['id']}",), one=True)["n"] == 1
     assert coach.post("/api/owner/ad-safety", json={"frozen_all": True}).status_code == 403   # only the owner holds the kill switch
     k = own.post("/api/owner/ad-safety", json={"frozen_all": True}); assert k.status_code == 200 and k.json()["frozen_all"]
     b2 = actions.propose("ads", "set_budget", {"daily_budget": round(new * 1.05, 2)}, "DEMO scale 2", target=live["id"])

@@ -97,7 +97,8 @@ def test_dev_routes_still_reach_handlers_outside_production(env, monkeypatch):
     monkeypatch.delenv("OPERATOR_ENV", raising=False)
     c = TestClient(env["app"])
     r = c.post("/api/auth/demo", json={"role": "owner"})
-    assert r.json().get("route_class") != "dev_only" and r.status_code in (200, 403)   # served by its handler (demo mode), not the guard
+    assert r.status_code == 200 and r.json() == {"ok": True} and r.cookies.get("opai_session"), r.text   # served by its handler (demo sign-in), not the guard
+    assert c.get("/api/me").json()["user"]["role"] == "owner"
     assert c.post("/api/payments/mock/webhook", content=b"{}").json().get("route_class") != "dev_only"
 
 

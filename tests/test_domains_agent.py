@@ -15,7 +15,9 @@ def free_all_but(*taken): return lambda d: "taken" if d in taken else "available
 def test_candidates_never_use_protected_names_and_score_prefers_short_com():
     c = da.candidates("Bright Path Coaching", "client acquisition programme", "fitness coaches")
     assert c and all(not da.PROTECTED.search(x) for x in c)
-    assert not da.candidates("MBang Haynes", "Fladlien", "Devin") or all(not da.PROTECTED.search(x) for x in da.candidates("MBang Haynes", "", ""))
+    protected = da.candidates("MBang Haynes", "Fladlien", "Devin")   # every input word is protected: the agent still proposes names, none of them protected
+    assert protected and all(not da.PROTECTED.search(x) for x in protected), protected
+    assert not any(w in x.lower() for x in protected for w in ("mbang", "haynes", "fladlien", "devin"))
     assert da.score("brightpath.com", "Bright Path") > da.score("brightpath.co", "Bright Path") > da.score("bright-path99.co", "Bright Path")
 
 def test_acquire_picks_best_available_and_registers_in_sandbox():

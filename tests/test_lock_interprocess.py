@@ -65,9 +65,16 @@ def test_process_death_releases_lock_and_restart_reacquires(lockfile):
     assert r2["got"] is True
 
 def test_same_process_relock_is_a_noop_and_unlock_releases(lockfile):
+    def other_process_gets_it():
+        p = _child("nb", 0, lockfile); r = _line(p); p.wait(); return r["got"]
     f = open(lockfile, "a+b")
     try:
         fcntl.flock(f, fcntl.LOCK_EX); fcntl.flock(f, fcntl.LOCK_EX)        # flock(2): re-locking a held fd is a no-op
+        assert other_process_gets_it() is False                             # ... and the lock is still held after the second call
         fcntl.flock(f, fcntl.LOCK_UN)
-        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB); fcntl.flock(f, fcntl.LOCK_UN)
+        assert other_process_gets_it() is True                              # one LOCK_UN releases it (a counted re-lock would not)
+        fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        assert other_process_gets_it() is False
+        fcntl.flock(f, fcntl.LOCK_UN)
+        assert other_process_gets_it() is True
     finally: f.close()

@@ -79,7 +79,7 @@ def test_webinar_rename_replaces_title_everywhere_and_fixes_label():
     assert t == "The 21-day fix" and "Old Title" not in new and new.count("The 21-day fix") == 3
     assert "**Date and time:**" in new and "placeholders" not in new
     same, t2 = agent._webinar_rename(md, "Old Title", "Make it shorter")
-    assert t2 is None or t2 == "Old Title"
+    assert t2 == "Old Title" and "Old Title" in same and same.count("Old Title") == md.count("Old Title")   # no rename asked: title and body mentions untouched
 
 
 # ---- fix6: weekly report never queues a placeholder client email ----
@@ -313,7 +313,7 @@ def test_t214_write_email_sequence_without_addresses_routes_to_email_sequence():
     for t in ("Write a 3-email nurture sequence for leads who downloaded my free guide but didn't book, and queue it to send.", "write me a follow-up email sequence"):
         r = AP.fast_plan(t, 1, U); assert r and r[0]["calls"][0]["tool"] == "email_sequence", t
     r = AP.fast_plan("How long should a nurture sequence be?", 1, U)
-    assert not r or r[0]["calls"][0]["tool"] != "email_sequence"
+    assert r and r[0]["calls"][0]["tool"] == "quick_answer", r   # a question about sequences is answered, not built
     src = open(__import__("operator_ai.areas.email_send", fromlist=["x"]).__file__).read()
     assert '_A.t_build(turn, sid, {"skill": "copy"' not in src   # no more landing-page funnels for an email ask
 
@@ -326,7 +326,7 @@ def test_t214_webinar_ops_reuses_existing_webinar():
     r = AP.fast_plan(t, 1, U); assert r and r[0]["calls"][0]["tool"] == "webinar_run"
     assert WB.OPS.search(t)
     r = AP.fast_plan("How should I time webinar reminders?", 1, U)
-    assert not r or r[0]["calls"][0]["tool"] != "webinar_run"
+    assert r and r[0]["calls"][0]["tool"] == "quick_answer", r   # a timing question is answered, not scheduled
     src = open(WB.__file__).read()
     assert "W.mine(user)" in src and 'sites.latest(user, turn.tid, kind="webinar")' in src and "Nothing goes out without your tap" in src
 
