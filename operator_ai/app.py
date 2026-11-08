@@ -1033,6 +1033,7 @@ def guard(p: dict = Body(...)): return guardrails.check(V.s(p, "text", maxlen=10
 def checkin(p: dict = Body(...), u=Depends(R("checkin"))):
     sid = u.get("student_id") if u["role"] == "student" else V.i(p, "student_id", lo=1)
     if not sid: raise HTTPException(400, "Your account isn't linked to a student record yet. Ask your coach to link it, then check in." if u["role"] == "student" else "student_id required")
+    if not db.q("SELECT 1 FROM students WHERE id=?", (sid,), one=True): raise HTTPException(404, "No student with that id in this workspace.")   # before any write: no orphan check-in, no 500
     import datetime as dt
     vals = [V.i(p, k, 0, lo=0, hi=1_000_000) for k in ("outreach", "calls_booked", "calls_shown", "clients")]
     if vals[2] > vals[1]: raise HTTPException(400, "Calls shown can't exceed calls booked")

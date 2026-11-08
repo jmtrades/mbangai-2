@@ -1,7 +1,7 @@
 # Production-completion pass: handoff and consolidated request (2026-11-08)
 
 Prompt A of Junior's `MBANG_AI_PRODUCTION_COMPLETION_PROMPTS_2026-11-08.txt`. Prompts B and C were not run.
-Code pin `fe04f19df01161a0f7fc86b4a52ee225f00046c3` on `windows-local-setup`, base `0bda87a0`. Evidence: docs/BUILD_EVIDENCE_MATRIX.md, "Production-completion pass results".
+Full-suite pin `fe04f19df01161a0f7fc86b4a52ee225f00046c3` on `windows-local-setup`, base `0bda87a0`. One later code change (the `/api/checkin` fix) and one test narrowing have had targeted test runs only, not a full run. Evidence: docs/BUILD_EVIDENCE_MATRIX.md, "Production-completion pass results".
 
 ## Where this stands against the four labels
 
@@ -19,7 +19,7 @@ The full live vision is not complete. Nothing here is REAL VERIFIED.
 | # | Item | Impact | Safe work already done |
 |---|---|---|---|
 | 1 | Link the 969 procedures to code and acceptance tests (`implementation_links` is empty) | No claim that the app follows a given procedure can be backed yet; 1,708 fields stay unknown | Every procedure reviewed; package index in REVIEW_FINDINGS.md |
-| 2 | Classify the integrated run's failures that appear only when test files share a process | Whole-app interoperability isn't established by per-file totals | List in docs/baselines/2026-11-08-production-pass/integrated_shards_summary.txt |
+| 2 | Make the suite run clean when test files share a process. All 68 failures are classified in docs/SHARED_FAILURES_CLASSIFICATION.md: 1 real defect (fixed), 67 labelled test pollution, of which only 17 are proven overall and 47 are inferred from the error text because the bisect was stopped early at the user's request | Whole-app interoperability still isn't established; a real defect could sit among the 47 | Known leaking files named; `/api/checkin` fixed; isolation test narrowed |
 | 3 | Member computer on Linux: desktop under the sandbox launcher, session resource and egress limits, WebSocket or a decision to keep polling | P39 can't be accepted | Requirements in docs/LINUX_RUNTIME_REQUIREMENTS.md |
 | 4 | Linux voice costs: a model load per turn, no cap on concurrent workers | P40 won't hold at load | Adapter built, tested on stand-ins |
 | 5 | Native strategy compilers: Thunder Dome exclusions (`wire_shape_verified` false), Hammer, Forester, Venus, Harvester readback; Google and TikTok | P24 to P26 not faithful without native support | Typed manifests and readback contracts exist |
@@ -36,7 +36,7 @@ The full live vision is not complete. Nothing here is REAL VERIFIED.
 | 1 | Final customer brand string. The one direct statement on record is the user's correction to "MBang AI" (docs/BRAND_DECISION_EVIDENCE.md) | Junior / owner sign-off | Confirm "MBang AI" |
 | 2 | `mastering_vsls`: the project's signature record says MBang signed it; the body has no byline. Keep or remove the signed tag? | Owner | Remove unless the original record can be produced |
 | 3 | Should `ai_ledger.hold()` deny spend? Today it's a note | Builder | Yes, with a release path |
-| 4 | Run item 1 of section 1 now? It's the largest remaining token cost: the W1 review used roughly 5M tokens of plan usage, and linking should use less | Ramsey or Junior | Yes, after item 2 |
+| 4 | Run item 1 of section 1 now? It's the largest remaining token cost: the W1 review used roughly 5M tokens of plan usage, and linking should use less | Ramsey or Junior | Decide after reading section 1 |
 | 5 | The source teaches many tactics the product refuses (967 recorded, incl. fabricated proof and discriminatory screening). Rights and reputational review of what the corpus contains | Junior / business partner | Read REVIEW_FINDINGS.md before any member-visible use of those sources |
 
 ## 3. External access and authority (no secrets here; nothing requested is authorised by this document)

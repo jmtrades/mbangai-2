@@ -102,3 +102,12 @@ Tests/results: 308 files per file: 4,856 passed, 22 failed, 2 errors, 35 skipped
 What's next: Owner decisions and blockers in docs/PRODUCTION_PASS_HANDOFF.md. Open internal engineering is listed there and includes linking procedures to code, classifying the integrated failures, the member computer on Linux and the native ad strategies.
 Blockers: docs/PRODUCTION_PASS_HANDOFF.md. Not engineering complete for review; not deployment ready.
 ```
+
+```text
+Date/time: 2026-11-08 18:23 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Classified the 68 shared-process failures. Bisect stopped early at the user's request, so 47 are labelled from error text only. Real defect found and fixed: /api/checkin for a missing student returned 500 after writing an orphan row; now 404 before any write. test_tenant_isolation_matrix: original failure not reproduced; a flows tick alone writes fl_cursors in workspace A, the likely cause; fl_cursors left out of that test's digest. No cross-workspace access found by these checks; not a penetration test. docs/SHARED_FAILURES_CLASSIFICATION.md. No send, publication, booking, payment, ad change, paid call, install, migration, deployment, merge or push.
+Tests/results: Targeted only after pin fe04f19d: test_checkin_missing_student + test_tenant_isolation_matrix 11 passed; test_robustness on the fix: 6 passed in 422.62s (0:07:02). No full or integrated rerun since the fix.
+What's next: Handoff docs/PRODUCTION_PASS_HANDOFF.md. Owner decisions there.
+Blockers: Unchanged. Not engineering complete for review.
+```

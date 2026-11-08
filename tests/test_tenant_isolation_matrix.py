@@ -82,7 +82,7 @@ def _fill(path, ids):
 
 def _digest(p):
     c = sqlite3.connect(p); h = hashlib.sha256()
-    for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('sessions','audit','usage_events') ORDER BY name"):
+    for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT IN ('sessions','audit','usage_events','fl_cursors') ORDER BY name"):   # fl_cursors: the flows worker's own bookkeeping, which it writes on a tick with no request at all
         for row in c.execute(f"SELECT * FROM '{t}' ORDER BY 1"): h.update(repr(row).encode())
     c.close(); return h.hexdigest()
 
