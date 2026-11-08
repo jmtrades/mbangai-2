@@ -53,7 +53,7 @@ print(json.dumps(out))
 '''
 def _probe(docs=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith("OPERATOR_")}
-    env.update(OPERATOR_KB_DIR="/workspace/operator-ai/data/kb", OPERATOR_DATA_DIR=os.environ.get("OPERATOR_DATA_DIR", "/tmp/ks_probe_data"))
+    env.update(OPERATOR_KB_DIR=str(Path(ROOT) / "data" / "kb"), OPERATOR_DATA_DIR=os.environ.get("OPERATOR_DATA_DIR", "/tmp/ks_probe_data"))
     if docs: env["PROBE_DOCS"] = "1"
     r = subprocess.run([sys.executable, "-c", PROBE], cwd=ROOT, env=env, capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stderr[-2000:]
