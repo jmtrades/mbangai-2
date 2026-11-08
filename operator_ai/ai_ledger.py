@@ -734,6 +734,8 @@ def check(est_usd, purpose, provider=PROVIDER, model=None, unit="tokens", tenant
     with _locked():
         h = health()
         if not h["ok"]: raise LedgerHeld(h["reason"], h["code"])
+        hs = hold_state()
+        if hs["active"]: raise LedgerHeld(f"spend ledger on hold: {hs['reason']}", "on_hold")
         act = activation()
         if act["state"] != "ACTIVE":
             raise LedgerHeld("spend ledger HELD (not activated): " + "; ".join(act["reasons"]), "not_activated")
@@ -788,6 +790,8 @@ def block_reason(provider=PROVIDER, model=None, unit="tokens", purpose="chat", t
         with _locked():
             h = health()
             if not h["ok"]: return h["reason"]
+            hs = hold_state()
+            if hs["active"]: return f"spend ledger on hold: {hs['reason']}"
             act = activation()
             if act["state"] != "ACTIVE": return "spend ledger HELD (not activated): " + "; ".join(act["reasons"])
             pp = price_problem(model, unit)
@@ -904,8 +908,28 @@ def pending_reconciliation() -> list:
 
 
 def hold(reason) -> dict:
-    """Record that a human (or the guard) placed/observed a hold. Informational; HELD state itself comes from activation()."""
+    """Place a hold: every new chargeable reservation is denied (code 'on_hold') until a named human releases it. Calls already in flight
+    still settle, so the history stays true. Appends to the chain; caps, reservations and earlier entries are untouched."""
     with _locked(): identity(); return _append({"op": "hold", "reason": str(reason)[:300]})
+
+
+def release_hold(reason, by) -> dict:
+    """End the current hold. Needs a named person and a reason; recorded in the chain beside the hold. Raises if no hold is active."""
+    by = str(by or "").strip(); reason = str(reason or "").strip()
+    if not by or not reason: raise LedgerError("releasing a hold needs a named person and a reason")
+    with _locked():
+        identity()
+        if not hold_state()["active"]: raise LedgerError("no hold is active")
+        return _append({"op": "hold", "released": True, "by": by[:80], "reason": reason[:300]})
+
+
+def hold_state() -> dict:
+    """The latest hold entry in the chain decides: {'active': bool, 'reason', 'at'}. Replayed from the ledger; nothing else can clear it."""
+    last = None
+    for e in _read_entries():
+        if e.get("op") == "hold": last = e
+    if not last or last.get("released"): return {"active": False, "reason": None, "at": None}
+    return {"active": True, "reason": last.get("reason"), "at": last.get("at") or last.get("ts")}
 
 
 def note(text) -> dict:
@@ -1030,8 +1054,9 @@ def budget_status() -> dict:
             out.update(health=s["health"], reason=s["health_reason"])
             return out
         cap, used = _dx(s["cap_usd"]), _dx(s["exact"]["used_usd"])
-        held = s["activation"] != "ACTIVE"
-        out.update(state=s["activation"], health="ok", reason="; ".join(s["activation_reasons"]) if held else None, cap_usd=s["cap_usd"],
+        held = s["activation"] != "ACTIVE"; hs = hold_state()
+        out.update(state="HELD" if hs["active"] else s["activation"], health="ok", hold=hs["active"],
+                   reason=f"on hold: {hs['reason']}" if hs["active"] else ("; ".join(s["activation_reasons"]) if held else None), cap_usd=s["cap_usd"],
                    spent_usd=s["committed_usd"], reserved_usd=s["reserved_usd"], unknown_usd=s["unknown_usd"], unknown_count=len(s["unknown"]),
                    used_usd=_usd(used), used_pct=float(round(used * 100 / cap, 2)),
                    thresholds={str(t): used * 100 >= cap * t for t in BUDGET_THRESHOLDS})
@@ -1048,16 +1073,16 @@ def _cli(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status"); sub.add_parser("verify"); sub.add_parser("init"); sub.add_parser("recover"); sub.add_parser("pending")
     r = sub.add_parser("reconcile"); r.add_argument("rid"); r.add_argument("usd", type=float); r.add_argument("evidence")
-    h = sub.add_parser("hold", help="record a hold note in the ledger; this does NOT deny chargeable calls"); h.add_argument("reason")
+    h = sub.add_parser("hold", help="deny every new chargeable call until a named person releases the hold"); h.add_argument("reason")
+    u = sub.add_parser("release-hold", help="end the current hold; recorded in the chain"); u.add_argument("reason"); u.add_argument("--by", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "status": out = summary()
     elif a.cmd == "verify": out = {"health": health(), "chain": verify()}
     elif a.cmd == "init": out = init_ledger()
     elif a.cmd == "recover": out = {"moved_to_unknown": recover()}
     elif a.cmd == "pending": out = pending_reconciliation()
-    elif a.cmd == "hold":   # hold() is informational (the gate reads activation(), not hold entries), so the output says so
-        out = {"entry": hold(a.reason), "stops_spend": False,
-               "note": "Recorded only: chargeable calls are not denied by this entry. To stop spend, remove the key or set OPERATOR_DISABLE_LLM=1 and restart."}
+    elif a.cmd == "hold": out = {"entry": hold(a.reason), "stops_spend": True, "note": "New chargeable calls are denied until release-hold. Calls already in flight still settle."}
+    elif a.cmd == "release-hold": out = {"entry": release_hold(a.reason, a.by), "stops_spend": False}
     else: out = reconcile(a.rid, a.usd, a.evidence)
     print(json.dumps(out, indent=1, default=str))
 

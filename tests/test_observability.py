@@ -295,15 +295,15 @@ def test_system_with_no_ledger_shows_held_without_alert_or_files(tmp_path, monke
 
 
 # ---- hold CLI
-def test_hold_cli_records_and_says_it_does_not_stop_spend(tmp_path, monkeypatch, capsys):
+def test_hold_cli_records_and_stops_spend(tmp_path, monkeypatch, capsys):
     F.setup(tmp_path, monkeypatch, activate=True)
     F.verified_supplier(monkeypatch)
     L._cli(["hold", "incident 42"])
     out = json.loads(capsys.readouterr().out)
-    assert out["stops_spend"] is False and out["entry"]["op"] == "hold" and out["entry"]["reason"] == "incident 42"
+    assert out["stops_spend"] is True and out["entry"]["op"] == "hold" and out["entry"]["reason"] == "incident 42"
     assert L.verify()["ok"] is True
-    rid = L.reserve("chat", 1.0, tenant="t", member="m")   # the gate is unchanged: this is why the output says so
-    assert rid
+    with pytest.raises(L.LedgerHeld) as e: L.reserve("chat", 1.0, tenant="t", member="m")
+    assert e.value.code == "on_hold"
 
 
 def test_moving_the_activation_file_away_stops_spend_without_a_restart(tmp_path, monkeypatch):

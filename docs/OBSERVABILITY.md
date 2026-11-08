@@ -112,7 +112,7 @@ channel in section 2 exists; prefer read-only commands first.
    `OPERATOR_SECRETS_FILE`); `systemctl restart operator-ai` (key is read at start by `llm._load_key()`). Confirm
    `curl -fsS https://$OPERATOR_DOMAIN/api/health` shows `ai.state` `checking` then `connected`, or `disabled` if deliberately off.
    The ledger does not need a reset: a new key is a new `supplier()` fingerprint; the activation record binds provider and model, not the key.
-   If spend must stop entirely: remove the key or set `OPERATOR_DISABLE_LLM=1` and restart. **`python -m operator_ai.ai_ledger hold "<reason>"` now exists but does not stop spend:** it appends a `hold` entry to the chain as a record, and the gate (`check()`, driven by `health()` and `activation()`) does not read hold entries. An earlier version of this page said chargeable calls are denied after a hold; the code never did that, and a test now pins the actual behaviour. The command prints `"stops_spend": false`. Making a hold deny calls would be a spend gate change: owner decision. Moving the activation file (named by `OPERATOR_AI_LEDGER_ACTIVATION`) away does stop new spend without a restart: the gate reads that file on every check and denies with `not_activated`.
+   If spend must stop entirely: remove the key or set `OPERATOR_DISABLE_LLM=1` and restart. **`python -m operator_ai.ai_ledger hold "<reason>"` denies every new chargeable call** (code `on_hold`) until `release-hold "<reason>" --by <name>`; both are recorded in the chain, and calls already in flight still settle.
 2. **Vault connection (Meta, Google, GHL, Twilio, ...) revoked at the provider**: in the owner UI remove or re-enter the connection
    (`connections.py` stores fields in `vault.bin`); running sequences re-check the connection generation at the moment they act
    (`exec_hub` `conn_gen`/`conn_account`), so a changed account **stops** the step instead of acting on the new one. Browser sessions
@@ -198,4 +198,4 @@ channel in section 2 exists; prefer read-only commands first.
 | Mail | bounce rate > 2 % or complaint > 0.1 % per day per sender | `lifecycle` events | none exists |
 
 ## Hooks applied 2026-11-08
-H1 slot waits, H2 busy fallbacks (`llm.py`), H3 provider 429s (`exec_hub.py`, `ai_ledger.failed`), H4 unknown holds (`exec_hub.py`) and H5 the readiness digest (`readiness.py`) are in. Each counter is wrapped so it can't change a call's outcome. `ai_ledger.hold()` stays informational: making it deny calls is a spend-gate change that also needs a release path, left for Builder's review; to stop spend, move the activation record away.
+H1 slot waits, H2 busy fallbacks (`llm.py`), H3 provider 429s (`exec_hub.py`, `ai_ledger.failed`), H4 unknown holds (`exec_hub.py`) and H5 the readiness digest (`readiness.py`) are in. Each counter is wrapped so it can't change a call's outcome. `ai_ledger.hold()` now denies new chargeable calls (2026-11-09).

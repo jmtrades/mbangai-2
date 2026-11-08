@@ -276,13 +276,13 @@ def test_launch_locks_one_name_across_every_piece(monkeypatch):
     assert steps and all(e.get("tool") == "build" for e in steps), [e.get("tool") for e in steps]
 
 
-def test_wrap_inhouse_creative_does_not_crash():
+def test_wrap_inhouse_creative_does_not_crash(monkeypatch):
     from operator_ai import agent
     said = []
     class T:
         def say(self, t): said.append(t)
         def __getattr__(self, k): return lambda *a, **kw: None
-    agent.llm.available = lambda: False; agent.llm._proxied = lambda: False
+    monkeypatch.setattr(agent.llm, "available", lambda: False); monkeypatch.setattr(agent.llm, "_proxied", lambda: False)
     agent._wrap(T(), [{"tool": "creative", "status": "done", "source": "inhouse", "kind": "image", "variants": 3, "reason": "no_credits"}])
     assert said and "in-house" in said[0]
 

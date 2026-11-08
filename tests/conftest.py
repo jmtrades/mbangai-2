@@ -57,3 +57,51 @@ def _owner_tap_for_direct_decides(request, monkeypatch):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "real_guard: run with the production spend approval guard (no test tap)")
+
+
+# Shared-process isolation (2026-11-09). When several test files share one pytest process, each file now gets what it has when it runs
+# alone: its own data dir and databases, the environment as it was after collection, and no background loop left over from an earlier file.
+# A single-file run skips all of this, so per-file behaviour is unchanged. The recurring loops stay off in a shared run (a leftover thread
+# ticking the next file's database is exactly the pollution this removes); their ticks are tested by calling them directly.
+_ISO = {"multi": False, "env": None, "n": 0}
+
+def pytest_collection_finish(session):
+    _ISO["multi"] = len({str(i.fspath) for i in session.items}) > 1
+    _ISO["env"] = dict(os.environ)
+
+def _iso_set_paths(root):
+    from pathlib import Path
+    from operator_ai import config, db
+    root = Path(root); root.mkdir(parents=True, exist_ok=True)
+    os.environ["OPERATOR_DATA_DIR"] = str(root); os.environ["OPERATOR_DEMO_DB"] = str(root / "operator.db")
+    prev = _ISO.get("root") or Path(_tmp)
+    for name, m in list(sys.modules.items()):   # every path a module worked out at import from the previous data dir (ROOT, QUEUE, LIVE, ERR_LOG...)
+        if not name.startswith("operator_ai") or m is None: continue
+        for attr, val in list(vars(m).items()):
+            if isinstance(val, Path) and val.is_relative_to(prev): setattr(m, attr, root / val.relative_to(prev))
+    _ISO["root"] = root
+    config.DATA_DIR = root; db.DB = root / "operator.db"; db.DEMO_DB = root / "operator.db"
+
+def _iso_quiet_loops():
+    """No recurring background loop in a shared run; the job workers are stopped and restarted per file by the app's own startup."""
+    import importlib
+    noop = lambda *a, **k: None
+    for mod, attr in (("agent_schedules", "start"), ("goals", "start_ticker"), ("api_v3", "start_scheduler"), ("app", "_start_ops_worker")):
+        m = importlib.import_module("operator_ai." + mod); setattr(m, attr, noop)
+
+def _iso_stop_workers():
+    from operator_ai import jobs, leader
+    jobs.stop(); jobs._workers.clear(); jobs._stop.clear()
+    try: leader.release()
+    except Exception: pass
+    leader._state["started"] = False
+
+@_pytest.fixture(scope="module", autouse=True)
+def _file_isolation():
+    if not _ISO["multi"]:
+        yield; return
+    os.environ.clear(); os.environ.update(_ISO["env"]); os.environ["OPERATOR_FLOWS_WORKER"] = "0"
+    _ISO["n"] += 1
+    _iso_stop_workers(); _iso_set_paths(os.path.join(_tmp, f"file{_ISO['n']}")); _iso_quiet_loops()
+    yield
+    _iso_stop_workers()
