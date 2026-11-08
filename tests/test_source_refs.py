@@ -115,3 +115,41 @@ def test_cite_path_for_files_inside_and_outside_the_store_view(tmp_path):
     from operator_ai import autofunnel as F
     assert F._cite_path(tmp_path / "views" / "current" / "sops" / "x.txt") == "sops/x.txt"
     assert F._cite_path(tmp_path / "elsewhere" / "y.txt") == "y.txt"
+
+
+def _server_file():
+    return str(Path(config.DATA_DIR) / "kb" / "private_lesson" / "a.txt")
+
+
+@pytest.mark.parametrize("wrap", [lambda p: {"title": "T", "path": p, "lines": "1-2"}, lambda p: {"note": f"read from {p} today"}, lambda p: [{"nested": {"file_on_disk": p}}]])
+def test_the_member_net_removes_a_server_path_from_any_shape(wrap):
+    secret = _server_file()
+    out = attribution.member_text(json.dumps(wrap(secret)))
+    assert attribution.needs_pass(json.dumps(wrap(secret))) and "private_lesson" not in out and _absolute_paths(out) == []
+
+
+def test_the_stream_net_removes_a_server_path_from_encoded_events():
+    event = json.dumps({"t": "card", "kind": "note", "text": _server_file()})
+    out = attribution.text_net(event)
+    assert "private_lesson" not in out and json.loads(out)["kind"] == "note"
+
+
+def test_the_member_net_leaves_links_and_relative_files_alone():
+    body = {"url": "/d/shop.example/register", "path": "/api/ops/x", "file": "notes/plan.pdf"}
+    assert json.loads(attribution.member_text(json.dumps(body))) == body
+
+
+def test_a_student_reading_their_own_run_gets_no_server_path():
+    c = client("student")
+    who = c.get("/api/me").json()
+    username = who.get("username") or who.get("user", {}).get("username")
+    output = {"grounding": [{"title": "T", "path": _server_file(), "lines": "1-2"}], "note": "see " + _server_file()}
+    db.x("INSERT INTO runs(agent,title,subject,status,input,output,trace) VALUES(?,?,?,?,?,?,?)", ("review", "member path test", username, "done", "{}", json.dumps(output), "[]"))
+    rid = db.q("SELECT MAX(id) id FROM runs WHERE title='member path test'", one=True)["id"]
+    r = c.get(f"/api/runs/{rid}")
+    assert r.status_code == 200 and "private_lesson" not in r.text and _absolute_paths(r.text) == []
+
+
+def test_students_get_the_net_on_the_agent_stream():
+    from operator_ai import agent
+    assert agent._member_facing({"role": "student"}) is True and agent._member_facing({"role": "owner"}) is False

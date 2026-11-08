@@ -276,11 +276,22 @@ def member_json(o, answer=""):
     if isinstance(o, str): return text_net(o)
     return o
 
+def _server_roots():
+    """Where this install keeps code and data, each in the spellings a response can hold: forward slashes, native, and JSON-escaped."""
+    from . import config
+    roots = {str(getattr(config, n)) for n in ("ROOT", "DATA_DIR", "KNOWLEDGE_STORE", "STORE_VIEW", "SOPS_DIR", "TRANSCRIPTS_DIR", "COURSE_DIR", "KB_DIR") if getattr(config, n, None)}
+    forms = set()
+    for r in roots:
+        r = r.rstrip("\\/")
+        if len(r) > 3: forms |= {r, r.replace("\\", "/"), r.replace("\\", "\\\\")}
+    return sorted(forms, key=len, reverse=True)
+
 # Free text: platform name, slugs, paths and outside names never reach a member (names are also handled by app._NAME_NET).
 def _ban_rx():
     _, a = _corpora()
     parts = [r"\bkajabi\b", r"\bmykajabi\b", r"\bads_library\b", r"\bcourse_library\b", r"\bmethod_internal\b", r"/workspace/[\w./-]*",
              r"\brefs/[\w./-]+", r"\b(?:kb|course|sops)/[\w./-]+\.(?:txt|md|json)\b"]
+    parts = [re.escape(r) + r"[\w.\\/-]*" for r in _server_roots()] + parts   # first, so the whole path goes and not just its tail; the install may be anywhere
     if a:
         first, last = a.split()[0], a.split()[-1]
         parts += [re.escape(f"{first}-{last}").lower(), re.escape(f"{first}{last}").lower(), rf"\b{re.escape(first)}\s+{re.escape(last)}\b", rf"\b{re.escape(last)}\b", rf"\b{re.escape(first)}\b"]
@@ -300,7 +311,7 @@ def text_net(s):
     rx = ban_rx()
     def rep(m):
         t = m.group(0)
-        if "/" in t: return "programme material"
+        if "/" in t or "\\" in t: return "programme material"
         if re.match(r"kajabi|mykajabi", t, re.I): return "programme"
         if re.match(r"ads_library|course_library|method_internal", t, re.I): return "programme library"
         return "the programme library"
@@ -347,6 +358,6 @@ _HINTS = ('"file"', '"path"', '"doc_id"', '"chunk_id"', '"_origin"', '"_path"', 
 def needs_pass(raw):
     """Fast path: most member responses carry no citation and none of the hints."""
     low = (raw or "").lower()
-    if any(h in low for h in _HINTS): return True
+    if any(h in low for h in _HINTS) or any(r.lower() in low for r in _server_roots()): return True
     _, a = _corpora()
     return bool(a) and any(p.lower() in low for p in a.split())
