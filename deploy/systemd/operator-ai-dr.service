@@ -1,0 +1,21 @@
+# Weekly disaster-recovery run: state_backup.py backup --ks full, then rehearse into an isolated directory (deploy/dr_weekly.sh).
+# Off by default. Has not run on a Linux host. Needs free disk for about three times the archive under OPERATOR_BACKUP_DIR.
+[Unit]
+Description=Operator AI weekly full backup and restore rehearsal
+
+[Service]
+Type=oneshot
+User=operator
+Group=operator
+WorkingDirectory=/srv/operator-ai/app
+EnvironmentFile=/srv/operator-ai/app/deploy/.env
+# through bash, so it does not depend on the script's executable bit surviving a commit from Windows
+ExecStart=/bin/bash /srv/operator-ai/app/deploy/dr_weekly.sh
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/operator-ai/data /srv/operator-ai/backups
+UMask=0077

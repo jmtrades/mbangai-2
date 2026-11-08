@@ -1,0 +1,41 @@
+# /etc/systemd/system/operator-ai-web@.service : one HTTP-only web process per port, e.g. operator-ai-web@8850 operator-ai-web@8851.
+# Multi-process layout, instead of operator-ai.service. Not enabled by the default install. Has not run on a Linux host.
+# Background work runs in operator-ai-jobworker.service; requests reach these processes through operator-ai-proxy.service (deploy/Caddyfile).
+[Unit]
+Description=Operator AI web process on port %i
+After=network-online.target operator-ai-jobworker.service
+Wants=network-online.target
+# operator-ai.service holds the same port with role "all"; the health timer's only remedy is to restart that unit, which would stop these
+Conflicts=operator-ai.service operator-ai-health.timer
+
+[Service]
+Type=simple
+User=operator
+Group=operator
+WorkingDirectory=/srv/operator-ai/app
+EnvironmentFile=/srv/operator-ai/app/deploy/.env
+# the same tuning scripts/run.sh gives box web processes
+EnvironmentFile=-/srv/operator-ai/app/deploy/scale.env
+# refuse to start on an unhydrated knowledge store (missing view, LFS pointers instead of payloads, wrong counts)
+ExecStartPre=/srv/operator-ai/app/.venv/bin/python /srv/operator-ai/app/scripts/ks_hydration_check.py
+# set in the shell because deploy/.env beats Environment= (OPERATOR_PORT is in it). Explicit paths: ProtectHome hides the code's /home/box defaults.
+ExecStart=/bin/sh -c 'export OPERATOR_PORT=%i OPERATOR_ROLE=web OPERATOR_WORKER_URL=http://127.0.0.1:%i OPERATOR_SECRETS_FILE="$${OPERATOR_SECRETS_FILE:-/srv/operator-ai/secrets.env}" OPERATOR_OCR_PY="$${OPERATOR_OCR_PY:-/srv/operator-ai/ocr-venv/bin/python}"; exec /srv/operator-ai/app/.venv/bin/uvicorn operator_ai.app:app --host 127.0.0.1 --port %i --proxy-headers --forwarded-allow-ips 127.0.0.1'
+Restart=always
+RestartSec=5
+# the first start builds the search index and loads embeddings: give it time before systemd calls it failed
+TimeoutStartSec=600
+TimeoutStopSec=30
+LimitNOFILE=65536
+# hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/operator-ai/data /srv/operator-ai/backups /srv/operator-ai/app
+Environment=OPERATOR_LOG_DIR=/srv/operator-ai/data/logs
+# the knowledge store lives in the app checkout (OPERATOR_KNOWLEDGE_STORE in deploy/.env); the app only reads it
+ReadOnlyPaths=-/srv/operator-ai/app/data/knowledge_store
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

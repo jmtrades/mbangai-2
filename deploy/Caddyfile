@@ -1,5 +1,20 @@
 # Caddy in front of Operator AI: automatic HTTPS (Let's Encrypt), HTTP->HTTPS redirect, security headers.
 # Env: OPERATOR_DOMAIN, ACME_EMAIL, OPERATOR_UPSTREAM (default 127.0.0.1:8850; docker compose sets app:8850).
+#
+# Several web processes (operator-ai-web@<port>.service). Neither option below has run behind a real Caddy.
+#   Option A, the routing the code defines: keep the site block as it is, set OPERATOR_UPSTREAM=127.0.0.1:8860 for Caddy, start
+#   operator-ai-proxy.service, and list the ports in OPERATOR_PUBLIC_UPSTREAMS. operator_ai/public_proxy.py sends every request of one
+#   workspace to one process (live chat turns stream from the memory of the process that started them) and fails over.
+#   Option B, Caddy alone: replace the reverse_proxy block with the lines below. The cookie keeps one BROWSER on one process, not one
+#   WORKSPACE, so two members of a workspace can land on different processes: use it only if that is acceptable.
+#	reverse_proxy 127.0.0.1:8850 127.0.0.1:8851 127.0.0.1:8852 {
+#		lb_policy cookie opai_worker
+#		health_uri /health
+#		health_interval 5s
+#		transport http {
+#			read_timeout 300s
+#		}
+#	}
 {
 	email {$ACME_EMAIL}
 }

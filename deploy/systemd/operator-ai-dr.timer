@@ -1,0 +1,11 @@
+# Off by default: the install steps do not enable this. To turn it on: systemctl enable --now operator-ai-dr.timer
+[Unit]
+Description=Operator AI weekly full backup and restore rehearsal
+
+[Timer]
+OnCalendar=Sun 03:40
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

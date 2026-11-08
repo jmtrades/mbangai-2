@@ -13,7 +13,8 @@ EnvironmentFile=/srv/operator-ai/app/deploy/.env
 ExecStartPre=/srv/operator-ai/app/scripts/ensure_venv.sh
 # refuse to start on an unhydrated knowledge store (missing view, LFS pointers instead of payloads, wrong counts)
 ExecStartPre=/srv/operator-ai/app/.venv/bin/python /srv/operator-ai/app/scripts/ks_hydration_check.py
-ExecStart=/srv/operator-ai/app/.venv/bin/uvicorn operator_ai.app:app --host 127.0.0.1 --port ${OPERATOR_PORT} --proxy-headers --forwarded-allow-ips 127.0.0.1
+# explicit paths: ProtectHome hides the code's /home/box defaults. In the shell because deploy/.env beats Environment=, blank lines included.
+ExecStart=/bin/sh -c 'export OPERATOR_SECRETS_FILE="$${OPERATOR_SECRETS_FILE:-/srv/operator-ai/secrets.env}" OPERATOR_OCR_PY="$${OPERATOR_OCR_PY:-/srv/operator-ai/ocr-venv/bin/python}"; exec /srv/operator-ai/app/.venv/bin/uvicorn operator_ai.app:app --host 127.0.0.1 --port ${OPERATOR_PORT} --proxy-headers --forwarded-allow-ips 127.0.0.1'
 Restart=always
 RestartSec=5
 # the first start builds the search index and loads embeddings: give it time before systemd calls it failed

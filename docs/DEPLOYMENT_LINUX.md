@@ -2,7 +2,9 @@
 
 Status: **prepared, never deployed.** Candidate `ce9851ce` on branch `windows-local-setup` (Windows 11 box). Nothing below has
 run against a Linux host, a public domain, a certificate or a real multi-process layout. Every command named here exists in the
-repository at this commit; where the repository has no command, the line says `missing: needs <X>`. Evidence labels as in
+repository at this commit; where the repository has no command, the line says `missing: needs <X>`. The units, template lines, Caddyfile
+comments and Dockerfile packages added on 8 Nov 2026 (sections 2, 3, 4 and 6) are checked by reading them in `tests/test_dr_gaps.py`; **none of it has run on a
+Linux host, and `systemd-analyze` and `caddy validate` were not available to check them.** Evidence labels as in
 `docs/RELEASE_RUNBOOK.md`: BUILT (code present), CONTROLLED (exercised against a local fixture), BLOCKED (needs a host, money or a
 decision this session does not have).
 
@@ -25,8 +27,8 @@ The repository defines two installation shapes and one box-style process manager
 | Box watchdog (not a server shape) | `scripts/ensure_running.sh` -> `scripts/watchdog.sh` via cron, `scripts/workers.sh`, `scripts/public_prod.sh` | cron + bash watchdog, `pkill`, `/proc` | `operator_ai/public_proxy.py` on :8860 behind a free tunnel (cloudflared / ngrok / localtunnel) | the only layout that has actually run (on the Linux "box", not here). Hard-codes `/home/box/...` and `/workspace/...` paths |
 
 Shape A and B run **one** uvicorn process (`operator_ai.app:app`) with the default `OPERATOR_ROLE=all`: HTTP, job workers, schedules
-and the leader lock all in that process. The multi-process layout (section 6) exists only in the box scripts and in
-`operator_ai/public_proxy.py`; neither the systemd unit set nor the compose file defines a second web process or a jobworker unit.
+and the leader lock all in that process. The multi-process layout (section 6) has run only in the box scripts; Shape A now also defines it in
+optional units that have not run. The compose file still defines one web process.
 
 ## 2. Paths and environment (no path is assumed by the code; each has a documented default)
 
@@ -47,16 +49,18 @@ and the leader lock all in that process. The multi-process layout (section 6) ex
 | `OPERATOR_DOMAIN`, `ACME_EMAIL` | required | required (`:?` in compose) | | Caddy site address and ACME account |
 | `OPERATOR_UPSTREAM` | `127.0.0.1:8850` (Caddyfile default) | `app:8850` | | Caddy `reverse_proxy` |
 | `FORWARDED_ALLOW_IPS` | n/a (`--forwarded-allow-ips 127.0.0.1` in the unit) | `*` (image ENV) | | uvicorn proxy headers; sign-in throttling sees the real client IP |
-| `OPERATOR_ENV` | **not in the template** | not in compose | unset | `live_ops.production()` is true only for `production|prod|live`; it switches on the DEV_ONLY route guard (403) and the production reasons in `/readyz` |
-| `OPERATOR_BUILD_SHA` / `OPERATOR_BUILD_STAMP` / `BUILD_STAMP` file | not in the template | not in the image | git `rev-parse HEAD` when the checkout has git | `readiness.candidate()`; in production an unidentified candidate makes `/readyz` 503 |
+| `OPERATOR_ENV` | `production` | from `.env` | unset | `live_ops.production()` is true only for `production|prod|live`; it switches on the DEV_ONLY route guard (403) and the production reasons in `/readyz`, including the refusal of the single-file database layout (`db.split()`) |
+| `OPERATOR_BUILD_SHA` / `OPERATOR_BUILD_STAMP` / `BUILD_STAMP` file | `OPERATOR_BUILD_SHA=` blank | from `.env`; **must be filled for the image**, which has no git | git `rev-parse HEAD` when the checkout has git | `readiness.candidate()`; in production an unidentified candidate makes `/readyz` 503 |
+| `OPERATOR_WORKER_URL` | blank; `operator-ai-web@.service` sets it per process | blank | empty | `agentpc/browser_session.py` (section 6) |
+| `OPERATOR_PUBLIC_UPSTREAMS` | blank; multi-process only | blank | empty | `operator_ai/public_proxy.py` |
+| `OPERATOR_BACKUP_KEY_FILE`, `OPERATOR_DR_KEEP` | blank, `4` | not used | no encryption, 4 | `deploy/dr_weekly.sh` |
 | `OPERATOR_OFFSITE_BACKUP` | optional | optional | empty = no copy | `deploy/offsite_backup.sh` (rclone if it contains `:` and rclone exists, else rsync) |
 | `OPERATOR_WD_*` | box watchdog tuning | n/a | | `scripts/watchdog.sh`, `deploy/healthcheck.sh` (`OPERATOR_WD_FAILS`, `OPERATOR_WD_TIMEOUT`) |
 | `OPERATOR_AGENTPC_BASE` / `_STAGE_BASE` | not in the template | not in compose | `/var/lib/mbang-agentpc` / `-stage` | `deploy/agentpc_install.sh`, `operator_ai/agentpc/sandbox.py` |
-| `OPERATOR_OCR_PY` | not in the template | not in the image | `/home/box/.venvs/ocr/bin/python` | `operator_ai/threads.py` screenshot OCR (rapidocr in its own venv) |
+| `OPERATOR_OCR_PY` | `/srv/operator-ai/ocr-venv/bin/python` | same value from `.env`; no such path in the image, so "OCR not available" | `/home/box/.venvs/ocr/bin/python` | `operator_ai/threads.py` screenshot OCR (rapidocr in its own venv) |
 
-Gaps in the templates: `OPERATOR_ENV=production` and `OPERATOR_BUILD_SHA` (or a `BUILD_STAMP` file) are needed for the production
-readiness contract described in `docs/RELEASE_RUNBOOK.md` section 11 but appear in neither `deploy/.env.template` nor the image.
-`missing: needs the two lines added to deploy/.env.template and a BUILD_STAMP step in the deploy procedure.`
+Template gap closed: `tests/test_dr_gaps.py` checks that every variable in `deploy/.env.template` appears in the code, scripts or deploy files.
+Fill `OPERATOR_BUILD_SHA` at release time where there is no git. Nothing writes it automatically, so the release procedure must.
 
 ## 3. Shape A, step by step (verbatim from `deploy/README.md`; every command exists)
 
@@ -83,8 +87,8 @@ deploy/healthcheck.sh --ready && curl -fsS https://$OPERATOR_DOMAIN/ready
 
 What the unit does (read from `deploy/systemd/operator-ai.service`): `User=operator`, `WorkingDirectory=/srv/operator-ai/app`,
 `EnvironmentFile=/srv/operator-ai/app/deploy/.env`, `ExecStartPre=scripts/ensure_venv.sh` then
-`ExecStartPre=.venv/bin/python scripts/ks_hydration_check.py` (start refused on an unhydrated store), `ExecStart=.venv/bin/uvicorn
-operator_ai.app:app --host 127.0.0.1 --port ${OPERATOR_PORT} --proxy-headers --forwarded-allow-ips 127.0.0.1`, `Restart=always`,
+`ExecStartPre=.venv/bin/python scripts/ks_hydration_check.py` (start refused on an unhydrated store), `ExecStart=/bin/sh -c` setting the two paths below, then
+`exec .venv/bin/uvicorn operator_ai.app:app --host 127.0.0.1 --port ${OPERATOR_PORT} --proxy-headers --forwarded-allow-ips 127.0.0.1`, `Restart=always`,
 `RestartSec=5`, `TimeoutStartSec=600` (first start builds the index and loads embeddings), `TimeoutStopSec=30`, `LimitNOFILE=65536`,
 hardening `NoNewPrivileges`, `PrivateTmp`, `ProtectSystem=strict`, `ProtectHome=true`, `ReadWritePaths=/srv/operator-ai/data
 /srv/operator-ai/backups /srv/operator-ai/app`, `ReadOnlyPaths=-/srv/operator-ai/app/data/knowledge_store`, `UMask=0077`.
@@ -95,10 +99,15 @@ Timers: `operator-ai-health.timer` (every 30 s after 3 min boot delay) runs `dep
 `scripts/rotate_logs.sh` (copy-truncate, 20 MB x 5 gzipped).
 
 Note on the hardening lines: `ProtectHome=true` and `ProtectSystem=strict` mean the service can only write under the three
-`ReadWritePaths`. `OPERATOR_OCR_PY`'s default (`/home/box/.venvs/ocr/...`) and `config.SECRETS_FILE`'s default
-(`/home/box/.config/growthops/secrets.env`) are unreachable under this unit; set `XAI_API_KEY` in `deploy/.env` or point
-`OPERATOR_SECRETS_FILE` at a 0600 file under `/srv/operator-ai/`, and set `OPERATOR_OCR_PY` or accept "OCR not available".
-`missing: needs an OCR venv step in the deploy procedure (rapidocr_onnxruntime is not in requirements.lock).`
+`ReadWritePaths`. The code's defaults for `OPERATOR_OCR_PY` (`/home/box/.venvs/ocr/...`) and `config.SECRETS_FILE`
+(`/home/box/.config/growthops/secrets.env`) are unreachable under this unit. **Conflict resolved in the units:** `operator-ai.service`,
+`operator-ai-web@.service` and `operator-ai-jobworker.service` use `/srv/operator-ai/secrets.env` and `/srv/operator-ai/ocr-venv/bin/python` when
+`deploy/.env` leaves those blank, and a value in `deploy/.env` still wins. They do this in the `ExecStart` shell because systemd lets an `EnvironmentFile`
+override `Environment=`, and a blank `KEY=` line counts. The template's `OPERATOR_SECRETS_FILE=` stays blank on purpose: a filled value would make
+`preflight_live.py` report a key that may not exist. Not run on a Linux host.
+`missing: needs an OCR venv step in the deploy procedure (rapidocr_onnxruntime is not in requirements.lock).` Other `/home/box` default left in the code: `agent_ops.py` `YTDLP`.
+
+Optional weekly DR: `sudo systemctl enable --now operator-ai-dr.timer` (off by default; `docs/BACKUP_RESTORE_DR.md` section 8).
 
 ## 4. Shape B, step by step (verbatim; never built)
 
@@ -113,10 +122,16 @@ installs `curl` and `tesseract-ocr` via apt, builds `/app/.venv` from `requireme
 `.gitattributes`, `deploy/healthcheck.sh`, `deploy/offsite_backup.sh` and `web/dist`; runs as uid 10001 `operator`; `VOLUME /data
 /backups`; `HEALTHCHECK` every 30 s with a 600 s start period calling `/app/deploy/healthcheck.sh`; `CMD` runs
 `scripts/ks_hydration_check.py` then `uvicorn ... --host 0.0.0.0 --port 8850 --proxy-headers --forwarded-allow-ips "*"`.
-The image has **no** ffmpeg, poppler, Xvfb, xdotool, Chromium or faster-whisper: `scripts/deploy_prereqs.py --target linux` would
-report ffmpeg, pdftotext, pdftoppm, chromium, Xvfb, VNC, websockify and bwrap as MISSING inside it. (The apt line installs
-`tesseract-ocr`, which the app does not call: screenshot OCR goes through `OPERATOR_OCR_PY` + `scripts/ocr_image.py`, rapidocr.)
-`missing: needs a Dockerfile revision for the media/browser/desktop binaries before shape B can serve the member computer.`
+**The Dockerfile is UNBUILT.** Its apt line now also has `ffmpeg`, `poppler-utils` and `desktop_runtime.DEB_PACKAGES` (`xvfb`, `xauth`, `xdotool`, `x11-apps`,
+`mousepad`, `galculator`), since the Debian bookworm base makes those plain apt packages. Whether they all resolve is unproven until a build runs. Still missing from the image:
+| Missing | Why it is not an apt line | What it needs |
+|---|---|---|
+| Chromium for the member browser | `playwright==1.64.0` drives its own build; `deploy_prereqs.py` looks in `ms-playwright`, and `browser_session._channels()` uses a distro binary only through `OPERATOR_MEMBER_BROWSER_CHANNELS` | as root before `USER operator`: set `PLAYWRIGHT_BROWSERS_PATH` to a shared path, then `.venv/bin/python -m playwright install --with-deps chromium` |
+| `bwrap` + agentpc launcher | installed by `deploy/agentpc_install.sh`, and a container needs extra privileges for namespaces | a decision on whether shape B serves the sandbox at all |
+| faster-whisper, rapidocr | not in `requirements.lock` | reviewed wheels, then a lock change or OCR venv |
+
+(The apt line also installs `tesseract-ocr`, which the app does not call: screenshot OCR goes through `OPERATOR_OCR_PY` + `scripts/ocr_image.py`, rapidocr. `deploy_prereqs.py` still requires it.)
+`deploy_prereqs.py --target linux` no longer asks for VNC or websockify: its desktop rows now come from `desktop_runtime.py` (`BIN_ROLES`, `CAPTURE`, `apps()`), and frames reach the viewer by HTTP polling. Tested with a stubbed PATH on Windows, not on a Linux host.
 
 Compose: `app` exposes 8850 to the compose network only; `caddy` publishes 80/443; `backup` reuses the app image and loops
 `deploy/offsite_backup.sh` every 21600 s; the knowledge store is a read-only bind mount; the ledger pointer in each backup needs the
@@ -128,6 +143,7 @@ same mount. `OPERATOR_DOMAIN` and `ACME_EMAIL` are mandatory (`${VAR:?...}`).
 `X-Content-Type-Options nosniff`, `Referrer-Policy strict-origin-when-cross-origin`, `X-Frame-Options SAMEORIGIN` (removed for
 `/embed*`, `/m/*`, `/mini/*`), `-Server`; `request_body max_size 60MB`; `reverse_proxy {$OPERATOR_UPSTREAM:127.0.0.1:8850}` with
 `transport http { read_timeout 300s }`; no active health checks; access log to `/var/log/caddy/operator-ai.log` rolled at 20 MiB x 5.
+A comment block at the top holds the multi-process options (section 6).
 
 What the app needs from the proxy, read from the code:
 
@@ -170,13 +186,28 @@ Pieces that exist:
   its own `scripts/watchdog.sh` and cron line), writes `data/public_prod/upstreams`, and restarts the :8860 proxy; `scripts/workers.sh
   status` prints RSS and `/readyz` per port. Followers answer `/ready` 503 by design (no job workers); wait on `/readyz`.
 
-Pieces that do **not** exist for shapes A/B:
+Pieces added for shape A (config only; **none of it has run on a Linux host**):
 
-* `missing: needs a systemd template unit (operator-ai@<port>.service) or compose replicas that set OPERATOR_PORT, OPERATOR_ROLE=web
-  and OPERATOR_WORKER_URL per process, plus an operator-ai-jobworker.service for python -m operator_ai.jobworker.`
-* `missing: needs Caddy configured to route via public_proxy.py (OPERATOR_UPSTREAM=127.0.0.1:8860 with OPERATOR_PUBLIC_UPSTREAMS set)
-  or a Caddy-level equivalent of the per-workspace sticky rule; the Caddyfile today has a single upstream.`
-* `missing: needs OPERATOR_WORKER_URL in deploy/.env.template (documented in docs/MEMBER_COMPUTER_RUNTIME.md section 7 only).`
+* `deploy/systemd/operator-ai-web@.service`: one process per port; `%i` sets `OPERATOR_PORT`, `OPERATOR_ROLE=web` and `OPERATOR_WORKER_URL=http://127.0.0.1:%i`
+  in the `ExecStart` shell, because `deploy/.env` carries `OPERATOR_PORT` and would override `Environment=`. Also reads `deploy/scale.env` if present, like `scripts/run.sh`.
+* `deploy/systemd/operator-ai-jobworker.service`: `python -m operator_ai.jobworker`, restarted by systemd (`scripts/jobworker.sh` is the box's nohup supervisor).
+  It runs `ensure_venv.sh`; web units start after it, so they don't rebuild the venv at the same time.
+* `deploy/systemd/operator-ai-proxy.service`: `public_proxy.py` on 127.0.0.1:8860. Added beyond the web and jobworker units because the per-workspace routing lives there.
+  It is also the box's access lockdown, with its own defaults (for example, webhooks are refused unless `OPERATOR_PUBLIC_ALLOW_WEBHOOKS=1`); check those before using it for a public site.
+* `deploy/Caddyfile`: comment block with option A (through the proxy) and option B (`lb_policy cookie`, per browser rather than per workspace).
+
+```bash
+# instead of operator-ai.service. In deploy/.env: OPERATOR_PUBLIC_UPSTREAMS=http://127.0.0.1:8850,http://127.0.0.1:8851
+sudo systemctl disable --now operator-ai.service operator-ai-health.timer
+sudo systemctl enable --now operator-ai-jobworker.service operator-ai-web@8850.service operator-ai-web@8851.service operator-ai-proxy.service
+sudo systemctl edit caddy      # [Service] Environment=OPERATOR_UPSTREAM=127.0.0.1:8860
+```
+
+Still missing:
+
+* `missing: needs a hang check for this layout.` `healthcheck.sh --restart` can only restart `operator-ai.service`, which would stop the web units, so `operator-ai-web@` declares
+  `Conflicts=` with that timer. Crashes restart through `Restart=always`, and the proxy fails a frozen worker over, but nothing restarts a frozen process.
+* `missing: needs compose replicas for shape B.`
 * `missing: needs a real multi-process run of tests/test_ent_multiprocess.py and the browser forwarding path on Linux (the Windows
   run of test_ent_multiprocess is listed as not passable in docs/TEST_EXCLUSIONS_WINDOWS.md section C).`
 
@@ -196,9 +227,9 @@ allow-listed values without secrets.`
 | 2 | Knowledge store hydrated on the target | `.venv/bin/python scripts/ks_hydration_check.py --deep` | prints `HYDRATED`, exit 0 | BLOCKED (no target) |
 | 3 | Venv matches lock | `scripts/ensure_venv.sh` | exit 0 | BLOCKED (POSIX venv) |
 | 4 | Web UI built from this pin | `cd web && npm ci && npm run build` | `web/dist/door.html` and `door-assets.json` present | web/dist exists on the box from an earlier build; not tied to a SHA |
-| 5 | Required binaries and limits | `.venv/bin/python scripts/deploy_prereqs.py --target linux --json` | `missing_required: []` | BLOCKED; on Windows: poppler, tesseract, Playwright Chromium absent |
+| 5 | Required binaries and limits (now also: every `vault.bin` has its key) | `.venv/bin/python scripts/deploy_prereqs.py --target linux --json` | `missing_required: []` | BLOCKED; on Windows: poppler, tesseract, Playwright Chromium absent |
 | 6 | Settings present, no values printed | `.venv/bin/python scripts/preflight_live.py --env deploy/.env` | exit 0 | BLOCKED (no deploy/.env) |
-| 7 | Production switches | `grep -E '^(OPERATOR_ENV|OPERATOR_BUILD_SHA|OPERATOR_COOKIE_SECURE)=' deploy/.env` | `OPERATOR_ENV=production`, SHA set or git present, cookie secure = 1 | template lacks the first two (section 2) |
+| 7 | Production switches | `grep -E '^(OPERATOR_ENV|OPERATOR_BUILD_SHA|OPERATOR_COOKIE_SECURE)=' deploy/.env` | `OPERATOR_ENV=production`, SHA set or git present, cookie secure = 1 | all three are in the template (section 2); BLOCKED on a host |
 | 8 | Units parse | `systemd-analyze verify deploy/systemd/*.service deploy/systemd/*.timer` | no errors | CONTROLLED (`--user verify` in smoke_local.sh) |
 | 9 | Caddyfile valid for the domain | `OPERATOR_DOMAIN=<d> ACME_EMAIL=<e> caddy validate --config deploy/Caddyfile` | `Valid configuration` | CONTROLLED locally; certificate BLOCKED |
 | 10 | Liveness / readiness | `deploy/healthcheck.sh` and `deploy/healthcheck.sh --ready`; `curl -fsS https://$OPERATOR_DOMAIN/readyz` | `healthy`, `ready`, `/readyz` 200 with `candidate.sha` = #1 | BLOCKED |
@@ -216,7 +247,8 @@ allow-listed values without secrets.`
 * The Docker image has never been built; the compose file has only been parsed.
 * The Linux-only tests (`docs/TEST_EXCLUSIONS_WINDOWS.md` sections A, B, D) have not run on any host during this work.
 * The multi-process layout (web x N + jobworker + sticky proxy + browser forwarding) has only been exercised against stand-ins and on
-  the box's cron layout; shapes A and B do not define it at all.
+  the box's cron layout. Shape A now defines it in units that have never run; shape B does not define it.
+* The weekly DR timer, the `ExecStart` shell change in `operator-ai.service` and the new template lines have never run on a host.
 * The member computer (browser/desktop) and voice have no Linux runtime proof: see `docs/LINUX_RUNTIME_REQUIREMENTS.md`.
 * `OPERATOR_ENV=production` has never been set on a running instance; the production branch of `/readyz` (candidate identified,
   split database layout, guard installed) is CONTROLLED by unit tests only.

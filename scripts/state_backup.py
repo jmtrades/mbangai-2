@@ -5,13 +5,17 @@ scripts/restore.sh; usable directly:
   python scripts/state_backup.py backup  --data DATA_DIR --out BACKUP_DIR
   python scripts/state_backup.py verify  ARCHIVE.tgz
   python scripts/state_backup.py restore ARCHIVE.tgz --data DATA_DIR [--check] [--keep-extra] [--allow-ks-mismatch] [--allow-no-ks]
+  python scripts/state_backup.py keygen  --key-file KEY                     (optional archive encryption: new 32-byte key, mode 600)
+  python scripts/state_backup.py encrypt ARCHIVE.tgz --key-file KEY [--out ARCHIVE.tgz.enc]
+  python scripts/state_backup.py decrypt ARCHIVE.tgz.enc --key-file KEY --out ARCHIVE.tgz
 
 What a backup holds (archive format operator-ai-backup/2, MANIFEST.json at the root):
   * every SQLite database: DATA/*.db, tenants/**/*.db, domains/*.db and any .db inside the file sets (online SQLite backup,
     consistent while the app runs), with its schema versions (PRAGMA user_version, the data_layer _schema_version rows,
     table -> columns, and a fingerprint of sqlite_master);
   * application state files: tenants/ (whole tree), the member-content file sets (sites, uploads, deliverables, ...),
-    the authoritative AI ledger (ai_ledger/), webinars, settings;
+    the authoritative AI ledger (ai_ledger/), webinars, settings, the file-based ad-safety state and audit log, media and
+    voice usage counters, credit config, goal artifacts and the signup outbox;
   * vault files: every secrets/vault.bin (owner and per-tenant), which are encrypted at rest. The vault KEYS
     (vault.key) are NOT included unless OPERATOR_BACKUP_INCLUDE_VAULT_KEYS=1: keys are escrowed separately (Builder-owned),
     and the manifest records whether they travelled. Other secrets (*.pem, secrets.env, *.key) are never included;
@@ -26,7 +30,7 @@ legacy archive without per-file hashes, or databases in the target that the arch
 to accept) stop it BEFORE anything is touched. Files are staged next to their targets and verified again, then swapped
 in; the replaced files are kept as <name>.pre_restore_<ts>; on a failure during the swap the previous files are put back.
 """
-import argparse, datetime as _dt, glob, hashlib, json, os, shutil, sqlite3, subprocess, sys, tarfile, tempfile, time
+import argparse, datetime as _dt, glob, hashlib, json, os, secrets, shutil, sqlite3, subprocess, sys, tarfile, tempfile, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -36,7 +40,11 @@ import ks_hydration_check as ks  # noqa: E402
 FORMAT = "operator-ai-backup/2"
 FILE_SETS = ["sites", "deliverable_files", "agent_uploads", "uploads", "video_ads", "invites", "playbooks", "schedules", "agent_memory",
              "kb", "catalog", "creatives/live_jobs.json", "creatives/queue.json",
-             "tenants", "domains", "ai_ledger", "webinars", "webinarrun", "settings"]
+             "tenants", "domains", "ai_ledger", "webinars", "webinarrun", "settings",
+             # file-based state read from the code's own paths: spend_guard._cfg_path / _global_audit (which rotates to .jsonl.1),
+             # media_providers + media_video + voice usage counters, credits._cfg_path, goal_engine artifacts, signup_mail.outbox_path
+             "ad_safety.json", "ad_safety_audit.jsonl", "ad_safety_audit.jsonl.1", "xai_image_usage.json", "xai_video_usage.json",
+             "voice_usage.json", "credits_config.json", "goal_artifacts", "outbox"]
 SKIP_SUFFIXES = ("-wal", "-shm", "-journal", ".part", ".pre_restore")
 NEVER = (".pem", "secrets.env")
 
@@ -349,6 +357,8 @@ def restore(archive, data, check=False, keep_extra=False, allow_ks_mismatch=Fals
         log(f"{_now()} restored {archive} -> {data} ({len(staged)} files)")
         if man.get("vault", {}).get("files") and not rec["vault_keys_included"]:
             log("  note: vault files restored without their keys; put the escrowed vault.key files back (mode 600) or re-enter connections")
+        if "ad_safety.json" in man["files"]:
+            log("  note: the ad kill switch and caps (ad_safety.json) are back to their values at backup time; check them with scripts/ad_safety_cli.py status")
         return 0
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -580,6 +590,87 @@ def rehearse(archive, dest_root, store=None, log=print):
     return rep["ok"], rep
 
 
+# ------------------------------------------------------------------------------------- optional archive encryption (gap 3)
+# AES-256-GCM from the locked `cryptography` package, streamed because a --ks full archive does not fit in memory. File layout:
+# magic, 96-bit random nonce, ciphertext, 128-bit tag; the magic is authenticated as associated data. Decryption writes to a .part file
+# and only renames it after the tag verifies, so unauthenticated plaintext is never left under the final name. The archive pipeline
+# (retention, restore drill, restore) keeps reading plain data_*.tgz: decrypt first. Key custody is not solved here: losing the key
+# loses the archive, so it must be escrowed away from the archives.
+ENC_MAGIC = b"OPAIBK1\n"
+ENC_CHUNK = 1 << 20
+ENC_TAG = 16
+ENC_MAX_BYTES = 2 ** 36 - 32     # GCM's limit for one key + nonce
+
+
+def _archive_key(key_file):
+    try: key = Path(key_file).read_bytes()
+    except OSError as e: raise SystemExit(f"archive key unreadable: {type(e).__name__}")
+    if len(key) != 32: raise SystemExit("archive key must be exactly 32 bytes (scripts/state_backup.py keygen)")
+    return key
+
+
+def _private_create(path):
+    """A new file only this user can read; never replaces an existing one."""
+    return os.fdopen(os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600), "wb")
+
+
+def keygen(key_file):
+    try:
+        with _private_create(key_file) as f: f.write(secrets.token_bytes(32))
+    except FileExistsError:
+        raise SystemExit("keygen refused: that key file already exists (replacing it would orphan every archive it encrypted)")
+    return Path(key_file)
+
+
+def encrypt_archive(src, dst, key_file):
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    src, dst = Path(src), Path(dst)
+    if Path(key_file).resolve().parent == dst.resolve().parent:
+        raise SystemExit("encrypt refused: keep the key file outside the directory that holds the encrypted archives")
+    if dst.exists(): raise SystemExit(f"encrypt refused: {dst.name} already exists")
+    if src.stat().st_size > ENC_MAX_BYTES: raise SystemExit("encrypt refused: archive is larger than AES-GCM allows for one nonce")
+    key = _archive_key(key_file); nonce = secrets.token_bytes(12)
+    enc = Cipher(algorithms.AES(key), modes.GCM(nonce)).encryptor(); enc.authenticate_additional_data(ENC_MAGIC)
+    part = dst.with_name(dst.name + ".part")
+    try:
+        with open(src, "rb") as r, _private_create(part) as w:
+            w.write(ENC_MAGIC + nonce)
+            while chunk := r.read(ENC_CHUNK): w.write(enc.update(chunk))
+            w.write(enc.finalize()); w.write(enc.tag)
+        os.replace(part, dst)
+    finally:
+        part.unlink(missing_ok=True)
+    return dst
+
+
+def decrypt_archive(src, dst, key_file):
+    """Returns the plain archive path, or raises SystemExit (wrong key, tampering, truncation) leaving nothing at dst."""
+    from cryptography.exceptions import InvalidTag
+    from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+    src, dst = Path(src), Path(dst)
+    if dst.exists(): raise SystemExit(f"decrypt refused: {dst.name} already exists")
+    key = _archive_key(key_file); size = src.stat().st_size; head = len(ENC_MAGIC) + 12
+    if size < head + ENC_TAG: raise SystemExit("decrypt refused: not an encrypted archive, or truncated")
+    part = dst.with_name(dst.name + ".part")
+    try:
+        with open(src, "rb") as r:
+            if r.read(len(ENC_MAGIC)) != ENC_MAGIC: raise SystemExit("decrypt refused: not an encrypted archive")
+            nonce = r.read(12); r.seek(size - ENC_TAG); tag = r.read(ENC_TAG); r.seek(head)
+            dec = Cipher(algorithms.AES(key), modes.GCM(nonce, tag)).decryptor(); dec.authenticate_additional_data(ENC_MAGIC)
+            left = size - head - ENC_TAG
+            with _private_create(part) as w:
+                while left > 0:
+                    chunk = r.read(min(ENC_CHUNK, left))
+                    if not chunk: raise SystemExit("decrypt refused: truncated archive")
+                    left -= len(chunk); w.write(dec.update(chunk))
+                try: w.write(dec.finalize())
+                except InvalidTag: raise SystemExit("decrypt refused: wrong key, or the archive was changed or truncated")
+        os.replace(part, dst)
+    finally:
+        part.unlink(missing_ok=True)
+    return dst
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="application state backup / verified restore")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -590,7 +681,12 @@ def main(argv=None):
     r = sub.add_parser("restore"); r.add_argument("archive"); r.add_argument("--data", required=True); r.add_argument("--store")
     r.add_argument("--check", action="store_true"); r.add_argument("--keep-extra", action="store_true")
     r.add_argument("--allow-ks-mismatch", action="store_true"); r.add_argument("--allow-no-ks", action="store_true")
+    g = sub.add_parser("keygen"); g.add_argument("--key-file", required=True)
+    e = sub.add_parser("encrypt"); e.add_argument("archive"); e.add_argument("--key-file", required=True); e.add_argument("--out")
+    d = sub.add_parser("decrypt"); d.add_argument("archive"); d.add_argument("--key-file", required=True); d.add_argument("--out", required=True)
     a = ap.parse_args(argv)
+    if a.cmd == "keygen":
+        print(keygen(a.key_file)); return 0
     if a.cmd == "backup":
         arc, man = backup(a.data, a.out, a.store, ks_mode=a.ks)
         print(f"{len(man['databases'])} database(s), {len(man['files']) - len(man['databases'])} other file(s); "
@@ -604,6 +700,10 @@ def main(argv=None):
         print(f"{Path(a.archive).name}: {len((man or {}).get('files') or {})} file(s), {len(probs)} problem(s)")
         return 1 if probs else 0
     if not Path(a.archive).is_file(): print(f"no such backup: {a.archive}"); return 1
+    if a.cmd == "encrypt":
+        print(encrypt_archive(a.archive, a.out or (a.archive + ".enc"), a.key_file)); return 0
+    if a.cmd == "decrypt":
+        print(decrypt_archive(a.archive, a.out, a.key_file)); return 0
     if a.cmd == "rehearse":
         ok, rep = rehearse(a.archive, a.dest, store=a.store)
         for c in rep["checks"]: print(("  ok   " if c["ok"] else "  FAIL ") + c["check"] + (f": {c['detail']}" if not c["ok"] else ""))

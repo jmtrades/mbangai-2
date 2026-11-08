@@ -370,6 +370,11 @@ def ready_report(sysm, db_ok, app=None, with_scorecard=True):
     cfg = configuration(); cand = candidate()
     checks["data_dir_writable"] = cfg["data_dir_writable"]
     if not cfg["data_dir_writable"]: reasons.append("data directory is not writable")
+    try:
+        from . import connections
+        checks["vault_key"] = not connections.key_blocked()
+    except Exception: checks["vault_key"] = None   # could not be determined here; never reported as fine
+    if checks["vault_key"] is False: reasons.append("stored connections can't be read: the vault file exists but its key is missing (restore the key; a new one would orphan them)")
     if live_ops.production():
         bad = []
         if not cand["identified"]: bad.append("production candidate unidentified (no git SHA, OPERATOR_BUILD_SHA or BUILD_STAMP)")

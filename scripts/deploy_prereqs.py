@@ -7,7 +7,8 @@ Read-only probes only: no network, no provider call, no install, nothing written
 deleted inside DATA_DIR/run and the backup dir. Secrets are reported by NAME only (never values).
 
 Required vs optional: an item is REQUIRED when a supported production feature cannot run without it on the target
-(`--target linux` is the production target: browser/desktop, display streaming, sandbox launcher, media tools). On a Windows
+(`--target linux` is the production target: browser/desktop, sandbox launcher, media tools). The desktop rows come from
+operator_ai/agentpc/desktop_runtime.py, so they name what that runtime needs; frames reach the viewer by HTTP polling, so no VNC. On a Windows
 development box the same items are reported (e.g. poppler missing) but the Linux-only desktop stack is marked "n/a here".
 Exit codes: 0 all required present, 1 at least one required item missing, 2 usage error."""
 import argparse, importlib.util, json, os, shutil, sqlite3, subprocess, sys
@@ -75,10 +76,12 @@ def checks(target, data_dir):
     add("browser", "chromium for playwright", chromium, chromium or "no ms-playwright chromium found", True, "python -m playwright install chromium (Builder, on the target)")
     if linux:
         req = linux
-        bin_row("desktop", "Xvfb (virtual display)", ["Xvfb"], req, "member computer display", "apt install xvfb")
-        bin_row("desktop", "window manager", ["openbox", "fluxbox", "xfwm4"], False, "member computer desktop", "apt install openbox")
-        bin_row("streaming", "VNC server", ["x11vnc", "Xvnc"], req, "display/input streaming beside chat", "apt install x11vnc")
-        bin_row("streaming", "websockify", ["websockify"], req, "VNC over websocket to the browser", "apt install websockify")
+        from operator_ai.agentpc import desktop_runtime as desk
+        pkgs = "apt install " + " ".join(desk.DEB_PACKAGES)
+        for role, bins in desk.BIN_ROLES:
+            for b in bins: bin_row("desktop", f"{b} ({role})", [b], req, "member computer desktop runtime", pkgs)
+        bin_row("desktop", "frame capture (" + " or ".join("+".join(c) for c in desk.CAPTURE) + ")", [c[0] for c in desk.CAPTURE], req, "member computer frames", pkgs)
+        bin_row("desktop", "allow-listed desktop app", [v[0] for v in desk.apps().values()], req, "the app a desktop session opens", pkgs)
         bin_row("sandbox", "bubblewrap launcher", ["bwrap"], req, "agentpc sandbox launcher", "apt install bubblewrap")
         if here_linux:
             bw = which("bwrap")
@@ -89,7 +92,7 @@ def checks(target, data_dir):
             add("sandbox", "unprivileged user namespaces", ok, "bwrap --unshare-all ran" if ok else "bwrap could not create namespaces (kernel.unprivileged_userns_clone / AppArmor)", req,
                 "sysctl kernel.unprivileged_userns_clone=1 or an AppArmor profile for bwrap")
     else:
-        for item in ("Xvfb (virtual display)", "VNC server", "websockify", "bubblewrap launcher"):
+        for item in ("desktop runtime (Xvfb, xauth, xdotool, xwd or ffmpeg, an allow-listed app)", "bubblewrap launcher"):
             add("desktop", item, True, "n/a here: Linux production target only (run with --target linux on the host)", False)
     # --- storage
     data = Path(data_dir)
@@ -110,8 +113,13 @@ def checks(target, data_dir):
     names = readiness.configuration(include_secret_names=True).get("secret_references", [])
     sec_file = ROOT / "secrets.env"
     add("secrets", "secret references", True, (", ".join(names) or "none in the environment") + ("; secrets.env present (not read)" if sec_file.exists() else ""), False)
-    vault_key = data / "secrets" / "vault.key"
-    add("secrets", "vault key present (not read)", vault_key.exists(), "data/secrets/vault.key" if vault_key.exists() else "absent: stored connections unreadable until escrowed key is placed", False)
+    vault_dirs = [data / "secrets"] + sorted(data.glob("tenants/*/secrets"))
+    vaults = [d for d in vault_dirs if (d / "vault.bin").exists()]
+    no_key = [d.relative_to(data).as_posix() for d in vaults if not (d / "vault.key").exists()]
+    if no_key:   # names only, nothing read: connections.key_blocked() is true for these and they read as unavailable
+        add("secrets", "every vault has its key (not read)", False, f"{len(no_key)} vault(s) without a key, e.g. {no_key[0]}", True, "put the escrowed vault.key back, mode 600")
+    else:
+        add("secrets", "every vault has its key (not read)", True, f"{len(vaults)} vault(s) checked" if vaults else "no vault yet: a key is generated on first use", False)
     # --- migrations
     db = data / "operator.db"
     if db.is_file():

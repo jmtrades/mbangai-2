@@ -221,8 +221,7 @@ local path (`choose_voice`); no third person's voice.
 1. Desktop stack: accept the Xvfb/xdotool/xwd set the code targets (4.1), or ask for a Wayland/Xpra driver (4.2, engineering).
 2. Browser engine: Playwright Chromium vs Google Chrome vs Debian chromium (4.3). Affects `deploy_prereqs.py` and `browser_service.CHROME`.
 3. Desktop apps allow-list beyond mousepad/galculator (`OPERATOR_DESKTOP_APPS`).
-4. Streaming: keep polling, add WebSocket, or implement the VNC path that `deploy_prereqs.py` currently demands (4.5). Until decided,
-   `deploy_prereqs.py --target linux` will always exit 1 on a host without x11vnc/websockify.
+4. Streaming: keep polling, add WebSocket, or implement a VNC path (`deploy_prereqs.py` no longer demands one; its desktop rows now come from `desktop_runtime.py`) (4.5). Until decided,
 5. Sandbox: bubblewrap as written (4.4), and whether desktop sessions must also run under the launcher before members may use them.
 6. STT engine and model size; TTS engine and voices (4.6, 4.7). The adapter drives faster-whisper plus piper or espeak-ng; any other choice needs code.
 7. OCR: keep rapidocr in a separate venv (`OPERATOR_OCR_PY`), or move to tesseract (which is what the Dockerfile installs and

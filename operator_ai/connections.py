@@ -5,7 +5,7 @@ Storage: data/secrets/vault.bin, encrypted at rest with a local key (data/secret
 plus an HMAC-SHA256 tag. Directory 700, files 600, both gitignored (data/). Values are never returned by the API, never logged,
 never printed: the API only says which fields are set. Nothing here sends a message, posts, buys or writes to any account:
 every test is a read (who-am-I / account lookup). Demo accounts cannot read or write the vault."""
-import base64, hashlib, hmac, json, os, secrets, time
+import base64, hashlib, hmac, json, logging, os, secrets, time
 from pathlib import Path
 from . import config, db
 
@@ -23,10 +23,20 @@ def _dir():
     sc = _scope()
     d = (tenancy.tenant_dir(sc) / "secrets") if sc != "owner" else (Path(config.DATA_DIR) / "secrets")
     d.mkdir(parents=True, exist_ok=True); os.chmod(d, 0o700); return d
+def key_blocked():
+    """True when this scope has a vault file but no key for it (typically a restored host before the escrowed key is back)."""
+    d = _dir(); return (d / "vault.bin").exists() and not (d / "vault.key").exists()
 def _key():
+    """The key is generated only for a scope with no vault yet. A new key beside an existing vault would make every stored credential
+    unreadable with no warning, so that case raises. O_EXCL: several processes first using the vault must end up sharing one key."""
     p = _dir() / "vault.key"
     if not p.exists():
-        p.write_bytes(secrets.token_bytes(32)); os.chmod(p, 0o600)
+        if p.with_name("vault.bin").exists(): raise VaultKeyMissing(KEY_MISSING_TEXT)
+        try: fd = os.open(str(p), os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        except FileExistsError: pass
+        else:
+            with os.fdopen(fd, "wb") as f: f.write(secrets.token_bytes(32))
+            os.chmod(p, 0o600)
     return p.read_bytes()
 def _stream(key, nonce, n):
     out = b""; i = 0
@@ -54,9 +64,16 @@ def _open(blob):
 def _path(): return _dir() / "vault.bin"
 def _load():
     """A missing vault is empty. A vault that fails authentication raises: it is never silently treated as empty
-    (that used to let the next save overwrite every stored key)."""
+    (that used to let the next save overwrite every stored key). A vault whose key is missing reads as empty so connections
+    show as unavailable instead of failing startup and every page; every write still refuses (_seal -> _key raises
+    VaultKeyMissing), so the stored vault can't be overwritten, and it reads normally as soon as the key is back."""
     p = _path()
     if not p.exists(): return {}
+    if key_blocked():
+        sc = _scope()
+        if sc not in _KEY_WARNED:
+            _KEY_WARNED.add(sc); logging.getLogger("operator.connections").error("vault key missing for scope %s: stored connections are unavailable until it is restored", sc)
+        return {}
     return _open(p.read_bytes())
 def _save(v):
     p = _path(); tmp = p.with_suffix(".tmp"); tmp.write_bytes(_seal(v)); os.chmod(tmp, 0o600); os.replace(tmp, p)
@@ -71,6 +88,10 @@ PLATFORM_REFS = {"OPERATOR_META_APP_SECRET", "OPERATOR_GOOGLE_CLIENT_SECRET", "O
 PINNED_WITH_PLATFORM = {"stripe_pay": {"account_id"}}
 def platform_ref(name): return PLATFORM_PREFIX + name
 class ConnValueError(ValueError): pass
+class VaultKeyMissing(VaultError, ConnValueError): pass   # a ConnValueError so the API answers 400 with this text instead of a 500
+KEY_MISSING_TEXT = ("Stored connections can't be read: this server has the connection vault but not its key. "
+                    "Put the escrowed vault.key back (mode 600); nothing was changed.")
+_KEY_WARNED = set()
 def _resolve(v):
     if isinstance(v, str) and v.startswith(PLATFORM_PREFIX):
         name = v[len(PLATFORM_PREFIX):]
@@ -206,7 +227,7 @@ def status(cid=None):
         have = v.get(k, {}); tested = v.get("_tests", {}).get(k)
         out.append({"id": k, "label": c["label"], "rows": c["rows"], "login": c["login"], "how": c["how"], "needs": needs(k),
                     "fields": [{**{x: f[x] for x in ("id", "label", "secret", "required")}, "set": bool(have.get(f["id"]))} for f in c["fields"]],
-                    "ready": has(k), "last_test": tested})
+                    "ready": has(k), "last_test": tested, "vault_blocked": key_blocked()})
     return out
 
 def save(cid, values, by, platform=False, bump=True):
@@ -335,6 +356,7 @@ def connection_state(cid, v=None):
 def capability(cid, v=None):
     """Can Operator act through this integration right now? available | unsupported | access_blocked | unverified."""
     if cid not in CONN: return "unsupported"
+    if key_blocked(): return "access_blocked"
     v = _load() if v is None else v
     st = connection_state(cid, v)
     p, _aid = _wiring(cid)
@@ -359,7 +381,7 @@ def inventory():
     try:
         from . import oauth_connect
     except Exception: oauth_connect = None
-    for cid, c in CONN.items():
+    for cid, c in list(CONN.items()):
         p, aid = _wiring(cid)
         ident = (v.get(IDENT_KEY) or {}).get(cid) or {}
         flag = (v.get(STATE_KEY) or {}).get(cid) or {}
@@ -370,7 +392,7 @@ def inventory():
                     "scopes_requested": requested, "scopes_granted": list(ident.get("scopes_granted") or []),
                     "account": ident.get("account") if ident.get("verified") else UNKNOWN, "identity_verified": bool(ident.get("verified")),
                     "state": connection_state(cid, v), "capability": capability(cid, v), "generation": int((v.get(GEN_KEY) or {}).get(cid) or 0),
-                    "state_reason": flag.get("reason") or "", "fields_set": sorted(f["id"] for f in c["fields"] if have.get(f["id"])),   # declared fields only, names only
+                    "state_reason": flag.get("reason") or (KEY_MISSING_TEXT if key_blocked() else ""), "fields_set": sorted(f["id"] for f in c["fields"] if have.get(f["id"])),   # declared fields only, names only
                     "last_test": (v.get("_tests") or {}).get(cid),
                     "notices": [n for n in (v.get(NOTICE_KEY) or []) if n.get("cid") == cid and not n.get("read")][-3:]})
     return out

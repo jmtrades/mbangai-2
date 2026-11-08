@@ -63,6 +63,11 @@ Services: `app` (not published, `FORWARDED_ALLOW_IPS=*` so sign-in throttling se
 Docker is not installed on the box, so the Dockerfile and compose file are **syntax-checked only, not built**.
 Image OCR uses a separate OCR venv on the box and is not in the image (screenshot reading falls back to "not available").
 
+## Optional units (off by default; none has run on a Linux host)
+`sudo cp deploy/systemd/*` also copies these. Nothing enables them unless you do.
+- Weekly full backup + restore rehearsal: `sudo systemctl enable --now operator-ai-dr.timer` (`docs/BACKUP_RESTORE_DR.md` section 8).
+- Several web processes: `operator-ai-web@<port>`, `operator-ai-jobworker`, `operator-ai-proxy`, instead of `operator-ai` and its health timer (`docs/DEPLOYMENT_LINUX.md` section 6).
+
 ## Day-2 operations
 | Task | Command |
 |---|---|

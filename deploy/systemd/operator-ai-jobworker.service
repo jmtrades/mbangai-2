@@ -1,0 +1,41 @@
+# /etc/systemd/system/operator-ai-jobworker.service : job workers, schedules, goal ticker and scheduler outside the web processes.
+# Multi-process layout only. systemd does the restarting that scripts/jobworker.sh does on the box. Not enabled by the default install.
+# Has not run on a Linux host.
+[Unit]
+Description=Operator AI background job worker
+After=network-online.target
+Wants=network-online.target
+Conflicts=operator-ai.service
+
+[Service]
+Type=simple
+User=operator
+Group=operator
+WorkingDirectory=/srv/operator-ai/app
+EnvironmentFile=/srv/operator-ai/app/deploy/.env
+Environment=MALLOC_ARENA_MAX=2
+# runs here, not in the web units: they start after this one, so they never rebuild the venv at the same time
+ExecStartPre=/srv/operator-ai/app/scripts/ensure_venv.sh
+# refuse to start on an unhydrated knowledge store (missing view, LFS pointers instead of payloads, wrong counts)
+ExecStartPre=/srv/operator-ai/app/.venv/bin/python /srv/operator-ai/app/scripts/ks_hydration_check.py
+# operator_ai.jobworker sets OPERATOR_ROLE=jobs itself. Explicit paths: see operator-ai.service.
+ExecStart=/bin/sh -c 'export OPERATOR_SECRETS_FILE="$${OPERATOR_SECRETS_FILE:-/srv/operator-ai/secrets.env}" OPERATOR_OCR_PY="$${OPERATOR_OCR_PY:-/srv/operator-ai/ocr-venv/bin/python}"; exec /srv/operator-ai/app/.venv/bin/python -m operator_ai.jobworker'
+Restart=always
+RestartSec=5
+# the first start builds the search index and loads embeddings: give it time before systemd calls it failed
+TimeoutStartSec=600
+TimeoutStopSec=30
+LimitNOFILE=65536
+# hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/operator-ai/data /srv/operator-ai/backups /srv/operator-ai/app
+Environment=OPERATOR_LOG_DIR=/srv/operator-ai/data/logs
+# the knowledge store lives in the app checkout (OPERATOR_KNOWLEDGE_STORE in deploy/.env); the app only reads it
+ReadOnlyPaths=-/srv/operator-ai/app/data/knowledge_store
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

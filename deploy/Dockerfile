@@ -1,3 +1,4 @@
+# UNBUILT: this file has never been built; nothing here has run. Docker is not available where it was last edited.
 # Operator AI container. Build from the repo root:  docker build -f deploy/Dockerfile -t operator-ai .
 # Stage 1 builds the web UI (web/dist is not committed); stage 2 is the Python app from requirements.lock.
 FROM node:20-bookworm-slim AS web
@@ -12,7 +13,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
     OPERATOR_DATA_DIR=/data OPERATOR_EMB_DIR=/data OPERATOR_BACKUP_DIR=/backups OPERATOR_PORT=8850 \
     OPERATOR_KNOWLEDGE_STORE=/knowledge_store OPERATOR_KS_EXPECT_LFS=8 OPERATOR_KS_LFS_LIST=/app/.gitattributes \
     FORWARDED_ALLOW_IPS=*
-RUN apt-get update && apt-get install -y --no-install-recommends curl tesseract-ocr && rm -rf /var/lib/apt/lists/* \
+# ffmpeg + poppler-utils: media and PDF tools. xvfb, xauth, xdotool, x11-apps (xwd), mousepad, galculator: desktop_runtime.DEB_PACKAGES.
+# Still absent, because none is a plain apt line for this image (see docs/DEPLOYMENT_LINUX.md section 4): Chromium for Playwright
+# (python -m playwright install --with-deps chromium), bubblewrap with the agentpc launcher, faster-whisper, the rapidocr OCR venv.
+RUN apt-get update && apt-get install -y --no-install-recommends curl tesseract-ocr ffmpeg poppler-utils xvfb xauth xdotool x11-apps mousepad galculator && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 --home /app operator
 WORKDIR /app
 COPY requirements.lock ./

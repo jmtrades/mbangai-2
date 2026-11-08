@@ -12,6 +12,7 @@ services:
     env_file: .env
     environment:
       OPERATOR_DATA_DIR: /data
+      OPERATOR_LIVE_DATA_DIRS: /data   # the live-data guard's protected state in this layout; never copy this line to a staging compose file
       OPERATOR_BACKUP_DIR: /backups
       OPERATOR_KNOWLEDGE_STORE: /knowledge_store
       OPERATOR_PORT: "8850"

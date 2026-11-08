@@ -1,0 +1,29 @@
+# /etc/systemd/system/operator-ai-proxy.service : per-workspace sticky routing across the web processes (operator_ai/public_proxy.py).
+# Multi-process layout only: Caddy -> this on 127.0.0.1:8860 -> OPERATOR_PUBLIC_UPSTREAMS. Not enabled by the default install. Has not run on a Linux host.
+# This proxy is also the access lockdown the box uses, with its own defaults (webhooks refused unless OPERATOR_PUBLIC_ALLOW_WEBHOOKS=1).
+[Unit]
+Description=Operator AI sticky proxy to the web processes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=operator
+Group=operator
+WorkingDirectory=/srv/operator-ai/app
+EnvironmentFile=/srv/operator-ai/app/deploy/.env
+ExecStart=/srv/operator-ai/app/.venv/bin/uvicorn operator_ai.public_proxy:app --host 127.0.0.1 --port 8860 --no-server-header --no-access-log
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+LimitNOFILE=65536
+# hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/operator-ai/data
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
