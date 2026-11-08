@@ -1,0 +1,5 @@
+ss                                                                       [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_fix7_ad_stats.py:17: member computer venv not installed
+SKIPPED [1] tests\test_fix7_ad_stats.py:28: member computer venv not installed
+2 skipped in 0.47s

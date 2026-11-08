@@ -1,0 +1,103 @@
+FF.                                                                      [100%]
+================================== FAILURES ===================================
+_ test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once _
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1040/test_slow_server_needs_consecu0')
+
+    def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(tmp_path):
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "3", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+>           assert _wait(lambda: "(re)starting" in read()), read()                    # nothing running -> started at once
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 
+E           assert False
+E            +  where False = _wait(<function test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once.<locals>.<lambda> at 0x000001C7374EFC40>)
+
+tests\test_watchdog_policy.py:50: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1040/test_slow_server_needs_consecu0')
+
+    def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(tmp_path):
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "3", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+            assert _wait(lambda: "(re)starting" in read()), read()                    # nothing running -> started at once
+            assert "process not running" in read()
+            assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+            n0 = read().count("(re)starting")
+            Path(str(flag) + ".now").write_text("1")                                   # server alive but slow
+            assert _wait(lambda: "slow:" in read() and "(1/3)" in read())
+            assert read().count("(re)starting") == n0                                  # one miss: no restart
+            os.remove(str(flag) + ".now")                                              # recovers before the 3rd miss?
+            assert _wait(lambda: "health back after" in read() or read().count("(re)starting") > n0)
+            Path(str(flag) + ".now").write_text("1")
+            assert _wait(lambda: read().count("(re)starting") > n0, 60), read()        # stays slow: restarted after 3 misses
+            assert "(3/3)" in read() or "no /health answer" in read()
+            os.remove(str(flag) + ".now")
+            n1 = read().count("(re)starting"); time.sleep(3)
+            subprocess.run(["pkill", "-f", f"fake.py operator_ai.app:app --host 127.0.0.1 --port {port}"])
+            assert _wait(lambda: read().count("(re)starting") > n1), read()           # killed -> restarted promptly
+        finally:
+>           os.killpg(wd.pid, 15)
+            ^^^^^^^^^
+E           AttributeError: module 'os' has no attribute 'killpg'. Did you mean: 'kill'?
+
+tests\test_watchdog_policy.py:67: AttributeError
+---------------------------- Captured stderr call -----------------------------
+C:\Users\ramse\AppData\Local\Temp\pytest-of-ramse\pytest-1040\test_slow_server_needs_consecu0\app\scripts\watchdog.sh: line 32: flock: command not found
+_________ test_wedged_idle_server_is_restarted_after_two_quick_misses _________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1040/test_wedged_idle_server_is_res0')
+
+    def test_wedged_idle_server_is_restarted_after_two_quick_misses(tmp_path):
+        """hardening3: a worker that stops answering AND uses no CPU (wedged loop / SIGSTOP) is restarted on 2 quick misses, not 4 slow ones."""
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "4", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+>           assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+E           assert False
+E            +  where False = _wait(<function test_wedged_idle_server_is_restarted_after_two_quick_misses.<locals>.<lambda> at 0x000001C7375E8D60>)
+
+tests\test_watchdog_policy.py:78: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1040/test_wedged_idle_server_is_res0')
+
+    def test_wedged_idle_server_is_restarted_after_two_quick_misses(tmp_path):
+        """hardening3: a worker that stops answering AND uses no CPU (wedged loop / SIGSTOP) is restarted on 2 quick misses, not 4 slow ones."""
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "4", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+            assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+            time.sleep(6)                                                              # let the watchdog finish its /readyz start-up wait
+            n0 = read().count("(re)starting"); Path(str(flag) + ".hang").write_text("1"); t0 = time.time()
+            assert _wait(lambda: read().count("(re)starting") > n0, 30), read()
+            assert "frozen: 2 missed checks" in read() and "slow:" not in read() and time.time() - t0 < 25
+        finally:
+>           os.killpg(wd.pid, 15)
+            ^^^^^^^^^
+E           AttributeError: module 'os' has no attribute 'killpg'. Did you mean: 'kill'?
+
+tests\test_watchdog_policy.py:84: AttributeError
+---------------------------- Captured stderr call -----------------------------
+C:\Users\ramse\AppData\Local\Temp\pytest-of-ramse\pytest-1040\test_wedged_idle_server_is_res0\app\scripts\watchdog.sh: line 32: flock: command not found
+=========================== short test summary info ===========================
+FAILED tests/test_watchdog_policy.py::test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once
+FAILED tests/test_watchdog_policy.py::test_wedged_idle_server_is_restarted_after_two_quick_misses
+2 failed, 1 passed in 93.49s (0:01:33)

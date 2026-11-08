@@ -1,0 +1,141 @@
+﻿
+> operator-ai-web@0.1.0 build
+> tsc -b && vite build && node scripts/door-assets.mjs
+
+vite v6.4.5 building for production...
+node.exe : <script src="/preview/theme-init.js"> in "/index.html" can't be bundled without type="module" attribute
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (<script src="/p...dule" attribute:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+transforming...
+✓ 3102 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/door.html                                                      1.14 kB │ gzip:   0.56 kB
+dist/index.html                                                     1.29 kB │ gzip:   0.61 kB
+dist/assets/geist-mono-symbols2-wght-normal-CO5SzqOn.woff2          5.81 kB
+dist/assets/geist-mono-cyrillic-ext-wght-normal-X_5orZeX.woff2      6.18 kB
+dist/assets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2           7.42 kB
+dist/assets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2        7.70 kB
+dist/assets/geist-vietnamese-wght-normal-6IgcOCM7.woff2             8.00 kB
+dist/assets/instrument-serif-latin-ext-400-normal-CFCUzsTy.woff     9.86 kB
+dist/assets/instrument-serif-latin-ext-400-italic-D7-lnxEk.woff    10.51 kB
+dist/assets/instrument-serif-latin-ext-400-normal-C2je3j2s.woff2   11.60 kB
+dist/assets/instrument-serif-latin-ext-400-italic-C9HzH3YL.woff2   12.38 kB
+dist/assets/geist-mono-cyrillic-wght-normal-DiZS0aHC.woff2         12.94 kB
+dist/assets/geist-mono-latin-ext-wght-normal-Bwz-egvJ.woff2        14.70 kB
+dist/assets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2              15.08 kB
+dist/assets/geist-latin-ext-wght-normal-DC-KSUi6.woff2             16.51 kB
+dist/assets/instrument-serif-latin-400-normal-BVbkICAY.woff        18.34 kB
+dist/assets/instrument-serif-latin-400-italic-u__WvvIK.woff        19.26 kB
+dist/assets/instrument-serif-latin-400-normal-DnYpCC2O.woff2       21.03 kB
+dist/assets/instrument-serif-latin-400-italic-DKMiL14s.woff2       22.13 kB
+dist/assets/geist-mono-latin-wght-normal-XN7g48iV.woff2            23.13 kB
+dist/assets/geist-latin-wght-normal-BgDaEnEv.woff2                 29.40 kB
+dist/.vite/manifest.json                                           36.41 kB │ gzip:   4.13 kB
+dist/assets/docs-DYyqsVgS.css                                     128.15 kB │ gzip:  19.89 kB
+dist/assets/circle-D4Y3TXww.js                                      0.33 kB │ gzip:   0.26 kB
+dist/assets/square-CwsU-vNq.js                                      0.35 kB │ gzip:   0.27 kB
+dist/assets/plus-CrNuHx4F.js                                        0.36 kB │ gzip:   0.27 kB
+dist/assets/arrow-right-DiwFJH_4.js                                 0.37 kB │ gzip:   0.29 kB
+dist/assets/arrow-left-C7ZBX-k7.js                                  0.37 kB │ gzip:   0.29 kB
+dist/assets/play-Bam0RH1C.js                                        0.39 kB │ gzip:   0.30 kB
+dist/assets/rotate-ccw-p7zOo2cG.js                                  0.40 kB │ gzip:   0.31 kB
+dist/assets/lock-Caki8XEJ.js                                        0.41 kB │ gzip:   0.31 kB
+dist/assets/paperclip-CvvAhIL1.js                                   0.44 kB │ gzip:   0.32 kB
+dist/assets/circle-alert-Bhciwma9.js                                0.48 kB │ gzip:   0.32 kB
+dist/assets/send-CBdnLL2f.js                                        0.49 kB │ gzip:   0.35 kB
+dist/assets/shield-check-1lEt2NXh.js                                0.52 kB │ gzip:   0.37 kB
+dist/assets/refresh-cw-BCZItm6K.js                                  0.52 kB │ gzip:   0.35 kB
+dist/assets/phone-BlYacQmd.js                                       0.53 kB │ gzip:   0.35 kB
+dist/assets/key-round-9HXOGhNF.js                                   0.56 kB │ gzip:   0.38 kB
+dist/assets/circle-dashed-DrofFmwU.js                               0.78 kB │ gzip:   0.42 kB
+dist/assets/Knowledge-CCd5xfd1.js                                   0.95 kB │ gzip:   0.59 kB
+dist/assets/Billing-CUoZvm75.js                                     1.00 kB │ gzip:   0.53 kB
+dist/assets/volume-2-D_C4AIQb.js                                    1.16 kB │ gzip:   0.54 kB
+dist/assets/Personalise-D35Si3wk.js                                 2.03 kB │ gzip:   1.12 kB
+dist/assets/Team-C8yWHa-z.js                                        2.48 kB │ gzip:   1.11 kB
+dist/assets/Profile-BDIpZhIY.js                                     2.69 kB │ gzip:   1.31 kB
+dist/assets/sources-8VQIhlNC.js                                     3.71 kB │ gzip:   1.51 kB
+dist/assets/EmptyCanvas-Cfpl103d.js                                 3.72 kB │ gzip:   1.45 kB
+dist/assets/OpsMigration-BlsRg6NM.js                                3.88 kB │ gzip:   1.43 kB
+dist/assets/Capabilities-CrzjEZ7R.js                                3.98 kB │ gzip:   1.76 kB
+dist/assets/Deliverables-CCWk8HXh.js                                4.13 kB │ gzip:   1.87 kB
+dist/assets/Audit-BG0pT22S.js                                       4.25 kB │ gzip:   1.83 kB
+dist/assets/KbImport-Dna5fy-l.js                                    4.88 kB │ gzip:   2.25 kB
+dist/assets/OpsTeam-CtOJmW7z.js                                     4.88 kB │ gzip:   1.65 kB
+dist/assets/OpsMine-DAMIndb6.js                                     4.93 kB │ gzip:   1.90 kB
+dist/assets/Start-CKG9M4jf.js                                       4.95 kB │ gzip:   2.29 kB
+dist/assets/SupportQueue-CbUHzJU3.js                                4.96 kB │ gzip:   2.01 kB
+dist/assets/Onboarding-CLt4zB8P.js                                  5.00 kB │ gzip:   2.13 kB
+dist/assets/Scorecard-C0TxYsls.js                                   5.09 kB │ gzip:   1.88 kB
+dist/assets/Evals-DYYxONa7.js                                       5.41 kB │ gzip:   2.38 kB
+dist/assets/Deck-Bi4btgsc.js                                        5.67 kB │ gzip:   2.59 kB
+dist/assets/DeepReview-B3jh1C8a.js                                  5.92 kB │ gzip:   1.81 kB
+dist/assets/liveops-CK4U032M.js                                     6.04 kB │ gzip:   2.18 kB
+dist/assets/Members-DzRRHRo7.js                                     6.04 kB │ gzip:   2.04 kB
+dist/assets/Accountability-mBD8UP70.js                              6.07 kB │ gzip:   2.36 kB
+dist/assets/agent-DS0T0Hoc.js                                       6.12 kB │ gzip:   2.58 kB
+dist/assets/Critique-CYCloVEd.js                                    6.46 kB │ gzip:   2.70 kB
+dist/assets/Reviewer-DC6vNGEu.js                                    6.46 kB │ gzip:   2.60 kB
+dist/assets/OwnerWorkspace-D5oZnaRE.js                              6.58 kB │ gzip:   2.52 kB
+dist/assets/OfficeCards-neEdzZBG.js                                 6.62 kB │ gzip:   2.32 kB
+dist/assets/Checkin-CLit0wLH.js                                     6.75 kB │ gzip:   2.46 kB
+dist/assets/OpsClients-COHxGI_d.js                                  6.84 kB │ gzip:   2.07 kB
+dist/assets/Home-CmjRnWDZ.js                                        6.86 kB │ gzip:   2.81 kB
+dist/assets/Fulfilment-CQrtYX02.js                                  6.88 kB │ gzip:   2.76 kB
+dist/assets/GoalCard-C4Z-UOG2.js                                    6.93 kB │ gzip:   2.61 kB
+dist/assets/Actions-gtZDZaf3.js                                     6.97 kB │ gzip:   2.82 kB
+dist/assets/Credits-CZfaiPwA.js                                     7.13 kB │ gzip:   2.76 kB
+dist/assets/OpsGrowth-CULg7TBY.js                                   7.21 kB │ gzip:   2.38 kB
+dist/assets/Crm-CxLfaJg2.js                                         7.32 kB │ gzip:   2.71 kB
+dist/assets/Chain-DzjT8bYh.js                                       7.40 kB │ gzip:   3.07 kB
+dist/assets/media-C2sSibjL.js                                       7.64 kB │ gzip:   2.85 kB
+dist/assets/Sales-B1VU1Zwp.js                                       7.98 kB │ gzip:   3.08 kB
+dist/assets/Coaching-CUYl2Jfb.js                                    8.06 kB │ gzip:   3.08 kB
+dist/assets/DayOne-BVjBD7m8.js                                      8.34 kB │ gzip:   3.13 kB
+dist/assets/Workers-TbkSyeE4.js                                     8.41 kB │ gzip:   3.46 kB
+dist/assets/BuildPanel-BOhpi-21.js                                  8.43 kB │ gzip:   3.31 kB
+dist/assets/Watch-C_kybBLl.js                                       8.57 kB │ gzip:   3.13 kB
+dist/assets/Workspace-Dfthydp5.js                                   8.68 kB │ gzip:   3.19 kB
+dist/assets/Live-Ddyb32Fm.js                                        8.89 kB │ gzip:   2.75 kB
+dist/assets/Leads-BcXb_4LL.js                                       9.53 kB │ gzip:   3.79 kB
+dist/assets/Studio-24hpBPyn.js                                      9.64 kB │ gzip:   3.46 kB
+dist/assets/OwnerCredits-CkpPS3zl.js                                9.79 kB │ gzip:   3.33 kB
+dist/assets/OpsMoney-Cwpk1Xa2.js                                    9.80 kB │ gzip:   3.11 kB
+dist/assets/WebinarOps-DsPuQhbg.js                                  9.86 kB │ gzip:   3.68 kB
+dist/assets/Computer-BAetnWUc.js                                    9.93 kB │ gzip:   3.72 kB
+dist/assets/Setup-pB1twSf9.js                                       9.97 kB │ gzip:   3.44 kB
+dist/assets/Settings-Diru7IDG.js                                    9.99 kB │ gzip:   3.78 kB
+dist/assets/Goals-ClnMA1Pb.js                                      10.67 kB │ gzip:   4.04 kB
+dist/assets/Students-CjJvkFYZ.js                                   10.69 kB │ gzip:   3.81 kB
+dist/assets/Inbox-DoLwq9vZ.js                                      10.71 kB │ gzip:   3.91 kB
+dist/assets/Channels-SEoY1u3H.js                                   10.72 kB │ gzip:   3.93 kB
+dist/assets/GoalRuns-BKllQAR-.js                                   11.20 kB │ gzip:   3.83 kB
+dist/assets/AdsOps-DbyUlYzx.js                                     11.89 kB │ gzip:   4.46 kB
+dist/assets/Calls-CqRWHqOy.js                                      13.03 kB │ gzip:   4.35 kB
+dist/assets/Help-f8JuLuys.js                                       13.60 kB │ gzip:   5.29 kB
+dist/assets/CommandCentre-NgJcwljq.js                              14.47 kB │ gzip:   5.10 kB
+dist/assets/Chat-B1c_T8wD.js                                       14.73 kB │ gzip:   5.30 kB
+dist/assets/Queue-C9vHDYrT.js                                      14.85 kB │ gzip:   5.29 kB
+dist/assets/Diagnostic-Cb6Cr2nc.js                                 15.48 kB │ gzip:   5.47 kB
+dist/assets/Builder-D0PHaM6h.js                                    16.35 kB │ gzip:   5.36 kB
+dist/assets/Flows-CRXEIQIw.js                                      18.31 kB │ gzip:   6.00 kB
+dist/assets/OpsKit-NwYl9ncA.js                                     18.51 kB │ gzip:   6.18 kB
+dist/assets/Console-D8X8qYBt.js                                    21.89 kB │ gzip:   6.42 kB
+dist/assets/VoiceAgent-Cd0YBcat.js                                 24.67 kB │ gzip:   8.73 kB
+dist/assets/Beyond-CLH7gWWa.js                                     26.48 kB │ gzip:   7.73 kB
+dist/assets/OwnerCommand-DCECUbV-.js                               34.58 kB │ gzip:   9.92 kB
+dist/assets/door-DZKgoBdy.js                                       35.74 kB │ gzip:   9.80 kB
+dist/assets/Office-BU-MmAoH.js                                     35.87 kB │ gzip:  10.22 kB
+dist/assets/AgentPlus-Kjkwkidf.js                                  49.26 kB │ gzip:  13.56 kB
+dist/assets/Coach-CXDmgFpL.js                                     169.64 kB │ gzip:  56.58 kB
+dist/assets/docs-C6JtH6h0.js                                      177.86 kB │ gzip:  57.51 kB
+dist/assets/Agent-B-z8St-S.js                                     182.40 kB │ gzip:  48.96 kB
+dist/assets/app-DooproSm.js                                       198.73 kB │ gzip:  53.67 kB
+dist/assets/revenue-charts-kpi-DELHb05o.js                        429.39 kB │ gzip: 115.97 kB
+✓ built in 11.60s
+door-assets: 23 public files

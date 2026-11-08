@@ -75,3 +75,12 @@ Tests/results: Final pin 8e058a6d, frozen git-archive snapshot, scripts/pytest_p
 What's next: Builder exact-pin review of the private bundle (C:\Users\ramse\mbangai\handoff_private\<head>) before any merge; Claude-owned open wiring (matrix "Open internal engineering" W1-W7); Builder/Junior live acceptance per the matrix live acceptance list. Owner: Claude Code for W items, Builder for E/V items.
 Blockers: External: pricing verification + ledger activation, real provider/mail/calendar/CRM/payment/ad accounts, Linux host (desktop runtime, Linux-only tests, 700 load, mirror/replica), public hosting/DNS/TLS, Grok rights, real-microphone check. Local: poppler/tesseract/Playwright Chromium not installed (needs the user's go-ahead). G01-G75 register not supplied.
 ```
+
+```text
+Date/time: 2026-11-08 06:16 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Wiring pass on windows-local-setup, on the user's go-ahead ("Yes, start them"). W2 stream hooks, W3 Decimal display, W4 "Time arranged" status, W5 consent-gated pixel through journey.tracking_decision, W6 demo default 0 for new databases plus scripts/migrate_demo_default.py (not run), W7 forwarding to the web process holding a browser session (unverified on a real multi-process host). W1 procedure-ledger confirmation NOT done: 3,097 unconfirmed fields across 969 procedures, 3.86 MB of primary text; waits for the user's decision on cost. Commits 3e5d62eb, 9c4e7833, fdb1e55a and this evidence commit. No send, publish, booking, payment, ad change, paid call, deployment, merge or push. No real database was migrated. AI ledger still HELD.
+Tests/results: Pin fdb1e55a, frozen snapshot, per file, 8 workers: 298 files, 4,673 passed, 23 failed, 2 errors, 34 skipped, 0 deselected, 0 timeouts; npm build and check exit 0. Failing ids are the documented 8e058a6d set with one swap in test_hardening3 (same test-isolation race; test-only fix after the pin, 6/6 full-file runs pass). Raw logs and store receipt: docs/baselines/2026-11-08-wiring-pass/.
+What's next: User decision on W1; Builder exact-pin review of the private bundle before any merge; Builder/Junior live acceptance per the matrix. Owner: Claude Code for W1 if approved, Builder for E/V items.
+Blockers: Same external list as the previous entry (pricing + ledger activation, real accounts, Linux host, public hosting, Grok rights, real microphone). Local: poppler/tesseract/Playwright Chromium not installed.
+```

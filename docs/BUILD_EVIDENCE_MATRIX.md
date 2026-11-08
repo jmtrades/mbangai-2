@@ -194,6 +194,31 @@ writes and migration; Stripe payment links/invoices/readback; Google Sheets expo
 uploads and activation; social publishing; site/VSL/webinar public hosting, DNS and TLS; Zoom/YouTube (currently unsupported);
 Linux member desktop runtime; real-microphone voice; 700-member representative load; mirror/replica restore drill.
 
+## Wiring-pass results (candidate fdb1e55a10440364d11e3273a4a58aef47af6d48, 2026-11-08)
+
+Same method as the final pin below: frozen `git archive` snapshot, one pytest process per file, 8 in parallel. Raw logs: docs/baselines/2026-11-08-wiring-pass/.
+
+| Measure | Result |
+|---|---|
+| Test files | 298 |
+| Passed | 4,673 |
+| Failed | 23 |
+| Errors | 2 |
+| Skipped | 34 |
+| Deselected | 0 |
+| Timed out | 0 |
+| Wall time | 1,272 s |
+| `npm run build` | exit 0 |
+| `npm run check` | exit 0 |
+
+The failing ids are the 8e058a6d set (documented in docs/TEST_EXCLUSIONS_WINDOWS.md), with one swap: `test_hardening3::test_start_recovery_leaves_a_live_processes_claim_alone`
+(fixed earlier) is gone and `test_hardening3::test_reaped_jobs_late_result_is_dropped_and_effects_run_once` appeared intermittently, from the same leftover-worker race.
+That test got the same test-only fix after this pin (assertions unchanged; 6 consecutive full-file runs: 16 passed). In-repo checks at the pin: test_release_prep runbook list, test_brand_surfaces and test_vsl_funnel_complete pass.
+Tests changed on purpose in this pass, because the rule changed: pixel tags now need a published page and the visitor's opt-in, and a call booking no longer fires CompleteRegistration
+(test_vslfunnel, test_reminder_ladder, test_booking_pending, test_vsl_funnel_complete); the video-limit line is said after the wrap-up (test_grokparity2); multi_worker is `unverified`, not `unsupported` (test_browser_handoff).
+New test files: test_tracking_consent, test_browser_worker_routing, test_migrate_demo_default, test_wiring_money_and_stream.
+The consent banner was checked by measurement at 375 px (117 px tall, two equal 44 px buttons, no sideways scroll); the screenshot itself could not be viewed in this session.
+
 ## Final-pin results (candidate 8e058a6dbfd8830332d4e2bd07583fcc18d22f07, 2026-11-08)
 
 Run on a frozen `git archive` snapshot of the candidate (junctions to the repo's .venv, data/knowledge_store and

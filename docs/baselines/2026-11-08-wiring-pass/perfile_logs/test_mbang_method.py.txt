@@ -1,0 +1,5 @@
+.ss.........................                                             [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_mbang_method.py:25: course files not on this box
+SKIPPED [1] tests\test_mbang_method.py:38: course files not on this box
+26 passed, 2 skipped in 11.45s

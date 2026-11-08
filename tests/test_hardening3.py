@@ -110,6 +110,14 @@ def test_busy_or_declared_quiet_turn_is_left_alone(monkeypatch):
 
 # ------------------------------------------------------------------ 5. a reaped job never runs (or lands) twice
 def test_reaped_jobs_late_result_is_dropped_and_effects_run_once():
+    """Same test-isolation race as the start-recovery test below: a leftover worker can claim the requeued job first. Assertions unchanged."""
+    was = jobs.alive()
+    if was: jobs.stop()
+    try: _reaped_case()
+    finally:
+        if was: jobs.start(was)
+
+def _reaped_case():
     jobs.init(); seen = []
     gate = threading.Event(); go = threading.Event()
     def slow(p):

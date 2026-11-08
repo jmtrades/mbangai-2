@@ -1,0 +1,37 @@
+F..F                                                                     [100%]
+================================== FAILURES ===================================
+________________________ test_reuse_and_replaced_file _________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1064/test_reuse_and_replaced_file0')
+
+    def test_reuse_and_replaced_file(tmp_path):
+        a = tmp_path / "a.db"
+        with db.use(a):
+            db.x("CREATE TABLE t(v)"); db.x("INSERT INTO t VALUES(1)")
+            c1 = db._cached(); assert db._cached() is c1                       # reused
+            assert db.q("SELECT v FROM t") == [{"v": 1}]
+            # another process/connection writes: visible
+            o = sqlite3.connect(a); o.execute("INSERT INTO t VALUES(2)"); o.commit(); o.close()
+            assert len(db.q("SELECT v FROM t")) == 2
+            # file replaced (restore) -> new data, not the old inode
+            b = tmp_path / "b.db"; s = sqlite3.connect(b); s.execute("CREATE TABLE t(v)"); s.execute("INSERT INTO t VALUES(9)"); s.commit(); s.close()
+>           os.replace(b, a)
+E           PermissionError: [WinError 5] Access is denied: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1064\\test_reuse_and_replaced_file0\\b.db' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1064\\test_reuse_and_replaced_file0\\a.db'
+
+tests\test_db_conn_cache.py:16: PermissionError
+__________________ test_settings_init_once_and_after_replace __________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1064/test_settings_init_once_and_af0')
+
+    def test_settings_init_once_and_after_replace(tmp_path):
+        p = tmp_path / "s.db"
+        with db.use(p):
+            assert settings.get("nope", 5) == 5
+>           os.remove(p)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1064\\test_settings_init_once_and_af0\\s.db'
+
+tests\test_db_conn_cache.py:51: PermissionError
+=========================== short test summary info ===========================
+FAILED tests/test_db_conn_cache.py::test_reuse_and_replaced_file - Permission...
+FAILED tests/test_db_conn_cache.py::test_settings_init_once_and_after_replace
+2 failed, 2 passed in 4.06s

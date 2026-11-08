@@ -1,0 +1,4 @@
+..s.                                                                     [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_fix7_unit_economics.py:22: member computer venv not installed
+3 passed, 1 skipped in 1.36s

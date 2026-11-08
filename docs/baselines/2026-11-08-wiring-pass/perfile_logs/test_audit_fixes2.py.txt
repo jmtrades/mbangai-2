@@ -1,0 +1,46 @@
+F.....F.                                                                 [100%]
+================================== FAILURES ===================================
+________________ test_login_limiter_is_shared_across_processes ________________
+
+    def test_login_limiter_is_shared_across_processes():
+        from operator_ai import auth
+        auth._FAILS.clear()
+        code = ("from operator_ai import auth\n"
+                "for _ in range(auth.FAIL_LIMIT): auth.note_failure('192.0.2.5', 'sharedvictim')\n")
+        subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ}, check=True, timeout=120)   # "another worker"
+        assert auth.throttled("192.0.2.6", "sharedvictim") > 0          # this worker sees the other worker's failures
+        assert auth.throttled("192.0.2.6", "someoneelse") == 0
+        auth.clear_failures("192.0.2.5", "sharedvictim")
+        assert auth.throttled("192.0.2.6", "sharedvictim") == 0
+        db = Path(os.environ["OPERATOR_DATA_DIR"]) / "run" / "login_fails.db"
+>       assert db.exists() and (db.stat().st_mode & 0o777) == 0o600
+E       AssertionError: assert (True and (33206 & 511) == 384)
+E        +  where True = exists()
+E        +    where exists = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_sog5fz4b/run/login_fails.db').exists
+E        +  and   33206 = os.stat_result(st_mode=33206, st_ino=844424931810364, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=12288, st_atime=1794145966, st_mtime=1794145966, st_ctime=1794145964).st_mode
+E        +    where os.stat_result(st_mode=33206, st_ino=844424931810364, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=12288, st_atime=1794145966, st_mtime=1794145966, st_ctime=1794145964) = stat()
+E        +      where stat = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_sog5fz4b/run/login_fails.db').stat
+
+tests\test_audit_fixes2.py:19: AssertionError
+__________________ test_backup_catchup_runs_only_when_stale ___________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1044/test_backup_catchup_runs_only_0')
+
+    def test_backup_catchup_runs_only_when_stale(tmp_path):
+        bk = tmp_path / "bk"; bk.mkdir()
+        fresh = bk / "data_20990101_000000_000.tgz"; fresh.write_bytes(b"x")
+        r = subprocess.run(["bash", str(ROOT / "scripts" / "backup_catchup.sh"), "120"], env={**os.environ, "OPERATOR_BACKUP_DIR": str(bk)},
+                           capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0 and "backing up" not in r.stdout       # fresh archive -> nothing to do
+        old = time.time() - 3 * 3600; os.utime(fresh, (old, old))
+        r = subprocess.run(["bash", str(ROOT / "scripts" / "backup_catchup.sh"), "120", "--verify"], env={**os.environ, "OPERATOR_BACKUP_DIR": str(bk)},
+                           capture_output=True, text=True, timeout=600)
+>       assert "backing up now" in r.stdout
+E       AssertionError: assert 'backing up now' in '2026-11-08T05:52:48-08:00 catch-up: another run holds the lock, skipping\n'
+E        +  where '2026-11-08T05:52:48-08:00 catch-up: another run holds the lock, skipping\n' = CompletedProcess(args=['bash', 'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b...411e-b257-d55b772df381\\scratchpad\\final_fdb1\\snap\\scripts\\backup_catchup.sh: line 11: flock: command not found\n').stdout
+
+tests\test_audit_fixes2.py:97: AssertionError
+=========================== short test summary info ===========================
+FAILED tests/test_audit_fixes2.py::test_login_limiter_is_shared_across_processes
+FAILED tests/test_audit_fixes2.py::test_backup_catchup_runs_only_when_stale
+2 failed, 6 passed in 7.48s

@@ -107,7 +107,7 @@ Allow-listed desktop apps default to `{"editor": ["mousepad"], "calculator": ["g
 `OPERATOR_DESKTOP_APPS` (JSON). Shells and terminals are refused. The live runtime lives in the web process that started it. With several
 web processes, run one per port and set `OPERATOR_WORKER_URL` to each process's own internal address (for example `http://127.0.0.1:8851`):
 a `/api/browser/*` request reaching another process is forwarded to the owner and signed in again there. If the owner can't be reached the
-member gets a 503 (`worker_elsewhere`), never a false "not found" or a second session. Tested against a stand-in process, not yet on a real multi-process host.
+member gets a 503 (`worker_elsewhere`), never a false "not found" or a second session. Tested against a stand-in process, not yet on a real multi-process host. `operator_ai/public_proxy.py` already pins each workspace to one worker; forwarding also covers its failover to another worker and deployments without that proxy.
 
 ## 8. How Builder verifies on the Linux host
 

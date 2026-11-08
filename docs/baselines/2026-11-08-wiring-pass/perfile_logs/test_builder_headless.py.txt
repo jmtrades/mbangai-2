@@ -1,0 +1,4 @@
+sss                                                                      [100%]
+=========================== short test summary info ===========================
+SKIPPED [3] tests\test_builder_headless.py:31: no Chrome/Chromium on this machine
+3 skipped in 1.35s

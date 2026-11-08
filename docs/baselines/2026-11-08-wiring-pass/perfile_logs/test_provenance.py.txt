@@ -1,0 +1,62 @@
+F..........                                                              [100%]
+================================== FAILURES ===================================
+________ test_kb_documents_carry_provenance_and_default_to_unconfirmed ________
+
+    def test_kb_documents_carry_provenance_and_default_to_unconfirmed():
+        docs = corpus.list_documents()
+        assert docs and all(d.get("provenance") in (provenance.CONFIRMED, provenance.UNCONFIRMED) for d in docs)
+        by = {d["path"].rsplit("/", 1)[-1]: d["provenance"] for d in docs}
+>       assert by.get("Hammer_Them_Ad_Strategy_SOP_1_.txt") == provenance.UNCONFIRMED          # credited to his mentor (Live #39)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert None == 'source_unconfirmed'
+E        +  where None = <built-in method get of dict object at 0x0000022FD81DE7C0>('Hammer_Them_Ad_Strategy_SOP_1_.txt')
+E        +    where <built-in method get of dict object at 0x0000022FD81DE7C0> = {'C:\\Users\\ramse\\AppData\\Local\\Temp\\claude\\5edb371b5aa68e97\\eb04bffb-4ba9-411e-b257-d55b772df381\\scratchpad\\...nal_fdb1\\snap\\data\\knowledge_store\\views\\current\\course\\transcripts\\18xjhqc3re.txt': 'source_unconfirmed', ...}.get
+E        +  and   'source_unconfirmed' = provenance.UNCONFIRMED
+
+tests\test_provenance.py:21: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_fdb1\snap\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_provenance.py::test_student_ask_about_hammer_them_has_no_ownership_claim
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_fdb1\snap\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_provenance.py::test_student_ask_about_hammer_them_has_no_ownership_claim
+tests/test_provenance.py::test_student_ask_about_hammer_them_has_no_ownership_claim
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_fdb1\snap\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_provenance.py::test_student_ask_about_hammer_them_has_no_ownership_claim
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_fdb1\snap\operator_ai\api_flows.py:153: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+tests/test_provenance.py::test_student_ask_about_hammer_them_has_no_ownership_claim
+  C:\Users\ramse\AppData\Local\Temp\claude\5edb371b5aa68e97\eb04bffb-4ba9-411e-b257-d55b772df381\scratchpad\final_fdb1\snap\operator_ai\app.py:1225: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_provenance.py::test_kb_documents_carry_provenance_and_default_to_unconfirmed
+1 failed, 10 passed, 6 warnings in 44.22s
