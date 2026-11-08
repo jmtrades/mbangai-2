@@ -83,3 +83,16 @@ gaps and the final SOP-completion contracts). This evidence-link limitation is r
   `OPERATOR_KS_NO_FLAGS=1`, `OPERATOR_KNOWLEDGE_STORE=<repo>\data\knowledge_store` (full suite: six parallel shards, see AGENT_LOG).
 - Frontend: `cd web && npm run build` (production build + door assets); `npm run check` (design/naming rules).
 - Store: `.venv\Scripts\python.exe -m operator_ai.knowledge_store verify` (writes `integrity.json`/`integrity.log` under the store root).
+
+## Final verification (2026-11-08, branch windows-local-setup, base 0bda87a0)
+- Package rows 01-61: 43 CONTROLLED; 8 BUILT; 1 BUILT/CONTROLLED (02); 3 BUILT/BLOCKED (42 activation, 43 release gates,
+  59 native); 6 CONTROLLED/BLOCKED (18 real mail, 24 native audiences, 25 native, 39 Linux sandbox, 40 audio, 44 rights). Row 00 CONTROLLED.
+  No row is REAL VERIFIED: no live provider, mail, ad account, payment, voice audio or public browser run was authorised or made.
+- Per-file isolated pytest (scripts/pytest_per_file.py, 8 workers), final tree c7bb7f5a: 265 files, 4,069 passed, 54 failed,
+  1 error, 31 skipped, 1 deselected, no timeouts. Same script on base 0bda87a0: 207 files, 2,977 passed, 103 failed, 7 errors,
+  28 skipped, 1 deselected, and 6 files hit the 1,500 s cap (test_v2, test_parity_v3/v4/v5, test_perfect_inputs, test_translate),
+  so base totals undercount. Failing ids: 110 at base, 54 final, 57 fixed, 1 new id (test_signup_nocode logout, passes 16/16 alone
+  and in the rerun; load-dependent flake). Remaining 54 are Windows environment (mirror/symlink/chmod/bash/cron/venv/path) or
+  pre-existing product expectations listed in AGENT_LOG. Robustness commit 1e679b06 rerun: 14 affected files, 1 failure
+  (test_build1, pre-existing). Raw summaries: docs/baselines/2026-11-08-final/.
+- Frontend: npm run build exit 0 (23 door assets); npm run check exit 0 (111 files).

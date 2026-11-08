@@ -1,0 +1,5 @@
+
+> operator-ai-web@0.1.0 check
+> node scripts/check.mjs
+
+UI checks passed (111 source files).

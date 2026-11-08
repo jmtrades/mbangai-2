@@ -1,0 +1,126 @@
+
+> operator-ai-web@0.1.0 build
+> tsc -b && vite build && node scripts/door-assets.mjs
+
+[36mvite v6.4.5 [32mbuilding for production...[36m[39m
+<script src="/preview/theme-init.js"> in "/index.html" can't be bundled without type="module" attribute
+transforming...
+[32m✓[39m 3089 modules transformed.
+rendering chunks...
+computing gzip size...
+[2mdist/[22m[32mdoor.html                                                    [39m[1m[2m  1.00 kB[22m[1m[22m[2m │ gzip:   0.52 kB[22m
+[2mdist/[22m[32mindex.html                                                   [39m[1m[2m  1.10 kB[22m[1m[22m[2m │ gzip:   0.55 kB[22m
+[2mdist/[22m[32massets/geist-mono-symbols2-wght-normal-CO5SzqOn.woff2        [39m[1m[2m  5.81 kB[22m[1m[22m
+[2mdist/[22m[32massets/geist-mono-cyrillic-ext-wght-normal-X_5orZeX.woff2    [39m[1m[2m  6.18 kB[22m[1m[22m
+[2mdist/[22m[32massets/geist-cyrillic-ext-wght-normal-DjL33-gN.woff2         [39m[1m[2m  7.42 kB[22m[1m[22m
+[2mdist/[22m[32massets/geist-mono-vietnamese-wght-normal-DadHysG0.woff2      [39m[1m[2m  7.70 kB[22m[1m[22m
+[2mdist/[22m[32massets/geist-vietnamese-wght-normal-6IgcOCM7.woff2           [39m[1m[2m  8.00 kB[22m[1m[22m
+[2mdist/[22m[32massets/instrument-serif-latin-ext-400-normal-CFCUzsTy.woff   [39m[1m[2m  9.86 kB[22m[1m[22m
+[2mdist/[22m[32massets/instrument-serif-latin-ext-400-italic-D7-lnxEk.woff   [39m[1m[2m 10.51 kB[22m[1m[22m
+[2mdist/[22m[32massets/instrument-serif-latin-ext-400-normal-C2je3j2s.woff2  [39m[1m[2m 11.60 kB[22m[1m[22m
+[2mdist/[22m[32massets/instrument-serif-latin-ext-400-italic-C9HzH3YL.woff2  [39m[1m[2m 12.38 kB[22m[1m[22m
+[2mdist/[22m[32massets/geist-mono-cyrillic-wght-normal-DiZS0aHC.woff2        [39m[1m[2m 12.94 kB[22m[1m[22m
+[2mdist/[22m[32massets/geist-mono-latin-ext-wght-normal-Bwz-egvJ.woff2       [39m[1m[2m 14.70 kB[22m[1m[22m
+[2mdist/[22m[32massets/geist-cyrillic-wght-normal-BEAKL7Jp.woff2             [39m[1m[2m 15.08 kB[22m[1m[22m
+[2mdist/[22m[32massets/geist-latin-ext-wght-normal-DC-KSUi6.woff2            [39m[1m[2m 16.51 kB[22m[1m[22m
+[2mdist/[22m[32massets/instrument-serif-latin-400-normal-BVbkICAY.woff       [39m[1m[2m 18.34 kB[22m[1m[22m
+[2mdist/[22m[32massets/instrument-serif-latin-400-italic-u__WvvIK.woff       [39m[1m[2m 19.26 kB[22m[1m[22m
+[2mdist/[22m[32massets/instrument-serif-latin-400-normal-DnYpCC2O.woff2      [39m[1m[2m 21.03 kB[22m[1m[22m
+[2mdist/[22m[32massets/instrument-serif-latin-400-italic-DKMiL14s.woff2      [39m[1m[2m 22.13 kB[22m[1m[22m
+[2mdist/[22m[32massets/geist-mono-latin-wght-normal-XN7g48iV.woff2           [39m[1m[2m 23.13 kB[22m[1m[22m
+[2mdist/[22m[32massets/geist-latin-wght-normal-BgDaEnEv.woff2                [39m[1m[2m 29.40 kB[22m[1m[22m
+[2mdist/[22m[32m.vite/manifest.json                                          [39m[1m[2m 31.86 kB[22m[1m[22m[2m │ gzip:   3.83 kB[22m
+[2mdist/[22m[35massets/docs-Cej8LY05.css                                     [39m[1m[2m126.17 kB[22m[1m[22m[2m │ gzip:  19.65 kB[22m
+[2mdist/[22m[36massets/circle-r5JI9U6x.js                                    [39m[1m[2m  0.33 kB[22m[1m[22m[2m │ gzip:   0.26 kB[22m
+[2mdist/[22m[36massets/square-Bw3X_DWU.js                                    [39m[1m[2m  0.35 kB[22m[1m[22m[2m │ gzip:   0.28 kB[22m
+[2mdist/[22m[36massets/plus-BP8mI6Ov.js                                      [39m[1m[2m  0.36 kB[22m[1m[22m[2m │ gzip:   0.27 kB[22m
+[2mdist/[22m[36massets/arrow-right-Dj4oBobv.js                               [39m[1m[2m  0.37 kB[22m[1m[22m[2m │ gzip:   0.29 kB[22m
+[2mdist/[22m[36massets/arrow-left-Bfen_xY1.js                                [39m[1m[2m  0.37 kB[22m[1m[22m[2m │ gzip:   0.29 kB[22m
+[2mdist/[22m[36massets/play-Bep1xCtd.js                                      [39m[1m[2m  0.39 kB[22m[1m[22m[2m │ gzip:   0.30 kB[22m
+[2mdist/[22m[36massets/rotate-ccw-CzzJQ4c7.js                                [39m[1m[2m  0.40 kB[22m[1m[22m[2m │ gzip:   0.31 kB[22m
+[2mdist/[22m[36massets/lock-DzcohBr5.js                                      [39m[1m[2m  0.41 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+[2mdist/[22m[36massets/paperclip-loqtUiAR.js                                 [39m[1m[2m  0.44 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+[2mdist/[22m[36massets/circle-alert-BCidjUcM.js                              [39m[1m[2m  0.48 kB[22m[1m[22m[2m │ gzip:   0.32 kB[22m
+[2mdist/[22m[36massets/send-C5iuSFvP.js                                      [39m[1m[2m  0.49 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
+[2mdist/[22m[36massets/shield-check-DVJhAOnC.js                              [39m[1m[2m  0.52 kB[22m[1m[22m[2m │ gzip:   0.37 kB[22m
+[2mdist/[22m[36massets/refresh-cw-Cqk_36B0.js                                [39m[1m[2m  0.52 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
+[2mdist/[22m[36massets/phone-CkL-A_v3.js                                     [39m[1m[2m  0.53 kB[22m[1m[22m[2m │ gzip:   0.35 kB[22m
+[2mdist/[22m[36massets/key-round-BI56nBEf.js                                 [39m[1m[2m  0.56 kB[22m[1m[22m[2m │ gzip:   0.38 kB[22m
+[2mdist/[22m[36massets/volume-2-bT1e1vnx.js                                  [39m[1m[2m  0.59 kB[22m[1m[22m[2m │ gzip:   0.40 kB[22m
+[2mdist/[22m[36massets/circle-dashed-6ytrP4qu.js                             [39m[1m[2m  0.78 kB[22m[1m[22m[2m │ gzip:   0.42 kB[22m
+[2mdist/[22m[36massets/Knowledge-dlIwwvhU.js                                 [39m[1m[2m  0.95 kB[22m[1m[22m[2m │ gzip:   0.59 kB[22m
+[2mdist/[22m[36massets/Billing-BgL713KH.js                                   [39m[1m[2m  1.00 kB[22m[1m[22m[2m │ gzip:   0.52 kB[22m
+[2mdist/[22m[36massets/Personalise-CqHc0EF2.js                               [39m[1m[2m  2.03 kB[22m[1m[22m[2m │ gzip:   1.12 kB[22m
+[2mdist/[22m[36massets/Team-Bia9mrwp.js                                      [39m[1m[2m  2.48 kB[22m[1m[22m[2m │ gzip:   1.11 kB[22m
+[2mdist/[22m[36massets/Profile-DKJltqT-.js                                   [39m[1m[2m  2.69 kB[22m[1m[22m[2m │ gzip:   1.31 kB[22m
+[2mdist/[22m[36massets/sources-Cy1xGwJe.js                                   [39m[1m[2m  3.71 kB[22m[1m[22m[2m │ gzip:   1.51 kB[22m
+[2mdist/[22m[36massets/EmptyCanvas-BQOdW4OF.js                               [39m[1m[2m  3.72 kB[22m[1m[22m[2m │ gzip:   1.45 kB[22m
+[2mdist/[22m[36massets/Capabilities-CQOdPd3y.js                              [39m[1m[2m  3.98 kB[22m[1m[22m[2m │ gzip:   1.76 kB[22m
+[2mdist/[22m[36massets/Deliverables-BjliBn-t.js                              [39m[1m[2m  4.13 kB[22m[1m[22m[2m │ gzip:   1.87 kB[22m
+[2mdist/[22m[36massets/Audit-BbrXTJZG.js                                     [39m[1m[2m  4.25 kB[22m[1m[22m[2m │ gzip:   1.83 kB[22m
+[2mdist/[22m[36massets/KbImport-CTINjlfP.js                                  [39m[1m[2m  4.88 kB[22m[1m[22m[2m │ gzip:   2.25 kB[22m
+[2mdist/[22m[36massets/Start-BINWMBNL.js                                     [39m[1m[2m  4.95 kB[22m[1m[22m[2m │ gzip:   2.29 kB[22m
+[2mdist/[22m[36massets/SupportQueue-Clwzqo9b.js                              [39m[1m[2m  4.96 kB[22m[1m[22m[2m │ gzip:   2.01 kB[22m
+[2mdist/[22m[36massets/Onboarding-BUoGVgV7.js                                [39m[1m[2m  5.00 kB[22m[1m[22m[2m │ gzip:   2.13 kB[22m
+[2mdist/[22m[36massets/Scorecard-vAhn9acA.js                                 [39m[1m[2m  5.09 kB[22m[1m[22m[2m │ gzip:   1.88 kB[22m
+[2mdist/[22m[36massets/Evals-B9LWAXsT.js                                     [39m[1m[2m  5.41 kB[22m[1m[22m[2m │ gzip:   2.38 kB[22m
+[2mdist/[22m[36massets/Deck-D0mdsH2g.js                                      [39m[1m[2m  5.67 kB[22m[1m[22m[2m │ gzip:   2.59 kB[22m
+[2mdist/[22m[36massets/DeepReview-CaBZHe5E.js                                [39m[1m[2m  5.92 kB[22m[1m[22m[2m │ gzip:   1.81 kB[22m
+[2mdist/[22m[36massets/liveops-AHJbdGk8.js                                   [39m[1m[2m  6.04 kB[22m[1m[22m[2m │ gzip:   2.18 kB[22m
+[2mdist/[22m[36massets/Members-asaqLBMn.js                                   [39m[1m[2m  6.04 kB[22m[1m[22m[2m │ gzip:   2.05 kB[22m
+[2mdist/[22m[36massets/Accountability-D9WCC6vk.js                            [39m[1m[2m  6.06 kB[22m[1m[22m[2m │ gzip:   2.36 kB[22m
+[2mdist/[22m[36massets/agent-Gs4Nbl5n.js                                     [39m[1m[2m  6.12 kB[22m[1m[22m[2m │ gzip:   2.58 kB[22m
+[2mdist/[22m[36massets/Critique-DD0_OBUO.js                                  [39m[1m[2m  6.46 kB[22m[1m[22m[2m │ gzip:   2.70 kB[22m
+[2mdist/[22m[36massets/Reviewer-CxKaqWP_.js                                  [39m[1m[2m  6.46 kB[22m[1m[22m[2m │ gzip:   2.60 kB[22m
+[2mdist/[22m[36massets/OwnerWorkspace-6isTobze.js                            [39m[1m[2m  6.58 kB[22m[1m[22m[2m │ gzip:   2.52 kB[22m
+[2mdist/[22m[36massets/OfficeCards-B0LY37XX.js                               [39m[1m[2m  6.62 kB[22m[1m[22m[2m │ gzip:   2.32 kB[22m
+[2mdist/[22m[36massets/Checkin-ea7eQiPu.js                                   [39m[1m[2m  6.75 kB[22m[1m[22m[2m │ gzip:   2.45 kB[22m
+[2mdist/[22m[36massets/Home-Rrb5APyo.js                                      [39m[1m[2m  6.86 kB[22m[1m[22m[2m │ gzip:   2.81 kB[22m
+[2mdist/[22m[36massets/Fulfilment-DzDR9hOc.js                                [39m[1m[2m  6.88 kB[22m[1m[22m[2m │ gzip:   2.76 kB[22m
+[2mdist/[22m[36massets/GoalCard-8Rg-2lqZ.js                                  [39m[1m[2m  6.93 kB[22m[1m[22m[2m │ gzip:   2.61 kB[22m
+[2mdist/[22m[36massets/Actions-CFdShfVl.js                                   [39m[1m[2m  6.97 kB[22m[1m[22m[2m │ gzip:   2.82 kB[22m
+[2mdist/[22m[36massets/Credits-32X9IlQR.js                                   [39m[1m[2m  7.13 kB[22m[1m[22m[2m │ gzip:   2.76 kB[22m
+[2mdist/[22m[36massets/Crm-CWc_aygy.js                                       [39m[1m[2m  7.32 kB[22m[1m[22m[2m │ gzip:   2.72 kB[22m
+[2mdist/[22m[36massets/Chain-COHvRI8I.js                                     [39m[1m[2m  7.40 kB[22m[1m[22m[2m │ gzip:   3.06 kB[22m
+[2mdist/[22m[36massets/media-B9PIWM0B.js                                     [39m[1m[2m  7.64 kB[22m[1m[22m[2m │ gzip:   2.85 kB[22m
+[2mdist/[22m[36massets/Sales-C7xQBxBk.js                                     [39m[1m[2m  7.98 kB[22m[1m[22m[2m │ gzip:   3.08 kB[22m
+[2mdist/[22m[36massets/Coaching-CQo89szP.js                                  [39m[1m[2m  8.06 kB[22m[1m[22m[2m │ gzip:   3.08 kB[22m
+[2mdist/[22m[36massets/DayOne-CMuLLNYO.js                                    [39m[1m[2m  8.35 kB[22m[1m[22m[2m │ gzip:   3.14 kB[22m
+[2mdist/[22m[36massets/Workers-CnE2_uVy.js                                   [39m[1m[2m  8.41 kB[22m[1m[22m[2m │ gzip:   3.46 kB[22m
+[2mdist/[22m[36massets/BuildPanel-B0IhOPN5.js                                [39m[1m[2m  8.44 kB[22m[1m[22m[2m │ gzip:   3.31 kB[22m
+[2mdist/[22m[36massets/Watch-DRCBkSSo.js                                     [39m[1m[2m  8.57 kB[22m[1m[22m[2m │ gzip:   3.13 kB[22m
+[2mdist/[22m[36massets/Workspace-CS7udyhS.js                                 [39m[1m[2m  8.69 kB[22m[1m[22m[2m │ gzip:   3.18 kB[22m
+[2mdist/[22m[36massets/Live-CPguroGK.js                                      [39m[1m[2m  8.89 kB[22m[1m[22m[2m │ gzip:   2.75 kB[22m
+[2mdist/[22m[36massets/Leads-CNJTNhEo.js                                     [39m[1m[2m  9.53 kB[22m[1m[22m[2m │ gzip:   3.79 kB[22m
+[2mdist/[22m[36massets/Studio-DzYI0eld.js                                    [39m[1m[2m  9.64 kB[22m[1m[22m[2m │ gzip:   3.46 kB[22m
+[2mdist/[22m[36massets/OwnerCredits-C-Ice2Q-.js                              [39m[1m[2m  9.79 kB[22m[1m[22m[2m │ gzip:   3.33 kB[22m
+[2mdist/[22m[36massets/WebinarOps-B6CJDeDs.js                                [39m[1m[2m  9.86 kB[22m[1m[22m[2m │ gzip:   3.68 kB[22m
+[2mdist/[22m[36massets/Computer-B8RfuU1h.js                                  [39m[1m[2m  9.96 kB[22m[1m[22m[2m │ gzip:   3.72 kB[22m
+[2mdist/[22m[36massets/Setup-CJm0VI3m.js                                     [39m[1m[2m  9.97 kB[22m[1m[22m[2m │ gzip:   3.44 kB[22m
+[2mdist/[22m[36massets/Settings-DxlAQFZN.js                                  [39m[1m[2m  9.99 kB[22m[1m[22m[2m │ gzip:   3.79 kB[22m
+[2mdist/[22m[36massets/Goals-DEP_sa_S.js                                     [39m[1m[2m 10.67 kB[22m[1m[22m[2m │ gzip:   4.04 kB[22m
+[2mdist/[22m[36massets/Students-Cw7ZjgaB.js                                  [39m[1m[2m 10.69 kB[22m[1m[22m[2m │ gzip:   3.82 kB[22m
+[2mdist/[22m[36massets/Inbox-DczrylbX.js                                     [39m[1m[2m 10.71 kB[22m[1m[22m[2m │ gzip:   3.91 kB[22m
+[2mdist/[22m[36massets/Channels-7BFSXH0Y.js                                  [39m[1m[2m 10.72 kB[22m[1m[22m[2m │ gzip:   3.93 kB[22m
+[2mdist/[22m[36massets/AdsOps-CzuKARlH.js                                    [39m[1m[2m 11.89 kB[22m[1m[22m[2m │ gzip:   4.46 kB[22m
+[2mdist/[22m[36massets/Calls-D228EKWn.js                                     [39m[1m[2m 13.03 kB[22m[1m[22m[2m │ gzip:   4.35 kB[22m
+[2mdist/[22m[36massets/Help-uCDNESgI.js                                      [39m[1m[2m 13.60 kB[22m[1m[22m[2m │ gzip:   5.29 kB[22m
+[2mdist/[22m[36massets/VoiceAgent-DdQ0Alj6.js                                [39m[1m[2m 14.03 kB[22m[1m[22m[2m │ gzip:   5.47 kB[22m
+[2mdist/[22m[36massets/CommandCentre-BF1Tevdh.js                             [39m[1m[2m 14.47 kB[22m[1m[22m[2m │ gzip:   5.10 kB[22m
+[2mdist/[22m[36massets/Chat-Bk8ScoCd.js                                      [39m[1m[2m 14.73 kB[22m[1m[22m[2m │ gzip:   5.30 kB[22m
+[2mdist/[22m[36massets/Queue-BmMWZ9SF.js                                     [39m[1m[2m 14.85 kB[22m[1m[22m[2m │ gzip:   5.29 kB[22m
+[2mdist/[22m[36massets/Diagnostic-DD695HR_.js                                [39m[1m[2m 15.48 kB[22m[1m[22m[2m │ gzip:   5.47 kB[22m
+[2mdist/[22m[36massets/Builder-DzWH6mCn.js                                   [39m[1m[2m 16.34 kB[22m[1m[22m[2m │ gzip:   5.36 kB[22m
+[2mdist/[22m[36massets/Console-BXkmPQeY.js                                   [39m[1m[2m 21.89 kB[22m[1m[22m[2m │ gzip:   6.42 kB[22m
+[2mdist/[22m[36massets/Beyond-Ci-uTYok.js                                    [39m[1m[2m 26.48 kB[22m[1m[22m[2m │ gzip:   7.73 kB[22m
+[2mdist/[22m[36massets/OwnerCommand-BtXGGw7a.js                              [39m[1m[2m 30.39 kB[22m[1m[22m[2m │ gzip:   8.81 kB[22m
+[2mdist/[22m[36massets/Office-BFNI2TLm.js                                    [39m[1m[2m 35.86 kB[22m[1m[22m[2m │ gzip:  10.22 kB[22m
+[2mdist/[22m[36massets/door-B2zmPtwF.js                                      [39m[1m[2m 35.97 kB[22m[1m[22m[2m │ gzip:   9.89 kB[22m
+[2mdist/[22m[36massets/AgentPlus-CwS7LluD.js                                 [39m[1m[2m 49.26 kB[22m[1m[22m[2m │ gzip:  13.56 kB[22m
+[2mdist/[22m[36massets/Agent-CKLTshFV.js                                     [39m[1m[2m157.05 kB[22m[1m[22m[2m │ gzip:  41.59 kB[22m
+[2mdist/[22m[36massets/Coach-C3st8ik2.js                                     [39m[1m[2m169.64 kB[22m[1m[22m[2m │ gzip:  56.58 kB[22m
+[2mdist/[22m[36massets/docs-BoYN9nr0.js                                      [39m[1m[2m177.14 kB[22m[1m[22m[2m │ gzip:  57.20 kB[22m
+[2mdist/[22m[36massets/app-CPn6-tam.js                                       [39m[1m[2m197.22 kB[22m[1m[22m[2m │ gzip:  53.32 kB[22m
+[2mdist/[22m[36massets/revenue-charts-kpi-DTZfwNNK.js                        [39m[1m[2m429.39 kB[22m[1m[22m[2m │ gzip: 115.98 kB[22m
+[32m✓ built in 19.89s[39m
+door-assets: 23 public files

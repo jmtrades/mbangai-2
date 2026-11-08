@@ -1,0 +1,16 @@
+== test_ads_analysis: 23 passed in 15.56s
+== test_agentic_routes: 3 passed, 5 warnings in 15.73s
+== test_brief: 3 passed, 5 warnings in 12.52s
+== test_build1: 1 failed, 11 passed, 5 warnings in 15.81s
+== test_core: 31 passed, 5 warnings in 59.03s
+== test_diagnostic_critique: 12 passed, 5 warnings in 10.88s
+== test_exec_notify: 6 passed in 5.19s
+== test_exec_social: 9 passed in 4.81s
+== test_icp_offer_fidelity: 11 passed, 5 warnings in 10.35s
+== test_lead_followups: 3 passed, 5 warnings in 12.89s
+== test_owner_command_truth: 10 passed, 6 warnings in 15.40s
+== test_signup_nocode: 16 passed, 5 warnings in 21.31s
+== test_studio: 15 passed, 5 warnings in 11.13s
+== test_support_v1: 6 passed, 5 warnings in 12.33s
+
+[exited with code 0]
