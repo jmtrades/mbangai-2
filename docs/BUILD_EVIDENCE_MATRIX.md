@@ -201,14 +201,15 @@ Junior's Prompt A only; Prompts B and C were not run. No level below changes and
 | Measure | Per file (8 parallel) | Integrated (4 shards, files share a process) |
 |---|---|---|
 | Test files | 308 | 308 |
-| Passed | 4,856 | see integrated_shards_summary.txt |
-| Failed + errors | 22 + 2 | 92 distinct ids |
-| Skipped | 35 | |
+| Passed | 4,856 | 4,775 (counted from progress marks; the double `-q` removed pytest's summary line) |
+| Failed + errors | 22 + 2 | 90 + 19 marks, 92 distinct listed ids |
+| Skipped | 35 | 34 |
 | Deselected / timed out | 0 / 0 | 0 / 0 |
 | `npm run build` / `check` | exit 0 / exit 0 | |
 
 Per-file failures are the set classified one by one in docs/TEST_RUN_CLASSIFICATION_fdb1e55a.md, minus the fixed hardening3 race; no new id. New skip: the POSIX-only process-group kill in test_voice_linux_adapter.
-**The integrated run is not clean:** 68 ids fail only when files share a process (shared module state and demo DB; an earlier shard run at d796f5ce listed 107 lines, a different shard count, so this isn't comparable like for like). They were not classified individually, and interoperability across the whole app is therefore not established by these totals. No Linux run exists.
+**The integrated run is not clean:** 68 ids fail only when files share a process (a sample of the errors points to shared module state and demo data; an earlier shard run in this session listed 107 failure lines with a different shard count, so it isn't comparable like for like). They were not classified individually, and interoperability across the whole app is therefore not established by these totals. No Linux run exists.
+Also seen in the integrated logs: repeated `no such table: ge_goals` tracebacks from the goal ticker, caught and printed. `goal_engine.init` remembers a database by path, so a file replaced at the same path while the process lives keeps a stale memo. Seen with test databases; low risk in production because a restore stops the process, not fixed at this pin.
 Store after the last change: ledger chain ok, 16,622 lines, head 01ece7ae, 11,751 blobs with 0 mismatches, 8 LFS payloads ok, no committed store change since base.
 
 Changes by package in this pass (levels unchanged):

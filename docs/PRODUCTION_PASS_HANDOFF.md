@@ -27,7 +27,7 @@ The full live vision is not complete. Nothing here is REAL VERIFIED.
 | 7 | Provider paths still not implemented: signup mail provider, refund executor, community adapters, HubSpot (a mock), a CRM create-field apply path when not live | P18, P56, P59, P61 can't reach live acceptance | Gates and interfaces exist |
 | 8 | Audit every flow node executor and every webinar and challenge journey against real adapters | P15, P28, P29, s11 | Node types and gates tested on fixtures |
 | 9 | Backup: owner workspace folders outside the set (`member_browser/` holds sign-in state, so owner decides first), restore drill unscheduled, off-site copy | DR incomplete | Weekly full-store units written, disabled |
-| 10 | Smaller: 11 hard-coded `/workspace` paths, `errors.jsonl` unscrubbed paths, blank `OPERATOR_KNOWLEDGE_STORE` semantics, cancelled lifecycle steps unreadable over HTTP, integrated P36/P45 historic concerns | Low | Listed in the review docs |
+| 10 | Smaller: 11 hard-coded `/workspace` paths, `errors.jsonl` unscrubbed paths, blank `OPERATOR_KNOWLEDGE_STORE` semantics, cancelled lifecycle steps unreadable over HTTP, goal engine's table memo goes stale if a database file is replaced at the same path | Low | Listed in the review docs |
 
 ## 2. Decisions needed
 

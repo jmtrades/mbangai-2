@@ -1,8 +1,5 @@
 Integrated run: scripts/pytest_shards.py on the same frozen snapshot of fe04f19df01161a0f7fc86b4a52ee225f00046c3, 4 processes, files share a process per shard.
-shard0.txt: no summary line
-shard1.txt: no summary line
-shard2.txt: no summary line
-shard3.txt: no summary line
+No pytest summary line: the runner already passes -q and a second -q was added, which removes it. Counted from progress marks across the 4 shards: 4,775 passed, 90 failed, 19 errors, 34 skipped. Shard exit code 1, 1,895 s.
 
 Distinct failing/erroring ids: 92; also failing per file: 24; failing ONLY when files share a process: 68
 
