@@ -47,3 +47,7 @@ None of the six was a product defect. The earlier guess that test_provenance was
 ## Older lists
 
 The roughly 22 older ids are this same list: comparing `failing_ids.txt` with the earlier full runs showed no new id, so they aren't an additional set. The older shared-process figures (68 ids, of which 47 inferred, 4 not reproduced, 17 proven) are in `docs/SHARED_FAILURES_CLASSIFICATION.md`. The latest full run used 3 shards, each a single process, with no failure outside this list. That is evidence the leakers no longer break those shards. It is not a one-process run and it isn't a Linux run.
+
+## Update at 8db95f01
+
+Pin `8db95f010ee9960c338dc971b436e679aad216fc`, tree `c84a2767285a27668d2c662614380ef65e3ec967`. Windows only, 3 shards, about 67 minutes: **5,246 passed, 16 failed, 1 error, 31 skipped, 3 xfailed.** Logs and ids: `docs/baselines/final-completion-8db95f01`. The 15 failures and the error above remain. One more is open and unclassified: `test_provenance::test_student_ask_about_hammer_them_has_no_ownership_claim` hangs in shard order and passes alone, cause not yet found.

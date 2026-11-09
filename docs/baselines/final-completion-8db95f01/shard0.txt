@@ -1,0 +1,217 @@
+FILES: tests\test_acceptance_a.py tests\test_goal_scenarios.py tests\test_ad_strategies.py tests\test_voice_audio.py tests\test_release_prep.py tests\test_voice_linux_adapter.py tests\test_internal_gaps.py tests\test_fix6.py tests\test_webinar_hosting.py tests\test_exec_booking.py tests\test_agentpc_isolation.py tests\test_grokparity2.py tests\test_lifecycle_segments.py tests\test_financial_model.py tests\test_signup_nocode.py tests\test_brand_surfaces.py tests\test_goals_durability.py tests\test_parity_v5.py tests\test_video_ads.py tests\test_icp_offer_fidelity.py tests\test_strategy_manifests.py tests\test_hiring_lifecycle.py tests\test_creative_diversification.py tests\test_refund_executor.py tests\test_agentic_fixes.py tests\test_capmap.py tests\test_chain_e2e.py tests\test_meaning_guard.py tests\test_exact_money.py tests\test_youtube_mac.py tests\test_onboarding_roadmap.py tests\test_polish1.py tests\test_video_ads_chat.py tests\test_web_a11y_static.py tests\test_capacity_model.py tests\test_rev_share.py tests\test_lead_magnet.py tests\test_community_live.py tests\test_knowledge_store_authorship.py tests\test_exec_email.py tests\test_public_proxy.py tests\test_persona_t217.py tests\test_webinar_system.py tests\test_web_ops_screens.py tests\test_growth_systems_t215.py tests\test_beyond.py tests\test_exec_social_schedule.py tests\test_support_v1.py tests\test_content_engine.py tests\test_hubspot_live_export.py tests\test_edge_cases.py tests\test_deep_review.py tests\test_coaching.py tests\test_webinar_chain.py tests\test_funnel_live.py tests\test_viktor_office.py tests\test_studio.py tests\test_builder.py tests\test_launch_signup.py tests\test_webinar_task_unique.py tests\test_agentichard_safety.py tests\test_exec_social.py tests\test_calendar_live.py tests\test_exec_stripe.py tests\test_topnames_layer.py tests\test_higgsfield_only.py tests\test_audit_fixes2.py tests\test_robustness.py tests\test_usage_metering.py tests\test_l48_security.py tests\test_scale1_kbstore.py tests\test_web_preview.py tests\test_provenance.py tests\test_member_memory.py tests\test_live_proof.py tests\test_video_ads_tiktok.py tests\test_schema_after_db_replaced.py tests\test_member_journey_controlled.py tests\test_tenancy.py tests\test_exec_calendly.py tests\test_research.py tests\test_error_log_and_paths.py tests\test_lock_interprocess.py tests\test_ledger_hold.py tests\test_exec_polish.py tests\test_live_guard_root.py tests\test_schedules.py tests\test_voice_style.py tests\test_domains_polish.py tests\test_sites.py tests\test_webinar_registration_tracking.py tests\test_translate.py tests\test_brief.py tests\test_backup_restore.py tests\test_credits_concurrency.py tests\test_call_json_harden.py tests\test_fix5q_ads.py tests\test_browser_watchdog.py tests\test_fix5q_domain_gbp.py tests\test_fix3_brand.py tests\test_personalise_unique.py tests\test_fix3_coach.py tests\test_fix7_setup_msg.py tests\test_meaning_units.py tests\test_agent_ops_crm_read.py tests\test_db_pathlock.py tests\test_agentichard_onboarding.py tests\test_fix3_setup_a11y.py tests\test_audit_input_types.py
+........................................................................ [  5%]
+...........................................................s............ [ 10%]
+................................s....................................... [ 15%]
+........................................................................ [ 20%]
+..........s......................F...................................... [ 26%]
+........................................................................ [ 31%]
+........................................................................ [ 36%]
+........................................................................ [ 41%]
+........................................................................ [ 47%]
+........................................................................ [ 52%]
+........................................................................ [ 57%]
+........................................................................ [ 62%]
+........................................................................ [ 67%]
+........................................................................ [ 73%]
+.s...................................................................... [ 78%]
+..........................................................F.....F....... [ 83%]
+...................................................F..............F..... [ 88%]
+........................................................................ [ 94%]
+............................s...F.......s............................... [ 99%]
+.........                                                                [100%]
+================================== FAILURES ===================================
+___________________________ test_publish_validation ___________________________
+
+base = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1432/test_publish_validation0')
+
+    def test_publish_validation(base):
+        k = "a" * 32; d = sb.store(k) / "todo"; d.mkdir(parents=True)
+        (d / "app.py").write_text("from flask import Flask\napp=Flask(__name__)\n"); (d / ".env").write_text("X=1")
+        (d / "venv").mkdir(); (d / "venv" / "big").write_text("x")
+        with pytest.raises(A.AppError): A.publish(k, "todo", start="pip install flask && python3 app.py")
+        with pytest.raises(A.AppError): A.publish(k, "nope")
+        r = A.publish(k, "todo", start="python3 app.py")
+        assert r["url"] == f"/p/{r['tok']}/" and A.find(r["tok"]) and r["zip"] == "todo.zip" and (sb.store(k) / "todo.zip").exists()
+        src = A.app_dir(k, r["tok"]) / "src"
+        assert (src / "app.py").exists() and not (src / ".env").exists() and not (src / "venv").exists()
+>       os.symlink("/etc/passwd", d / "pw.txt")
+E       OSError: [WinError 1314] A required privilege is not held by the client: '/etc/passwd' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1432\\test_publish_validation0\\members\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\files\\todo\\pw.txt'
+
+tests\test_grokparity2.py:49: OSError
+________________ test_login_limiter_is_shared_across_processes ________________
+
+    def test_login_limiter_is_shared_across_processes():
+        from operator_ai import auth
+        auth._FAILS.clear()
+        code = ("from operator_ai import auth\n"
+                "for _ in range(auth.FAIL_LIMIT): auth.note_failure('192.0.2.5', 'sharedvictim')\n")
+        subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ}, check=True, timeout=120)   # "another worker"
+        assert auth.throttled("192.0.2.6", "sharedvictim") > 0          # this worker sees the other worker's failures
+        assert auth.throttled("192.0.2.6", "someoneelse") == 0
+        auth.clear_failures("192.0.2.5", "sharedvictim")
+        assert auth.throttled("192.0.2.6", "sharedvictim") == 0
+        db = Path(os.environ["OPERATOR_DATA_DIR"]) / "run" / "login_fails.db"
+>       assert db.exists() and (db.stat().st_mode & 0o777) == 0o600
+E       AssertionError: assert (True and (33206 & 511) == 384)
+E        +  where True = exists()
+E        +    where exists = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_yw8a811g/file67/run/login_fails.db').exists
+E        +  and   33206 = os.stat_result(st_mode=33206, st_ino=1688849862110201, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=12288, st_atime=1794205836, st_mtime=1794205836, st_ctime=1794205833).st_mode
+E        +    where os.stat_result(st_mode=33206, st_ino=1688849862110201, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=12288, st_atime=1794205836, st_mtime=1794205836, st_ctime=1794205833) = stat()
+E        +      where stat = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_yw8a811g/file67/run/login_fails.db').stat
+
+tests\test_audit_fixes2.py:19: AssertionError
+__________________ test_backup_catchup_runs_only_when_stale ___________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1432/test_backup_catchup_runs_only_0')
+
+    def test_backup_catchup_runs_only_when_stale(tmp_path):
+        bk = tmp_path / "bk"; bk.mkdir()
+        fresh = bk / "data_20990101_000000_000.tgz"; fresh.write_bytes(b"x")
+        r = subprocess.run(["bash", str(ROOT / "scripts" / "backup_catchup.sh"), "120"], env={**os.environ, "OPERATOR_BACKUP_DIR": str(bk)},
+                           capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0 and "backing up" not in r.stdout       # fresh archive -> nothing to do
+        old = time.time() - 3 * 3600; os.utime(fresh, (old, old))
+        r = subprocess.run(["bash", str(ROOT / "scripts" / "backup_catchup.sh"), "120", "--verify"], env={**os.environ, "OPERATOR_BACKUP_DIR": str(bk)},
+                           capture_output=True, text=True, timeout=600)
+>       assert "backing up now" in r.stdout
+E       AssertionError: assert 'backing up now' in '2026-11-08T22:30:39-08:00 catch-up: another run holds the lock, skipping\n'
+E        +  where '2026-11-08T22:30:39-08:00 catch-up: another run holds the lock, skipping\n' = CompletedProcess(args=['bash', 'C:\\Users\\ramse\\mbangai\\operator-ai\\scripts\\backup_catchup.sh', '120', '--verify'...g\n', stderr='C:\\Users\\ramse\\mbangai\\operator-ai\\scripts\\backup_catchup.sh: line 11: flock: command not found\n').stdout
+
+tests\test_audit_fixes2.py:97: AssertionError
+__________ test_student_ask_about_hammer_them_has_no_ownership_claim __________
+
+    def test_student_ask_about_hammer_them_has_no_ownership_claim():
+        s = client("student")
+        top = (db.q("SELECT MAX(id) m FROM runs", one=True) or {}).get("m") or 0
+        try:
+            r = s.post("/api/coach", json={"question": "How does the hammer them retargeting strategy work, how many impressions per lead? (prov test)"}).json()
+            end = time.time() + 240       # the first owner index load takes about 30 s alone, longer with other test shards running
+            while time.time() < end:
+                out = s.get(f"/api/runs/{r['run_id']}").json()
+                if out.get("status") in ("done", "error"): break
+                time.sleep(0.2)
+            o = out["output"]
+>           assert o, f"the run never finished: {out.get('status')}"
+E           AssertionError: the run never finished: running
+E           assert None
+
+tests\test_provenance.py:57: AssertionError
+___________ test_tenant_create_writes_password_file_never_prints_it ___________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x000001AE03FCE350>
+
+    def test_tenant_create_writes_password_file_never_prints_it(capsys):
+        tid = f"c{uuid.uuid4().hex[:8]}"
+        assert MK.main([tid, "Fictional Client Ltd"]) == 0
+        f = tenancy.tenant_dir(tid) / "owner_password.txt"; pw = f.read_text().strip()
+>       assert stat.S_IMODE(os.stat(f).st_mode) == 0o600 and pw not in capsys.readouterr().out
+E       AssertionError: assert (438 == 384)
+E        +  where 438 = <built-in function S_IMODE>(33206)
+E        +    where <built-in function S_IMODE> = stat.S_IMODE
+E        +    and   33206 = os.stat_result(st_mode=33206, st_ino=2814749768953577, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=26, st_atime=1794206621, st_mtime=1794206621, st_ctime=1794206621).st_mode
+E        +      where os.stat_result(st_mode=33206, st_ino=2814749768953577, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=26, st_atime=1794206621, st_mtime=1794206621, st_ctime=1794206621) = <built-in function stat>(WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_yw8a811g/file75/tenants/c22d3a3b6/owner_password.txt'))
+E        +        where <built-in function stat> = os.stat
+
+tests\test_live_proof.py:66: AssertionError
+---------------------------- Captured stdout call -----------------------------
+tenant c22d3a3b6 (client, kb_scope=empty) created; owner 'owner' password in C:\Users\ramse\AppData\Local\Temp\opai_test_yw8a811g\file75\tenants\c22d3a3b6\owner_password.txt (mode 600, not printed)
+workspace: /t/c22d3a3b6/...   Meta webhook: /t/c22d3a3b6/webhooks/meta   live switches: OFF
+_______________________ test_backup_restore_round_trip ________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1432/test_backup_restore_round_trip0')
+
+    def test_backup_restore_round_trip(tmp_path):
+        data, bk = tmp_path / "data", tmp_path / "bk"
+        _db(data / "operator.db", "one"); _db(data / "tenants/registry.db", "reg1"); _db(data / "tenants/acme/tenant.db", "acme1")
+        env = {**os.environ, "OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_DIR": str(bk)}
+        subprocess.run(["bash", str(ROOT / "scripts/backup.sh")], env=env, check=True, capture_output=True)
+        (arc,) = list(bk.glob("data_*.tgz"))
+>       assert oct(arc.stat().st_mode & 0o777) == "0o600"
+E       AssertionError: assert '0o666' == '0o600'
+E         
+E         - 0o600
+E         + 0o666
+
+tests\test_backup_restore.py:18: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_acceptance_a.py::TestScenario1MemberLifecycle::test_signup_to_truthful_empty_workspace_then_logout_login_reset
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_acceptance_a.py::TestScenario1MemberLifecycle::test_signup_to_truthful_empty_workspace_then_logout_login_reset
+tests/test_acceptance_a.py::TestScenario1MemberLifecycle::test_signup_to_truthful_empty_workspace_then_logout_login_reset
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_acceptance_a.py::TestScenario1MemberLifecycle::test_signup_to_truthful_empty_workspace_then_logout_login_reset
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\api_flows.py:153: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+tests/test_acceptance_a.py::TestScenario1MemberLifecycle::test_signup_to_truthful_empty_workspace_then_logout_login_reset
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:1246: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_acceptance_a.py: 15 warnings
+tests/test_goal_scenarios.py: 8 warnings
+tests/test_webinar_system.py: 10 warnings
+tests/test_webinar_task_unique.py: 1 warning
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\webinar_system.py:179: DeprecationWarning: 'maxsplit' is passed as positional argument
+    _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+1348.24s call     tests/test_translate.py::test_coach_run_uses_the_english_query
+331.48s call     tests/test_robustness.py::test_no_5xx_on_wrong_shaped_bodies
+290.33s call     tests/test_video_ads.py::test_full_pipeline_renders_crops_lengths_thumbs
+242.01s call     tests/test_provenance.py::test_student_ask_about_hammer_them_has_no_ownership_claim
+176.13s call     tests/test_robustness.py::test_no_5xx_on_any_get_for_any_role
+50.14s call     tests/test_webinar_chain.py::test_owner_only_notes_never_reach_students
+34.66s call     tests/test_release_prep.py::test_real_store_is_hydrated_read_only
+27.94s setup    tests/test_acceptance_a.py::TestScenario1MemberLifecycle::test_signup_to_truthful_empty_workspace_then_logout_login_reset
+27.57s call     tests/test_backup_restore.py::test_backup_restore_round_trip
+21.65s call     tests/test_higgsfield_only.py::test_no_other_generation_path_in_source
+20.86s call     tests/test_grokparity2.py::test_video_per_member_daily_clip_cap_and_owner_status
+20.48s call     tests/test_video_ads.py::test_music_only_and_silent
+15.75s call     tests/test_internal_gaps.py::test_a_killed_worker_process_leaves_an_unclear_write_held_and_a_new_process_never_repeats_it
+15.39s call     tests/test_webinar_task_unique.py::test_processes_racing_to_draft_the_same_reminder_create_one_draft
+14.39s call     tests/test_webinar_task_unique.py::test_processes_racing_to_claim_the_same_task_get_exactly_one_winner
+=========================== short test summary info ===========================
+FAILED tests/test_grokparity2.py::test_publish_validation - OSError: [WinErro...
+FAILED tests/test_audit_fixes2.py::test_login_limiter_is_shared_across_processes
+FAILED tests/test_audit_fixes2.py::test_backup_catchup_runs_only_when_stale
+FAILED tests/test_provenance.py::test_student_ask_about_hammer_them_has_no_ownership_claim
+FAILED tests/test_live_proof.py::test_tenant_create_writes_password_file_never_prints_it
+FAILED tests/test_backup_restore.py::test_backup_restore_round_trip - Asserti...
+SKIPPED [1] tests\test_release_prep.py:391: POSIX bash wrappers (Linux deploy target)
+SKIPPED [1] tests\test_voice_linux_adapter.py:319: process-group kill is POSIX-only; on Windows the adapter kills the direct child only
+SKIPPED [1] tests\test_agentpc_isolation.py:83: asserts what a Linux box really reports
+SKIPPED [1] tests\test_webinar_chain.py:55: owner sources not on this box
+SKIPPED [1] tests\test_translate.py:39: AI budget off
+SKIPPED [1] tests\test_browser_watchdog.py:8: no Chrome on this machine
+6 failed, 1365 passed, 6 skipped, 40 warnings in 3990.69s (1:06:30)
+
+EXIT 1 after 4004s

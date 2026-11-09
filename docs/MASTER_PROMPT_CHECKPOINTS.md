@@ -87,3 +87,7 @@ Not proven: real microphone, camera, speaker, speech or remote agent video. Only
 ## Completion run, 2026-11-09 (supersedes item 5 above)
 
 Procedure links are no longer skipped: `docs/procedure_ledger/LINKS_SUMMARY.md`. Strict xfails left: the three call rows in `tests/test_member_calls.py` (real media path, agent on video, camera seen by agent). Each is marked BLOCKED with its reason. See `docs/RESIDUAL_CROSSWALK.md`, last section.
+
+## Final run, 2026-11-09
+
+Pin `8db95f010ee9960c338dc971b436e679aad216fc`, tree `c84a2767285a27668d2c662614380ef65e3ec967`. Windows only, 3 shards, about 67 minutes: **5,246 passed, 16 failed, 1 error, 31 skipped, 3 xfailed.** Logs and ids: `docs/baselines/final-completion-8db95f01`. Handoff: `docs/FINAL_HANDOFF_2026-11-09.md`.

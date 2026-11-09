@@ -323,3 +323,7 @@ Comparison (not like-for-like; different file sets): first-pass per-file run at 
 
 Corpus and store after the last change: fresh raw-byte receipt and primary manifest in docs/baselines/2026-11-08-final-pin/
 (ks_receipt.json/.txt, primary_manifest.txt).
+
+## Final completion run (2026-11-09)
+
+Pin `8db95f010ee9960c338dc971b436e679aad216fc`, tree `c84a2767285a27668d2c662614380ef65e3ec967`. Windows only, 3 shards, about 67 minutes: **5,246 passed, 16 failed, 1 error, 31 skipped, 3 xfailed.** Logs and ids: `docs/baselines/final-completion-8db95f01`. Levels are unchanged by this run: nothing is REAL VERIFIED. Row changes: `docs/RESIDUAL_CROSSWALK.md`, last section. Handoff: `docs/FINAL_HANDOFF_2026-11-09.md`.

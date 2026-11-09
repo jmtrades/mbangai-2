@@ -169,3 +169,9 @@ Still open:
 Code commit `84b72843`. The candidate is the final HEAD of the branch, which adds only this evidence on top; the bundle's `MANIFEST.json` gives its full SHA.
 
 Full run at that code commit, Windows only: 5,181 passed, 21 failed, 1 error, 31 skipped, 19 xfailed. All 22 failing ids predate this work and are not cleared. The strict xfails are the not-built lists in sections 10 and 12. Procedure-to-code links remain empty. No independent review has happened.
+
+## 14. Latest full run
+
+Pin `8db95f010ee9960c338dc971b436e679aad216fc`, tree `c84a2767285a27668d2c662614380ef65e3ec967`. Windows only, 3 shards, about 67 minutes: **5,246 passed, 16 failed, 1 error, 31 skipped, 3 xfailed.** Logs and ids: `docs/baselines/final-completion-8db95f01`. This replaces the run figures in section 13.
+
+15 failures and the error need a Linux host or a missing tool. One is open and unexplained: `test_student_ask_about_hammer_them_has_no_ownership_claim` hangs in shard order and passes alone. See `docs/FINAL_HANDOFF_2026-11-09.md`.

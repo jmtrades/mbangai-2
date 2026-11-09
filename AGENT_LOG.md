@@ -201,3 +201,12 @@ Tests/results: 84b72843, 3 shards, 41 minutes: 5,181 passed, 21 failed, 1 error,
 What's next: User's decisions in docs/APPROVAL_PACKET.md; independent review; not-built lists.
 Blockers: See docs/APPROVAL_PACKET.md. Procedure links empty. Call screen never opened and never used with real devices.
 ```
+
+```text
+Date/time: 2026-11-09 07:44 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Final completion prompt, stopped on the owner's instruction. Section 2A gaps closed in controlled tests, procedure links filled, refusals triaged, on-call requests through the chat pipeline, call screen viewed, Scenario 10 real process kill, packet, benchmark, scope audit, handoff, bundle.
+Tests/results: 8db95f01, Windows, 3 shards: 5,246 passed, 16 failed, 1 error, 31 skipped, 3 xfailed. No Linux run. Nothing REAL VERIFIED.
+What's next: Find why test_student_ask_about_hammer_them_has_no_ownership_claim hangs in shard order. Independent review. Owner decisions in docs/APPROVAL_PACKET.md.
+Blockers: Linux host, real media keys and SDK, accounts and per-action approvals. See docs/FINAL_HANDOFF_2026-11-09.md.
+```
