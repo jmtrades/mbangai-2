@@ -55,3 +55,8 @@ Not built (strict xfails): chat tools on a call, the agent on video, the agent s
 Measured: on this Windows laptop with the local System.Speech engine and real synthesised speech, three runs of one sentence: text to speech 1,101 to 1,596 ms, speech to text 1,551 to 2,699 ms, and the words came back correctly. That is one sentence on one machine with no model step. It says nothing about the Linux engines or a full turn.
 
 Not tested: no microphone, camera or speaker was used, and the screen was type-checked and built but never opened. The hands-free speech detection in the browser has never run against a real voice, so its thresholds are untuned. Linux engines remain unrun.
+
+## 5. Procedure-to-code links: skipped (usage: 35%)
+
+Skipped under your condition, not for lack of usage. The links are still empty. Each of the 969 procedures needs its own read to name a real code path and a meaningful test. The reviewed ledger is 4.3 MB, so that is the wholesale re-read you ruled out. Filling links by keyword match would look complete without being true, so I didn't do it. The 967 refused-tactic entries also remain unreviewed by anyone but the model. A bounded version, such as one package's procedures at a time, is possible if you want it later.
+
