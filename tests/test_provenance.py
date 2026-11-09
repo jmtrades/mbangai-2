@@ -48,12 +48,13 @@ def test_student_ask_about_hammer_them_has_no_ownership_claim():
     top = (db.q("SELECT MAX(id) m FROM runs", one=True) or {}).get("m") or 0
     try:
         r = s.post("/api/coach", json={"question": "How does the hammer them retargeting strategy work, how many impressions per lead? (prov test)"}).json()
-        end = time.time() + 60
+        end = time.time() + 240       # the first owner index load takes about 30 s alone, longer with other test shards running
         while time.time() < end:
             out = s.get(f"/api/runs/{r['run_id']}").json()
             if out.get("status") in ("done", "error"): break
             time.sleep(0.2)
         o = out["output"]
+        assert o, f"the run never finished: {out.get('status')}"
         blob = json.dumps({"a": o.get("answer"), "m": [c.get("method") for c in (o.get("citations") or []) + (o.get("related") or [])]})
         assert not OWNERSHIP.search(blob), blob[:400]
         hammer = [c for c in (o.get("citations") or []) + (o.get("related") or []) if re.search(r"hammer", (c.get("title", "") + c.get("quote", "")), re.I)]

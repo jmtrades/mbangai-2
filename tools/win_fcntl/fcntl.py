@@ -52,6 +52,9 @@ def _at_zero(fd, fn):
             pass
 
 
+_held_ids = {}
+
+
 def flock(f, operation):
     fd = _fd(f)
     if operation & LOCK_UN:
@@ -65,15 +68,17 @@ def flock(f, operation):
         return
     if not operation & (LOCK_EX | LOCK_SH):
         raise OSError(errno.EINVAL, "invalid flock operation")
+    ident = (os.fstat(fd).st_dev, os.fstat(fd).st_ino)    # a closed descriptor's number can come back on another file
     with _guard:
-        if fd in _held:
+        if fd in _held and _held_ids.get(fd) == ident:
             return
+        _held.discard(fd); _held_ids.pop(fd, None)
     nonblocking = bool(operation & LOCK_NB)
     while True:
         try:
             _at_zero(fd, lambda: msvcrt.locking(fd, msvcrt.LK_NBLCK, 1))
             with _guard:
-                _held.add(fd)
+                _held.add(fd); _held_ids[fd] = ident
             return
         except OSError as e:
             if nonblocking:
