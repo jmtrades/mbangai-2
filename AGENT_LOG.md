@@ -192,3 +192,12 @@ Tests/results: CONTROLLED. Focused runs recorded in docs/MASTER_PROMPT_CHECKPOIN
 What's next: Procedure links if usage allows, final full run, private bundle.
 Blockers: See docs/APPROVAL_PACKET.md.
 ```
+
+```text
+Date/time: 2026-11-09 01:37 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Skipped procedure links (would be a wholesale re-read). Final full run. Fixed three problems of mine found by an earlier full run at 414841d5, including a citation labelling regression for students. Rebuilt the private bundle.
+Tests/results: 84b72843, 3 shards, 41 minutes: 5,181 passed, 21 failed, 1 error, 31 skipped, 19 xfailed. No new failure ids; 22 older ids not re-examined. No Linux run. Nothing REAL VERIFIED.
+What's next: User's decisions in docs/APPROVAL_PACKET.md; independent review; not-built lists.
+Blockers: See docs/APPROVAL_PACKET.md. Procedure links empty. Call screen never opened and never used with real devices.
+```

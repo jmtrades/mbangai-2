@@ -1,0 +1,629 @@
+FILES: tests\test_acceptance_a.py tests\test_goal_scenarios.py tests\test_ad_strategies.py tests\test_voice_audio.py tests\test_release_prep.py tests\test_voice_linux_adapter.py tests\test_outgoing_binding.py tests\test_refund_triage.py tests\test_convo_audit_fidelity.py tests\test_connection_lifecycle.py tests\test_parity_v3.py tests\test_spend_guard.py tests\test_member_calls.py tests\test_parity_pack.py tests\test_goal_adapters_live.py tests\test_vsl_funnel_complete.py tests\test_owner_command_truth.py tests\test_memory_durability.py tests\test_practice_plan.py tests\test_ad_research.py tests\test_hardening3.py tests\test_knowledge_store.py tests\test_booking_pending.py tests\test_task_events.py tests\test_local_seo.py tests\test_kb_sources.py tests\test_ads_analysis.py tests\test_team_cadence.py tests\test_agentichard_agentpc.py tests\test_build1.py tests\test_experiments.py tests\test_exec_generation_recheck.py tests\test_cold_pitch.py tests\test_webinarrun.py tests\test_production_isolation.py tests\test_tenant_isolation_matrix.py tests\test_diagnostic_critique.py tests\test_thinking_time.py tests\test_booking_state.py tests\test_oauth_connect.py tests\test_profile_funnel.py tests\test_webinar_lifecycle.py tests\test_agentpc.py tests\test_core.py tests\test_outcomes_and_plan.py tests\test_funnelpro.py tests\test_community_ops.py tests\test_diagnostic_fidelity.py tests\test_hubspot_live_export.py tests\test_referrals.py tests\test_exec_tiktok.py tests\test_meta_live.py tests\test_local_booking_honesty.py tests\test_tracking_consent.py tests\test_deception.py tests\test_api_meta.py tests\test_webinarrun_personal.py tests\test_readiness_candidate.py tests\test_browser_service.py tests\test_owner_command.py tests\test_checkout_truth.py tests\test_integration_hooks.py tests\test_prospect_finder.py tests\test_chat_controls.py tests\test_ux1_lockdown.py tests\test_grok_parity_honesty.py tests\test_exec_publish.py tests\test_web_chat.py tests\test_ux1_onboard.py tests\test_exec_ghl.py tests\test_higgsfield_api.py tests\test_browser_worker_routing.py tests\test_provenance.py tests\test_agentichard_liveguard.py tests\test_lead_followups.py tests\test_legal.py tests\test_agent_exec.py tests\test_drive_sync.py tests\test_fix3_answers.py tests\test_fix3_nav.py tests\test_exec_notify.py tests\test_fix3_roles_ai.py tests\test_agentic_routes.py tests\test_v1.py tests\test_live_guard_root.py tests\test_schedules.py tests\test_voice_style.py tests\test_domains_polish.py tests\test_sites.py tests\test_deploy_bundle.py tests\test_translate.py tests\test_brief.py tests\test_backup_restore.py tests\test_credits_concurrency.py tests\test_fix7_unit_economics.py tests\test_identity.py tests\test_fix7_competitor.py tests\test_builder_headless.py tests\test_scaling_plan.py tests\test_full_build.py tests\test_fix2.py tests\test_fix7_setup_msg.py tests\test_meaning_units.py tests\test_agent_ops_crm_read.py tests\test_db_pathlock.py tests\test_agentichard_onboarding.py tests\test_fix3_setup_a11y.py tests\test_audit_input_types.py
+.................xxxx....xx............................................. [  5%]
+........................................................s...F........... [ 10%]
+.............................s.......................................... [ 16%]
+........................................................................ [ 21%]
+.............................................................xxxx....... [ 27%]
+........................................................................ [ 32%]
+........................................................................ [ 37%]
+.........................s.............................................. [ 43%]
+........................................................................ [ 48%]
+........................................................................ [ 54%]
+........................................................................ [ 59%]
+.................................s...................s.................. [ 64%]
+........................................................................ [ 70%]
+...................................................................F.... [ 75%]
+.....................................................ssssss............. [ 81%]
+........................................................................ [ 86%]
+....F........F.......................................................... [ 92%]
+....................F.......................s..FF.....s...F....s...ssss. [ 97%]
+..................................                                       [100%]
+================================== FAILURES ===================================
+________________ test_runbook_lists_every_migration_since_base ________________
+
+    def test_runbook_lists_every_migration_since_base():
+        r = subprocess.run(["git", "diff", "0bda87a0", "--", "operator_ai"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode != 0: pytest.skip("git history with base 0bda87a0 not available")
+        tables = set()
+        for line in r.stdout.splitlines():
+            if line.startswith("+") and "ALTER TABLE" in line:
+                m = re.search(r"[\"']ALTER TABLE ([A-Za-z_][A-Za-z0-9_]*)", line)   # a quoted SQL string, not a comment or docstring
+                if m: tables.add(m.group(1))
+        text = RUNBOOK.read_text(encoding="utf-8")
+        assert tables, "expected ALTER TABLE migrations since 0bda87a0"
+        missing = sorted(t for t in tables if f"`{t}`" not in text)
+>       assert not missing, f"migrations missing from docs/RELEASE_RUNBOOK.md: {missing}"
+E       AssertionError: migrations missing from docs/RELEASE_RUNBOOK.md: ['voice_audio_turns']
+E       assert not ['voice_audio_turns']
+
+tests\test_release_prep.py:479: AssertionError
+________________ test_live_26_source_lines_cited_in_docs_exist ________________
+
+    def test_live_26_source_lines_cited_in_docs_exist():
+        f = glob.glob("/workspace/refs/mbang_kajabi/videos/live_26*/breakdown.md")
+>       assert f, "Live #26 breakdown missing"
+E       AssertionError: Live #26 breakdown missing
+E       assert []
+
+tests\test_deception.py:90: AssertionError
+________ test_kb_documents_carry_provenance_and_default_to_unconfirmed ________
+
+    def test_kb_documents_carry_provenance_and_default_to_unconfirmed():
+        docs = corpus.list_documents()
+        assert docs and all(d.get("provenance") in (provenance.CONFIRMED, provenance.UNCONFIRMED) for d in docs)
+        by = {d["path"].rsplit("/", 1)[-1]: d["provenance"] for d in docs}
+>       assert by.get("Hammer_Them_Ad_Strategy_SOP_1_.txt") == provenance.UNCONFIRMED          # credited to his mentor (Live #39)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: assert None == 'source_unconfirmed'
+E        +  where None = <built-in method get of dict object at 0x00000175AD5D45C0>('Hammer_Them_Ad_Strategy_SOP_1_.txt')
+E        +    where <built-in method get of dict object at 0x00000175AD5D45C0> = {'C:\\Users\\ramse\\mbangai\\operator-ai\\data\\knowledge_store\\views\\current\\course\\transcripts\\0ayitm2bhk.txt':...i\\operator-ai\\data\\knowledge_store\\views\\current\\course\\transcripts\\18xjhqc3re.txt': 'source_unconfirmed', ...}.get
+E        +  and   'source_unconfirmed' = provenance.UNCONFIRMED
+
+tests\test_provenance.py:21: AssertionError
+__________ test_student_ask_about_hammer_them_has_no_ownership_claim __________
+
+    def test_student_ask_about_hammer_them_has_no_ownership_claim():
+        s = client("student")
+        top = (db.q("SELECT MAX(id) m FROM runs", one=True) or {}).get("m") or 0
+        try:
+            r = s.post("/api/coach", json={"question": "How does the hammer them retargeting strategy work, how many impressions per lead? (prov test)"}).json()
+            end = time.time() + 60
+            while time.time() < end:
+                out = s.get(f"/api/runs/{r['run_id']}").json()
+                if out.get("status") in ("done", "error"): break
+                time.sleep(0.2)
+            o = out["output"]
+            blob = json.dumps({"a": o.get("answer"), "m": [c.get("method") for c in (o.get("citations") or []) + (o.get("related") or [])]})
+            assert not OWNERSHIP.search(blob), blob[:400]
+            hammer = [c for c in (o.get("citations") or []) + (o.get("related") or []) if re.search(r"hammer", (c.get("title", "") + c.get("quote", "")), re.I)]
+>           assert all(c.get("provenance") == provenance.UNCONFIRMED and c.get("method") != provenance.OWN for c in hammer)
+E           assert False
+E            +  where False = all(<generator object test_student_ask_about_hammer_them_has_no_ownership_claim.<locals>.<genexpr> at 0x00000175F1E91CB0>)
+
+tests\test_provenance.py:60: AssertionError
+________________________ test_backup_restore_roundtrip ________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1397/test_backup_restore_roundtrip0')
+
+    def test_backup_restore_roundtrip(tmp_path):
+        root = Path(__file__).resolve().parent.parent
+        d = tmp_path / "data"; d.mkdir()
+        import sqlite3
+        c = sqlite3.connect(d / "operator.db"); c.execute("CREATE TABLE t(x)"); c.execute("INSERT INTO t VALUES (42)"); c.commit(); c.close()
+        env = {**os.environ, "OPERATOR_DATA_DIR": str(d), "OPERATOR_BACKUP_DIR": str(tmp_path / "bk")}
+>       subprocess.run([str(root / "scripts/backup.sh")], env=env, check=True, capture_output=True)
+
+tests\test_v1.py:59: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:555: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1040: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['C:\\Users\\ramse\\mbangai\\operator-ai\\scr...>
+args = 'C:\\Users\\ramse\\mbangai\\operator-ai\\scripts\\backup.sh'
+executable = None, preexec_fn = None, close_fds = False, pass_fds = ()
+cwd = None
+env = {'AI_AGENT': 'claude-code_2-1-317_agent', 'ALLUSERSPROFILE': 'C:\\ProgramData', 'ANTHROPIC_BASE_URL': 'https://api.anthropic.com', 'API_TIMEOUT_MS': '900000', ...}
+startupinfo = <subprocess.STARTUPINFO object at 0x00000175F1DB9450>
+creationflags = 0, shell = False, p2cread = Handle(19756), p2cwrite = -1
+c2pread = 20, c2pwrite = Handle(21296), errread = 36, errwrite = Handle(20868)
+unused_restore_signals = True, unused_gid = None, unused_gids = None
+unused_uid = None, unused_umask = -1, unused_start_new_session = False
+unused_process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       unused_restore_signals,
+                       unused_gid, unused_gids, unused_uid,
+                       unused_umask,
+                       unused_start_new_session, unused_process_group):
+        """Execute program (MS Windows version)"""
+    
+        assert not pass_fds, "pass_fds not supported on Windows."
+    
+        if isinstance(args, str):
+            pass
+        elif isinstance(args, bytes):
+            if shell:
+                raise TypeError('bytes args is not allowed on Windows')
+            args = list2cmdline([args])
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = list2cmdline([args])
+        else:
+            args = list2cmdline(args)
+    
+        if executable is not None:
+            executable = os.fsdecode(executable)
+    
+        # Process startup details
+        if startupinfo is None:
+            startupinfo = STARTUPINFO()
+        else:
+            # bpo-34044: Copy STARTUPINFO since it is modified above,
+            # so the caller can reuse it multiple times.
+            startupinfo = startupinfo.copy()
+    
+        use_std_handles = -1 not in (p2cread, c2pwrite, errwrite)
+        if use_std_handles:
+            startupinfo.dwFlags |= _winapi.STARTF_USESTDHANDLES
+            startupinfo.hStdInput = p2cread
+            startupinfo.hStdOutput = c2pwrite
+            startupinfo.hStdError = errwrite
+    
+        attribute_list = startupinfo.lpAttributeList
+        have_handle_list = bool(attribute_list and
+                                "handle_list" in attribute_list and
+                                attribute_list["handle_list"])
+    
+        # If we were given an handle_list or need to create one
+        if have_handle_list or (use_std_handles and close_fds):
+            if attribute_list is None:
+                attribute_list = startupinfo.lpAttributeList = {}
+            handle_list = attribute_list["handle_list"] = \
+                list(attribute_list.get("handle_list", []))
+    
+            if use_std_handles:
+                handle_list += [int(p2cread), int(c2pwrite), int(errwrite)]
+    
+            handle_list[:] = self._filter_handle_list(handle_list)
+    
+            if handle_list:
+                if not close_fds:
+                    warnings.warn("startupinfo.lpAttributeList['handle_list'] "
+                                  "overriding close_fds", RuntimeWarning)
+    
+                # When using the handle_list we always request to inherit
+                # handles but the only handles that will be inherited are
+                # the ones in the handle_list
+                close_fds = False
+    
+        if shell:
+            startupinfo.dwFlags |= _winapi.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = _winapi.SW_HIDE
+            if not executable:
+                # gh-101283: without a fully-qualified path, before Windows
+                # checks the system directories, it first looks in the
+                # application directory, and also the current directory if
+                # NeedCurrentDirectoryForExePathW(ExeName) is true, so try
+                # to avoid executing unqualified "cmd.exe".
+                comspec = os.environ.get('ComSpec')
+                if not comspec:
+                    system_root = os.environ.get('SystemRoot', '')
+                    comspec = os.path.join(system_root, 'System32', 'cmd.exe')
+                    if not os.path.isabs(comspec):
+                        raise FileNotFoundError('shell not found: neither %ComSpec% nor %SystemRoot% is set')
+                if os.path.isabs(comspec):
+                    executable = comspec
+            else:
+                comspec = executable
+    
+            args = '{} /c "{}"'.format (comspec, args)
+    
+        if cwd is not None:
+            cwd = os.fsdecode(cwd)
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        # Start the process
+        try:
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                                     # no special security
+                                     None, None,
+                                     int(not close_fds),
+                                     creationflags,
+                                     env,
+                                     cwd,
+                                     startupinfo)
+E                                    OSError: [WinError 193] %1 is not a valid Win32 application
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1555: OSError
+______________ test_blank_env_placeholders_fall_back_to_defaults ______________
+
+    def test_blank_env_placeholders_fall_back_to_defaults():
+        # a filled-in-later `KEY=` line in deploy/.env must not crash startup or point at "."
+        env = dict(os.environ, OPERATOR_PORT="", OPERATOR_SECRETS_FILE="", OPERATOR_SESSION_DAYS="", OPERATOR_COOKIE_SECURE="",
+                   OPERATOR_LLM_TIMEOUT="", OPERATOR_DISABLE_LLM="1")
+        code = ("from operator_ai import config, auth; assert config.PORT == 8850; assert str(config.SECRETS_FILE) != '.'; "
+                "assert auth.SESSION_TTL == 30*86400; assert auth.COOKIE_SECURE is False; assert config.LLM_TIMEOUT == 75")
+>       r = subprocess.run([PY, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=120)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_deploy_bundle.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:555: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1040: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['C:\\Users\\ramse\\mbangai\\operator-ai\\.ve...>
+args = 'C:\\Users\\ramse\\mbangai\\operator-ai\\.venv\\bin\\python -c "from operator_ai import config, auth; assert config.PO...E) != \'.\'; assert auth.SESSION_TTL == 30*86400; assert auth.COOKIE_SECURE is False; assert config.LLM_TIMEOUT == 75"'
+executable = None, preexec_fn = None, close_fds = False, pass_fds = ()
+cwd = 'C:\\Users\\ramse\\mbangai\\operator-ai'
+env = {'AI_AGENT': 'claude-code_2-1-317_agent', 'ALLUSERSPROFILE': 'C:\\ProgramData', 'ANTHROPIC_BASE_URL': 'https://api.anthropic.com', 'API_TIMEOUT_MS': '900000', ...}
+startupinfo = <subprocess.STARTUPINFO object at 0x00000175F1B76350>
+creationflags = 0, shell = False, p2cread = Handle(18536), p2cwrite = -1
+c2pread = 20, c2pwrite = Handle(17632), errread = 36, errwrite = Handle(19892)
+unused_restore_signals = True, unused_gid = None, unused_gids = None
+unused_uid = None, unused_umask = -1, unused_start_new_session = False
+unused_process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       unused_restore_signals,
+                       unused_gid, unused_gids, unused_uid,
+                       unused_umask,
+                       unused_start_new_session, unused_process_group):
+        """Execute program (MS Windows version)"""
+    
+        assert not pass_fds, "pass_fds not supported on Windows."
+    
+        if isinstance(args, str):
+            pass
+        elif isinstance(args, bytes):
+            if shell:
+                raise TypeError('bytes args is not allowed on Windows')
+            args = list2cmdline([args])
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = list2cmdline([args])
+        else:
+            args = list2cmdline(args)
+    
+        if executable is not None:
+            executable = os.fsdecode(executable)
+    
+        # Process startup details
+        if startupinfo is None:
+            startupinfo = STARTUPINFO()
+        else:
+            # bpo-34044: Copy STARTUPINFO since it is modified above,
+            # so the caller can reuse it multiple times.
+            startupinfo = startupinfo.copy()
+    
+        use_std_handles = -1 not in (p2cread, c2pwrite, errwrite)
+        if use_std_handles:
+            startupinfo.dwFlags |= _winapi.STARTF_USESTDHANDLES
+            startupinfo.hStdInput = p2cread
+            startupinfo.hStdOutput = c2pwrite
+            startupinfo.hStdError = errwrite
+    
+        attribute_list = startupinfo.lpAttributeList
+        have_handle_list = bool(attribute_list and
+                                "handle_list" in attribute_list and
+                                attribute_list["handle_list"])
+    
+        # If we were given an handle_list or need to create one
+        if have_handle_list or (use_std_handles and close_fds):
+            if attribute_list is None:
+                attribute_list = startupinfo.lpAttributeList = {}
+            handle_list = attribute_list["handle_list"] = \
+                list(attribute_list.get("handle_list", []))
+    
+            if use_std_handles:
+                handle_list += [int(p2cread), int(c2pwrite), int(errwrite)]
+    
+            handle_list[:] = self._filter_handle_list(handle_list)
+    
+            if handle_list:
+                if not close_fds:
+                    warnings.warn("startupinfo.lpAttributeList['handle_list'] "
+                                  "overriding close_fds", RuntimeWarning)
+    
+                # When using the handle_list we always request to inherit
+                # handles but the only handles that will be inherited are
+                # the ones in the handle_list
+                close_fds = False
+    
+        if shell:
+            startupinfo.dwFlags |= _winapi.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = _winapi.SW_HIDE
+            if not executable:
+                # gh-101283: without a fully-qualified path, before Windows
+                # checks the system directories, it first looks in the
+                # application directory, and also the current directory if
+                # NeedCurrentDirectoryForExePathW(ExeName) is true, so try
+                # to avoid executing unqualified "cmd.exe".
+                comspec = os.environ.get('ComSpec')
+                if not comspec:
+                    system_root = os.environ.get('SystemRoot', '')
+                    comspec = os.path.join(system_root, 'System32', 'cmd.exe')
+                    if not os.path.isabs(comspec):
+                        raise FileNotFoundError('shell not found: neither %ComSpec% nor %SystemRoot% is set')
+                if os.path.isabs(comspec):
+                    executable = comspec
+            else:
+                comspec = executable
+    
+            args = '{} /c "{}"'.format (comspec, args)
+    
+        if cwd is not None:
+            cwd = os.fsdecode(cwd)
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        # Start the process
+        try:
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                                     # no special security
+                                     None, None,
+                                     int(not close_fds),
+                                     creationflags,
+                                     env,
+                                     cwd,
+                                     startupinfo)
+E                                    FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1555: FileNotFoundError
+_____________________ test_preflight_never_prints_values ______________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1397/test_preflight_never_prints_va0')
+
+    def test_preflight_never_prints_values(tmp_path):
+        env_file = tmp_path / "deploy.env"
+        t = open(os.path.join(ROOT, "deploy", ".env.template")).read()
+        t = t.replace("\nXAI_API_KEY=\n", "\nXAI_API_KEY=sk-SENTINEL-not-a-real-key-42\n").replace("\nOPERATOR_DOMAIN=\n", "\nOPERATOR_DOMAIN=ops.example.com\n")
+        env_file.write_text(t); env_file.chmod(0o600)
+>       r = subprocess.run([PY, "scripts/preflight_live.py", "--env", str(env_file)],
+                           cwd=ROOT, capture_output=True, text=True, timeout=300)
+
+tests\test_deploy_bundle.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:555: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1040: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['C:\\Users\\ramse\\mbangai\\operator-ai\\.ve...>
+args = 'C:\\Users\\ramse\\mbangai\\operator-ai\\.venv\\bin\\python scripts/preflight_live.py --env C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1397\\test_preflight_never_prints_va0\\deploy.env'
+executable = None, preexec_fn = None, close_fds = False, pass_fds = ()
+cwd = 'C:\\Users\\ramse\\mbangai\\operator-ai', env = None
+startupinfo = <subprocess.STARTUPINFO object at 0x00000175F1DBA5D0>
+creationflags = 0, shell = False, p2cread = Handle(21808), p2cwrite = -1
+c2pread = 20, c2pwrite = Handle(21952), errread = 36, errwrite = Handle(21004)
+unused_restore_signals = True, unused_gid = None, unused_gids = None
+unused_uid = None, unused_umask = -1, unused_start_new_session = False
+unused_process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       unused_restore_signals,
+                       unused_gid, unused_gids, unused_uid,
+                       unused_umask,
+                       unused_start_new_session, unused_process_group):
+        """Execute program (MS Windows version)"""
+    
+        assert not pass_fds, "pass_fds not supported on Windows."
+    
+        if isinstance(args, str):
+            pass
+        elif isinstance(args, bytes):
+            if shell:
+                raise TypeError('bytes args is not allowed on Windows')
+            args = list2cmdline([args])
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = list2cmdline([args])
+        else:
+            args = list2cmdline(args)
+    
+        if executable is not None:
+            executable = os.fsdecode(executable)
+    
+        # Process startup details
+        if startupinfo is None:
+            startupinfo = STARTUPINFO()
+        else:
+            # bpo-34044: Copy STARTUPINFO since it is modified above,
+            # so the caller can reuse it multiple times.
+            startupinfo = startupinfo.copy()
+    
+        use_std_handles = -1 not in (p2cread, c2pwrite, errwrite)
+        if use_std_handles:
+            startupinfo.dwFlags |= _winapi.STARTF_USESTDHANDLES
+            startupinfo.hStdInput = p2cread
+            startupinfo.hStdOutput = c2pwrite
+            startupinfo.hStdError = errwrite
+    
+        attribute_list = startupinfo.lpAttributeList
+        have_handle_list = bool(attribute_list and
+                                "handle_list" in attribute_list and
+                                attribute_list["handle_list"])
+    
+        # If we were given an handle_list or need to create one
+        if have_handle_list or (use_std_handles and close_fds):
+            if attribute_list is None:
+                attribute_list = startupinfo.lpAttributeList = {}
+            handle_list = attribute_list["handle_list"] = \
+                list(attribute_list.get("handle_list", []))
+    
+            if use_std_handles:
+                handle_list += [int(p2cread), int(c2pwrite), int(errwrite)]
+    
+            handle_list[:] = self._filter_handle_list(handle_list)
+    
+            if handle_list:
+                if not close_fds:
+                    warnings.warn("startupinfo.lpAttributeList['handle_list'] "
+                                  "overriding close_fds", RuntimeWarning)
+    
+                # When using the handle_list we always request to inherit
+                # handles but the only handles that will be inherited are
+                # the ones in the handle_list
+                close_fds = False
+    
+        if shell:
+            startupinfo.dwFlags |= _winapi.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = _winapi.SW_HIDE
+            if not executable:
+                # gh-101283: without a fully-qualified path, before Windows
+                # checks the system directories, it first looks in the
+                # application directory, and also the current directory if
+                # NeedCurrentDirectoryForExePathW(ExeName) is true, so try
+                # to avoid executing unqualified "cmd.exe".
+                comspec = os.environ.get('ComSpec')
+                if not comspec:
+                    system_root = os.environ.get('SystemRoot', '')
+                    comspec = os.path.join(system_root, 'System32', 'cmd.exe')
+                    if not os.path.isabs(comspec):
+                        raise FileNotFoundError('shell not found: neither %ComSpec% nor %SystemRoot% is set')
+                if os.path.isabs(comspec):
+                    executable = comspec
+            else:
+                comspec = executable
+    
+            args = '{} /c "{}"'.format (comspec, args)
+    
+        if cwd is not None:
+            cwd = os.fsdecode(cwd)
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        # Start the process
+        try:
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                                     # no special security
+                                     None, None,
+                                     int(not close_fds),
+                                     creationflags,
+                                     env,
+                                     cwd,
+                                     startupinfo)
+E                                    FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1555: FileNotFoundError
+_______________________ test_backup_restore_round_trip ________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1397/test_backup_restore_round_trip0')
+
+    def test_backup_restore_round_trip(tmp_path):
+        data, bk = tmp_path / "data", tmp_path / "bk"
+        _db(data / "operator.db", "one"); _db(data / "tenants/registry.db", "reg1"); _db(data / "tenants/acme/tenant.db", "acme1")
+        env = {**os.environ, "OPERATOR_DATA_DIR": str(data), "OPERATOR_BACKUP_DIR": str(bk)}
+        subprocess.run(["bash", str(ROOT / "scripts/backup.sh")], env=env, check=True, capture_output=True)
+        (arc,) = list(bk.glob("data_*.tgz"))
+>       assert oct(arc.stat().st_mode & 0o777) == "0o600"
+E       AssertionError: assert '0o666' == '0o600'
+E         
+E         - 0o600
+E         + 0o666
+
+tests\test_backup_restore.py:18: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+operator_ai\app.py:24
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+.venv\Lib\site-packages\fastapi\applications.py:4745
+.venv\Lib\site-packages\fastapi\applications.py:4745
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+operator_ai\api_flows.py:153
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\api_flows.py:153: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+operator_ai\app.py:1238
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:1238: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_acceptance_a.py: 11 warnings
+tests/test_goal_scenarios.py: 8 warnings
+tests/test_webinar_lifecycle.py: 15 warnings
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\webinar_system.py:179: DeprecationWarning: 'maxsplit' is passed as positional argument
+    _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+536.96s call     tests/test_core.py::test_no_secrets_in_repo
+59.24s call     tests/test_release_prep.py::test_real_store_is_hydrated_read_only
+28.44s call     tests/test_knowledge_store.py::test_no_code_path_reads_transcripts_or_sops_directly
+26.97s call     tests/test_tenant_isolation_matrix.py::test_every_get_route_hides_other_workspace_and_owner
+26.14s setup    tests/test_core.py::test_corpus_counts_and_readonly_paths
+25.65s call     tests/test_backup_restore.py::test_backup_restore_round_trip
+20.33s setup    tests/test_acceptance_a.py::TestScenario1MemberLifecycle::test_signup_to_truthful_empty_workspace_then_logout_login_reset
+13.85s call     tests/test_production_isolation.py::test_seeders_refuse_in_production_even_when_called_directly
+12.55s call     tests/test_meaning_units.py::test_no_control_characters_in_source_files
+12.35s call     tests/test_acceptance_a.py::TestScenario4ServiceGoal::test_revoked_integration_changed_generation_and_changed_price_all_hold
+11.52s call     tests/test_chat_controls.py::test_titles_search_rename_folders
+10.86s call     tests/test_tenant_isolation_matrix.py::test_object_routes_by_id_cannot_touch_other_workspace
+10.42s call     tests/test_voice_audio.py::test_windows_sapi_round_trip_synthesise_then_recognise
+10.33s call     tests/test_voice_audio.py::test_windows_sapi_full_session_loop
+9.56s call     tests/test_spend_guard.py::test_http_queue_card_coach_refused_owner_tap_runs_once_and_kill_switch
+=========================== short test summary info ===========================
+FAILED tests/test_release_prep.py::test_runbook_lists_every_migration_since_base
+FAILED tests/test_deception.py::test_live_26_source_lines_cited_in_docs_exist
+FAILED tests/test_provenance.py::test_kb_documents_carry_provenance_and_default_to_unconfirmed
+FAILED tests/test_provenance.py::test_student_ask_about_hammer_them_has_no_ownership_claim
+FAILED tests/test_v1.py::test_backup_restore_roundtrip - OSError: [WinError 1...
+FAILED tests/test_deploy_bundle.py::test_blank_env_placeholders_fall_back_to_defaults
+FAILED tests/test_deploy_bundle.py::test_preflight_never_prints_values - File...
+FAILED tests/test_backup_restore.py::test_backup_restore_round_trip - Asserti...
+SKIPPED [1] tests\test_release_prep.py:391: POSIX bash wrappers (Linux deploy target)
+SKIPPED [1] tests\test_voice_linux_adapter.py:319: process-group kill is POSIX-only; on Windows the adapter kills the direct child only
+SKIPPED [1] tests\test_knowledge_store.py:68: live store not built on this box
+SKIPPED [1] tests\test_agentpc.py:44: POSIX symlink case; Windows is covered by the junction in test_safe_path_refuses_escapes
+SKIPPED [1] tests\test_agentpc.py:122: needs the root launcher + staging base (set AGENTPC_REAL=1)
+SKIPPED [1] tests\test_browser_service.py:95: no chrome
+SKIPPED [1] tests\test_browser_service.py:102: no chrome
+SKIPPED [1] tests\test_browser_service.py:110: no chrome
+SKIPPED [1] tests\test_browser_service.py:116: no chrome
+SKIPPED [1] tests\test_browser_service.py:123: no chrome
+SKIPPED [1] tests\test_browser_service.py:132: no chrome
+SKIPPED [1] tests\test_deploy_bundle.py:8: caddy not installed
+SKIPPED [1] tests\test_translate.py:39: AI budget off
+SKIPPED [1] tests\test_fix7_unit_economics.py:22: member computer venv not installed
+SKIPPED [1] tests\test_fix7_competitor.py:9: member computer venv not installed
+SKIPPED [3] tests\test_builder_headless.py:31: no Chrome/Chromium on this machine
+8 failed, 1294 passed, 18 skipped, 10 xfailed, 40 warnings in 2115.23s (0:35:15)
+
+EXIT 1 after 2126s

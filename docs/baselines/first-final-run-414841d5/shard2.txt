@@ -1,0 +1,325 @@
+FILES: tests\test_flows.py tests\test_member_computer_lifecycle.py tests\test_v2.py tests\test_challenge.py tests\test_grokparity4.py tests\test_reminder_ladder.py tests\test_fix6.py tests\test_webinar_hosting.py tests\test_exec_booking.py tests\test_agentpc_isolation.py tests\test_grokparity2.py tests\test_lifecycle_segments.py tests\test_financial_model.py tests\test_signup_nocode.py tests\test_brand_surfaces.py tests\test_goals_durability.py tests\test_parity_v5.py tests\test_video_ads.py tests\test_icp_offer_fidelity.py tests\test_strategy_manifests.py tests\test_hiring_lifecycle.py tests\test_creative_diversification.py tests\test_refund_executor.py tests\test_fix4_answers.py tests\test_capmap.py tests\test_chain_e2e.py tests\test_meaning_guard.py tests\test_exact_money.py tests\test_backup_restore_full.py tests\test_onboarding_roadmap.py tests\test_polish1.py tests\test_video_ads_chat.py tests\test_web_a11y_static.py tests\test_capacity_model.py tests\test_rev_share.py tests\test_lead_magnet.py tests\test_community_live.py tests\test_knowledge_store_authorship.py tests\test_exec_email.py tests\test_public_proxy.py tests\test_persona_t217.py tests\test_webinar_system.py tests\test_web_ops_screens.py tests\test_growth_systems_t215.py tests\test_beyond.py tests\test_exec_social_schedule.py tests\test_support_v1.py tests\test_content_engine.py tests\test_ent_multiprocess.py tests\test_roles.py tests\test_fulfilment_state.py tests\test_outgoing_paths.py tests\test_signup_mail_provider.py tests\test_source_refs.py tests\test_viktor_office.py tests\test_studio.py tests\test_builder.py tests\test_launch_signup.py tests\test_webinar_task_unique.py tests\test_agentichard_safety.py tests\test_exec_social.py tests\test_calendar_live.py tests\test_exec_stripe.py tests\test_topnames_layer.py tests\test_realify.py tests\test_ad_design.py tests\test_domains_agent.py tests\test_creative_cut.py tests\test_perfect_inputs.py tests\test_connect_security.py tests\test_hiring.py tests\test_objection_drills.py tests\test_exec_sheets.py tests\test_office_chat.py tests\test_honesty1.py tests\test_exec_write_retry.py tests\test_fix1.py tests\test_egress_dns.py tests\test_ux1_auth.py tests\test_wiring_money_and_stream.py tests\test_api_exec.py tests\test_creative_gate.py tests\test_member_office_cards.py tests\test_migrate_demo_default.py tests\test_ads_library_layer.py tests\test_agent_ops.py tests\test_index_compact.py tests\test_video_ads_live.py tests\test_webinar_registration_tracking.py tests\test_launch_polish.py tests\test_api_ops_cleaner.py tests\test_fix5q_dates.py tests\test_db_conn_cache.py tests\test_call_json_harden.py tests\test_fix5q_ads.py tests\test_browser_watchdog.py tests\test_fix5q_domain_gbp.py tests\test_fix3_brand.py tests\test_personalise_unique.py tests\test_fix3_coach.py tests\test_win_fcntl_shim.py tests\test_inhouse_ad.py tests\test_ten_pass.py tests\test_funnelpro_crm.py tests\test_coach_accuracy.py tests\test_agentichard_publish.py tests\test_fix5q_lead.py
+........................................................................ [  5%]
+............................................................s........... [ 10%]
+.......................................................s................ [ 15%]
+........................................................................ [ 20%]
+....................................s......................F............ [ 25%]
+........................................................................ [ 30%]
+.........F.............................................................. [ 36%]
+........................................................................ [ 41%]
+........................................................................ [ 46%]
+........................................................................ [ 51%]
+...................................................................F.... [ 56%]
+........................................................................ [ 61%]
+........................................................................ [ 66%]
+...........................................................F............ [ 72%]
+.....................................................FFFF.F............. [ 77%]
+........................................................................ [ 82%]
+........................................................................ [ 87%]
+........................................................................ [ 92%]
+............................................................F..F.....s.. [ 97%]
+..............................                                           [100%]
+================================== FAILURES ===================================
+___________________________ test_publish_validation ___________________________
+
+base = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1396/test_publish_validation0')
+
+    def test_publish_validation(base):
+        k = "a" * 32; d = sb.store(k) / "todo"; d.mkdir(parents=True)
+        (d / "app.py").write_text("from flask import Flask\napp=Flask(__name__)\n"); (d / ".env").write_text("X=1")
+        (d / "venv").mkdir(); (d / "venv" / "big").write_text("x")
+        with pytest.raises(A.AppError): A.publish(k, "todo", start="pip install flask && python3 app.py")
+        with pytest.raises(A.AppError): A.publish(k, "nope")
+        r = A.publish(k, "todo", start="python3 app.py")
+        assert r["url"] == f"/p/{r['tok']}/" and A.find(r["tok"]) and r["zip"] == "todo.zip" and (sb.store(k) / "todo.zip").exists()
+        src = A.app_dir(k, r["tok"]) / "src"
+        assert (src / "app.py").exists() and not (src / ".env").exists() and not (src / "venv").exists()
+>       os.symlink("/etc/passwd", d / "pw.txt")
+E       OSError: [WinError 1314] A required privilege is not held by the client: '/etc/passwd' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1396\\test_publish_validation0\\members\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\files\\todo\\pw.txt'
+
+tests\test_grokparity2.py:49: OSError
+_________________ test_served_door_and_app_html_and_manifest __________________
+
+app_client = <starlette.testclient.TestClient object at 0x00000275ADB89150>
+
+    @needs_dist
+    def test_served_door_and_app_html_and_manifest(app_client):
+        for path in ("/preview/door.html", "/preview/", "/"):
+            h = app_client.get(path).text
+            assert "<title>MBang AI</title>" in h and 'name="application-name" content="MBang AI"' in h, path
+            assert not STALE.search(h) and TYPO not in h, path
+        m = app_client.get("/preview/manifest.webmanifest").json()
+        assert m["name"] == BRAND and m["short_name"] == BRAND and m["description"].startswith(BRAND)
+        assert not any(STALE.search(str(v)) for v in m.values())
+        # the public door bundle (the only files a signed-out visitor may load) names the product, with no stale name or person
+>       door = json.loads((DIST / "door-assets.json").read_text(encoding="utf-8"))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_brand_surfaces.py:74: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Local\Programs\Python\Python313\Lib\pathlib\_local.py:546: in read_text
+    return PathBase.read_text(self, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\pathlib\_abc.py:632: in read_text
+    with self.open(mode='r', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = WindowsPath('C:/Users/ramse/mbangai/operator-ai/web/dist/door-assets.json')
+mode = 'r', buffering = -1, encoding = 'utf-8', errors = None, newline = None
+
+    def open(self, mode='r', buffering=-1, encoding=None,
+             errors=None, newline=None):
+        """
+        Open the file pointed to by this path and return a file object, as
+        the built-in open() function does.
+        """
+        if "b" not in mode:
+            encoding = io.text_encoding(encoding)
+>       return io.open(self, mode, buffering, encoding, errors, newline)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       FileNotFoundError: [Errno 2] No such file or directory: 'C:\\Users\\ramse\\mbangai\\operator-ai\\web\\dist\\door-assets.json'
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\pathlib\_local.py:537: FileNotFoundError
+__________________________ test_built_bundles_exist ___________________________
+
+    def test_built_bundles_exist():
+        dist = WEB / "dist"
+        assert (dist / "index.html").is_file(), "web/dist/index.html missing: run `cd web && npm run build`"
+        assert (dist / "door.html").is_file(), "web/dist/door.html missing: the public door entry did not build"
+>       assert (dist / "door-assets.json").is_file()
+E       AssertionError: assert False
+E        +  where False = is_file()
+E        +    where is_file = (WindowsPath('C:/Users/ramse/mbangai/operator-ai/web/dist') / 'door-assets.json').is_file
+
+tests\test_web_a11y_static.py:216: AssertionError
+_______ test_background_loops_run_in_exactly_one_process_and_fail_over ________
+
+    def test_background_loops_run_in_exactly_one_process_and_fail_over():
+        d = tempfile.mkdtemp(prefix="opai_leader_"); out = os.path.join(d, "starts.txt")
+        a = _spawn(d, out, 3)
+        time.sleep(1.0)
+        others = [_spawn(d, out, 6) for _ in range(3)]          # 4 workers on one data dir
+        time.sleep(1.5)
+        first = _lines(out)
+>       assert first == [str(a.pid)], first                      # only the first process started the loops; no double run
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: ['34156']
+E       assert ['34156'] == ['50044']
+E         
+E         At index 0 diff: '34156' != '50044'
+E         Use -v to get more diff
+
+tests\test_ent_multiprocess.py:35: AssertionError
+_____ test_the_member_net_removes_a_server_path_from_any_shape[<lambda>0] _____
+
+wrap = <function <lambda> at 0x00000275F81CA980>
+
+    @pytest.mark.parametrize("wrap", [lambda p: {"title": "T", "path": p, "lines": "1-2"}, lambda p: {"note": f"read from {p} today"}, lambda p: [{"nested": {"file_on_disk": p}}]])
+    def test_the_member_net_removes_a_server_path_from_any_shape(wrap):
+        secret = _server_file()
+        out = attribution.member_text(json.dumps(wrap(secret)))
+>       assert attribution.needs_pass(json.dumps(wrap(secret))) and "private_lesson" not in out and _absolute_paths(out) == []
+E       assert (True and 'private_lesson' not in '{"title": "...nes": "1-2"}'
+E        +  where True = <function needs_pass at 0x00000275F7FB7560>('{"title": "T", "path": "C:\\\\Users\\\\ramse\\\\AppData\\\\Local\\\\Temp\\\\opai_test_zn7q5rre\\\\file54\\\\kb\\\\private_lesson\\\\a.txt", "lines": "1-2"}')
+E        +    where <function needs_pass at 0x00000275F7FB7560> = attribution.needs_pass
+E        +    and   '{"title": "T", "path": "C:\\\\Users\\\\ramse\\\\AppData\\\\Local\\\\Temp\\\\opai_test_zn7q5rre\\\\file54\\\\kb\\\\private_lesson\\\\a.txt", "lines": "1-2"}' = <function dumps at 0x00000275F05A2980>({'title': 'T', 'path': 'C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_test_zn7q5rre\\file54\\kb\\private_lesson\\a.txt', 'lines': '1-2'})
+E        +      where <function dumps at 0x00000275F05A2980> = json.dumps
+E        +      and   {'title': 'T', 'path': 'C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_test_zn7q5rre\\file54\\kb\\private_lesson\\a.txt', 'lines': '1-2'} = <function <lambda> at 0x00000275F81CA980>('C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_test_zn7q5rre\\file54\\kb\\private_lesson\\a.txt')
+E         
+E         'private_lesson' is contained here:
+E           le54\\kb\\private_lesson\\a.txt", "lines": "1-2"}
+E         ?           ++++++++++++++)
+
+tests\test_source_refs.py:128: AssertionError
+_____ test_the_member_net_removes_a_server_path_from_any_shape[<lambda>1] _____
+
+wrap = <function <lambda> at 0x00000275F81CAA20>
+
+    @pytest.mark.parametrize("wrap", [lambda p: {"title": "T", "path": p, "lines": "1-2"}, lambda p: {"note": f"read from {p} today"}, lambda p: [{"nested": {"file_on_disk": p}}]])
+    def test_the_member_net_removes_a_server_path_from_any_shape(wrap):
+        secret = _server_file()
+        out = attribution.member_text(json.dumps(wrap(secret)))
+>       assert attribution.needs_pass(json.dumps(wrap(secret))) and "private_lesson" not in out and _absolute_paths(out) == []
+E       assert (True and 'private_lesson' not in '{"note": "r....txt today"}'
+E        +  where True = <function needs_pass at 0x00000275F7FB7560>('{"note": "read from C:\\\\Users\\\\ramse\\\\AppData\\\\Local\\\\Temp\\\\opai_test_zn7q5rre\\\\file54\\\\kb\\\\private_lesson\\\\a.txt today"}')
+E        +    where <function needs_pass at 0x00000275F7FB7560> = attribution.needs_pass
+E        +    and   '{"note": "read from C:\\\\Users\\\\ramse\\\\AppData\\\\Local\\\\Temp\\\\opai_test_zn7q5rre\\\\file54\\\\kb\\\\private_lesson\\\\a.txt today"}' = <function dumps at 0x00000275F05A2980>({'note': 'read from C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_test_zn7q5rre\\file54\\kb\\private_lesson\\a.txt today'})
+E        +      where <function dumps at 0x00000275F05A2980> = json.dumps
+E        +      and   {'note': 'read from C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_test_zn7q5rre\\file54\\kb\\private_lesson\\a.txt today'} = <function <lambda> at 0x00000275F81CAA20>('C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_test_zn7q5rre\\file54\\kb\\private_lesson\\a.txt')
+E         
+E         'private_lesson' is contained here:
+E           le54\\kb\\private_lesson\\a.txt today"}
+E         ?           ++++++++++++++)
+
+tests\test_source_refs.py:128: AssertionError
+_____ test_the_member_net_removes_a_server_path_from_any_shape[<lambda>2] _____
+
+wrap = <function <lambda> at 0x00000275F81CAAC0>
+
+    @pytest.mark.parametrize("wrap", [lambda p: {"title": "T", "path": p, "lines": "1-2"}, lambda p: {"note": f"read from {p} today"}, lambda p: [{"nested": {"file_on_disk": p}}]])
+    def test_the_member_net_removes_a_server_path_from_any_shape(wrap):
+        secret = _server_file()
+        out = attribution.member_text(json.dumps(wrap(secret)))
+>       assert attribution.needs_pass(json.dumps(wrap(secret))) and "private_lesson" not in out and _absolute_paths(out) == []
+E       assert (True and 'private_lesson' not in '[{"nested":...\\\a.txt"}}]'
+E        +  where True = <function needs_pass at 0x00000275F7FB7560>('[{"nested": {"file_on_disk": "C:\\\\Users\\\\ramse\\\\AppData\\\\Local\\\\Temp\\\\opai_test_zn7q5rre\\\\file54\\\\kb\\\\private_lesson\\\\a.txt"}}]')
+E        +    where <function needs_pass at 0x00000275F7FB7560> = attribution.needs_pass
+E        +    and   '[{"nested": {"file_on_disk": "C:\\\\Users\\\\ramse\\\\AppData\\\\Local\\\\Temp\\\\opai_test_zn7q5rre\\\\file54\\\\kb\\\\private_lesson\\\\a.txt"}}]' = <function dumps at 0x00000275F05A2980>([{'nested': {'file_on_disk': 'C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_test_zn7q5rre\\file54\\kb\\private_lesson\\a.txt'}}])
+E        +      where <function dumps at 0x00000275F05A2980> = json.dumps
+E        +      and   [{'nested': {'file_on_disk': 'C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_test_zn7q5rre\\file54\\kb\\private_lesson\\a.txt'}}] = <function <lambda> at 0x00000275F81CAAC0>('C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_test_zn7q5rre\\file54\\kb\\private_lesson\\a.txt')
+E         
+E         'private_lesson' is contained here:
+E           le54\\kb\\private_lesson\\a.txt"}}]
+E         ?           ++++++++++++++)
+
+tests\test_source_refs.py:128: AssertionError
+________ test_the_stream_net_removes_a_server_path_from_encoded_events ________
+
+    def test_the_stream_net_removes_a_server_path_from_encoded_events():
+        event = json.dumps({"t": "card", "kind": "note", "text": _server_file()})
+        out = attribution.text_net(event)
+>       assert "private_lesson" not in out and json.loads(out)["kind"] == "note"
+E       assert ('private_lesson' not in '{"t": "card...n\\\\a.txt"}'
+E         
+E         'private_lesson' is contained here:
+E           le54\\kb\\private_lesson\\a.txt"})
+
+tests\test_source_refs.py:134: AssertionError
+__________ test_a_student_reading_their_own_run_gets_no_server_path ___________
+
+    def test_a_student_reading_their_own_run_gets_no_server_path():
+        c = client("student")
+        who = c.get("/api/me").json()
+        username = who.get("username") or who.get("user", {}).get("username")
+        output = {"grounding": [{"title": "T", "path": _server_file(), "lines": "1-2"}], "note": "see " + _server_file()}
+        db.x("INSERT INTO runs(agent,title,subject,status,input,output,trace) VALUES(?,?,?,?,?,?,?)", ("review", "member path test", username, "done", "{}", json.dumps(output), "[]"))
+        rid = db.q("SELECT MAX(id) id FROM runs WHERE title='member path test'", one=True)["id"]
+        r = c.get(f"/api/runs/{rid}")
+>       assert r.status_code == 200 and "private_lesson" not in r.text and _absolute_paths(r.text) == []
+E       assert (200 == 200 and 'private_lesson' not in '{"id": 2, "...udent_demo"}'
+E        +  where 200 = <Response [200 OK]>.status_code
+E         
+E         'private_lesson' is contained here:
+E           le54\\kb\\private_lesson\\a.txt", "lines": "1-2"}], "note": "see C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_test_zn7q5rre\\file54\\kb\\private_lesson\\a.txt"}, "llm": null, "started": null, "finished": null, "subject": "student_demo"}
+E         ?           ++++++++++++++)
+
+tests\test_source_refs.py:150: AssertionError
+________________________ test_reuse_and_replaced_file _________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1396/test_reuse_and_replaced_file0')
+
+    def test_reuse_and_replaced_file(tmp_path):
+        a = tmp_path / "a.db"
+        with db.use(a):
+            db.x("CREATE TABLE t(v)"); db.x("INSERT INTO t VALUES(1)")
+            c1 = db._cached(); assert db._cached() is c1                       # reused
+            assert db.q("SELECT v FROM t") == [{"v": 1}]
+            # another process/connection writes: visible
+            o = sqlite3.connect(a); o.execute("INSERT INTO t VALUES(2)"); o.commit(); o.close()
+            assert len(db.q("SELECT v FROM t")) == 2
+            # file replaced (restore) -> new data, not the old inode
+            b = tmp_path / "b.db"; s = sqlite3.connect(b); s.execute("CREATE TABLE t(v)"); s.execute("INSERT INTO t VALUES(9)"); s.commit(); s.close()
+>           os.replace(b, a)
+E           PermissionError: [WinError 5] Access is denied: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1396\\test_reuse_and_replaced_file0\\b.db' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1396\\test_reuse_and_replaced_file0\\a.db'
+
+tests\test_db_conn_cache.py:16: PermissionError
+__________________ test_settings_init_once_and_after_replace __________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1396/test_settings_init_once_and_af0')
+
+    def test_settings_init_once_and_after_replace(tmp_path):
+        p = tmp_path / "s.db"
+        with db.use(p):
+            assert settings.get("nope", 5) == 5
+>           os.remove(p)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1396\\test_settings_init_once_and_af0\\s.db'
+
+tests\test_db_conn_cache.py:51: PermissionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+operator_ai\app.py:24
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+.venv\Lib\site-packages\fastapi\applications.py:4745
+.venv\Lib\site-packages\fastapi\applications.py:4745
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+operator_ai\api_flows.py:153
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\api_flows.py:153: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+operator_ai\app.py:1238
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:1238: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_member_computer_lifecycle.py::test_desktop_sensitive_window_masks_and_hands_over
+  C:\Users\ramse\mbangai\operator-ai\tests\test_member_computer_lifecycle.py:363: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert set(shot.getdata()) == {(255, 0, 255)}                                    # the agent's view of it is a solid mask
+
+tests/test_webinar_system.py: 10 warnings
+tests/test_webinar_task_unique.py: 1 warning
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\webinar_system.py:179: DeprecationWarning: 'maxsplit' is passed as positional argument
+    _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+536.04s call     tests/test_video_ads.py::test_full_pipeline_renders_crops_lengths_thumbs
+51.94s call     tests/test_roles.py::test_swarm_runs_in_a_bare_ticker_process
+39.91s call     tests/test_video_ads.py::test_music_only_and_silent
+21.39s setup    tests/test_flows.py::test_http_two_businesses_two_tenants_full_cycle
+20.81s call     tests/test_grokparity2.py::test_video_per_member_daily_clip_cap_and_owner_status
+18.37s call     tests/test_member_office_cards.py::test_member_ad_image_is_made_in_house_and_viewable
+16.30s call     tests/test_video_ads_chat.py::test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice
+15.01s call     tests/test_video_ads_chat.py::test_tiktok_live_without_landing_page_asks_for_it
+14.98s call     tests/test_ad_design.py::test_every_layout_and_size_fits_long_copy
+14.03s call     tests/test_webinar_task_unique.py::test_processes_racing_to_draft_the_same_reminder_create_one_draft
+13.65s call     tests/test_webinar_task_unique.py::test_processes_racing_to_claim_the_same_task_get_exactly_one_winner
+13.45s call     tests/test_video_ads_chat.py::test_tiktok_live_without_public_address_says_so_before_queueing
+12.78s call     tests/test_video_ads_chat.py::test_failed_video_upload_rolls_back
+12.23s call     tests/test_video_ads_chat.py::test_pending_approval_wording_says_waiting_and_where_it_will_run
+11.68s call     tests/test_creative_cut.py::test_render_stitches_mocked_shots_with_hook_captions_and_voice
+=========================== short test summary info ===========================
+FAILED tests/test_grokparity2.py::test_publish_validation - OSError: [WinErro...
+FAILED tests/test_brand_surfaces.py::test_served_door_and_app_html_and_manifest
+FAILED tests/test_web_a11y_static.py::test_built_bundles_exist - AssertionErr...
+FAILED tests/test_ent_multiprocess.py::test_background_loops_run_in_exactly_one_process_and_fail_over
+FAILED tests/test_source_refs.py::test_the_member_net_removes_a_server_path_from_any_shape[<lambda>0]
+FAILED tests/test_source_refs.py::test_the_member_net_removes_a_server_path_from_any_shape[<lambda>1]
+FAILED tests/test_source_refs.py::test_the_member_net_removes_a_server_path_from_any_shape[<lambda>2]
+FAILED tests/test_source_refs.py::test_the_stream_net_removes_a_server_path_from_encoded_events
+FAILED tests/test_source_refs.py::test_a_student_reading_their_own_run_gets_no_server_path
+FAILED tests/test_db_conn_cache.py::test_reuse_and_replaced_file - Permission...
+FAILED tests/test_db_conn_cache.py::test_settings_init_once_and_after_replace
+SKIPPED [1] tests\test_member_computer_lifecycle.py:417: real Linux desktop runtime: needs Linux + Xvfb, xauth, xdotool, xwd|ffmpeg, mousepad and OPERATOR_DESKTOP_REAL=1 (missing here: Xvfb, xauth, xdotool, mousepad|galculator (no allow-listed desktop app installed))
+SKIPPED [1] tests\test_grokparity4.py:33: no member-computer venv on this box
+SKIPPED [1] tests\test_agentpc_isolation.py:83: asserts what a Linux box really reports
+SKIPPED [1] tests\test_browser_watchdog.py:8: no Chrome on this machine
+11 failed, 1383 passed, 4 skipped, 18 warnings in 1760.40s (0:29:20)
+
+EXIT 1 after 2469s

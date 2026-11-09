@@ -10,7 +10,7 @@ Each gate in section 11 is approved separately. Approving one doesn't approve an
 |---|---|
 | Branch | `windows-local-setup` |
 | Base | `0bda87a0940f7b7702632eeabfabfdd3184b080a` |
-| Candidate SHA | Filled in at the final rebuild, see section 13 |
+| Candidate SHA | See section 13 |
 | Dependencies | `requirements.lock`; `deploy/Dockerfile` is unbuilt |
 | Private review evidence | `handoff_private/<sha>/`, rebuilt at the final HEAD |
 | Merge target and merge action | You name |
@@ -165,4 +165,6 @@ Still missing in the code, not waiting on you:
 
 ## 13. Final candidate
 
-Filled in at the final rebuild.
+Code commit `84b72843`. The candidate is the final HEAD of the branch, which adds only this evidence on top; the bundle's `MANIFEST.json` gives its full SHA.
+
+Full run at that code commit, Windows only: 5,181 passed, 21 failed, 1 error, 31 skipped, 19 xfailed. All 22 failing ids predate this work and are not cleared. The strict xfails are the not-built lists in sections 10 and 12. Procedure-to-code links remain empty. No independent review has happened.

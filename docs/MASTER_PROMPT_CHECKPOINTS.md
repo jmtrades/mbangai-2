@@ -60,3 +60,16 @@ Not tested: no microphone, camera or speaker was used, and the screen was type-c
 
 Skipped under your condition, not for lack of usage. The links are still empty. Each of the 969 procedures needs its own read to name a real code path and a meaningful test. The reviewed ledger is 4.3 MB, so that is the wholesale re-read you ruled out. Filling links by keyword match would look complete without being true, so I didn't do it. The 967 refused-tactic entries also remain unreviewed by anyone but the model. A bounded version, such as one package's procedures at a time, is possible if you want it later.
 
+## 6. Final full run (usage: 35%)
+
+At code commit `84b72843`, 3 shards, 41 minutes: 5,181 passed, 21 failed, 1 error, 31 skipped, 19 xfailed. Logs and failing ids: `docs/baselines/final-candidate`. Previous full run at `389f3894`: 5,024 passed, 25 failed, 1 error, 31 skipped.
+
+- **No new failures.** All 22 failing ids were already on the previous list. They were not re-examined in this run and are not cleared: each still needs its own classification, and some look Windows-specific only by their error text.
+- Four ids from the previous list no longer fail: `test_coaching`, two OpsMigration screen tests, and `test_signup_nocode::test_logout_ends_the_server_side_session`. The logout failure never reproduced and its cause is still unknown.
+- An earlier full run at `414841d5` (logs: `docs/baselines/first-final-run-414841d5`) found problems of mine, fixed in `84b72843`: run details lost the path the member filter needs to label citations for students, the filter's cached pattern ignored the configured folders, and the runbook missed a new column. Two more failures came from my partial screen build, fixed by rebuilding with the project script.
+
+No Linux run. No independent review. Nothing is REAL VERIFIED.
+
+## 7. Private bundle
+
+Rebuilt at final HEAD with `scripts/make_private_bundle.py`, outside the repository. Its `MANIFEST.json` holds the SHA, counts and secret-scan result.

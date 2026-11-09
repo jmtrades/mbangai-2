@@ -1,0 +1,151 @@
+FILES: tests\test_flows.py tests\test_member_computer_lifecycle.py tests\test_v2.py tests\test_challenge.py tests\test_grokparity4.py tests\test_reminder_ladder.py tests\test_fix6.py tests\test_webinar_hosting.py tests\test_exec_booking.py tests\test_agentpc_isolation.py tests\test_grokparity2.py tests\test_lifecycle_segments.py tests\test_financial_model.py tests\test_signup_nocode.py tests\test_brand_surfaces.py tests\test_goals_durability.py tests\test_parity_v5.py tests\test_video_ads.py tests\test_icp_offer_fidelity.py tests\test_strategy_manifests.py tests\test_hiring_lifecycle.py tests\test_creative_diversification.py tests\test_refund_executor.py tests\test_fix4_answers.py tests\test_capmap.py tests\test_chain_e2e.py tests\test_meaning_guard.py tests\test_exact_money.py tests\test_backup_restore_full.py tests\test_onboarding_roadmap.py tests\test_polish1.py tests\test_video_ads_chat.py tests\test_web_a11y_static.py tests\test_capacity_model.py tests\test_rev_share.py tests\test_lead_magnet.py tests\test_community_live.py tests\test_knowledge_store_authorship.py tests\test_exec_email.py tests\test_public_proxy.py tests\test_persona_t217.py tests\test_webinar_system.py tests\test_web_ops_screens.py tests\test_growth_systems_t215.py tests\test_beyond.py tests\test_exec_social_schedule.py tests\test_support_v1.py tests\test_content_engine.py tests\test_customise_ai.py tests\test_edge_cases.py tests\test_deep_review.py tests\test_coaching.py tests\test_webinar_chain.py tests\test_funnel_live.py tests\test_viktor_office.py tests\test_studio.py tests\test_builder.py tests\test_launch_signup.py tests\test_webinar_task_unique.py tests\test_agentichard_safety.py tests\test_exec_social.py tests\test_calendar_live.py tests\test_exec_stripe.py tests\test_topnames_layer.py tests\test_realify.py tests\test_ad_design.py tests\test_domains_agent.py tests\test_creative_cut.py tests\test_perfect_inputs.py tests\test_connect_security.py tests\test_hiring.py tests\test_objection_drills.py tests\test_exec_sheets.py tests\test_office_chat.py tests\test_honesty1.py tests\test_exec_write_retry.py tests\test_fix1.py tests\test_egress_dns.py tests\test_ux1_auth.py tests\test_wiring_money_and_stream.py tests\test_api_exec.py tests\test_creative_gate.py tests\test_member_office_cards.py tests\test_migrate_demo_default.py tests\test_ads_library_layer.py tests\test_agent_ops.py tests\test_index_compact.py tests\test_video_ads_live.py tests\test_webinar_registration_tracking.py tests\test_launch_polish.py tests\test_api_ops_cleaner.py tests\test_fix5q_dates.py tests\test_db_conn_cache.py tests\test_call_json_harden.py tests\test_fix5q_ads.py tests\test_browser_watchdog.py tests\test_fix5q_domain_gbp.py tests\test_fix3_brand.py tests\test_personalise_unique.py tests\test_fix3_coach.py tests\test_win_fcntl_shim.py tests\test_inhouse_ad.py tests\test_ten_pass.py tests\test_funnelpro_crm.py tests\test_coach_accuracy.py tests\test_agentichard_publish.py tests\test_fix5q_lead.py
+........................................................................ [  5%]
+............................................................s........... [ 10%]
+.......................................................s................ [ 15%]
+........................................................................ [ 20%]
+....................................s......................F............ [ 26%]
+........................................................................ [ 31%]
+........................................................................ [ 36%]
+........................................................................ [ 41%]
+........................................................................ [ 47%]
+........................................................................ [ 52%]
+........................................................................ [ 57%]
+........................................................................ [ 62%]
+........................................................................ [ 68%]
+........................................................................ [ 73%]
+...........................s............................................ [ 78%]
+........................................................................ [ 83%]
+........................................................................ [ 88%]
+........................................................................ [ 94%]
+......................................F..F.....s........................ [ 99%]
+........                                                                 [100%]
+================================== FAILURES ===================================
+___________________________ test_publish_validation ___________________________
+
+base = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1402/test_publish_validation0')
+
+    def test_publish_validation(base):
+        k = "a" * 32; d = sb.store(k) / "todo"; d.mkdir(parents=True)
+        (d / "app.py").write_text("from flask import Flask\napp=Flask(__name__)\n"); (d / ".env").write_text("X=1")
+        (d / "venv").mkdir(); (d / "venv" / "big").write_text("x")
+        with pytest.raises(A.AppError): A.publish(k, "todo", start="pip install flask && python3 app.py")
+        with pytest.raises(A.AppError): A.publish(k, "nope")
+        r = A.publish(k, "todo", start="python3 app.py")
+        assert r["url"] == f"/p/{r['tok']}/" and A.find(r["tok"]) and r["zip"] == "todo.zip" and (sb.store(k) / "todo.zip").exists()
+        src = A.app_dir(k, r["tok"]) / "src"
+        assert (src / "app.py").exists() and not (src / ".env").exists() and not (src / "venv").exists()
+>       os.symlink("/etc/passwd", d / "pw.txt")
+E       OSError: [WinError 1314] A required privilege is not held by the client: '/etc/passwd' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1402\\test_publish_validation0\\members\\aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\files\\todo\\pw.txt'
+
+tests\test_grokparity2.py:49: OSError
+________________________ test_reuse_and_replaced_file _________________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1402/test_reuse_and_replaced_file0')
+
+    def test_reuse_and_replaced_file(tmp_path):
+        a = tmp_path / "a.db"
+        with db.use(a):
+            db.x("CREATE TABLE t(v)"); db.x("INSERT INTO t VALUES(1)")
+            c1 = db._cached(); assert db._cached() is c1                       # reused
+            assert db.q("SELECT v FROM t") == [{"v": 1}]
+            # another process/connection writes: visible
+            o = sqlite3.connect(a); o.execute("INSERT INTO t VALUES(2)"); o.commit(); o.close()
+            assert len(db.q("SELECT v FROM t")) == 2
+            # file replaced (restore) -> new data, not the old inode
+            b = tmp_path / "b.db"; s = sqlite3.connect(b); s.execute("CREATE TABLE t(v)"); s.execute("INSERT INTO t VALUES(9)"); s.commit(); s.close()
+>           os.replace(b, a)
+E           PermissionError: [WinError 5] Access is denied: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1402\\test_reuse_and_replaced_file0\\b.db' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1402\\test_reuse_and_replaced_file0\\a.db'
+
+tests\test_db_conn_cache.py:16: PermissionError
+__________________ test_settings_init_once_and_after_replace __________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1402/test_settings_init_once_and_af0')
+
+    def test_settings_init_once_and_after_replace(tmp_path):
+        p = tmp_path / "s.db"
+        with db.use(p):
+            assert settings.get("nope", 5) == 5
+>           os.remove(p)
+E           PermissionError: [WinError 32] The process cannot access the file because it is being used by another process: 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1402\\test_settings_init_once_and_af0\\s.db'
+
+tests\test_db_conn_cache.py:51: PermissionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+tests/test_flows.py::test_amount_table_exact_units_ranges_refusals_questions[1.5k-answered-1500.00-1500.00-None]
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_flows.py::test_amount_table_exact_units_ranges_refusals_questions[1.5k-answered-1500.00-1500.00-None]
+tests/test_flows.py::test_amount_table_exact_units_ranges_refusals_questions[1.5k-answered-1500.00-1500.00-None]
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_flows.py::test_amount_table_exact_units_ranges_refusals_questions[1.5k-answered-1500.00-1500.00-None]
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\api_flows.py:153: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+tests/test_flows.py::test_amount_table_exact_units_ranges_refusals_questions[1.5k-answered-1500.00-1500.00-None]
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:1239: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_member_computer_lifecycle.py::test_desktop_sensitive_window_masks_and_hands_over
+  C:\Users\ramse\mbangai\operator-ai\tests\test_member_computer_lifecycle.py:363: DeprecationWarning: Image.Image.getdata is deprecated and will be removed in Pillow 14 (2027-10-15). Use get_flattened_data instead.
+    assert set(shot.getdata()) == {(255, 0, 255)}                                    # the agent's view of it is a solid mask
+
+tests/test_webinar_system.py: 10 warnings
+tests/test_webinar_task_unique.py: 1 warning
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\webinar_system.py:179: DeprecationWarning: 'maxsplit' is passed as positional argument
+    _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+264.22s call     tests/test_video_ads.py::test_full_pipeline_renders_crops_lengths_thumbs
+36.79s call     tests/test_webinar_chain.py::test_owner_only_notes_never_reach_students
+24.29s setup    tests/test_flows.py::test_http_two_businesses_two_tenants_full_cycle
+20.77s call     tests/test_grokparity2.py::test_video_per_member_daily_clip_cap_and_owner_status
+18.36s call     tests/test_video_ads.py::test_music_only_and_silent
+17.72s call     tests/test_member_office_cards.py::test_member_ad_image_is_made_in_house_and_viewable
+16.36s call     tests/test_ad_design.py::test_every_layout_and_size_fits_long_copy
+15.20s call     tests/test_member_computer_lifecycle.py::test_real_two_members_permission_submit_once_verified
+14.15s call     tests/test_webinar_task_unique.py::test_processes_racing_to_claim_the_same_task_get_exactly_one_winner
+13.92s call     tests/test_webinar_task_unique.py::test_processes_racing_to_draft_the_same_reminder_create_one_draft
+13.07s setup    tests/test_member_computer_lifecycle.py::test_real_two_members_permission_submit_once_verified
+10.99s call     tests/test_video_ads_chat.py::test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice
+9.92s call     tests/test_webinar_task_unique.py::test_restart_finds_the_existing_task_instead_of_drafting_again
+9.71s call     tests/test_video_ads_chat.py::test_tiktok_live_without_public_address_says_so_before_queueing
+9.63s call     tests/test_video_ads_chat.py::test_pending_approval_wording_says_waiting_and_where_it_will_run
+=========================== short test summary info ===========================
+FAILED tests/test_grokparity2.py::test_publish_validation - OSError: [WinErro...
+FAILED tests/test_db_conn_cache.py::test_reuse_and_replaced_file - Permission...
+FAILED tests/test_db_conn_cache.py::test_settings_init_once_and_after_replace
+SKIPPED [1] tests\test_member_computer_lifecycle.py:417: real Linux desktop runtime: needs Linux + Xvfb, xauth, xdotool, xwd|ffmpeg, mousepad and OPERATOR_DESKTOP_REAL=1 (missing here: Xvfb, xauth, xdotool, mousepad|galculator (no allow-listed desktop app installed))
+SKIPPED [1] tests\test_grokparity4.py:33: no member-computer venv on this box
+SKIPPED [1] tests\test_agentpc_isolation.py:83: asserts what a Linux box really reports
+SKIPPED [1] tests\test_webinar_chain.py:55: owner sources not on this box
+SKIPPED [1] tests\test_browser_watchdog.py:8: no Chrome on this machine
+3 failed, 1368 passed, 5 skipped, 18 warnings in 1312.26s (0:21:52)
+
+EXIT 1 after 2457s

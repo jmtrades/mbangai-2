@@ -1,0 +1,797 @@
+FILES: tests\test_acceptance_b.py tests\test_api_ops.py tests\test_browser_handoff.py tests\test_webinar_states.py tests\test_meta_run_ads.py tests\test_spend_mandatory.py tests\test_migration_plan.py tests\test_goals.py tests\test_method_lab.py tests\test_prospect_evidence.py tests\test_dr_gaps.py tests\test_voice_binding.py tests\test_ecommerce.py tests\test_lead_qualification.py tests\test_ai_ledger.py tests\test_agent.py tests\test_ads_analysis_evidence.py tests\test_content_policy.py tests\test_entry_points_wiring.py tests\test_observability.py tests\test_fix5_routes.py tests\test_buyer_isolation.py tests\test_safety_tierA.py tests\test_agentic_fixes.py tests\test_credits.py tests\test_followup_lifecycle.py tests\test_sop_ledger.py tests\test_procedure_ledger.py tests\test_youtube_mac.py tests\test_meaning_stream.py tests\test_vslfunnel.py tests\test_demo_split.py tests\test_grokparity.py tests\test_client_memory.py tests\test_mbang_ai.py tests\test_reporting_truth.py tests\test_agent_meta.py tests\test_attribution_v1.py tests\test_accountability_dedupe.py tests\test_journey_states.py tests\test_hardening2_crash.py tests\test_member_memory_context.py tests\test_cohort_economics.py tests\test_readiness.py tests\test_mbang_method.py tests\test_exec_google_ads.py tests\test_parity_v4.py tests\test_media_review_truth.py tests\test_customise_ai.py tests\test_edge_cases.py tests\test_deep_review.py tests\test_coaching.py tests\test_webinar_chain.py tests\test_funnel_live.py tests\test_outreach_loop.py tests\test_book_funnel.py tests\test_access_and_budget.py tests\test_fix7_member_cites.py tests\test_fix3_funnel.py tests\test_drill_per_member.py tests\test_retention_star.py tests\test_ledger_hold_callers.py tests\test_watchdog_policy.py tests\test_live.py tests\test_higgsfield_only.py tests\test_audit_fixes2.py tests\test_robustness.py tests\test_usage_metering.py tests\test_l48_security.py tests\test_scale1_kbstore.py tests\test_web_preview.py tests\test_agentichard_adpolicy.py tests\test_member_memory.py tests\test_live_proof.py tests\test_video_ads_tiktok.py tests\test_schema_after_db_replaced.py tests\test_member_journey_controlled.py tests\test_tenancy.py tests\test_exec_calendly.py tests\test_research.py tests\test_error_log_and_paths.py tests\test_lock_interprocess.py tests\test_ledger_hold.py tests\test_exec_polish.py tests\test_reliability.py tests\test_automation.py tests\test_procedure_review.py tests\test_app_logins.py tests\test_fix5q_copy.py tests\test_pass8_app_checks.py tests\test_ui_headless.py tests\test_calculators.py tests\test_public_lanes.py tests\test_fix7_deadlines.py tests\test_speed.py tests\test_fix7_ad_stats.py tests\test_viktor_credits.py tests\test_webinarrun_evals.py tests\test_fix7_agreed.py tests\test_data_layer.py tests\test_agent_memory_recall.py tests\test_fix5q_hooks.py tests\test_schema_stamp.py tests\test_uploads_scan.py tests\test_grow_v1.py tests\test_checkin_missing_student.py tests\test_two_accounts.py tests\test_creative_jobs_view.py
+.......x.x.....x..............x.x.x..............x.x...................x [  2%]
+........................................................................ [  5%]
+........................................................................ [  8%]
+........................................................................ [ 11%]
+........................................................................ [ 14%]
+........................................................................ [ 17%]
+........................................................................ [ 19%]
+......................................s................................. [ 22%]
+........................................................................ [ 25%]
+........................................................................ [ 28%]
+........................................................................ [ 31%]
+........................................................................ [ 34%]
+........................................................................ [ 37%]
+........................................................................ [ 39%]
+........................................................................ [ 42%]
+........................................................................ [ 45%]
+........................................................................ [ 48%]
+........................................................................ [ 51%]
+........................................................................ [ 54%]
+........................................................................ [ 57%]
+........................................................................ [ 59%]
+........................................................................ [ 62%]
+........................................................................ [ 65%]
+........................................................................ [ 68%]
+........................................................................ [ 71%]
+........................F............................................... [ 74%]
+..................................F...........F......................... [ 77%]
+........................................................................ [ 79%]
+.................................ss..................................... [ 82%]
+.......................................................s................ [ 85%]
+........................................................................ [ 88%]
+.FF...........................F.....F................................... [ 91%]
+........................................................................ [ 94%]
+.F...................................................................... [ 97%]
+.....FFE....................sss..................ss................F.... [ 99%]
+....                                                                     [100%]
+=================================== ERRORS ====================================
+_____ ERROR at teardown of test_deleted_venv_is_rebuilt_and_app_comes_up ______
+
+    @pytest.fixture(scope="module")
+    def clone():
+        d = Path(tempfile.mkdtemp(prefix="opai_clone_"))
+        subprocess.run(["git", "clone", "-q", str(ROOT), str(d / "repo")], check=True)
+        for f in ["requirements.lock", "scripts/ensure_venv.sh", "scripts/ensure_running.sh", "scripts/watchdog.sh", "scripts/run.sh", "scripts/rotate_logs.sh"]:
+            shutil.copy2(ROOT / f, d / "repo" / f)     # test the working-tree versions even before they are committed
+        yield d / "repo"
+        for pid in (d / "repo/data").glob("watchdog*.pid"):          # watchdog.pid on 8850, watchdog_<port>.pid otherwise
+            subprocess.run(["kill", pid.read_text().strip()], check=False)
+>       subprocess.run(["pkill", "-f", "--", f"{d}/repo/.venv/bin"], check=False)   # the clone's server only
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_reliability.py:22: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:555: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1040: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['pkill', '-f', '--', 'C:\\Users\\ramse\\AppD...>
+args = 'pkill -f -- C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_clone_dpkabw3t/repo/.venv/bin'
+executable = None, preexec_fn = None, close_fds = True, pass_fds = ()
+cwd = None, env = None
+startupinfo = <subprocess.STARTUPINFO object at 0x0000020CF862D3D0>
+creationflags = 0, shell = False, p2cread = -1, p2cwrite = -1, c2pread = -1
+c2pwrite = -1, errread = -1, errwrite = -1, unused_restore_signals = True
+unused_gid = None, unused_gids = None, unused_uid = None, unused_umask = -1
+unused_start_new_session = False, unused_process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       unused_restore_signals,
+                       unused_gid, unused_gids, unused_uid,
+                       unused_umask,
+                       unused_start_new_session, unused_process_group):
+        """Execute program (MS Windows version)"""
+    
+        assert not pass_fds, "pass_fds not supported on Windows."
+    
+        if isinstance(args, str):
+            pass
+        elif isinstance(args, bytes):
+            if shell:
+                raise TypeError('bytes args is not allowed on Windows')
+            args = list2cmdline([args])
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = list2cmdline([args])
+        else:
+            args = list2cmdline(args)
+    
+        if executable is not None:
+            executable = os.fsdecode(executable)
+    
+        # Process startup details
+        if startupinfo is None:
+            startupinfo = STARTUPINFO()
+        else:
+            # bpo-34044: Copy STARTUPINFO since it is modified above,
+            # so the caller can reuse it multiple times.
+            startupinfo = startupinfo.copy()
+    
+        use_std_handles = -1 not in (p2cread, c2pwrite, errwrite)
+        if use_std_handles:
+            startupinfo.dwFlags |= _winapi.STARTF_USESTDHANDLES
+            startupinfo.hStdInput = p2cread
+            startupinfo.hStdOutput = c2pwrite
+            startupinfo.hStdError = errwrite
+    
+        attribute_list = startupinfo.lpAttributeList
+        have_handle_list = bool(attribute_list and
+                                "handle_list" in attribute_list and
+                                attribute_list["handle_list"])
+    
+        # If we were given an handle_list or need to create one
+        if have_handle_list or (use_std_handles and close_fds):
+            if attribute_list is None:
+                attribute_list = startupinfo.lpAttributeList = {}
+            handle_list = attribute_list["handle_list"] = \
+                list(attribute_list.get("handle_list", []))
+    
+            if use_std_handles:
+                handle_list += [int(p2cread), int(c2pwrite), int(errwrite)]
+    
+            handle_list[:] = self._filter_handle_list(handle_list)
+    
+            if handle_list:
+                if not close_fds:
+                    warnings.warn("startupinfo.lpAttributeList['handle_list'] "
+                                  "overriding close_fds", RuntimeWarning)
+    
+                # When using the handle_list we always request to inherit
+                # handles but the only handles that will be inherited are
+                # the ones in the handle_list
+                close_fds = False
+    
+        if shell:
+            startupinfo.dwFlags |= _winapi.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = _winapi.SW_HIDE
+            if not executable:
+                # gh-101283: without a fully-qualified path, before Windows
+                # checks the system directories, it first looks in the
+                # application directory, and also the current directory if
+                # NeedCurrentDirectoryForExePathW(ExeName) is true, so try
+                # to avoid executing unqualified "cmd.exe".
+                comspec = os.environ.get('ComSpec')
+                if not comspec:
+                    system_root = os.environ.get('SystemRoot', '')
+                    comspec = os.path.join(system_root, 'System32', 'cmd.exe')
+                    if not os.path.isabs(comspec):
+                        raise FileNotFoundError('shell not found: neither %ComSpec% nor %SystemRoot% is set')
+                if os.path.isabs(comspec):
+                    executable = comspec
+            else:
+                comspec = executable
+    
+            args = '{} /c "{}"'.format (comspec, args)
+    
+        if cwd is not None:
+            cwd = os.fsdecode(cwd)
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        # Start the process
+        try:
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                                     # no special security
+                                     None, None,
+                                     int(not close_fds),
+                                     creationflags,
+                                     env,
+                                     cwd,
+                                     startupinfo)
+E                                    FileNotFoundError: [WinError 2] The system cannot find the file specified
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1555: FileNotFoundError
+================================== FAILURES ===================================
+______________ test_background_threads_keep_the_member_workspace ______________
+
+    def test_background_threads_keep_the_member_workspace():
+        import contextvars
+        from operator_ai import ad_research, db
+        seen = {}
+        with db.use("/tmp/opai-ctx-test.db"):
+            ad_research._timed(lambda: seen.setdefault("p", str(db.path())), 5)
+>       assert seen["p"] == "/tmp/opai-ctx-test.db"
+E       AssertionError: assert '\\tmp\\opai-ctx-test.db' == '/tmp/opai-ctx-test.db'
+E         
+E         - /tmp/opai-ctx-test.db
+E         ? ^   ^
+E         + \tmp\opai-ctx-test.db
+E         ? ^   ^
+
+tests\test_agentic_fixes.py:238: AssertionError
+___________ test_vault_stores_keys_encrypted_and_never_returns_them ___________
+
+env = {'app': <fastapi.applications.FastAPI object at 0x0000020CCF2AA3C0>, 'owner': <starlette.testclient.TestClient object ...ject at 0x0000020CEA5F3240>, 'tmp': WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1398/live0')}
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000020CAE024670>
+
+    def test_vault_stores_keys_encrypted_and_never_returns_them(env, monkeypatch):
+        from operator_ai import connections, config
+        o = env["owner"]; secret = "xoxb-test-only-" + "9" * 20
+        r = o.post("/api/owner/connections/slack", json={"values": {"bot_token": secret, "signing_secret": "sig-test-only"}})
+        assert r.status_code == 200 and secret not in r.text and r.json()["ready"]
+        for p in ("/api/owner/connections", "/api/audit", "/api/settings", "/api/integrations"):
+            assert secret not in o.get(p).text, p
+        d = Path(config.DATA_DIR) / "secrets"
+>       assert stat.S_IMODE(d.stat().st_mode) == 0o700 and stat.S_IMODE((d / "vault.bin").stat().st_mode) == 0o600 and stat.S_IMODE((d / "vault.key").stat().st_mode) == 0o600
+E       AssertionError: assert (511 == 448)
+E        +  where 511 = <built-in function S_IMODE>(16895)
+E        +    where <built-in function S_IMODE> = stat.S_IMODE
+E        +    and   16895 = os.stat_result(st_mode=16895, st_ino=562949955215994, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=0, st_atime=1794183403, st_mtime=1794183403, st_ctime=1794183384).st_mode
+E        +      where os.stat_result(st_mode=16895, st_ino=562949955215994, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=0, st_atime=1794183403, st_mtime=1794183403, st_ctime=1794183384) = stat()
+E        +        where stat = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_uv07peo_/file32/secrets').stat
+
+tests\test_demo_split.py:134: AssertionError
+_______________________ test_publish_preview_and_serve ________________________
+
+base = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1398/test_publish_preview_and_serve0')
+
+    def test_publish_preview_and_serve(base):
+        k = "e" * 32; d = sb.store(k) / "site"; d.mkdir(parents=True)
+        (d / "index.html").write_text("<h1>hi</h1>"); (d / "app.js").write_text("1"); (d / ".env").write_text("SECRET")
+>       os.symlink("/etc/passwd", d / "pw.css")
+E       OSError: [WinError 1314] A required privilege is not held by the client: '/etc/passwd' -> 'C:\\Users\\ramse\\AppData\\Local\\Temp\\pytest-of-ramse\\pytest-1398\\test_publish_preview_and_serve0\\members\\eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\\files\\site\\pw.css'
+
+tests\test_grokparity.py:101: OSError
+_ test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once _
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1398/test_slow_server_needs_consecu0')
+
+    def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(tmp_path):
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "3", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+>           assert _wait(lambda: "(re)starting" in read()), read()                    # nothing running -> started at once
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AssertionError: 
+E           assert False
+E            +  where False = _wait(<function test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once.<locals>.<lambda> at 0x0000020CE327B1A0>)
+
+tests\test_watchdog_policy.py:50: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1398/test_slow_server_needs_consecu0')
+
+    def test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once(tmp_path):
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "3", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+            assert _wait(lambda: "(re)starting" in read()), read()                    # nothing running -> started at once
+            assert "process not running" in read()
+            assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+            n0 = read().count("(re)starting")
+            Path(str(flag) + ".now").write_text("1")                                   # server alive but slow
+            assert _wait(lambda: "slow:" in read() and "(1/3)" in read())
+            assert read().count("(re)starting") == n0                                  # one miss: no restart
+            os.remove(str(flag) + ".now")                                              # recovers before the 3rd miss?
+            assert _wait(lambda: "health back after" in read() or read().count("(re)starting") > n0)
+            Path(str(flag) + ".now").write_text("1")
+            assert _wait(lambda: read().count("(re)starting") > n0, 60), read()        # stays slow: restarted after 3 misses
+            assert "(3/3)" in read() or "no /health answer" in read()
+            os.remove(str(flag) + ".now")
+            n1 = read().count("(re)starting"); time.sleep(3)
+            subprocess.run(["pkill", "-f", f"fake.py operator_ai.app:app --host 127.0.0.1 --port {port}"])
+            assert _wait(lambda: read().count("(re)starting") > n1), read()           # killed -> restarted promptly
+        finally:
+>           os.killpg(wd.pid, 15)
+            ^^^^^^^^^
+E           AttributeError: module 'os' has no attribute 'killpg'. Did you mean: 'kill'?
+
+tests\test_watchdog_policy.py:67: AttributeError
+---------------------------- Captured stderr call -----------------------------
+C:\Users\ramse\AppData\Local\Temp\pytest-of-ramse\pytest-1398\test_slow_server_needs_consecu0\app\scripts\watchdog.sh: line 32: flock: command not found
+_________ test_wedged_idle_server_is_restarted_after_two_quick_misses _________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1398/test_wedged_idle_server_is_res0')
+
+    def test_wedged_idle_server_is_restarted_after_two_quick_misses(tmp_path):
+        """hardening3: a worker that stops answering AND uses no CPU (wedged loop / SIGSTOP) is restarted on 2 quick misses, not 4 slow ones."""
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "4", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+>           assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+E           assert False
+E            +  where False = _wait(<function test_wedged_idle_server_is_restarted_after_two_quick_misses.<locals>.<lambda> at 0x0000020CE3254680>)
+
+tests\test_watchdog_policy.py:78: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1398/test_wedged_idle_server_is_res0')
+
+    def test_wedged_idle_server_is_restarted_after_two_quick_misses(tmp_path):
+        """hardening3: a worker that stops answering AND uses no CPU (wedged loop / SIGSTOP) is restarted on 2 quick misses, not 4 slow ones."""
+        d = _setup(tmp_path); port = _port(); flag = tmp_path / "slow"
+        env = {**os.environ, "OPERATOR_PORT": str(port), "SLOW_FLAG": str(flag), "OPERATOR_WD_INTERVAL": "1", "OPERATOR_WD_TIMEOUT": "1",
+               "OPERATOR_WD_FAILS": "4", "OPERATOR_WD_STARTUP": "9", "OPERATOR_WD_GRACE": "0", "OPERATOR_WD_FAST_TIMEOUT": "1"}
+        log = d / "data/logs/watchdog.log"; read = lambda: log.read_text() if log.exists() else ""
+        wd = subprocess.Popen(["bash", str(d / "scripts/watchdog.sh")], env=env, cwd=d, start_new_session=True)
+        try:
+            assert _wait(lambda: subprocess.run(["curl", "-fsS", "-m", "2", f"http://127.0.0.1:{port}/health"], capture_output=True).returncode == 0)
+            time.sleep(6)                                                              # let the watchdog finish its /readyz start-up wait
+            n0 = read().count("(re)starting"); Path(str(flag) + ".hang").write_text("1"); t0 = time.time()
+            assert _wait(lambda: read().count("(re)starting") > n0, 30), read()
+            assert "frozen: 2 missed checks" in read() and "slow:" not in read() and time.time() - t0 < 25
+        finally:
+>           os.killpg(wd.pid, 15)
+            ^^^^^^^^^
+E           AttributeError: module 'os' has no attribute 'killpg'. Did you mean: 'kill'?
+
+tests\test_watchdog_policy.py:84: AttributeError
+---------------------------- Captured stderr call -----------------------------
+C:\Users\ramse\AppData\Local\Temp\pytest-of-ramse\pytest-1398\test_wedged_idle_server_is_res0\app\scripts\watchdog.sh: line 32: flock: command not found
+________________ test_login_limiter_is_shared_across_processes ________________
+
+    def test_login_limiter_is_shared_across_processes():
+        from operator_ai import auth
+        auth._FAILS.clear()
+        code = ("from operator_ai import auth\n"
+                "for _ in range(auth.FAIL_LIMIT): auth.note_failure('192.0.2.5', 'sharedvictim')\n")
+        subprocess.run([sys.executable, "-c", code], cwd=ROOT, env={**os.environ}, check=True, timeout=120)   # "another worker"
+        assert auth.throttled("192.0.2.6", "sharedvictim") > 0          # this worker sees the other worker's failures
+        assert auth.throttled("192.0.2.6", "someoneelse") == 0
+        auth.clear_failures("192.0.2.5", "sharedvictim")
+        assert auth.throttled("192.0.2.6", "sharedvictim") == 0
+        db = Path(os.environ["OPERATOR_DATA_DIR"]) / "run" / "login_fails.db"
+>       assert db.exists() and (db.stat().st_mode & 0o777) == 0o600
+E       AssertionError: assert (True and (33206 & 511) == 384)
+E        +  where True = exists()
+E        +    where exists = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_uv07peo_/file66/run/login_fails.db').exists
+E        +  and   33206 = os.stat_result(st_mode=33206, st_ino=281474978511154, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=12288, st_atime=1794184121, st_mtime=1794184121, st_ctime=1794184118).st_mode
+E        +    where os.stat_result(st_mode=33206, st_ino=281474978511154, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=12288, st_atime=1794184121, st_mtime=1794184121, st_ctime=1794184118) = stat()
+E        +      where stat = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_uv07peo_/file66/run/login_fails.db').stat
+
+tests\test_audit_fixes2.py:19: AssertionError
+__________________ test_backup_catchup_runs_only_when_stale ___________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1398/test_backup_catchup_runs_only_0')
+
+    def test_backup_catchup_runs_only_when_stale(tmp_path):
+        bk = tmp_path / "bk"; bk.mkdir()
+        fresh = bk / "data_20990101_000000_000.tgz"; fresh.write_bytes(b"x")
+        r = subprocess.run(["bash", str(ROOT / "scripts" / "backup_catchup.sh"), "120"], env={**os.environ, "OPERATOR_BACKUP_DIR": str(bk)},
+                           capture_output=True, text=True, timeout=60)
+        assert r.returncode == 0 and "backing up" not in r.stdout       # fresh archive -> nothing to do
+        old = time.time() - 3 * 3600; os.utime(fresh, (old, old))
+        r = subprocess.run(["bash", str(ROOT / "scripts" / "backup_catchup.sh"), "120", "--verify"], env={**os.environ, "OPERATOR_BACKUP_DIR": str(bk)},
+                           capture_output=True, text=True, timeout=600)
+>       assert "backing up now" in r.stdout
+E       AssertionError: assert 'backing up now' in '2026-11-08T16:28:42-08:00 catch-up: another run holds the lock, skipping\n'
+E        +  where '2026-11-08T16:28:42-08:00 catch-up: another run holds the lock, skipping\n' = CompletedProcess(args=['bash', 'C:\\Users\\ramse\\mbangai\\operator-ai\\scripts\\backup_catchup.sh', '120', '--verify'...g\n', stderr='C:\\Users\\ramse\\mbangai\\operator-ai\\scripts\\backup_catchup.sh: line 11: flock: command not found\n').stdout
+
+tests\test_audit_fixes2.py:97: AssertionError
+___________ test_tenant_create_writes_password_file_never_prints_it ___________
+
+capsys = <_pytest.capture.CaptureFixture object at 0x0000020CE9C32850>
+
+    def test_tenant_create_writes_password_file_never_prints_it(capsys):
+        tid = f"c{uuid.uuid4().hex[:8]}"
+        assert MK.main([tid, "Fictional Client Ltd"]) == 0
+        f = tenancy.tenant_dir(tid) / "owner_password.txt"; pw = f.read_text().strip()
+>       assert stat.S_IMODE(os.stat(f).st_mode) == 0o600 and pw not in capsys.readouterr().out
+E       AssertionError: assert (438 == 384)
+E        +  where 438 = <built-in function S_IMODE>(33206)
+E        +    where <built-in function S_IMODE> = stat.S_IMODE
+E        +    and   33206 = os.stat_result(st_mode=33206, st_ino=2533274792125768, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=26, st_atime=1794184667, st_mtime=1794184667, st_ctime=1794184667).st_mode
+E        +      where os.stat_result(st_mode=33206, st_ino=2533274792125768, st_dev=3195407012022028554, st_nlink=1, st_uid=0, st_gid=0, st_size=26, st_atime=1794184667, st_mtime=1794184667, st_ctime=1794184667) = <built-in function stat>(WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_test_uv07peo_/file74/tenants/c0b98d2b4/owner_password.txt'))
+E        +        where <built-in function stat> = os.stat
+
+tests\test_live_proof.py:66: AssertionError
+---------------------------- Captured stdout call -----------------------------
+tenant c0b98d2b4 (client, kb_scope=empty) created; owner 'owner' password in C:\Users\ramse\AppData\Local\Temp\opai_test_uv07peo_\file74\tenants\c0b98d2b4\owner_password.txt (mode 600, not printed)
+workspace: /t/c0b98d2b4/...   Meta webhook: /t/c0b98d2b4/webhooks/meta   live switches: OFF
+____________ test_cron_reinstalled_without_touching_other_entries _____________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1398/test_cron_reinstalled_without_0')
+clone = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_clone_dpkabw3t/repo')
+
+    def test_cron_reinstalled_without_touching_other_entries(tmp_path, clone):
+        sh, store = _fake_crontab(tmp_path)
+        env = {**os.environ, "OPERATOR_CRONTAB_CMD": str(sh), "OPERATOR_PORT": "65001"}
+        run = lambda: subprocess.run([str(clone / "scripts/ensure_running.sh"), "--cron-only"], env=env, check=True)
+>       run(); t = store.read_text()
+        ^^^^^
+
+tests\test_reliability.py:34: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_reliability.py:33: in <lambda>
+    run = lambda: subprocess.run([str(clone / "scripts/ensure_running.sh"), "--cron-only"], env=env, check=True)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:555: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1040: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['C:\\Users\\ramse\\AppData\\Local\\Temp\\opa...>
+args = 'C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_clone_dpkabw3t\\repo\\scripts\\ensure_running.sh --cron-only'
+executable = None, preexec_fn = None, close_fds = True, pass_fds = ()
+cwd = None
+env = {'AI_AGENT': 'claude-code_2-1-317_agent', 'ALLUSERSPROFILE': 'C:\\ProgramData', 'ANTHROPIC_BASE_URL': 'https://api.anthropic.com', 'API_TIMEOUT_MS': '900000', ...}
+startupinfo = <subprocess.STARTUPINFO object at 0x0000020CEB7E9AD0>
+creationflags = 0, shell = False, p2cread = -1, p2cwrite = -1, c2pread = -1
+c2pwrite = -1, errread = -1, errwrite = -1, unused_restore_signals = True
+unused_gid = None, unused_gids = None, unused_uid = None, unused_umask = -1
+unused_start_new_session = False, unused_process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       unused_restore_signals,
+                       unused_gid, unused_gids, unused_uid,
+                       unused_umask,
+                       unused_start_new_session, unused_process_group):
+        """Execute program (MS Windows version)"""
+    
+        assert not pass_fds, "pass_fds not supported on Windows."
+    
+        if isinstance(args, str):
+            pass
+        elif isinstance(args, bytes):
+            if shell:
+                raise TypeError('bytes args is not allowed on Windows')
+            args = list2cmdline([args])
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = list2cmdline([args])
+        else:
+            args = list2cmdline(args)
+    
+        if executable is not None:
+            executable = os.fsdecode(executable)
+    
+        # Process startup details
+        if startupinfo is None:
+            startupinfo = STARTUPINFO()
+        else:
+            # bpo-34044: Copy STARTUPINFO since it is modified above,
+            # so the caller can reuse it multiple times.
+            startupinfo = startupinfo.copy()
+    
+        use_std_handles = -1 not in (p2cread, c2pwrite, errwrite)
+        if use_std_handles:
+            startupinfo.dwFlags |= _winapi.STARTF_USESTDHANDLES
+            startupinfo.hStdInput = p2cread
+            startupinfo.hStdOutput = c2pwrite
+            startupinfo.hStdError = errwrite
+    
+        attribute_list = startupinfo.lpAttributeList
+        have_handle_list = bool(attribute_list and
+                                "handle_list" in attribute_list and
+                                attribute_list["handle_list"])
+    
+        # If we were given an handle_list or need to create one
+        if have_handle_list or (use_std_handles and close_fds):
+            if attribute_list is None:
+                attribute_list = startupinfo.lpAttributeList = {}
+            handle_list = attribute_list["handle_list"] = \
+                list(attribute_list.get("handle_list", []))
+    
+            if use_std_handles:
+                handle_list += [int(p2cread), int(c2pwrite), int(errwrite)]
+    
+            handle_list[:] = self._filter_handle_list(handle_list)
+    
+            if handle_list:
+                if not close_fds:
+                    warnings.warn("startupinfo.lpAttributeList['handle_list'] "
+                                  "overriding close_fds", RuntimeWarning)
+    
+                # When using the handle_list we always request to inherit
+                # handles but the only handles that will be inherited are
+                # the ones in the handle_list
+                close_fds = False
+    
+        if shell:
+            startupinfo.dwFlags |= _winapi.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = _winapi.SW_HIDE
+            if not executable:
+                # gh-101283: without a fully-qualified path, before Windows
+                # checks the system directories, it first looks in the
+                # application directory, and also the current directory if
+                # NeedCurrentDirectoryForExePathW(ExeName) is true, so try
+                # to avoid executing unqualified "cmd.exe".
+                comspec = os.environ.get('ComSpec')
+                if not comspec:
+                    system_root = os.environ.get('SystemRoot', '')
+                    comspec = os.path.join(system_root, 'System32', 'cmd.exe')
+                    if not os.path.isabs(comspec):
+                        raise FileNotFoundError('shell not found: neither %ComSpec% nor %SystemRoot% is set')
+                if os.path.isabs(comspec):
+                    executable = comspec
+            else:
+                comspec = executable
+    
+            args = '{} /c "{}"'.format (comspec, args)
+    
+        if cwd is not None:
+            cwd = os.fsdecode(cwd)
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        # Start the process
+        try:
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                                     # no special security
+                                     None, None,
+                                     int(not close_fds),
+                                     creationflags,
+                                     env,
+                                     cwd,
+                                     startupinfo)
+E                                    OSError: [WinError 193] %1 is not a valid Win32 application
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1555: OSError
+________________ test_deleted_venv_is_rebuilt_and_app_comes_up ________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1398/test_deleted_venv_is_rebuilt_a0')
+clone = WindowsPath('C:/Users/ramse/AppData/Local/Temp/opai_clone_dpkabw3t/repo')
+
+    def test_deleted_venv_is_rebuilt_and_app_comes_up(tmp_path, clone):
+        port = _port(); os.environ["_OPAI_CLONE_PORT"] = str(port)
+        assert not (clone / ".venv").exists()            # a fresh clone has no venv: same as after a box reset
+        sh, _ = _fake_crontab(tmp_path)
+        env = {**os.environ, "OPERATOR_PORT": str(port), "OPERATOR_CRONTAB_CMD": str(sh), "OPERATOR_DATA_DIR": str(clone / "data"), "OPERATOR_DISABLE_LLM": "1"}
+        env.pop("VIRTUAL_ENV", None)
+>       subprocess.run([str(clone / "scripts/ensure_running.sh")], env=env, check=True)
+
+tests\test_reliability.py:46: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:555: in run
+    with Popen(*popenargs, **kwargs) as process:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1040: in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <Popen: returncode: None args: ['C:\\Users\\ramse\\AppData\\Local\\Temp\\opa...>
+args = 'C:\\Users\\ramse\\AppData\\Local\\Temp\\opai_clone_dpkabw3t\\repo\\scripts\\ensure_running.sh'
+executable = None, preexec_fn = None, close_fds = True, pass_fds = ()
+cwd = None
+env = {'AI_AGENT': 'claude-code_2-1-317_agent', 'ALLUSERSPROFILE': 'C:\\ProgramData', 'ANTHROPIC_BASE_URL': 'https://api.anthropic.com', 'API_TIMEOUT_MS': '900000', ...}
+startupinfo = <subprocess.STARTUPINFO object at 0x0000020CEB7E8550>
+creationflags = 0, shell = False, p2cread = -1, p2cwrite = -1, c2pread = -1
+c2pwrite = -1, errread = -1, errwrite = -1, unused_restore_signals = True
+unused_gid = None, unused_gids = None, unused_uid = None, unused_umask = -1
+unused_start_new_session = False, unused_process_group = -1
+
+    def _execute_child(self, args, executable, preexec_fn, close_fds,
+                       pass_fds, cwd, env,
+                       startupinfo, creationflags, shell,
+                       p2cread, p2cwrite,
+                       c2pread, c2pwrite,
+                       errread, errwrite,
+                       unused_restore_signals,
+                       unused_gid, unused_gids, unused_uid,
+                       unused_umask,
+                       unused_start_new_session, unused_process_group):
+        """Execute program (MS Windows version)"""
+    
+        assert not pass_fds, "pass_fds not supported on Windows."
+    
+        if isinstance(args, str):
+            pass
+        elif isinstance(args, bytes):
+            if shell:
+                raise TypeError('bytes args is not allowed on Windows')
+            args = list2cmdline([args])
+        elif isinstance(args, os.PathLike):
+            if shell:
+                raise TypeError('path-like args is not allowed when '
+                                'shell is true')
+            args = list2cmdline([args])
+        else:
+            args = list2cmdline(args)
+    
+        if executable is not None:
+            executable = os.fsdecode(executable)
+    
+        # Process startup details
+        if startupinfo is None:
+            startupinfo = STARTUPINFO()
+        else:
+            # bpo-34044: Copy STARTUPINFO since it is modified above,
+            # so the caller can reuse it multiple times.
+            startupinfo = startupinfo.copy()
+    
+        use_std_handles = -1 not in (p2cread, c2pwrite, errwrite)
+        if use_std_handles:
+            startupinfo.dwFlags |= _winapi.STARTF_USESTDHANDLES
+            startupinfo.hStdInput = p2cread
+            startupinfo.hStdOutput = c2pwrite
+            startupinfo.hStdError = errwrite
+    
+        attribute_list = startupinfo.lpAttributeList
+        have_handle_list = bool(attribute_list and
+                                "handle_list" in attribute_list and
+                                attribute_list["handle_list"])
+    
+        # If we were given an handle_list or need to create one
+        if have_handle_list or (use_std_handles and close_fds):
+            if attribute_list is None:
+                attribute_list = startupinfo.lpAttributeList = {}
+            handle_list = attribute_list["handle_list"] = \
+                list(attribute_list.get("handle_list", []))
+    
+            if use_std_handles:
+                handle_list += [int(p2cread), int(c2pwrite), int(errwrite)]
+    
+            handle_list[:] = self._filter_handle_list(handle_list)
+    
+            if handle_list:
+                if not close_fds:
+                    warnings.warn("startupinfo.lpAttributeList['handle_list'] "
+                                  "overriding close_fds", RuntimeWarning)
+    
+                # When using the handle_list we always request to inherit
+                # handles but the only handles that will be inherited are
+                # the ones in the handle_list
+                close_fds = False
+    
+        if shell:
+            startupinfo.dwFlags |= _winapi.STARTF_USESHOWWINDOW
+            startupinfo.wShowWindow = _winapi.SW_HIDE
+            if not executable:
+                # gh-101283: without a fully-qualified path, before Windows
+                # checks the system directories, it first looks in the
+                # application directory, and also the current directory if
+                # NeedCurrentDirectoryForExePathW(ExeName) is true, so try
+                # to avoid executing unqualified "cmd.exe".
+                comspec = os.environ.get('ComSpec')
+                if not comspec:
+                    system_root = os.environ.get('SystemRoot', '')
+                    comspec = os.path.join(system_root, 'System32', 'cmd.exe')
+                    if not os.path.isabs(comspec):
+                        raise FileNotFoundError('shell not found: neither %ComSpec% nor %SystemRoot% is set')
+                if os.path.isabs(comspec):
+                    executable = comspec
+            else:
+                comspec = executable
+    
+            args = '{} /c "{}"'.format (comspec, args)
+    
+        if cwd is not None:
+            cwd = os.fsdecode(cwd)
+    
+        sys.audit("subprocess.Popen", executable, args, cwd, env)
+    
+        # Start the process
+        try:
+>           hp, ht, pid, tid = _winapi.CreateProcess(executable, args,
+                                     # no special security
+                                     None, None,
+                                     int(not close_fds),
+                                     creationflags,
+                                     env,
+                                     cwd,
+                                     startupinfo)
+E                                    OSError: [WinError 193] %1 is not a valid Win32 application
+
+..\..\AppData\Local\Programs\Python\Python313\Lib\subprocess.py:1555: OSError
+____________________ test_scanned_pdf_is_read_with_vision _____________________
+
+tmp_path = WindowsPath('C:/Users/ramse/AppData/Local/Temp/pytest-of-ramse/pytest-1398/test_scanned_pdf_is_read_with_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000020CCFC1BD20>
+
+    def test_scanned_pdf_is_read_with_vision(tmp_path, monkeypatch):
+        from operator_ai import uploads, llm
+        b = _scan_pdf(tmp_path / "s.pdf")
+>       assert len(uploads._pdf(b).split()) == 0 and len(uploads._pdf_pages(b)) == 1
+E       AssertionError: assert (0 == 0 and 0 == 1)
+E        +  where 0 = len([])
+E        +    where [] = <built-in method split of str object at 0x00007FFF7711AFF0>()
+E        +      where <built-in method split of str object at 0x00007FFF7711AFF0> = '\x0c'.split
+E        +        where '\x0c' = <function _pdf at 0x0000020CB2B86D40>(b'%PDF-1.4\n% created by Pillow PDF driver\n4 0 obj<<\n/Type /Catalog\n/Pages 5 0 R\n>>endobj\n5 0 obj<<\n/Type /Pages...n0000000087 00000 n \n0000010810 00000 n \ntrailer\n<<\n/Root 4 0 R\n/Size 7\n/Info 6 0 R\n>>\nstartxref\n10906\n%%EOF')
+E        +          where <function _pdf at 0x0000020CB2B86D40> = <module 'operator_ai.uploads' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\uploads.py'>._pdf
+E        +  and   0 = len([])
+E        +    where [] = <function _pdf_pages at 0x0000020CB2B86DE0>(b'%PDF-1.4\n% created by Pillow PDF driver\n4 0 obj<<\n/Type /Catalog\n/Pages 5 0 R\n>>endobj\n5 0 obj<<\n/Type /Pages...n0000000087 00000 n \n0000010810 00000 n \ntrailer\n<<\n/Root 4 0 R\n/Size 7\n/Info 6 0 R\n>>\nstartxref\n10906\n%%EOF')
+E        +      where <function _pdf_pages at 0x0000020CB2B86DE0> = <module 'operator_ai.uploads' from 'C:\\Users\\ramse\\mbangai\\operator-ai\\operator_ai\\uploads.py'>._pdf_pages
+
+tests\test_uploads_scan.py:13: AssertionError
+============================== warnings summary ===============================
+.venv\Lib\site-packages\fastapi\testclient.py:1
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+operator_ai\app.py:24
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:24: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+.venv\Lib\site-packages\fastapi\applications.py:4745
+.venv\Lib\site-packages\fastapi\applications.py:4745
+  C:\Users\ramse\mbangai\operator-ai\.venv\Lib\site-packages\fastapi\applications.py:4745: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+operator_ai\api_flows.py:153
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\api_flows.py:153: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @router.on_event("startup")
+
+operator_ai\app.py:1238
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\app.py:1238: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+tests/test_acceptance_b.py: 4 warnings
+tests/test_webinar_states.py: 8 warnings
+tests/test_entry_points_wiring.py: 2 warnings
+tests/test_fix5_routes.py: 3 warnings
+tests/test_fix3_funnel.py: 2 warnings
+  C:\Users\ramse\mbangai\operator-ai\operator_ai\webinar_system.py:179: DeprecationWarning: 'maxsplit' is passed as positional argument
+    _o = re.split(r"\s+(?:and|then|plus|&)\s+(?:also\s+)?(?:build|make|create|set|write|design|publish|draft|plan|add)\b", offer.group(1), 1, flags=re.I)[0].strip()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 15 durations =============================
+322.50s call     tests/test_robustness.py::test_no_5xx_on_wrong_shaped_bodies
+192.13s call     tests/test_robustness.py::test_no_5xx_on_any_get_for_any_role
+187.04s setup    tests/test_reliability.py::test_cron_reinstalled_without_touching_other_entries
+162.70s call     tests/test_ledger_hold_callers.py::test_hold_stops_this_caller_before_any_request[chat]
+125.38s call     tests/test_media_review_truth.py::test_render_that_does_not_open_is_failed_not_done
+117.99s call     tests/test_ai_ledger.py::test_5xx_is_unknown_and_not_retried
+71.12s call     tests/test_webinarrun_evals.py::test_tier_a_sample_passes_gate
+41.47s call     tests/test_webinar_chain.py::test_owner_only_notes_never_reach_students
+41.08s call     tests/test_watchdog_policy.py::test_wedged_idle_server_is_restarted_after_two_quick_misses
+40.99s call     tests/test_procedure_ledger.py::test_generator_is_deterministic_matches_committed_and_never_touches_the_store
+40.17s call     tests/test_watchdog_policy.py::test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once
+19.59s setup    tests/test_acceptance_b.py::TestScenario7Messaging::test_replayed_provider_events_make_one_draft_and_bad_signatures_make_none
+17.28s call     tests/test_content_policy.py::test_segments_gone_from_live_index_and_retrieval
+13.20s call     tests/test_buyer_isolation.py::test_get_crawl_has_no_leaks
+12.77s call     tests/test_demo_split.py::test_every_owner_get_has_zero_demo_markers
+=========================== short test summary info ===========================
+FAILED tests/test_agentic_fixes.py::test_background_threads_keep_the_member_workspace
+FAILED tests/test_demo_split.py::test_vault_stores_keys_encrypted_and_never_returns_them
+FAILED tests/test_grokparity.py::test_publish_preview_and_serve - OSError: [W...
+FAILED tests/test_watchdog_policy.py::test_slow_server_needs_consecutive_misses_and_dead_process_restarts_at_once
+FAILED tests/test_watchdog_policy.py::test_wedged_idle_server_is_restarted_after_two_quick_misses
+FAILED tests/test_audit_fixes2.py::test_login_limiter_is_shared_across_processes
+FAILED tests/test_audit_fixes2.py::test_backup_catchup_runs_only_when_stale
+FAILED tests/test_live_proof.py::test_tenant_create_writes_password_file_never_prints_it
+FAILED tests/test_reliability.py::test_cron_reinstalled_without_touching_other_entries
+FAILED tests/test_reliability.py::test_deleted_venv_is_rebuilt_and_app_comes_up
+FAILED tests/test_uploads_scan.py::test_scanned_pdf_is_read_with_vision - Ass...
+ERROR tests/test_reliability.py::test_deleted_venv_is_rebuilt_and_app_comes_up
+SKIPPED [1] tests\test_content_policy.py:211: FINAL_SUMMARY.md not on this machine
+SKIPPED [1] tests\test_mbang_method.py:25: course files not on this box
+SKIPPED [1] tests\test_mbang_method.py:38: course files not on this box
+SKIPPED [1] tests\test_webinar_chain.py:55: owner sources not on this box
+SKIPPED [2] tests\test_ui_headless.py:31: no Chrome/Chromium on this machine
+SKIPPED [1] tests\test_ui_headless.py:38: no Chrome/Chromium on this machine
+SKIPPED [1] tests\test_fix7_ad_stats.py:17: member computer venv not installed
+SKIPPED [1] tests\test_fix7_ad_stats.py:28: member computer venv not installed
+11 failed, 2494 passed, 9 skipped, 9 xfailed, 25 warnings, 1 error in 2459.56s (0:40:59)
+
+EXIT 1 after 2469s

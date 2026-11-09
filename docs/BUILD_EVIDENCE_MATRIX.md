@@ -227,7 +227,7 @@ Replaces the "Not fixed" note on `test_coaching` in the section above. CONTROLLE
 
 ## Master prompt run (see docs/MASTER_PROMPT_CHECKPOINTS.md)
 
-P40: push-to-talk stays; hands-free voice and video calls added. CONTROLLED on a fixture and stand-ins. The local Windows engine was timed on real synthesised speech, without a model step. BLOCKED for real devices and Linux engines. Levels elsewhere unchanged; nothing is REAL VERIFIED. Scenario evidence: `tests/test_acceptance_a.py`, `tests/test_acceptance_b.py`, `tests/test_member_calls.py`.
+P40: push-to-talk stays; hands-free voice and video calls added. CONTROLLED on a fixture and stand-ins. The local Windows engine was timed on real synthesised speech, without a model step. BLOCKED for real devices and Linux engines. Full run at `84b72843`, Windows, 3 shards: 5,181 passed, 21 failed, 1 error, 31 skipped, 19 xfailed; no new failure ids, 22 older ids not re-examined (docs/baselines/final-candidate). Levels elsewhere unchanged; nothing is REAL VERIFIED. Scenario evidence: `tests/test_acceptance_a.py`, `tests/test_acceptance_b.py`, `tests/test_member_calls.py`.
 
 ## Isolation, hold and journey update (2026-11-09)
 
