@@ -73,3 +73,7 @@ No Linux run. No independent review. Nothing is REAL VERIFIED.
 ## 7. Private bundle
 
 Rebuilt at final HEAD with `scripts/make_private_bundle.py`, outside the repository. Its `MANIFEST.json` holds the SHA, counts and secret-scan result.
+
+## Completion run, 2026-11-09 (supersedes item 5 above)
+
+Procedure links are no longer skipped: `docs/procedure_ledger/LINKS_SUMMARY.md`. Strict xfails left: the three call rows in `tests/test_member_calls.py` (real media path, agent on video, camera seen by agent). Each is marked BLOCKED with its reason. See `docs/RESIDUAL_CROSSWALK.md`, last section.

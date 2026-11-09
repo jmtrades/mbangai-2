@@ -22,7 +22,7 @@ Status: controlled evidence only. No row in `docs/BUILD_EVIDENCE_MATRIX.md` is R
 
 | Need | Detail | Owner | Cost ceiling |
 |---|---|---|---|
-| Linux server | `docs/DEPLOYMENT_LINUX.md` route A (systemd) or B (Docker Compose). Neither has been run | You name | You name |
+| Linux server, also needed for the Linux test suite and the member desktop under a sandbox (WSL and Docker aren't installed on this laptop, and installing them needs your permission) | `docs/DEPLOYMENT_LINUX.md` route A (systemd) or B (Docker Compose). Neither has been run | You name | You name |
 | Domain, DNS, TLS | Caddy config prepared and unvalidated | You name | You name |
 | Persistent storage and backups | Encrypted offsite target, key holder, restore rehearsal target | You name | You name |
 | Member computer runtime | Linux desktop and browser isolation, playwright Chromium | You name | You name |
@@ -65,7 +65,7 @@ No prices are quoted here because none have been verified. For each row you'd se
 | Hosting and backups | Yes | | |
 | Member browser and computer capacity | Yes | | |
 | Voice calls | Depends on engine; local engines have no per-minute provider fee | | |
-| Video calls, if a provider is ever added | Yes | | |
+| Video calls: LiveKit self-hosted on your server, or a paid account. Prices not verified here | Yes | | |
 | PSTN and SMS numbers | Yes | | |
 | Media generation | Per use | | |
 | Ad spend, including test objects | Per use | | |
@@ -108,33 +108,31 @@ To agree before a pilot starts: workload, participants, observation period, meas
 
 ## 10. Internal work that is still missing
 
-These are gaps in the code. **No account or approval fixes them**, and they shouldn't be read as waiting on you. Each has a strict expected-failure test in `tests/test_acceptance_a.py` or `tests/test_acceptance_b.py`, except where marked.
+These are gaps in the code. **No account or approval fixes them**, and they shouldn't be read as waiting on you.
 
-| Scenario | Not built |
+The earlier list here (sign out other devices, goal offer send, chosen-time booking, qualified answers to the CRM, browser fallback, goal B publish, approval content hash, native send id and delivery, shared channel memory, inbound email, ad cleanup, event diagnostics, media revocation, restore view rebuild, RTO and RPO reporting, the 700 mix harness, the support queue cap) now has code and controlled tests. Controlled means stand-ins: none of it has run against a real provider.
+
+Still open:
+
+| Gap | Note |
 |---|---|
-| 1 | Sign out other devices (gap, no test) |
-| 4 | Sending an approved offer from the goal engine |
-| 4 | Booking from the lead's chosen time |
-| 4 | Writing qualified answers to the CRM contact |
-| 4 | Permitted browser fallback when no integration exists |
-| 5 | A publish step for goal B |
-| 5 | Binding publication to a hash of the approved content |
-| 5 | Zoom or YouTube broadcast support (gap, not verified, no claim made) |
-| 7 | Native send ID and delivery readback |
-| 7 | Shared member memory across channels |
-| 7 | A real CRM import executor |
-| 7 | A real inbound email route (gap, no test) |
-| 8 | Ad object cleanup |
-| 8 | Native event diagnostics |
-| 9 | Stopping use when media rights are revoked |
-| 11 | Restore rehearsal that rebuilds a view |
-| 11 | Measured RTO and RPO |
-| 11 | A harness for the 700-member workload mix |
-| All | Support queue caps at 300 items, so older items can hide a new ticket (gap, no test) |
+| CRM create-field apply | Stays a proposal |
+| HubSpot writes | Read-only source. The import executor targets GoHighLevel |
+| Telegram and Slack moderation and member lists | No path to run. Group creation on Telegram isn't offered by the Bot API. P59 isn't complete |
+| `diagnostic.analyse` | Picks the stage furthest below benchmark, not the earliest as taught |
+| Same-niche conflict row | Refused in the ledger, with no guard in code |
+| `hiring.validate_criteria` | Accepted "professional look" and a nationality lead filter in review. Not fixed |
+| Functions with no production caller | `meta_ads.spec_from_manifest`, `ad_strategies.budget_change`, `webinar_system.recurring_manifest`, `community_ops.choose_platform`, `team_cadence.commission_owner`, and others in `docs/procedure_ledger/LINKS_SUMMARY.md` |
+| Procedure ledger | Of 969: 60 implemented, 515 partial, 41 gap. The rest are human-only, policy-only, rejected or not applicable |
+| Native social comment webhooks | Not wired, refused at publish |
+| Zoom and YouTube broadcast | UNSUPPORTED, with no claim made |
 
-Voice and video call gaps are added in section 12. Procedure links are covered in `docs/MASTER_PROMPT_CHECKPOINTS.md`.
+Blocked on the outside, so listed elsewhere here: Linux suite, member desktop under a sandbox, real media path, `wire_shape_verified` on ad compilers.
 
 ## 11. Separate approval gates
+
+Nobody has approved any of these.
+
 
 1. Code merge or push
 2. Infrastructure provisioning or purchase
@@ -149,19 +147,24 @@ Voice and video call gaps are added in section 12. Procedure links are covered i
 
 ## 12. Voice and video calls
 
-Built and tested on fakes; see `docs/MASTER_PROMPT_CHECKPOINTS.md` item 4.
+Built and tested on stand-ins. Evidence level: CONTROLLED. Nobody has heard or seen a call.
 
-Needed from you: a Linux host with `faster-whisper`, `ffmpeg` and `piper` or `espeak-ng`; a nominated member on a real browser with a real microphone and camera; and agreed latency targets after the first real measurements. Local engines have no per-minute provider fee. No paid STT, TTS or video provider is proposed.
+Built since the last packet:
 
-Still missing in the code, not waiting on you:
+- A request on a call goes through the same chat pipeline, in a chat thread the member can read. Saying "approve" on a call approves nothing.
+- The two-way session rules: barge-in, endpointing, the minute cap, camera consent, and no storing of frames.
+- A provider-neutral route to LiveKit (Apache 2.0, `docs/CALL_MEDIA_ROUTE.md`, docs checked 2026-11-09). It reports what's missing and won't call itself ready.
 
-| Gap | Note |
+Needed from you, all optional until you want real calls: a Linux host with `faster-whisper`, `ffmpeg` and `piper` or `espeak-ng`; a LiveKit server you host, or a paid account if you choose one, with its URL and keys placed in the secrets file, never in chat; permission to install the SDK; a nominated member with a real microphone and camera; and latency targets after the first real measurement.
+
+Still open:
+
+| Gap | Blocker |
 |---|---|
-| Chat tools and goals on a call | Calls answer through the voice brains. Actions are drafted for approval only |
-| The agent on video | Needs a rendering provider; none is verified or proposed. The screen shows a labelled AI tile |
-| The agent seeing the member | Would need a paid vision path. Camera frames stay in the browser |
-| Full duplex | Needs a streaming media path. Today it is turn-taking with barge-in |
+| Real two-way audio and video with a remote agent | Host, keys and SDK. The screen shows a labelled AI tile until then |
+| The agent seeing the member | Would be a paid vision call. Not approved or funded. Camera frames stay in the browser |
 | Telephone | Separate paid channel, gate 7. A web call doesn't prove it |
+| Teacher or named-person voice | Not authorized. Needs its own consent packet |
 
 ## 13. Final candidate
 

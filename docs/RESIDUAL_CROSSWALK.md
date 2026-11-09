@@ -954,3 +954,39 @@ under Builder's and Junior's authority.
 
 Rows above describe HEAD ce9851ce. Closed since: P14 cleaner functions now have routes (no screen); P19 onboarding screen renders the roadmap; s17 F-18/F-19 marked fixed in the audit; chat phrases reach `goal_engine.intake`; flow cards dispatch at decision time (the code already had a poll path, which is what the crosswalk's grep found mid-edit); P28 hosting interface; P38 real adapters; P40 Linux adapter. No row's level changed. docs/BUILD_EVIDENCE_MATRIX.md "Production-completion pass results" is current.
 
+
+## Changes in the 2026-11-09 completion run
+
+Nothing below is REAL VERIFIED. All of it is CONTROLLED at most, on Windows, with stand-ins.
+
+| ID | Item | Now | Evidence |
+|---|---|---|---|
+| 2A-1 | Sign out other devices | Built, with a button | `tests/test_internal_gaps.py` |
+| 2A-2 | Goal offer send | Built through approvals | `tests/test_acceptance_a.py` |
+| 2A-3 | Booking from chosen time | Built | `tests/test_acceptance_a.py` |
+| 2A-4 | Qualified answers to CRM | Built through approvals | `tests/test_acceptance_a.py` |
+| 2A-5 | Browser fallback | Built, approval and sandbox guarded. No real site visited | `tests/test_acceptance_a.py` |
+| 2A-6 | Goal B publish | Built | `tests/test_acceptance_a.py` |
+| 2A-7 | Approval content hash | Built: a changed payload voids approval | `tests/test_acceptance_a.py` |
+| 2A-8 | Zoom, YouTube | UNSUPPORTED, no claim | `docs/PROVIDER_SCOPE_AND_EXECUTORS.md` |
+| 2A-9 | Native send id, delivery | Built | `tests/test_acceptance_b.py` |
+| 2A-10 | Shared channel memory | Built | `tests/test_acceptance_b.py` |
+| 2A-11 | CRM import executor | Built for GoHighLevel, off by setting. HubSpot stays read-only. `migration_proof` false | `tests/test_acceptance_b.py`, `tests/test_internal_gaps.py` |
+| 2A-12 | Inbound email | Built, signed | `tests/test_internal_gaps.py` |
+| 2A-13 | Ad cleanup | Built for this workspace's tagged objects, on the practice graph | `tests/test_acceptance_b.py` |
+| 2A-14 | Event diagnostics | Built, read only, on the practice graph | `tests/test_acceptance_b.py` |
+| 2A-15 | Media revocation stop | Built | `tests/test_acceptance_b.py` |
+| 2A-16 | Restore view rebuild | Built, on a fixture store | `tests/test_backup_restore_full.py` |
+| 2A-17 | RTO, RPO | Reported by the rehearsal. Fixture only, so production numbers remain unmeasured | `docs/OPS_DECISIONS_AND_DRILLS.md` |
+| 2A-18 | 700 mix harness | Model built, free read-only mode. Paid parts not run | `scripts/load_mix.py` |
+| 2A-19 | Support queue cap | Fixed: a new ticket can't be hidden | `tests/test_internal_gaps.py` |
+| P02, P29, P34, P50, P55 | Member screen | Added on the growth screen: type-checked and built, not opened in a browser | `web/src/views/OpsGrowth.tsx` |
+| P54, P44 | Screen | Added on the money screen, same limit | `web/src/views/OpsMoney.tsx` |
+| P14 | Cleaner screen | Added on the team screen, same limit | `web/src/views/OpsTeam.tsx` |
+| P59 | Community | Post only. Other actions explicitly out of scope, so not complete | `docs/PROVIDER_SCOPE_AND_EXECUTORS.md` |
+| Calls | On-call tools | Same chat pipeline. Real media BLOCKED on host, keys and SDK | `tests/test_call_media.py` |
+| Scenario 10 | Worker kill | Real process kill and restart, no repeated write | `tests/test_internal_gaps.py` |
+| Procedures | Links | Filled for 969 rows; 60 implemented, 515 partial, 41 gap, 160 human only, 59 policy only, 48 rejected, 86 not applicable | `docs/procedure_ledger/LINKS_SUMMARY.md` |
+| Refusals | 967 triaged | Model review, not legal review | `docs/procedure_ledger/links/refusal_triage.json` |
+
+Comparison benchmark: `docs/COMPARISON_BENCHMARK.md`. Operations proposals: `docs/OPS_DECISIONS_AND_DRILLS.md`. Migration inventory: `docs/MIGRATION_DRY_RUN_INVENTORY.md`.
