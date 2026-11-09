@@ -194,6 +194,8 @@ def take_control(sid: str, u=Depends(member)):
     s = _sess(sid, u)
     try: tok = bsn.MANAGER.take_control(s, u["username"])
     except bsn.BrowserError as e: _err(e)
+    from . import member_call
+    member_call.pause_for_member(u, "computer takeover")   # a login may follow: a live call stops listening first
     return _lease_reply(s, tok)
 
 
@@ -224,6 +226,8 @@ def handback(sid: str, request: Request, p: dict = Body(default={}), u=Depends(m
     s = _sess(sid, u)
     try: bsn.MANAGER.handback(s, u["username"], _lease(request, p))
     except bsn.BrowserError as e: _err(e)
+    from . import member_call
+    member_call.resume_for_member(u, "computer takeover")
     return {"session": s.public()}
 
 

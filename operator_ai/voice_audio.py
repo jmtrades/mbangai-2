@@ -31,7 +31,7 @@ Binding, quota, privacy:
   * voices: the engine's stock voices only. A consented clone (voice_clone.py: consent bound to the sample hash and the member's own
     name) is validated and then refused here, because no local engine can voice it; a named third person is never accepted.
   * no Grok / xAI voice product is embedded or claimed."""
-import array, contextvars, hashlib, json, logging, math, os, re, shutil, signal, struct, subprocess, sys, threading, time, uuid
+import array, atexit, contextlib, contextvars, hashlib, json, logging, math, os, queue, re, shutil, signal, struct, subprocess, sys, threading, time, uuid, weakref
 from pathlib import Path
 from . import config
 
@@ -40,6 +40,8 @@ MAX_SEGMENT_BYTES = 1_100_000          # ~34 s of 16 kHz mono 16-bit PCM per upl
 MAX_UTTERANCE_S = 60.0                 # one push-to-talk turn
 MIN_UTTERANCE_S = 0.25
 MAX_SEGMENTS = 64
+VOICE_WORKERS = max(1, int(os.environ.get("OPERATOR_VOICE_WORKERS", "2") or 2))   # speech engine jobs at once across all members; each keeps its model loaded
+ENGINE_WAIT_S = 30.0                   # a turn waits this long for a free engine, then says so
 MAX_SPEAK_CHARS = 2400                 # longer replies are refused, never silently truncated (a cut could drop a negation)
 STATES = ("listening", "recognising", "thinking", "speaking", "interrupted", "canceled", "ended", "failed")
 TERMINAL = ("canceled", "ended")
@@ -69,6 +71,8 @@ def init():
     db = _db()
     for s in SCHEMA.strip().split(";"):
         if s.strip(): db.x(s)
+    if not any(c["name"] == "timing" for c in db.q("PRAGMA table_info(voice_audio_turns)")):
+        db.x("ALTER TABLE voice_audio_turns ADD COLUMN timing TEXT")
 
 # ================================================================== WAV (16 kHz mono 16-bit PCM only)
 def parse_wav(data: bytes):
@@ -345,6 +349,69 @@ def _to_transport_wav(data):
         raise EngineError(f"the local speech engine wrote an unusable WAV (format {tag}, {ch} channels, {bits}-bit, {rate} Hz)")
     return make_wav(_resample_pcm16(pcm[:len(pcm) // 2 * 2], rate))
 
+_ENGINE_SLOTS = threading.BoundedSemaphore(VOICE_WORKERS)
+
+@contextlib.contextmanager
+def _engine_slot(cancel=None, wait=None):
+    """One of the bounded engine places. Waiting can be canceled, and a full server says so instead of starting another process."""
+    deadline = time.monotonic() + (ENGINE_WAIT_S if wait is None else wait)
+    while not _ENGINE_SLOTS.acquire(timeout=0.05):
+        if cancel is not None and cancel.is_set(): raise Canceled()
+        if time.monotonic() > deadline: raise EngineError("The speech engine is busy with other calls: try again in a moment.")
+    try: yield
+    finally: _ENGINE_SLOTS.release()
+
+_STT_WORKERS = weakref.WeakSet()
+
+@atexit.register
+def _stop_stt_workers():
+    for w in list(_STT_WORKERS): w.stop()
+
+class _SttWorker:
+    """One kept-alive recogniser process (scripts/stt_worker.py): the model loads once, not once per turn. Canceling or timing out kills it,
+    and the next turn starts a fresh one, so an interrupted recognition can't answer a later turn."""
+    def __init__(self, argv):
+        self.argv, self.lock, self.p, self.lines, self.first_err = [str(a) for a in argv], threading.Lock(), None, None, ""
+        _STT_WORKERS.add(self)
+    def alive(self): return self.p is not None and self.p.poll() is None
+    def stop(self):
+        p, self.p = self.p, None
+        if p is not None and p.poll() is None: _kill_tree(p)
+    def _start(self):
+        self.stop(); self.first_err = ""; self.lines = queue.Queue()
+        try:
+            self.p = subprocess.Popen(self.argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=_engine_env(), shell=False,
+                                      start_new_session=os.name == "posix", creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except OSError as e:
+            self.p = None; raise EngineError(f"the local speech engine could not start ({type(e).__name__})")
+        lines, p = self.lines, self.p
+        def out():
+            for b in iter(p.stdout.readline, b""): lines.put(b)
+            lines.put(None)
+        def err():
+            for b in iter(p.stderr.readline, b""):
+                if not self.first_err and b.strip(): self.first_err = b.decode("utf-8", "replace").strip()[:200]
+        threading.Thread(target=out, daemon=True).start(); threading.Thread(target=err, daemon=True).start()
+    def ask(self, request, cancel, timeout):
+        """-> the worker's answer dict, or None when it died without one. The caller holds self.lock."""
+        if not self.alive(): self._start()
+        try:
+            self.p.stdin.write((json.dumps(request) + "\n").encode("utf-8")); self.p.stdin.flush()
+        except OSError:
+            self.p.wait(timeout=5); return None
+        t0, seen = time.monotonic(), 0
+        while True:
+            if cancel is not None and cancel.is_set(): self.stop(); raise Canceled()
+            if time.monotonic() - t0 > timeout: self.stop(); raise EngineError(f"the local speech engine timed out after {int(timeout)} s")
+            try: b = self.lines.get(timeout=0.03)
+            except queue.Empty: continue
+            if b is None: return None
+            seen += len(b)
+            if seen > MAX_ENGINE_STDOUT_BYTES: self.stop(); raise EngineError("the local speech engine produced too much output")
+            try: j = json.loads(b.decode("utf-8", "replace"))
+            except ValueError: continue                  # a library's chatter on stdout is not part of the protocol
+            if isinstance(j, dict) and ("text" in j or "error" in j): return j
+
 class LinuxLocalAdapter:
     """Linux local engine: speech in through the scripts/stt_worker.py line protocol (faster-whisper), speech out through a local piper or
     espeak-ng binary. Same interface as SapiAdapter.
@@ -373,22 +440,27 @@ class LinuxLocalAdapter:
         if wav.stat().st_size > MAX_RECOGNISE_BYTES: raise TooLarge(f"That turn is longer than {int(MAX_UTTERANCE_S)} seconds: keep each turn shorter.")
         _pcm, secs = parse_wav(wav.read_bytes())
         if secs > MAX_UTTERANCE_S: raise TooLarge(f"That turn is longer than {int(MAX_UTTERANCE_S)} seconds: keep each turn shorter.")
-        wd, tag = wav.parent, uuid.uuid4().hex[:8]
-        req, out, err = wd / f".stt_{tag}.req", wd / f".stt_{tag}.out", wd / f".stt_{tag}.err"
+        wd, worker, t0 = wav.parent, None, time.monotonic()
+        pool = getattr(self, "_stt_pool", None)
+        if pool is None: pool = self._stt_pool = [_SttWorker(self.stt_cmd) for _ in range(VOICE_WORKERS)]
+        while worker is None:                             # a warm worker first, so a free model is reused before another one loads
+            if cancel is not None and cancel.is_set(): raise Canceled()
+            for w in sorted(pool, key=lambda w: not w.alive()):
+                if w.lock.acquire(blocking=False): worker = w; break
+            if worker is None:
+                if time.monotonic() - t0 > timeout: raise EngineError(f"the local speech engine timed out after {int(timeout)} s")
+                time.sleep(0.03)
         try:
-            req.write_text(json.dumps({"path": str(wav.resolve()), "lang": self.stt_lang}) + "\n", encoding="utf-8")
-            rc = _run_engine(self.stt_cmd, req, out, err, cancel, timeout, [(out, MAX_ENGINE_STDOUT_BYTES)])
-            reply = None
-            for line in out.read_text(encoding="utf-8", errors="replace").splitlines():
-                try: j = json.loads(line)
-                except ValueError: continue               # a library's chatter on stdout is not part of the protocol
-                if isinstance(j, dict) and ("text" in j or "error" in j): reply = j; break
+            reply = worker.ask({"path": str(wav.resolve()), "lang": self.stt_lang}, cancel, max(1.0, timeout - (time.monotonic() - t0)))
             if reply is None:
-                raise _engine_failure("local speech recogniser failed", _first_line(err) or f"exit {rc}, no answer", wd)
+                rc = worker.p.poll() if worker.p is not None else None
+                time.sleep(0.05); detail = worker.first_err or f"exit {rc}, no answer"
+                worker.stop()
+                raise _engine_failure("local speech recogniser failed", detail, wd)
             if "error" in reply: raise _engine_failure("local speech recogniser failed", reply["error"], wd)
             return str(reply["text"] or "").strip()
         finally:
-            _rm(req, out, err)
+            worker.lock.release()
     def synthesise(self, text, out_path, voice, cancel, timeout):
         voice = voice or self._voices[0]
         if voice not in self._voices: raise EngineError("that voice is not one of this engine's stock voices")
@@ -699,9 +771,10 @@ def create_session(user, consent_id, mode="coach", voice=None, reserve_s=None):
 def upload_segment(sid, user, data: bytes, final=True, seq=None):
     """One WAV segment of the caller's utterance. A first segment while a reply is in flight or playing is a barge-in: that turn is
     interrupted at once. The final segment starts recognition -> agent turn -> synthesis in a worker."""
-    from . import voice as V
+    from . import member_call, voice as V
     r = _session(sid, user)
     if r["state"] in TERMINAL: raise AudioError("This session has ended.")
+    member_call.check_capture(sid)   # muted, paused for a sensitive step or reconnecting: nothing is kept
     if data is not None and len(data) > MAX_SEGMENT_BYTES: raise TooLarge(f"Each audio segment must be under {MAX_SEGMENT_BYTES // 1000} KB (about 30 seconds).")
     pcm, secs = parse_wav(data)
     pend_n, pend_s = int(r["pending_n"] or 0), float(r["pending_s"] or 0)
@@ -744,6 +817,13 @@ def upload_segment(sid, user, data: bytes, final=True, seq=None):
     _spawn(sid, tid, lambda cancel: _work(sid, tid, dict(user), eng, wav, pend_s, cancel))
     return {"session_id": sid, "turn_id": tid, "state": "recognising", "audio_s": round(pend_s, 2)}
 
+def discard_pending(sid, user):
+    """Drop a half-uploaded utterance (mute or capture pause), so words from before it can't join words after it."""
+    r = _session(sid, user)
+    pend = _dir_of(r) / "pending.pcm"
+    if pend.exists(): pend.unlink()
+    _touch(sid, pending_s=0, pending_n=0)
+
 def _turn_state(tid):
     t = _db().q("SELECT state FROM voice_audio_turns WHERE id=?", (tid,), one=True)
     return t["state"] if t else None
@@ -754,10 +834,17 @@ def _work(sid, tid, user, eng, wav, audio_s, cancel):
     db = _db()
     r = db.q("SELECT * FROM voice_audio_sessions WHERE id=?", (sid,), one=True)
     out_path = _dir_of(r) / f"reply_{tid}.wav"
+    timing, t0 = {}, time.monotonic()
+    def lap(k):
+        nonlocal t0
+        now = time.monotonic(); timing[k] = int((now - t0) * 1000); t0 = now
     try:
         if wav is not None:                                                  # ---- caller turn: recognise
             try:
-                heard = eng.recognise(str(wav), cancel, timeout=20 + 3 * audio_s)
+                with _engine_slot(cancel):
+                    lap("stt_wait_ms")
+                    heard = eng.recognise(str(wav), cancel, timeout=20 + 3 * audio_s)
+                    lap("stt_ms")
             finally:
                 if _settings("voice_audio_keep_caller_audio", False) is not True and Path(wav).exists(): Path(wav).unlink()
             heard = scrub(V.scrub_secrets(re.sub(r"\s+", " ", heard or "").strip()))[:2000]
@@ -767,6 +854,7 @@ def _work(sid, tid, user, eng, wav, audio_s, cancel):
             if not _set_turn(tid, "thinking"): raise Canceled()
             _set_session_state(sid, tid, "thinking")
             out = V.audio_turn(r["call_id"], user, heard, audio_s, abort=cancel.is_set)   # same brain + spoken-text policy as typed turns
+            lap("model_ms")
             speak = out["speak"]
             _set_turn(tid, answer=out["answer"], speak=speak, label=out.get("label", ""), citations=json.dumps(out.get("citations", [])[:4], default=str))
         else:                                                                # ---- greeting
@@ -776,10 +864,14 @@ def _work(sid, tid, user, eng, wav, audio_s, cancel):
         if V.has_pointers(speak): raise AudioError("spoken text still carried a source pointer")
         if not _set_turn(tid, "speaking"): raise Canceled()
         _set_session_state(sid, tid, "speaking")
-        eng.synthesise(speak, str(out_path), r["voice"], cancel, timeout=20 + len(speak) / 6)
+        with _engine_slot(cancel):
+            lap("tts_wait_ms")
+            eng.synthesise(speak, str(out_path), r["voice"], cancel, timeout=20 + len(speak) / 6)
+            lap("tts_ms")
         if cancel.is_set(): raise Canceled()
         _pcm, reply_s = parse_wav(out_path.read_bytes())                     # the engine's output is checked like any upload
-        if not _set_turn(tid, "ready", reply_file=out_path.name, reply_s=reply_s): raise Canceled()
+        timing["total_ms"] = sum(v for k, v in timing.items())
+        if not _set_turn(tid, "ready", reply_file=out_path.name, reply_s=reply_s, timing=json.dumps(timing)): raise Canceled()
         _set_session_state(sid, tid, "speaking")
     except (Canceled, V.Interrupted):
         if out_path.exists(): out_path.unlink()

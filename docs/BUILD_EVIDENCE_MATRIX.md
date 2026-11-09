@@ -225,6 +225,10 @@ Replaces the "Not fixed" note on `test_coaching` in the section above. CONTROLLE
 
 - Funnel grounding: `autofunnel.ground` gave owners the absolute path, which reached the VSL funnel manifest and the domain funnel response. Owner citations now show a store-relative name, or the file name for a file outside the store view. CONTROLLED: `test_source_refs`, domains and VSL funnel files, 46 passed. Saved manifests are not rewritten: 1 saved site manifests on this box checked, 0 hold an old absolute path.
 
+## Master prompt run (see docs/MASTER_PROMPT_CHECKPOINTS.md)
+
+P40: push-to-talk stays; hands-free voice and video calls added. CONTROLLED on a fixture and stand-ins. The local Windows engine was timed on real synthesised speech, without a model step. BLOCKED for real devices and Linux engines. Levels elsewhere unchanged; nothing is REAL VERIFIED. Scenario evidence: `tests/test_acceptance_a.py`, `tests/test_acceptance_b.py`, `tests/test_member_calls.py`.
+
 ## Isolation, hold and journey update (2026-11-09)
 
 Integrated run at `7ee81236`, 3 shards: 4,866 passed, 25 failed, 2 errors, 35 skipped, 0 deselected, 0 timeouts (logs: docs/baselines/2026-11-08-production-pass is the earlier pin; this one is docs/baselines/2026-11-09-isolation). Shared-only failures fell from 68 to 3; those were fixed afterwards in tests only and rerun in a small group, not in a full run. No per-file full run since `fe04f19d`. Levels unchanged; no row is REAL VERIFIED. P18: public signup was blocked at the door, fixed. P38: one goal walked through the UI to the adapter boundary with nothing connected, and through real adapter code with fake providers (docs/MEMBER_JOURNEY_2026-11-09.md). P42: hold now denies spending.

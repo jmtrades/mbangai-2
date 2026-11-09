@@ -183,3 +183,12 @@ Tests/results: CONTROLLED. test_source_refs, test_domains_polish, test_domains_a
 What's next: User's choice on large-usage items.
 Blockers: Other routes that can return citations were still not audited route by route.
 ```
+
+```text
+Date/time: 2026-11-09 00:02 Europe/London, UTC+00:00
+Author: Claude Code
+What done: Master prompt items 1 to 4. Member path filter widened; 11 controlled scenarios; approval packet; hands-free voice and video calls with bounded, reused speech engines. Two subagents wrote scenario files, one at a time. No send, paid call, real account or push.
+Tests/results: CONTROLLED. Focused runs recorded in docs/MASTER_PROMPT_CHECKPOINTS.md, with 19 strict xfails for steps not built. Full run still to come. No Linux run. No real device used; the call screen was built but not opened.
+What's next: Procedure links if usage allows, final full run, private bundle.
+Blockers: See docs/APPROVAL_PACKET.md.
+```

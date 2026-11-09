@@ -149,7 +149,19 @@ Voice and video call gaps are added in section 12. Procedure links are covered i
 
 ## 12. Voice and video calls
 
-Filled in when item 4 is finished.
+Built and tested on fakes; see `docs/MASTER_PROMPT_CHECKPOINTS.md` item 4.
+
+Needed from you: a Linux host with `faster-whisper`, `ffmpeg` and `piper` or `espeak-ng`; a nominated member on a real browser with a real microphone and camera; and agreed latency targets after the first real measurements. Local engines have no per-minute provider fee. No paid STT, TTS or video provider is proposed.
+
+Still missing in the code, not waiting on you:
+
+| Gap | Note |
+|---|---|
+| Chat tools and goals on a call | Calls answer through the voice brains. Actions are drafted for approval only |
+| The agent on video | Needs a rendering provider; none is verified or proposed. The screen shows a labelled AI tile |
+| The agent seeing the member | Would need a paid vision path. Camera frames stay in the browser |
+| Full duplex | Needs a streaming media path. Today it is turn-taking with barge-in |
+| Telephone | Separate paid channel, gate 7. A web call doesn't prove it |
 
 ## 13. Final candidate
 

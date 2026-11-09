@@ -16,4 +16,42 @@ Searched every exit a citation can take to a member. Evidence level: CONTROLLED.
 
 Not covered: staff roles on the owner workspace (coach, setter, closer) are not members and don't pass through this filter. Browser stream (`api_browser`) carries screen frames, not citations, and was not changed.
 
-Tests: 182 passed, 1 failed, 4 skipped. The failure is `test_deception::test_live_26_source_lines_cited_in_docs_exist`, "Live #26 breakdown missing", a corpus file check that doesn't touch this code. Whether it predates this change is recorded in the final run section.
+Tests: 182 passed, 1 failed, 4 skipped. The failure is `test_deception::test_live_26_source_lines_cited_in_docs_exist`, "Live #26 breakdown missing", a corpus file check that doesn't touch this code. It was already on the failing list of the earlier full run at `389f3894`.
+
+## 2. Acceptance scenarios, controlled (usage: 35%)
+
+`tests/test_acceptance_a.py` (Scenarios 1, 2, 4, 5, 6), `tests/test_acceptance_b.py` (7 to 11), `tests/test_member_calls.py` (3). Evidence level: CONTROLLED. Nothing here is live proof.
+
+| File | Result |
+|---|---|
+| test_acceptance_a with test_goal_scenarios | 44 passed, 6 xfailed |
+| test_acceptance_b with neighbouring files | 1,428 passed, 9 xfailed |
+| test_member_calls with voice, browser and outgoing files | 204 passed, 7 skipped, 4 xfailed |
+
+Every xfail is strict and carries an assertion of the required behaviour, so the test fails loudly when the step gets built. The list is in `docs/APPROVAL_PACKET.md` sections 10 and 12.
+
+Product defects these journeys found and fixed: signed opt-out ignored; opt-out left an offer approvable; late events reopened leads; a moved booking stayed at its old time; a signed cancellation read as a confirmation; infeasible intake raised; attached file text could add email recipients; replayed provider events made duplicate drafts; an emailed STOP stopped nothing.
+
+Limits: the agents read existing tests for setup but the journeys use fakes at every provider edge. Scenario 10's "restart" clears caches; it doesn't kill a process.
+
+## 3. Approval packet (usage: 35%)
+
+`docs/APPROVAL_PACKET.md`. Nothing in it has been approved or done. Fields only you can decide are left blank.
+
+## 4. Voice and video calls (usage: 35%)
+
+Built: `operator_ai/member_call.py`, `operator_ai/api_calls.py`, `web/src/components/MemberCall.tsx`, and a Call tab in the voice agent screen.
+
+- Hands-free calls: ringing, answered, declined, missed, busy, failed, reconnecting, ended. One live call per member, enforced by a database index.
+- Mute, camera, pause listening. Paused or muted audio is refused on the server, and a computer takeover pauses a live call by itself.
+- Reconnect keeps the same session and takes no new minutes. A turn running when the connection drops can't finish afterwards.
+- `voice_audio`: engine jobs are capped (2 by default), and the recogniser process is kept alive between turns in place of a model load per turn.
+- Stage timing is stored per turn and shown on the call.
+
+Disclosed on the screen and in `capabilities`: turn-taking with barge-in, not full duplex. Camera stays in the browser. The agent is a labelled AI tile. Not a phone line or a meeting platform.
+
+Not built (strict xfails): chat tools on a call, the agent on video, the agent seeing the member, full duplex.
+
+Measured: on this Windows laptop with the local System.Speech engine and real synthesised speech, three runs of one sentence: text to speech 1,101 to 1,596 ms, speech to text 1,551 to 2,699 ms, and the words came back correctly. That is one sentence on one machine with no model step. It says nothing about the Linux engines or a full turn.
+
+Not tested: no microphone, camera or speaker was used, and the screen was type-checked and built but never opened. The hands-free speech detection in the browser has never run against a real voice, so its thresholds are untuned. Linux engines remain unrun.

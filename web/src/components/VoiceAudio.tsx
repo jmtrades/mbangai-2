@@ -30,7 +30,7 @@ const STATE_TEXT: Record<string, string> = {
 const TONE: Record<string, "ok" | "warn" | "bad" | "neutral"> = { listening: "ok", speaking: "ok", recognising: "neutral", thinking: "neutral", interrupted: "warn", failed: "bad", canceled: "warn", ended: "neutral" };
 
 /** Float32 samples at `from` Hz -> Int16 PCM at 16 kHz (linear interpolation; an averaging pass first when downsampling). */
-function toPcm16(input: Float32Array, from: number): Int16Array {
+export function toPcm16(input: Float32Array, from: number): Int16Array {
   const ratio = from / RATE; const n = Math.floor(input.length / ratio); const out = new Int16Array(n);
   for (let i = 0; i < n; i++) {
     const pos = i * ratio; const i0 = Math.floor(pos); const frac = pos - i0;
