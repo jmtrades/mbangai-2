@@ -59,5 +59,8 @@ def camera(cid: str, p: dict = Body(default={}), u=Depends(R(FEATURE))): return 
 @router.post(P + "/{cid}/pause")
 def pause(cid: str, p: dict = Body(default={}), u=Depends(R(FEATURE))): return _do(MC.pause_capture, cid, u, str(p.get("reason") or "sensitive step"))
 
+@router.post(P + "/{cid}/act")
+def act(cid: str, p: dict = Body(default={}), u=Depends(R(FEATURE))): return _do(MC.act, cid, u, str(p.get("text") or "")[:2000])
+
 @router.post(P + "/{cid}/resume")
 def resume(cid: str, u=Depends(R(FEATURE))): return _do(MC.resume_capture, cid, u)

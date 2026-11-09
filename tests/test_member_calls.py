@@ -447,21 +447,20 @@ def test_calls_are_closed_to_anyone_signed_out():
 
 
 # ---------------------------------------------------- required and not built: each is a real requirement of Scenario 3
-@pytest.mark.xfail(strict=True, reason="NOT BUILT: calls answer through the voice brains; the chat agent's tools and goals don't run on a call")
-def test_a_call_has_the_same_tools_as_chat():
+def test_a_call_has_the_same_tools_as_chat():   # behaviour: tests/test_call_media.py
     assert MC.capabilities()["same_tools_as_chat"] is True
 
 
-@pytest.mark.xfail(strict=True, reason="NOT BUILT: no provider renders the agent on video; the screen shows a labelled AI tile")
+@pytest.mark.xfail(strict=True, reason="BLOCKED: needs the LiveKit host, keys and SDK (docs/CALL_MEDIA_ROUTE.md); the screen shows a labelled AI tile until then")
 def test_the_member_sees_the_agent_on_video():
     assert MC.capabilities()["agent_video"] is True
 
 
-@pytest.mark.xfail(strict=True, reason="NOT BUILT: camera frames stay in the browser; no vision path exists, and none may be paid for without approval")
+@pytest.mark.xfail(strict=True, reason="BLOCKED: seeing the camera means a paid vision call, not approved or funded (docs/CALL_MEDIA_ROUTE.md)")
 def test_the_agent_can_see_the_member_on_a_video_call():
     assert MC.capabilities()["camera_seen_by_agent"] is True
 
 
-@pytest.mark.xfail(strict=True, reason="NOT BUILT: the transport is HTTP turns; full duplex needs a streaming media path")
+@pytest.mark.xfail(strict=True, reason="BLOCKED: the session rules are built and controlled-tested (tests/test_call_media.py); a real media path needs the LiveKit host, keys and SDK")
 def test_full_duplex_audio():
     assert MC.capabilities()["full_duplex"] is True

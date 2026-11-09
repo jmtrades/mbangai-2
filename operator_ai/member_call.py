@@ -11,7 +11,8 @@ What this is NOT, and capabilities() says so to the member:
   * Not full duplex. It is turn-taking with barge-in and endpointing in the browser.
   * The agent has no video of itself. The video call shows an AI tile, labelled as AI, and speaks through the same audio path.
   * The camera stays in the browser. No frame is uploaded, stored or sent to a model, so the agent can't see the member.
-  * Calls answer through the voice brains (voice_agent), not the chat agent's tool loop. Chat tools are not available on a call yet.
+  * Spoken answers come from the voice brains (voice_agent). A request to do something goes through act(), which is agent.post: the same tools,
+    approvals, consent and cost limits as chat, in a chat thread the member can read. Saying "approve" on a call approves nothing.
   * Not a telephone line, and not Zoom, Meet or Teams. Never a human.
 Nothing here records media. Speaking or showing an action is never an approval: approvals stay in the authenticated queue.
 """
@@ -57,6 +58,8 @@ def init():
     db = _db()
     for s in SCHEMA.strip().split(";"):
         if s.strip(): db.x(s)
+    from . import exec_hub
+    exec_hub.add_columns("member_calls", ("thread_id INTEGER",))
 
 def _tenant():
     from . import voice_audio as VA
@@ -66,13 +69,15 @@ def capabilities():
     """The call modes this server has, in plain terms the screen shows before anyone starts."""
     from . import voice_audio as VA
     eng = VA.engine()
-    return {"voice_call": bool(eng), "video_call": bool(eng), "engine": ({"name": eng.name, "label": eng.label, "controlled": bool(getattr(eng, "controlled", False))} if eng else None),
-            "duplex": "turn_taking_with_barge_in", "full_duplex": False, "endpointing": "browser_energy", "agent_video": False, "camera_uploaded": False,
-            "camera_seen_by_agent": False, "recording": False, "same_tools_as_chat": False, "screen_share": False, "telephone": False, "meeting_platforms": False,
+    from . import call_media as CM
+    media = CM.describe()
+    return {"media": media, "voice_call": bool(eng), "video_call": bool(eng), "engine": ({"name": eng.name, "label": eng.label, "controlled": bool(getattr(eng, "controlled", False))} if eng else None),
+            "duplex": "full" if media["real_two_way"] else "turn_taking_with_barge_in", "full_duplex": media["real_two_way"], "endpointing": "browser_energy", "agent_video": media["real_two_way"], "camera_uploaded": False,
+            "camera_seen_by_agent": False, "recording": False, "same_tools_as_chat": True, "screen_share": False, "telephone": False, "meeting_platforms": False,
             "human_on_the_line": False, "video_consent_statement": VIDEO_CONSENT,
             "text": {"mode": "You and the agent take turns. Speak over it and it stops.",
                      "video": "Your camera shows only on your screen. The agent is an AI: it can't see you, and it appears as a labelled AI tile.",
-                     "tools": "On a call the agent answers and drafts for your approval. Chat tools aren't available on a call yet.",
+                     "tools": "Ask the agent to do something and it runs in your chat, with the same tools and approvals. Saying yes on a call doesn't approve anything: approvals stay in your queue.",
                      "no_phone": "This isn't a phone line or a Zoom, Meet or Teams call."}}
 
 def _row(cid, user):
@@ -206,6 +211,20 @@ def reconnect(cid, user):
     _set(r["id"], state="answered", last_seen=time.time(), reconnects=int(r["reconnects"] or 0) + 1)
     _db().audit(user["username"], "member_call_reconnected", f"member_call:{r['id']}", "")
     return view(_row(cid, user))
+
+def act(cid, user, text):
+    """A request made on a call, through the one chat pipeline. Nothing here decides anything itself: tools, approvals, consent, cost limits and no-replay are all agent.post's."""
+    r = _need_live(cid, user)
+    if r["capture_paused"]: raise CallError("Listening is paused on this call, so nothing was taken as a request.")
+    text = str(text or "").strip()[:2000]
+    if not text: raise ValueError("Say what you'd like done.")
+    from . import agent, threads
+    tid = _db().q("SELECT thread_id FROM member_calls WHERE id=?", (r["id"],), one=True)["thread_id"]
+    if not tid:
+        threads.init(); tid = threads.create(user, f"From your {r['kind']} call", source=agent.SOURCE); _set(r["id"], thread_id=tid)
+    out = agent.post(tid, user, text)
+    return {"thread_id": tid, "message_id": (out or {}).get("id") or (out or {}).get("message_id") if isinstance(out, dict) else out,
+            "note": "Working on it in your chat. Anything that needs approval waits in your queue; nothing said on this call approves it."}
 
 def _need_live(cid, user):
     r = _sweep(_row(cid, user), user)

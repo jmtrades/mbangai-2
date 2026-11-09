@@ -237,6 +237,7 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
               {call.kind === "video" && <Button type="button" size="sm" variant="ghost" disabled={call.capture_paused} onClick={() => act("camera", { on: !call.camera_on })}>{call.camera_on ? <Camera size={14} /> : <CameraOff size={14} />}{call.camera_on ? "Turn camera off" : "Turn camera on"}</Button>}
               <Button type="button" size="sm" variant="ghost" onClick={() => act(call.capture_paused ? "resume" : "pause", { reason: "paused by you" })}>{call.capture_paused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}{call.capture_paused ? "Resume listening" : "Pause listening"}</Button>
               <Button type="button" size="sm" onClick={hangUp}><PhoneOff size={14} />Hang up</Button>
+              <AskAgent callId={call.id} disabled={call.capture_paused} note={c?.text?.tools} />
             </div>
             <p className="text-[11.5px] text-muted-foreground">Your words are transcribed and the transcript is saved. Audio isn't kept after it's transcribed, and video never leaves this screen. Pause listening before you say or show a password, code or card number.</p>
             {last && <p className="text-[11.5px] text-muted-foreground">Last turn: {last.total_ms} ms (speech to text {last.stt_ms} ms, answer {last.model_ms} ms, text to speech {last.tts_ms} ms)</p>}
@@ -255,5 +256,26 @@ export default function MemberCall({ modes }: { modes: Record<string, string> })
         )}
       </div>
     </Card>
+  );
+}
+
+function AskAgent({ callId, disabled, note }: { callId: string; disabled?: boolean; note?: string }) {
+  const [text, setText] = React.useState("");
+  const [said, setSaid] = React.useState("");
+  const send = async () => {
+    if (!text.trim()) return;
+    const r = await api<{ note: string }>(`/api/voice/calls/${callId}/act`, { text }).catch(() => null);
+    setSaid(r ? r.note : "That didn't go through. Try again, or ask in your chat.");
+    if (r) setText("");
+  };
+  return (
+    <div className="flex w-full flex-col gap-1">
+      <div className="flex gap-2">
+        <input aria-label="Ask the agent to do something" value={text} disabled={disabled} onChange={(e) => setText(e.target.value)} placeholder="Ask the agent to do something"
+          className="min-w-0 flex-1 rounded border bg-transparent px-2 py-1 text-[13px]" />
+        <Button type="button" size="sm" variant="ghost" disabled={disabled || !text.trim()} onClick={send}>Do this</Button>
+      </div>
+      <p className="text-[11.5px] text-muted-foreground" role="status">{said || note}</p>
+    </div>
   );
 }
