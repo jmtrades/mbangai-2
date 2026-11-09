@@ -30,9 +30,9 @@ if [ "$(id -u)" = "0" ]; then
   want="$(id -u "$APP_USER")"
   if [ "$(stat -c %u "$DATA")" != "$want" ]; then
     echo "entrypoint: giving $DATA to $APP_USER (first boot on this disk)"
-    chown -R "$APP_USER:$APP_USER" "$DATA"
+    chown -R "$(id -u "$APP_USER"):$(id -g "$APP_USER")" "$DATA"
   fi
-  [ -n "${OPERATOR_BACKUP_DIR:-}" ] && mkdir -p "$OPERATOR_BACKUP_DIR" && chown "$APP_USER:$APP_USER" "$OPERATOR_BACKUP_DIR" || true
+  [ -n "${OPERATOR_BACKUP_DIR:-}" ] && mkdir -p "$OPERATOR_BACKUP_DIR" && chown "$(id -u "$APP_USER"):$(id -g "$APP_USER")" "$OPERATOR_BACKUP_DIR" || true
 fi
 
 if [ ! -e "$KS" ] && [ -d "$SEED" ]; then

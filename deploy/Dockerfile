@@ -20,7 +20,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
 # Still absent, because none is a plain apt line for this image (see docs/DEPLOYMENT_LINUX.md section 4): Chromium for Playwright
 # (python -m playwright install --with-deps chromium), bubblewrap with the agentpc launcher, faster-whisper, the rapidocr OCR venv.
 RUN apt-get update && apt-get install -y --no-install-recommends curl tesseract-ocr ffmpeg poppler-utils xvfb xauth xdotool x11-apps mousepad galculator && rm -rf /var/lib/apt/lists/* \
- && useradd --system --uid 10001 --home /app operator
+ && groupadd --system --gid 10001 opai \
+ && useradd --system --uid 10001 --gid 10001 --no-create-home --home /app operator
+# Debian already has an `operator` group (gid 37), so the user gets its own group `opai` (gid 10001). Always chown by number.
 WORKDIR /app
 COPY requirements.lock ./
 RUN python -m venv .venv && .venv/bin/pip install --no-cache-dir -q --upgrade pip && .venv/bin/pip install --no-cache-dir -q -r requirements.lock \
@@ -37,7 +39,7 @@ COPY data/knowledge_store /opt/knowledge_store
 RUN .venv/bin/python scripts/ks_lfs_fetch.py --store /opt/knowledge_store --dry-run \
       || echo "build: the knowledge store copy holds LFS pointers; the first boot will fetch them" \
  && sed -i 's/\r$//' deploy/*.sh && chmod 755 deploy/*.sh \
- && mkdir -p /data && chown operator:operator /data
+ && mkdir -p /data && chown 10001:10001 /data
 # No USER line: deploy/entrypoint.sh starts as root to make a mounted disk writable, then runs everything as `operator` (uid 10001).
 VOLUME ["/data"]
 EXPOSE 8850
