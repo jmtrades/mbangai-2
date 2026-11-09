@@ -50,6 +50,7 @@ request that touches a module migrates that database. Found with
 | `browser_sessions` | ADD `worker_url` TEXT (the internal address of the web process holding a live session) | agentpc/browser_session.py | 39 |
 | `w5_prospects` | ADD `identity` TEXT, `evidence` TEXT, `fetched_at` TEXT, `source_limitation` TEXT | prospect_finder.py | 08 |
 | `support_tickets` | ADD `category`, `severity`, `scope` DEFAULT 'platform_member', `assigned_to`, `escalate_to`, `sla_state` TEXT, `sla_due` REAL | support.py | 56 |
+| `voice_audio_turns` | ADD `timing` TEXT | voice_audio.py | 40 |
 | `voice_consents` | ADD `person` TEXT, `revoke_request_id` TEXT, `provider_deletion` TEXT | voice_clone.py | 40 |
 | `vsl_leads` | ADD `booking_id` TEXT, `personal_video` TEXT, `opted_out` INTEGER DEFAULT 0 | vslfunnel.py | 13 |
 | `web_regs` | ADD `tz` TEXT DEFAULT '', `offer_anchor` REAL, `opted_out` INTEGER DEFAULT 0 | webinarrun.py | 28 |

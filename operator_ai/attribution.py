@@ -299,8 +299,9 @@ def _ban_rx():
 _BAN = None
 def ban_rx():
     global _BAN
-    if _BAN is None: _BAN = _ban_rx()
-    return _BAN
+    key = tuple(_server_roots())
+    if _BAN is None or _BAN[0] != key: _BAN = (key, _ban_rx())   # the folders are part of the pattern
+    return _BAN[1]
 
 _HIGH_TICKET_LABEL = re.compile(r"High-ticket ads method(?:\s*·\s*reference\s*\d+)?", re.I)
 def text_net(s):

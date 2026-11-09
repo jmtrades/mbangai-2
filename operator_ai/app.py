@@ -888,7 +888,8 @@ def can_see_run(u, r):
 def run_detail(rid: int, u=Depends(R("coach"))):
     r = _run(rid)
     if not can_see_run(u, r): raise HTTPException(404, "run not found")   # 404, not 403: don't confirm another user's run exists
-    from . import attribution
+    from . import agent, attribution
+    if agent._member_facing(u): return r   # the member filter rebuilds these citations, and needs the path to label their origin; it never sends it
     return attribution.drop_source_paths(r)   # runs saved earlier carry them too, so this is done on read
 
 # ---- burst + jobs ----
