@@ -16,7 +16,7 @@ registrant ticked consent) are drafts in the approval queue with a send time: ap
 QA score against the webinar method (Mastering Webinars SOP run of show, confirmation-page + show-rate SOPs). No invented results, no seat
 counts, no attendee counters, recordings are never called "live". Buyer pages name neither the programme owner nor anyone else."""
 from __future__ import annotations
-import contextlib, datetime as dt, html, json, re, secrets, threading, time
+import contextlib, datetime as dt, hashlib, html, json, re, secrets, threading, time
 from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlparse
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
@@ -473,6 +473,7 @@ def _index_set(slug, tenant):
         _index_file().write_text(json.dumps(ix))
 
 def _save(m):
+    if content_changed(m): return revoke_publish(m, "system", "the content changed after it was approved")   # an edit after approval goes back to private preview until it is approved again
     with _LOCK: (sites.root() / m["slug"] / "site.json").write_text(json.dumps(m))
 def load(slug):
     m = sites._meta(slug)
@@ -631,7 +632,7 @@ _QLOCK = threading.Lock()
 def suppressed(m, now=None):
     """A cancelled webinar, one whose go-live approval was revoked or has expired, or one whose sending account was revoked, drafts nothing and
     runs nothing."""
-    if m.get("cancelled") or (m.get("unpublished") and not m.get("published")) or m.get("account_revoked"): return True
+    if m.get("cancelled") or (m.get("unpublished") and not m.get("published")) or m.get("account_revoked") or content_changed(m): return True
     exp = (m.get("published") or {}).get("expires")
     return bool(exp and float(exp) < (now or time.time()))
 
@@ -1616,6 +1617,15 @@ async def upload_video(slug, u, which, name, ct, request):
     if old and MEDIA_RX.match(old): (sites.root() / slug / old).unlink(missing_ok=True)
     return state(m)
 
+def content_hash(m):
+    """What the approval covered: the member-facing words and the commercial terms. Stream links and run state change during an event and are not part of it."""
+    ev = m.get("event") or {}
+    return hashlib.sha256(json.dumps({"copy": m.get("copy"), "terms": {k: ev.get(k) for k in ("offer", "price", "brand", "headline", "offer_expiry", "booking_url")}}, sort_keys=True, default=str).encode()).hexdigest()
+
+def content_changed(m):
+    want = (m.get("published") or {}).get("content_hash")
+    return bool(want and content_hash(m) != want)
+
 def request_publish(slug, u):
     m = own(slug, u); qa = qa_score(m)
     if not qa["can_publish"]:
@@ -1624,7 +1634,7 @@ def request_publish(slug, u):
     if phase(m) == "closed": raise HTTPException(400, "This webinar's date has passed. Pick a new date first.")
     qid = db.enqueue(None, "webinar_run", "webinar-publish", "web", u["username"], f"Put your webinar live: {m['copy']['web']['title']}"[:140],
                      f"Publishes your registration page, room and replay on your hosted link and starts running it on {label(m['event']['starts'])}. QA score {qa['score']}/100.",
-                     meta={"prospect_facing": False, "prior_contact": "your own webinar", "webinar_run": slug, "qa": qa["score"]}, demo=bool(m.get("demo")))
+                     meta={"prospect_facing": False, "prior_contact": "your own webinar", "webinar_run": slug, "qa": qa["score"], "content_hash": content_hash(m)}, demo=bool(m.get("demo")))
     item = db.decide(qid, "approved", by=u["username"], note="Approve & go live tapped in the webinar card")
     if (item or {}).get("status") != "approved": raise HTTPException(400, "That approval was held by the safety check. Open your approval queue to see why.")
     m = load(slug)
@@ -1646,7 +1656,7 @@ def on_queue_decision(item, decision, by="owner"):
         return
     m = load(slug)
     if m.get("tenant") != sites._tid(): return
-    m["published"] = {"at": time.time(), "by": by, "where": "hosted", "url": f"{V._base()}/s/{slug}/register", "qa": meta.get("qa")}
+    m["published"] = {"at": time.time(), "by": by, "where": "hosted", "url": f"{V._base()}/s/{slug}/register", "qa": meta.get("qa"), "content_hash": meta.get("content_hash")}
     _log(m, "published"); _save(m); _index_set(slug, m["tenant"])
     _notify(m, "Your webinar is live", live_url(m))
     run_one(load(slug))

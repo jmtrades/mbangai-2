@@ -401,6 +401,8 @@ def _ready_a(fx=None, name="physio-A"):
     db.decide(db.q("SELECT id FROM queue WHERE kind='goal-external-change'", one=True)["id"], "approved", by="boss"); GE.drive(gid)
     return a, gid
 def _noon(days=1): return _day(days, 12).timestamp()
+def _ex(where, *args):
+    hub._init(); return db.q("SELECT * FROM ex_actions WHERE " + where, args)
 
 
 class TestScenario4ServiceGoal:
@@ -604,35 +606,90 @@ class TestScenario4ServiceGoal:
             _enquiry(gid, "kim.demo@example.test", "w1", at=_noon()); GE.drive(gid, at=_noon()); GE._READY.clear(); goals._INFLIGHT.clear(); GE.drive(gid, at=_noon() + 1)
             assert len(_offers()) == 1                                                                                                            # restart after the draft: no second message
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: an approved goal-slot-offer card is never handed to a send executor; goal_engine only drafts it")
-    def test_an_approved_offer_is_sent_under_exact_send_authority(self):
+    def test_an_approved_offer_is_sent_once_through_the_executor_and_only_as_approved(self):
         with tenancy.use(tenant()):
             _, gid = _ready_a(); t0 = _noon(); _enquiry(gid, SAM, "s1", at=t0); GE.drive(gid, at=t0)
-            db.decide(_offers()[0]["id"], "approved", by="boss"); GE.drive(gid, at=t0 + 60)
-            rows = db.q("SELECT * FROM ex_actions WHERE payload LIKE ?", (f"%{SAM}%",)) if db.q("SELECT name FROM sqlite_master WHERE name='ex_actions'") else []
-            assert rows, "the approved offer should have become an executor send action for this recipient"
+            assert not _ex("payload LIKE ?", f"%{SAM}%")    # drafted: nothing goes out
+            q = _offers()[0]; db.decide(q["id"], "approved", by="boss"); GE.drive(gid, at=t0 + 60); GE.drive(gid, at=t0 + 120)
+            rows = _ex("area='email_send' AND payload LIKE ?", f"%{SAM}%")
+            assert len(rows) == 1 and rows[0]["op"] == "send"                                                         # once, through the guarded executor
+            p = json.loads(rows[0]["payload"]); assert p["to"] == [SAM] and p["body"] == q["body"]                    # exactly what the owner saw
+            ld = _lead_state(gid, SAM); assert ld["offer"] in ("sent", "send_failed") and ld["offer_action"] == rows[0]["id"]
+            if ld["offer"] == "sent": assert rows[0]["mode"] == "practice"                                            # a fake provider never reads as a live send
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: goal_engine does not turn a lead's chosen time into a booking; a person books through the executor")
-    def test_a_lead_choosing_a_time_makes_the_booking_request_itself(self):
+    def test_an_approved_offer_stops_if_the_lead_opts_out_or_a_time_has_gone(self):
         with tenancy.use(tenant()):
             _, gid = _ready_a(); t0 = _noon(); _enquiry(gid, SAM, "s1", at=t0); GE.drive(gid, at=t0)
-            label = json.loads(_offers()[0]["meta"])["slots"][0]["label"]
+            db.decide(_offers()[0]["id"], "approved", by="boss")
+            send(gid, "opt_out", {"email": SAM}, "o1", at=t0 + 30); GE.drive(gid, at=t0 + 60)
+            assert _lead_state(gid, SAM)["state"] == "opted_out" and not _ex("area='email_send' AND payload LIKE ?", f"%{SAM}%")
+        with tenancy.use(tenant()):
+            _, gid = _ready_a(); t0 = _noon(); _enquiry(gid, SAM, "s1", at=t0); GE.drive(gid, at=t0)
+            q = _offers()[0]; db.decide(q["id"], "approved", by="boss"); m = json.loads(q["meta"]); first = dt.datetime.fromisoformat(m["slots"][0]["start_utc"].replace("Z", "+00:00"))
+            B.request_window("other.demo@example.test", first, 45, "Europe/London", "Held", account_id=m["account"], generation=m["generation"], mode="live"); GE.drive(gid, at=t0 + 60)
+            assert _lead_state(gid, SAM)["offer"] == "held_times_changed" and not _ex("area='email_send' AND payload LIKE ?", f"%{SAM}%")
+
+    def test_a_lead_choosing_a_time_makes_one_gated_booking_request_and_books_nothing_yet(self):
+        with tenancy.use(tenant()):
+            _, gid = _ready_a(); t0 = _noon(); _enquiry(gid, SAM, "s1", at=t0); GE.drive(gid, at=t0)
+            s = json.loads(_offers()[0]["meta"])["slots"]; label = s[0]["label"]
             send(gid, "reply", {"email": SAM, "text": f"Yes, {label} works for me"}, "s2", at=t0 + 60); GE.drive(gid, at=t0 + 60)
-            rows = db.q("SELECT * FROM ex_actions WHERE area='booking' AND payload LIKE ?", (f"%{SAM}%",)) if db.q("SELECT name FROM sqlite_master WHERE name='ex_actions'") else []
-            assert rows or B.list_bookings(attendee=SAM), "the chosen time should reach an approval-gated booking"
+            send(gid, "reply", {"email": SAM, "text": f"Yes, {label} works for me"}, "s3", at=t0 + 90); GE.drive(gid, at=t0 + 90)
+            rows = _ex("area='booking' AND payload LIKE ?", f"%{SAM}%")
+            assert len(rows) == 1 and rows[0]["status"] == "awaiting" and json.loads(rows[0]["payload"])["start"].startswith(s[0]["start_utc"][:16])
+            assert not B.list_bookings(attendee=SAM) and _lead_state(gid, SAM)["state"] == "qualified"     # a request is not a booking
+            send(gid, "opt_out", {"email": SAM}, "o9", at=t0 + 120); GE.drive(gid, at=t0 + 120)
+            assert db.q("SELECT status FROM ex_actions WHERE id=?", (rows[0]["id"],), one=True)["status"] == "rejected"   # opting out withdraws the pending booking
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: qualified answers stay in ge_items; the engine only creates CRM custom fields and never updates the contact")
-    def test_qualified_answers_are_recorded_on_the_crm_contact(self):
+    def test_two_times_or_a_refusal_never_become_a_booking(self):
         with tenancy.use(tenant()):
-            a, gid = _ready_a(); t0 = _noon(); _enquiry(gid, SAM, "s1", {"body_area": "knee", "pain_duration": "3 weeks", "ready": "Yes please"}, at=t0); GE.drive(gid, at=t0)
-            assert [w for w in a.writes if w["op"] != "create_crm_field"], "the qualified fields should reach the CRM contact under the approved card"
+            _, gid = _ready_a(); t0 = _noon(); _enquiry(gid, SAM, "s1", at=t0); GE.drive(gid, at=t0)
+            s = json.loads(_offers()[0]["meta"])["slots"]
+            send(gid, "reply", {"email": SAM, "text": f"Either {s[0]['label']} or {s[1]['label']}"}, "s2", at=t0 + 60); GE.drive(gid, at=t0 + 60)
+            assert _lead_state(gid, SAM)["state"] == "person"
+            _enquiry(gid, "kim.demo@example.test", "k1", at=t0); GE.drive(gid, at=t0)
+            send(gid, "reply", {"email": "kim.demo@example.test", "text": f"not ready, {s[0]['label']} is no good"}, "k2", at=t0 + 60); GE.drive(gid, at=t0 + 60)
+            assert not _ex("area='booking' AND payload LIKE ?", "%kim.demo%")
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: with no official integration goal A blocks; there is no permitted browser fallback step in goal_engine")
-    def test_no_official_integration_falls_back_to_a_permitted_browser_step(self):
+    def test_qualified_answers_reach_the_crm_contact_only_under_their_own_approved_card(self):
+        with tenancy.use(tenant()):
+            a, gid = _ready_a(); t0 = _noon(); before = len(a.writes)
+            _enquiry(gid, SAM, "s1", {"body_area": "knee", "pain_duration": "3 weeks", "ready": "Yes please", "budget": ""}, at=t0); GE.drive(gid, at=t0)
+            assert len(a.writes) == before                                                                              # nothing written before the tap
+            card = db.q("SELECT * FROM queue WHERE kind='goal-crm-contact'", one=True); assert "knee" in card["body"] and SAM in card["body"] and "budget" not in card["body"]
+            db.decide(card["id"], "approved", by="boss"); GE.drive(gid, at=t0 + 60); GE.drive(gid, at=t0 + 120)
+            w = [x for x in a.writes if x["op"] == "update_contact"]
+            assert len(w) == 1 and w[0]["email"] == SAM and set(w[0]["fields"].values()) >= {"knee", "3 weeks"} and "" not in w[0]["fields"].values()
+            assert _lead_state(gid, SAM)["crm_write"] == "done"
+
+    def test_a_crm_contact_write_with_an_unclear_outcome_is_held_not_repeated(self):
+        with tenancy.use(tenant()):
+            a, gid = _ready_a(); t0 = _noon(); _enquiry(gid, SAM, "s1", {"body_area": "knee", "ready": "Yes please"}, at=t0); GE.drive(gid, at=t0)
+            db.decide(db.q("SELECT id FROM queue WHERE kind='goal-crm-contact'", one=True)["id"], "approved", by="boss")
+            a.fail_next_write = "timeout_before"; GE.drive(gid, at=t0 + 60); GE.drive(gid, at=t0 + 120)
+            assert _lead_state(gid, SAM)["crm_write"] == "unknown" and not [x for x in a.writes if x["op"] == "update_contact"]
+
+    def test_no_official_integration_plans_a_browser_step_that_asks_for_the_site_and_never_fakes_it(self, monkeypatch):
+        from operator_ai.agentpc import browser_session as bsn
         with tenancy.use(tenant()):
             fx = physio(); fx["crm"] = {"connected": False}
             adapter("physio-A", fx); v = GE.intake(OWNER, A_GOAL)
-            assert any("browser" in (s["kind"] + s["label"] + str(s.get("agent"))).lower() for s in v["plan"]["steps"])
+            assert any(s["kind"] == "browser_fallback" for s in v["plan"]["steps"])
+            GE.drive(v["id"]); GE.approve_plan(OWNER, v["id"], 1); GE.drive(v["id"])
+            assert steps(GE.view(OWNER, v["id"]))["crm_browser"] == "blocked"                                           # no address given: asked for, not invented
+        started = []
+        class S:
+            def public(self): return {"id": "br1"}
+        monkeypatch.setattr(bsn.MANAGER, "start", lambda *a, **k: started.append(k) or S())
+        monkeypatch.setattr(bsn, "capabilities", lambda *a, **k: {"state": "available"})
+        with tenancy.use(tenant()):
+            fx = physio(); fx["crm"] = {"connected": False}
+            adapter("physio-B", fx); v = GE.intake(OWNER, {**A_GOAL, "adapter": "physio-B", "resources": {**(A_GOAL.get("resources") or {}), "crm_url": "https://crm.example.test/login"}})
+            GE.drive(v["id"]); GE.approve_plan(OWNER, v["id"], 1); GE.drive(v["id"])
+            assert not started                                                                                          # waits for the owner's approval of the exact site
+            card = next(r for r in db.q("SELECT * FROM queue WHERE kind='goal-external-change'") if "crm.example.test" in r["subject"])
+            db.decide(card["id"], "approved", by="boss"); GE.drive(v["id"], at=time.time() + 70)   # the waiting step rechecks its approval a minute later
+            assert len(started) == 1 and started[0]["start_url"].startswith("https://crm.example.test") and steps(GE.view(OWNER, v["id"]))["crm_browser"] == "done"
 
 
 # ==================================================================================================================
@@ -702,7 +759,7 @@ class TestScenario5EducationGoal:
             r1, r2 = WS.rollover(sr["id"], now=cur["starts"] + 60), WS.rollover(sr["id"], now=cur["starts"] + 61); assert r1["version"] == r2["version"] == 2 and r1["current"]["id"] != cur["id"]
             old = WS.load(cur["id"]); assert old["status"] == "superseded" and "This showing has finished" in WS.room_html(old, reg["token"]) and "NOW SHOWING" not in WS.room_html(old, reg["token"])
             assert WS.people(r1["current"]["id"]) == {}                                                                                                         # the next event starts empty
-            assert a.writes == [] and db.q("SELECT COUNT(*) n FROM queue WHERE kind LIKE 'goal-%'", one=True)["n"] == 0                                          # goal B took no external action
+            assert a.writes == [] and db.q("SELECT COUNT(*) n FROM queue WHERE kind LIKE 'goal-%' AND NOT (kind='goal-publish' AND status='pending')", one=True)["n"] == 0 and not _ex("area='publish_site'")                                          # goal B took no external action
 
     def test_no_host_staff_or_license_broken_link_and_fake_live_claims_fail_honestly(self):
         with tenancy.use(tenant()):
@@ -767,18 +824,33 @@ class TestScenario5EducationGoal:
             WR.revoke_publish(m, OWNER["username"], "approval revoked"); m = WR.load(slug); assert not m.get("published") and WR.suppressed(m)                     # revoked: back to private
         reg = c.get(f"/s/{slug}/room?r={tok}").text; assert "badge live" not in reg
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: goal B has no publish step; it prepares artifacts and stops, so nothing reaches the approved domain from the goal")
-    def test_goal_b_publishes_only_the_approved_artifacts(self):
+    def test_goal_b_publishes_only_the_approved_hash_and_refuses_an_edit(self, monkeypatch):
+        from operator_ai import exec_hub as hub
+        monkeypatch.setattr(hub, "SYNC", True)
         with tenancy.use(tenant()):
             adapter("pottery-B", pottery()); v = GE.intake(OWNER, b_goal())
-            assert any("publish" in s["kind"] for s in v["plan"]["steps"])
+            assert any(s["kind"] == "publish_request" for s in v["plan"]["steps"])
+            GE.drive(v["id"])                                                                                            # goal B needs no plan approval: it prepares, then asks
+            card = db.q("SELECT * FROM queue WHERE kind='goal-publish'", one=True); assert card and card["status"] == "pending"
+            assert not _ex("area='publish_site'")                                        # nothing goes out on the plan approval
+            (GE.artifact_dir(v["id"]) / "register.html").write_text("edited after approval", encoding="utf-8")
+            db.decide(card["id"], "approved", by="boss")
+            rec = GE._item(v["id"], "publish"); assert rec["published"] is False and "changed" in rec["refused"]
+            assert not _ex("area='publish_site'")
+        with tenancy.use(tenant()):
+            adapter("pottery-B", pottery()); v = GE.intake(OWNER, b_goal()); GE.drive(v["id"])
+            card = db.q("SELECT * FROM queue WHERE kind='goal-publish'", one=True); db.decide(card["id"], "approved", by="boss")
+            rows = _ex("area='publish_site' AND op='publish_files'"); assert len(rows) == 1
+            rec = GE._item(v["id"], "publish"); assert rec["content_hash"] == json.loads(rows[0]["payload"])["content_hash"]
+            if rec["published"]: assert rec["mode"] == "practice" and rec["public_readback"] is None                     # submitted is not reachable
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: webinarrun publication records who approved and the QA score, not a hash of the approved content, so an edit after approval stays published")
-    def test_publication_is_bound_to_a_hash_of_what_was_approved(self, wb_offline):
+    def test_publication_is_bound_to_a_hash_and_an_edit_after_approval_unpublishes(self, wb_offline):
         t, m = _wb_build()
         with tenancy.use(t):
             WR.request_publish(m["slug"], OWNER); m = WR.load(m["slug"])
-            assert m["published"].get("content_hash") or (m.get("lifecycle") or {}).get("content_hash")
+            assert m["published"]["content_hash"] == WR.content_hash(m) and not WR.suppressed(m)
+            m["copy"]["web"]["title"] = "A different promise"; WR._save(m); m = WR.load(m["slug"])
+            assert not m.get("published") and "changed" in m["unpublished"]["reason"] and WR.suppressed(m)
 
 
 # ==================================================================================================================

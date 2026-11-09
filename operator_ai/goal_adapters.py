@@ -235,6 +235,32 @@ class SystemAdapter:
         db.audit("goal_engine", "crm_field_proposed", f"queue:{pid}", f"{name}: {rs['why'][:120]}")
         return {"id": None, "proposal": pid, "state": "proposed", "why": rs["why"], "approval": qid}
 
+    def update_contact(self, email, fields, payload_hash):
+        """EXTERNAL write: qualified answers on one contact, only under the owner-approved card for exactly this payload, on the account it was approved on."""
+        from . import db, exec_hub
+        rows = db.q("SELECT * FROM queue WHERE kind='goal-crm-contact' AND status='approved' ORDER BY id DESC LIMIT 50")
+        card = next((r for r in rows if json.loads(r.get("meta") or "{}").get("payload_hash") == payload_hash), None)
+        if card is None: raise PermissionError("no owner-approved card for this exact contact change: nothing is written")
+        approved = (json.loads(card.get("meta") or "{}").get("stamp") or {}).get("crm") or {}
+        why = exec_hub.conn_block(self.CRM_CONN, {"gen": approved.get("generation"), "account": approved.get("account")}, "live")
+        if why: raise PermissionError(f"Not run: {why}, so nothing was changed.")
+        a = self._live_crm()
+        if a is None:
+            return {"id": None, "state": "proposed", "proposal": None, "why": self.crm_status()["why"]}
+        j = a._req("POST", "/contacts/upsert", json={"locationId": a.loc, "email": str(email), "customFields": [{"key": k, "field_value": v} for k, v in fields.items()]}) or {}
+        db.audit(card.get("decided_by") or "owner", "crm_contact_updated", f"queue:{card['id']}", f"{len(fields)} field(s) (live ghl)")
+        return {"id": (j.get("contact") or {}).get("id"), "mode": "live", "approval": card["id"]}
+
+    def crm_contact_fields(self, email):
+        """Read back a contact's custom fields, or None when they can't be read."""
+        a = self._live_crm()
+        if a is None: return None
+        try: j = a._req("GET", "/contacts/", params={"locationId": a.loc, "query": str(email), "limit": 1}) or {}
+        except Exception: return None
+        c = (j.get("contacts") or [None])[0]
+        if not c: return None
+        return {f.get("key") or f.get("id"): f.get("value") for f in c.get("customFields") or []}
+
     # ---- media
     def media_status(self, url) -> dict:
         """{"state": "accessible"|"refused"|"unknown"|"unreachable", "why"} for the recording a replay page would play."""
@@ -322,6 +348,17 @@ class ControlledAdapter:
         self.writes.append({"op": "create_crm_field", "name": name, "kind": kind, "payload_hash": payload_hash, "at": time.time()})
         if mode == "timeout": raise TimeoutError("CRM did not answer after the request was sent (controlled timeout after the write)")
         return {"id": f"fld_{name}_DEMO"}
+
+    def update_contact(self, email, fields, payload_hash):
+        mode, self.fail_next_write = self.fail_next_write, None
+        if mode == "timeout_before": raise TimeoutError("CRM did not answer (controlled timeout before the write)")
+        self.fx.setdefault("crm", {}).setdefault("contacts", {}).setdefault(email, {}).update(fields)
+        self.writes.append({"op": "update_contact", "email": email, "fields": dict(fields), "payload_hash": payload_hash, "at": time.time()})
+        if mode == "timeout": raise TimeoutError("CRM did not answer after the request was sent (controlled timeout after the write)")
+        return {"id": f"ct_{email}_DEMO"}
+
+    def crm_contact_fields(self, email):
+        return dict(((self.fx.get("crm") or {}).get("contacts") or {}).get(email) or {}) or None
 
     # ---- helpers for scenarios
     def reconnect_calendar(self, new_generation, new_account=None):

@@ -57,6 +57,24 @@ def run_publish(h, p, ctx):
     return {"site_id": sid, "deploy_id": d.get("id"), "state": d.get("state"), "url": url, "pages": len(m["pages"]), "bytes": len(zb),
             "forms": "Form entries go to Forms in your Netlify dashboard."}
 
+def goal_bundle(gid, expect):
+    """Exactly the goal's approved files, re-hashed here: bytes that no longer match what was approved are refused, not published."""
+    from .. import goal_engine as GE
+    files, ch = GE.publish_manifest(gid)
+    if ch != expect: raise hub.ExError("The pages changed after they were approved, so nothing was published.", "Approve the current pages.", "gate")
+    out = io.BytesIO(); d = GE.artifact_dir(gid)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for n in sorted(files):
+            z.writestr("index.html" if n == "register.html" else n, (d / n).read_bytes())
+    return out.getvalue(), len(files)
+
+def run_publish_files(h, p, ctx):
+    zb, n = goal_bundle(p["goal"], p["content_hash"]); c = ctx["conn"]
+    j = h.req("POST", f"{API}/sites", headers=_H(c, ctx), json_body={})
+    sid = j.get("id")
+    d = h.req("POST", f"{API}/sites/{sid}/deploys", headers=_H(c, ctx, {"Content-Type": "application/zip"}), data=zb)
+    return {"site_id": sid, "deploy_id": d.get("id"), "state": d.get("state"), "url": d.get("ssl_url") or d.get("deploy_ssl_url") or d.get("url"), "pages": n, "bytes": len(zb), "content_hash": p["content_hash"]}
+
 def dns_for(domain, sub):
     parts = domain.split(".")
     if len(parts) == 2: return [{"type": "A", "name": "@", "value": LB_IP}, {"type": "CNAME", "name": "www", "value": sub}]
@@ -83,6 +101,7 @@ def practice(method, url, body):
 
 hub.area("publish_site", "Netlify publishing", "netlify", {
     "publish": {"gate": "post", "run": run_publish, "describe": lambda p: f"Publish '{p.get('title') or 'your funnel'}' publicly on Netlify"},
+    "publish_files": {"gate": "post", "run": run_publish_files, "describe": lambda p: f"Publish the approved goal pages (content {str(p.get('content_hash'))[:12]}) publicly on Netlify"},
     "domain": {"gate": "post", "run": run_domain, "describe": lambda p: f"Point {p.get('domain')} at '{p.get('title') or 'your funnel'}' on Netlify"},
 }, practice, live_note="Publishes only to your Netlify account; DNS changes are yours to make at the registrar.", test=_t)
 

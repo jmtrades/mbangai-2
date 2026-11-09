@@ -351,6 +351,10 @@ def S(sid, kind, agent, label, deps=(), *, boundary="autonomous", effect="none",
 
 def _steps(outcome, strat, st, intake):
     if outcome == "inbound_qualification":
+        fallback = [] if (st.get("crm") or {}).get("connected") else [
+            S("crm_browser", "browser_fallback", "builder", "No CRM integration: use your own computer's browser for it (you sign in; each write has its own approval)", ["mapping"], boundary="item_approval",
+              effect="internal_record", artifacts=["computer session"], acceptance="your computer opens the approved site at sign-in; nothing is written; a missing address or runtime is reported, not faked",
+              verify="session state read-back", risk="a browser can't bypass a missing permission or a blocked send")]
         return [
             S("inspect", "inspect", "researcher", "Inspect the offer, calendar and CRM as they are now", artifacts=["state snapshot"],
               acceptance="offer, CRM fields and calendar state read from the account (CRM sign-in handled by you if asked)", verify="snapshot read and bound to the planned accounts"),
@@ -358,6 +362,7 @@ def _steps(outcome, strat, st, intake):
               acceptance="every reply outcome has a route; 'not ready', 'not now', 'not me', 'do not contact' never route to qualified", verify="probe replies through the classifier"),
             S("mapping", "crm_mapping", "builder", "Map enquiry form fields to CRM fields", ["inspect", "qualify"], artifacts=["field mapping"],
               acceptance="email and consent map to real CRM fields (or a CRM change is proposed); no field mapped twice", verify="compare against the CRM fields read back"),
+            *fallback,
             S("crm_fields", "crm_field", "builder", "Create missing CRM fields (only with your approval of this exact change)", ["mapping"], boundary="item_approval", effect="external_write",
               artifacts=["CRM field read-back"], acceptance="each approved field exists in the CRM read-back; an unclear write is held, never repeated", verify="CRM read-back",
               risk="external CRM change"),
@@ -399,6 +404,8 @@ def _steps(outcome, strat, st, intake):
     if (intake.get("resources") or {}).get("ai_copy"):
         steps.append(S("polish", "polish_copy", "copywriter", "Optional: AI copy polish (paid AI)", ["pages"], prereqs=["spend_gate"], optional=True,
                        acceptance="only with the spend ledger open and its own spend approval", verify="ai_ledger gate"))
+    steps.append(S("publish", "publish_request", "builder", "Ask you to approve publishing these exact pages (nothing goes out until you do)", ["validate"], effect="internal_record", artifacts=["publish approval card"],
+                   acceptance="the card is bound to a hash of the files; publishing happens only on your tap; an edit after approval is refused", verify="hash re-read at publish time"))
     steps.append(S("evaluate", "evaluate", "reporter", "Evaluate readiness against the success criteria", [s["id"] for s in steps], acceptance="criteria with evidence", verify="criteria check"))
     return steps
 
@@ -1137,8 +1144,12 @@ def _save_lead(g, email, **kw):
 
 def _withdraw_offer(g, email, why):
     """An opt-out or a "not ready" closes any drafted offer still waiting for approval, so a later tap can't approve it."""
-    q = _lead(g, email).get("offer_queue")
-    if q: db.decide(q, "rejected", by="goal_engine", note=why)
+    ld = _lead(g, email); q = ld.get("offer_queue")
+    if q and (db.q("SELECT status FROM queue WHERE id=?", (q,), one=True) or {}).get("status") in ("pending", "blocked_guardrail"): db.decide(q, "rejected", by="goal_engine", note=why)
+    if ld.get("booking_action"):
+        from . import exec_hub as hub
+        try: hub.decide(ld["booking_action"], "rejected", {"username": "goal_engine", "role": "owner"})
+        except Exception: pass
 
 def _qualify(g, plan, a, email, text, run, first_name=None):
     from . import journey as J
@@ -1202,13 +1213,19 @@ def _apply_a(g, plan, a, kind, d, e, run):
         if str(c.get("consent_marketing") or "").lower() not in ("yes", "true", "1"):
             _save_lead(g, email, state="no_consent"); return "no consent: not processed"
         if J.state_of(subj) is None: J.transition(subj, "application_received", {"by": "form"}, actor="goal_engine", business=g["id"])
-        _save_lead(g, email, state="received", first_name=c.get("first_name"), received=now())
         ans = d.get("answers") or {}
+        _save_lead(g, email, state="received", first_name=c.get("first_name"), received=now(), contact_email=email, answers={k: str(v)[:500] for k, v in ans.items()})
         if RED_FLAGS.search(" ".join(str(v) for v in ans.values())): _save_lead(g, email, state="person_urgent"); return "urgent symptoms: handed to a person"
         return _qualify(g, plan, a, email, ans.get("ready"), run, c.get("first_name"))
     if kind == "reply":
         ld = _lead(g, email)
         if not ld or ld.get("state") in ("no_consent", "opted_out", "booked"): return "ignored: not an open enquiry"
+        if ld.get("state") == "qualified" and ld.get("offer") in ("drafted", "sent"):
+            from .agents import sales as Q
+            if Q.classify_reply(d.get("text") or "")["intent"] not in ("negative", "opt_out"):
+                pick = _chosen_slot(ld, d.get("text"))
+                if pick and pick[0] == "two": _save_lead(g, email, state="person", intent="named more than one time"); return "named more than one time: a person follows up"
+                if pick and pick[0]: return _book_chosen(g, plan, a, email, pick[0], pick[1])
         return _qualify(g, plan, a, email, d.get("text"), run, ld.get("first_name"))
     if kind == "booking":
         sig = d.get("signal")
@@ -1284,6 +1301,7 @@ def _cmp(v, op, t):
 
 def h_follow_updates(ctx):
     n = process_events(ctx.g, ctx.run, ctx.plan, ctx.a); u = _unanswered(ctx.g)
+    send_approved_offers(ctx.g, ctx.plan, ctx.a); write_qualified_answers(ctx.g, ctx.a, ctx.run); settle_booking_actions(ctx.g)
     c = _a_counts(ctx.g)
     _put(ctx.gid, "counts", "counts", c)
     if n or u: ctx.emit("observation", f"Processed {n} update(s): {c['qualified']} qualified, {c['not_qualified']} not ready, {c['person']} with a person, {c['awaiting']} awaiting an answer, "
@@ -1295,6 +1313,253 @@ def h_follow_updates(ctx):
     db.x("INSERT INTO ge_checks(goal_id,tenant,kind,due,what,state,created) VALUES(?,?,?,?,?,?,?)", (ctx.gid, tenant_key(), "time", nxt, "follow updates", "open", now()))
     if ctx.g["status"] == "executing": _status(ctx.gid, "waiting", "following updates")
     raise goals.Wait({"waiting": True, "counts": c, "next_check": nxt}, nxt)
+
+# ---- acting on what the owner approved. Every effect goes through the effect ledger; an unclear one is held, never repeated.
+def _owner_of(by): return {"username": by, "role": _role_of(by)}
+
+def _offer_row(ld):
+    q = ld.get("offer_queue")
+    return db.q("SELECT * FROM queue WHERE id=?", (q,), one=True) if q else None
+
+def _slot_free(s, account):
+    from . import booking_state as B
+    t0 = dt.datetime.fromisoformat(s["start_utc"].replace("Z", "+00:00"))
+    return t0.timestamp() > now() and not B.holds(t0, t0 + dt.timedelta(minutes=s["minutes"]), account=account)
+
+def _hub_run(aid, op, payload, user, approve=True):
+    """Propose through the one executor hub (consent, suppression, connection binding, receipts). approve=True only when the owner's own tap on this exact content already happened."""
+    from . import exec_hub as hub
+    hub.load_areas()
+    act = hub.propose(aid, op, payload, user)
+    if approve and act.get("status") == "awaiting": act = hub.decide(act["id"], "approved", user, wait=True)
+    return act
+
+def send_approved_offers(g, plan, a):
+    """An owner-approved slot offer goes out through the email executor, once, exactly as approved; never to someone who has since opted out."""
+    from . import exec_hub as hub
+    sent = 0
+    for _, ld in _items(g["id"], "lead").items():
+        if ld.get("offer") != "drafted" or ld.get("suppressed") or ld.get("state") in ("opted_out", "not_qualified", "booked"): continue
+        row = _offer_row(ld)
+        if not row or row["status"] != "approved": continue
+        email = row["recipient"]; meta = _j(row.get("meta"), {})
+        if meta.get("hold_until") and now() < float(meta["hold_until"]): continue
+        if _role_of(row.get("decided_by")) != "owner":
+            _save_lead(g, email, offer="held_not_owner"); continue
+        b = plan["binding"]["calendar"]
+        if a.stamps()["calendar"] != b or meta.get("account") != b.get("account") or meta.get("generation") != b.get("generation"):
+            _save_lead(g, email, offer="held_account_changed"); continue
+        if not all(_slot_free(s, meta.get("account")) for s in meta.get("slots") or []):   # the approved text names a time that has gone: it is no longer what was approved to be true
+            _save_lead(g, email, offer="held_times_changed", state="person")
+            _emit(g, "blocker", "An approved offer lists a time that is no longer free, so it was not sent. A person needs to follow up.", f"stale_offer:{row['id']}"); continue
+        key = _ekey(g["id"], "offer_send", email, {"queue": row["id"]})
+        if not _effect_begin(g, key, "offer_send", email, {"queue": row["id"]}, g["version"], "follow"): continue
+        try:
+            act = _hub_run("email_send", "send", {"to": [email], "subject": row["subject"], "body": row["body"]}, _owner_of(row["decided_by"]))
+        except hub.ExError as e:
+            _effect_settle(key, "absent", evidence={"error": str(e)[:160]}); _save_lead(g, email, offer="send_failed", offer_why=str(e)[:160]); continue
+        except Exception as e:
+            _effect_settle(key, "unknown", evidence={"error": type(e).__name__}); _save_lead(g, email, offer="send_unknown")
+            _emit(g, "outcome_unknown", "An approved offer may or may not have gone out. It is held and not repeated.", f"offer_unknown:{row['id']}", effect="unknown"); continue
+        st = act.get("status")
+        if st == "done":
+            _effect_settle(key, "accepted", ref=act["id"], evidence={"mode": act.get("mode"), "receipt": (act.get("result") or {}).get("receipt")})
+            _save_lead(g, email, offer="sent", offer_action=act["id"], offer_sent_at=now()); sent += 1
+            _emit(g, "milestone", "An approved offer was accepted by the email provider. That is not proof it reached the inbox.", f"offer_sent:{row['id']}")
+        elif st == "unknown":
+            _effect_settle(key, "unknown", ref=act["id"]); _save_lead(g, email, offer="send_unknown", offer_action=act["id"])
+            _emit(g, "outcome_unknown", "The email provider didn't answer for an approved offer. It is held and not repeated.", f"offer_unknown:{row['id']}", effect="unknown")
+        else:
+            why = (act.get("error") or {}).get("message") if isinstance(act.get("error"), dict) else str(act.get("error") or st)
+            _effect_settle(key, "absent", ref=act["id"], evidence={"status": st}); _save_lead(g, email, offer="send_failed", offer_action=act["id"], offer_why=str(why)[:160])
+            _emit(g, "blocker", f"An approved offer was not sent: {str(why)[:160]}", f"offer_failed:{row['id']}")
+    return sent
+
+def _chosen_slot(ld, text):
+    """The offered time this reply names. None: names none. 'two': names more than one, which a person must sort out."""
+    row = _offer_row(ld)
+    if not row or row["status"] == "rejected": return None
+    t = re.sub(r"\s+", " ", str(text or "")).casefold()
+    hits = [s for s in _j(row.get("meta"), {}).get("slots") or [] if re.sub(r"\s+", " ", s["label"]).casefold() in t]
+    return "two" if len(hits) > 1 else (hits[0] if hits else None), row
+
+def _book_chosen(g, plan, a, email, slot, row):
+    """The lead picked an offered time: an approval-gated booking request for exactly that time on the bound account. Nothing is booked until the owner taps and the calendar reads back."""
+    from .areas import booking as BA
+    from . import exec_hub as hub
+    meta = _j(row.get("meta"), {}); b = plan["binding"]["calendar"]
+    if a.stamps()["calendar"] != b or meta.get("account") != b.get("account") or meta.get("generation") != b.get("generation"):
+        _save_lead(g, email, offer="held_account_changed"); return "chosen time held: calendar account changed"
+    if not _slot_free(slot, meta.get("account")):
+        _save_lead(g, email, state="person", intent="chosen time no longer free"); return "chosen time no longer free: a person follows up"
+    key = _ekey(g["id"], "book_request", email, {"start": slot["start_utc"]})
+    if not _effect_begin(g, key, "book_request", email, {"start": slot["start_utc"]}, g["version"], "follow"): return "chosen time already requested"
+    hub.load_areas()
+    who = _user_of(g); start = slot["start_utc"].replace("Z", "+00:00")
+    try:
+        act = BA.propose_book({"email": email, "start": start, "minutes": int(slot["minutes"]), "tz": slot.get("tz") or "Europe/London", "title": "Assessment"}, who)
+    except hub.ExError as e:
+        _effect_settle(key, "absent", evidence={"error": str(e)[:160]}); _save_lead(g, email, state="person", intent="booking could not be requested"); return f"chosen time: {str(e)[:120]}"
+    st = act.get("status")
+    _effect_settle(key, "accepted" if st in ("awaiting", "running", "done") else "absent", ref=act["id"], evidence={"status": st})
+    _save_lead(g, email, offer="time_chosen", chosen_start=slot["start_utc"], booking_action=act["id"])
+    _emit(g, "approval_requested", "A lead chose a time. The booking is waiting for your approval; nothing is booked until the calendar confirms it.", f"chosen:{key}")
+    return f"chosen time requested as an approval-gated booking ({st})"
+
+def settle_booking_actions(g):
+    """A booking counts only when the executor's calendar read-back says confirmed."""
+    from . import exec_hub as hub, journey as J, booking_state as B
+    n = 0
+    for k, ld in _items(g["id"], "lead").items():
+        xid = ld.get("booking_action")
+        if not xid or ld.get("state") == "booked": continue
+        try: act = hub.public(xid)
+        except Exception: continue
+        bid = (act.get("result") or {}).get("booking_id")
+        if act.get("status") != "done" or not bid or not B.is_confirmed(bid): continue
+        subj = "ge:" + g["id"] + ":" + ld["email_hash"]
+        if J.state_of(subj) in (None, "application_received", "not_qualified"): J.transition(subj, "qualified", {"by": "booking_readback"}, actor="goal_engine", business=g["id"])
+        if J.state_of(subj) != "booking_confirmed": J.transition(subj, "booking_confirmed", {"signal": "provider_readback", "verified": True, "action": xid}, actor="goal_engine", business=g["id"])
+        ld.update(state="booked", booking_id=bid); _put(g["id"], k, "lead", ld); n += 1
+        _emit(g, "outcome_verified", "The calendar read back an assessment as confirmed.", f"booked_rb:{xid}", evidence={"booking": bid, "action": xid}, effect="verified", action_id=f"{g['id']}:booking:{subj}")
+    return n
+
+def _crm_payload(g, ld, email):
+    """Only answers actually given, under CRM fields the approved mapping knows. A question asked but not answered writes nothing."""
+    mp = _item(g["id"], "mapping") or {}; mapping = mp.get("mapping") or {}; missing = set(mp.get("missing") or [])
+    alias = {c: f for f, cs in SYN.items() for c in cs}
+    out = {}
+    for k, v in (ld.get("answers") or {}).items():
+        f = alias.get(k)
+        if f is None or not str(v or "").strip(): continue
+        name = mapping.get(f) or (f if f in missing else None)
+        if name: out[name] = str(v).strip()[:500]
+    return out
+
+def write_qualified_answers(g, a, run):
+    """Qualified answers reach the CRM contact only under an owner-approved card for this exact contact, these exact values and this account."""
+    if not hasattr(a, "update_contact"): return 0
+    done = 0; stamp = a.stamps(); acct = (stamp.get("crm") or {}).get("account")
+    for _, ld in _items(g["id"], "lead").items():
+        if ld.get("state") not in ("qualified", "booked") or ld.get("crm_write") in ("done", "unknown", "declined", "no_fields", "failed"): continue
+        email = ld.get("contact_email")
+        if not email: continue
+        fields = _crm_payload(g, ld, email)
+        if not fields: _save_lead(g, email, crm_write="no_fields"); continue
+        st = a.crm_status() if hasattr(a, "crm_status") else {"state": "available"}
+        if st.get("state") != "available": _save_lead(g, email, crm_write="no_crm", crm_why=str(st.get("why"))[:160]); continue
+        payload = {"email": email, "fields": fields, "account": acct}; ph = _h(payload)
+        row = db.q("SELECT * FROM queue WHERE id=?", (ld["crm_card"],), one=True) if ld.get("crm_card") and ld.get("crm_hash") == ph else None
+        if not row:
+            names = ", ".join(sorted(fields))
+            qid = db.enqueue(None, f"goal:{run['id'] if run else g['id']}", "goal-crm-contact", "crm", email, f"Record qualified answers on the CRM contact ({names})",
+                             f"Writes these fields on {email} in the CRM account {acct}: " + "; ".join(f"{k} = {v}" for k, v in sorted(fields.items())) + ". Nothing else changes.",
+                             meta={"goal": g["id"], "payload_hash": ph, "stamp": stamp, "prospect_facing": False, "opener": False})
+            _save_lead(g, email, crm_card=qid, crm_hash=ph); continue
+        if row["status"] == "rejected": _save_lead(g, email, crm_write="declined"); continue
+        if row["status"] != "approved" or _role_of(row.get("decided_by")) != "owner": continue
+        if _j(row.get("meta"), {}).get("stamp", {}).get("crm") != stamp.get("crm"): _save_lead(g, email, crm_write="held_account_changed"); continue
+        key = _ekey(g["id"], "crm_contact", email, {"hash": ph})
+        if not _effect_begin(g, key, "crm_contact", email, {"hash": ph}, g["version"], "follow"): continue
+        try:
+            r = a.update_contact(email, fields, ph)
+        except PermissionError as e:
+            _effect_settle(key, "absent", evidence={"error": str(e)[:160]}); _save_lead(g, email, crm_write="failed", crm_why=str(e)[:160]); continue
+        except Exception as e:
+            seen = a.crm_contact_fields(email) if hasattr(a, "crm_contact_fields") else None
+            if seen and all(seen.get(k) == v for k, v in fields.items()):
+                _effect_settle(key, "completed", evidence={"readback": "fields present after an error"}); _save_lead(g, email, crm_write="done"); done += 1; continue
+            _effect_settle(key, "unknown", evidence={"error": type(e).__name__}); _save_lead(g, email, crm_write="unknown")
+            _emit(g, "outcome_unknown", "The CRM didn't answer while recording a contact's answers. It is held and not repeated.", f"crm_unknown:{key}", effect="unknown"); continue
+        if r.get("state") == "proposed":
+            _effect_settle(key, "absent", evidence={"proposal": r.get("proposal")}); _save_lead(g, email, crm_write="no_crm", crm_why=str(r.get("why"))[:160]); continue
+        seen = a.crm_contact_fields(email) if hasattr(a, "crm_contact_fields") else None
+        ok = bool(seen) and all(seen.get(k) == v for k, v in fields.items())
+        _effect_settle(key, "completed" if ok else "accepted", ref=r.get("id"), evidence={"readback": "fields present" if ok else "not yet visible"})
+        _save_lead(g, email, crm_write="done" if ok else "accepted"); done += 1
+    return done
+
+def h_browser_fallback(ctx):
+    """No official CRM integration: the member's own isolated computer is the honest route. The owner approves the exact site; the member signs in by takeover. It never bypasses a block."""
+    from .agentpc import browser_session as bsn
+    from . import browser_service as BS
+    url = str((ctx.intake.get("resources") or {}).get("crm_url") or "").strip()
+    if not url:
+        raise goals.Blocked({"blocked": "crm_url_missing"}, "no CRM integration is connected, and I need your CRM's web address to use your own computer's browser instead")
+    try: BS.guard_url(url, resolve=False)
+    except BS.BrowseError as e: raise goals.Blocked({"blocked": "crm_url_refused", "why": str(e)[:160]}, f"that CRM address can't be opened: {str(e)[:160]}")
+    cap = bsn.capabilities()
+    if cap.get("state") in ("unsupported", "blocked"):
+        raise goals.Blocked({"blocked": "computer_runtime_unavailable", "why": str(cap.get("why"))[:200]}, f"the member computer isn't available here: {str(cap.get('why'))[:160]}")
+    host = url.split("//", 1)[-1].split("/", 1)[0].lower()
+    _item_approval(ctx, "crm_browser", f"open {host} in your own computer's browser",
+                   f"No CRM integration is connected. Approving opens {host} in your isolated computer beside this chat. You sign in yourself; the agent can't see that. Each write there still needs its own approval.",
+                   {"browser_target": host})
+    prior = _item(ctx.gid, "crm_browser") or {}
+    if prior.get("session"):
+        return {"session": prior["session"], "note": "Your computer session for the CRM is already open."}
+    from .agentpc import sandbox as sb
+    s = bsn.MANAGER.start(_user_of(ctx.g), sb.who(), start_url=url, plan=[{"do": "goto", "url": url}], goal=f"Open {host} for sign-in", task_id=f"goal:{ctx.gid}")
+    sid = s.public().get("id") or s.public().get("session_id")
+    _put(ctx.gid, "crm_browser", "artifact", {"session": sid, "host": host, "at": now()})
+    ctx.emit("milestone", f"{host} is open in your computer. Take over to sign in, then hand back. Nothing has been written to the CRM.", "crm_browser")
+    return {"session": sid, "host": host, "writes": 0}
+
+def v_browser_fallback(ctx, out): return {"ok": bool(out.get("session")), "findings": [] if out.get("session") else ["no computer session"]}
+
+PUBLISHED_ARTIFACTS = ("register.html", "confirm.html", "deck.html", "replay.html", "event.ics")
+def publish_manifest(gid):
+    d = artifact_dir(gid); files = {}
+    for n in PUBLISHED_ARTIFACTS:
+        p = d / n
+        if p.exists(): files[n] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return files, hashlib.sha256(_dump(files).encode()).hexdigest()
+
+def h_publish_request(ctx):
+    """Asks for approval of the exact prepared files. The step never waits on it: the goal can report readiness while the card is open, and publishing happens on the tap."""
+    files, ch = publish_manifest(ctx.gid)
+    if not files: return {"published": False, "note": "There are no prepared pages to publish yet."}
+    prior = _item(ctx.gid, "publish") or {}
+    if prior.get("content_hash") == ch and prior.get("queue"): return {"published": bool(prior.get("published")), "content_hash": ch, "queue": prior["queue"]}
+    qid = db.enqueue(None, f"goal:{ctx.run['id']}", "goal-publish", "web", ctx.g["member"], "Publish the prepared webinar pages",
+                     f"Publishes exactly these {len(files)} files through your connected publishing account: {', '.join(sorted(files))}. Content hash {ch[:16]}. A later edit needs a new approval.",
+                     meta={"goal": ctx.gid, "content_hash": ch, "prospect_facing": False, "opener": False})
+    _put(ctx.gid, "publish", "artifact", {"content_hash": ch, "queue": qid, "published": False, "at": now()})
+    return {"published": False, "content_hash": ch, "queue": qid, "note": "The pages are ready and waiting for your approval. Nothing is published until you approve this exact content."}
+
+def on_queue_decision(item, decision, by="owner"):
+    """The owner's tap on a goal-publish card publishes only if the files on disk still hash to what was shown."""
+    meta = _j(item.get("meta"), {}); gid = meta.get("goal")
+    if gid and item.get("kind") in ("goal-slot-offer", "goal-crm-contact"):   # the follow step acts on the tap straight away, not at its next timed check
+        if _goal(gid): _wake(gid)
+        return
+    if item.get("kind") != "goal-publish" or not gid or decision != "approved": return
+    from . import exec_hub as hub
+    g = _goal(gid)
+    if not g or g.get("tenant") not in (None, tenant_key()): return
+    rec = _item(gid, "publish") or {}
+    _, ch = publish_manifest(gid)
+    if ch != meta.get("content_hash"):
+        _put(gid, "publish", "artifact", {**rec, "published": False, "refused": "the files changed after approval"})
+        _emit(g, "blocker", "The pages changed after you approved them, so they were not published. A new approval is needed.", f"publish_drift:{item['id']}"); return
+    if _role_of(by) != "owner":
+        _put(gid, "publish", "artifact", {**rec, "published": False, "refused": "not approved by the owner"}); return
+    key = _ekey(gid, "publish", "site", {"hash": ch})
+    if not _effect_begin(g, key, "publish", "site", {"hash": ch}, g["version"], "publish"): return
+    try:
+        act = _hub_run("publish_site", "publish_files", {"goal": gid, "content_hash": ch, "title": g.get("goal") or "Webinar"}, _owner_of(by))
+    except Exception as e:
+        _effect_settle(key, "unknown", evidence={"error": type(e).__name__}); _put(gid, "publish", "artifact", {**rec, "published": False, "unknown": True}); return
+    st = act.get("status"); res = act.get("result") or {}
+    if st == "done":
+        _effect_settle(key, "accepted", ref=res.get("deploy_id"), evidence={"url": res.get("url"), "mode": act.get("mode")})
+        _put(gid, "publish", "artifact", {**rec, "published": True, "mode": act.get("mode"), "url": res.get("url"), "deploy_id": res.get("deploy_id"), "public_readback": None})
+        _emit(g, "milestone", "The approved pages were submitted to the publishing account. That is not proof they are reachable; check the public address.", f"published:{ch[:12]}")
+    else:
+        why = (act.get("error") or {}).get("message") if isinstance(act.get("error"), dict) else st
+        _effect_settle(key, "unknown" if st == "unknown" else "absent", ref=act.get("id"), evidence={"status": st})
+        _put(gid, "publish", "artifact", {**rec, "published": False, "why": str(why)[:160]})
+        _emit(g, "blocker", f"The approved pages were not published: {str(why)[:160]}", f"publish_failed:{ch[:12]}")
 
 def v_follow_updates(ctx, out):
     f = [] if out["counts"]["false_confirmations"] == 0 else ["a booking counted without provider confirmation"]
@@ -1648,7 +1913,7 @@ def h_evaluate(ctx):
         if counts.get("person"): obligations.append(f"reply to {counts['person']} enquiry(ies) handed to a person")
         if counts.get("pending_claims"): obligations.append(f"{counts['pending_claims']} booking claim(s) are unconfirmed until the calendar confirms them")
     else:
-        obligations += ["review the prepared pages and deck", "approve and switch on the lifecycle flow in Flows when ready", "publish the pages through the site builder (separate approval)"]
+        obligations += ["review the prepared pages and deck", "approve and switch on the lifecycle flow in Flows when ready", "approve the publish card for these exact pages, or publish them through the site builder (separate approval)"]
         obligations.append("no webinar has run: attendance and sales are unknown until it does")
     if ctx.dec.get("stale_source"): obligations.append(ctx.dec["stale_source"])
     status = "met" if all_met and not blocked and not unknown else ("partial" if blocked or unknown else "not_met")
@@ -1664,14 +1929,16 @@ def v_evaluate(ctx, out): return {"ok": True, "findings": []}
 HANDLERS = {"inspect": h_inspect, "qualify_design": h_qualify_design, "crm_mapping": h_crm_mapping, "crm_field": h_crm_field, "build_flow": h_build_flow,
             "validate_flow": h_validate_flow, "prepare_slots": h_prepare_slots, "await_go_live": h_await_go_live, "follow_updates": h_follow_updates,
             "inventory": h_inventory, "schedule": h_schedule, "build_event": h_build_event, "build_pages": h_build_pages, "validate_artifacts": h_validate_artifacts,
-            "replay": h_replay, "entitlements": h_entitlements, "lifecycle": h_lifecycle, "polish_copy": h_polish_copy, "evaluate": h_evaluate}
+            "replay": h_replay, "entitlements": h_entitlements, "lifecycle": h_lifecycle, "polish_copy": h_polish_copy, "evaluate": h_evaluate,
+            "browser_fallback": h_browser_fallback, "publish_request": h_publish_request}
 VERIFY = {k[2:]: v for k, v in globals().items() if k.startswith("v_") and callable(v)}
 # what each step does to the world (goals.TOOL_META): internal records are idempotent through the effect ledger + read-back by tag;
 # the CRM change is the only external write and is NOT idempotent (an exception after it may have acted -> unknown, never replayed)
 META = {"inspect": (False, True), "qualify_design": (False, True), "crm_mapping": (False, True), "crm_field": (True, False), "build_flow": (True, True),
         "validate_flow": (False, True), "prepare_slots": (False, True), "await_go_live": (True, True), "follow_updates": (True, True), "inventory": (False, True),
         "schedule": (False, True), "build_event": (True, True), "build_pages": (False, True), "validate_artifacts": (False, True), "replay": (False, True),
-        "entitlements": (False, True), "lifecycle": (True, True), "polish_copy": (False, True), "evaluate": (False, True)}
+        "entitlements": (False, True), "lifecycle": (True, True), "polish_copy": (False, True), "evaluate": (False, True),
+        "browser_fallback": (True, True), "publish_request": (True, True)}
 
 def _reconciler(kind):
     """After a crash/restart a side-effecting step whose claim was taken elsewhere is settled from what it left behind (read-only)."""

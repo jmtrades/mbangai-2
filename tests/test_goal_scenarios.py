@@ -219,7 +219,7 @@ def test_scenario_b_pottery_webinar_funnel_end_to_end():
         late = {r["step"]: r["state"] for r in lc["probe"][1]["steps"]}; buyer = {r["step"]: r["state"] for r in lc["probe"][2]["steps"]}
         assert late["reminder_24h"] == "skipped" and late["reminder_1h"] == "skipped" and buyer["reminder_24h"] == "suppressed"
         # nothing went out, nothing claims a broadcast; Zoom / YouTube remain unsupported
-        assert db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] == 0
+        assert [(r["kind"], r["status"]) for r in db.q("SELECT kind, status FROM queue")] == [("goal-publish", "pending")]   # the only thing waiting is the owner's tap on publishing
         assert "no webinar broadcast or attendance" in v["evaluation"]["not_claimed"] and W.adapters()["zoom_webinar"]["supported"] is False
         assert any("no webinar has run" in o for o in v["evaluation"]["remaining_obligations"])
         for e in events(gid): assert not TE.claims_unevidenced(e["summary"]) or e["kind"] == "outcome_verified"
