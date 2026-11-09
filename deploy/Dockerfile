@@ -1,4 +1,5 @@
 # UNBUILT: this file has never been built; nothing here has run. Docker is not available where it was last edited.
+# Render (one Docker service, one disk at /data): no env needed beyond PORT; OPERATOR_KS_LFS_TOKEN only if LFS is not cloned.
 # Operator AI container. Build from the repo root:  docker build -f deploy/Dockerfile -t operator-ai .
 # Stage 1 builds the web UI (web/dist is not committed); stage 2 is the Python app from requirements.lock.
 FROM node:20-bookworm-slim AS web
@@ -9,9 +10,11 @@ COPY web/ ./
 RUN npm run build
 
 FROM python:3.13-slim-bookworm
+# One-disk hosts (Render): everything persistent lives under /data, including the knowledge store, which the entrypoint
+# seeds from the copy baked into this image on first boot. Compose overrides these with its own volumes and read-only mount.
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 \
-    OPERATOR_DATA_DIR=/data OPERATOR_EMB_DIR=/data OPERATOR_BACKUP_DIR=/backups OPERATOR_PORT=8850 \
-    OPERATOR_KNOWLEDGE_STORE=/knowledge_store OPERATOR_KS_EXPECT_LFS=8 OPERATOR_KS_LFS_LIST=/app/.gitattributes \
+    OPERATOR_DATA_DIR=/data OPERATOR_EMB_DIR=/data OPERATOR_BACKUP_DIR=/data/backups OPERATOR_PORT=8850 \
+    OPERATOR_KNOWLEDGE_STORE=/data/knowledge_store OPERATOR_KS_EXPECT_LFS=8 OPERATOR_KS_LFS_LIST=/app/.gitattributes \
     FORWARDED_ALLOW_IPS=*
 # ffmpeg + poppler-utils: media and PDF tools. xvfb, xauth, xdotool, x11-apps (xwd), mousepad, galculator: desktop_runtime.DEB_PACKAGES.
 # Still absent, because none is a plain apt line for this image (see docs/DEPLOYMENT_LINUX.md section 4): Chromium for Playwright
@@ -26,13 +29,19 @@ COPY operator_ai/ operator_ai/
 COPY scripts/ scripts/
 # the LFS payload list for the hydration check (no git inside the image; the store is content-addressed)
 COPY .gitattributes ./
-COPY deploy/healthcheck.sh deploy/offsite_backup.sh deploy/
+COPY deploy/healthcheck.sh deploy/offsite_backup.sh deploy/entrypoint.sh deploy/
 COPY --from=web /web/dist web/dist
-RUN mkdir -p /data /backups && chown -R operator /data /backups
-USER operator
-VOLUME ["/data", "/backups"]
+# The knowledge store as committed (Render's clone; a local build needs `git lfs pull` first). Read-only seed for the
+# entrypoint. If the clone left LFS pointers here, the entrypoint fetches the payloads on first boot (OPERATOR_KS_LFS_TOKEN).
+COPY data/knowledge_store /opt/knowledge_store
+RUN .venv/bin/python scripts/ks_lfs_fetch.py --store /opt/knowledge_store --dry-run \
+      || echo "build: the knowledge store copy holds LFS pointers; the first boot will fetch them" \
+ && sed -i 's/\r$//' deploy/*.sh && chmod 755 deploy/*.sh \
+ && mkdir -p /data && chown operator:operator /data
+# No USER line: deploy/entrypoint.sh starts as root to make a mounted disk writable, then runs everything as `operator` (uid 10001).
+VOLUME ["/data"]
 EXPOSE 8850
 HEALTHCHECK --interval=30s --timeout=20s --start-period=600s --retries=4 CMD ["/app/deploy/healthcheck.sh"]
-# only Caddy (same compose network) can reach this port; proxy headers carry the real client IP for sign-in throttling
-# the knowledge store is mounted read-only at $OPERATOR_KNOWLEDGE_STORE (compose); the app refuses to start unless it is hydrated
-CMD ["sh", "-c", ".venv/bin/python scripts/ks_hydration_check.py && exec .venv/bin/uvicorn operator_ai.app:app --host 0.0.0.0 --port ${OPERATOR_PORT} --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS}\""]
+# proxy headers carry the real client IP for sign-in throttling; the app refuses to start unless the store is hydrated
+ENTRYPOINT ["/app/deploy/entrypoint.sh"]
+CMD ["sh", "-c", ".venv/bin/python scripts/ks_hydration_check.py && exec .venv/bin/uvicorn operator_ai.app:app --host 0.0.0.0 --port ${PORT:-${OPERATOR_PORT}} --proxy-headers --forwarded-allow-ips \"${FORWARDED_ALLOW_IPS}\""]

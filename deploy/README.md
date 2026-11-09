@@ -109,3 +109,13 @@ environment variable with a documented default:
 | `OPERATOR_AGENTPC_BASE` / `OPERATOR_AGENTPC_STAGE_BASE` | `/var/lib/mbang-agentpc` / `/var/lib/mbang-agentpc-stage` | agentpc_install.sh, agentpc sandbox |
 | `OPERATOR_BACKUP_INCLUDE_VAULT_KEYS` | `0` | backup.sh (vault keys travel only when 1) |
 | `OPERATOR_BACKUP_ALLOW_NO_KS` | `0` | backup.sh (records the store's absence instead of refusing) |
+
+## Render (one Docker service, one disk)
+
+UNBUILT: no Docker build or Render deploy has run yet. Dockerfile path `deploy/Dockerfile`, build context the repo root, disk mounted at `/data`.
+
+- The image carries the committed knowledge store at `/opt/knowledge_store`. On first boot `deploy/entrypoint.sh` copies it to `$OPERATOR_KNOWLEDGE_STORE` (default `/data/knowledge_store`) when that path does not exist yet. Later boots never overwrite it.
+- The entrypoint starts as root only to give the disk to the `operator` user (uid 10001), then runs everything as that user.
+- If Render's clone did not include the Git LFS payloads, the build logs say so, and on first boot `scripts/ks_lfs_fetch.py` downloads the 8 payloads from GitHub's LFS service and checks each sha256. That needs `OPERATOR_KS_LFS_TOKEN`, a read-only token for the repository, set as a Render secret. With no pointers it makes no request.
+- The store is about 2.3 GB (1.0 GB of LFS payloads). Size the disk for that, the embedding cache, the databases and `/data/backups`.
+- Render health check path: `/health`. The app listens on `$PORT` (8850 when set so).

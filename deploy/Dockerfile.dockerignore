@@ -1,6 +1,7 @@
 .venv
 .venv.old
-data
+data/*
+!data/knowledge_store
 backups
 **/__pycache__
 web/node_modules
