@@ -58,7 +58,7 @@ No deselections. No Linux run, because no permitted Linux sandbox exists here.
 
 **1 failure is new and unexplained: the provenance test above.**
 
-- It first failed in the run at `598037b7` and has failed in all three full runs since then. In those runs the file order changed.
+- It failed in all three full runs of this completion work (`598037b7`, `796989c5`, `8db95f01`) and passed in the earlier run at `84b72843`. Between those runs both the code and the 73 test files sharing its process changed, including the new `tests/test_internal_gaps.py`, so neither is ruled out.
 - At `598037b7` and `796989c5`, the 60-second wait ran out. At `8db95f01`, with the wait raised to 240 seconds, the run was still `running`.
 - It passes alone: 11 of 11 in its file. So my earlier reading, that this was only a slow index load, was wrong. The commit message at the pin says "let a slow index load finish", and that isn't what the evidence shows. The 240-second wait stays, and it doesn't fix this.
 - A replay in shard order, with a thread dump, was stopped on the owner's instruction before it finished, so there is no dump. I can't say whether this is test isolation or a product defect. A stuck run in a shared process could be a real defect. It shouldn't be treated as pollution until it's explained.
