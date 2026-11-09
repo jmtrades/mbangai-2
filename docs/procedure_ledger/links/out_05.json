@@ -1,0 +1,605 @@
+[
+{
+"id": "C/impbk3d8kd.txt#p08",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "No support in the source body; source contains rejected material."
+},
+{
+"id": "C/iqh40dwkvy.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/cold_pitch.py::build",
+"operator_ai/cold_pitch.py::personalised"
+],
+"tests": [
+"tests/test_cold_pitch.py::test_personalised_check_two_prospects_differ_generic_fails"
+],
+"note": "Openers use inspected facts. Compliment-first message and Loom-after-reply order are not asserted."
+},
+{
+"id": "C/iqh40dwkvy.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/diagnostic.py::analyse",
+"operator_ai/ops_features.py::rep_report"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_single_bottleneck_is_deterministic_maths"
+],
+"note": "Stage rates are computed. No per-member stats sheet or weekly group-call review."
+},
+{
+"id": "C/iqh40dwkvy.txt#p03",
+"disposition": "rejected",
+"code": [
+"operator_ai/lifecycle.py::consent"
+],
+"tests": [
+"tests/test_lifecycle_segments.py::test_a2p_and_jurisdiction_unmet_blocks_and_consent_checkbox_is_not_clearance"
+],
+"note": "Auto-dialling partial-form leads without a verified business fails consent and A2P gates. Dial path not checked."
+},
+{
+"id": "C/iqh40dwkvy.txt#p04",
+"disposition": "gap",
+"code": [
+"operator_ai/ad_strategies.py::hammer_manifest"
+],
+"tests": [],
+"note": "No 72-hour calendar embargo. Retargeting bookers exists only as a manifest with no production caller."
+},
+{
+"id": "C/iqh40dwkvy.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "A way of thinking about a fresh booking. No interest-level tracker found."
+},
+{
+"id": "C/iqh40dwkvy.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/content_engine.py::collect_objections",
+"operator_ai/content_engine.py::pillars_for"
+],
+"tests": [
+"tests/test_content_engine.py::test_pillars_differ_for_two_members_with_different_objections_and_assets"
+],
+"note": "Objections feed pillars from call reviews. No 20-40 piece nurture pack by content box."
+},
+{
+"id": "C/iqh40dwkvy.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/content_engine.py::pillars_for"
+],
+"tests": [
+"tests/test_content_engine.py::test_pillars_differ_for_two_members_with_different_objections_and_assets"
+],
+"note": "Objection pillars exist. A generic FAQ box is not specifically asserted."
+},
+{
+"id": "C/iqh40dwkvy.txt#p08",
+"disposition": "human_only",
+"code": [
+"operator_ai/vslfunnel.py::form_first"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_hydra_form_first_never_rejects_a_non_watcher"
+],
+"note": "Taking the call is the salesperson's choice. Non-watchers are not rejected by the funnel."
+},
+{
+"id": "C/iqh40dwkvy.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/reminder_ladder.py::personal_video"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "A real consented rep video can be attached. No flow referencing the lead's form answers."
+},
+{
+"id": "C/iqh40dwkvy.txt#p10",
+"disposition": "partial",
+"code": [
+"operator_ai/market_psych.py::sophistication",
+"operator_ai/market_psych.py::stages"
+],
+"tests": [
+"tests/test_method_lab.py::test_market_stage_and_persona"
+],
+"note": "Stage is assessed. Stage scale differs from this source; per-level copy guidance is not asserted."
+},
+{
+"id": "C/iqh40dwkvy.txt#p11",
+"disposition": "partial",
+"code": [
+"operator_ai/market_psych.py::awareness",
+"operator_ai/positioning.py::hooks"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_buyer_subtype_order_follows_awareness_not_a_fixed_script"
+],
+"note": "Awareness shapes order and hooks. In-market versus novice demographic split is not asserted."
+},
+{
+"id": "C/iqh40dwkvy.txt#p12",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "A note about future trainings and a recording."
+},
+{
+"id": "C/irll2q8oty.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/reporting.py::cash_position",
+"operator_ai/rev_share.py::settle"
+],
+"tests": [
+"tests/test_reporting_truth.py::test_collected_cash_vs_contracted_value_stay_apart",
+"tests/test_exact_money.py::test_uncleared_funds_are_held_and_payment_before_terms_is_refused"
+],
+"note": "Uncleared money is held, not collected. The wins round itself is a human group activity."
+},
+{
+"id": "C/irll2q8oty.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::deposit_split",
+"operator_ai/rev_share.py::Terms"
+],
+"tests": [
+"tests/test_challenge.py::test_deposit_is_collected_plus_receivable_not_settled"
+],
+"note": "Deposit accounting exists. Collecting one on the call stays human; no refund-term prompt verified."
+},
+{
+"id": "C/irll2q8oty.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_followups.py::draft"
+],
+"tests": [
+"tests/test_followup_lifecycle.py::test_each_followup_adds_a_different_asset_and_holds_when_exhausted"
+],
+"note": "Asset-led follow-ups exist. No separate B2B and B2C urgency logic; invented urgency is blocked."
+},
+{
+"id": "C/irll2q8oty.txt#p04",
+"disposition": "human_only",
+"code": [
+"operator_ai/content_engine.py::register_asset"
+],
+"tests": [],
+"note": "Recording long-form videos is done by a person. A finished video can be registered as an asset."
+},
+{
+"id": "C/irll2q8oty.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Editing and thumbnail craft are done by a person. Misleading blur-style curiosity is not coached."
+},
+{
+"id": "C/irll2q8oty.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_magnet.py::ladder",
+"operator_ai/profile_funnel.py::engagement_next_step"
+],
+"tests": [
+"tests/test_profile_funnel.py::test_engagement_never_authorises_an_outgoing_dm"
+],
+"note": "Comment keyword leads only to the requested resource. No clipping tool or belief-transfer title check."
+},
+{
+"id": "C/irll2q8oty.txt#p07",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; nothing actionable to assess."
+},
+{
+"id": "C/irll2q8oty.txt#p08",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Recording a spontaneous video about a real event is personal. Real client data needs permission."
+},
+{
+"id": "C/irll2q8oty.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_followups.py::pick",
+"operator_ai/lead_followups.py::draft"
+],
+"tests": [
+"tests/test_followup_lifecycle.py::test_each_followup_adds_a_different_asset_and_holds_when_exhausted"
+],
+"note": "Follow-up picks a real asset using lead words. Making a new reel for one lead stays with the person."
+},
+{
+"id": "C/irll2q8oty.txt#p10",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "The host's own Base44 offer to members; not a product procedure."
+},
+{
+"id": "C/irll2q8oty.txt#p11",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "A host offering of a payout dashboard, stated as not a product."
+},
+{
+"id": "C/ivdqaruji3.txt#p01",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Framing line for the session; no steps."
+},
+{
+"id": "C/ivdqaruji3.txt#p02",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Personal homework listing traits."
+},
+{
+"id": "C/ivdqaruji3.txt#p03",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; nothing actionable to assess."
+},
+{
+"id": "C/ivdqaruji3.txt#p04",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Personal observation added to a self-improvement list."
+},
+{
+"id": "C/ivdqaruji3.txt#p05",
+"disposition": "rejected",
+"code": [
+"operator_ai/cold_pitch.py::build",
+"operator_ai/profile_funnel.py::authority_check"
+],
+"tests": [
+"tests/test_cold_pitch.py::test_only_verified_member_proof_no_borrowed_results_or_numbers",
+"tests/test_profile_funnel.py::test_new_member_cannot_acquire_fake_authority_testimonials_or_stage_crowds"
+],
+"note": "Presenting a partner's results as the agency's proof is refused; only verified member proof is used."
+},
+{
+"id": "C/ivdqaruji3.txt#p06",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Choosing a one-off fee or a percentage for an operator is an owner decision."
+},
+{
+"id": "C/ivdqaruji3.txt#p07",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Leadership conduct. Coercive wording is refused where team drafts are reviewed."
+},
+{
+"id": "C/ivdqaruji3.txt#p08",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "No support in the source body; source contains rejected material."
+},
+{
+"id": "C/ixlivri7x1.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_followups.py::assets",
+"operator_ai/lead_followups.py::pick",
+"operator_ai/lead_followups.py::sweep"
+],
+"tests": [
+"tests/test_followup_lifecycle.py::test_each_followup_adds_a_different_asset_and_holds_when_exhausted"
+],
+"note": "Asset library and scheduled drafts exist, default every N days. No Friday old-lead run or mental-stage read."
+},
+{
+"id": "C/j2ksbuu0nw.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute",
+"operator_ai/funnel_math.py::compute"
+],
+"tests": [
+"tests/test_financial_model.py::test_scenarios_are_labelled_projections_not_revenue"
+],
+"note": "Model runs on stated numbers. Cost-of-inaction pitch on a call is not built; pressure wording not coached."
+},
+{
+"id": "C/j2ksbuu0nw.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_system.py::test_plan_structure_citations_and_no_names_for_members"
+],
+"note": "Beliefs section exists in the run of show. One-belief and what-why-not-how rules are not asserted."
+},
+{
+"id": "C/j2ksbuu0nw.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_system.py::test_plan_structure_citations_and_no_names_for_members"
+],
+"note": "Run of show has beliefs and close. No open-loop list, agreement frames or permission-pitch check found."
+},
+{
+"id": "C/j2ksbuu0nw.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/experiments.py::plan",
+"operator_ai/ops_features.py::xp_create"
+],
+"tests": [
+"tests/test_experiments.py::test_plan_is_typed_bound_hashed_and_single_factor"
+],
+"note": "Variant tests can be planned. A guarantee variant must still pass deception checks."
+},
+{
+"id": "C/j2ksbuu0nw.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::post_chat"
+],
+"tests": [
+"tests/test_webinarrun.py::test_full_run_register_room_chat_offer_apply_replay"
+],
+"note": "Live chat and host posts exist. No moderator assignment or booking-link test step verified."
+},
+{
+"id": "C/j2ksbuu0nw.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::recurring_manifest"
+],
+"tests": [
+"tests/test_webinar_states.py::test_recurring_manifest_cold_vs_warm_counts_and_cohort_flags"
+],
+"note": "Cold and warm cadence manifest has no production caller. No owner pipeline-cleaner Q&A."
+},
+{
+"id": "C/j2ksbuu0nw.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/member_lead.py::member_questions",
+"operator_ai/capacity_model.py::build"
+],
+"tests": [
+"tests/test_lead_qualification.py::test_member_questions_come_from_the_member_profile_not_the_agency_script"
+],
+"note": "Opt-in questions and capacity exist. No financial-question requirement or price-before-capacity check."
+},
+{
+"id": "C/j2ksbuu0nw.txt#p08",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No check suggests a price review when close rate stays above about 30%."
+},
+{
+"id": "C/j2ksbuu0nw.txt#p09",
+"disposition": "policy_only",
+"code": [
+"operator_ai/diagnostic.py::analyse"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_ad_costs_have_no_invented_benchmark"
+],
+"note": "Product rule: do not judge unseen material. Missing data stays unknown; no recording request step found."
+},
+{
+"id": "C/jjyz4kofzx.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_system.py::test_plan_structure_citations_and_no_names_for_members"
+],
+"note": "Plan can be redrafted. No post-webinar debrief notes or ads built from top organic content."
+},
+{
+"id": "C/jjyz4kofzx.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::recurring_manifest"
+],
+"tests": [
+"tests/test_webinar_states.py::test_recurring_manifest_cold_vs_warm_counts_and_cohort_flags"
+],
+"note": "Cold and warm are separated in a manifest with no production caller. Rapport depth is not asserted."
+},
+{
+"id": "C/jjyz4kofzx.txt#p03",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No attribution method for organic webinar content metrics; summary raises the question only."
+},
+{
+"id": "C/jjyz4kofzx.txt#p04",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "A single request with no stated purpose or later use."
+},
+{
+"id": "C/jkdlko33hn.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/rev_share.py::settle",
+"operator_ai/reporting.py::cash_position"
+],
+"tests": [
+"tests/test_exact_money.py::test_uncleared_funds_are_held_and_payment_before_terms_is_refused"
+],
+"note": "Uncleared funds are held and not counted. Payment-path repair stays with the person."
+},
+{
+"id": "C/jkdlko33hn.txt#p02",
+"disposition": "human_only",
+"code": [
+"operator_ai/lead_followups.py::draft"
+],
+"tests": [
+"tests/test_followup_lifecycle.py::test_each_followup_adds_a_different_asset_and_holds_when_exhausted"
+],
+"note": "Nurturing a verbally agreed prospect is personal. Real-asset follow-ups can be drafted."
+},
+{
+"id": "C/jkdlko33hn.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/team_cadence.py::propose_cadence",
+"operator_ai/fulfilment_state.py::plan_client"
+],
+"tests": [
+"tests/test_team_cadence.py::test_two_members_get_different_cadences"
+],
+"note": "Cadence and task plans exist. Daily role-play meeting and email-conversion checks are not run."
+},
+{
+"id": "C/jkdlko33hn.txt#p04",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Choosing to run webinars through clients is a business decision; summary has no steps."
+},
+{
+"id": "C/jkdlko33hn.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Deciding a program to sell with the client is a business call. No price-band check found."
+},
+{
+"id": "C/jkdlko33hn.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::sequence",
+"operator_ai/lifecycle.py::plan"
+],
+"tests": [
+"tests/test_lifecycle_segments.py::test_a2p_and_jurisdiction_unmet_blocks_and_consent_checkbox_is_not_clearance"
+],
+"note": "Sequences with gated SMS exist. Revenue forecast and constant promotion plan are not verified."
+},
+{
+"id": "C/jkdlko33hn.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::hooks",
+"operator_ai/funnel_qa.py::score_funnel"
+],
+"tests": [
+"tests/test_funnelpro.py::test_qa_scores_personalised_register_and_rejects_generic"
+],
+"note": "Register copy QA rejects generic pages. Who, what and time-frame headline test not read in detail."
+},
+{
+"id": "C/jkdlko33hn.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::wants_webinar"
+],
+"tests": [
+"tests/test_webinarrun.py::test_full_run_register_room_chat_offer_apply_replay"
+],
+"note": "Register flow exists. Credibility image versus event-selling VSL choice is not asserted."
+},
+{
+"id": "C/jkdlko33hn.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_magnet.py::ladder",
+"operator_ai/guardrails.py::deception_flags"
+],
+"tests": [
+"tests/test_lead_magnet.py::test_member_specific_ladder_small_resource_to_longer_webinar_with_gaps_not_inventions",
+"tests/test_deception.py::test_real_deadline_with_basis_passes_and_unclear_one_goes_to_a_person"
+],
+"note": "Real magnets and real limits only. No registration-page section assembling them verified."
+},
+{
+"id": "C/jkdlko33hn.txt#p10",
+"disposition": "partial",
+"code": [
+"operator_ai/funnel_qa.py::score_funnel",
+"operator_ai/guardrails.py::deception_flags"
+],
+"tests": [
+"tests/test_deception.py::test_self_critique_and_queue_block_deceptive_assets"
+],
+"note": "Fake proof is blocked. Testimonial layout under the headline and CTA spacing are not asserted."
+},
+{
+"id": "C/jkdlko33hn.txt#p11",
+"disposition": "partial",
+"code": [
+"operator_ai/funnel_design.py::design_for"
+],
+"tests": [
+"tests/test_funnelpro.py::test_two_members_get_clearly_different_designs",
+"tests/test_funnelpro.py::test_design_passes_wcag_aa_on_accent_and_ink"
+],
+"note": "Per-member design with contrast checks is tested. Single complementary palette rule not asserted."
+},
+{
+"id": "C/jkdlko33hn.txt#p12",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::validate_vsl_usp",
+"operator_ai/ad_compliance.py::check"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_vsl_usp_constraints_survive_and_breaking_any_one_is_reported"
+],
+"note": "VSL checks exist. Credibility-first opening and three-bias checklist are not asserted."
+},
+{
+"id": "C/jkdlko33hn.txt#p13",
+"disposition": "partial",
+"code": [
+"operator_ai/reminder_ladder.py::confirmation_assets",
+"operator_ai/content_engine.py::collect_objections"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "Answer-video slots and objections exist. Thank-you page for registrants was not verified end to end."
+},
+{
+"id": "C/jkdlko33hn.txt#p14",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::offer_draft"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_vsl_usp_constraints_survive_and_breaking_any_one_is_reported"
+],
+"note": "Offer drafting uses member facts. No client-interview path mapping to a named mechanism."
+}
+]

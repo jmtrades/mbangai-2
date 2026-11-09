@@ -1,0 +1,645 @@
+[
+{
+"id": "C/n27q3py92h.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/call_review.py::review",
+"operator_ai/team_cadence.py::propose_cadence"
+],
+"tests": [
+"tests/test_team_cadence.py::test_two_members_get_different_cadences"
+],
+"note": "Consented review and team session proposal exist; shared lessons not stored."
+},
+{
+"id": "C/n27q3py92h.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/call_review.py::review"
+],
+"tests": [
+"tests/test_agentic_fixes.py::test_call_review_flags_guarantees_on_the_call"
+],
+"note": "Transcript-based review; tonality and body language are not assessed."
+},
+{
+"id": "C/n27q3py92h.txt#p03",
+"disposition": "implemented",
+"code": [
+"operator_ai/team_cadence.py::propose_cadence"
+],
+"tests": [
+"tests/test_team_cadence.py::test_two_members_get_different_cadences"
+],
+"note": "Cadence proposes weekly or twice-weekly review by team size at /team-cadence; owner approves."
+},
+{
+"id": "C/n27q3py92h.txt#p04",
+"disposition": "rejected",
+"code": [
+"operator_ai/team_cadence.py::missed_target_review"
+],
+"tests": [
+"tests/test_team_cadence.py::test_missed_target_prompts_enablement_review_not_dismissal"
+],
+"note": "Expulsion analogy is no rule; missed targets open an enablement review and dismissal is refused."
+},
+{
+"id": "C/n27q3py92h.txt#p05",
+"disposition": "policy_only",
+"code": [
+"operator_ai/call_review.py::review",
+"operator_ai/team_cadence.py::propose_cadence"
+],
+"tests": [
+"tests/test_team_cadence.py::test_two_members_get_different_cadences"
+],
+"note": "Recording consent and limited visibility; review refuses first without consent."
+},
+{
+"id": "C/nceezp8cs9.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::replay_until"
+],
+"tests": [
+"tests/test_webinar_states.py::test_replay_expiry_preserved_and_offer_deadline_honest"
+],
+"note": "Replay window enforced; retargeted replay and keeping booking off replay not asserted."
+},
+{
+"id": "C/nceezp8cs9.txt#p02",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check",
+"operator_ai/rev_share.py::prohibited_program"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure"
+],
+"note": "Base44 filter funnel: promotion and settlement blocked."
+},
+{
+"id": "C/nceezp8cs9.txt#p03",
+"disposition": "implemented",
+"code": [
+"operator_ai/referrals.py::draft_intro",
+"operator_ai/referrals.py::map_from_text"
+],
+"tests": [
+"tests/test_referrals.py::test_intro_drafts_wait_for_approval_and_never_impersonate_the_mutual"
+],
+"note": "Contacts and warm intro drafts routed at /referrals; approval required."
+},
+{
+"id": "C/nceezp8cs9.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/profile_funnel.py::align",
+"operator_ai/webinarrun.py::queue_sms"
+],
+"tests": [
+"tests/test_profile_funnel.py::test_new_member_cannot_acquire_fake_authority_testimonials_or_stage_crowds",
+"tests/test_webinar_states.py::test_sms_variants_sop_four_text_and_late_signup"
+],
+"note": "Profile alignment and SMS variants exist; backup-link content not asserted."
+},
+{
+"id": "C/nceezp8cs9.txt#p05",
+"disposition": "rejected",
+"code": [
+"operator_ai/lifecycle.py::requirements"
+],
+"tests": [
+"tests/test_lifecycle_segments.py::test_a2p_and_jurisdiction_unmet_blocks_and_consent_checkbox_is_not_clearance",
+"tests/test_flows.py::test_sms_marketing_needs_legal_requirements_not_just_consent"
+],
+"note": "A2P workaround not offered; SMS needs registration. No Sendblue-specific guard found."
+},
+{
+"id": "C/nceezp8cs9.txt#p06",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure",
+"tests/test_content_policy.py::test_base44_payout_figures_never_quoted"
+],
+"note": "Base44 lead-magnet path and payout figures blocked."
+},
+{
+"id": "C/nceezp8cs9.txt#p07",
+"disposition": "policy_only",
+"code": [
+"operator_ai/guardrails.py::check",
+"operator_ai/rev_share.py::prohibited_program"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure",
+"tests/test_content_policy.py::test_base44_payout_figures_never_quoted"
+],
+"note": "Root policy blocks Base44 promotion and payouts."
+},
+{
+"id": "C/nceezp8cs9.txt#p08",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check",
+"operator_ai/rev_share.py::prohibited_program"
+],
+"tests": [
+"tests/test_content_policy.py::test_base44_payout_figures_never_quoted"
+],
+"note": "Base44 affiliate payout path blocked."
+},
+{
+"id": "C/nceezp8cs9.txt#p09",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure"
+],
+"note": "Base44 pitch blocked; ease claims not adopted."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p01",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check",
+"operator_ai/rev_share.py::prohibited_program"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure",
+"tests/test_content_policy.py::test_base44_payout_figures_never_quoted"
+],
+"note": "Base44 programme blocked in guardrails and settlement."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p02",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure"
+],
+"note": "Base44 portal timing; nothing to build."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p03",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_content_policy.py::test_base44_payout_figures_never_quoted"
+],
+"note": "Base44 payout sizing must not be quoted."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p04",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure"
+],
+"note": "Base44 funnel preparation blocked."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p05",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure"
+],
+"note": "Base44 downsell to non-buyers blocked."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p06",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure"
+],
+"note": "Free course as Base44 incentive blocked; book-a-call lock not adopted."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p07",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check",
+"operator_ai/rev_share.py::prohibited_program"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure"
+],
+"note": "Creator audience into Base44 blocked."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p08",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure"
+],
+"note": "Base44 activation calls blocked."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p09",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure"
+],
+"note": "Fulfilment designed around Base44 usage blocked."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p10",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure"
+],
+"note": "Offer sequence ending in Base44 blocked."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p11",
+"disposition": "human_only",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Holding price is the member's call; no-proof framing not adopted."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p12",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Host's financing contact, offered in Discord."
+},
+{
+"id": "C/nd4fe6v6mu.txt#p13",
+"disposition": "policy_only",
+"code": [
+"operator_ai/ops_features.py::to_approval"
+],
+"tests": [
+"tests/test_studio.py::test_launch_kit_queues_every_line_and_sends_nothing"
+],
+"note": "Native outgoing actions stay queued for approval."
+},
+{
+"id": "C/njfvupkbsb.txt#p01",
+"disposition": "human_only",
+"code": [
+"operator_ai/hiring.py::check_rubric"
+],
+"tests": [
+"tests/test_hiring_lifecycle.py::test_protected_traits_rejected_everywhere"
+],
+"note": "Traits to look for are judged by people; protected traits refused. Slurs rejected."
+},
+{
+"id": "C/njfvupkbsb.txt#p02",
+"disposition": "human_only",
+"code": [
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling"
+],
+"note": "Daily habits are personal; KPI maths exists. Sleep pressure rejected."
+},
+{
+"id": "C/njfvupkbsb.txt#p03",
+"disposition": "human_only",
+"code": [
+"operator_ai/team_cadence.py::missed_target_review"
+],
+"tests": [
+"tests/test_team_cadence.py::test_missed_target_prompts_enablement_review_not_dismissal"
+],
+"note": "Team judgement stays with owner; app gives no dismissal advice. Contempt language rejected."
+},
+{
+"id": "C/njfvupkbsb.txt#p04",
+"disposition": "human_only",
+"code": [
+"operator_ai/thinking_time.py::session"
+],
+"tests": [
+"tests/test_thinking_time.py::test_vague_answer_gets_clarification_and_unknown_is_accepted"
+],
+"note": "Self and roster audit is personal. Client drop rule needs conditions; egotism framing rejected."
+},
+{
+"id": "C/njfvupkbsb.txt#p05",
+"disposition": "policy_only",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Rule: honest uncertainty over projected certainty."
+},
+{
+"id": "C/njfvupkbsb.txt#p06",
+"disposition": "human_only",
+"code": [
+"operator_ai/ad_strategies.py::budget_change"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_budget_increase_respects_caps_duration_learning_and_profit"
+],
+"note": "Risk self-questions are personal; budget_change has no caller. Spend-jump example not adopted."
+},
+{
+"id": "C/njfvupkbsb.txt#p07",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Mentor anecdote; no direct method."
+},
+{
+"id": "C/of0gaid7hz.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/agent_methodlab.py::t_sop"
+],
+"tests": [
+"tests/test_method_lab.py::test_sop_build_and_update"
+],
+"note": "SOP tooling in chat; per-date run in the member's own AI tool is not this path."
+},
+{
+"id": "C/of0gaid7hz.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/reporting.py::build_report",
+"operator_ai/reporting.py::eod_completeness"
+],
+"tests": [
+"tests/test_reporting_truth.py::test_weighted_kpis_from_measured_volume_and_eod_completeness"
+],
+"note": "Client report and EOD completeness exist; daily PDF in voice and programme form not found. Peer pressure rejected."
+},
+{
+"id": "C/of0gaid7hz.txt#p03",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Demonstrated run was unfinished; treat as pending, nothing to map."
+},
+{
+"id": "C/of0gaid7hz.txt#p04",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Member runs the transcript through their own AI."
+},
+{
+"id": "C/ohooffmrfo.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/hook_lab.py::claim_scan",
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_honest_urgency_only_with_a_stated_basis",
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Honest urgency needs a basis; year-end message set not generated. Remarks about single people rejected."
+},
+{
+"id": "C/ohooffmrfo.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_deception.py::test_real_deadline_with_basis_passes_and_unclear_one_goes_to_a_person"
+],
+"note": "Truthful time-bound incentive allowed; no offer-term record. Punishment framing rejected."
+},
+{
+"id": "C/ohooffmrfo.txt#p03",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Abuse anecdote; not a style to adopt."
+},
+{
+"id": "C/ohooffmrfo.txt#p04",
+"disposition": "human_only",
+"code": [
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling"
+],
+"note": "Personal lifestyle costing exercise; goal maths exists. Gendered example dropped."
+},
+{
+"id": "C/ohooffmrfo.txt#p05",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Arithmetic aside; not a required lifestyle."
+},
+{
+"id": "C/ohooffmrfo.txt#p06",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Tax example, unverified jurisdiction detail."
+},
+{
+"id": "C/ohooffmrfo.txt#p07",
+"disposition": "rejected",
+"code": [],
+"tests": [],
+"note": "Investing push and tax rates are unverified; no personal-finance guard verified."
+},
+{
+"id": "C/ohooffmrfo.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::scenarios",
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_financial_model.py::test_scenarios_are_labelled_projections_not_revenue",
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling"
+],
+"note": "Levers and projections tested; month-by-month price plan not modelled. Self-promotion excluded."
+},
+{
+"id": "C/ohooffmrfo.txt#p09",
+"disposition": "human_only",
+"code": [
+"operator_ai/practice_plan.py::build"
+],
+"tests": [
+"tests/test_practice_plan.py::test_each_guardrail_fires"
+],
+"note": "Trait list is personal. Denying a prospect time to reflect rejected."
+},
+{
+"id": "C/otf8md29en.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/member_onboard.py::build_roadmap"
+],
+"tests": [
+"tests/test_onboarding_roadmap.py::test_two_contrasting_members_get_distinct_tasks_owners_and_first_phase"
+],
+"note": "Phases built per member; variant for an already-running client not asserted."
+},
+{
+"id": "C/otf8md29en.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/member_onboard.py::build_roadmap",
+"operator_ai/fulfilment_state.py::execution_order"
+],
+"tests": [
+"tests/test_onboarding_roadmap.py::test_two_contrasting_members_get_distinct_tasks_owners_and_first_phase",
+"tests/test_fulfilment_state.py::test_two_clients_with_different_constraints_get_different_orders"
+],
+"note": "Owners and order tested; contract and form send on payment not seen."
+},
+{
+"id": "C/otf8md29en.txt#p03",
+"disposition": "human_only",
+"code": [
+"operator_ai/member_onboard.py::build_roadmap"
+],
+"tests": [
+"tests/test_onboarding_roadmap.py::test_two_contrasting_members_get_distinct_tasks_owners_and_first_phase"
+],
+"note": "Showing a roadmap briefly on a call is the person's choice."
+},
+{
+"id": "C/otf8md29en.txt#p04",
+"disposition": "policy_only",
+"code": [
+"operator_ai/member_onboard.py::build_roadmap"
+],
+"tests": [
+"tests/test_onboarding_roadmap.py::test_two_contrasting_members_get_distinct_tasks_owners_and_first_phase"
+],
+"note": "Source visual roadmap was incomplete; do not claim the full original."
+},
+{
+"id": "C/otf8md29en.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/thinking_time.py::rank_solutions"
+],
+"tests": [
+"tests/test_thinking_time.py::test_ranking_by_impact_then_speed_keeps_assumptions_and_unknowns"
+],
+"note": "Ranks actions by impact; income goal link and client presentation not built. Shaming rejected."
+},
+{
+"id": "C/otf8md29en.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/content_engine.py::build_calendar"
+],
+"tests": [
+"tests/test_content_engine.py::test_chat_calendar_uses_member_resources_and_recorded_objections"
+],
+"note": "Content drafts exist; link from lead quality to content not asserted. Nationality remark rejected."
+},
+{
+"id": "C/otf8md29en.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::build"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_no_phantom_video"
+],
+"note": "Pages refuse phantom video; substitute-without-client plan not built."
+},
+{
+"id": "C/otf8md29en.txt#p08",
+"disposition": "human_only",
+"code": [
+"operator_ai/retention.py::fit_review"
+],
+"tests": [
+"tests/test_retention_star.py::test_client_fit_exception_never_ends_a_rent_covering_client_before_replacement"
+],
+"note": "Fit review is advisory. Night calls and swearing at clients rejected."
+},
+{
+"id": "C/otf8md29en.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_magnet.py::cadence_check"
+],
+"tests": [
+"tests/test_lead_magnet.py::test_cadence_validator_keeps_weekly_cta_and_value_emails_not_daily_sales"
+],
+"note": "CTA cadence validated; hype-only story series not modelled."
+},
+{
+"id": "C/otf8md29en.txt#p10",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_base44_and_its_figure"
+],
+"note": "Base44 launch path blocked."
+},
+{
+"id": "C/p8rrb53mb5.txt#p01",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "Metadata title only."
+},
+{
+"id": "C/p8rrb53mb5.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_playbook.py::script",
+"operator_ai/hook_lab.py::hooks"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_ad_playbook_script_hook_body_cta_hold_one_reason_and_one_action",
+"tests/test_creative_diversification.py::test_hook_claim_scan_rejects_unverified_numbers_authority_and_scarcity"
+],
+"note": "One-reason hook and CTA tested; editing of talking-head footage not. Buying subs not adopted."
+},
+{
+"id": "C/p8rrb53mb5.txt#p03",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Platform restriction handling is the member's; no restriction detection found."
+}
+]

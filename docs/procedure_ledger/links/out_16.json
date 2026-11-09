@@ -1,0 +1,97 @@
+[
+{
+"id": "S/usp_creation.txt#p04",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Ledger fields are unknown; only author labels are noted. Nothing actionable."
+},
+{
+"id": "S/venus_fly_trap.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::venus_manifest",
+"operator_ai/ad_strategies.py::validate"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_venus_ordering_no_intro_cta_three_categories_and_10s_goal"
+],
+"note": "Sequence, warm pool and no intro CTA are tested; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/venus_fly_trap.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::venus_manifest",
+"operator_ai/ad_strategies.py::validate"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_venus_ordering_no_intro_cta_three_categories_and_10s_goal"
+],
+"note": "Stage v3 needs 3 distinct categories in the test, not the 3-5 variant rule as stated; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/venus_fly_trap.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::venus_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_venus_ordering_no_intro_cta_three_categories_and_10s_goal"
+],
+"note": "Warm value bin runs with DR in the test; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/venus_fly_trap.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::venus_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_venus_ordering_no_intro_cta_three_categories_and_10s_goal"
+],
+"note": "Video 1 goes to cold DR audiences with a 10-second goal note; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/venus_fly_trap.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::venus_manifest",
+"operator_ai/ad_strategies.py::compile"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_venus_ordering_no_intro_cta_three_categories_and_10s_goal"
+],
+"note": "Stage order is compiled; pairing each video with its named objective is not fully asserted here."
+},
+{
+"id": "S/venus_fly_trap.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::venus_manifest",
+"operator_ai/video_ads.py::launch_creatives"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_venus_ordering_no_intro_cta_three_categories_and_10s_goal"
+],
+"note": "Conversion ads go to the warm pool. The 60-second and 2-minute CTA video format is not modelled."
+},
+{
+"id": "S/venus_fly_trap.txt#p07",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Undated cost averages and claimed savings with no steps; not a guarantee."
+},
+{
+"id": "S/venus_fly_trap.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::venus_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_venus_ordering_no_intro_cta_three_categories_and_10s_goal"
+],
+"note": "Retargeting video set of 4 feed and 2 story pieces is not modelled; no route or tool builds a manifest for a member."
+}
+]

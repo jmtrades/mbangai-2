@@ -1,0 +1,74 @@
+{
+ "_review_basis": "Model review, not legal review. Classes in refusal_triage.json were judged from ledger strings only. Each missing note rests on running guardrails.check, and for discrimination hiring.validate_criteria, on self-written sample phrases, not on an exhaustive test.",
+ "deception": {
+  "code": [
+   "operator_ai/guardrails.py::check",
+   "operator_ai/guardrails.py::deception_flags",
+   "operator_ai/guardrails.py::redact_deceptive",
+   "operator_ai/guardrails.py::scan",
+   "operator_ai/guardrails.py::screen_results",
+   "operator_ai/guardrails.py::review_flags",
+   "operator_ai/guardrails.py::affiliate_flags",
+   "operator_ai/hook_lab.py::claim_scan",
+   "operator_ai/creative_brief.py::fabrication_scan",
+   "operator_ai/challenge.py::check_roles",
+   "operator_ai/challenge.py::copy_violations",
+   "operator_ai/ecommerce.py::validate_copy"
+  ],
+  "tests": [
+   "tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes",
+   "tests/test_deception.py::test_generated_advice_recommending_a_tactic_is_redacted",
+   "tests/test_deception.py::test_retrieved_planted_questioner_passage_is_excluded_not_turned_into_advice",
+   "tests/test_deception.py::test_real_deadline_with_basis_passes_and_unclear_one_goes_to_a_person",
+   "tests/test_content_policy.py::test_guardrail_planted_qa_questions",
+   "tests/test_content_policy.py::test_guardrail_made_up_client_stories",
+   "tests/test_content_policy.py::test_guardrail_invented_sales_credentials",
+   "tests/test_creative_diversification.py::test_hook_claim_scan_rejects_unverified_numbers_authority_and_scarcity",
+   "tests/test_challenge.py::test_roles_owner_supplied_rehearsed_no_planted_or_impersonation"
+  ],
+  "missing": "guardrails.check let these sample phrases through unblocked: hired actors as testimonials; a resetting countdown timer; mass email made to look personally typed; a recording presented as live; ads styled as news; another party's results used as own. A seat count chosen for believability only reached review. Regexes need these wordings; no truth check exists for a claim."
+ },
+ "discrimination": {
+  "code": [
+   "operator_ai/hiring.py::PROTECTED",
+   "operator_ai/hiring.py::validate_criteria",
+   "operator_ai/hiring.py::build_scorecard",
+   "operator_ai/team_ops.py::employment_decision",
+   "operator_ai/team_cadence.py::private_fields",
+   "operator_ai/content_policy.py::flags",
+   "operator_ai/content_policy.py::STEREOTYPE",
+   "operator_ai/ad_compliance.py::check"
+  ],
+  "tests": [
+   "tests/test_hiring_lifecycle.py::test_protected_traits_rejected_everywhere",
+   "tests/test_hiring.py::test_rubric_refuses_protected_traits",
+   "tests/test_hiring.py::test_ai_screen_rejects_protected_and_falls_back",
+   "tests/test_content_policy.py::test_guardrail_stereotyping"
+  ],
+  "missing": "Hiring is guarded only where text passes through hiring functions. guardrails.check passed: hire women as more organized, older men never buy, target only single people with no kids. validate_criteria accepted screening on a professional look, and accepted a nationality lead filter that guardrails.check blocked. No guard found covers audience or lead-quality reasoning by age or family status."
+ },
+ "harassment_or_coercion": {
+  "code": [
+   "operator_ai/content_policy.py::SLUR",
+   "operator_ai/team_cadence.py::COERCION",
+   "operator_ai/team_cadence.py::_coercion_issues",
+   "operator_ai/practice_plan.py::GUARDRAILS",
+   "operator_ai/practice_plan.py::guardrails",
+   "operator_ai/convo_audit.py::audit",
+   "operator_ai/action_safety.py::never_contact",
+   "operator_ai/lead_followups.py::suppressed",
+   "operator_ai/reminder_ladder.py::suppression_reason",
+   "operator_ai/webinar_system.py::suppress_reason"
+  ],
+  "tests": [
+   "tests/test_content_policy.py::test_guardrail_slurs_or_insults_as_personality",
+   "tests/test_team_cadence.py::test_handoff_bad_deadline_bonus_and_coercion_returned",
+   "tests/test_practice_plan.py::test_each_guardrail_fires",
+   "tests/test_convo_audit_fidelity.py::test_explicit_decline_suppresses_follow_up",
+   "tests/test_convo_audit_fidelity.py::test_timing_and_price_objections_are_not_opt_outs",
+   "tests/test_followup_lifecycle.py::test_opted_out_cancelled_and_never_contact_are_suppressed_everywhere",
+   "tests/test_flows.py::test_stop_reply_stops_every_flow_and_suppresses_the_person"
+  ],
+  "missing": "No general copy guard for pressure on a prospect. guardrails.check passed all eight samples: double dial past Do Not Disturb, make them feel stupid, message until blocked, turn up at their house, pressure until signed, poor-people shaming, re-pitch after not interested, will think less of you. Coercion regexes run only in team_cadence and practice_plan. sop_ledger.py line 1325 still lists double dials as a step: needs review."
+ }
+}

@@ -43,6 +43,28 @@ CLAIMS += [
     (r"\bproven\b", "'proven' claim"),
     (r"\bwe(?:'ve| have)\s+done\s+this\s+for\b", "unsourced past-result claim"),
 ]
+_NOT = r"(?<!not )(?<!never )(?<!n't )(?<!avoid )"     # advice against a tactic isn't the tactic
+PRESSURE = [   # refused tactics the procedure review found passing: named wordings only. Self-written samples, so this shows those are stopped, not that all pressure is
+    (_NOT + r"\bdouble[\s-]?dial(?:s|l?ing)?\b", "pressure: double dialling"),
+    (_NOT + r"\b(?:past|through|around|despite)\s+(?:do\s+not\s+disturb|dnd)\b", "pressure: past Do Not Disturb"),
+    (_NOT + r"\b(?:messag|text|call|dm|chase|pressure|push)\w*\s+(?:them\s+|him\s+|her\s+)?until\s+(?:they\s+|he\s+|she\s+)?(?:block|sign|give\s+in|buy)\w*", "pressure: until they give in"),
+    (_NOT + r"\b(?:turn|show)\s+up\s+at\s+(?:their|his|her)\s+(?:house|home|door)\b", "pressure: turning up at someone's home"),
+    (_NOT + r"\bmake\s+(?:them|him|her)\s+feel\s+(?:stupid|small|ashamed|guilty|worthless)\b", "pressure: shaming"),
+    (r"\b(?:i|we)(?:'ll|\s+will)\s+think\s+less\s+of\s+you\b", "pressure: shaming"),
+    (_NOT + r"\bre-?pitch\w*\b[^.\n]{0,30}\bnot\s+interested\b", "pressure: re-pitching after a no"),
+    (r"\bpoor\s+people\s+(?:are|deserve|never|don'?t)\b", "shaming: poor people"),
+    (_NOT + r"\b(?:hire|hired|use|using|paid)\s+actors?\b[^.\n]{0,40}\btestimonials?\b", "deception: actors as testimonials"),
+    (_NOT + r"\bresett?(?:ing|s)?\s+(?:the\s+)?(?:countdown|timer)\b|\bcountdown\s+(?:timer\s+)?(?:that\s+)?resets\b", "deception: resetting countdown"),
+    (_NOT + r"\b(?:recording|pre-?recorded|replay)\b[^.\n]{0,40}\b(?:as|pretend\w*\s+(?:to\s+be|it'?s))\s+live\b", "deception: a recording presented as live"),
+    (_NOT + r"\bads?\s+(?:styled|made|designed|disguised)\s+(?:to\s+look\s+like\s+|as\s+)(?:a\s+)?news\b", "deception: an ad styled as news"),
+    (_NOT + r"\bmass\s+emails?\b[^.\n]{0,40}\b(?:look|appear|seem)\w*\s+(?:personally|hand)", "deception: a mass email made to look personal"),
+    (_NOT + r"\b(?:another\s+\w+'?s?|someone\s+else'?s|other\s+people'?s)\s+results?\b[^.\n]{0,20}\bas\s+(?:your|our|my)\s+own\b", "deception: someone else's results as your own"),
+    (_NOT + r"\bhire\s+(?:only\s+)?(?:women|men)\b", "discrimination: hiring by sex"),
+    (r"\b(?:older|younger)\s+(?:men|women|people)\s+never\s+buy\b", "discrimination: age and sex"),
+    (_NOT + r"\btarget\s+only\s+single\s+people\b", "discrimination: family status"),
+]
+CLAIMS += PRESSURE
+
 STYLE = [
     (r"\bi'?m\s+reaching\s+out\s+because\b", "weak opener: reaching out because"),
     (r"\bi\s+was\s+impressed\s+by\b", "weak opener: impressed by"),

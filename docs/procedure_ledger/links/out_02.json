@@ -1,0 +1,574 @@
+[
+{
+"id": "C/9kz5hou4m6.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_financial_model.py::test_scenarios_are_labelled_projections_not_revenue"
+],
+"note": "Money maths and labelled projections exist. Required-spend questions on a live call are not supported."
+},
+{
+"id": "C/9kz5hou4m6.txt#p07",
+"disposition": "human_only",
+"code": [
+"operator_ai/rev_share.py::new_terms"
+],
+"tests": [],
+"note": "Pitch framing is personal; only the resulting terms are recorded. Rejected source parts not linked."
+},
+{
+"id": "C/9omyh92uef.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/team_cadence.py::missed_target_review",
+"operator_ai/ops_features.py::cad_missed"
+],
+"tests": [
+"tests/test_team_cadence.py::test_missed_target_prompts_enablement_review_not_dismissal"
+],
+"note": "Routed review asks what the rep was not given first. Asking the rep directly stays with the manager."
+},
+{
+"id": "C/9omyh92uef.txt#p02",
+"disposition": "human_only",
+"code": [
+"operator_ai/team_cadence.py::missed_target_review"
+],
+"tests": [
+"tests/test_team_cadence.py::test_cycle_aware_no_judgement_before_cycle_completes"
+],
+"note": "Parting ways is an owner decision. App declines to judge inside a sales cycle, unlike the two-week window."
+},
+{
+"id": "C/9omyh92uef.txt#p03",
+"disposition": "implemented",
+"code": [
+"operator_ai/team_cadence.py::missed_target_review",
+"operator_ai/ops_features.py::cad_missed"
+],
+"tests": [
+"tests/test_team_cadence.py::test_missed_target_prompts_enablement_review_not_dismissal"
+],
+"note": "Checklist of what was provided comes before any decision; unknown stays unknown; owner decides."
+},
+{
+"id": "C/9sx5ncmpfy.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_magnet.py::ladder"
+],
+"tests": [
+"tests/test_lead_magnet.py::test_member_specific_ladder_small_resource_to_longer_webinar_with_gaps_not_inventions"
+],
+"note": "Value ladder exists. No low-ticket offer step, list-building plan or familiarity sequence."
+},
+{
+"id": "C/9sx5ncmpfy.txt#p02",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Framing a trial and its expectations is a sales conversation. No trial-offer tool found."
+},
+{
+"id": "C/9sx5ncmpfy.txt#p03",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "Nothing checks for or helps build five landing pages and five offers when scaling ads."
+},
+{
+"id": "C/9sx5ncmpfy.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/ops_features.py::hire_job_post",
+"operator_ai/hiring.py::build_scorecard"
+],
+"tests": [
+"tests/test_hiring_lifecycle.py::test_scorecard_traceable_plain_mission_ranked_outcomes"
+],
+"note": "Hiring flow exists. No 3-minute Loom requirement verified or case-study breakdown from first work."
+},
+{
+"id": "C/9sx5ncmpfy.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/reminder_ladder.py::confirmation_assets",
+"operator_ai/reminder_ladder.py::personal_video"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "Real resources and consented video can be attached. No resource incentive or framing message verified."
+},
+{
+"id": "C/9sx5ncmpfy.txt#p06",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No wrapper message links a prospect pain to a client result around a reusable video."
+},
+{
+"id": "C/9sx5ncmpfy.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/rev_share.py::settle",
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_rev_share.py::test_credited_retainer_not_additive_when_percentage_exceeds_fee"
+],
+"note": "Terms and modelling exist. Walking KPIs on the closing call stays with the person."
+},
+{
+"id": "C/9sx5ncmpfy.txt#p08",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "When to state price on a call is a person's sales behaviour. No first-contact price script verified."
+},
+{
+"id": "C/9uiyg8f14w.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/reminder_ladder.py::personal_video"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "A real consented selfie video can be attached to a reminder. iMessage or WhatsApp sending not verified."
+},
+{
+"id": "C/9uiyg8f14w.txt#p02",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "No support in the source body; source contains rejected material."
+},
+{
+"id": "C/9uiyg8f14w.txt#p03",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; nothing actionable to assess."
+},
+{
+"id": "C/9wlvrbobnq.txt#p01",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "A closer behaviour and team standard. Keeping a CRM current is not enforced by the app."
+},
+{
+"id": "C/9wlvrbobnq.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::form_first"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_hydra_form_first_never_rejects_a_non_watcher"
+],
+"note": "Form-first flow is tested. Listed qualifier questions not checked; real-time outreach stays with people."
+},
+{
+"id": "C/9wlvrbobnq.txt#p03",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; nothing actionable to assess."
+},
+{
+"id": "C/9wlvrbobnq.txt#p04",
+"disposition": "human_only",
+"code": [
+"operator_ai/vslfunnel.py::form_first"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_hydra_form_first_never_rejects_a_non_watcher"
+],
+"note": "Selling an unwatched prospect is live. Funnel side: non-watchers are not rejected."
+},
+{
+"id": "C/9wlvrbobnq.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Personal work ethic and team KPI habit; nothing for the app to run."
+},
+{
+"id": "C/9yrxycmzu5.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/market_psych.py::sophistication",
+"operator_ai/market_psych.py::stages"
+],
+"tests": [
+"tests/test_method_lab.py::test_market_stage_and_persona"
+],
+"note": "Stage is assessed through method lab. Mechanism depth per stage is not asserted."
+},
+{
+"id": "C/9yrxycmzu5.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::offer_draft"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_vsl_usp_constraints_survive_and_breaking_any_one_is_reported"
+],
+"note": "Offer and USP drafting exists. No named-mechanism builder with a proof and exclusivity check verified."
+},
+{
+"id": "C/9yrxycmzu5.txt#p03",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No tool identifies or names back-end delivery mechanisms."
+},
+{
+"id": "C/9yrxycmzu5.txt#p04",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Attribution evidence only, about who named things."
+},
+{
+"id": "C/9yrxycmzu5.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Naming against a trend is a creative judgement. No trend-aligned naming tool found."
+},
+{
+"id": "C/9yrxycmzu5.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::offer_draft",
+"operator_ai/positioning.py::cpo_profile"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_missing_financial_facts_stay_unknown_and_are_asked_not_invented"
+],
+"note": "Offer draws on member facts. No four-pager intake or shortlist of mechanism names."
+},
+{
+"id": "C/9yrxycmzu5.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/ops_features.py::xp_create",
+"operator_ai/experiments.py::plan"
+],
+"tests": [
+"tests/test_experiments.py::test_plan_is_typed_bound_hashed_and_single_factor"
+],
+"note": "Split-test plans exist. No title and subtitle variant generator that keeps the result in copy."
+},
+{
+"id": "C/9yrxycmzu5.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::offer_stack"
+],
+"tests": [
+"tests/test_challenge.py::test_offer_stack_rules"
+],
+"note": "Downsell allowed only after a declined main offer. No premium-first ladder for outreach or ads."
+},
+{
+"id": "C/abuktn4plz.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/profile_funnel.py::structural_lesson",
+"operator_ai/creative_brief.py::competitor_overlap"
+],
+"tests": [
+"tests/test_profile_funnel.py::test_structural_lessons_only_never_copied_creative_or_invented_status",
+"tests/test_creative_diversification.py::test_competitor_overlap_fails_runs_longer_than_eight_words_but_allows_structure"
+],
+"note": "Structure can be studied; copying competitor words fails. No daily study routine or ad reshoot."
+},
+{
+"id": "C/abuktn4plz.txt#p02",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; source contains rejected material."
+},
+{
+"id": "C/abuktn4plz.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/profile_funnel.py::align"
+],
+"tests": [
+"tests/test_profile_funnel.py::test_profile_must_keep_qualifiers_and_bio_is_validated"
+],
+"note": "Bio is validated against real proof. No wins-to-content flow or pitch support verified."
+},
+{
+"id": "C/abuktn4plz.txt#p04",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Filming speed is a personal habit; nothing for the app to enforce."
+},
+{
+"id": "C/as6456f843.txt#p01",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Context from the host's history, stated as not a rule for members."
+},
+{
+"id": "C/as6456f843.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/rev_share.py::settle",
+"operator_ai/challenge.py::deposit_split"
+],
+"tests": [
+"tests/test_exact_money.py::test_deposit_is_collected_cash_not_settled_contract_value"
+],
+"note": "Base is cash received, not contracted value. No contract clause generator for the trigger event."
+},
+{
+"id": "C/as6456f843.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/rev_share.py::audience_fit",
+"operator_ai/ops_features.py::rs_audience_fit"
+],
+"tests": [
+"tests/test_rev_share.py::test_lower_ticket_audience_fit_exception"
+],
+"note": "Routed fit check on ticket and audience. No prospect-list building from similar accounts."
+},
+{
+"id": "C/as6456f843.txt#p04",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "Nothing forecasts rev-share cash lag or factors it into pricing or client expectations."
+},
+{
+"id": "C/as6456f843.txt#p05",
+"disposition": "implemented",
+"code": [
+"operator_ai/rev_share.py::settle",
+"operator_ai/ops_features.py::rs_settle"
+],
+"tests": [
+"tests/test_rev_share.py::test_credited_retainer_not_additive_when_percentage_exceeds_fee"
+],
+"note": "Routed settlement credits the fee against rev share, never double charged. No payment executes."
+},
+{
+"id": "C/as6456f843.txt#p06",
+"disposition": "implemented",
+"code": [
+"operator_ai/rev_share.py::Terms",
+"operator_ai/rev_share.py::settle"
+],
+"tests": [
+"tests/test_rev_share.py::test_unknown_net_base_is_contract_question_not_guess"
+],
+"note": "An undefined net base becomes a contract question and no fee is computed."
+},
+{
+"id": "C/as6456f843.txt#p07",
+"disposition": "human_only",
+"code": [
+"operator_ai/rev_share.py::new_terms"
+],
+"tests": [],
+"note": "Negotiation is personal. Agreed terms and new versions can be recorded. Rejected source parts not linked."
+},
+{
+"id": "C/as6456f843.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/rev_share.py::settle"
+],
+"tests": [
+"tests/test_rev_share.py::test_disputed_attribution_is_held_not_counted"
+],
+"note": "Disputed attribution is held. No CRM labels, member-account Typeforms or revenue access step."
+},
+{
+"id": "C/as6456f843.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/rev_share.py::Terms",
+"operator_ai/guardrails.py::deception_flags"
+],
+"tests": [
+"tests/test_rev_share.py::test_statement_has_no_execution_fields_and_milestones_need_evidence"
+],
+"note": "Guarantee conditions can be recorded in terms; blanket guarantees are blocked. No timeline tool."
+},
+{
+"id": "C/as6456f843.txt#p10",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::deposit_split"
+],
+"tests": [
+"tests/test_challenge.py::test_deposit_is_collected_plus_receivable_not_settled"
+],
+"note": "Deposit counts as collected plus receivable. No 5% deposit flow in sales follow-up."
+},
+{
+"id": "C/as6456f843.txt#p11",
+"disposition": "implemented",
+"code": [
+"operator_ai/rev_share.py::settle"
+],
+"tests": [
+"tests/test_rev_share.py::test_regulated_sector_blocks_commission_and_bonus_relabel"
+],
+"note": "Regulated flag blocks commission and refuses bonus relabelling. Niche legality is not looked up."
+},
+{
+"id": "C/aw3z5n2vo4.txt#p01",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Group disclosure and personal pattern work; nothing for the app to run."
+},
+{
+"id": "C/aw3z5n2vo4.txt#p02",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Personal speaking practice; no coaching path verified."
+},
+{
+"id": "C/aw3z5n2vo4.txt#p03",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Referral of a tooling question to named people, plus unverified passing remarks."
+},
+{
+"id": "C/aw3z5n2vo4.txt#p04",
+"disposition": "human_only",
+"code": [
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [],
+"note": "Deadline pressure on a client is personal. The webinar plan can be drafted; no timing rule enforced."
+},
+{
+"id": "C/be25jm4pcd.txt#p01",
+"disposition": "human_only",
+"code": [
+"operator_ai/call_review.py::review"
+],
+"tests": [
+"tests/test_agentic_fixes.py::test_call_review_flags_guarantees_on_the_call"
+],
+"note": "Live call conduct. Consent-gated call review can coach it afterwards."
+},
+{
+"id": "C/be25jm4pcd.txt#p02",
+"disposition": "human_only",
+"code": [
+"operator_ai/call_review.py::review"
+],
+"tests": [
+"tests/test_agentic_fixes.py::test_call_review_flags_guarantees_on_the_call"
+],
+"note": "Live call conduct. Review coaches afterwards; only true stories allowed, claims are flagged."
+},
+{
+"id": "C/be25jm4pcd.txt#p03",
+"disposition": "human_only",
+"code": [
+"operator_ai/call_review.py::review"
+],
+"tests": [],
+"note": "Showing a plan on a call is live. No visual plan or timeline generator verified."
+},
+{
+"id": "C/be25jm4pcd.txt#p04",
+"disposition": "human_only",
+"code": [
+"operator_ai/call_review.py::review"
+],
+"tests": [],
+"note": "Closing sequence is live. Review can read for a clear ask; no onboarding walkthrough generator verified."
+},
+{
+"id": "C/be25jm4pcd.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Answering a price question is live conduct. Proof shown must be real."
+},
+{
+"id": "C/be25jm4pcd.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/member_lead.py::member_questions"
+],
+"tests": [
+"tests/test_lead_qualification.py::test_member_questions_come_from_the_member_profile_not_the_agency_script"
+],
+"note": "Pre-call questions exist. No Typeform integration or live Google Sheet maths."
+},
+{
+"id": "C/be25jm4pcd.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute",
+"operator_ai/funnel_math.py::compute"
+],
+"tests": [
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling",
+"tests/test_fix5_routes.py::test_funnel_math_exact_and_routed"
+],
+"note": "All steps computable across two tools. No single on-screen walk-through to ad spend needed."
+},
+{
+"id": "C/be25jm4pcd.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/reporting.py::build_report",
+"operator_ai/ops_features.py::rep_report"
+],
+"tests": [
+"tests/test_reporting_truth.py::test_weighted_kpis_from_measured_volume_and_eod_completeness"
+],
+"note": "Report and per-closer shares exist. No real-time integrated dashboard or per-source deal view."
+},
+{
+"id": "C/be25jm4pcd.txt#p09",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "A paid dashboard offer made by the host to mastermind members, not a product procedure."
+},
+{
+"id": "C/brt032w39k.txt#p01",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Morning team briefing run by a person. Testimonials used must be real."
+},
+{
+"id": "C/brt032w39k.txt#p02",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Personal conviction on calls. Any promise of how fast results come would be blocked in copy."
+},
+{
+"id": "C/brt032w39k.txt#p03",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "No support in the source body; source contains rejected material."
+}
+]

@@ -16,7 +16,7 @@ LABEL = "REAL public profiles from a live search · not contacted"
 # Protected / irrelevant traits: age, gender, race, religion, disability, pregnancy, marital and family status, nationality, looks,
 # health. Applied to rubric criteria, scorecard items, screening quotes and review criteria; a match is refused, never scored.
 PROTECTED = re.compile(r"\b(age|aged|young|old(?:er)?|gender|male|female|man|woman|men|women|race|racial|ethnic\w*|religio\w*|disab\w*|pregnan\w*|"
-                       r"marital|married|single|nationality|native speaker|citizenship|sexual|orientation|veteran|caste|colou?r|"
+                       r"marital|married|single|nationality|nationals?|professional[- ]look\w*|native speaker|citizenship|sexual|orientation|veteran|caste|colou?r|"
                        r"family|children|kids|childcare|parent\w*|mother|father|looks|attractive|appearance|good[- ]looking|photo\w*|"
                        r"health\w*|medical|illness|sick\w*|mental)\b", re.I)
 # Negation honoured by keyword matching: "no cold-calling experience" is not cold-calling experience (33/53).

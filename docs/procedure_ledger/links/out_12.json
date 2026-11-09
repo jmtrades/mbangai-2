@@ -1,0 +1,681 @@
+[
+{
+"id": "S/advanced_language_patterns.txt#p04",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "No body or steps. Source frames embedded presuppositions as manipulation; no specific guard for it was found."
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p01",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Advice on prompting an outside chatbot; a person does this. No coaching path for it was found."
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::variant",
+"operator_ai/creative_brief.py::one_action_check"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_one_intended_action",
+"tests/test_creative_diversification.py::test_script_for_variant_keeps_one_reason_and_one_action"
+],
+"note": "One reason and one action are enforced; the core-emotion and belief steps are not modelled or asserted."
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::fabrication_scan",
+"operator_ai/hook_lab.py::claim_scan"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_no_fabricated_proof_claims_or_unsupported_numbers"
+],
+"note": "No unsupplied proof or numbers is tested; market-voice and negative-characteristic rules are not asserted."
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p04",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check",
+"operator_ai/guardrails.py::deception_flags"
+],
+"tests": [
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Prompt tells the writer to ignore rules and ethics. Output is scanned; nothing catches this prompt text itself."
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p05",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No nostalgia ad structure exists; grep for the Remember-when hook finds nothing. Example claims must stay out."
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/parity_pack.py::simplify",
+"operator_ai/parity_pack.py::JARGON"
+],
+"tests": [],
+"note": "Plain-language rewrite and a jargon map exist; the listed word and colon ban is not enforced or tested."
+},
+{
+"id": "S/book_funnel.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/book_funnel.py::creative_brief",
+"operator_ai/book_funnel.py::check_copy",
+"operator_ai/book_funnel.py::applicability"
+],
+"tests": [
+"tests/test_book_funnel.py::test_copy_checks_refuse_deal_and_unverified_claims",
+"tests/test_book_funnel.py::test_not_applicable_without_book_or_real_offer",
+"tests/test_book_funnel.py::test_assets_must_be_members_own_real_files"
+],
+"note": "Member route via ops_features.bf_plan and bf_copy_check; refuses deal framing and unevidenced claims."
+},
+{
+"id": "S/book_funnel.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/book_funnel.py::creative_brief",
+"operator_ai/book_funnel.py::headlines"
+],
+"tests": [
+"tests/test_book_funnel.py::test_brief_deliverables_physical"
+],
+"note": "Image ads are approval briefs from member files in 1:1 and 4:5; gradient and trophy styling are not asserted."
+},
+{
+"id": "S/book_funnel.txt#p03",
+"disposition": "implemented",
+"code": [
+"operator_ai/book_funnel.py::creative_brief"
+],
+"tests": [
+"tests/test_book_funnel.py::test_brief_deliverables_physical"
+],
+"note": "Counts asserted: up to 10 image specs, 10 headlines, 10 primary texts. Images are specs, not rendered files."
+},
+{
+"id": "S/book_funnel.txt#p04",
+"disposition": "implemented",
+"code": [
+"operator_ai/book_funnel.py::creative_brief",
+"operator_ai/book_funnel.py::headlines"
+],
+"tests": [
+"tests/test_book_funnel.py::test_contrasting_members_get_different_copy",
+"tests/test_book_funnel.py::test_brief_deliverables_physical"
+],
+"note": "Copy is rebuilt from member facts; test asserts no source wording, no shared lines, no borrowed proof."
+},
+{
+"id": "S/book_funnel.txt#p05",
+"disposition": "implemented",
+"code": [
+"operator_ai/book_funnel.py::check_copy",
+"operator_ai/book_funnel.py::creative_brief"
+],
+"tests": [
+"tests/test_book_funnel.py::test_digital_delivery_is_truthful"
+],
+"note": "Physical claims on digital books and download wording on physical books are flagged and tested."
+},
+{
+"id": "S/book_funnel.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/book_funnel.py::ascension_proposal",
+"operator_ai/book_funnel.py::BookOrder"
+],
+"tests": [
+"tests/test_book_funnel.py::test_digital_fulfilment_and_ascension_rules"
+],
+"note": "Logic is tested but no route or tool calls BookOrder or ascension_proposal, so a member cannot reach it."
+},
+{
+"id": "S/boron_letters.txt#p01",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Offline market study and physical mail. Personal-looking envelope tricks are not coached; no path was found."
+},
+{
+"id": "S/boron_letters.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::vsl_payload",
+"operator_ai/areas/email_send.py::run_sequence"
+],
+"tests": [
+"tests/test_exec_email.py::test_sequence_one_approval_then_tick",
+"tests/test_content_policy.py::test_guardrail_deceptive_subject_lines"
+],
+"note": "Email sequence and VSL exist; 4-email AIDA shape is not asserted. funnel_qa has no production caller."
+},
+{
+"id": "S/boron_letters.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/experiments.py::plan"
+],
+"tests": [
+"tests/test_experiments.py::test_plan_is_typed_bound_hashed_and_single_factor"
+],
+"note": "Single-factor test plans exist (owner route). No swipe file feature; grep finds none. Reason-why not asserted."
+},
+{
+"id": "S/boron_letters.txt#p04",
+"disposition": "implemented",
+"code": [
+"operator_ai/hook_lab.py::claim_scan",
+"operator_ai/creative_brief.py::fabrication_scan",
+"operator_ai/guardrails.py::strip_invented_results"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_hook_claim_scan_rejects_unverified_numbers_authority_and_scarcity",
+"tests/test_creative_diversification.py::test_no_fabricated_proof_claims_or_unsupported_numbers"
+],
+"note": "Unevidenced numbers, authority and scarcity are rejected in creative brief; other copy paths use other guards."
+},
+{
+"id": "S/boron_letters.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::vsl_payload",
+"operator_ai/positioning.py::validate_vsl_usp"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_vsl_usp_constraints_survive_and_breaking_any_one_is_reported"
+],
+"note": "VSL built and checked for one CTA family; AIDA order is not asserted and urgency close needs a stated basis."
+},
+{
+"id": "S/boron_letters.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/experiments.py::plan",
+"operator_ai/experiments.py::evaluate"
+],
+"tests": [
+"tests/test_experiments.py::test_broken_or_thin_data_is_inconclusive_never_a_winner"
+],
+"note": "Thin data stays inconclusive. The 80% research share and 1,000-5,000 test size are not modelled."
+},
+{
+"id": "S/breakthrough_advertising.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::variant",
+"operator_ai/creative_brief.py::awareness_fit"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_awareness_levels_change_the_lead"
+],
+"note": "Hooks vary by awareness level. No Trends or SEMrush research step, and no per-level ad sets or pages."
+},
+{
+"id": "S/breakthrough_advertising.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::vsl_payload"
+],
+"tests": [
+"tests/test_build1.py::test_explicit_page_build_asks_always_get_pages_whatever_skill_wrote_the_copy"
+],
+"note": "Pages get built, but no test asserts the problem-agitate-solution-proof section order."
+},
+{
+"id": "S/breakthrough_advertising.txt#p03",
+"disposition": "policy_only",
+"code": [
+"operator_ai/positioning.py::facts_guard"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_retention_leap_and_hypothetical_usp_figures_are_never_presented_as_facts"
+],
+"note": "Source figures are illustrative; facts_guard stops hypothetical figures appearing as fact in positioning copy."
+},
+{
+"id": "S/breakthrough_advertising.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::recorded_objections",
+"operator_ai/webinarrun.py::faq_for"
+],
+"tests": [
+"tests/test_webinar_states.py::test_popup_needs_real_objections_and_teaches_them"
+],
+"note": "Uses recorded objections for webinars. Even-if lines and price reframing are not generated or asserted."
+},
+{
+"id": "S/breakthrough_advertising.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::awareness_of",
+"operator_ai/positioning.py::subtype_order"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_buyer_subtype_order_follows_awareness_not_a_fixed_script"
+],
+"note": "Awareness is derived and orders the message. No per-segment ad sets or landing pages are produced."
+},
+{
+"id": "S/cashvertising.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::buying_reasons",
+"operator_ai/areas/email_send.py::run_sequence"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_reasons_come_from_profile_fields_and_marked_testimonials"
+],
+"note": "Reasons come from member fields. No LF8 model (grep empty); the ordered fear-appeal steps are absent."
+},
+{
+"id": "S/cashvertising.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/parity_pack.py::grade_level",
+"operator_ai/parity_pack.py::simplify"
+],
+"tests": [],
+"note": "Grade level and sentence shortening exist but no test was found; feature-to-benefit mapping is absent."
+},
+{
+"id": "S/cashvertising.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_magnet.py::capture",
+"operator_ai/lead_magnet.py::ladder",
+"operator_ai/lead_magnet.py::cadence_check"
+],
+"tests": [
+"tests/test_lead_magnet.py::test_opt_in_must_be_affirmative_and_not_pre_ticked",
+"tests/test_lead_magnet.py::test_cadence_validator_keeps_weekly_cta_and_value_emails_not_daily_sales"
+],
+"note": "Lead magnet path is covered and member-routed. Fear appeal, LF8 and VSL parts are not implemented."
+},
+{
+"id": "S/cashvertising.txt#p04",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Three unsourced reader-behaviour claims with no steps; treat as untested, not as fact."
+},
+{
+"id": "S/cashvertising.txt#p05",
+"disposition": "rejected",
+"code": [
+"operator_ai/creative_brief.py::fabrication_scan",
+"operator_ai/hook_lab.py::claim_scan"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_no_fabricated_proof_claims_or_unsupported_numbers"
+],
+"note": "Example figures, crowd counts and expert placeholders must not be reused; numbers scan is tested for briefs."
+},
+{
+"id": "S/challenge_funnel.txt#p01",
+"disposition": "policy_only",
+"code": [
+"operator_ai/challenge.py::source_notes"
+],
+"tests": [
+"tests/test_challenge.py::test_commission_points_vs_relative_and_source_notes"
+],
+"note": "Source figures carry open correction notes and are never the member plan. No per-figure runtime gate."
+},
+{
+"id": "S/challenge_funnel.txt#p02",
+"disposition": "policy_only",
+"code": [
+"operator_ai/challenge.py::source_notes",
+"operator_ai/challenge.py::fit_gate"
+],
+"tests": [
+"tests/test_challenge.py::test_commission_points_vs_relative_and_source_notes"
+],
+"note": "Cited metrics are one case; source_notes labels them and fit_gate treats them as context, not a target."
+},
+{
+"id": "S/challenge_funnel.txt#p03",
+"disposition": "implemented",
+"code": [
+"operator_ai/challenge.py::fit_gate"
+],
+"tests": [
+"tests/test_challenge.py::test_fit_gate_refuses_unsuitable_member_with_reasons_and_proceeds_for_resourced_one",
+"tests/test_challenge.py::test_manifest_refused_member_gets_no_downstream_plan"
+],
+"note": "Member route ch_fit. Refuses with reasons, asks for unknowns, and never approves spend."
+},
+{
+"id": "S/challenge_funnel.txt#p04",
+"disposition": "implemented",
+"code": [
+"operator_ai/challenge.py::fit_gate"
+],
+"tests": [
+"tests/test_challenge.py::test_fit_gate_refuses_unsuitable_member_with_reasons_and_proceeds_for_resourced_one"
+],
+"note": "Under 3K refused, 3K-5K two-day only, per fit_gate; test asserts the under-3,000 refusal."
+},
+{
+"id": "S/challenge_funnel.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::fit_gate",
+"operator_ai/cohort_economics.py::cohort_metrics"
+],
+"tests": [
+"tests/test_challenge.py::test_cohort_analysis_observed_vs_projection_and_full_cost_roi"
+],
+"note": "Burn window is checked and cohort maths exists. The five-stream model and spreadsheet copy are not built."
+},
+{
+"id": "S/challenge_funnel.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/money.py::minimum_roas_correction",
+"operator_ai/cohort_economics.py::minimum_roas",
+"operator_ai/challenge.py::source_notes"
+],
+"tests": [
+"tests/test_exact_money.py::test_minimum_roas_correction_200k_and_4x_not_133k"
+],
+"note": "ROAS maths and the unlimited-spend refusal exist; no ad-spend ceiling is output for the member."
+},
+{
+"id": "S/challenge_funnel.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::scenarios"
+],
+"tests": [
+"tests/test_financial_model.py::test_scenarios_are_labelled_projections_not_revenue"
+],
+"note": "Three labelled projections exist, but not with the challenge show, conversion and refund rates listed."
+},
+{
+"id": "S/challenge_funnel.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::fit_gate",
+"operator_ai/challenge.py::price_schedule",
+"operator_ai/challenge.py::resolve_sessions"
+],
+"tests": [
+"tests/test_challenge.py::test_paid_free_hybrid_schedules_differ",
+"tests/test_challenge.py::test_two_day_vs_extended_and_day_order_rules"
+],
+"note": "Validates a supplied format and pricing; it does not recommend duration from offer price or complexity."
+},
+{
+"id": "S/challenge_funnel.txt#p09",
+"disposition": "implemented",
+"code": [
+"operator_ai/challenge.py::validate_topic"
+],
+"tests": [
+"tests/test_challenge.py::test_topic_validation_requires_mini_outcome_and_evidence_and_refuses_banned_topics"
+],
+"note": "Needs mini-outcome, offer link and demand evidence; refuses banned topics. Reached through ch_manifest."
+},
+{
+"id": "S/challenge_funnel.txt#p10",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::price_schedule",
+"operator_ai/challenge.py::extend_phase"
+],
+"tests": [
+"tests/test_challenge.py::test_prices_only_go_up_and_no_countdown_reset_or_per_visitor_timer"
+],
+"note": "Supplied phases validated and fake resets refused. Weekly calendar and bonuses per phase are not generated."
+},
+{
+"id": "S/challenge_funnel.txt#p11",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::deposit_split",
+"operator_ai/challenge.py::offer_stack"
+],
+"tests": [
+"tests/test_challenge.py::test_deposit_is_collected_plus_receivable_not_settled"
+],
+"note": "Deposit and receivable are correct. No instalment table with plan totals on the order form was found."
+},
+{
+"id": "S/challenge_funnel.txt#p12",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::check_roles",
+"operator_ai/webinar_chain.py::registration_page"
+],
+"tests": [
+"tests/test_challenge.py::test_roles_owner_supplied_rehearsed_no_planted_or_impersonation"
+],
+"note": "Roles and registration page exist. Zoom setup, member hub, backups and integrations are not covered."
+},
+{
+"id": "S/challenge_funnel.txt#p13",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "Named tools and tiers are source context, not endorsements. No enforcing code or test was found."
+},
+{
+"id": "S/challenge_funnel.txt#p14",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "The source dashboard is not supplied, so it must not be offered as available. No enforcing code was found."
+},
+{
+"id": "S/challenge_funnel.txt#p15",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::day_plan"
+],
+"tests": [
+"tests/test_challenge.py::test_two_day_vs_extended_and_day_order_rules",
+"tests/test_challenge.py::test_beginner_and_advanced_get_different_plans"
+],
+"note": "Day-order and pitch rules validated. It does not write day scripts or check timed segments."
+},
+{
+"id": "S/challenge_funnel.txt#p16",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::check_roles"
+],
+"tests": [
+"tests/test_challenge.py::test_roles_owner_supplied_rehearsed_no_planted_or_impersonation"
+],
+"note": "Real consented rehearsed people required, plants refused. Speaker briefing notes and scripts are not produced."
+},
+{
+"id": "S/challenge_funnel.txt#p17",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::check_resources",
+"operator_ai/build_kit.py::pdf_bytes"
+],
+"tests": [
+"tests/test_challenge.py::test_resources_must_exist_and_workbook_maths_must_check"
+],
+"note": "Validates supplied files and workbook maths; it does not build the workbook or resource hub."
+},
+{
+"id": "S/challenge_funnel.txt#p18",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::check_resources"
+],
+"tests": [
+"tests/test_challenge.py::test_resources_must_exist_and_workbook_maths_must_check"
+],
+"note": "Existence and maths only. Proof rounds, legal review, mobile and UX test records are not tracked."
+},
+{
+"id": "S/challenge_funnel.txt#p19",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::validate_vsl_usp"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_vsl_usp_constraints_survive_and_breaking_any_one_is_reported"
+],
+"note": "Inflated stack is flagged in VSL text only; challenge pitch and page stacks have no comparison-price check."
+},
+{
+"id": "S/challenge_funnel.txt#p20",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::label_set",
+"operator_ai/experiments.py::plan"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_diversified_means_distinct_reasons_not_hook_presenter_or_background_swaps"
+],
+"note": "Concept diversity is checked. No ticket-sale traffic workflow; the daily test budget ranges are not modelled."
+},
+{
+"id": "S/challenge_funnel.txt#p21",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_chain.py::registration_page"
+],
+"tests": [
+"tests/test_webinar_registration_tracking.py::test_registered_page_reports_registration_once_only_after_opt_in"
+],
+"note": "Page exists and tracking is tested. Above-fold layout, form and pricing rules are not asserted."
+},
+{
+"id": "S/challenge_funnel.txt#p22",
+"disposition": "partial",
+"code": [
+"operator_ai/local_seo.py::apply_indexability"
+],
+"tests": [
+"tests/test_local_seo.py::test_autofunnel_bundle_indexing_follows_the_gate"
+],
+"note": "Indexing gate on autofunnel pages only. No event schema found on registration pages (grep empty)."
+},
+{
+"id": "S/challenge_funnel.txt#p23",
+"disposition": "implemented",
+"code": [
+"operator_ai/experiments.py::plan",
+"operator_ai/experiments.py::evaluate"
+],
+"tests": [
+"tests/test_experiments.py::test_plan_is_typed_bound_hashed_and_single_factor",
+"tests/test_experiments.py::test_randomised_test_declares_a_winner_only_at_the_planned_evidence_level_and_never_scales"
+],
+"note": "Owner route only. Generic experiment record, not specific to the registration page."
+},
+{
+"id": "S/challenge_funnel.txt#p24",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::queue_pre",
+"operator_ai/webinarrun.py::queue_sms",
+"operator_ai/webinar_system.py::sequence"
+],
+"tests": [
+"tests/test_webinar_states.py::test_sms_variants_sop_four_text_and_late_signup",
+"tests/test_growth_systems_t215.py::test_webinar_registration_lands_in_leads_registrants_and_reminders"
+],
+"note": "Reminder drafts queue for approval; the full welcome, group invite and day-of ladder is not asserted."
+},
+{
+"id": "S/challenge_funnel.txt#p25",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::queue_sms"
+],
+"tests": [
+"tests/test_webinar_states.py::test_sms_variants_sop_four_text_and_late_signup",
+"tests/test_lifecycle_segments.py::test_a2p_and_jurisdiction_unmet_blocks_and_consent_checkbox_is_not_clearance"
+],
+"note": "Consent and A2P gates exist. SMS steps tested are early, day-before, 1h and live, not 15 minutes."
+},
+{
+"id": "S/challenge_funnel.txt#p26",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::confirm_block"
+],
+"tests": [
+"tests/test_webinar_system.py::test_confirm_page_gives_registrant_their_room_link_only"
+],
+"note": "Per-registrant room link exists. Dial-in and multiple join routes are not implemented (only a ledger record)."
+},
+{
+"id": "S/challenge_funnel.txt#p27",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::run_of_show",
+"operator_ai/areas/community_live.py::run_post"
+],
+"tests": [
+"tests/test_webinar_states.py::test_cold_and_warm_run_of_show_distinct_classic_kept"
+],
+"note": "Run-of-show exists for the in-app room. Polls, breakouts and backups stay with the human host."
+},
+{
+"id": "S/challenge_funnel.txt#p28",
+"disposition": "partial",
+"code": [
+"operator_ai/community_ops.py::propose_post",
+"operator_ai/areas/community_live.py::run_post"
+],
+"tests": [
+"tests/test_community_live.py::test_nothing_goes_out_until_the_card_is_approved_then_exactly_one_post_with_its_native_id"
+],
+"note": "Approved community posts exist. Recognition, recap emails and one-to-one outreach are not covered here."
+},
+{
+"id": "S/challenge_funnel.txt#p29",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::offer_stack",
+"operator_ai/challenge.py::deposit_split",
+"operator_ai/challenge.py::day_plan"
+],
+"tests": [
+"tests/test_challenge.py::test_offer_stack_rules",
+"tests/test_challenge.py::test_two_day_vs_extended_and_day_order_rules"
+],
+"note": "Offer rules and disclosed pitch validated. Day 2 script, proof deck and premium tier are not produced."
+},
+{
+"id": "S/challenge_funnel.txt#p30",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::offer_stack"
+],
+"tests": [
+"tests/test_challenge.py::test_offer_stack_rules"
+],
+"note": "Checks OTO price and congruence for one OTO; no rule on how many OTOs to place."
+},
+{
+"id": "S/challenge_funnel.txt#p31",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "Examples illustrate a technique and do not transfer to a member. No enforcing code specific to them was found."
+}
+]

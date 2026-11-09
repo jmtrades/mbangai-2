@@ -1,0 +1,652 @@
+[
+{
+"id": "C/jkdlko33hn.txt#p15",
+"disposition": "partial",
+"code": [
+"operator_ai/referrals.py::draft_intro",
+"operator_ai/referrals.py::fee_for"
+],
+"tests": [
+"tests/test_referrals.py::test_fee_needs_written_terms_and_cleared_funds",
+"tests/test_referrals.py::test_intro_drafts_wait_for_approval_and_never_impersonate_the_mutual"
+],
+"note": "Intro ask and written fee terms exist; reviewing a client's following is not automated. 'Any means' framing rejected."
+},
+{
+"id": "C/jkdlko33hn.txt#p16",
+"disposition": "human_only",
+"code": [
+"operator_ai/content_engine.py::cadence"
+],
+"tests": [
+"tests/test_content_engine.py::test_cadence_adapts_to_resources"
+],
+"note": "Brand-vs-delivery priority is personal; content cadence can coach. Ageist remark rejected."
+},
+{
+"id": "C/l42mofzojo.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::recurring_manifest",
+"operator_ai/webinar_system.py::series_create"
+],
+"tests": [
+"tests/test_webinar_states.py::test_recurring_manifest_cold_vs_warm_counts_and_cohort_flags"
+],
+"note": "Warm plus cold counts tested, but recurring_manifest has no caller. Spend-more default rejected."
+},
+{
+"id": "C/l42mofzojo.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::cold_cohort",
+"operator_ai/ad_strategies.py::thunderdome_manifest"
+],
+"tests": [
+"tests/test_webinar_states.py::test_recurring_manifest_cold_vs_warm_counts_and_cohort_flags",
+"tests/test_ad_strategies.py::test_thunderdome_payload_abo_one_creative_per_adset_paired_exclusions"
+],
+"note": "Cold exclusions tested but cold_cohort is reached only from uncalled recurring_manifest; Thunderdome pairs its own."
+},
+{
+"id": "C/l42mofzojo.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::recurring_manifest",
+"operator_ai/webinar_system.py::occurrences"
+],
+"tests": [
+"tests/test_webinar_states.py::test_recurring_manifest_cold_vs_warm_counts_and_cohort_flags"
+],
+"note": "Occurrences and timezones tested; closers' calendar fill by webinar day is not modelled."
+},
+{
+"id": "C/l42mofzojo.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::series_create",
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_states.py::test_rollover_two_workers_crash_retry_and_old_links",
+"tests/test_deception.py::test_real_deadline_with_basis_passes_and_unclear_one_goes_to_a_person"
+],
+"note": "Rollover tested, but series_create has no caller; evergreen ad wording and creative library not tied to it."
+},
+{
+"id": "C/l42mofzojo.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_states.py::test_cold_and_warm_run_of_show_distinct_classic_kept"
+],
+"note": "Cold template has an intro segment; no test asserts topic/result/promise opener. Slur rejected."
+},
+{
+"id": "C/l42mofzojo.txt#p06",
+"disposition": "implemented",
+"code": [
+"operator_ai/webinar_system.py::plan",
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_webinar_states.py::test_cold_and_warm_run_of_show_distinct_classic_kept",
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Cold template via create route: permission pitch by 20 min, three pitches, deeper content; planted questions blocked."
+},
+{
+"id": "C/l42mofzojo.txt#p07",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Creator readiness is judged by people; no readiness progression path found."
+},
+{
+"id": "C/l42mofzojo.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_chain.py::show_up_sequence",
+"operator_ai/webinarrun.py::queue_sms",
+"operator_ai/community_ops.py::choose_platform"
+],
+"tests": [
+"tests/test_webinar_states.py::test_sms_variants_sop_four_text_and_late_signup",
+"tests/test_community_ops.py::test_platform_choice_is_contextual_not_a_whatsapp_mandate"
+],
+"note": "Email, SMS and group choice exist; confirmation-page breakout videos and single-asset emails not asserted."
+},
+{
+"id": "C/l42mofzojo.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_states.py::test_promise_matrix_live_qa_only_when_live_and_staffed_and_duration_from_config"
+],
+"note": "Duration comes from run config; no demographic-based format. Withholding 'illusion' rejected."
+},
+{
+"id": "C/l42mofzojo.txt#p10",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::proof_slot",
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_proof_slot_is_empty_until_member_supplies_and_verifies",
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Proof needs verified member input; fake spots blocked. No webinar live-buyer or closing segment test."
+},
+{
+"id": "C/l42mofzojo.txt#p11",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::hammer_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_cbo_cohort_expansion_off_own_exclusions_existing_posts"
+],
+"note": "Hammer retargets cohorts; a call funnel aimed at webinar registrants is not a built path."
+},
+{
+"id": "C/l42mofzojo.txt#p12",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Mention of a future challenges training; no procedure here."
+},
+{
+"id": "C/l42mofzojo.txt#p13",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Participant anecdote; no taught workflow."
+},
+{
+"id": "C/l42mofzojo.txt#p14",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "In-person pitching advice is offline. Bypassing a gatekeeper rejected."
+},
+{
+"id": "C/l8gx51dbp0.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/thinking_time.py::session",
+"operator_ai/thinking_time.py::questions"
+],
+"tests": [
+"tests/test_thinking_time.py::test_vague_answer_gets_clarification_and_unknown_is_accepted",
+"tests/test_thinking_time.py::test_questions_differ_by_constraints_and_name_their_basis"
+],
+"note": "One-question session with clarification, routed at /thinking-time/sessions; timer and room stay offline."
+},
+{
+"id": "C/l8gx51dbp0.txt#p02",
+"disposition": "policy_only",
+"code": [
+"operator_ai/thinking_time.py::questions"
+],
+"tests": [
+"tests/test_thinking_time.py::test_questions_never_assert_missing_facts"
+],
+"note": "Rule: facts and unknowns need evidence; questions never assert missing facts."
+},
+{
+"id": "C/l8gx51dbp0.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/thinking_time.py::session"
+],
+"tests": [],
+"note": "Session records perspectives as inputs, not the answer; no test read asserts that."
+},
+{
+"id": "C/l8gx51dbp0.txt#p04",
+"disposition": "human_only",
+"code": [
+"operator_ai/practice_plan.py::build"
+],
+"tests": [
+"tests/test_practice_plan.py::test_each_guardrail_fires"
+],
+"note": "Character sheet is personal; practice plan can coach skills. Illness anecdote rejected."
+},
+{
+"id": "C/l8gx51dbp0.txt#p05",
+"disposition": "policy_only",
+"code": [
+"operator_ai/practice_plan.py::guardrails"
+],
+"tests": [
+"tests/test_practice_plan.py::test_each_guardrail_fires"
+],
+"note": "21/30-day identity claim is unverified; not to be stated as fact. No guard for this exact claim verified."
+},
+{
+"id": "C/l8gx51dbp0.txt#p06",
+"disposition": "human_only",
+"code": [
+"operator_ai/thinking_time.py::session"
+],
+"tests": [
+"tests/test_thinking_time.py::test_vague_answer_gets_clarification_and_unknown_is_accepted"
+],
+"note": "Period self-review is personal; session can structure it. Overwork framing rejected."
+},
+{
+"id": "C/l8gx51dbp0.txt#p07",
+"disposition": "policy_only",
+"code": [
+"operator_ai/practice_plan.py::guardrails"
+],
+"tests": [
+"tests/test_practice_plan.py::test_each_guardrail_fires"
+],
+"note": "Guardrail: no psychology or worth inference, no 'brainwashing' prescription."
+},
+{
+"id": "C/l8gx51dbp0.txt#p08",
+"disposition": "human_only",
+"code": [
+"operator_ai/thinking_time.py::session"
+],
+"tests": [
+"tests/test_thinking_time.py::test_vague_answer_gets_clarification_and_unknown_is_accepted"
+],
+"note": "Sell-vs-cash-flow fork is the founder's decision; session can frame questions. Abusive line rejected."
+},
+{
+"id": "C/l8gx51dbp0.txt#p09",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Host's stated personal plan, not a member procedure."
+},
+{
+"id": "C/l8gx51dbp0.txt#p10",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Unverified wealth claim and 7% projection must not repeat; income flags apply. No personal-finance guard verified."
+},
+{
+"id": "C/lgavy0sxsp.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling"
+],
+"note": "Clients and calls maths exists; partner split, tax and with/without scenario not modelled."
+},
+{
+"id": "C/lgavy0sxsp.txt#p02",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Member's personal win, not a procedure."
+},
+{
+"id": "C/lgavy0sxsp.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/journey.py::tracking_decision"
+],
+"tests": [
+"tests/test_journey_states.py::test_tracking_matrix_consent_binding_dedupe_and_objectives"
+],
+"note": "Qualified-event tracking rule tested; no general action-to-objective selector verified."
+},
+{
+"id": "C/lgavy0sxsp.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_playbook.py::script"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_ad_playbook_script_hook_body_cta_hold_one_reason_and_one_action"
+],
+"note": "Video script format tested; static-only-for-speed rule is not asserted."
+},
+{
+"id": "C/lgavy0sxsp.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/hook_lab.py::hooks"
+],
+"tests": [
+"tests/test_method_lab.py::test_hooks_fifty_ish_all_pass_qc"
+],
+"note": "Hooks and headlines generated; the 10/5/5 interchangeable asset set is not built."
+},
+{
+"id": "C/lgavy0sxsp.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::hammer_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_cbo_cohort_expansion_off_own_exclusions_existing_posts"
+],
+"note": "CBO only for Hammer on verified accounts; other strategies are ABO, so no general CBO default."
+},
+{
+"id": "C/lgavy0sxsp.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_playbook.py::script"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_ad_playbook_script_hook_body_cta_hold_one_reason_and_one_action"
+],
+"note": "Hook/body/CTA with one reason tested; relatable story arc not asserted. Insecurity driver rejected."
+},
+{
+"id": "C/lgavy0sxsp.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/hook_lab.py::hooks",
+"operator_ai/hook_lab.py::claim_scan"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_hook_claim_scan_rejects_unverified_numbers_authority_and_scarcity"
+],
+"note": "Hooks generated and scanned for claims; pain-driver selection not asserted. Insult dropped."
+},
+{
+"id": "C/lgavy0sxsp.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::buying_reasons"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_reasons_come_from_profile_fields_and_marked_testimonials"
+],
+"note": "Reasons come from member profile; real-time circumstance opening not asserted. 'Feel attacked' aim not adopted."
+},
+{
+"id": "C/lgavy0sxsp.txt#p10",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_playbook.py::script",
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Scripts possible and invented figures blocked; no story-arc template test."
+},
+{
+"id": "C/lgavy0sxsp.txt#p11",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Reference to an unlisted future lesson; nothing supplied."
+},
+{
+"id": "C/ljnzmhsft7.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/rev_share.py::new_terms",
+"operator_ai/rev_share.py::settle"
+],
+"tests": [
+"tests/test_rev_share.py::test_credited_retainer_when_percentage_below_fee",
+"tests/test_rev_share.py::test_statement_has_no_execution_fields_and_milestones_need_evidence"
+],
+"note": "Retainer credit and milestones modelled; fee-from-first-webinar structure not asserted. Aggressive line rejected."
+},
+{
+"id": "C/ljnzmhsft7.txt#p02",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check",
+"operator_ai/call_review.py::compliance"
+],
+"tests": [
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes",
+"tests/test_agentic_fixes.py::test_call_review_flags_guarantees_on_the_call"
+],
+"note": "Certainty and return promises are flagged; guarantees only as stated contract conditions in rev_share terms."
+},
+{
+"id": "C/ljnzmhsft7.txt#p03",
+"disposition": "human_only",
+"code": [
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Being open about niche track record is a person's call; universal-niche claims blocked only if phrased as claims."
+},
+{
+"id": "C/ljnzmhsft7.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/lifecycle.py::requirements"
+],
+"tests": [
+"tests/test_lifecycle_segments.py::test_a2p_and_jurisdiction_unmet_blocks_and_consent_checkbox_is_not_clearance",
+"tests/test_lead_magnet.py::test_opt_in_must_be_affirmative_and_not_pre_ticked"
+],
+"note": "Legal requirements block and opt-in tested; T&C clause drafting not found."
+},
+{
+"id": "C/ljnzmhsft7.txt#p05",
+"disposition": "implemented",
+"code": [
+"operator_ai/lifecycle.py::requirements"
+],
+"tests": [
+"tests/test_lifecycle_segments.py::test_a2p_and_jurisdiction_unmet_blocks_and_consent_checkbox_is_not_clearance",
+"tests/test_flows.py::test_sms_marketing_needs_legal_requirements_not_just_consent"
+],
+"note": "SMS marketing blocked until A2P is recorded approved; account setup stays offline."
+},
+{
+"id": "C/ljnzmhsft7.txt#p06",
+"disposition": "human_only",
+"code": [
+"operator_ai/team_cadence.py::handoff"
+],
+"tests": [
+"tests/test_team_cadence.py::test_complete_handoff_is_owner_draft"
+],
+"note": "ETA habit is personal; delegated handoffs do require a deadline."
+},
+{
+"id": "C/ljnzmhsft7.txt#p07",
+"disposition": "human_only",
+"code": [
+"operator_ai/fulfilment_state.py::block"
+],
+"tests": [],
+"note": "Conversation is offline; fulfilment tasks can be marked blocked. Abusive client framing rejected."
+},
+{
+"id": "C/ljnzmhsft7.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_playbook.py::script",
+"operator_ai/hook_lab.py::hooks"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_ad_playbook_script_hook_body_cta_hold_one_reason_and_one_action",
+"tests/test_creative_diversification.py::test_hook_claim_scan_rejects_unverified_numbers_authority_and_scarcity"
+],
+"note": "Scripts and hooks exist; social-proof-first and 10-second rules not asserted."
+},
+{
+"id": "C/ljnzmhsft7.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::portfolio"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_portfolio_rejects_over_100_and_requires_explicit_coherent_split"
+],
+"note": "Split validation is library code with no route seen; 70/30 by audience size not computed."
+},
+{
+"id": "C/ljnzmhsft7.txt#p10",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_chain.py::show_up_sequence",
+"operator_ai/lifecycle.py::requirements"
+],
+"tests": [
+"tests/test_webinar_states.py::test_sms_variants_sop_four_text_and_late_signup"
+],
+"note": "Reminder SMS and email exist; choosing them instead of Hammer by budget is not coded."
+},
+{
+"id": "C/ljnzmhsft7.txt#p11",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_chain.py::show_up_sequence"
+],
+"tests": [],
+"note": "Sequence has a live-bonus slot; no booking bonus or incentive advisor and no test read."
+},
+{
+"id": "C/ljnzmhsft7.txt#p12",
+"disposition": "partial",
+"code": [
+"operator_ai/capacity_model.py::build",
+"operator_ai/parity_pack.py::closer_capacity"
+],
+"tests": [
+"tests/test_capacity_model.py::test_ceiling_rounding_and_hire_proposal_without_action_fields",
+"tests/test_parity_pack.py::test_capacity_core"
+],
+"note": "Capacity flags overload; adding calendar slots for it is not automated."
+},
+{
+"id": "C/ljnzmhsft7.txt#p13",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Projected example numbers, not verified and not a procedure."
+},
+{
+"id": "C/lsx5ymm2qq.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/content_engine.py::cadence",
+"operator_ai/content_engine.py::build_calendar"
+],
+"tests": [
+"tests/test_content_engine.py::test_cadence_adapts_to_resources",
+"tests/test_content_engine.py::test_chat_calendar_uses_member_resources_and_recorded_objections"
+],
+"note": "Cadence adapts to resources; daily on-camera presence is the member's. Crash-as-content not adopted."
+},
+{
+"id": "C/lsx5ymm2qq.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/content_engine.py::cadence"
+],
+"tests": [
+"tests/test_content_engine.py::test_cadence_adapts_to_resources"
+],
+"note": "Clips require an editor and long form; batch days and outfit prep not modelled."
+},
+{
+"id": "C/lsx5ymm2qq.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::validate_vsl_usp",
+"operator_ai/content_engine.py::build_calendar"
+],
+"tests": [
+"tests/test_content_engine.py::test_pillars_differ_for_two_members_with_different_objections_and_assets"
+],
+"note": "Positioning and pillars exist; five content modes not asserted."
+},
+{
+"id": "C/lsx5ymm2qq.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/content_engine.py::collect_objections",
+"operator_ai/call_review.py::review"
+],
+"tests": [
+"tests/test_content_engine.py::test_chat_calendar_uses_member_resources_and_recorded_objections"
+],
+"note": "Recorded objections feed content; batch transcript mining for common objections not seen."
+},
+{
+"id": "C/lsx5ymm2qq.txt#p05",
+"disposition": "human_only",
+"code": [
+"operator_ai/referrals.py::draft_intro"
+],
+"tests": [
+"tests/test_referrals.py::test_intro_drafts_wait_for_approval_and_never_impersonate_the_mutual"
+],
+"note": "Podcast runs and collabs are offline; intro drafts can help. Demeaning line rejected."
+},
+{
+"id": "C/lsx5ymm2qq.txt#p06",
+"disposition": "human_only",
+"code": [
+"operator_ai/content_engine.py::cadence"
+],
+"tests": [
+"tests/test_content_engine.py::test_cadence_adapts_to_resources"
+],
+"note": "Account placement test is the member's experiment; no path found."
+},
+{
+"id": "C/lsx5ymm2qq.txt#p07",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Relatability judged by people; no engagement-quality diagnosis path verified."
+},
+{
+"id": "C/lsx5ymm2qq.txt#p08",
+"disposition": "policy_only",
+"code": [
+"operator_ai/thinking_time.py::questions"
+],
+"tests": [
+"tests/test_thinking_time.py::test_no_named_person_impersonation_or_visible_mandate"
+],
+"note": "Host's 'digital version' does not license impersonating him; named-person rule tested in thinking-time only."
+},
+{
+"id": "C/lsx5ymm2qq.txt#p09",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Event announcement to members."
+},
+{
+"id": "C/lxdxy75z5r.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/guardrails.py::check",
+"operator_ai/challenge.py::price_schedule"
+],
+"tests": [
+"tests/test_deception.py::test_real_deadline_with_basis_passes_and_unclear_one_goes_to_a_person",
+"tests/test_challenge.py::test_prices_only_go_up_and_no_countdown_reset_or_per_visitor_timer"
+],
+"note": "Real deadlines with a basis pass and fabricated scarcity blocks; no general offer-deadline record found."
+}
+]

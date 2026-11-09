@@ -1,0 +1,665 @@
+[
+{
+"id": "C/p8rrb53mb5.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/funnel_math.py::compute"
+],
+"tests": [
+"tests/test_financial_model.py::test_full_cost_view_gates_scale_wording"
+],
+"note": "Full-cost view for own numbers; assessing someone else's claim is not a path."
+},
+{
+"id": "C/p8rrb53mb5.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Defining an audience is the member's; gendered advice not adopted."
+},
+{
+"id": "C/p8rrb53mb5.txt#p06",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Publishing despite perfectionism is mindset."
+},
+{
+"id": "C/pf380rhvuj.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/critique.py::score",
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_critique_rules_and_needs_human_when_no_budget",
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Critique and claim checks exist; a required supported number in titles not asserted."
+},
+{
+"id": "C/pf380rhvuj.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::proof_slot"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_proof_slot_is_empty_until_member_supplies_and_verifies"
+],
+"note": "Proof slot stays empty until verified; one-line transformation slides not asserted."
+},
+{
+"id": "C/pf380rhvuj.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan",
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_webinar_states.py::test_cold_and_warm_run_of_show_distinct_classic_kept",
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Run-of-show exists; deal frame and agreement slides not asserted. Invented seat counts blocked."
+},
+{
+"id": "C/pf380rhvuj.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan",
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_webinar_states.py::test_cold_and_warm_run_of_show_distinct_classic_kept",
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Pitch segments exist; fork slide not asserted. Risk-free claim needs a genuine guarantee."
+},
+{
+"id": "C/pf380rhvuj.txt#p05",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::check",
+"operator_ai/challenge.py::copy_violations"
+],
+"tests": [
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes",
+"tests/test_challenge.py::test_roles_owner_supplied_rehearsed_no_planted_or_impersonation"
+],
+"note": "AI-generated planted Q&A questions are blocked in guardrails and challenge roles."
+},
+{
+"id": "C/pf380rhvuj.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_states.py::test_promise_matrix_live_qa_only_when_live_and_staffed_and_duration_from_config"
+],
+"note": "Promises follow run config; tie-back checklist not asserted. Deliberately shallow content rejected."
+},
+{
+"id": "C/pgdzgtnbry.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/agents/sales.py::route_lead",
+"operator_ai/member_lead.py::member_questions"
+],
+"tests": [
+"tests/test_lead_qualification.py::test_routing_to_nurture_setter_closer_with_reasons",
+"tests/test_lead_qualification.py::test_member_questions_come_from_the_member_profile_not_the_agency_script"
+],
+"note": "Qualifying and routing exist; the reworded value-added question script not generated."
+},
+{
+"id": "C/pgdzgtnbry.txt#p02",
+"disposition": "human_only",
+"code": [
+"operator_ai/agents/sales.py::route_lead"
+],
+"tests": [
+"tests/test_lead_qualification.py::test_routing_to_nurture_setter_closer_with_reasons"
+],
+"note": "Choosing where to ask intimate questions is the seller's; forms read unknown answers honestly."
+},
+{
+"id": "C/pgdzgtnbry.txt#p03",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Funding-partner mention is a sales conversation; no funding path found."
+},
+{
+"id": "C/pgdzgtnbry.txt#p04",
+"disposition": "policy_only",
+"code": [
+"operator_ai/member_lead.py::member_questions"
+],
+"tests": [
+"tests/test_lead_qualification.py::test_member_questions_come_from_the_member_profile_not_the_agency_script"
+],
+"note": "Record supplied facts and uncertainty only; answers never assumed."
+},
+{
+"id": "C/pgdzgtnbry.txt#p05",
+"disposition": "human_only",
+"code": [
+"operator_ai/agents/sales.py::route_lead"
+],
+"tests": [
+"tests/test_lead_qualification.py::test_routing_to_nurture_setter_closer_with_reasons"
+],
+"note": "One-to-one question by a salesperson; app only routes."
+},
+{
+"id": "C/phtuyxn4wj.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/thinking_time.py::rank_solutions",
+"operator_ai/thinking_time.py::time_blocks"
+],
+"tests": [
+"tests/test_thinking_time.py::test_ranking_by_impact_then_speed_keeps_assumptions_and_unknowns",
+"tests/test_thinking_time.py::test_time_blocks_respect_commitments_and_working_hours_and_never_write_calendar"
+],
+"note": "Ranking and blocks tested; recurring weekly audit slot not enforced."
+},
+{
+"id": "C/phtuyxn4wj.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/team_cadence.py::handoff"
+],
+"tests": [
+"tests/test_team_cadence.py::test_complete_handoff_is_owner_draft"
+],
+"note": "Handoff check exists; do-or-offload task inventory not found."
+},
+{
+"id": "C/phtuyxn4wj.txt#p03",
+"disposition": "human_only",
+"code": [
+"operator_ai/content_engine.py::cadence"
+],
+"tests": [
+"tests/test_content_engine.py::test_cadence_adapts_to_resources"
+],
+"note": "Single recording day is a personal routine."
+},
+{
+"id": "C/phtuyxn4wj.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/beyond.py::drill_grade",
+"operator_ai/call_review.py::compliance"
+],
+"tests": [
+"tests/test_objection_drills.py::test_corrective_scoring_a_price_or_guarantee_sends_the_card_back",
+"tests/test_agentic_fixes.py::test_call_review_flags_guarantees_on_the_call"
+],
+"note": "Objection drills and call flags exist; recorded training centre not found."
+},
+{
+"id": "C/phtuyxn4wj.txt#p05",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Referral to host's vendors."
+},
+{
+"id": "C/phtuyxn4wj.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/beyond.py::drill_grade",
+"operator_ai/practice_plan.py::build"
+],
+"tests": [
+"tests/test_objection_drills.py::test_mastery_requires_spaced_correct_recalls_and_a_miss_resets_it",
+"tests/test_practice_plan.py::test_each_guardrail_fires"
+],
+"note": "Per-member drills and practice exist; prompting-literacy teaching not found."
+},
+{
+"id": "C/phtuyxn4wj.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/thinking_time.py::time_blocks"
+],
+"tests": [
+"tests/test_thinking_time.py::test_time_blocks_respect_commitments_and_working_hours_and_never_write_calendar"
+],
+"note": "Blocks respect commitments; weekly review of habits is left to member."
+},
+{
+"id": "C/phtuyxn4wj.txt#p08",
+"disposition": "policy_only",
+"code": [
+"operator_ai/thinking_time.py::time_blocks"
+],
+"tests": [
+"tests/test_thinking_time.py::test_time_blocks_respect_commitments_and_working_hours_and_never_write_calendar"
+],
+"note": "Blocks are proposals; calendar never written. Budget gates remain."
+},
+{
+"id": "C/phtuyxn4wj.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/rev_share.py::new_terms",
+"operator_ai/retention.py::touchpoints"
+],
+"tests": [
+"tests/test_rev_share.py::test_statement_has_no_execution_fields_and_milestones_need_evidence",
+"tests/test_retention_star.py::test_touchpoints_adapt_to_delivery_and_results_and_never_invent_proof"
+],
+"note": "Milestones need evidence, ascension needs results; near-capacity pricing stance is human."
+},
+{
+"id": "C/phtuyxn4wj.txt#p10",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Mastermind-only partner offer."
+},
+{
+"id": "C/q0yjiw5kxd.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute",
+"operator_ai/thinking_time.py::time_blocks"
+],
+"tests": [
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling",
+"tests/test_thinking_time.py::test_time_blocks_respect_commitments_and_working_hours_and_never_write_calendar"
+],
+"note": "Numbers and blocks exist; weekly group review is offline. Slur and pressure rejected."
+},
+{
+"id": "C/q0yjiw5kxd.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_states.py::test_cold_and_warm_run_of_show_distinct_classic_kept"
+],
+"note": "Plan has live date; 10-day promotion cycle not computed."
+},
+{
+"id": "C/q0yjiw5kxd.txt#p03",
+"disposition": "policy_only",
+"code": [
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_exact_money.py::test_ten_to_fifteen_percent_is_fifty_percent_relative_not_double_cash"
+],
+"note": "10 to 15% booking is 50% relative uplift, not double cash; relative maths tested."
+},
+{
+"id": "C/q0yjiw5kxd.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute",
+"operator_ai/scaling_plan.py::scenarios"
+],
+"tests": [
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling",
+"tests/test_financial_model.py::test_scenarios_are_labelled_projections_not_revenue"
+],
+"note": "Three projections and call targets tested; messages per day KPI not derived."
+},
+{
+"id": "C/q0yjiw5kxd.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/profile_funnel.py::align"
+],
+"tests": [
+"tests/test_profile_funnel.py::test_new_member_cannot_acquire_fake_authority_testimonials_or_stage_crowds"
+],
+"note": "Profile alignment tested; fake authority refused. Photo guidance not built. Buying followers rejected."
+},
+{
+"id": "C/q0yjiw5kxd.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute",
+"operator_ai/rev_share.py::settle"
+],
+"tests": [
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling",
+"tests/test_rev_share.py::test_credited_retainer_when_percentage_below_fee"
+],
+"note": "Maths and fee terms separate; client count from per-client average not computed."
+},
+{
+"id": "C/q0yjiw5kxd.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/call_review.py::review",
+"operator_ai/sales_line.py::score_call"
+],
+"tests": [
+"tests/test_agentic_fixes.py::test_call_review_flags_guarantees_on_the_call"
+],
+"note": "Review reads calls; value-based questioning not specifically scored. Pain pressure rejected."
+},
+{
+"id": "C/s2bssb0env.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/thinking_time.py::rank_solutions",
+"operator_ai/rev_share.py::settle"
+],
+"tests": [
+"tests/test_thinking_time.py::test_ranking_by_impact_then_speed_keeps_assumptions_and_unknowns",
+"tests/test_rev_share.py::test_credited_retainer_when_percentage_below_fee"
+],
+"note": "Ranking and fee terms exist; repricing proposal not generated. Pressure on client rejected."
+},
+{
+"id": "C/s2bssb0env.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan",
+"operator_ai/experiments.py::hook_test_plan"
+],
+"tests": [
+"tests/test_webinar_states.py::test_cold_and_warm_run_of_show_distinct_classic_kept",
+"tests/test_experiments.py::test_hook_test_plan_from_video_creatives_single_factor_vs_multivariate"
+],
+"note": "Webinar plan and hook tests exist; weekly creative winner rule not asserted."
+},
+{
+"id": "C/s2bssb0env.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/content_engine.py::build_calendar",
+"operator_ai/webinar_chain.py::show_up_sequence"
+],
+"tests": [
+"tests/test_content_engine.py::test_chat_calendar_uses_member_resources_and_recorded_objections"
+],
+"note": "Drafts exist; hint-then-push promo schedule not modelled."
+},
+{
+"id": "C/s2bssb0env.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/diagnostic.py::diagnose",
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_single_bottleneck_is_deterministic_maths",
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling"
+],
+"note": "Stage bottleneck computed; audience-vs-messaging diagnosis not. Blanket outbound rejected."
+},
+{
+"id": "C/s2bssb0env.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Keeping income while starting is personal. Recording employer's material rejected."
+},
+{
+"id": "C/s2bssb0env.txt#p06",
+"disposition": "human_only",
+"code": [
+"operator_ai/referrals.py::draft_intro"
+],
+"tests": [
+"tests/test_referrals.py::test_intro_drafts_wait_for_approval_and_never_impersonate_the_mutual"
+],
+"note": "Niche choice is the member's; no religion targeting coded. Intro drafts can help."
+},
+{
+"id": "C/s2bssb0env.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/parity_pack.py::offer_ladder"
+],
+"tests": [
+"tests/test_method_lab.py::test_ladder_honours_member_entry_price"
+],
+"note": "Ladder exists; the source's AI product is unnamed here. Base44 would be blocked by guardrails."
+},
+{
+"id": "C/s2bssb0env.txt#p08",
+"disposition": "human_only",
+"code": [
+"operator_ai/lead_followups.py::sweep"
+],
+"tests": [
+"tests/test_lead_followups.py::test_schedule_runs_and_queues_drafts_only"
+],
+"note": "Keeping a pipeline is a habit; follow-up drafts help. Anti-client framing rejected."
+},
+{
+"id": "C/s2bssb0env.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_chain.py::show_up_sequence",
+"operator_ai/webinarrun.py::queue_sms",
+"operator_ai/reminder_ladder.py::plan"
+],
+"tests": [
+"tests/test_webinar_states.py::test_sms_variants_sop_four_text_and_late_signup",
+"tests/test_reminder_ladder.py::test_no_show_rate_or_outcome_promises_in_any_copy"
+],
+"note": "Short SMS and email drafts with no promises; voice personalisation not asserted. Spam line rejected."
+},
+{
+"id": "C/s2bssb0env.txt#p10",
+"disposition": "partial",
+"code": [
+"operator_ai/lifecycle.py::requirements"
+],
+"tests": [
+"tests/test_lifecycle_segments.py::test_a2p_and_jurisdiction_unmet_blocks_and_consent_checkbox_is_not_clearance",
+"tests/test_flows.py::test_sms_marketing_needs_legal_requirements_not_just_consent"
+],
+"note": "A2P required before sending; test-send step not checked."
+},
+{
+"id": "C/s2bssb0env.txt#p11",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Programme support channel; spam framing rejected."
+},
+{
+"id": "C/s8spow9xen.txt#p01",
+"disposition": "human_only",
+"code": [
+"operator_ai/capacity_model.py::build"
+],
+"tests": [
+"tests/test_capacity_model.py::test_ceiling_rounding_and_hire_proposal_without_action_fields"
+],
+"note": "Staffing choice is the owner's; capacity model informs it."
+},
+{
+"id": "C/s8spow9xen.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/team_cadence.py::propose_cadence",
+"operator_ai/reporting.py::build_report"
+],
+"tests": [
+"tests/test_team_cadence.py::test_two_members_get_different_cadences",
+"tests/test_reporting_truth.py::test_weighted_kpis_from_measured_volume_and_eod_completeness"
+],
+"note": "Cadence and weighted KPIs exist; recruiting and accountability stay with owner."
+},
+{
+"id": "C/s8spow9xen.txt#p03",
+"disposition": "policy_only",
+"code": [
+"operator_ai/capacity_model.py::build"
+],
+"tests": [
+"tests/test_capacity_model.py::test_hiring_adapter_is_a_proposal_only"
+],
+"note": "Reframed rule: hiring is a proposal from capacity, never an absolute."
+},
+{
+"id": "C/s8spow9xen.txt#p04",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Weighing agency terms is the owner's; no quote checker found. Pejorative dropped."
+},
+{
+"id": "C/sa6w7xe1m6.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::build_manifest",
+"operator_ai/challenge.py::fit_gate"
+],
+"tests": [
+"tests/test_challenge.py::test_full_manifest_for_resourced_member",
+"tests/test_challenge.py::test_fit_gate_refuses_unsuitable_member_with_reasons_and_proceeds_for_resourced_one"
+],
+"note": "Manifest and fit gate tested; re-filming and ad phases not. Income claims dropped."
+},
+{
+"id": "C/sa6w7xe1m6.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::analyse_cohort"
+],
+"tests": [
+"tests/test_challenge.py::test_cohort_analysis_observed_vs_projection_and_full_cost_roi"
+],
+"note": "analyse_cohort tested but has no caller; forecast comparison not reachable."
+},
+{
+"id": "C/sa6w7xe1m6.txt#p03",
+"disposition": "implemented",
+"code": [
+"operator_ai/challenge.py::fit_gate"
+],
+"tests": [
+"tests/test_challenge.py::test_fit_gate_refuses_unsuitable_member_with_reasons_and_proceeds_for_resourced_one"
+],
+"note": "Fit gate at /challenge/fit refuses unresourced members with reasons."
+},
+{
+"id": "C/sa6w7xe1m6.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::price_schedule",
+"operator_ai/challenge.py::offer_stack"
+],
+"tests": [
+"tests/test_challenge.py::test_prices_only_go_up_and_no_countdown_reset_or_per_visitor_timer",
+"tests/test_challenge.py::test_offer_stack_rules"
+],
+"note": "Ticket and offer validated; page CRO and bottleneck step not built."
+},
+{
+"id": "C/sa6w7xe1m6.txt#p05",
+"disposition": "implemented",
+"code": [
+"operator_ai/challenge.py::price_schedule",
+"operator_ai/challenge.py::offer_stack"
+],
+"tests": [
+"tests/test_challenge.py::test_prices_only_go_up_and_no_countdown_reset_or_per_visitor_timer",
+"tests/test_challenge.py::test_offer_stack_rules"
+],
+"note": "Rising prices and offer stack validated via manifest; countdown resets refused. Punish framing rejected."
+},
+{
+"id": "C/sa6w7xe1m6.txt#p06",
+"disposition": "implemented",
+"code": [
+"operator_ai/challenge.py::deposit_split",
+"operator_ai/challenge.py::offer_stack"
+],
+"tests": [
+"tests/test_challenge.py::test_deposit_is_collected_plus_receivable_not_settled",
+"tests/test_challenge.py::test_offer_stack_rules"
+],
+"note": "Deposit is collected plus receivable with balance terms; commission rule checked separately only."
+},
+{
+"id": "C/sa6w7xe1m6.txt#p07",
+"disposition": "implemented",
+"code": [
+"operator_ai/challenge.py::day_plan"
+],
+"tests": [
+"tests/test_challenge.py::test_two_day_vs_extended_and_day_order_rules",
+"tests/test_challenge.py::test_roles_owner_supplied_rehearsed_no_planted_or_impersonation"
+],
+"note": "Day-order rules enforced in manifest; staff planted as attendees refused."
+},
+{
+"id": "C/sa6w7xe1m6.txt#p08",
+"disposition": "implemented",
+"code": [
+"operator_ai/challenge.py::day_plan"
+],
+"tests": [
+"tests/test_challenge.py::test_two_day_vs_extended_and_day_order_rules"
+],
+"note": "Day one homework and day two review are required by day_plan."
+},
+{
+"id": "C/sa6w7xe1m6.txt#p09",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Attribution note about source lessons."
+},
+{
+"id": "C/sd4t8qm8yn.txt#p01",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Umbrella clause; details sit in p05 and p08."
+},
+{
+"id": "C/sd4t8qm8yn.txt#p02",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Member's personal update."
+},
+{
+"id": "C/sd4t8qm8yn.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/hiring.py::screen",
+"operator_ai/team_cadence.py::handoff"
+],
+"tests": [
+"tests/test_hiring.py::test_screen_scores_with_evidence",
+"tests/test_team_cadence.py::test_complete_handoff_is_owner_draft"
+],
+"note": "Screening and handoffs exist; training-for-quota deal not modelled."
+},
+{
+"id": "C/sd4t8qm8yn.txt#p04",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Two-call structure is a seller's practice; no written-plan path verified."
+},
+{
+"id": "C/sd4t8qm8yn.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/reminder_ladder.py::plan",
+"operator_ai/reminder_ladder.py::personal_video"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_plan_order_due_times_attendee_tz_and_past_due_skipped",
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "Reminders and real-video rule tested; value and testimonial videos are the member's. Show-rate claims rejected."
+}
+]

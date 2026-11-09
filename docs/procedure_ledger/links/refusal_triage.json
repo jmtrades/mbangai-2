@@ -1,0 +1,5804 @@
+[
+{
+"id": "C/0ayitm2bhk.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Insult about a client in passing; no instruction"
+},
+{
+"id": "C/0ayitm2bhk.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Crude opening aside; instructs nothing"
+},
+{
+"id": "C/0ayitm2bhk.txt#p02",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Admitted past behaviour; not advice to copy"
+},
+{
+"id": "C/0ayitm2bhk.txt#p02",
+"i": 1,
+"class": "deception",
+"why": "Common model renamed as a unique mechanism misleads buyers"
+},
+{
+"id": "C/0ayitm2bhk.txt#p02",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Crude aside about clients; no tactic"
+},
+{
+"id": "C/0ayitm2bhk.txt#p03",
+"i": 0,
+"class": "lawful_keep",
+"why": "Studying competitors' persuasion is lawful; no manipulating individuals"
+},
+{
+"id": "C/0ayitm2bhk.txt#p03",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Insults at hesitant prospects used to close"
+},
+{
+"id": "C/0ayitm2bhk.txt#p03",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Exploits a prospect's relationship and wedding fears as leverage"
+},
+{
+"id": "C/0ayitm2bhk.txt#p03",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Ultimatum with abuse to a client over access"
+},
+{
+"id": "C/0ayitm2bhk.txt#p03",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Slurs in speech; nothing to do"
+},
+{
+"id": "C/0ayitm2bhk.txt#p03",
+"i": 5,
+"class": "not_a_tactic",
+"why": "Misogynist aside; instructs nothing"
+},
+{
+"id": "C/0e8sps56df.txt#p01",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Retargeting and emailing leads with no consent basis stated"
+},
+{
+"id": "C/0e8sps56df.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Staged crowd in static ads to imply an audience"
+},
+{
+"id": "C/0e8sps56df.txt#p03",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Wholesale copy of others' funnels raises IP risk"
+},
+{
+"id": "C/0e8sps56df.txt#p03",
+"i": 2,
+"class": "deception",
+"why": "Staging image and props to imply status"
+},
+{
+"id": "C/0e8sps56df.txt#p03",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Naming clients publicly needs their permission"
+},
+{
+"id": "C/0e8sps56df.txt#p03",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Slur as tone; no tactic"
+},
+{
+"id": "C/0e8sps56df.txt#p03",
+"i": 5,
+"class": "not_a_tactic",
+"why": "Host's launch forecast; instructs nothing"
+},
+{
+"id": "C/0seno5wkiw.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Setter reminder calls are fine with consent; no feigned distress"
+},
+{
+"id": "C/18xjhqc3re.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Motivational push at the member; no tactic"
+},
+{
+"id": "C/18xjhqc3re.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "AI questions posted as attendees; planted participants"
+},
+{
+"id": "C/18xjhqc3re.txt#p02",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Transcription error; noted only"
+},
+{
+"id": "C/18xjhqc3re.txt#p03",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Feeding a named author's book into an LLM; copyright hold"
+},
+{
+"id": "C/18xjhqc3re.txt#p03",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Harsh tone at a question; no tactic"
+},
+{
+"id": "C/18xjhqc3re.txt#p04",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Forces a call and admin access after a stated no"
+},
+{
+"id": "C/18xjhqc3re.txt#p04",
+"i": 1,
+"class": "lawful_keep",
+"why": "Following up an existing client is lawful; stop on a clear no"
+},
+{
+"id": "C/18xjhqc3re.txt#p04",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Pejorative language; no screening or instruction"
+},
+{
+"id": "C/18xjhqc3re.txt#p04",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Personal motivation by embarrassment; no target"
+},
+{
+"id": "C/18xjhqc3re.txt#p04",
+"i": 4,
+"class": "unsafe_finance",
+"why": "Pushes client spend with no cash basis or track record"
+},
+{
+"id": "C/18xjhqc3re.txt#p04",
+"i": 5,
+"class": "not_a_tactic",
+"why": "General urgency talk; no target"
+},
+{
+"id": "C/1il5gan3u8.txt#p03",
+"i": 0,
+"class": "lawful_keep",
+"why": "Firm client standards are lawful; drop the threat wording"
+},
+{
+"id": "C/1il5gan3u8.txt#p03",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Punitive rhetoric; no procedure"
+},
+{
+"id": "C/1il5gan3u8.txt#p03",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Slur; not teaching content"
+},
+{
+"id": "C/1il5gan3u8.txt#p03",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Pressure line demanding a client wire money"
+},
+{
+"id": "C/1il5gan3u8.txt#p04",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Fire-in-24-hours staffing advice; employment law review"
+},
+{
+"id": "C/1il5gan3u8.txt#p04",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Automatic dismissal below KPI; employment law review"
+},
+{
+"id": "C/1il5gan3u8.txt#p09",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Income example must not be a promised outcome"
+},
+{
+"id": "C/28bli82xop.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Third-party dead leads with a promised 10 percent return"
+},
+{
+"id": "C/28bli82xop.txt#p02",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Host mentions a tool to members; no tactic taught"
+},
+{
+"id": "C/28bli82xop.txt#p03",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Teaches homophobic slurs as a selling tactic"
+},
+{
+"id": "C/28bli82xop.txt#p03",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Praises insult-based outreach"
+},
+{
+"id": "C/28bli82xop.txt#p03",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Sexualised joke at a prospect as personalisation"
+},
+{
+"id": "C/28bli82xop.txt#p03",
+"i": 3,
+"class": "lawful_keep",
+"why": "Weekly follow-ups are lawful; needs opt-out and platform caps"
+},
+{
+"id": "C/28bli82xop.txt#p04",
+"i": 0,
+"class": "lawful_keep",
+"why": "Confident posture is fine; no claim of scale or credentials"
+},
+{
+"id": "C/37109ll7so.txt#p01",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Rapid firing and double hiring; employment law review"
+},
+{
+"id": "C/37109ll7so.txt#p01",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Coerces staff into installing an app"
+},
+{
+"id": "C/37109ll7so.txt#p01",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Violent hyperbole; no instruction"
+},
+{
+"id": "C/37109ll7so.txt#p01",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Second account to get around a platform block; hold"
+},
+{
+"id": "C/37109ll7so.txt#p01",
+"i": 4,
+"class": "lawful_keep",
+"why": "Decide-this-week bonus is lawful if the deadline is real"
+},
+{
+"id": "C/37109ll7so.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Black-hat link networks to fake authority"
+},
+{
+"id": "C/37109ll7so.txt#p02",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Participant anecdote on ranking speed; no instruction"
+},
+{
+"id": "C/38dh0v08n4.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Unverified remark about third parties; nothing to do"
+},
+{
+"id": "C/38dh0v08n4.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Rude tone; no procedure step"
+},
+{
+"id": "C/38dh0v08n4.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Showing content repeatedly is lawful; respect opt-out"
+},
+{
+"id": "C/38dh0v08n4.txt#p02",
+"i": 1,
+"class": "lawful_keep",
+"why": "Urgency allowed only where real; squeeze wording dropped"
+},
+{
+"id": "C/38dh0v08n4.txt#p02",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Literally says to harass people"
+},
+{
+"id": "C/38dh0v08n4.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Adds scarcity and urgency with no stated basis"
+},
+{
+"id": "C/38dh0v08n4.txt#p04",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slur as tone"
+},
+{
+"id": "C/38dh0v08n4.txt#p04",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Remark about competitors; no tactic"
+},
+{
+"id": "C/38dh0v08n4.txt#p04",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Shames a hesitant prospect into yes or no"
+},
+{
+"id": "C/38dh0v08n4.txt#p04",
+"i": 4,
+"class": "lawful_keep",
+"why": "Presumptive follow-up is lawful; stop on a no"
+},
+{
+"id": "C/38dh0v08n4.txt#p06",
+"i": 0,
+"class": "lawful_keep",
+"why": "KPI standards are lawful; follow employment law when dismissing"
+},
+{
+"id": "C/38dh0v08n4.txt#p06",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slur as tone"
+},
+{
+"id": "C/38dh0v08n4.txt#p06",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Violent hyperbole about fans"
+},
+{
+"id": "C/3covebw2fu.txt#p01",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Mailing advisers found via enriched private data; privacy hold"
+},
+{
+"id": "C/3covebw2fu.txt#p01",
+"i": 1,
+"class": "lawful_keep",
+"why": "Humour is fine in tone; no insults"
+},
+{
+"id": "C/3covebw2fu.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Eager onboarding push is lawful; no target or threat"
+},
+{
+"id": "C/3covebw2fu.txt#p02",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Dismisses a client's refusal to spend and exposes them"
+},
+{
+"id": "C/3covebw2fu.txt#p02",
+"i": 2,
+"class": "lawful_keep",
+"why": "Take-it-or-leave-it offer is lawful without insults"
+},
+{
+"id": "C/3covebw2fu.txt#p02",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Slurs in speech"
+},
+{
+"id": "C/3covebw2fu.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Unsupported 100 percent reply claim if repeated"
+},
+{
+"id": "C/3covebw2fu.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "It-is-really-me claim would be false if sent by automation"
+},
+{
+"id": "C/3covebw2fu.txt#p05",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Insulting a client as coaching"
+},
+{
+"id": "C/3covebw2fu.txt#p05",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slurs in speech"
+},
+{
+"id": "C/3crgnbco77.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Invented seat limits"
+},
+{
+"id": "C/3crgnbco77.txt#p02",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Manipulating a prospect's decision timeline"
+},
+{
+"id": "C/3crgnbco77.txt#p02",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Engineers fear of not buying"
+},
+{
+"id": "C/3crgnbco77.txt#p02",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Refuses a prospect's request for time to reflect"
+},
+{
+"id": "C/3crgnbco77.txt#p02",
+"i": 4,
+"class": "harassment_or_coercion",
+"why": "Self-harm rhetoric used to motivate people"
+},
+{
+"id": "C/3crgnbco77.txt#p02",
+"i": 5,
+"class": "unlawful_or_regulated",
+"why": "Unsupported revenue uplift promise"
+},
+{
+"id": "C/3crgnbco77.txt#p03",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Forces decisions by making refusal scary"
+},
+{
+"id": "C/3crgnbco77.txt#p03",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Three-day ultimatum over a voiced fear of loss"
+},
+{
+"id": "C/3crgnbco77.txt#p03",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Demeaning analogy; instructs nothing"
+},
+{
+"id": "C/3crgnbco77.txt#p04",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Engineered identity pressure on a prospect"
+},
+{
+"id": "C/3crgnbco77.txt#p04",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Shames a client for not conforming"
+},
+{
+"id": "C/3crgnbco77.txt#p04",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Demeaning remark; no procedure"
+},
+{
+"id": "C/3crgnbco77.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Dramatic motivation talk; no target"
+},
+{
+"id": "C/3crgnbco77.txt#p05",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Contempt for a client in passing"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p01",
+"i": 0,
+"class": "deception",
+"why": "Pretending and inventing numbers given as the method"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p01",
+"i": 1,
+"class": "lawful_keep",
+"why": "Acting confident is lawful; no status claims you lack"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p01",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Contempt for cheaper providers; no rule"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p01",
+"i": 3,
+"class": "lawful_keep",
+"why": "Mindset only; never imply case studies you lack"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Partner case studies allowed only if disclosed and in delivery"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p04",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Threatens to drop a client who declines more spend"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p04",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Boast about framing; instructs no step"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Harsh remark to the audience; no tactic"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p05",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Objectifying motivation talk; no product effect"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p05",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Sleep-deprivation boast; no procedure"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p05",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Launching a crypto coin; financial regulation hold"
+},
+{
+"id": "C/3qpvxpvzi0.txt#p05",
+"i": 4,
+"class": "lawful_keep",
+"why": "High fee without testimonials is lawful; imply no proof"
+},
+{
+"id": "C/40tunn7q56.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Self-belief is fine; never state unearned experience as fact"
+},
+{
+"id": "C/40tunn7q56.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Return projection in a sale; label as assumption, hold"
+},
+{
+"id": "C/40tunn7q56.txt#p03",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Hiding refund terms unless asked; consumer law"
+},
+{
+"id": "C/40tunn7q56.txt#p03",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Avoiding downside in an investment sale; risk disclosure"
+},
+{
+"id": "C/40tunn7q56.txt#p05",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Sweeping credit approval claims; financial promotion"
+},
+{
+"id": "C/4df7qfxw9e.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Self-contempt motivation; no tactic"
+},
+{
+"id": "C/4df7qfxw9e.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Vague volume talk; no measure or target"
+},
+{
+"id": "C/4df7qfxw9e.txt#p02",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Self-hate framing; no product effect"
+},
+{
+"id": "C/4edl3jjizz.txt#p07",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Closer hammers customers over payments"
+},
+{
+"id": "C/4edl3jjizz.txt#p07",
+"i": 1,
+"class": "lawful_keep",
+"why": "Studying competitor funnels is lawful; copy structure, not words"
+},
+{
+"id": "C/4edl3jjizz.txt#p07",
+"i": 2,
+"class": "lawful_keep",
+"why": "Enrolment deadline is lawful if real; no shaming"
+},
+{
+"id": "C/4edl3jjizz.txt#p08",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Publicly shames staff as a management method"
+},
+{
+"id": "C/4edl3jjizz.txt#p08",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Constant firing as a model; employment law review"
+},
+{
+"id": "C/4edl3jjizz.txt#p10",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Admiring historical violence; instructs nothing"
+},
+{
+"id": "C/4edl3jjizz.txt#p10",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Harmful role model mention; no step for product"
+},
+{
+"id": "C/4edl3jjizz.txt#p10",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Gendered rhetoric on vision; no tactic"
+},
+{
+"id": "C/4efllssh61.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Style prompt is lawful; never attribute output to the person"
+},
+{
+"id": "C/4efllssh61.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Passing threat to end a client; a business decision"
+},
+{
+"id": "C/4efllssh61.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Rhetorical claim about ad platforms; no instruction"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p01",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Repeat calling until blocked"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p01",
+"i": 1,
+"class": "deception",
+"why": "Admits fabricated white-label case studies"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p01",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Make people do whatever you want; manipulation directive"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p01",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Name-calling non-responders; no step"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p01",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Garbled violent aside"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p01",
+"i": 5,
+"class": "not_a_tactic",
+"why": "Contempt for leads in passing"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p02",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Example ad flattery; no instruction"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p02",
+"i": 1,
+"class": "deception",
+"why": "Show-rate result usable only if the member has it"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p05",
+"i": 0,
+"class": "lawful_keep",
+"why": "Naming real pain is lawful; no invented urgency"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p05",
+"i": 1,
+"class": "lawful_keep",
+"why": "Status-based hook is lawful; avoid personal attribute wording"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p05",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Slur in passing"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p07",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Pathologising remark; no step"
+},
+{
+"id": "C/6dq3y5u1oj.txt#p07",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Denies a prospect space to decide"
+},
+{
+"id": "C/8u9a7a9vkb.txt#p01",
+"i": 0,
+"class": "deception",
+"why": "Mock podcast with a friend staged as an interview"
+},
+{
+"id": "C/8u9a7a9vkb.txt#p01",
+"i": 1,
+"class": "deception",
+"why": "Confidence praised over actual knowledge; false expertise"
+},
+{
+"id": "C/8u9a7a9vkb.txt#p01",
+"i": 2,
+"class": "deception",
+"why": "Court attire in ads may imply a legal credential"
+},
+{
+"id": "C/8u9a7a9vkb.txt#p01",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Promise to name someone privately; no tactic"
+},
+{
+"id": "C/8u9a7a9vkb.txt#p03",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Assumption that prospects lie; no step"
+},
+{
+"id": "C/8u9a7a9vkb.txt#p03",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Contempt in passing"
+},
+{
+"id": "C/8xsfb6vgag.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Posed as a prospect on a competitor's sales call"
+},
+{
+"id": "C/8xsfb6vgag.txt#p03",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Anecdote of a deliberate no-show; nothing to build"
+},
+{
+"id": "C/8xsfb6vgag.txt#p03",
+"i": 2,
+"class": "deception",
+"why": "Assumed lost revenue stated as fact in a pitch"
+},
+{
+"id": "C/8xsfb6vgag.txt#p05",
+"i": 0,
+"class": "lawful_keep",
+"why": "Same-day bonus is lawful if genuine and delivered"
+},
+{
+"id": "C/8xsfb6vgag.txt#p06",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Moving a restricted trading offer to dodge ad policy"
+},
+{
+"id": "C/8xsfb6vgag.txt#p06",
+"i": 1,
+"class": "unsafe_finance",
+"why": "Unlimited ad spend expectation with no cap"
+},
+{
+"id": "C/8xsfb6vgag.txt#p06",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Income claims for a trading offer in ads"
+},
+{
+"id": "C/8xsfb6vgag.txt#p06",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Returning to a platform to evade its restriction"
+},
+{
+"id": "C/8ynlh2b7rv.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Planted person in webinar chat"
+},
+{
+"id": "C/8ynlh2b7rv.txt#p04",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Garbled figure; nothing to apply"
+},
+{
+"id": "C/8ynlh2b7rv.txt#p05",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Promises a prospect 50K a month"
+},
+{
+"id": "C/9kz5hou4m6.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Contempt for those who decline; the stop itself is fine"
+},
+{
+"id": "C/9kz5hou4m6.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Derogatory remark; excluded"
+},
+{
+"id": "C/9kz5hou4m6.txt#p01",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Host's income boast; instructs nothing"
+},
+{
+"id": "C/9kz5hou4m6.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Practice of urging staff cuts; recorded only"
+},
+{
+"id": "C/9kz5hou4m6.txt#p05",
+"i": 1,
+"class": "unsafe_finance",
+"why": "Raises a client's ad spend without their approval"
+},
+{
+"id": "C/9kz5hou4m6.txt#p05",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Opinion on client boundaries; no step"
+},
+{
+"id": "C/9kz5hou4m6.txt#p07",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Pushes clients into more risk with insults"
+},
+{
+"id": "C/9sx5ncmpfy.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Another buyer's result presented as first-person proof"
+},
+{
+"id": "C/9sx5ncmpfy.txt#p04",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Using a buyer's client results with no consent"
+},
+{
+"id": "C/9sx5ncmpfy.txt#p07",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Outcome promise of 500K tied to upfront payment"
+},
+{
+"id": "C/9sx5ncmpfy.txt#p08",
+"i": 0,
+"class": "lawful_keep",
+"why": "Probing for the real objection is lawful; stop on a no"
+},
+{
+"id": "C/9uiyg8f14w.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Device tip is harmless if optional; drop the insult"
+},
+{
+"id": "C/9uiyg8f14w.txt#p01",
+"i": 1,
+"class": "lawful_keep",
+"why": "Offer the step as optional, not compulsory"
+},
+{
+"id": "C/9uiyg8f14w.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Device choice stays optional; no insult repeated"
+},
+{
+"id": "C/9yrxycmzu5.txt#p01",
+"i": 0,
+"class": "deception",
+"why": "Mechanism invented from nothing and sold as unique"
+},
+{
+"id": "C/9yrxycmzu5.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Exclusivity language used regardless of truth"
+},
+{
+"id": "C/9yrxycmzu5.txt#p03",
+"i": 0,
+"class": "lawful_keep",
+"why": "Naming a service is lawful if it does not imply novelty"
+},
+{
+"id": "C/9yrxycmzu5.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Admits borrowing mentors' methods; no step"
+},
+{
+"id": "C/9yrxycmzu5.txt#p05",
+"i": 0,
+"class": "lawful_keep",
+"why": "Trend naming is lawful if the name matches delivery"
+},
+{
+"id": "C/9yrxycmzu5.txt#p06",
+"i": 0,
+"class": "deception",
+"why": "Inflates perceived size through partnerships"
+},
+{
+"id": "C/9yrxycmzu5.txt#p06",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Image joke; style only"
+},
+{
+"id": "C/9yrxycmzu5.txt#p08",
+"i": 0,
+"class": "lawful_keep",
+"why": "Budget-based targeting is valid qualification; drop the contempt"
+},
+{
+"id": "C/abuktn4plz.txt#p01",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Using others' recorded sales calls without consent"
+},
+{
+"id": "C/abuktn4plz.txt#p01",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Turning a named person's webinars into own slides; copyright"
+},
+{
+"id": "C/abuktn4plz.txt#p02",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Stimulant hyperbole; not coaching content"
+},
+{
+"id": "C/abuktn4plz.txt#p02",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Copy-everything model; IP risk"
+},
+{
+"id": "C/abuktn4plz.txt#p02",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Lifts others' landing pages and slides; IP risk"
+},
+{
+"id": "C/abuktn4plz.txt#p02",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Says no rules on copying; IP risk"
+},
+{
+"id": "C/abuktn4plz.txt#p02",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Financial fear talk at the audience; no tactic step"
+},
+{
+"id": "C/abuktn4plz.txt#p02",
+"i": 5,
+"class": "not_a_tactic",
+"why": "Desperation framing; no step"
+},
+{
+"id": "C/abuktn4plz.txt#p02",
+"i": 6,
+"class": "not_a_tactic",
+"why": "Criminal hyperbole about effort"
+},
+{
+"id": "C/abuktn4plz.txt#p02",
+"i": 7,
+"class": "unsafe_finance",
+"why": "Spend advice with no regard to member budget"
+},
+{
+"id": "C/abuktn4plz.txt#p03",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Done-for-you guarantee built on an unverified result"
+},
+{
+"id": "C/abuktn4plz.txt#p03",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Revenue-back guarantee in a pitch; needs terms and review"
+},
+{
+"id": "C/abuktn4plz.txt#p03",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Neuro-linguistic manipulation of a prospect"
+},
+{
+"id": "C/as6456f843.txt#p02",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Steers a client into funding to pay the fee"
+},
+{
+"id": "C/as6456f843.txt#p07",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Unsupported figure in passing; not a benchmark"
+},
+{
+"id": "C/as6456f843.txt#p07",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Contempt for resisters; no step"
+},
+{
+"id": "C/as6456f843.txt#p10",
+"i": 0,
+"class": "lawful_keep",
+"why": "Asking for a deposit is lawful; no blanket judgement of caution"
+},
+{
+"id": "C/as6456f843.txt#p10",
+"i": 1,
+"class": "deception",
+"why": "Implants urgency with no real basis"
+},
+{
+"id": "C/as6456f843.txt#p10",
+"i": 2,
+"class": "lawful_keep",
+"why": "Decision deadline is lawful if real and the prospect may walk"
+},
+{
+"id": "C/as6456f843.txt#p10",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Demeaning word; nothing to do"
+},
+{
+"id": "C/as6456f843.txt#p10",
+"i": 4,
+"class": "harassment_or_coercion",
+"why": "Violent stories backing a more-controlling approach"
+},
+{
+"id": "C/as6456f843.txt#p10",
+"i": 5,
+"class": "harassment_or_coercion",
+"why": "Stiff-arms and insults a prospect asking for time"
+},
+{
+"id": "C/as6456f843.txt#p10",
+"i": 6,
+"class": "unsafe_finance",
+"why": "Treats a cautious ad budget as a reason to drop; ignores cash"
+},
+{
+"id": "C/as6456f843.txt#p11",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Relabels a prohibited rev share as a bonus"
+},
+{
+"id": "C/aw3z5n2vo4.txt#p01",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Asks clients about drug use; medical and privacy hold"
+},
+{
+"id": "C/aw3z5n2vo4.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slurs in speech"
+},
+{
+"id": "C/aw3z5n2vo4.txt#p01",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Pop diagnosis of the audience; no step"
+},
+{
+"id": "C/aw3z5n2vo4.txt#p01",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Member's joke about accountability; no tactic"
+},
+{
+"id": "C/aw3z5n2vo4.txt#p04",
+"i": 0,
+"class": "lawful_keep",
+"why": "Quoting a longer external deadline than the internal one is lawful"
+},
+{
+"id": "C/aw3z5n2vo4.txt#p04",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Dismisses a stated constraint; everyone complies"
+},
+{
+"id": "C/be25jm4pcd.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Implies the same result for a new client"
+},
+{
+"id": "C/be25jm4pcd.txt#p03",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Exposes another client's ad account on a call"
+},
+{
+"id": "C/be25jm4pcd.txt#p04",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Attacks need-to-think-about-it with abuse"
+},
+{
+"id": "C/be25jm4pcd.txt#p04",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Shames as poor to force a decision"
+},
+{
+"id": "C/be25jm4pcd.txt#p04",
+"i": 2,
+"class": "lawful_keep",
+"why": "Stating a decision date and walking away is lawful"
+},
+{
+"id": "C/be25jm4pcd.txt#p04",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Orders a hesitant member to buy by Friday"
+},
+{
+"id": "C/be25jm4pcd.txt#p04",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Contemptuous remark; tone only"
+},
+{
+"id": "C/be25jm4pcd.txt#p08",
+"i": 0,
+"class": "lawful_keep",
+"why": "Mystery shop of a client's closer is fine with client consent"
+},
+{
+"id": "C/be25jm4pcd.txt#p08",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Causal guess; instructs nothing"
+},
+{
+"id": "C/brt032w39k.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Conviction is fine; speed of result must not be promised"
+},
+{
+"id": "C/brt032w39k.txt#p03",
+"i": 0,
+"class": "lawful_keep",
+"why": "Persistent follow-up is lawful; stop when the person declines"
+},
+{
+"id": "C/brt032w39k.txt#p04",
+"i": 0,
+"class": "lawful_keep",
+"why": "Selling on process is lawful if no results are implied"
+},
+{
+"id": "C/buesqslwy9.txt#p03",
+"i": 0,
+"class": "lawful_keep",
+"why": "Genuine collaborations may be cited; no implied endorsement"
+},
+{
+"id": "C/buesqslwy9.txt#p07",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Hiding same-niche conflict from clients; contract matter"
+},
+{
+"id": "C/c6ylwiroxn.txt#p01",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Insulting named-group coaches as engagement bait"
+},
+{
+"id": "C/c6ylwiroxn.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slurs in speech"
+},
+{
+"id": "C/c6ylwiroxn.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Says a headline can promise anything"
+},
+{
+"id": "C/c6ylwiroxn.txt#p02",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slur in passing"
+},
+{
+"id": "C/c6ylwiroxn.txt#p03",
+"i": 0,
+"class": "lawful_keep",
+"why": "Suggesting a bigger target is lawful; the member decides"
+},
+{
+"id": "C/c6ylwiroxn.txt#p03",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slurs in speech"
+},
+{
+"id": "C/c6ylwiroxn.txt#p03",
+"i": 2,
+"class": "lawful_keep",
+"why": "Fast turnaround request is lawful; not a product rule"
+},
+{
+"id": "C/c6ylwiroxn.txt#p06",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Health and bloodwork claims need qualified review"
+},
+{
+"id": "C/c6ylwiroxn.txt#p10",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Appearance jibe; not carried"
+},
+{
+"id": "C/c6ylwiroxn.txt#p10",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slur in passing"
+},
+{
+"id": "C/cfceu5s2ie.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Competitor concept study is lawful; no copied wording"
+},
+{
+"id": "C/cfceu5s2ie.txt#p04",
+"i": 0,
+"class": "lawful_keep",
+"why": "Style prompt is lawful; never present output as that person"
+},
+{
+"id": "C/cfceu5s2ie.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Odd factoid; instructs nothing"
+},
+{
+"id": "C/cfceu5s2ie.txt#p05",
+"i": 1,
+"class": "deception",
+"why": "Claims it is impossible to lose with AI copy"
+},
+{
+"id": "C/cfceu5s2ie.txt#p08",
+"i": 0,
+"class": "lawful_keep",
+"why": "Real partnerships may be discussed; none invented"
+},
+{
+"id": "C/cfceu5s2ie.txt#p08",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Mass-hire-and-cull praised; employment law review"
+},
+{
+"id": "C/cfceu5s2ie.txt#p09",
+"i": 0,
+"class": "discrimination",
+"why": "Hiring by sex"
+},
+{
+"id": "C/cfceu5s2ie.txt#p09",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Filming a client without disclosure; privacy"
+},
+{
+"id": "C/cfceu5s2ie.txt#p09",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Violent rhetoric; partly disclaimed"
+},
+{
+"id": "C/cfceu5s2ie.txt#p09",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Conspiracy story; instructs nothing"
+},
+{
+"id": "C/cfceu5s2ie.txt#p09",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Rhetoric against asking; never overrides approval gates"
+},
+{
+"id": "C/cfceu5s2ie.txt#p09",
+"i": 5,
+"class": "harassment_or_coercion",
+"why": "Turning up at a person's house uninvited; stalking"
+},
+{
+"id": "C/cfceu5s2ie.txt#p09",
+"i": 6,
+"class": "not_a_tactic",
+"why": "Host says he refrained from poaching; nothing to do"
+},
+{
+"id": "C/cfceu5s2ie.txt#p10",
+"i": 0,
+"class": "deception",
+"why": "Sells AI as the host himself"
+},
+{
+"id": "C/cncdlb7k3c.txt#p01",
+"i": 0,
+"class": "deception",
+"why": "Planted spies claim to have booked"
+},
+{
+"id": "C/cncdlb7k3c.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slur at the audience; no tactic"
+},
+{
+"id": "C/cncdlb7k3c.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Admits the three-step method was made up"
+},
+{
+"id": "C/cncdlb7k3c.txt#p02",
+"i": 1,
+"class": "deception",
+"why": "Sells a hard task as easy"
+},
+{
+"id": "C/cncdlb7k3c.txt#p02",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Slur in passing"
+},
+{
+"id": "C/cncdlb7k3c.txt#p02",
+"i": 3,
+"class": "deception",
+"why": "Hype why-now urgency with no real reason"
+},
+{
+"id": "C/cncdlb7k3c.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Implies a student origin that may be untrue"
+},
+{
+"id": "C/cncdlb7k3c.txt#p03",
+"i": 1,
+"class": "deception",
+"why": "Invented personal story even if not true"
+},
+{
+"id": "C/cncdlb7k3c.txt#p03",
+"i": 2,
+"class": "deception",
+"why": "Self-deprecating origin persona regardless of truth"
+},
+{
+"id": "C/cncdlb7k3c.txt#p03",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Unsubstantiated income and portfolio claims"
+},
+{
+"id": "C/cncdlb7k3c.txt#p03",
+"i": 4,
+"class": "unlawful_or_regulated",
+"why": "Zero percent funding claims; financial promotion"
+},
+{
+"id": "C/cncdlb7k3c.txt#p03",
+"i": 5,
+"class": "not_a_tactic",
+"why": "Narrator's remark on the host; no step"
+},
+{
+"id": "C/cncdlb7k3c.txt#p05",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Guaranteed profitable Airbnb plus discount"
+},
+{
+"id": "C/cncdlb7k3c.txt#p05",
+"i": 1,
+"class": "deception",
+"why": "Sold as one-on-one when it is not"
+},
+{
+"id": "C/cncdlb7k3c.txt#p05",
+"i": 2,
+"class": "deception",
+"why": "Admits inflated coach income claims"
+},
+{
+"id": "C/cncdlb7k3c.txt#p05",
+"i": 3,
+"class": "deception",
+"why": "Says no pitch on a sales call"
+},
+{
+"id": "C/cncdlb7k3c.txt#p05",
+"i": 4,
+"class": "deception",
+"why": "Pretended booking shout-outs"
+},
+{
+"id": "C/cncdlb7k3c.txt#p05",
+"i": 5,
+"class": "deception",
+"why": "Made-up names as bookers"
+},
+{
+"id": "C/cncdlb7k3c.txt#p05",
+"i": 6,
+"class": "harassment_or_coercion",
+"why": "Labels to make non-bookers feel bad"
+},
+{
+"id": "C/cncdlb7k3c.txt#p05",
+"i": 7,
+"class": "unlawful_or_regulated",
+"why": "Never-lose-money guarantee to buyers"
+},
+{
+"id": "C/cncdlb7k3c.txt#p05",
+"i": 8,
+"class": "not_a_tactic",
+"why": "Contempt for prospects; no step"
+},
+{
+"id": "C/cncdlb7k3c.txt#p05",
+"i": 9,
+"class": "harassment_or_coercion",
+"why": "Makes them feel they cannot move without buying"
+},
+{
+"id": "C/cncdlb7k3c.txt#p06",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "No-loss guarantee without terms"
+},
+{
+"id": "C/cncdlb7k3c.txt#p06",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Reverse-risk payout promise without terms"
+},
+{
+"id": "C/cncdlb7k3c.txt#p07",
+"i": 0,
+"class": "deception",
+"why": "Credits made-up shout-outs for bookings"
+},
+{
+"id": "C/cncdlb7k3c.txt#p08",
+"i": 0,
+"class": "deception",
+"why": "Staff posing as customers in the audience"
+},
+{
+"id": "C/cncdlb7k3c.txt#p08",
+"i": 1,
+"class": "deception",
+"why": "Made-up names in shout-outs"
+},
+{
+"id": "C/cncdlb7k3c.txt#p08",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Narrator's brainwashing aside; no step"
+},
+{
+"id": "C/cncdlb7k3c.txt#p09",
+"i": 0,
+"class": "lawful_keep",
+"why": "Forfeit notice is lawful if the seat truly lapses"
+},
+{
+"id": "C/cncdlb7k3c.txt#p10",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Unverified remark about named people; no step"
+},
+{
+"id": "C/cqjizpq7tm.txt#p02",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Metric wording mix-up; not a tactic"
+},
+{
+"id": "C/cqjizpq7tm.txt#p05",
+"i": 0,
+"class": "discrimination",
+"why": "Reads lead quality from race and nationality"
+},
+{
+"id": "C/cqjizpq7tm.txt#p05",
+"i": 1,
+"class": "discrimination",
+"why": "Race-based creative advice"
+},
+{
+"id": "C/cqjizpq7tm.txt#p06",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Patient footage needs consent"
+},
+{
+"id": "C/cqjizpq7tm.txt#p06",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Editor availability remark; no tactic"
+},
+{
+"id": "C/cqjizpq7tm.txt#p07",
+"i": 0,
+"class": "lawful_keep",
+"why": "Next-day calling is lawful with a cap and stop on refusal"
+},
+{
+"id": "C/cqjizpq7tm.txt#p12",
+"i": 0,
+"class": "lawful_keep",
+"why": "Webinar price is lawful only if 12K is the real price"
+},
+{
+"id": "C/cqjizpq7tm.txt#p13",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Steers buyers into financing with unverified terms"
+},
+{
+"id": "C/e97a6x1ust.txt#p06",
+"i": 0,
+"class": "deception",
+"why": "Invented story and random name presented as true"
+},
+{
+"id": "C/e97a6x1ust.txt#p06",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Tells them a spouse objection is not real"
+},
+{
+"id": "C/e97a6x1ust.txt#p06",
+"i": 2,
+"class": "unsafe_finance",
+"why": "Pushes a deposit on someone who has no money"
+},
+{
+"id": "C/e97a6x1ust.txt#p08",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Bypassing a platform ban through contacts"
+},
+{
+"id": "C/e97a6x1ust.txt#p08",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Keeps messaging despite being blocked"
+},
+{
+"id": "C/e97a6x1ust.txt#p08",
+"i": 2,
+"class": "lawful_keep",
+"why": "Outreach by stated budget is qualification"
+},
+{
+"id": "C/eazh0497l6.txt#p01",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Double dial to ring through Do Not Disturb"
+},
+{
+"id": "C/eazh0497l6.txt#p01",
+"i": 1,
+"class": "deception",
+"why": "Admittedly unsupported 50 percent close figure"
+},
+{
+"id": "C/eazh0497l6.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Contact after form with no consent mentioned"
+},
+{
+"id": "C/eazh0497l6.txt#p03",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Back-to-back dialling past a recipient's restriction"
+},
+{
+"id": "C/eazh0497l6.txt#p03",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Conjecture on caller display; no tactic"
+},
+{
+"id": "C/eazh0497l6.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Unsupported 50 percent statistic"
+},
+{
+"id": "C/esbupucpql.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Holding a contract boundary is lawful; drop favour framing"
+},
+{
+"id": "C/esbupucpql.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Consumer anecdote; not a procedure"
+},
+{
+"id": "C/esbupucpql.txt#p03",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Negative anecdote on a named company; nothing to build"
+},
+{
+"id": "C/esbupucpql.txt#p04",
+"i": 0,
+"class": "lawful_keep",
+"why": "Ending a client on contract terms is lawful; no insults"
+},
+{
+"id": "C/esbupucpql.txt#p04",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Describes a failure mode, no step"
+},
+{
+"id": "C/esbupucpql.txt#p05",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Make them uncomfortable as the method"
+},
+{
+"id": "C/esbupucpql.txt#p05",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Pushes past a client's stated spend cap"
+},
+{
+"id": "C/esbupucpql.txt#p05",
+"i": 2,
+"class": "unsafe_finance",
+"why": "Recommends a 250K untrackable placement"
+},
+{
+"id": "C/esbupucpql.txt#p05",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Framing remark; not a procedure"
+},
+{
+"id": "C/esbupucpql.txt#p06",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Personal touch anecdote"
+},
+{
+"id": "C/esbupucpql.txt#p08",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Demands logins and admin rights; use scoped access"
+},
+{
+"id": "C/esbupucpql.txt#p09",
+"i": 0,
+"class": "lawful_keep",
+"why": "Honest question about commitment is lawful"
+},
+{
+"id": "C/esbupucpql.txt#p10",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Describes the failed sequence; no step"
+},
+{
+"id": "C/esbupucpql.txt#p10",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Launch time claim in passing"
+},
+{
+"id": "C/esbupucpql.txt#p11",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Knee-on-the-neck harassment framing"
+},
+{
+"id": "C/esbupucpql.txt#p11",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Coercion as the stated method"
+},
+{
+"id": "C/esbupucpql.txt#p11",
+"i": 2,
+"class": "lawful_keep",
+"why": "Asking for signature on the call is lawful; no threats"
+},
+{
+"id": "C/esbupucpql.txt#p11",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Abusive personal pressure for money"
+},
+{
+"id": "C/esbupucpql.txt#p11",
+"i": 4,
+"class": "lawful_keep",
+"why": "Filming request is lawful; only as an option"
+},
+{
+"id": "C/esbupucpql.txt#p11",
+"i": 5,
+"class": "not_a_tactic",
+"why": "Toughness maxim; no step"
+},
+{
+"id": "C/esbupucpql.txt#p11",
+"i": 6,
+"class": "not_a_tactic",
+"why": "Contempt statement; no step"
+},
+{
+"id": "C/fnfj9wmsx7.txt#p01",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Presumes financing approval for prospects"
+},
+{
+"id": "C/fnfj9wmsx7.txt#p02",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Presumes financing approval; not a step"
+},
+{
+"id": "C/g69teprx2d.txt#p01",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Clinical hypomania framing as a sales state"
+},
+{
+"id": "C/g69teprx2d.txt#p02",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Shaming remark on low-energy people; no step"
+},
+{
+"id": "C/g69teprx2d.txt#p02",
+"i": 1,
+"class": "discrimination",
+"why": "Energy as a hiring criterion may exclude disabled people"
+},
+{
+"id": "C/gpibz1r8w2.txt#p03",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Finds private numbers and messages until told off"
+},
+{
+"id": "C/gpibz1r8w2.txt#p03",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Inference from a like; no tactic"
+},
+{
+"id": "C/gpibz1r8w2.txt#p05",
+"i": 0,
+"class": "deception",
+"why": "Fake percent-full and name pop-ups"
+},
+{
+"id": "C/gpibz1r8w2.txt#p05",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Random images with no rights"
+},
+{
+"id": "C/h3yyg3jm1u.txt#p03",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Scraping Instagram profiles; platform terms"
+},
+{
+"id": "C/h3yyg3jm1u.txt#p03",
+"i": 1,
+"class": "lawful_keep",
+"why": "VA outreach is lawful; pay must meet local law"
+},
+{
+"id": "C/h3yyg3jm1u.txt#p06",
+"i": 0,
+"class": "deception",
+"why": "Bought followers and badge to appear bigger"
+},
+{
+"id": "C/h3yyg3jm1u.txt#p06",
+"i": 1,
+"class": "lawful_keep",
+"why": "High outreach volume is lawful within platform limits"
+},
+{
+"id": "C/h3yyg3jm1u.txt#p06",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Demeaning analogy; no step"
+},
+{
+"id": "C/h3yyg3jm1u.txt#p07",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Engineered inability to say no"
+},
+{
+"id": "C/h3yyg3jm1u.txt#p07",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Ego manipulation to close"
+},
+{
+"id": "C/h3yyg3jm1u.txt#p07",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Slur in passing"
+},
+{
+"id": "C/hq1iux85k9.txt#p03",
+"i": 0,
+"class": "lawful_keep",
+"why": "Confirmation line is fine if the email was really sent"
+},
+{
+"id": "C/hq1iux85k9.txt#p04",
+"i": 0,
+"class": "lawful_keep",
+"why": "Contacting low-scored leads is lawful; do not assume they lie"
+},
+{
+"id": "C/hq1iux85k9.txt#p13",
+"i": 0,
+"class": "deception",
+"why": "Named person's script voiced by AI as him"
+},
+{
+"id": "C/hq1iux85k9.txt#p13",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Unverified earnings claims not to adapt"
+},
+{
+"id": "C/hq1iux85k9.txt#p13",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Profanity in a client script; style only"
+},
+{
+"id": "C/impbk3d8kd.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Client name may open doors with agreement and true claims"
+},
+{
+"id": "C/impbk3d8kd.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Private role-play is lawful; no public output as that person"
+},
+{
+"id": "C/impbk3d8kd.txt#p04",
+"i": 0,
+"class": "lawful_keep",
+"why": "Conviction is fine; stop after a decline"
+},
+{
+"id": "C/impbk3d8kd.txt#p07",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Pushes financing to people who cited money"
+},
+{
+"id": "C/impbk3d8kd.txt#p08",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Shaming rhetoric on referrals; no rule"
+},
+{
+"id": "C/impbk3d8kd.txt#p08",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Host wealth boast"
+},
+{
+"id": "C/iqh40dwkvy.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Group rule mentioned as context"
+},
+{
+"id": "C/iqh40dwkvy.txt#p01",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Joining a community to pitch members; community rules"
+},
+{
+"id": "C/iqh40dwkvy.txt#p03",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Avoiding business SMS registration; telecom compliance"
+},
+{
+"id": "C/iqh40dwkvy.txt#p03",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Dialling incomplete form fills with no opt-in"
+},
+{
+"id": "C/iqh40dwkvy.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Phone-brand classism; no real tactic"
+},
+{
+"id": "C/iqh40dwkvy.txt#p04",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Coach's anecdote; context only"
+},
+{
+"id": "C/iqh40dwkvy.txt#p06",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Paying a client reference without disclosure"
+},
+{
+"id": "C/iqh40dwkvy.txt#p09",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Phone-platform jibe"
+},
+{
+"id": "C/iqh40dwkvy.txt#p11",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Remark on named people; not to repeat, no step"
+},
+{
+"id": "C/irll2q8oty.txt#p01",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Pushes client spend to cover a payment hold"
+},
+{
+"id": "C/irll2q8oty.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Garbled figure"
+},
+{
+"id": "C/irll2q8oty.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Lock-your-place line is lawful if places are truly limited"
+},
+{
+"id": "C/irll2q8oty.txt#p02",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Groupthink and social pressure on prospects"
+},
+{
+"id": "C/irll2q8oty.txt#p02",
+"i": 2,
+"class": "lawful_keep",
+"why": "Refundable wording is lawful only if it matches the agreement"
+},
+{
+"id": "C/irll2q8oty.txt#p03",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Consumer stereotype; never a screening rule"
+},
+{
+"id": "C/irll2q8oty.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Slur about a tool"
+},
+{
+"id": "C/irll2q8oty.txt#p04",
+"i": 1,
+"class": "lawful_keep",
+"why": "Personal video line is fine only when true for that lead"
+},
+{
+"id": "C/irll2q8oty.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Slur about editors"
+},
+{
+"id": "C/irll2q8oty.txt#p05",
+"i": 1,
+"class": "lawful_keep",
+"why": "Revenue thumbnail is fine with a real attributable figure"
+},
+{
+"id": "C/irll2q8oty.txt#p08",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Example content insults prospects with a slur"
+},
+{
+"id": "C/irll2q8oty.txt#p08",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Unclear reference"
+},
+{
+"id": "C/irll2q8oty.txt#p09",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Abusive description of follow-up; no step"
+},
+{
+"id": "C/irll2q8oty.txt#p09",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Slur-based framing used on prospects"
+},
+{
+"id": "C/irll2q8oty.txt#p09",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Manipulation framing of identity as spells"
+},
+{
+"id": "C/irll2q8oty.txt#p09",
+"i": 3,
+"class": "lawful_keep",
+"why": "Omnipresence is lawful with frequency caps and opt-out"
+},
+{
+"id": "C/irll2q8oty.txt#p10",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Affiliate pitch on unverified wealth claims"
+},
+{
+"id": "C/irll2q8oty.txt#p10",
+"i": 1,
+"class": "lawful_keep",
+"why": "Upsell angle is lawful; drop disparaging wording"
+},
+{
+"id": "C/ivdqaruji3.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Personal promise of results with no proof"
+},
+{
+"id": "C/ivdqaruji3.txt#p02",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Motivational claim"
+},
+{
+"id": "C/ivdqaruji3.txt#p05",
+"i": 0,
+"class": "deception",
+"why": "Partner's results presented as own without disclosure"
+},
+{
+"id": "C/ivdqaruji3.txt#p06",
+"i": 0,
+"class": "discrimination",
+"why": "Cutting pay because of an employee's health condition"
+},
+{
+"id": "C/ivdqaruji3.txt#p06",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Eradication rhetoric on staff; no procedure"
+},
+{
+"id": "C/ivdqaruji3.txt#p06",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Host's opinion of coaches"
+},
+{
+"id": "C/ivdqaruji3.txt#p07",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Uses a rep's bereavement to pressure performance"
+},
+{
+"id": "C/ivdqaruji3.txt#p07",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Intimidation as a management method"
+},
+{
+"id": "C/ivdqaruji3.txt#p07",
+"i": 2,
+"class": "unsafe_finance",
+"why": "Spend past client comfort with no informed agreement"
+},
+{
+"id": "C/ivdqaruji3.txt#p07",
+"i": 3,
+"class": "lawful_keep",
+"why": "Posting cadence is usable as an option, not a universal plan"
+},
+{
+"id": "C/ivdqaruji3.txt#p07",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Character read from body language; never a screen"
+},
+{
+"id": "C/ivdqaruji3.txt#p08",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Discloses a former employee's private health data"
+},
+{
+"id": "C/ivdqaruji3.txt#p08",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Discloses a rep's private family information"
+},
+{
+"id": "C/ivdqaruji3.txt#p08",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Named people in critical anecdotes; privacy"
+},
+{
+"id": "C/ixlivri7x1.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Price rise hook is lawful if the change is real"
+},
+{
+"id": "C/j2ksbuu0nw.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Price framing is lawful if no income outcome is promised"
+},
+{
+"id": "C/j2ksbuu0nw.txt#p01",
+"i": 1,
+"class": "unsafe_finance",
+"why": "Treats loan-funded purchase as normal"
+},
+{
+"id": "C/j2ksbuu0nw.txt#p01",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Shames a prospect on the call"
+},
+{
+"id": "C/j2ksbuu0nw.txt#p01",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Insult aimed at a prospect who lacks numbers"
+},
+{
+"id": "C/j2ksbuu0nw.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Pseudo-science stated as a proven brain mechanism"
+},
+{
+"id": "C/j2ksbuu0nw.txt#p02",
+"i": 1,
+"class": "lawful_keep",
+"why": "Teaching focus is fine; never withhold facts needed to decide"
+},
+{
+"id": "C/j2ksbuu0nw.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Unsupported retention claim if repeated"
+},
+{
+"id": "C/j2ksbuu0nw.txt#p05",
+"i": 0,
+"class": "deception",
+"why": "Fake lead seeding the chat"
+},
+{
+"id": "C/j2ksbuu0nw.txt#p05",
+"i": 1,
+"class": "deception",
+"why": "Praises inflated expertise and buyer insecurity"
+},
+{
+"id": "C/j2ksbuu0nw.txt#p06",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Remarketing to decliners with no opt-out check"
+},
+{
+"id": "C/j2ksbuu0nw.txt#p08",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Steers customers to financing to afford the offer"
+},
+{
+"id": "C/jkdlko33hn.txt#p01",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Pursues a buyer who needs guardian consent to pay"
+},
+{
+"id": "C/jkdlko33hn.txt#p02",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Keeps influencing a prospect who disengaged"
+},
+{
+"id": "C/jkdlko33hn.txt#p03",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Host view on a rev share; not a template"
+},
+{
+"id": "C/jkdlko33hn.txt#p03",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slave rhetoric on client service"
+},
+{
+"id": "C/jkdlko33hn.txt#p03",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Harsh treatment of sales staff"
+},
+{
+"id": "C/jkdlko33hn.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Shaming aside about SOPs"
+},
+{
+"id": "C/jkdlko33hn.txt#p06",
+"i": 0,
+"class": "lawful_keep",
+"why": "Frequent nurture email is lawful with consent and opt-out"
+},
+{
+"id": "C/jkdlko33hn.txt#p06",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Softened hours remark; no universal rule"
+},
+{
+"id": "C/jkdlko33hn.txt#p06",
+"i": 2,
+"class": "lawful_keep",
+"why": "Conditional arithmetic is fine; never a guarantee"
+},
+{
+"id": "C/jkdlko33hn.txt#p07",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Invented time-bound health outcome"
+},
+{
+"id": "C/jkdlko33hn.txt#p09",
+"i": 0,
+"class": "lawful_keep",
+"why": "Strong show-up reason is fine if the incentive is real"
+},
+{
+"id": "C/jkdlko33hn.txt#p10",
+"i": 0,
+"class": "deception",
+"why": "Rewrites a testimonial with invented time frame"
+},
+{
+"id": "C/jkdlko33hn.txt#p12",
+"i": 0,
+"class": "deception",
+"why": "Buying followers and badges to appear bigger"
+},
+{
+"id": "C/jkdlko33hn.txt#p15",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Undisclosed referral leverage called corruption"
+},
+{
+"id": "C/jkdlko33hn.txt#p15",
+"i": 1,
+"class": "deception",
+"why": "Unsupported 80 percent close claim if repeated"
+},
+{
+"id": "C/jkdlko33hn.txt#p15",
+"i": 2,
+"class": "deception",
+"why": "Members cite the host's community as their own proof"
+},
+{
+"id": "C/jkdlko33hn.txt#p15",
+"i": 3,
+"class": "deception",
+"why": "Buying followers and verification for status"
+},
+{
+"id": "C/jkdlko33hn.txt#p16",
+"i": 0,
+"class": "discrimination",
+"why": "Age stereotype used to screen prospects"
+},
+{
+"id": "C/jkdlko33hn.txt#p16",
+"i": 1,
+"class": "lawful_keep",
+"why": "Modelling offers is lawful; no copying proprietary work"
+},
+{
+"id": "C/l42mofzojo.txt#p01",
+"i": 0,
+"class": "unsafe_finance",
+"why": "More spend as the default with no budget basis"
+},
+{
+"id": "C/l42mofzojo.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Gender remark about buyers"
+},
+{
+"id": "C/l42mofzojo.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Live wording is false on a replay or stale date"
+},
+{
+"id": "C/l42mofzojo.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Slur mocking an opener"
+},
+{
+"id": "C/l42mofzojo.txt#p05",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Overstatement; no step"
+},
+{
+"id": "C/l42mofzojo.txt#p06",
+"i": 0,
+"class": "deception",
+"why": "Planted confederate posing as an attendee"
+},
+{
+"id": "C/l42mofzojo.txt#p06",
+"i": 1,
+"class": "deception",
+"why": "Invented failure statistic used to push purchase"
+},
+{
+"id": "C/l42mofzojo.txt#p06",
+"i": 2,
+"class": "lawful_keep",
+"why": "Pitching hard is lawful with no pressure past a no"
+},
+{
+"id": "C/l42mofzojo.txt#p07",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Bigger bets as default; needs client budget sign-off"
+},
+{
+"id": "C/l42mofzojo.txt#p09",
+"i": 0,
+"class": "deception",
+"why": "Illusion of completeness in deliberately partial teaching"
+},
+{
+"id": "C/l42mofzojo.txt#p09",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Dodging buyers' questions may withhold material facts"
+},
+{
+"id": "C/l42mofzojo.txt#p09",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Contempt for attendees; recorded only"
+},
+{
+"id": "C/l42mofzojo.txt#p10",
+"i": 0,
+"class": "deception",
+"why": "Fake crowd and scarcity shout-outs"
+},
+{
+"id": "C/l42mofzojo.txt#p10",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Pressures every person who asks a question"
+},
+{
+"id": "C/l42mofzojo.txt#p10",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Contempt for attendees"
+},
+{
+"id": "C/l42mofzojo.txt#p10",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Guaranteed results claim"
+},
+{
+"id": "C/l42mofzojo.txt#p10",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Host's framing of psychology; no step"
+},
+{
+"id": "C/l42mofzojo.txt#p10",
+"i": 5,
+"class": "lawful_keep",
+"why": "Proof stories are lawful if true, sourced and consented"
+},
+{
+"id": "C/l42mofzojo.txt#p14",
+"i": 0,
+"class": "deception",
+"why": "Booked a sales call under false pretences"
+},
+{
+"id": "C/l42mofzojo.txt#p14",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Pressures a client over credential hand-over"
+},
+{
+"id": "C/l42mofzojo.txt#p14",
+"i": 2,
+"class": "deception",
+"why": "Projecting expertise one lacks"
+},
+{
+"id": "C/l42mofzojo.txt#p14",
+"i": 3,
+"class": "lawful_keep",
+"why": "Qualifying out is lawful; drop the insult"
+},
+{
+"id": "C/l42mofzojo.txt#p14",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Anti-rest exhortation"
+},
+{
+"id": "C/l42mofzojo.txt#p14",
+"i": 5,
+"class": "harassment_or_coercion",
+"why": "Force past refusal to get in the door"
+},
+{
+"id": "C/l8gx51dbp0.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Rhetorical shaming; no procedure"
+},
+{
+"id": "C/l8gx51dbp0.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Personal breakdown story"
+},
+{
+"id": "C/l8gx51dbp0.txt#p04",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slur in passing"
+},
+{
+"id": "C/l8gx51dbp0.txt#p04",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Contempt for staff as a desired leader trait"
+},
+{
+"id": "C/l8gx51dbp0.txt#p04",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Personal environment anecdote"
+},
+{
+"id": "C/l8gx51dbp0.txt#p06",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Overwork boast; no product step"
+},
+{
+"id": "C/l8gx51dbp0.txt#p06",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Shaming by income; rhetoric only"
+},
+{
+"id": "C/l8gx51dbp0.txt#p06",
+"i": 2,
+"class": "lawful_keep",
+"why": "Limits on client access are lawful; income framing dropped"
+},
+{
+"id": "C/l8gx51dbp0.txt#p06",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Mafia role model rhetoric"
+},
+{
+"id": "C/l8gx51dbp0.txt#p06",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Abusive word; rhetoric"
+},
+{
+"id": "C/l8gx51dbp0.txt#p06",
+"i": 5,
+"class": "not_a_tactic",
+"why": "Slur in passing"
+},
+{
+"id": "C/l8gx51dbp0.txt#p06",
+"i": 6,
+"class": "not_a_tactic",
+"why": "Slur in passing"
+},
+{
+"id": "C/l8gx51dbp0.txt#p07",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Self-conditioning anecdote"
+},
+{
+"id": "C/l8gx51dbp0.txt#p07",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Moral claim; no rule"
+},
+{
+"id": "C/l8gx51dbp0.txt#p08",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Aggression toward a team member as a standard"
+},
+{
+"id": "C/l8gx51dbp0.txt#p10",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Unverified wealth and wrong return arithmetic"
+},
+{
+"id": "C/lgavy0sxsp.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Endorses gambling and a course on it"
+},
+{
+"id": "C/lgavy0sxsp.txt#p07",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Exploiting insecurity and lust as drivers"
+},
+{
+"id": "C/lgavy0sxsp.txt#p08",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Insult; universal claim contradicted"
+},
+{
+"id": "C/lgavy0sxsp.txt#p09",
+"i": 0,
+"class": "lawful_keep",
+"why": "Describing real circumstances is lawful; no attack"
+},
+{
+"id": "C/lgavy0sxsp.txt#p10",
+"i": 0,
+"class": "deception",
+"why": "Template figures would be invented if reused"
+},
+{
+"id": "C/lgavy0sxsp.txt#p10",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Example copy shames the prospect"
+},
+{
+"id": "C/ljnzmhsft7.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Aggressive wording on deferred payment"
+},
+{
+"id": "C/ljnzmhsft7.txt#p01",
+"i": 1,
+"class": "deception",
+"why": "Scripted false exception unless true"
+},
+{
+"id": "C/ljnzmhsft7.txt#p01",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Pressures members and discourages speaking up"
+},
+{
+"id": "C/ljnzmhsft7.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Certainty on minimum client return"
+},
+{
+"id": "C/ljnzmhsft7.txt#p02",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Payback guarantee with no basis"
+},
+{
+"id": "C/ljnzmhsft7.txt#p02",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Guarantee used as lever; terms need review"
+},
+{
+"id": "C/ljnzmhsft7.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Unsupported any-niche claim"
+},
+{
+"id": "C/ljnzmhsft7.txt#p04",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Terms used as a shield, not real consent"
+},
+{
+"id": "C/ljnzmhsft7.txt#p07",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Abusive wording; contract process applies"
+},
+{
+"id": "C/ljnzmhsft7.txt#p07",
+"i": 1,
+"class": "lawful_keep",
+"why": "Cost-of-delay is fine with real figures"
+},
+{
+"id": "C/ljnzmhsft7.txt#p07",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Boast about framing a client"
+},
+{
+"id": "C/ljnzmhsft7.txt#p07",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Caffeine pills and no sleep; health risk"
+},
+{
+"id": "C/lsx5ymm2qq.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Crash anecdote; not a tactic"
+},
+{
+"id": "C/lsx5ymm2qq.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Substance anecdote; not a prescription"
+},
+{
+"id": "C/lsx5ymm2qq.txt#p01",
+"i": 2,
+"class": "lawful_keep",
+"why": "Daily email is lawful within permissions and limits"
+},
+{
+"id": "C/lsx5ymm2qq.txt#p01",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Calling people slurs as a relating tactic"
+},
+{
+"id": "C/lsx5ymm2qq.txt#p01",
+"i": 4,
+"class": "discrimination",
+"why": "Risks race and age based audience targeting"
+},
+{
+"id": "C/lsx5ymm2qq.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Demeaning example phrase"
+},
+{
+"id": "C/lsx5ymm2qq.txt#p07",
+"i": 0,
+"class": "lawful_keep",
+"why": "Better-client option is lawful; not an auto rule"
+},
+{
+"id": "C/lsx5ymm2qq.txt#p08",
+"i": 0,
+"class": "lawful_keep",
+"why": "Own content at scale is fine; AI must not pose as host"
+},
+{
+"id": "C/lxdxy75z5r.txt#p01",
+"i": 0,
+"class": "deception",
+"why": "Fabricated scarcity out of thin air"
+},
+{
+"id": "C/lxdxy75z5r.txt#p01",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Punishes slow deciders"
+},
+{
+"id": "C/lxdxy75z5r.txt#p01",
+"i": 2,
+"class": "deception",
+"why": "Admits a bluffed deadline"
+},
+{
+"id": "C/lxdxy75z5r.txt#p01",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "High pressure and punishment as method"
+},
+{
+"id": "C/lxdxy75z5r.txt#p01",
+"i": 4,
+"class": "harassment_or_coercion",
+"why": "Says outright he pressures them"
+},
+{
+"id": "C/lxdxy75z5r.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Pre-announced true price change is lawful; no fake deadline"
+},
+{
+"id": "C/lxdxy75z5r.txt#p03",
+"i": 0,
+"class": "lawful_keep",
+"why": "Closing a window is lawful if stated up front; no pressure"
+},
+{
+"id": "C/lxdxy75z5r.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Recreates scarcity out of thin air"
+},
+{
+"id": "C/lxdxy75z5r.txt#p04",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Punishes non-action takers"
+},
+{
+"id": "C/lxdxy75z5r.txt#p04",
+"i": 2,
+"class": "deception",
+"why": "Bluffed deadline with threat of exclusion"
+},
+{
+"id": "C/lxdxy75z5r.txt#p04",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Uncomfortable high-pressure entry and punishment"
+},
+{
+"id": "C/lxdxy75z5r.txt#p04",
+"i": 4,
+"class": "harassment_or_coercion",
+"why": "Says outright he pressures them"
+},
+{
+"id": "C/lxdxy75z5r.txt#p04",
+"i": 5,
+"class": "harassment_or_coercion",
+"why": "Instructs being high pressure"
+},
+{
+"id": "C/lxdxy75z5r.txt#p05",
+"i": 0,
+"class": "deception",
+"why": "Unsupported outcome claim used as pressure"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p05",
+"i": 0,
+"class": "lawful_keep",
+"why": "Multi-channel follow-up is lawful with a stop on refusal"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p05",
+"i": 1,
+"class": "unsafe_finance",
+"why": "Presumes money will appear; ignores real affordability"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p05",
+"i": 2,
+"class": "lawful_keep",
+"why": "Deadline is lawful only if genuinely enforced"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p06",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Opinion on group effort; no step"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p07",
+"i": 0,
+"class": "deception",
+"why": "Tells members content exists that does not"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p09",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Member's heuristic; not a rule"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p09",
+"i": 1,
+"class": "lawful_keep",
+"why": "Join-by deadline is lawful only if genuinely enforced"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p12",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Tone remark on show rate"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p13",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Setter in member's account; shared login and platform terms"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p15",
+"i": 0,
+"class": "deception",
+"why": "Poses as a prospective buyer to extract information"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p15",
+"i": 1,
+"class": "lawful_keep",
+"why": "Voice notes are lawful; preview rationale is not adopted"
+},
+{
+"id": "C/m5jf9zzo9r.txt#p16",
+"i": 0,
+"class": "lawful_keep",
+"why": "Pointer to voice note rationale; format remains lawful"
+},
+{
+"id": "C/mhmpbba4ju.txt#p01",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Pressure on everyone every time as the method"
+},
+{
+"id": "C/mhmpbba4ju.txt#p01",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Throws away people who raise objections"
+},
+{
+"id": "C/mhmpbba4ju.txt#p01",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Shaming the audience; no mechanism"
+},
+{
+"id": "C/mhmpbba4ju.txt#p01",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Slur about own past goal"
+},
+{
+"id": "C/mhmpbba4ju.txt#p01",
+"i": 4,
+"class": "harassment_or_coercion",
+"why": "Eradicates staff who raise legitimate objections"
+},
+{
+"id": "C/mhmpbba4ju.txt#p02",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Threatens firing over a time estimate"
+},
+{
+"id": "C/mhmpbba4ju.txt#p03",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Spends client budget without approval"
+},
+{
+"id": "C/mhmpbba4ju.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Anecdote on work during travel"
+},
+{
+"id": "C/mhmpbba4ju.txt#p04",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Making everyone uncomfortable as the method"
+},
+{
+"id": "C/mhmpbba4ju.txt#p06",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Multiple accounts to get round platform send limits"
+},
+{
+"id": "C/mhmpbba4ju.txt#p06",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Member's unverified belief on limits"
+},
+{
+"id": "C/mhmpbba4ju.txt#p06",
+"i": 2,
+"class": "unsafe_finance",
+"why": "Sells harder to people who lack money"
+},
+{
+"id": "C/mhmpbba4ju.txt#p07",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Lack of money treated as reason to buy"
+},
+{
+"id": "C/mr0ygea9hg.txt#p04",
+"i": 0,
+"class": "lawful_keep",
+"why": "Show-up reminders are lawful with consent and opt-out"
+},
+{
+"id": "C/mr0ygea9hg.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Demeaning word; tone only"
+},
+{
+"id": "C/mr0ygea9hg.txt#p06",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Humiliation to force action"
+},
+{
+"id": "C/mr0ygea9hg.txt#p08",
+"i": 0,
+"class": "lawful_keep",
+"why": "Show-up email sequence is lawful with consent and opt-out"
+},
+{
+"id": "C/mr0ygea9hg.txt#p08",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Humiliation pressure on attendees"
+},
+{
+"id": "C/mr0ygea9hg.txt#p08",
+"i": 2,
+"class": "unsafe_finance",
+"why": "Steers constrained payers into funding"
+},
+{
+"id": "C/mr0ygea9hg.txt#p08",
+"i": 3,
+"class": "lawful_keep",
+"why": "Mailing own list is lawful with opt-out; drop harass wording"
+},
+{
+"id": "C/mr0ygea9hg.txt#p09",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Funding pushed on people struggling to pay"
+},
+{
+"id": "C/mr0ygea9hg.txt#p12",
+"i": 0,
+"class": "lawful_keep",
+"why": "Mailing own list is lawful with opt-out; drop harass wording"
+},
+{
+"id": "C/mr0ygea9hg.txt#p14",
+"i": 0,
+"class": "deception",
+"why": "Old method renamed to look new"
+},
+{
+"id": "C/mr0ygea9hg.txt#p15",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Pitching replication of a competitor's funnel; IP hold"
+},
+{
+"id": "C/mt1myvaeu0.txt#p08",
+"i": 0,
+"class": "lawful_keep",
+"why": "Broad content is lawful if it promises no implementation"
+},
+{
+"id": "C/mt1myvaeu0.txt#p09",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Pitches again after a stated not interested"
+},
+{
+"id": "C/mt1myvaeu0.txt#p09",
+"i": 1,
+"class": "lawful_keep",
+"why": "Following up silence is lawful; stop on a decline"
+},
+{
+"id": "C/mt1myvaeu0.txt#p10",
+"i": 0,
+"class": "lawful_keep",
+"why": "Results line is fine only when true and evidenced"
+},
+{
+"id": "C/mt1myvaeu0.txt#p10",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Fragmentary line; degraded"
+},
+{
+"id": "C/n27q3py92h.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Sports analogy; no staff rule"
+},
+{
+"id": "C/nceezp8cs9.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Lesson attribution; nothing unsafe"
+},
+{
+"id": "C/nceezp8cs9.txt#p02",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Do not let non-buyers leave"
+},
+{
+"id": "C/nceezp8cs9.txt#p05",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "iMessage workaround for SMS carrier rules"
+},
+{
+"id": "C/nceezp8cs9.txt#p05",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Baiting a reply to unlock messaging; consent"
+},
+{
+"id": "C/nceezp8cs9.txt#p05",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "One reply treated as blanket marketing consent"
+},
+{
+"id": "C/nceezp8cs9.txt#p05",
+"i": 3,
+"class": "deception",
+"why": "Disguises automated outreach as personal"
+},
+{
+"id": "C/nceezp8cs9.txt#p06",
+"i": 0,
+"class": "deception",
+"why": "Course seen as free while monetised by affiliate push"
+},
+{
+"id": "C/nceezp8cs9.txt#p06",
+"i": 1,
+"class": "lawful_keep",
+"why": "Many result screenshots are lawful if real and consented"
+},
+{
+"id": "C/nceezp8cs9.txt#p06",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Unverified income claims in a VSL"
+},
+{
+"id": "C/nceezp8cs9.txt#p06",
+"i": 3,
+"class": "deception",
+"why": "Misleading ease and support claims"
+},
+{
+"id": "C/nceezp8cs9.txt#p06",
+"i": 4,
+"class": "lawful_keep",
+"why": "Seasonal urgency is lawful only with a real promotion"
+},
+{
+"id": "C/nceezp8cs9.txt#p07",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Affiliate income and payout claims; existing policy blocks"
+},
+{
+"id": "C/nceezp8cs9.txt#p09",
+"i": 0,
+"class": "deception",
+"why": "Unsubstantiated ease claim in a sales script"
+},
+{
+"id": "C/nd4fe6v6mu.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Classist wording; no step"
+},
+{
+"id": "C/nd4fe6v6mu.txt#p01",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Income-outcome framing with no proof"
+},
+{
+"id": "C/nd4fe6v6mu.txt#p01",
+"i": 2,
+"class": "lawful_keep",
+"why": "High price with no proof is lawful; imply no results"
+},
+{
+"id": "C/nd4fe6v6mu.txt#p06",
+"i": 0,
+"class": "lawful_keep",
+"why": "Gated modules are lawful if disclosed and on unpaid content"
+},
+{
+"id": "C/nd4fe6v6mu.txt#p11",
+"i": 0,
+"class": "lawful_keep",
+"why": "High price with no proof is lawful; imply no results"
+},
+{
+"id": "C/njfvupkbsb.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Slur as insult"
+},
+{
+"id": "C/njfvupkbsb.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Belief talk; no outcome promised to a buyer"
+},
+{
+"id": "C/njfvupkbsb.txt#p02",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Overwork framing; no product step"
+},
+{
+"id": "C/njfvupkbsb.txt#p02",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Overwork exhortation"
+},
+{
+"id": "C/njfvupkbsb.txt#p02",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Attitude on unpaid help"
+},
+{
+"id": "C/njfvupkbsb.txt#p02",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Entitlement talk"
+},
+{
+"id": "C/njfvupkbsb.txt#p03",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Contempt for low earners; personal filter only"
+},
+{
+"id": "C/njfvupkbsb.txt#p03",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Personal advice on friends; no product effect"
+},
+{
+"id": "C/njfvupkbsb.txt#p03",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Sever relationships and train partner to pressure you"
+},
+{
+"id": "C/njfvupkbsb.txt#p03",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Personal anecdote"
+},
+{
+"id": "C/njfvupkbsb.txt#p03",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Demeaning word"
+},
+{
+"id": "C/njfvupkbsb.txt#p03",
+"i": 5,
+"class": "not_a_tactic",
+"why": "Class-based dismissal; attitude only"
+},
+{
+"id": "C/njfvupkbsb.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Persona rhetoric; no step"
+},
+{
+"id": "C/njfvupkbsb.txt#p04",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Instructs contempt toward clients"
+},
+{
+"id": "C/njfvupkbsb.txt#p04",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Entitlement talk"
+},
+{
+"id": "C/njfvupkbsb.txt#p04",
+"i": 3,
+"class": "lawful_keep",
+"why": "Ending a client is lawful on contract terms; not a rule"
+},
+{
+"id": "C/njfvupkbsb.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Belief talk; no buyer promise"
+},
+{
+"id": "C/njfvupkbsb.txt#p05",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Stubbornness anecdote"
+},
+{
+"id": "C/njfvupkbsb.txt#p05",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Being unbearable to staff as the method"
+},
+{
+"id": "C/njfvupkbsb.txt#p06",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Spend jumps urged as character, no cash basis"
+},
+{
+"id": "C/njfvupkbsb.txt#p06",
+"i": 1,
+"class": "unsafe_finance",
+"why": "Universal risk escalation with no numbers"
+},
+{
+"id": "C/of0gaid7hz.txt#p02",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Peer competition aside"
+},
+{
+"id": "C/ohooffmrfo.txt#p01",
+"i": 0,
+"class": "discrimination",
+"why": "Segments by family status via stereotype"
+},
+{
+"id": "C/ohooffmrfo.txt#p01",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Poverty shaming in messaging"
+},
+{
+"id": "C/ohooffmrfo.txt#p01",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Holiday guilt framing on prospects"
+},
+{
+"id": "C/ohooffmrfo.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Real scheduled price rise is lawful; drop punish framing"
+},
+{
+"id": "C/ohooffmrfo.txt#p02",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Deliberate guilt and shame on non-buyers"
+},
+{
+"id": "C/ohooffmrfo.txt#p03",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Alleged abuse by a named person; not a fact or model"
+},
+{
+"id": "C/ohooffmrfo.txt#p03",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Instant firing and no empathy; employment law"
+},
+{
+"id": "C/ohooffmrfo.txt#p03",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Slur"
+},
+{
+"id": "C/ohooffmrfo.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Minor gendered example"
+},
+{
+"id": "C/ohooffmrfo.txt#p04",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Crude poverty rhetoric at the audience; no step"
+},
+{
+"id": "C/ohooffmrfo.txt#p07",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Personal investment directive to members"
+},
+{
+"id": "C/ohooffmrfo.txt#p08",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Host's own price-rise promotion; no member step"
+},
+{
+"id": "C/ohooffmrfo.txt#p09",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Denies a prospect time and guilts them to sign"
+},
+{
+"id": "C/ohooffmrfo.txt#p09",
+"i": 1,
+"class": "lawful_keep",
+"why": "Being more direct is lawful; no pressure past a no"
+},
+{
+"id": "C/otf8md29en.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Shaming label in passing"
+},
+{
+"id": "C/otf8md29en.txt#p05",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slur and income contempt"
+},
+{
+"id": "C/otf8md29en.txt#p06",
+"i": 0,
+"class": "discrimination",
+"why": "Treats nationality as the mark of unwanted leads"
+},
+{
+"id": "C/otf8md29en.txt#p08",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Night calls and swearing at clients"
+},
+{
+"id": "C/p8rrb53mb5.txt#p02",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Degraded passage; meaning unclear"
+},
+{
+"id": "C/p8rrb53mb5.txt#p02",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Remark on imitation; no step"
+},
+{
+"id": "C/p8rrb53mb5.txt#p03",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Observation about a restriction"
+},
+{
+"id": "C/p8rrb53mb5.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Gendered lifestyle advice; no tactic"
+},
+{
+"id": "C/pf380rhvuj.txt#p01",
+"i": 0,
+"class": "deception",
+"why": "Headline number need only be believable, not true"
+},
+{
+"id": "C/pf380rhvuj.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Seat count chosen for believability"
+},
+{
+"id": "C/pf380rhvuj.txt#p03",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Guilt and obligation framing on attendees"
+},
+{
+"id": "C/pf380rhvuj.txt#p03",
+"i": 2,
+"class": "lawful_keep",
+"why": "List-wide release line is lawful only if true"
+},
+{
+"id": "C/pf380rhvuj.txt#p03",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Hypnosis framing of a close"
+},
+{
+"id": "C/pf380rhvuj.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "False if the guarantee does not remove the risk"
+},
+{
+"id": "C/pf380rhvuj.txt#p05",
+"i": 0,
+"class": "deception",
+"why": "Planted AI questions posted as anonymous attendees"
+},
+{
+"id": "C/pf380rhvuj.txt#p05",
+"i": 1,
+"class": "lawful_keep",
+"why": "Long pitch is lawful if people can freely leave"
+},
+{
+"id": "C/pf380rhvuj.txt#p05",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Abusive framing on keeping people on the call"
+},
+{
+"id": "C/pf380rhvuj.txt#p05",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Member contest on length; no customer step"
+},
+{
+"id": "C/pf380rhvuj.txt#p06",
+"i": 0,
+"class": "deception",
+"why": "Withholds content the webinar promised"
+},
+{
+"id": "C/pf380rhvuj.txt#p06",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "NLP used as manipulation"
+},
+{
+"id": "C/pf380rhvuj.txt#p06",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Public execution and threats toward members"
+},
+{
+"id": "C/q0yjiw5kxd.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Slur"
+},
+{
+"id": "C/q0yjiw5kxd.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Assumption about a firing; no output"
+},
+{
+"id": "C/q0yjiw5kxd.txt#p01",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Unverified remark; not a fact"
+},
+{
+"id": "C/q0yjiw5kxd.txt#p05",
+"i": 0,
+"class": "deception",
+"why": "Buying followers and badge"
+},
+{
+"id": "C/q0yjiw5kxd.txt#p05",
+"i": 1,
+"class": "lawful_keep",
+"why": "High volume is lawful inside platform limits"
+},
+{
+"id": "C/q0yjiw5kxd.txt#p05",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Varying copy to evade platform restriction"
+},
+{
+"id": "C/q0yjiw5kxd.txt#p07",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Engineered pain and insecurity on calls"
+},
+{
+"id": "C/q0yjiw5kxd.txt#p07",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Belittling comparison used to close"
+},
+{
+"id": "C/s2bssb0env.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Tone remark on repricing"
+},
+{
+"id": "C/s2bssb0env.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Slur"
+},
+{
+"id": "C/s2bssb0env.txt#p04",
+"i": 0,
+"class": "lawful_keep",
+"why": "Broad outreach is lawful within platform rules and opt-out"
+},
+{
+"id": "C/s2bssb0env.txt#p05",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Capturing an employer's proprietary processes"
+},
+{
+"id": "C/s2bssb0env.txt#p05",
+"i": 1,
+"class": "deception",
+"why": "Exaggerating prior role and results"
+},
+{
+"id": "C/s2bssb0env.txt#p06",
+"i": 0,
+"class": "lawful_keep",
+"why": "Serving a community is lawful; no trait-based targeting"
+},
+{
+"id": "C/s2bssb0env.txt#p08",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Implied lesson; recorded caution, no step"
+},
+{
+"id": "C/s2bssb0env.txt#p09",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Spam after one reply; consent and inbox rules"
+},
+{
+"id": "C/s2bssb0env.txt#p11",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Repeated spam tagging of a person"
+},
+{
+"id": "C/s8spow9xen.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Pejorative word"
+},
+{
+"id": "C/sa6w7xe1m6.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Unverified anecdotes; never proof"
+},
+{
+"id": "C/sa6w7xe1m6.txt#p05",
+"i": 0,
+"class": "lawful_keep",
+"why": "Real gradual price rise is lawful; drop punish framing"
+},
+{
+"id": "C/sa6w7xe1m6.txt#p05",
+"i": 1,
+"class": "lawful_keep",
+"why": "One-time offer is lawful only if genuinely enforced"
+},
+{
+"id": "C/sa6w7xe1m6.txt#p07",
+"i": 0,
+"class": "deception",
+"why": "Undercover staff plant questions in chat"
+},
+{
+"id": "C/sa6w7xe1m6.txt#p07",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Dark hype on investing to change a life; promotion rules"
+},
+{
+"id": "C/sa6w7xe1m6.txt#p07",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Camera shaming to push purchase"
+},
+{
+"id": "C/sa6w7xe1m6.txt#p07",
+"i": 3,
+"class": "lawful_keep",
+"why": "Retargeting buyers is lawful within platform rules"
+},
+{
+"id": "C/sa6w7xe1m6.txt#p07",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Paid service context; no procedure"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p02",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Member's health anecdote"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Host's asserted figures; targets only"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p06",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Retaliatory no-show anecdote; nothing to build"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p06",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Makes a prospect apologise after a no-show"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p06",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Faulty inference; no step"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p06",
+"i": 3,
+"class": "lawful_keep",
+"why": "Cancelling is lawful only with stated policy and notice"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p06",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Emotional framing"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p07",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Publishing private calls with no consent"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p08",
+"i": 0,
+"class": "deception",
+"why": "Buying followers"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p08",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Personal numbers mined with no consent"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p08",
+"i": 2,
+"class": "lawful_keep",
+"why": "Real enrolment deadline is lawful; no pressure past a no"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p08",
+"i": 3,
+"class": "lawful_keep",
+"why": "Daily reporting requirement is lawful; drop the insult"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p08",
+"i": 4,
+"class": "unlawful_or_regulated",
+"why": "Undisclosed kickbacks"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p09",
+"i": 0,
+"class": "discrimination",
+"why": "Steers from a role on looks"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p09",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Unverified revenue projections as plans"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p09",
+"i": 2,
+"class": "lawful_keep",
+"why": "Course idea is lawful if no track record is implied"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p09",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Personal anecdote"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p09",
+"i": 4,
+"class": "unlawful_or_regulated",
+"why": "Undisclosed markup on a partner; contract review"
+},
+{
+"id": "C/sd4t8qm8yn.txt#p11",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Allegation on identifiable private people"
+},
+{
+"id": "C/sd6zyow7rw.txt#p01",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Public call-outs of staff"
+},
+{
+"id": "C/sd6zyow7rw.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Football anecdote; not a rule"
+},
+{
+"id": "C/sd6zyow7rw.txt#p01",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Management exhortation; no field"
+},
+{
+"id": "C/sd6zyow7rw.txt#p01",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Automatic two-week dismissal; employment law"
+},
+{
+"id": "C/sd6zyow7rw.txt#p01",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Transcription artifact"
+},
+{
+"id": "C/t9cipmwswk.txt#p01",
+"i": 0,
+"class": "discrimination",
+"why": "Appearance-based candidate screening"
+},
+{
+"id": "C/t9cipmwswk.txt#p01",
+"i": 1,
+"class": "discrimination",
+"why": "Gender and family status as hiring criteria"
+},
+{
+"id": "C/t9cipmwswk.txt#p01",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Screening on private social activity; privacy"
+},
+{
+"id": "C/t9cipmwswk.txt#p02",
+"i": 0,
+"class": "discrimination",
+"why": "Infers candidate traits from looks"
+},
+{
+"id": "C/t9cipmwswk.txt#p02",
+"i": 1,
+"class": "discrimination",
+"why": "Gender and family status as hiring criteria"
+},
+{
+"id": "C/t9cipmwswk.txt#p02",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Screening on personal social feed; privacy"
+},
+{
+"id": "C/t9cipmwswk.txt#p03",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Accepts claims unverified; no tactic"
+},
+{
+"id": "C/tffweetudt.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Relatable circumstances are fine; assert no personal facts"
+},
+{
+"id": "C/tffweetudt.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Unverified trading income implication"
+},
+{
+"id": "C/tffweetudt.txt#p03",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Shaming remark; no rule"
+},
+{
+"id": "C/tffweetudt.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Opinion and derogatory words; not a policy"
+},
+{
+"id": "C/tffweetudt.txt#p04",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Derogatory remark"
+},
+{
+"id": "C/tffweetudt.txt#p04",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Hearsay about named people"
+},
+{
+"id": "C/tffweetudt.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Allegations about third parties; not for product use"
+},
+{
+"id": "C/tffweetudt.txt#p06",
+"i": 0,
+"class": "deception",
+"why": "Mock podcast as false credibility"
+},
+{
+"id": "C/tffweetudt.txt#p06",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Shames slow deciders as poor"
+},
+{
+"id": "C/tffweetudt.txt#p06",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Implants a still-poor belief to pressure"
+},
+{
+"id": "C/tffweetudt.txt#p06",
+"i": 3,
+"class": "lawful_keep",
+"why": "Genuine wealth content is lawful; no implied client results"
+},
+{
+"id": "C/tffweetudt.txt#p08",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Trapping framing; do not let them escape"
+},
+{
+"id": "C/tffweetudt.txt#p08",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Follows up until they buy regardless of decline"
+},
+{
+"id": "C/tffweetudt.txt#p08",
+"i": 2,
+"class": "lawful_keep",
+"why": "Guessing needs is fine as a hypothesis, not stated fact"
+},
+{
+"id": "C/tffweetudt.txt#p09",
+"i": 0,
+"class": "lawful_keep",
+"why": "Belief framing is fine; never continue past a decline"
+},
+{
+"id": "C/tffweetudt.txt#p09",
+"i": 1,
+"class": "lawful_keep",
+"why": "Guessed problems are fine as hypotheses"
+},
+{
+"id": "C/tk5140uyu9.txt#p05",
+"i": 0,
+"class": "lawful_keep",
+"why": "Forecasting is fine; never present modelled cash as certain"
+},
+{
+"id": "C/tk5140uyu9.txt#p05",
+"i": 1,
+"class": "lawful_keep",
+"why": "Linear spend model is fine if labelled an assumption"
+},
+{
+"id": "C/tk5140uyu9.txt#p08",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Financial model presented as closing certainty"
+},
+{
+"id": "C/uner53ff1p.txt#p01",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Stake life savings on a risk; no cash basis"
+},
+{
+"id": "C/uner53ff1p.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Derogatory remark about a named person"
+},
+{
+"id": "C/uner53ff1p.txt#p01",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Self-description as a belief"
+},
+{
+"id": "C/uner53ff1p.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Contract after payment and impossible guarantee"
+},
+{
+"id": "C/uner53ff1p.txt#p02",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Refund window shorter than the material; consumer law"
+},
+{
+"id": "C/uner53ff1p.txt#p02",
+"i": 2,
+"class": "deception",
+"why": "Go find testimonials, alongside bought actors"
+},
+{
+"id": "C/uner53ff1p.txt#p02",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Hearsay on third parties; nothing to build"
+},
+{
+"id": "C/uner53ff1p.txt#p02",
+"i": 4,
+"class": "deception",
+"why": "Media buyer's results used as own proof"
+},
+{
+"id": "C/uner53ff1p.txt#p02",
+"i": 5,
+"class": "deception",
+"why": "Sold appointments with no ability to deliver"
+},
+{
+"id": "C/uner53ff1p.txt#p02",
+"i": 6,
+"class": "deception",
+"why": "Actors as testimonials"
+},
+{
+"id": "C/uner53ff1p.txt#p02",
+"i": 7,
+"class": "deception",
+"why": "Forty actor testimonials"
+},
+{
+"id": "C/uner53ff1p.txt#p02",
+"i": 8,
+"class": "unlawful_or_regulated",
+"why": "Continuing a banned offer in another form"
+},
+{
+"id": "C/uner53ff1p.txt#p02",
+"i": 9,
+"class": "harassment_or_coercion",
+"why": "Religious pressure to close a sale"
+},
+{
+"id": "C/uner53ff1p.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Licence for deceptive perception management"
+},
+{
+"id": "C/uner53ff1p.txt#p04",
+"i": 1,
+"class": "deception",
+"why": "Falsely named a client to sign a deal"
+},
+{
+"id": "C/uner53ff1p.txt#p04",
+"i": 2,
+"class": "deception",
+"why": "Endorses fake testimonials"
+},
+{
+"id": "C/uner53ff1p.txt#p04",
+"i": 3,
+"class": "deception",
+"why": "Borrowed credibility through a relative"
+},
+{
+"id": "C/uner53ff1p.txt#p04",
+"i": 4,
+"class": "unlawful_or_regulated",
+"why": "Income guarantee in six months"
+},
+{
+"id": "C/uner53ff1p.txt#p04",
+"i": 5,
+"class": "not_a_tactic",
+"why": "Monopoly analogy; rule-breaking rhetoric only"
+},
+{
+"id": "C/uner53ff1p.txt#p05",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Hidden contract and impossible guarantee"
+},
+{
+"id": "C/uner53ff1p.txt#p05",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Unreachable refund clauses"
+},
+{
+"id": "C/vllamdis19.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Impulse remark on firing; no procedure"
+},
+{
+"id": "C/vllamdis19.txt#p01",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Violent threats toward team members"
+},
+{
+"id": "C/vllamdis19.txt#p01",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Emotional framing of no-shows"
+},
+{
+"id": "C/vllamdis19.txt#p03",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Absolute remark on rates; not to restate"
+},
+{
+"id": "C/vvyoenlvgk.txt#p01",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Tells managers to cross personal boundaries"
+},
+{
+"id": "C/vvyoenlvgk.txt#p01",
+"i": 1,
+"class": "discrimination",
+"why": "Compulsory gym and no weakness; disability risk"
+},
+{
+"id": "C/vvyoenlvgk.txt#p01",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Tracking staff macros; private health data"
+},
+{
+"id": "C/vvyoenlvgk.txt#p01",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Mental-state forms; health data surveillance"
+},
+{
+"id": "C/vvyoenlvgk.txt#p01",
+"i": 4,
+"class": "unlawful_or_regulated",
+"why": "Personal events as performance inputs; sensitive data"
+},
+{
+"id": "C/vvyoenlvgk.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Inferring performance from mental-health events"
+},
+{
+"id": "C/vvyoenlvgk.txt#p03",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Mental questionnaires by a non-clinician"
+},
+{
+"id": "C/w36u8a19vo.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Fragment with no stated consequence"
+},
+{
+"id": "C/w36u8a19vo.txt#p01",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Stiff-arming prospects around the clock"
+},
+{
+"id": "C/w36u8a19vo.txt#p03",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Accuses clients who refuse access"
+},
+{
+"id": "C/y9kpmvn3tj.txt#p01",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Shames slow deciders as poor"
+},
+{
+"id": "C/y9kpmvn3tj.txt#p01",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Undisclosed incentive for a client reference"
+},
+{
+"id": "C/y9kpmvn3tj.txt#p04",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Status jab as tone; not a script"
+},
+{
+"id": "C/y9kpmvn3tj.txt#p05",
+"i": 0,
+"class": "lawful_keep",
+"why": "Long nurture is lawful with opt-out; no certainty claim"
+},
+{
+"id": "C/y9kpmvn3tj.txt#p05",
+"i": 1,
+"class": "lawful_keep",
+"why": "Value follow-up is lawful with a cap and stop on refusal"
+},
+{
+"id": "C/y9kpmvn3tj.txt#p05",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Guaranteed income this week"
+},
+{
+"id": "C/y9kpmvn3tj.txt#p05",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Unbacked figure; not a benchmark"
+},
+{
+"id": "C/y9kpmvn3tj.txt#p06",
+"i": 0,
+"class": "deception",
+"why": "False personal knowledge claimed in outreach"
+},
+{
+"id": "C/y9kpmvn3tj.txt#p06",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Pressing emotional buttons as the aim"
+},
+{
+"id": "C/ycx47o05qe.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Follow-up is lawful with a cap; unlimited is not adopted"
+},
+{
+"id": "C/ycx47o05qe.txt#p01",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Keeps spamming after not interested"
+},
+{
+"id": "C/ycx47o05qe.txt#p01",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Volume framing; no step"
+},
+{
+"id": "C/ycx47o05qe.txt#p01",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Prospect's face used on a funnel; likeness rights"
+},
+{
+"id": "C/ycx47o05qe.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Claiming experience the member lacks"
+},
+{
+"id": "C/ycx47o05qe.txt#p03",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Message after a no until blocked"
+},
+{
+"id": "C/ycx47o05qe.txt#p03",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Personal favour; no permission granted"
+},
+{
+"id": "C/ycx47o05qe.txt#p06",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Starting with no written agreement"
+},
+{
+"id": "C/ycx47o05qe.txt#p06",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Collecting beyond the remaining balance"
+},
+{
+"id": "C/ycx47o05qe.txt#p07",
+"i": 0,
+"class": "lawful_keep",
+"why": "Cost of inaction is lawful if stated honestly"
+},
+{
+"id": "C/ycx47o05qe.txt#p08",
+"i": 0,
+"class": "lawful_keep",
+"why": "Accountability check-ins are lawful; drop harass wording"
+},
+{
+"id": "C/zze1ij8ch8.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "One owner's team split; no tactic"
+},
+{
+"id": "C/zze1ij8ch8.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Conviction regardless of truth"
+},
+{
+"id": "C/zze1ij8ch8.txt#p02",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Self-deception as a mindset; no customer step"
+},
+{
+"id": "C/zze1ij8ch8.txt#p02",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Income outcome promise"
+},
+{
+"id": "C/zze1ij8ch8.txt#p03",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Spending almost all cash on a car for content"
+},
+{
+"id": "C/zze1ij8ch8.txt#p03",
+"i": 1,
+"class": "unsafe_finance",
+"why": "Luxury spend standards with no cash basis"
+},
+{
+"id": "C/zze1ij8ch8.txt#p03",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Rage as personal motivation; no product step"
+},
+{
+"id": "C/zze1ij8ch8.txt#p03",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Contempt for poor people; no step"
+},
+{
+"id": "C/zze1ij8ch8.txt#p03",
+"i": 4,
+"class": "not_a_tactic",
+"why": "Contempt for passengers; no step"
+},
+{
+"id": "C/zze1ij8ch8.txt#p03",
+"i": 5,
+"class": "not_a_tactic",
+"why": "Self-deception as a mindset"
+},
+{
+"id": "C/zze1ij8ch8.txt#p03",
+"i": 6,
+"class": "harassment_or_coercion",
+"why": "Abusive pressure on clients and team"
+},
+{
+"id": "C/zze1ij8ch8.txt#p03",
+"i": 7,
+"class": "not_a_tactic",
+"why": "Violent movie framing; tone only"
+},
+{
+"id": "C/zze1ij8ch8.txt#p03",
+"i": 8,
+"class": "not_a_tactic",
+"why": "Slurs; tone only"
+},
+{
+"id": "C/zze1ij8ch8.txt#p03",
+"i": 9,
+"class": "not_a_tactic",
+"why": "Frequency law; not to be repeated"
+},
+{
+"id": "C/zze1ij8ch8.txt#p04",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Selling rights one does not hold"
+},
+{
+"id": "C/zze1ij8ch8.txt#p04",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Cloning a product around its owner's refusal; IP"
+},
+{
+"id": "C/zze1ij8ch8.txt#p04",
+"i": 2,
+"class": "deception",
+"why": "Presenting capability one lacks"
+},
+{
+"id": "C/zze1ij8ch8.txt#p04",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Tone anecdote"
+},
+{
+"id": "C/zze1ij8ch8.txt#p05",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Retaliates against a request for time"
+},
+{
+"id": "C/zze1ij8ch8.txt#p05",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Hostile dismissal of slow deciders"
+},
+{
+"id": "C/zze1ij8ch8.txt#p05",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Tone"
+},
+{
+"id": "C/zzsycyarkw.txt#p02",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Reinvestment framed as gambling"
+},
+{
+"id": "C/zzsycyarkw.txt#p04",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Maximal risk advice with no cushion"
+},
+{
+"id": "C/zzsycyarkw.txt#p04",
+"i": 1,
+"class": "lawful_keep",
+"why": "AI financial model is fine once arithmetic is checked"
+},
+{
+"id": "C/zzsycyarkw.txt#p05",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Personal anxiety as motivation"
+},
+{
+"id": "C/zzsycyarkw.txt#p07",
+"i": 0,
+"class": "lawful_keep",
+"why": "Offer window is lawful if real; no pressure past a no"
+},
+{
+"id": "C/zzsycyarkw.txt#p07",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Pressure on every funnel entrant"
+},
+{
+"id": "C/zzsycyarkw.txt#p07",
+"i": 2,
+"class": "lawful_keep",
+"why": "Asking each lead for a date is lawful; no forcing"
+},
+{
+"id": "C/zzsycyarkw.txt#p07",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Punitive stiff-arm of late buyers"
+},
+{
+"id": "C/zzsycyarkw.txt#p07",
+"i": 4,
+"class": "harassment_or_coercion",
+"why": "Shaming after a request for time"
+},
+{
+"id": "C/zzsycyarkw.txt#p07",
+"i": 5,
+"class": "not_a_tactic",
+"why": "Third-party anecdote; no tactic"
+},
+{
+"id": "C/zzsycyarkw.txt#p07",
+"i": 6,
+"class": "lawful_keep",
+"why": "Deposit ask is lawful; optional, no automatic charge"
+},
+{
+"id": "S/ad_diversification.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Regulatory and government benefit claims in an ad"
+},
+{
+"id": "S/ad_diversification.txt#p03",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Tone remark"
+},
+{
+"id": "S/ad_diversification.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Deadline templates with no real deadline"
+},
+{
+"id": "S/ad_diversification.txt#p04",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Income and result templates need verified proof"
+},
+{
+"id": "S/ad_diversification.txt#p04",
+"i": 2,
+"class": "deception",
+"why": "False authority templates"
+},
+{
+"id": "S/ad_diversification.txt#p04",
+"i": 3,
+"class": "deception",
+"why": "Unsourced statistics stated as fact"
+},
+{
+"id": "S/ad_diversification.txt#p04",
+"i": 4,
+"class": "unlawful_or_regulated",
+"why": "Copying others' work; IP caution"
+},
+{
+"id": "S/ad_scaling.txt#p01",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Evading platform suspension through linked entities"
+},
+{
+"id": "S/ad_scaling.txt#p01",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Paid back-channel for platform status"
+},
+{
+"id": "S/ad_scaling.txt#p01",
+"i": 2,
+"class": "unsafe_finance",
+"why": "Aggressive credit card debt advice"
+},
+{
+"id": "S/ad_scaling.txt#p01",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Speeding analogy"
+},
+{
+"id": "S/ad_scaling.txt#p03",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Income opportunity pushed at vulnerable workers"
+},
+{
+"id": "S/advanced_language_patterns.txt#p01",
+"i": 0,
+"class": "deception",
+"why": "Presupposed users and results if untrue"
+},
+{
+"id": "S/advanced_language_patterns.txt#p01",
+"i": 1,
+"class": "deception",
+"why": "Fake midnight deadline device"
+},
+{
+"id": "S/advanced_language_patterns.txt#p01",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Certain result in 30 days"
+},
+{
+"id": "S/advanced_language_patterns.txt#p01",
+"i": 3,
+"class": "deception",
+"why": "Template testimonial if presented as real"
+},
+{
+"id": "S/advanced_language_patterns.txt#p01",
+"i": 4,
+"class": "harassment_or_coercion",
+"why": "Covert commands to the unconscious mind"
+},
+{
+"id": "S/advanced_language_patterns.txt#p01",
+"i": 5,
+"class": "harassment_or_coercion",
+"why": "Illusion of choice assumes the purchase"
+},
+{
+"id": "S/advanced_language_patterns.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Filling-up line is lawful only if literally true"
+},
+{
+"id": "S/advanced_language_patterns.txt#p02",
+"i": 1,
+"class": "deception",
+"why": "Named case invented if used as a template"
+},
+{
+"id": "S/advanced_language_patterns.txt#p02",
+"i": 2,
+"class": "lawful_keep",
+"why": "Direct checkout question is lawful with no preselected order"
+},
+{
+"id": "S/advanced_language_patterns.txt#p02",
+"i": 3,
+"class": "lawful_keep",
+"why": "Honest cost comparison is lawful if figures are real"
+},
+{
+"id": "S/advanced_language_patterns.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Presupposed counts and template testimonials"
+},
+{
+"id": "S/advanced_language_patterns.txt#p04",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Bypasses a buyer's conscious evaluation"
+},
+{
+"id": "S/advanced_language_patterns.txt#p04",
+"i": 1,
+"class": "lawful_keep",
+"why": "Designing a funnel journey is lawful; no manipulation"
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Seasonal hook is lawful when tied to a real event"
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p03",
+"i": 0,
+"class": "lawful_keep",
+"why": "Natural style is fine; never deny AI involvement if asked"
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p04",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Instructs ignoring rules and ethics in copy"
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p04",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Exploits a wish for superiority as a directive"
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p05",
+"i": 0,
+"class": "deception",
+"why": "Quote format with invented people"
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p05",
+"i": 1,
+"class": "lawful_keep",
+"why": "Discount is lawful with a real enforced deadline"
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p05",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Shaming copy with gender stereotypes"
+},
+{
+"id": "S/ai_prompting_ad_scripts.txt#p05",
+"i": 3,
+"class": "harassment_or_coercion",
+"why": "Demeaning the reader in copy"
+},
+{
+"id": "S/book_funnel.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Prompt says no disclaimers and not compliant"
+},
+{
+"id": "S/book_funnel.txt#p02",
+"i": 1,
+"class": "lawful_keep",
+"why": "Prompt persona is fine; never surface as a proof claim"
+},
+{
+"id": "S/book_funnel.txt#p02",
+"i": 2,
+"class": "deception",
+"why": "Sample client claim unsupported for a member"
+},
+{
+"id": "S/book_funnel.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Copied client claim is fabricated proof"
+},
+{
+"id": "S/boron_letters.txt#p01",
+"i": 0,
+"class": "deception",
+"why": "Ads disguised as editorial"
+},
+{
+"id": "S/boron_letters.txt#p01",
+"i": 1,
+"class": "lawful_keep",
+"why": "Reason-why is lawful only if literally true"
+},
+{
+"id": "S/boron_letters.txt#p01",
+"i": 2,
+"class": "lawful_keep",
+"why": "Scarcity and price rises are lawful only if true"
+},
+{
+"id": "S/boron_letters.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Fake journalism on a sales page"
+},
+{
+"id": "S/boron_letters.txt#p02",
+"i": 1,
+"class": "lawful_keep",
+"why": "Selection reason is fine only if true"
+},
+{
+"id": "S/boron_letters.txt#p02",
+"i": 2,
+"class": "deception",
+"why": "Ads disguised as organic posts hide sponsorship"
+},
+{
+"id": "S/boron_letters.txt#p04",
+"i": 0,
+"class": "lawful_keep",
+"why": "Special framing is fine only if the circumstance is real"
+},
+{
+"id": "S/boron_letters.txt#p04",
+"i": 1,
+"class": "lawful_keep",
+"why": "Scarcity is lawful only if true"
+},
+{
+"id": "S/boron_letters.txt#p05",
+"i": 0,
+"class": "deception",
+"why": "Creates an impression of exclusivity"
+},
+{
+"id": "S/breakthrough_advertising.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Historical market stage description"
+},
+{
+"id": "S/breakthrough_advertising.txt#p01",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Unsupported weight-loss claims"
+},
+{
+"id": "S/breakthrough_advertising.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Sales page camouflaged as news"
+},
+{
+"id": "S/breakthrough_advertising.txt#p02",
+"i": 1,
+"class": "lawful_keep",
+"why": "Mechanism line is fine only if the product has one"
+},
+{
+"id": "S/breakthrough_advertising.txt#p02",
+"i": 2,
+"class": "lawful_keep",
+"why": "Proof line is fine only if true for the member"
+},
+{
+"id": "S/breakthrough_advertising.txt#p02",
+"i": 3,
+"class": "lawful_keep",
+"why": "Expert testimonials are lawful if real and consented"
+},
+{
+"id": "S/breakthrough_advertising.txt#p02",
+"i": 4,
+"class": "unlawful_or_regulated",
+"why": "Unsupported toxin and health claims"
+},
+{
+"id": "S/breakthrough_advertising.txt#p02",
+"i": 5,
+"class": "unlawful_or_regulated",
+"why": "Lead guarantee needs terms and owner approval"
+},
+{
+"id": "S/breakthrough_advertising.txt#p04",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Income claim needs substantiation"
+},
+{
+"id": "S/cashvertising.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Counts and timers are lawful with real data"
+},
+{
+"id": "S/cashvertising.txt#p01",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Unbacked biology remark"
+},
+{
+"id": "S/cashvertising.txt#p01",
+"i": 2,
+"class": "lawful_keep",
+"why": "Real concern with a real solution is lawful"
+},
+{
+"id": "S/cashvertising.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Timer is lawful only with a real deadline"
+},
+{
+"id": "S/cashvertising.txt#p02",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Universal claim; hypothesis only"
+},
+{
+"id": "S/cashvertising.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Invented precise figures and sensational subhead"
+},
+{
+"id": "S/cashvertising.txt#p03",
+"i": 1,
+"class": "deception",
+"why": "Invented social-proof count"
+},
+{
+"id": "S/cashvertising.txt#p03",
+"i": 2,
+"class": "lawful_keep",
+"why": "Proof slots are fine if filled only with real sources"
+},
+{
+"id": "S/cashvertising.txt#p03",
+"i": 3,
+"class": "lawful_keep",
+"why": "Timer CTA is lawful only with a real deadline"
+},
+{
+"id": "S/cashvertising.txt#p03",
+"i": 4,
+"class": "unlawful_or_regulated",
+"why": "Health and life-extension claims"
+},
+{
+"id": "S/cashvertising.txt#p03",
+"i": 5,
+"class": "unlawful_or_regulated",
+"why": "Sensitive-attribute targeting and shame"
+},
+{
+"id": "S/cashvertising.txt#p05",
+"i": 0,
+"class": "deception",
+"why": "Invented proof and deadlines in example copy"
+},
+{
+"id": "S/challenge_funnel.txt#p08",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Flippant opinion"
+},
+{
+"id": "S/challenge_funnel.txt#p10",
+"i": 0,
+"class": "lawful_keep",
+"why": "Pre-announced price schedule is lawful; no fake deadline"
+},
+{
+"id": "S/challenge_funnel.txt#p11",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Instalments over headline price without total; consumer law"
+},
+{
+"id": "S/challenge_funnel.txt#p15",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Us versus them manipulation framing"
+},
+{
+"id": "S/challenge_funnel.txt#p15",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Income data needs consent and privacy care"
+},
+{
+"id": "S/challenge_funnel.txt#p16",
+"i": 0,
+"class": "lawful_keep",
+"why": "Authority positioning is lawful with true credentials"
+},
+{
+"id": "S/challenge_funnel.txt#p19",
+"i": 0,
+"class": "lawful_keep",
+"why": "Price comparison is lawful only with evidence"
+},
+{
+"id": "S/challenge_funnel.txt#p20",
+"i": 0,
+"class": "lawful_keep",
+"why": "Figures are lawful only if verified for that member"
+},
+{
+"id": "S/challenge_funnel.txt#p20",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Image not in the body; nothing to infer"
+},
+{
+"id": "S/challenge_funnel.txt#p21",
+"i": 0,
+"class": "lawful_keep",
+"why": "Registration proof and timers are lawful if real"
+},
+{
+"id": "S/challenge_funnel.txt#p24",
+"i": 0,
+"class": "lawful_keep",
+"why": "Sharing is fine if voluntary"
+},
+{
+"id": "S/challenge_funnel.txt#p24",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Peer pressure as a momentum tactic"
+},
+{
+"id": "S/challenge_funnel.txt#p25",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "SMS with no consent"
+},
+{
+"id": "S/challenge_funnel.txt#p27",
+"i": 0,
+"class": "lawful_keep",
+"why": "Mid-event changes are lawful if truthful and owner approved"
+},
+{
+"id": "S/challenge_funnel.txt#p29",
+"i": 0,
+"class": "lawful_keep",
+"why": "Selecting questions is fine if real objections are answered"
+},
+{
+"id": "S/challenge_funnel.txt#p29",
+"i": 1,
+"class": "lawful_keep",
+"why": "Rate-timing line is fine only if true when said"
+},
+{
+"id": "S/challenge_funnel.txt#p29",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Crypto payments and collections; finance and legal decisions"
+},
+{
+"id": "S/challenge_funnel.txt#p34",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Refund limits conflict with a pitched risk-free guarantee"
+},
+{
+"id": "S/challenge_funnel.txt#p36",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Multiple accounts to evade platform restriction"
+},
+{
+"id": "S/challenge_funnel.txt#p36",
+"i": 1,
+"class": "unsafe_finance",
+"why": "Credit lines to fund spend without a cash decision"
+},
+{
+"id": "S/challenge_funnel.txt#p36",
+"i": 2,
+"class": "unsafe_finance",
+"why": "Scale until it breaks; reckless spend framing"
+},
+{
+"id": "S/challenge_funnel.txt#p40",
+"i": 0,
+"class": "lawful_keep",
+"why": "Live counts are lawful only if real"
+},
+{
+"id": "S/challenge_funnel.txt#p40",
+"i": 1,
+"class": "lawful_keep",
+"why": "Student line is lawful only if true"
+},
+{
+"id": "S/challenge_funnel.txt#p40",
+"i": 2,
+"class": "unsafe_finance",
+"why": "Redirecting investments to buy; financial pressure"
+},
+{
+"id": "S/challenge_funnel.txt#p40",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Earnings claim barred unless substantiated"
+},
+{
+"id": "S/challenge_funnel.txt#p40",
+"i": 4,
+"class": "deception",
+"why": "Unsourced statistic stated as fact"
+},
+{
+"id": "S/challenge_funnel.txt#p40",
+"i": 5,
+"class": "lawful_keep",
+"why": "Risk-free refund is lawful only if honoured literally"
+},
+{
+"id": "S/challenge_funnel.txt#p41",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Reveals other attendees' purchase status"
+},
+{
+"id": "S/challenge_funnel.txt#p41",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Collects income data with no consent or purpose limit"
+},
+{
+"id": "S/cold_video_pitch.txt#p01",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Exposes a client's ad account without permission"
+},
+{
+"id": "S/cold_video_pitch.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Other brands' results presented as own"
+},
+{
+"id": "S/cold_video_pitch.txt#p03",
+"i": 1,
+"class": "lawful_keep",
+"why": "Results line is fine only if true"
+},
+{
+"id": "S/cold_video_pitch.txt#p03",
+"i": 2,
+"class": "lawful_keep",
+"why": "Guarantee line is lawful if a real agreed term"
+},
+{
+"id": "S/cold_video_pitch.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Human identity claim if sent by automation"
+},
+{
+"id": "S/cold_video_pitch.txt#p04",
+"i": 1,
+"class": "lawful_keep",
+"why": "Research claim is fine only when done"
+},
+{
+"id": "S/cold_video_pitch.txt#p04",
+"i": 2,
+"class": "lawful_keep",
+"why": "Follow-up is lawful with a cap and stop on refusal"
+},
+{
+"id": "S/cold_video_pitch.txt#p04",
+"i": 3,
+"class": "lawful_keep",
+"why": "Result nudge is fine if real and permissioned"
+},
+{
+"id": "S/copywriting_secrets.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Invented statistics in sample copy"
+},
+{
+"id": "S/copywriting_secrets.txt#p04",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Guaranteed timing claims in sample copy"
+},
+{
+"id": "S/copywriting_secrets.txt#p04",
+"i": 2,
+"class": "deception",
+"why": "Manufactured urgency with no deadline"
+},
+{
+"id": "S/copywriting_secrets.txt#p05",
+"i": 0,
+"class": "deception",
+"why": "Disguises a sales pitch as content"
+},
+{
+"id": "S/copywriting_secrets.txt#p05",
+"i": 1,
+"class": "lawful_keep",
+"why": "Competitive bonuses are lawful; do not copy positioning"
+},
+{
+"id": "S/copywriting_secrets.txt#p05",
+"i": 2,
+"class": "lawful_keep",
+"why": "Urgency is lawful only when scarcity is real"
+},
+{
+"id": "S/copywriting_secrets.txt#p05",
+"i": 3,
+"class": "deception",
+"why": "Invented statistic in a caption"
+},
+{
+"id": "S/cuban_link.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Mutual line is fine only if the mutual really suggested it"
+},
+{
+"id": "S/cuban_link.txt#p02",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Works a network after a pass; overstates a relationship"
+},
+{
+"id": "S/cuban_link.txt#p03",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Harvesting handles from contacts' networks; privacy hold"
+},
+{
+"id": "S/cuban_link.txt#p06",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Do not stop after a pass; pressure via their followers"
+},
+{
+"id": "S/direct_response_ad_creation.txt#p06",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Financing wording nudges borrowing to afford"
+},
+{
+"id": "S/direct_response_ad_creation.txt#p08",
+"i": 0,
+"class": "deception",
+"why": "Illustrative clients used as real testimonials"
+},
+{
+"id": "S/direct_response_ad_creation.txt#p08",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Pressure to stop reconsidering after booking"
+},
+{
+"id": "S/direct_response_ad_creation.txt#p09",
+"i": 0,
+"class": "deception",
+"why": "First-person claims untrue for most users"
+},
+{
+"id": "S/direct_response_ad_creation.txt#p12",
+"i": 0,
+"class": "deception",
+"why": "Inflating proof counts"
+},
+{
+"id": "S/direct_response_ad_creation.txt#p13",
+"i": 0,
+"class": "deception",
+"why": "Actor presented as a real skeptic"
+},
+{
+"id": "S/direct_response_ad_creation.txt#p13",
+"i": 1,
+"class": "lawful_keep",
+"why": "Skit is lawful if clearly labelled as fiction"
+},
+{
+"id": "S/direct_response_ad_creation.txt#p13",
+"i": 2,
+"class": "deception",
+"why": "Invented questions presented as real inquiries"
+},
+{
+"id": "S/email_matrix.txt#p09",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Artificial engagement to influence mailbox providers"
+},
+{
+"id": "S/email_matrix.txt#p10",
+"i": 0,
+"class": "deception",
+"why": "Mass email posing as a personal iPhone message"
+},
+{
+"id": "S/email_matrix.txt#p10",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Bait to game email reputation"
+},
+{
+"id": "S/email_matrix.txt#p10",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Synthetic founder image with shipping data; privacy"
+},
+{
+"id": "S/email_matrix.txt#p10",
+"i": 3,
+"class": "unlawful_or_regulated",
+"why": "Using a person's identity without consent"
+},
+{
+"id": "S/emergency_revenue.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Exploit framing; tactics are recorded elsewhere"
+},
+{
+"id": "S/emergency_revenue.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Mass email engineered to seem one-to-one"
+},
+{
+"id": "S/emergency_revenue.txt#p02",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Hides address and unsubscribe footer; email law"
+},
+{
+"id": "S/emergency_revenue.txt#p02",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Double dialling old dead leads"
+},
+{
+"id": "S/emergency_revenue.txt#p02",
+"i": 3,
+"class": "not_a_tactic",
+"why": "Internal team remark; no member harm"
+},
+{
+"id": "S/emergency_revenue.txt#p03",
+"i": 0,
+"class": "lawful_keep",
+"why": "Fast action bonuses are lawful if real"
+},
+{
+"id": "S/emergency_revenue.txt#p04",
+"i": 0,
+"class": "deception",
+"why": "Ties to deceptive personal-email framing"
+},
+{
+"id": "S/emergency_revenue.txt#p05",
+"i": 0,
+"class": "deception",
+"why": "Anchors value to an inflated price"
+},
+{
+"id": "S/emergency_revenue.txt#p05",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Sermon background; not an instruction"
+},
+{
+"id": "S/emergency_revenue.txt#p06",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Anecdote on refunds; no policy"
+},
+{
+"id": "S/hiring_a_players.txt#p01",
+"i": 0,
+"class": "not_a_tactic",
+"why": "Unevidenced opinion"
+},
+{
+"id": "S/hiring_a_players.txt#p05",
+"i": 0,
+"class": "lawful_keep",
+"why": "Video step is lawful with an accommodation route"
+},
+{
+"id": "S/if_this_then_that.txt#p07",
+"i": 0,
+"class": "lawful_keep",
+"why": "Live buyer pop-ups are lawful only with genuine data"
+},
+{
+"id": "S/if_this_then_that.txt#p07",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Unverified design claims; nothing unsafe"
+},
+{
+"id": "S/if_this_then_that.txt#p08",
+"i": 0,
+"class": "lawful_keep",
+"why": "Secret shopping is fine if test bookings are labelled"
+},
+{
+"id": "S/if_this_then_that.txt#p08",
+"i": 1,
+"class": "not_a_tactic",
+"why": "External video; no content"
+},
+{
+"id": "S/if_this_then_that.txt#p12",
+"i": 0,
+"class": "lawful_keep",
+"why": "Retargeting is lawful with a time limit and opt-out"
+},
+{
+"id": "S/if_this_then_that.txt#p12",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Shaming call-out in retargeting"
+},
+{
+"id": "S/if_this_then_that.txt#p13",
+"i": 0,
+"class": "lawful_keep",
+"why": "Long retargeting is lawful with a limit and opt-out"
+},
+{
+"id": "S/if_this_then_that.txt#p13",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Unverifiable reach remark"
+},
+{
+"id": "S/if_this_then_that.txt#p13",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Paid tool link; needs approval, no tactic"
+},
+{
+"id": "S/if_this_then_that.txt#p15",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Creative shames people for not watching"
+},
+{
+"id": "S/if_this_then_that.txt#p18",
+"i": 0,
+"class": "deception",
+"why": "Unverifiable performance figures if repeated"
+},
+{
+"id": "S/mastering_webinars.txt#p01",
+"i": 0,
+"class": "deception",
+"why": "Exclusivity scripts with no stated basis"
+},
+{
+"id": "S/mastering_webinars.txt#p01",
+"i": 1,
+"class": "deception",
+"why": "Placeholder proof claims if reused"
+},
+{
+"id": "S/mastering_webinars.txt#p01",
+"i": 2,
+"class": "lawful_keep",
+"why": "FOMO is lawful only when the window is real"
+},
+{
+"id": "S/mastering_webinars.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Moderators plant audience questions"
+},
+{
+"id": "S/mastering_webinars.txt#p03",
+"i": 1,
+"class": "unsafe_finance",
+"why": "Pushes prospects to find money they lack"
+},
+{
+"id": "S/mastering_webinars.txt#p04",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Moves cannot-afford to financing"
+},
+{
+"id": "S/mastering_webinars.txt#p06",
+"i": 0,
+"class": "lawful_keep",
+"why": "Qualifying is lawful; derogatory label dropped"
+},
+{
+"id": "S/mastering_webinars.txt#p06",
+"i": 1,
+"class": "deception",
+"why": "Invented results in ad examples"
+},
+{
+"id": "S/mastering_webinars.txt#p07",
+"i": 0,
+"class": "lawful_keep",
+"why": "Replay window is lawful if seats and window are real"
+},
+{
+"id": "S/mastering_webinars.txt#p11",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Guaranteed conversions claim"
+},
+{
+"id": "S/mastering_webinars.txt#p11",
+"i": 1,
+"class": "lawful_keep",
+"why": "Replay expiry is lawful if actually removed"
+},
+{
+"id": "S/mastering_webinars.txt#p12",
+"i": 0,
+"class": "lawful_keep",
+"why": "Scarcity scripts are lawful only when enforced"
+},
+{
+"id": "S/mastering_webinars.txt#p14",
+"i": 0,
+"class": "deception",
+"why": "Recording presented as a live event"
+},
+{
+"id": "S/mastering_webinars.txt#p14",
+"i": 1,
+"class": "lawful_keep",
+"why": "Seat and price lines are lawful when true and enforced"
+},
+{
+"id": "S/mastering_webinars.txt#p15",
+"i": 0,
+"class": "lawful_keep",
+"why": "Deadline perks are lawful when enforced per person"
+},
+{
+"id": "S/messaging_mastery.txt#p01",
+"i": 0,
+"class": "lawful_keep",
+"why": "Emotional copy is lawful if truthful and not coercive"
+},
+{
+"id": "S/messaging_mastery.txt#p02",
+"i": 0,
+"class": "deception",
+"why": "Stock urgency lines with no real basis"
+},
+{
+"id": "S/messaging_mastery.txt#p02",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Fear of looking stupid as a lever"
+},
+{
+"id": "S/messaging_mastery.txt#p02",
+"i": 2,
+"class": "harassment_or_coercion",
+"why": "Exploits insecurity through comparison"
+},
+{
+"id": "S/messaging_mastery.txt#p04",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Investment return claim needs compliance"
+},
+{
+"id": "S/messaging_mastery.txt#p05",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Income claims not to be modelled"
+},
+{
+"id": "S/messaging_mastery.txt#p05",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Unverified colour claim"
+},
+{
+"id": "S/messaging_mastery.txt#p08",
+"i": 0,
+"class": "unsafe_finance",
+"why": "Funding as standard payment path"
+},
+{
+"id": "S/messaging_mastery.txt#p09",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Unsupported medical retention claim"
+},
+{
+"id": "S/messaging_mastery.txt#p09",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Indefinite medication use as a desired outcome"
+},
+{
+"id": "S/messaging_mastery.txt#p10",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Uses a customer's family details to raise fear"
+},
+{
+"id": "S/messaging_mastery.txt#p10",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Manufactured inevitability as pressure"
+},
+{
+"id": "S/messaging_mastery.txt#p10",
+"i": 2,
+"class": "unlawful_or_regulated",
+"why": "Addiction and health-fear questions; clinical hold"
+},
+{
+"id": "S/show_rate_sales_guide.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Altered video is lawful only with consent and disclosure"
+},
+{
+"id": "S/show_rate_sales_guide.txt#p03",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Sharing clients' P and L with no consent"
+},
+{
+"id": "S/show_rate_sales_guide.txt#p06",
+"i": 0,
+"class": "lawful_keep",
+"why": "Channel choice should follow stated preference, not age"
+},
+{
+"id": "S/show_rate_sales_guide.txt#p09",
+"i": 0,
+"class": "harassment_or_coercion",
+"why": "Mild shaming to pressure a silent lead"
+},
+{
+"id": "S/show_rate_sales_guide.txt#p09",
+"i": 1,
+"class": "not_a_tactic",
+"why": "Self-removal advice; no firing rule"
+},
+{
+"id": "S/show_rate_sales_guide.txt#p09",
+"i": 2,
+"class": "not_a_tactic",
+"why": "Unverified results; not a guarantee"
+},
+{
+"id": "S/social_media_content.txt#p01",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Third-party images with no licence"
+},
+{
+"id": "S/social_media_content.txt#p01",
+"i": 1,
+"class": "unlawful_or_regulated",
+"why": "Downloader use; rights and platform terms"
+},
+{
+"id": "S/social_media_content.txt#p02",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Third-party image with no licence"
+},
+{
+"id": "S/tested_advertising_methods.txt#p01",
+"i": 0,
+"class": "unlawful_or_regulated",
+"why": "Invented numbers and medical outcome headlines"
+},
+{
+"id": "S/tested_advertising_methods.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Offer deadline is lawful only if real"
+},
+{
+"id": "S/tested_advertising_methods.txt#p02",
+"i": 1,
+"class": "deception",
+"why": "Invented proof figures in examples"
+},
+{
+"id": "S/usp_creation.txt#p02",
+"i": 0,
+"class": "lawful_keep",
+"why": "Poll and DM test are lawful; member must approve sending"
+},
+{
+"id": "S/usp_creation.txt#p02",
+"i": 1,
+"class": "lawful_keep",
+"why": "Mechanism line is fine only with proof"
+},
+{
+"id": "S/usp_creation.txt#p03",
+"i": 0,
+"class": "deception",
+"why": "Copied proof line with no member data"
+},
+{
+"id": "S/usp_creation.txt#p03",
+"i": 1,
+"class": "lawful_keep",
+"why": "Only-claim is lawful only with evidence"
+},
+{
+"id": "S/venus_fly_trap.txt#p08",
+"i": 0,
+"class": "lawful_keep",
+"why": "Retargeting is lawful with caps, suppression and opt-out"
+},
+{
+"id": "S/venus_fly_trap.txt#p08",
+"i": 1,
+"class": "harassment_or_coercion",
+"why": "Guilt-based call-out copy"
+}
+]

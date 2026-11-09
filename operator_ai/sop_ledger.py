@@ -33,7 +33,7 @@ from typing import Any, Callable, Optional
 # source location (read-only)
 # ----------------------------------------------------------------------------------------------------------------------
 def sop_dir() -> Path:
-    env = os.environ.get("OPERATOR_KNOWLEDGE_STORE")
+    env = (os.environ.get("OPERATOR_KNOWLEDGE_STORE") or "").strip()
     cands = []
     if env: cands.append(Path(env) / "views" / "current" / "sops")
     try:
@@ -1322,7 +1322,7 @@ _reg(Workflow(
         S(1, "Use only when needed; effectiveness drops with frequency.", _a(_ER, 17, "only use them as needed")),
         S(2, "Reactivation email to the list: one short lower-case question about the offer/outcome, plain-text feel, compliant footer (opt-out). Hold on the fake 'Sent from my iPhone' footer (see refusals).", _a(_ER, 25, "ask a question about the offer"), _a(_ER, 29, "all lower case"), _a(_ER, 34, "opt out link to unsubscribe")),
         S(3, "'For the dogs' seasonal messaging across ads/email/text/sales for the locked-in segment; real fast-action bonuses only.", _a(_ER, 58, "paid ads, email sequences"), _a(_ER, 84, "fast action bonuses and discounts"), _a(_ER, 91, "anticipate a downtrend in sales volume")),
-        S(4, "Owner closes: take/tag-team calls; work recent unclosed leads backwards with selfie video texts / double dials.", _a(_ER, 99, "getting on some calls yourself"), _a(_ER, 106, "old dead leads to recently unclosed deals"), _a(_ER, 108, "selfie video via text")),
+        S(4, "Owner closes: take/tag-team calls; work recent unclosed leads backwards with selfie video texts; one follow-up call, never a double dial.", _a(_ER, 99, "getting on some calls yourself"), _a(_ER, 106, "old dead leads to recently unclosed deals"), _a(_ER, 108, "selfie video via text")),
         S(5, "'Where did we lose you?' 1-2 sentence feedback email; can automate after e.g. 60 days unclosed.", _a(_ER, 122, "where we lost you"), _a(_ER, 128, "60 days passed and no deal closed")),
         S(6, "Mission-driven pricing only with a REAL charity/mission and truthful framing.", _a(_ER, 143, "spend MORE MONEY than what the offer costs to donate"), _a(_ER, 146, "make sure you have something real")),
         S(7, "Pre-sell a new offer at a discount only if you will deliver it (refund terms clear).", _a(_ER, 155, "presell the new offer")),

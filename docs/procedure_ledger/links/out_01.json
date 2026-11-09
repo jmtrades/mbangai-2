@@ -1,0 +1,614 @@
+[
+{
+"id": "C/3qpvxpvzi0.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::validate",
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_financial_model.py::test_scaling_missing_required_fields_named"
+],
+"note": "Missing numbers are named and held. No gate that stops paid work until the client enters their numbers."
+},
+{
+"id": "C/3qpvxpvzi0.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "A personal mindset exercise; nothing for the app to run."
+},
+{
+"id": "C/40tunn7q56.txt#p01",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Personal bearing on sales calls. No coaching path verified for the power dynamic itself."
+},
+{
+"id": "C/40tunn7q56.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_financial_model.py::test_scenarios_are_labelled_projections_not_revenue"
+],
+"note": "Labelled scenarios exist. Future-upsell LTV and milestone conversation steps are not modelled."
+},
+{
+"id": "C/40tunn7q56.txt#p03",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::deception_flags"
+],
+"tests": [
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Promising first leads or money by a date is blocked as a guarantee. No honest timeline tool found."
+},
+{
+"id": "C/40tunn7q56.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/rev_share.py::new_terms",
+"operator_ai/ops_features.py::rs_create"
+],
+"tests": [
+"tests/test_rev_share.py::test_credited_retainer_not_additive_when_percentage_exceeds_fee"
+],
+"note": "Retainer and rev-share terms are versioned. No milestone-based fee schedule verified."
+},
+{
+"id": "C/40tunn7q56.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Third-party financing set up by the member. No Whop, Splitit or Affirm integration found."
+},
+{
+"id": "C/40tunn7q56.txt#p06",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No code computes a financed monthly figure from principal and rate for a prospect quote."
+},
+{
+"id": "C/40tunn7q56.txt#p07",
+"disposition": "human_only",
+"code": [
+"operator_ai/ops_features.py::rs_invoice"
+],
+"tests": [],
+"note": "Setup-fee framing and contract terms are personal. Only rev-share statement invoices are queued."
+},
+{
+"id": "C/4df7qfxw9e.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/thinking_time.py::bottleneck",
+"operator_ai/thinking_time.py::rank_solutions",
+"operator_ai/ops_features.py::tt_rank"
+],
+"tests": [
+"tests/test_thinking_time.py::test_bottleneck_selection_preserves_uncertainty"
+],
+"note": "Bottleneck and ranking are routed. No weekly trigger, and the four-factor score is not asserted."
+},
+{
+"id": "C/4df7qfxw9e.txt#p02",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Readable tail is a community instruction to post wins; no product procedure."
+},
+{
+"id": "C/4edl3jjizz.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/diagnostic.py::analyse",
+"operator_ai/reporting.py::build_report",
+"operator_ai/ops_features.py::rep_report"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_single_bottleneck_is_deterministic_maths",
+"tests/test_diagnostic_critique.py::test_api_diagnostic_and_demo_label",
+"tests/test_financial_model.py::test_cash_view_separates_money_words_and_leaves_unknowns"
+],
+"note": "Per-stage reads and cash separation are routed. No Looker dashboard; students get 403 on the diagnostic."
+},
+{
+"id": "C/4edl3jjizz.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::budget_change"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_budget_increase_respects_caps_duration_learning_and_profit"
+],
+"note": "Learning window exists only in budget_change, which has no production caller. No 72-hour change gate."
+},
+{
+"id": "C/4edl3jjizz.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/reporting.py::rolling_window",
+"operator_ai/reporting.py::weighted_targets"
+],
+"tests": [
+"tests/test_reporting_truth.py::test_weighted_kpis_from_measured_volume_and_eod_completeness"
+],
+"note": "Rolling 90-day windows and targets are routed. No morning review; report says it is not a bonus plan."
+},
+{
+"id": "C/4edl3jjizz.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute",
+"operator_ai/scaling_plan.py::cash_view"
+],
+"tests": [
+"tests/test_financial_model.py::test_cash_view_separates_money_words_and_leaves_unknowns"
+],
+"note": "Instalments and new revenue needed are separated. Average cash collected as AOV was not verified."
+},
+{
+"id": "C/4edl3jjizz.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute",
+"operator_ai/capacity_model.py::build"
+],
+"tests": [
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling"
+],
+"note": "Sales-to-calls maths tested with ceilings. Applicant and qualification stages were not checked in a test."
+},
+{
+"id": "C/4edl3jjizz.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/reporting.py::weights_from_volume",
+"operator_ai/reporting.py::weighted_targets"
+],
+"tests": [
+"tests/test_reporting_truth.py::test_weighted_kpis_from_measured_volume_and_eod_completeness"
+],
+"note": "Targets split by measured volume. No channel double-down or bonus scheme on average cash."
+},
+{
+"id": "C/4edl3jjizz.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/lifecycle.py::segment",
+"operator_ai/reporting.py::build_report"
+],
+"tests": [
+"tests/test_reporting_truth.py::test_weighted_kpis_from_measured_volume_and_eod_completeness"
+],
+"note": "Lead source is captured. No show-rate or collection comparison by source, and no auto-updated dashboard."
+},
+{
+"id": "C/4edl3jjizz.txt#p08",
+"disposition": "human_only",
+"code": [
+"operator_ai/team_cadence.py::missed_target_review"
+],
+"tests": [
+"tests/test_team_cadence.py::test_missed_target_prompts_enablement_review_not_dismissal"
+],
+"note": "Removal is an owner decision. The app opens an enablement review and refuses to propose dismissal."
+},
+{
+"id": "C/4edl3jjizz.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/reporting.py::export",
+"operator_ai/ops_features.py::rep_export"
+],
+"tests": [
+"tests/test_reporting_truth.py::test_export_is_gated_idempotent_per_period_and_refused_after_ambiguous_failure"
+],
+"note": "Gated report export exists. No Looker Studio dashboard, per-client build or sales demo account."
+},
+{
+"id": "C/4edl3jjizz.txt#p10",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Personal vision reflection; nothing for the app to run."
+},
+{
+"id": "C/4efllssh61.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/diagnostic.py::analyse",
+"operator_ai/diagnostic.py::prescribe"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_single_bottleneck_is_deterministic_maths"
+],
+"note": "Metrics diagnosed and prescribed. Fixes such as new ads, opt-in redesign and emails are not produced here."
+},
+{
+"id": "C/4efllssh61.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/diagnostic.py::analyse"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_single_bottleneck_is_deterministic_maths"
+],
+"note": "Differs from the teaching: bottleneck is the stage furthest below benchmark, not the earliest stage."
+},
+{
+"id": "C/4efllssh61.txt#p03",
+"disposition": "human_only",
+"code": [
+"operator_ai/ad_strategies.py::fatigue_check"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_warm_frequency_8_is_not_fatigue_but_cold_frequency_4_is"
+],
+"note": "Re-recording is done by a person. The app can only flag creative fatigue."
+},
+{
+"id": "C/4efllssh61.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::budget_change"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_budget_increase_respects_caps_duration_learning_and_profit"
+],
+"note": "budget_change enforces a 20% rule and has no production caller. No duplicate-and-refresh flow."
+},
+{
+"id": "C/4efllssh61.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/diagnostic.py::analyse"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_single_bottleneck_is_deterministic_maths"
+],
+"note": "Profitable low-CTR ads are not flagged. Cost per result against ticket price was not asserted."
+},
+{
+"id": "C/6dq3y5u1oj.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/member_lead.py::member_questions",
+"operator_ai/call_review.py::review"
+],
+"tests": [
+"tests/test_lead_qualification.py::test_member_questions_come_from_the_member_profile_not_the_agency_script"
+],
+"note": "Questions and call review exist. Financial and time-frame qualifiers are not specifically asserted."
+},
+{
+"id": "C/6dq3y5u1oj.txt#p02",
+"disposition": "implemented",
+"code": [
+"operator_ai/positioning.py::cpo_profile",
+"operator_ai/ops_features.py::pos_cpo"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_cross_asset_bridge_consistency_same_cpo_in_icp_offer_and_hooks",
+"tests/test_icp_offer_fidelity.py::test_buyer_subtype_order_follows_awareness_not_a_fixed_script"
+],
+"note": "CPO profile from member facts is routed; unknowns are asked, not invented. Rejected source parts not linked."
+},
+{
+"id": "C/6dq3y5u1oj.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::subtype_order",
+"operator_ai/positioning.py::bridge_check"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_buyer_subtype_order_follows_awareness_not_a_fixed_script",
+"tests/test_icp_offer_fidelity.py::test_cross_asset_bridge_consistency_same_cpo_in_icp_offer_and_hooks"
+],
+"note": "Order follows awareness, bridge comes after, consistency checked. Every-item coverage is not asserted."
+},
+{
+"id": "C/6dq3y5u1oj.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::hooks",
+"operator_ai/positioning.py::cpo_profile"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_missing_financial_facts_stay_unknown_and_are_asked_not_invented"
+],
+"note": "Hooks come from CPO facts. No survey intake or AI extraction of customer language or testimonials."
+},
+{
+"id": "C/6dq3y5u1oj.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::cpo_profile"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_three_member_archetypes_get_different_feasible_actions_without_invented_emotions_proof_or_skills"
+],
+"note": "Invented emotions are refused. No optional amplifier step was found in the CPO output."
+},
+{
+"id": "C/6dq3y5u1oj.txt#p06",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; nothing actionable to assess."
+},
+{
+"id": "C/6dq3y5u1oj.txt#p07",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No engage-or-cancel rule for unresponsive booked leads. Pressure wording needs review before building it."
+},
+{
+"id": "C/8ovmnzgkhm.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/reminder_ladder.py::personal_video"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "A real consented selfie video can be attached. Recording and contextual texting stay with a person."
+},
+{
+"id": "C/8ovmnzgkhm.txt#p02",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No check of whether a seller is at scale before allowing automated pre-call follow-up."
+},
+{
+"id": "C/8ovmnzgkhm.txt#p03",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "A threshold definition from one passage, not a procedure. No code uses it."
+},
+{
+"id": "C/8ovmnzgkhm.txt#p04",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; nothing actionable to assess."
+},
+{
+"id": "C/8u9a7a9vkb.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/profile_funnel.py::authority_check"
+],
+"tests": [
+"tests/test_profile_funnel.py::test_new_member_cannot_acquire_fake_authority_testimonials_or_stage_crowds"
+],
+"note": "Authority content is checked against real proof. No nurture sequence for long sales cycles was verified."
+},
+{
+"id": "C/8u9a7a9vkb.txt#p02",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No condensed pre-call sequence with video notes for calls one to three days out."
+},
+{
+"id": "C/8u9a7a9vkb.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::offer_stack"
+],
+"tests": [
+"tests/test_challenge.py::test_offer_stack_rules"
+],
+"note": "Downsell only to those who declined, in challenge offers. No sales-call script; income sharing not supported."
+},
+{
+"id": "C/8u9a7a9vkb.txt#p04",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Choosing one or two sales calls is a person's call structure. Typeform intake not integrated."
+},
+{
+"id": "C/8vd5ktvibf.txt#p01",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "CRM vendor preference the member acts on. No Close-specific setup verified."
+},
+{
+"id": "C/8vd5ktvibf.txt#p02",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Vendor buying advice with one action; nothing for the app to run."
+},
+{
+"id": "C/8vd5ktvibf.txt#p03",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "No support in the source body."
+},
+{
+"id": "C/8xsfb6vgag.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/member_onboard.py::build_roadmap",
+"operator_ai/fulfilment_state.py::plan_client"
+],
+"tests": [
+"tests/test_onboarding_roadmap.py::test_no_dates_or_universal_24h_duration_invented",
+"tests/test_fulfilment_state.py::test_two_clients_with_different_constraints_get_different_orders"
+],
+"note": "Roadmap and task plan exist. Test forbids invented dates, so the seven-day launch is not enforced."
+},
+{
+"id": "C/8xsfb6vgag.txt#p02",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Scope line only, with no steps in the summary."
+},
+{
+"id": "C/8xsfb6vgag.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/cold_pitch.py::build"
+],
+"tests": [
+"tests/test_cold_pitch.py::test_personalised_check_two_prospects_differ_generic_fails"
+],
+"note": "Pitch uses inspected facts. No funnel walk-through or prospect financial model is generated."
+},
+{
+"id": "C/8xsfb6vgag.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling"
+],
+"note": "Works back to calls. DM reply and outreach volumes are not computed."
+},
+{
+"id": "C/8xsfb6vgag.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan",
+"operator_ai/member_lead.py::member_questions"
+],
+"tests": [
+"tests/test_webinar_system.py::test_plan_structure_citations_and_no_names_for_members"
+],
+"note": "Webinar plan and questions exist. No registrant VIP segmentation or bonus design verified."
+},
+{
+"id": "C/8xsfb6vgag.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_compliance.py::check",
+"operator_ai/ad_compliance.py::rewrite"
+],
+"tests": [
+"tests/test_mbang_ai.py::test_income_claims_and_last_chance_never_ship"
+],
+"note": "Income claims are screened. No restricted-vertical flow; \"slick messaging\" evasion is not supported."
+},
+{
+"id": "C/8ynlh2b7rv.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::sequence",
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_system.py::test_plan_structure_citations_and_no_names_for_members"
+],
+"note": "Webinar plan and sequence exist. No two-week warm-community launch calendar verified."
+},
+{
+"id": "C/8ynlh2b7rv.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::cpo_profile",
+"operator_ai/positioning.py::hooks"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_different_offers_produce_different_reachable_icps"
+],
+"note": "ICP and hooks are generated. ICP is not built from client call transcripts."
+},
+{
+"id": "C/8ynlh2b7rv.txt#p03",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No check that judges a webinar deck by the creator's retention figures."
+},
+{
+"id": "C/8ynlh2b7rv.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/diagnostic.py::analyse",
+"operator_ai/diagnostic.py::prescribe"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_single_bottleneck_is_deterministic_maths"
+],
+"note": "Bottleneck maths exists. Permission-to-pitch check and sales-training schedule are not verified."
+},
+{
+"id": "C/8ynlh2b7rv.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/cold_pitch.py::build"
+],
+"tests": [
+"tests/test_cold_pitch.py::test_video_only_member_provided_with_consent_never_synthetic",
+"tests/test_cold_pitch.py::test_personalised_check_two_prospects_differ_generic_fails"
+],
+"note": "Breakout pitch uses a member-provided video and goes to the queue. No prospect list or DM follow-up flow."
+},
+{
+"id": "C/9kz5hou4m6.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::compute",
+"operator_ai/capacity_model.py::build"
+],
+"tests": [
+"tests/test_financial_model.py::test_calls_needed_uses_integer_ceiling"
+],
+"note": "Goal maths and capacity exist. Staff-realism check and per-client sheet are not asserted together."
+},
+{
+"id": "C/9kz5hou4m6.txt#p02",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; nothing actionable to assess."
+},
+{
+"id": "C/9kz5hou4m6.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/funnel_math.py::compute",
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [
+"tests/test_fix5_routes.py::test_funnel_math_exact_and_routed"
+],
+"note": "Cost per booked call and calls needed are computed. Calls-to-bookings step alone was not read in a test."
+},
+{
+"id": "C/9kz5hou4m6.txt#p04",
+"disposition": "human_only",
+"code": [
+"operator_ai/scaling_plan.py::compute"
+],
+"tests": [],
+"note": "Second-offer timing is an owner decision. The maths can be run; no second-offer tool found."
+},
+{
+"id": "C/9kz5hou4m6.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/diagnostic.py::analyse",
+"operator_ai/diagnostic.py::prescribe"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_single_bottleneck_is_deterministic_maths"
+],
+"note": "Stats are diagnosed. No per-client dashboard, CRM or sales-process review bundled with the offer."
+}
+]

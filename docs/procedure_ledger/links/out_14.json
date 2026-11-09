@@ -1,0 +1,621 @@
+[
+{
+"id": "S/emergency_revenue.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/areas/email_send.py::run_sequence",
+"operator_ai/lead_magnet.py::cadence_check"
+],
+"tests": [
+"tests/test_exec_email.py::test_sequence_one_approval_then_tick"
+],
+"note": "Generic approved sequences exist. No slow-period trigger or locked-in-audience targeting was found."
+},
+{
+"id": "S/emergency_revenue.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_followups.py::sweep",
+"operator_ai/areas/email_send.py::suppressed"
+],
+"tests": [
+"tests/test_followup_lifecycle.py::test_each_followup_adds_a_different_asset_and_holds_when_exhausted"
+],
+"note": "Draft follow-ups respect suppression. Whole-list blasts stay gated; this short template is not asserted."
+},
+{
+"id": "S/emergency_revenue.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Offer and mission decision by the owner. Only a sop_ledger record; real mission and payout proof are required."
+},
+{
+"id": "S/emergency_revenue.txt#p06",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No presale flow with a delivery date, refund terms and paid-readback; only a ledger record was found."
+},
+{
+"id": "S/emergency_revenue.txt#p07",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "A person sends this short question to a stalled deal. No specific coaching path was found."
+},
+{
+"id": "S/emergency_revenue.txt#p08",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Offline workshop or consult chosen, priced and run by the owner. No specific coaching path was found."
+},
+{
+"id": "S/emergency_revenue.txt#p09",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "An invitation to message the author on Telegram; nothing for the app to do."
+},
+{
+"id": "S/forester.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::forester_manifest",
+"operator_ai/ad_strategies.py::validate"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_forester_bins_abo_same_audience_one_campaign_per_stage"
+],
+"note": "Manifest validates and compiles; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/forester.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::forester_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_forester_bins_abo_same_audience_one_campaign_per_stage",
+"tests/test_ad_strategies.py::test_forester_bin_rules_fail_closed"
+],
+"note": "Five to twelve videos, same audience and ABO are tested; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/forester.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::forester_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_forester_bins_abo_same_audience_one_campaign_per_stage"
+],
+"note": "Warm custom audience and suppressions are tested; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/forester.txt#p04",
+"disposition": "policy_only",
+"code": [
+"operator_ai/ad_strategies.py::forester_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_forester_bins_abo_same_audience_one_campaign_per_stage"
+],
+"note": "Source conflict resolved as warm-targeted bin 2; test asserts warm audience in the compiled plan."
+},
+{
+"id": "S/forester.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::forester_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_forester_bins_abo_same_audience_one_campaign_per_stage"
+],
+"note": "Bin 2 creatives must differ from bin 1. Sales-cycle content choice is not asserted; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/forester.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::forester_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_forester_bins_abo_same_audience_one_campaign_per_stage"
+],
+"note": "DR stage uses a leads objective and warm audience. Standard-event matching is partial; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/forester.txt#p07",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No cold DR control stage or warm-versus-cold comparison was found in ad_strategies (grep empty outside the ledger)."
+},
+{
+"id": "S/forester.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::forester_manifest",
+"operator_ai/ad_strategies.py::budget_change"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_forester_watch_events_and_bin2_cannot_outrun_bin1"
+],
+"note": "Bin 2 cannot outrun bin 1 by test name; scale-order step is not routed to a member."
+},
+{
+"id": "S/forester.txt#p09",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Undated cost claims with no steps; unverified averages, not a guarantee."
+},
+{
+"id": "S/forester.txt#p10",
+"disposition": "policy_only",
+"code": [
+"operator_ai/spend_guard.py::write_spends"
+],
+"tests": [
+"tests/test_spend_guard.py::test_percent_cap_changes_per_day_and_unknown_amount"
+],
+"note": "Rule: spend stays within what the client allows. spend_guard gates writes; client allowance is the configured cap."
+},
+{
+"id": "S/hammer_them.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::hammer_manifest",
+"operator_ai/ad_strategies.py::validate"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_cbo_cohort_expansion_off_own_exclusions_existing_posts"
+],
+"note": "Campaign is modelled. Foundational-question discovery is not; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/hammer_them.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::validate",
+"operator_ai/ad_strategies.py::hammer_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_fails_on_cta_contamination_pillars_music_licence_and_capabilities"
+],
+"note": "CTA contamination blocks validation and is tested; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/hammer_them.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::hammer_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_cbo_cohort_expansion_off_own_exclusions_existing_posts"
+],
+"note": "Existing posts and cross-post capability are required. Placement rule is not asserted; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/hammer_them.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::hammer_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_cbo_cohort_expansion_off_own_exclusions_existing_posts",
+"tests/test_ad_strategies.py::test_hammer_cbo_is_blocked_on_an_account_without_verified_cbo"
+],
+"note": "CBO and thruplay stage are tested; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/hammer_them.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::validate"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_fails_on_cta_contamination_pillars_music_licence_and_capabilities"
+],
+"note": "Audience under 100 blocks. Broadening the window is left to the operator; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/hammer_them.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::fatigue_check",
+"operator_ai/meta_ads.py::verdict"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_warm_frequency_8_is_not_fatigue_but_cold_frequency_4_is"
+],
+"note": "Frequency read is routed via verdict. Show-up and close-rate watching after launch is not automated."
+},
+{
+"id": "S/hammer_them.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::hammer_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_longform_is_separate_and_abo_or_cbo_with_real_library"
+],
+"note": "Long form is a separate stage and never a gate is not asserted; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/hammer_them.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::hammer_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_longform_is_separate_and_abo_or_cbo_with_real_library"
+],
+"note": "Separate long-form campaign with ABO or CBO is tested; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/hammer_them.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::validate",
+"operator_ai/ad_strategies.py::kill_check"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_fails_on_cta_contamination_pillars_music_licence_and_capabilities",
+"tests/test_strategy_manifests.py::test_warm_frequency_is_not_cold_fatigue_and_profitable_low_ctr_survives"
+],
+"note": "Music and frequency rules tested. kill_check has no production caller; placement tips are not asserted."
+},
+{
+"id": "S/hammer_them.txt#p10",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::hammer_email_plan"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_email_plan_under_15_with_reminders_quiet_hours_and_stops"
+],
+"note": "Plan is capped and honours quiet hours and stops, but has no production caller, so a member cannot reach it."
+},
+{
+"id": "S/hammer_them.txt#p11",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "no_body is true and the ledger marks every field not applicable. No enforcing code applies."
+},
+{
+"id": "S/hammer_them.txt#p12",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::validate",
+"operator_ai/lead_magnet.py::cadence_check"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_fails_on_cta_contamination_pillars_music_licence_and_capabilities",
+"tests/test_lead_magnet.py::test_cadence_validator_keeps_weekly_cta_and_value_emails_not_daily_sales"
+],
+"note": "CTA rules exist per surface. The ad versus pre-call email distinction is not asserted as one rule."
+},
+{
+"id": "S/hiring_a_players.txt#p01",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Hiring mindset for the owner, who sets incentives. No coaching path specific to it was found."
+},
+{
+"id": "S/hiring_a_players.txt#p02",
+"disposition": "implemented",
+"code": [
+"operator_ai/hiring.py::build_scorecard"
+],
+"tests": [
+"tests/test_hiring_lifecycle.py::test_scorecard_traceable_plain_mission_ranked_outcomes",
+"tests/test_hiring_lifecycle.py::test_scorecard_rejects_bad_mission_and_outcome_counts"
+],
+"note": "Owner route hire_role only. Mission, 4-8 ranked outcomes and rubric are traceable; owner decides."
+},
+{
+"id": "S/hiring_a_players.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/hiring.py::find_candidates"
+],
+"tests": [
+"tests/test_hiring.py::test_find_candidates_public_snippets_only"
+],
+"note": "Public-snippet search exists. Sourcing channel volume and A-player environment steps are not modelled."
+},
+{
+"id": "S/hiring_a_players.txt#p04",
+"disposition": "implemented",
+"code": [
+"operator_ai/hiring.py::hiring_video_plan",
+"operator_ai/hiring.py::batch_shortlist"
+],
+"tests": [
+"tests/test_hiring_lifecycle.py::test_video_type_and_batch_shortlist_role_appropriate"
+],
+"note": "Owner route only. Picks video type by role and shortlists as a batch; no earnings claims allowed."
+},
+{
+"id": "S/hiring_a_players.txt#p05",
+"disposition": "implemented",
+"code": [
+"operator_ai/hiring.py::application_form",
+"operator_ai/hiring.py::video_reference",
+"operator_ai/hiring.py::intake_application"
+],
+"tests": [
+"tests/test_hiring_lifecycle.py::test_candidate_video_is_a_consent_gated_reference",
+"tests/test_hiring_lifecycle.py::test_protected_traits_rejected_everywhere"
+],
+"note": "Owner route only. Form plus consent-gated video reference; protected traits are refused."
+},
+{
+"id": "S/hiring_a_players.txt#p06",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "no_body is true; the ledger marks the fields unknown. No enforcing code applies."
+},
+{
+"id": "S/hiring_a_players.txt#p07",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "no_body is true; the ledger marks the fields unknown. No enforcing code applies."
+},
+{
+"id": "S/if_this_then_that.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/diagnostic.py::analyse",
+"operator_ai/diagnostic.py::diagnose"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_api_diagnostic_and_demo_label",
+"tests/test_diagnostic_fidelity.py::test_same_data_same_diagnosis_twice"
+],
+"note": "POST /api/diagnostic returns one bottleneck; test shows students get 403, so this is owner-side."
+},
+{
+"id": "S/if_this_then_that.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/agents/ads_ops.py::diagnose"
+],
+"tests": [],
+"note": "Flags CTR under 2% and advises 72-hour rotation; no test found. Rotation is advice, not an action."
+},
+{
+"id": "S/if_this_then_that.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::learning_diagnosis"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_cyclic_ladder_no_false_schedule_and_diagnosis"
+],
+"note": "Near and far logic tested, only reached inside cyclic_manifest; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/if_this_then_that.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/advice_math.py::ad_budget",
+"operator_ai/agents/ads_ops.py::diagnose"
+],
+"tests": [
+"tests/test_meta_run_ads.py::test_auto_cap_off_by_default_daily_check_only_proposes"
+],
+"note": "Budget advice exists. Audience-size check and 20% cut then 10-20% rescale steps are not implemented."
+},
+{
+"id": "S/if_this_then_that.txt#p05",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Undated audience-size and Q4 2020 assertions with no steps; not verified platform rules."
+},
+{
+"id": "S/if_this_then_that.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_chain.py::show_up_sequence",
+"operator_ai/reminder_ladder.py::plan"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_plan_order_due_times_attendee_tz_and_past_due_skipped"
+],
+"note": "Reminder ladder is tested. Resell rewrite and closer personal outreach are drafts, and the 30-35% trigger is absent."
+},
+{
+"id": "S/if_this_then_that.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/ecommerce.py::checkout_clarity",
+"operator_ai/ecommerce.py::recovery_proposal"
+],
+"tests": [
+"tests/test_ecommerce.py::test_checkout_clarity_is_acceptance_data_not_button_colour",
+"tests/test_ecommerce.py::test_recovery_only_for_eligible_non_buyer_within_window"
+],
+"note": "Clarity and recovery exist, owner side. Green buttons are declined; catalog feed retargeting is not live."
+},
+{
+"id": "S/if_this_then_that.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/sales_line.py::score_call",
+"operator_ai/agent.py::more_hooks"
+],
+"tests": [],
+"note": "Call scoring and hooks exist. The audience-versus-hook decision tree is not implemented and no test was read."
+},
+{
+"id": "S/if_this_then_that.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::venus_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_venus_ordering_no_intro_cta_three_categories_and_10s_goal"
+],
+"note": "Order and no-CTA intro are tested; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/if_this_then_that.txt#p10",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Cross-reference only (see 3.1 explanation); nothing actionable."
+},
+{
+"id": "S/if_this_then_that.txt#p11",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::venus_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_venus_ordering_no_intro_cta_three_categories_and_10s_goal"
+],
+"note": "Stage v1 targets cold DR audiences in the test; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/if_this_then_that.txt#p12",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::script_for",
+"operator_ai/video_ads.py::launch_creatives"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_script_for_variant_keeps_one_reason_and_one_action"
+],
+"note": "Hook, body and CTA scripts exist. The 60-second, 2-minute and retargeting format set is not modelled."
+},
+{
+"id": "S/if_this_then_that.txt#p13",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::harvester_manifest",
+"operator_ai/ad_strategies.py::forester_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_harvester_windows_overrides_and_dwell_is_not_watch"
+],
+"note": "Multi-stage system is modelled and tested; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/if_this_then_that.txt#p14",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::harvester_window",
+"operator_ai/ad_strategies.py::harvester_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_harvester_windows_overrides_and_dwell_is_not_watch"
+],
+"note": "Windows are tested, but harvester_window has no production caller. Audience build is not routed."
+},
+{
+"id": "S/if_this_then_that.txt#p15",
+"disposition": "gap",
+"code": [
+"operator_ai/ad_strategies.py::watch_event"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_harvester_windows_overrides_and_dwell_is_not_watch"
+],
+"note": "No time-on-page audiences exist; dwell is explicitly not a watch signal. watch_event has no production caller."
+},
+{
+"id": "S/if_this_then_that.txt#p16",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Ledger records only an ambiguous day boundary and conflicting audience windows; no steps."
+},
+{
+"id": "S/if_this_then_that.txt#p17",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::next_showing",
+"operator_ai/webinarrun.py::automation_gate"
+],
+"tests": [
+"tests/test_webinar_states.py::test_automation_gate_showings_and_on_demand_labels"
+],
+"note": "Automated showings and honest labels exist. An attendance comparison test for on-demand is not provided."
+},
+{
+"id": "S/if_this_then_that.txt#p18",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No generator for 5-10 variations per placement was found; only general creative variants exist."
+},
+{
+"id": "S/mastering_vsls.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::vsl_payload",
+"operator_ai/positioning.py::validate_vsl_usp"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_two_members_differ_and_both_satisfy_the_ledger"
+],
+"note": "VSL page and checks are member-specific. The full ordered script flow is not asserted step by step."
+},
+{
+"id": "S/mastering_vsls.txt#p02",
+"disposition": "policy_only",
+"code": [
+"operator_ai/positioning.py::validate_vsl_usp",
+"operator_ai/positioning.py::facts_guard"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_no_borrowed_earnings_and_no_phantom_price_reductions"
+],
+"note": "Body lines are placeholders; member facts must fill them. Borrowed earnings and phantom reductions are tested."
+},
+{
+"id": "S/mastering_vsls.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::proof_slot"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_proof_slot_is_empty_until_member_supplies_and_verifies"
+],
+"note": "Page proof needs member verification. Screenshots are not placed inside the VSL script itself."
+},
+{
+"id": "S/mastering_vsls.txt#p04",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No length rule by audience affluence was found. support.target_minutes and cold_pitch length are unrelated."
+},
+{
+"id": "S/mastering_vsls.txt#p05",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No play-rate or VSL watch metric exists (grep for play rate is empty)."
+},
+{
+"id": "S/mastering_vsls.txt#p06",
+"disposition": "implemented",
+"code": [
+"operator_ai/positioning.py::validate_vsl_usp"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_vsl_usp_constraints_survive_and_breaking_any_one_is_reported"
+],
+"note": "Hidden price is reported as an issue; called from vslfunnel and the member positioning route."
+}
+]

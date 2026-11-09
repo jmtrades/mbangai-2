@@ -1,0 +1,687 @@
+[
+{
+"id": "S/challenge_funnel.txt#p32",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::analyse_cohort"
+],
+"tests": [
+"tests/test_challenge.py::test_cohort_analysis_observed_vs_projection_and_full_cost_roi"
+],
+"note": "Observed metrics and full-cost ROI exist. Attribution models and segment conversion analysis are missing."
+},
+{
+"id": "S/challenge_funnel.txt#p33",
+"disposition": "partial",
+"code": [
+"operator_ai/cohort_economics.py::cohort_metrics"
+],
+"tests": [
+"tests/test_exact_money.py::test_cohort_metrics_exact_and_json_safe_across_two_businesses"
+],
+"note": "Cohort maths exists; no CLV formula by source or segment (AOV x frequency x lifespan less CAC) was seen."
+},
+{
+"id": "S/challenge_funnel.txt#p34",
+"disposition": "partial",
+"code": [
+"operator_ai/refund_triage.py::request",
+"operator_ai/refund_triage.py::retention_options",
+"operator_ai/challenge.py::refund_case_payload"
+],
+"tests": [
+"tests/test_refund_triage.py::test_cancellation_is_honoured_before_any_retention_and_terms_are_preserved",
+"tests/test_challenge.py::test_refund_hook_goes_through_refund_triage_and_only_reconciled_removes_access"
+],
+"note": "Cancel before retention and terms kept are tested. Buyer qualification and engagement steps are not."
+},
+{
+"id": "S/challenge_funnel.txt#p35",
+"disposition": "partial",
+"code": [
+"operator_ai/agents/accountability.py::run"
+],
+"tests": [
+"tests/test_accountability_dedupe.py::test_medium_risk_opted_out_gets_personal_checkin_task"
+],
+"note": "Student risk check-ins exist. Payment-trouble alerts and win-back offers are not implemented."
+},
+{
+"id": "S/challenge_funnel.txt#p36",
+"disposition": "partial",
+"code": [
+"operator_ai/ops_features.py::team_capacity"
+],
+"tests": [
+"tests/test_api_ops.py::test_team_capacity_and_plan"
+],
+"note": "Team capacity exists. No stress test (grep empty); payment terms and redundant accounts are not covered."
+},
+{
+"id": "S/challenge_funnel.txt#p37",
+"disposition": "implemented",
+"code": [
+"operator_ai/parity_pack.py::closer_capacity"
+],
+"tests": [
+"tests/test_parity_pack.py::test_capacity_core"
+],
+"note": "Tool call in agent_methodlab. Capacity = closers x days x calls; compared with booked calls. Rule of thumb is editable."
+},
+{
+"id": "S/challenge_funnel.txt#p38",
+"disposition": "partial",
+"code": [
+"operator_ai/meta_ads.py::scale_winners"
+],
+"tests": [
+"tests/test_meta_run_ads.py::test_scale_needs_approval_and_is_capped_at_20_percent_a_day"
+],
+"note": "Raises need approval and are capped at 20% a day, so doubling is not offered; no week 3-4 decision rule."
+},
+{
+"id": "S/challenge_funnel.txt#p39",
+"disposition": "partial",
+"code": [
+"operator_ai/diagnostic.py::analyse",
+"operator_ai/agents/ads_ops.py::diagnose"
+],
+"tests": [
+"tests/test_diagnostic_critique.py::test_api_diagnostic_and_demo_label"
+],
+"note": "Bottleneck diagnosis exists, owner side (students get 403). The listed cause-to-solution playbook is not asserted."
+},
+{
+"id": "S/challenge_funnel.txt#p40",
+"disposition": "partial",
+"code": [
+"operator_ai/challenge.py::copy_violations"
+],
+"tests": [
+"tests/test_challenge.py::test_copy_rules"
+],
+"note": "Blocks guarantees, fake counters, resets and plants. No earnings disclosure rule exists (grep empty)."
+},
+{
+"id": "S/challenge_funnel.txt#p41",
+"disposition": "partial",
+"code": [
+"operator_ai/legal.py::privacy",
+"operator_ai/refund_triage.py::request"
+],
+"tests": [
+"tests/test_refund_triage.py::test_case_log_and_export_hold_no_secrets_or_medical_detail"
+],
+"note": "Case logs are redacted and privacy page exists. Privacy-safe room names and recording notices are not asserted."
+},
+{
+"id": "S/challenge_funnel.txt#p42",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Programme mindset and framing for the operator. Nothing for the app to execute."
+},
+{
+"id": "S/cold_video_pitch.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/cold_pitch.py::build",
+"operator_ai/prospect_finder.py::score"
+],
+"tests": [
+"tests/test_cold_pitch.py::test_artifact_structure_sequence_and_rubric_pass"
+],
+"note": "Member route cp_build drafts the pitch. Lead list loading into a sheet and filming setup are not covered."
+},
+{
+"id": "S/cold_video_pitch.txt#p02",
+"disposition": "implemented",
+"code": [
+"operator_ai/cold_pitch.py::build",
+"operator_ai/cold_pitch.py::personalised"
+],
+"tests": [
+"tests/test_cold_pitch.py::test_artifact_structure_sequence_and_rubric_pass",
+"tests/test_cold_pitch.py::test_personalised_check_two_prospects_differ_generic_fails"
+],
+"note": "Script order and personalisation tested via cp_build. App drafts the script; the member records the video."
+},
+{
+"id": "S/cold_video_pitch.txt#p03",
+"disposition": "implemented",
+"code": [
+"operator_ai/cold_pitch.py::build",
+"operator_ai/cold_pitch.py::numbers_check"
+],
+"tests": [
+"tests/test_cold_pitch.py::test_artifact_structure_sequence_and_rubric_pass",
+"tests/test_cold_pitch.py::test_only_verified_member_proof_no_borrowed_results_or_numbers"
+],
+"note": "Proof, objection and CTA sections exist; only verified member proof is used and borrowed results are withheld."
+},
+{
+"id": "S/cold_video_pitch.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/cold_pitch.py::build",
+"operator_ai/outreach_loop.py::draft_followup"
+],
+"tests": [
+"tests/test_webinar_chain.py::test_delivery_steps_follow_outreach_rules",
+"tests/test_agent.py::test_send_requests_never_send_and_outreach_only_reaches_the_queue"
+],
+"note": "Queues drafts for approval. Multi-channel DM sends and follow-up regardless of reply are not automated."
+},
+{
+"id": "S/confirmation_page.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/reminder_ladder.py::confirmation_assets",
+"operator_ai/webinar_chain.py::thank_you_page"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "Slots are ready or blocked per member asset. Due-diligence narrative is guidance text, not asserted."
+},
+{
+"id": "S/confirmation_page.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/reminder_ladder.py::confirmation_assets"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "Welcome video slot blocked until member supplies one; page falls back to text. Script is not checked."
+},
+{
+"id": "S/confirmation_page.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/reminder_ladder.py::confirmation_assets"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "Up to 4 breakout slots need a video or answer. Mining closers and public reviews is not implemented."
+},
+{
+"id": "S/confirmation_page.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::proof_slot"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_proof_slot_is_empty_until_member_supplies_and_verifies"
+],
+"note": "Only verified proof shows. The home-run, mid-level and worst-case tiers are not modelled."
+},
+{
+"id": "S/confirmation_page.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::recorded_objections",
+"operator_ai/reminder_ladder.py::confirmation_assets"
+],
+"tests": [
+"tests/test_webinar_states.py::test_popup_needs_real_objections_and_teaches_them"
+],
+"note": "Recorded objections exist for webinars. No closer feedback loop or show-rate drop-off trigger for the page."
+},
+{
+"id": "S/copywriting_secrets.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::buying_reasons",
+"operator_ai/positioning.py::cpo_profile"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_reasons_come_from_profile_fields_and_marked_testimonials"
+],
+"note": "Buying reasons and profile exist. The ten-reason list and F.R.E.D. avatar step are not asserted."
+},
+{
+"id": "S/copywriting_secrets.txt#p02",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "no_body is true; the ledger marks the fields unknown. No enforcing code applies."
+},
+{
+"id": "S/copywriting_secrets.txt#p03",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "A private visualisation exercise for the writer. No coaching path was found."
+},
+{
+"id": "S/copywriting_secrets.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/guardrails.py::subject_flags",
+"operator_ai/creative_brief.py::variant"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_deceptive_subject_lines"
+],
+"note": "Deceptive subject lines are flagged. Curiosity templates and PQR squared structures are not implemented."
+},
+{
+"id": "S/copywriting_secrets.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/experiments.py::hook_test_plan",
+"operator_ai/profile_funnel.py::content_plan"
+],
+"tests": [
+"tests/test_experiments.py::test_hook_test_plan_from_video_creatives_single_factor_vs_multivariate"
+],
+"note": "Hook tests and member-adapted content exist. Temperature-segmented pages and week plan are not built."
+},
+{
+"id": "S/cuban_link.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/referrals.py::add_contact",
+"operator_ai/referrals.py::draft_intro",
+"operator_ai/referrals.py::set_terms"
+],
+"tests": [
+"tests/test_referrals.py::test_relationship_evidence_is_required_and_links_are_not_relationships",
+"tests/test_referrals.py::test_intro_drafts_wait_for_approval_and_never_impersonate_the_mutual"
+],
+"note": "Member route and chat path. Warm-first, named mutuals and disclosed incentive are tested; offer fit is not."
+},
+{
+"id": "S/cuban_link.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/referrals.py::map_from_text",
+"operator_ai/referrals.py::add_second_degree"
+],
+"tests": [
+"tests/test_referrals.py::test_cuban_link_ask_maps_five_names_queues_drafts_and_never_makes_an_ad_manifest"
+],
+"note": "Maps member-typed names only. The 50-name target and social follower research are not implemented."
+},
+{
+"id": "S/cuban_link.txt#p03",
+"disposition": "implemented",
+"code": [
+"operator_ai/referrals.py::add_second_degree",
+"operator_ai/referrals.py::draft_intro"
+],
+"tests": [
+"tests/test_referrals.py::test_second_degree_only_through_a_named_first_degree_contact",
+"tests/test_referrals.py::test_relationship_evidence_is_required_and_links_are_not_relationships"
+],
+"note": "Links are not relationships; no scraping surface; the ask goes to the named bridge, never impersonates."
+},
+{
+"id": "S/cuban_link.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/referrals.py::summary",
+"operator_ai/referrals.py::draft_intro"
+],
+"tests": [
+"tests/test_referrals.py::test_stage_transitions_need_evidence_and_go_one_step_at_a_time"
+],
+"note": "Stages and drafts are tracked. Daily and weekly quotas and hit-rate by source are not implemented."
+},
+{
+"id": "S/cuban_link.txt#p05",
+"disposition": "implemented",
+"code": [
+"operator_ai/referrals.py::agree_terms",
+"operator_ai/referrals.py::terms_text",
+"operator_ai/referrals.py::fee_for"
+],
+"tests": [
+"tests/test_referrals.py::test_fee_needs_written_terms_and_cleared_funds"
+],
+"note": "Written terms are required before a fee; verbal agreement is refused and fees wait for cleared funds."
+},
+{
+"id": "S/cuban_link.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/referrals.py::advance",
+"operator_ai/referrals.py::summary"
+],
+"tests": [
+"tests/test_referrals.py::test_stage_transitions_need_evidence_and_go_one_step_at_a_time"
+],
+"note": "Evidence-gated stages exist. The 14-day plan and a pass or decline step were not seen."
+},
+{
+"id": "S/cuban_link.txt#p07",
+"disposition": "implemented",
+"code": [
+"operator_ai/referrals.py::agree_terms",
+"operator_ai/referrals.py::fee_for",
+"operator_ai/referrals.py::draft_intro"
+],
+"tests": [
+"tests/test_referrals.py::test_fee_needs_written_terms_and_cleared_funds",
+"tests/test_referrals.py::test_intro_drafts_wait_for_approval_and_never_impersonate_the_mutual"
+],
+"note": "Terms in writing, percentage disclosed in the ask, fee only on cleared funds. App does not pay the fee."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::variant",
+"operator_ai/video_ads.py::find_hooks"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_ad_playbook_script_hook_body_cta_hold_one_reason_and_one_action",
+"tests/test_video_ads.py::test_hooks_have_reasons_and_skip_income_claims"
+],
+"note": "One-action scripts and hooks exist. In-market sub-segment identification is not asserted."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/meta_ads.py::build_spec"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_longform_is_separate_and_abo_or_cbo_with_real_library"
+],
+"note": "Launch specs exist. No dynamic creative (only a ledger record); the CBO spend threshold is not asserted."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::thunderdome_manifest",
+"operator_ai/ad_strategies.py::hammer_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_longform_is_separate_and_abo_or_cbo_with_real_library"
+],
+"note": "ABO and CBO are per-strategy, not a spend-based choice; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/meta_ads.py::verdict",
+"operator_ai/ad_strategies.py::thunderdome_judgement"
+],
+"tests": [
+"tests/test_strategy_manifests.py::test_thunderdome_judgement_winners_and_context_qualified_decline"
+],
+"note": "Judgement logic is tested but has no production caller; meta_ads.verdict is the routed read."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/meta_ads.py::verdict",
+"operator_ai/meta_ads.py::scale_winners"
+],
+"tests": [
+"tests/test_meta_run_ads.py::test_never_pauses_profitable_low_ctr",
+"tests/test_financial_model.py::test_full_cost_view_gates_scale_wording"
+],
+"note": "Cost-based verdicts and approved scaling exist. Lead quality is not part of the variation decision."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::continuity"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_reason_continuity_detects_a_hook_bolted_onto_another_reasons_body"
+],
+"note": "Checks ad reason continuity. Headline mirroring, hero and friction rules on the page are not asserted."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::form_first",
+"operator_ai/vslfunnel.py::vsl_payload"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_hydra_form_first_never_rejects_a_non_watcher"
+],
+"note": "Form-first flow exists. No choice rule between the two layouts is asserted."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_chain.py::thank_you_page",
+"operator_ai/reminder_ladder.py::confirmation_assets"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "Confirmation page exists. Disclaimer placement rules for regulated niches were not found."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::proof_slot",
+"operator_ai/book_funnel.py::check_copy"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_proof_slot_is_empty_until_member_supplies_and_verifies"
+],
+"note": "Unverified proof never shows on VSL pages. Ad testimonials and unpolished style are not asserted."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p10",
+"disposition": "partial",
+"code": [
+"operator_ai/meta_ads.py::scale_winners",
+"operator_ai/ad_strategies.py::budget_change"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_budget_increase_respects_caps_duration_learning_and_profit",
+"tests/test_meta_run_ads.py::test_scale_needs_approval_and_is_capped_at_20_percent_a_day"
+],
+"note": "Approved 20% raises are routed. The 5-7 day stability and capacity checks are not in the routed path."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p11",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::hammer_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_cbo_cohort_expansion_off_own_exclusions_existing_posts"
+],
+"note": "Post-booking content campaign is modelled, but no route or tool builds a manifest for a member."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p12",
+"disposition": "partial",
+"code": [
+"operator_ai/agent.py::more_hooks",
+"operator_ai/ad_strategies.py::campaign_decline"
+],
+"tests": [
+"tests/test_strategy_manifests.py::test_thunderdome_judgement_winners_and_context_qualified_decline"
+],
+"note": "New hooks can be drafted. Decline signal has no production caller; no 2-4 week refresh schedule."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p13",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::label_set",
+"operator_ai/creative_brief.py::variant"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_diversified_means_distinct_reasons_not_hook_presenter_or_background_swaps"
+],
+"note": "Reason diversity is checked. Body-style frameworks such as skit or Q&A are not modelled."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p14",
+"disposition": "partial",
+"code": [
+"operator_ai/video_ads.py::launch_creatives",
+"operator_ai/video_ads.py::copy_for"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_ad_playbook_script_hook_body_cta_hold_one_reason_and_one_action"
+],
+"note": "Scripts and cuts are supported. Filming is human; the naming convention and approval checklist are not asserted."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p15",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::brief"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_cadence_never_defaults_to_high_volume_and_carries_source_inconsistency"
+],
+"note": "Brief carries a member-specific cadence. No recurring monthly batch or cost-creep trigger was seen."
+},
+{
+"id": "S/direct_response_ad_creation.txt#p16",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "No trigger or steps; the ledger marks steps and artifacts unavailable."
+},
+{
+"id": "S/email_matrix.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/lifecycle.py::segment",
+"operator_ai/lifecycle.py::plan"
+],
+"tests": [
+"tests/test_lifecycle_segments.py::test_segments_trace_to_crm_signals_and_unknowns_are_honest",
+"tests/test_lifecycle_segments.py::test_two_members_two_segments_different_content_and_cadence"
+],
+"note": "Fifteen dimensions traced from CRM, with unknowns honest. A form segmentation question is not asserted."
+},
+{
+"id": "S/email_matrix.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/lifecycle.py::origin_reminder",
+"operator_ai/lead_followups.py::draft"
+],
+"tests": [
+"tests/test_lifecycle_segments.py::test_origin_reminder_only_where_a_sales_team_speaks_to_the_lead"
+],
+"note": "Origin details are reused for sales-led leads. Other lead messages are not asserted to do this."
+},
+{
+"id": "S/email_matrix.txt#p03",
+"disposition": "implemented",
+"code": [
+"operator_ai/lifecycle.py::in_window"
+],
+"tests": [
+"tests/test_lifecycle_segments.py::test_quiet_hours_shift_into_recipient_window",
+"tests/test_lifecycle_segments.py::test_email_executor_sequence_due_moves_into_recipient_window"
+],
+"note": "Moves due times into recipient afternoon window; transactional avoids night only. 3 pm is a window, not exact."
+},
+{
+"id": "S/email_matrix.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/lifecycle.py::origin_reminder"
+],
+"tests": [
+"tests/test_lifecycle_segments.py::test_origin_reminder_only_where_a_sales_team_speaks_to_the_lead"
+],
+"note": "Text names the ad, page, form and answers. Screenshots are not included; the trigger is at lead-in only."
+},
+{
+"id": "S/email_matrix.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/ecommerce.py::complementary_proposal"
+],
+"tests": [
+"tests/test_ecommerce.py::test_complementary_requires_verified_purchase_inventory_permission_exclusions"
+],
+"note": "Post-purchase proposal exists for owners. No credibility video library mapped to buyer state."
+},
+{
+"id": "S/email_matrix.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/guardrails.py::subject_flags"
+],
+"tests": [
+"tests/test_content_policy.py::test_guardrail_deceptive_subject_lines"
+],
+"note": "Deceptive subjects are flagged. Length, personalisation tags and a hooks log are not implemented."
+},
+{
+"id": "S/email_matrix.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/areas/email_send.py::footer",
+"operator_ai/areas/email_send.py::suppressed"
+],
+"tests": [
+"tests/test_exec_email.py::test_gmail_unsubscribe_reply_and_bounce"
+],
+"note": "Footer, unsubscribe and suppression exist. Send-schedule consistency and from-name rules are not asserted."
+},
+{
+"id": "S/email_matrix.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/areas/email_send.py::suppressed"
+],
+"tests": [
+"tests/test_exec_email.py::test_gmail_unsubscribe_reply_and_bounce",
+"tests/test_exec_email.py::test_sendgrid_suppressions_pulled_into_do_not_email"
+],
+"note": "Bounces are suppressed. Removing unengaged subscribers and correcting misspelled addresses are not implemented."
+},
+{
+"id": "S/email_matrix.txt#p09",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Tool selection is a person's choice. Named tools are not endorsed; no coaching path was found."
+},
+{
+"id": "S/email_matrix.txt#p10",
+"disposition": "gap",
+"code": [
+"operator_ai/areas/email_send.py::send_one"
+],
+"tests": [],
+"note": "No dynamic-image overlay (grep empty). Any engagement-bait reply trick would need review before building."
+},
+{
+"id": "S/emergency_revenue.txt#p01",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Owner judgement on cash need. No emergency-cash mode; list-blast deception it introduces is refused elsewhere."
+},
+{
+"id": "S/emergency_revenue.txt#p02",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::deception_flags",
+"operator_ai/areas/email_send.py::footer"
+],
+"tests": [
+"tests/test_exec_email.py::test_gmail_unsubscribe_reply_and_bounce"
+],
+"note": "Fake phone signature and hidden opt-out are refused as tactics; no specific guard found. Owner closes is human."
+}
+]

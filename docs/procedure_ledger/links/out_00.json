@@ -1,0 +1,619 @@
+[
+{
+"id": "C/0ayitm2bhk.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/retention.py::fit_review",
+"operator_ai/retention.py::plan"
+],
+"tests": [
+"tests/test_retention_star.py::test_client_fit_exception_never_ends_a_rent_covering_client_before_replacement"
+],
+"note": "Replace-before-exit review on the retention route. Owner decides; nothing auto-terminates."
+},
+{
+"id": "C/0ayitm2bhk.txt#p02",
+"disposition": "human_only",
+"code": [
+"operator_ai/rev_share.py::new_terms"
+],
+"tests": [],
+"note": "Repricing and tier moves are the owner's decision. Only versioned rev-share terms exist; no tier-migration tool."
+},
+{
+"id": "C/0ayitm2bhk.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/retention.py::assess_evidence",
+"operator_ai/retention.py::plan"
+],
+"tests": [
+"tests/test_retention_star.py::test_pillars_assessed_from_recorded_evidence_only"
+],
+"note": "Client evidence review exists. No weekly self-audit trigger or per-client weekly financial model."
+},
+{
+"id": "C/0e8sps56df.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/vslfunnel.py::tracked_events",
+"operator_ai/journey.py::tracking_decision"
+],
+"tests": [
+"tests/test_tracking_consent.py::test_unqualified_lead_never_reports_a_lead_even_if_asked"
+],
+"note": "Pixel gated by qualification route and consent on one page, not two separate confirmation pages."
+},
+{
+"id": "C/0e8sps56df.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/member_lead.py::member_questions"
+],
+"tests": [
+"tests/test_lead_qualification.py::test_member_questions_come_from_the_member_profile_not_the_agency_script"
+],
+"note": "Qualifying questions come from the member profile. No step asks salespeople which lead types they hate."
+},
+{
+"id": "C/0e8sps56df.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/ops_features.py::pf_align",
+"operator_ai/profile_funnel.py::content_plan",
+"operator_ai/profile_funnel.py::authority_check"
+],
+"tests": [
+"tests/test_profile_funnel.py::test_different_industry_and_sophistication_give_different_content"
+],
+"note": "Plan and authority check are routed. No AI content-bank generation; borrowed authority is refused."
+},
+{
+"id": "C/0seno5wkiw.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/capacity_model.py::person_capacity",
+"operator_ai/call_review.py::review"
+],
+"tests": [
+"tests/test_capacity_model.py::test_sales_cycle_exception_ramping_rep_not_judged"
+],
+"note": "Capacity, call review and objection collection exist. No price-up-front rule."
+},
+{
+"id": "C/0seno5wkiw.txt#p02",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "No support in the source body."
+},
+{
+"id": "C/18xjhqc3re.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_system.py::test_plan_structure_citations_and_no_names_for_members"
+],
+"note": "Webinar build exists via goal engine. No decision that picks funnel type from conversion strength."
+},
+{
+"id": "C/18xjhqc3re.txt#p02",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::teaches_tactic"
+],
+"tests": [
+"tests/test_deception.py::test_retrieved_planted_questioner_passage_is_excluded_not_turned_into_advice"
+],
+"note": "Posting prepared questions as audience chat is planted-questioner deception; the passage guard excludes it."
+},
+{
+"id": "C/18xjhqc3re.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_system.py::test_plan_structure_citations_and_no_names_for_members"
+],
+"note": "Run of show transfers with placeholders and no borrowed names. Paid-traffic step was not checked."
+},
+{
+"id": "C/18xjhqc3re.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/call_review.py::review",
+"operator_ai/profile_funnel.py::engagement_next_step"
+],
+"tests": [
+"tests/test_agentic_fixes.py::test_call_review_flags_guarantees_on_the_call",
+"tests/test_profile_funnel.py::test_engagement_never_authorises_an_outgoing_dm"
+],
+"note": "Call review is routed. Engager voice-note DMs are refused; no live price-objection support."
+},
+{
+"id": "C/1il5gan3u8.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/reminder_ladder.py::confirmation_assets"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "Confirmation breakouts hold answers. No group-chat framing message or value-email step for booked prospects."
+},
+{
+"id": "C/1il5gan3u8.txt#p02",
+"disposition": "implemented",
+"code": [
+"operator_ai/lead_magnet.py::ladder",
+"operator_ai/lead_magnet.py::cadence_check",
+"operator_ai/ops_features.py::lm_weekly"
+],
+"tests": [
+"tests/test_lead_magnet.py::test_member_specific_ladder_small_resource_to_longer_webinar_with_gaps_not_inventions",
+"tests/test_lead_magnet.py::test_cadence_validator_keeps_weekly_cta_and_value_emails_not_daily_sales"
+],
+"note": "Ladder and weekly plan are routed; cadence check rejects daily CTAs; missing assets stay gaps."
+},
+{
+"id": "C/1il5gan3u8.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/team_cadence.py::handoff",
+"operator_ai/thinking_time.py::time_blocks"
+],
+"tests": [
+"tests/test_team_cadence.py::test_complete_handoff_is_owner_draft",
+"tests/test_thinking_time.py::test_time_blocks_respect_commitments_and_working_hours_and_never_write_calendar"
+],
+"note": "Deadlines and blocks are proposed. No Trello or ClickUp board tracking found."
+},
+{
+"id": "C/1il5gan3u8.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/team_cadence.py::missed_target_review",
+"operator_ai/team_cadence.py::handoff"
+],
+"tests": [
+"tests/test_team_cadence.py::test_missed_target_prompts_enablement_review_not_dismissal"
+],
+"note": "Missed KPI opens an enablement review. No setter-need calculation, bonus plan or ranking email."
+},
+{
+"id": "C/1il5gan3u8.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/roles/extras.py::unit_economics",
+"operator_ai/funnel_math.py::compute"
+],
+"tests": [
+"tests/test_fix7_unit_economics.py::test_picks_unit_economics_not_research",
+"tests/test_financial_model.py::test_acquisition_only_verdict_says_so_and_never_claims_business_profit"
+],
+"note": "Unit economics maths exists. No single sheet of funnel gaps, P&L and weekly/monthly/quarterly goals."
+},
+{
+"id": "C/1il5gan3u8.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/ops_features.py::tt_blocks",
+"operator_ai/thinking_time.py::time_blocks",
+"operator_ai/thinking_time.py::rank_solutions"
+],
+"tests": [
+"tests/test_thinking_time.py::test_time_blocks_respect_commitments_and_working_hours_and_never_write_calendar",
+"tests/test_thinking_time.py::test_no_named_person_impersonation_or_visible_mandate"
+],
+"note": "Blocks, questions and ranking are routed. No voice-note context intake; named-person persona is refused."
+},
+{
+"id": "C/1il5gan3u8.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/team_cadence.py::propose_cadence",
+"operator_ai/call_review.py::review"
+],
+"tests": [
+"tests/test_team_cadence.py::test_two_members_get_different_cadences"
+],
+"note": "Cadence proposal and call review exist. Training, wins and peer call-review days are not run or enforced."
+},
+{
+"id": "C/1il5gan3u8.txt#p08",
+"disposition": "implemented",
+"code": [
+"operator_ai/lead_magnet.py::cadence_check",
+"operator_ai/ops_features.py::lm_weekly"
+],
+"tests": [
+"tests/test_lead_magnet.py::test_cadence_validator_keeps_weekly_cta_and_value_emails_not_daily_sales"
+],
+"note": "Weekly plan route; validator enforces 5-7 value emails and one booking CTA. Sending stays gated."
+},
+{
+"id": "C/1il5gan3u8.txt#p09",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Anecdotal volume and income figures about named people; not a procedure. Must not be reused as claims."
+},
+{
+"id": "C/1ipku3qx11.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/growth_systems.py::assign_cleaner",
+"operator_ai/growth_systems.py::reactivation_sweep"
+],
+"tests": [
+"tests/test_followup_lifecycle.py::test_cleaner_assignment_records_transfer_and_excludes_fresh_and_never_contact"
+],
+"note": "Cleaner routes record owner transfers. team_cadence.commission_owner has no production caller."
+},
+{
+"id": "C/1ipku3qx11.txt#p02",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; nothing actionable to assess."
+},
+{
+"id": "C/28bli82xop.txt#p01",
+"disposition": "human_only",
+"code": [
+"operator_ai/ops_features.py::pp_build"
+],
+"tests": [
+"tests/test_practice_plan.py::test_two_members_get_different_actionable_practice_without_each_others_facts"
+],
+"note": "Weekly wins are run by people on a group call. The practice plan route can coach the content practice."
+},
+{
+"id": "C/28bli82xop.txt#p02",
+"disposition": "rejected",
+"code": [
+"operator_ai/guardrails.py::deception_flags",
+"operator_ai/growth_systems.py::reactivation_sweep"
+],
+"tests": [
+"tests/test_deception.py::test_each_tactic_blocks_in_every_mode_and_clean_copy_passes"
+],
+"note": "Promised 10% conversion is a guarantee and is blocked. Honest reactivation drafts exist separately."
+},
+{
+"id": "C/28bli82xop.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_followups.py::draft"
+],
+"tests": [
+"tests/test_followup_lifecycle.py::test_each_followup_adds_a_different_asset_and_holds_when_exhausted"
+],
+"note": "Follow-ups use a different real asset each time. No content made for one specific prospect."
+},
+{
+"id": "C/28bli82xop.txt#p04",
+"disposition": "human_only",
+"code": [
+"operator_ai/rev_share.py::new_terms"
+],
+"tests": [],
+"note": "Standing and fee negotiation are personal. Rev-share terms are versioned; milestone deferral not verified."
+},
+{
+"id": "C/30nal07mp3.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::hammer_manifest",
+"operator_ai/meta_ads.py::spec_from_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_cbo_cohort_expansion_off_own_exclusions_existing_posts",
+"tests/test_ad_strategies.py::test_hammer_cbo_is_blocked_on_an_account_without_verified_cbo"
+],
+"note": "Manifest tested, but spec_from_manifest has no production caller, so members cannot launch it."
+},
+{
+"id": "C/30nal07mp3.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::hammer_manifest",
+"operator_ai/meta_ads.py::spec_from_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_hammer_cbo_cohort_expansion_off_own_exclusions_existing_posts"
+],
+"note": "Existing-post ad sets with own 3s exclusions are modelled and tested, but no route launches them."
+},
+{
+"id": "C/30nal07mp3.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::fatigue_check"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_warm_frequency_8_is_not_fatigue_but_cold_frequency_4_is"
+],
+"note": "Warm frequency is read against a target. No per-video comparison or hook-revision note."
+},
+{
+"id": "C/30nal07mp3.txt#p04",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; nothing actionable to assess."
+},
+{
+"id": "C/30nal07mp3.txt#p05",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; nothing actionable to assess."
+},
+{
+"id": "C/30nal07mp3.txt#p06",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Row has no extracted summary; nothing actionable to assess."
+},
+{
+"id": "C/37109ll7so.txt#p01",
+"disposition": "human_only",
+"code": [
+"operator_ai/reminder_ladder.py::confirmation_assets"
+],
+"tests": [],
+"note": "Talking to lost leads is done by a person. Findings can only be entered as confirmation-page content."
+},
+{
+"id": "C/37109ll7so.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/local_seo.py::plan",
+"operator_ai/ops_features.py::seo_plan"
+],
+"tests": [
+"tests/test_local_seo.py::test_duplicate_doorway_pages_detected"
+],
+"note": "Neighbourhood drafts with internal links are routed, preview-only. Doorway pages refused; no WordPress publish."
+},
+{
+"id": "C/37109ll7so.txt#p03",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "A participant's own ascension model, not presented as teaching that applies to members."
+},
+{
+"id": "C/38dh0v08n4.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/agents/sales.py::route_lead"
+],
+"tests": [
+"tests/test_lead_qualification.py::test_routing_to_nurture_setter_closer_with_reasons"
+],
+"note": "Hot, warm and cold tiers route leads. No lukewarm tier or CRM pull segmented by booking month."
+},
+{
+"id": "C/38dh0v08n4.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_followups.py::draft"
+],
+"tests": [
+"tests/test_followup_lifecycle.py::test_each_followup_adds_a_different_asset_and_holds_when_exhausted"
+],
+"note": "Asset-led drafts wait for owner approval. Value density and contextual long-form are not asserted."
+},
+{
+"id": "C/38dh0v08n4.txt#p03",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No code re-segments a lead between warm, lukewarm and cold from changes in responsiveness."
+},
+{
+"id": "C/38dh0v08n4.txt#p04",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No private Q&A invite or recurring call for unclosed warm leads found."
+},
+{
+"id": "C/38dh0v08n4.txt#p05",
+"disposition": "gap",
+"code": [
+"operator_ai/capacity_model.py::person_capacity"
+],
+"tests": [
+"tests/test_capacity_model.py::test_sales_cycle_exception_ramping_rep_not_judged"
+],
+"note": "sales_cycle_days is a typed input. Nothing computes it from first-booked-call and payment dates."
+},
+{
+"id": "C/38dh0v08n4.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_followups.py::lifecycle",
+"operator_ai/reminder_ladder.py::personal_video"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "Lead lifecycle and reminders exist. No pipeline value view or WhatsApp group attendance flow verified."
+},
+{
+"id": "C/3covebw2fu.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/cold_pitch.py::build",
+"operator_ai/ops_features.py::cp_build"
+],
+"tests": [
+"tests/test_cold_pitch.py::test_personalised_check_two_prospects_differ_generic_fails"
+],
+"note": "Pitch built from inspected prospect facts on a route; generic pitches fail. Sends stay in the queue."
+},
+{
+"id": "C/3covebw2fu.txt#p02",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Challenging a client's target after a win is a live conversation. No coaching path found for it."
+},
+{
+"id": "C/3covebw2fu.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_followups.py::draft"
+],
+"tests": [
+"tests/test_followup_lifecycle.py::test_each_followup_adds_a_different_asset_and_holds_when_exhausted"
+],
+"note": "Existing assets can be sent as follow-ups. Nothing makes a reel from pipeline problems."
+},
+{
+"id": "C/3covebw2fu.txt#p04",
+"disposition": "rejected",
+"code": [
+"operator_ai/profile_funnel.py::engagement_next_step"
+],
+"tests": [
+"tests/test_profile_funnel.py::test_engagement_never_authorises_an_outgoing_dm"
+],
+"note": "Engagement never authorises an outgoing message, so the app will not do voice-note DMs to engagers."
+},
+{
+"id": "C/3covebw2fu.txt#p05",
+"disposition": "human_only",
+"code": [
+"operator_ai/thinking_time.py::time_blocks"
+],
+"tests": [
+"tests/test_thinking_time.py::test_time_blocks_respect_commitments_and_working_hours_and_never_write_calendar"
+],
+"note": "Daily routine a person keeps. Blocks can be proposed; the 4-hour outreach rule is not enforced."
+},
+{
+"id": "C/3crgnbco77.txt#p01",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No minimum-ticket rule that declines deals below a floor, and no Trello or ClickUp task board."
+},
+{
+"id": "C/3crgnbco77.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/guardrails.py::deception_flags"
+],
+"tests": [
+"tests/test_deception.py::test_real_deadline_with_basis_passes_and_unclear_one_goes_to_a_person"
+],
+"note": "Only real deadlines pass; fake scarcity blocked. No tool for testing bonuses or decision reasons."
+},
+{
+"id": "C/3crgnbco77.txt#p03",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Agreeing a decision date is a live sales conversation. No coaching path verified."
+},
+{
+"id": "C/3crgnbco77.txt#p04",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "A speaking style for sales conversations; nothing for the app to execute."
+},
+{
+"id": "C/3crgnbco77.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/booking_state.py::reschedule"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_draft_ladder_due_times_past_due_skipped_cancel_stops_and_moved_booking_redrafts"
+],
+"note": "Moved bookings are tracked and reminders redrafted. No immediate call or same-day rebooking prompt."
+},
+{
+"id": "C/3l3vz6szha.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/reminder_ladder.py::confirmation_assets"
+],
+"tests": [
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "Answer videos can sit on the confirmation page. No first-contact question prompt was found."
+},
+{
+"id": "C/3l3vz6szha.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/content_engine.py::collect_objections",
+"operator_ai/call_review.py::review"
+],
+"tests": [],
+"note": "Objections are collected from call reviews for content. Passing questions into the VSL and sales-aid work is not built."
+},
+{
+"id": "C/3l3vz6szha.txt#p03",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "An exposure figure given as a rationale, not a step. Do not reuse it as a claim."
+},
+{
+"id": "C/3l3vz6szha.txt#p04",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No booking flow opens slots about three days out after pre-call communication."
+},
+{
+"id": "C/3l3vz6szha.txt#p05",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No pre-frame message generator for each pre-selling video sent to a lead was verified."
+},
+{
+"id": "C/3qpvxpvzi0.txt#p01",
+"disposition": "human_only",
+"code": [
+"operator_ai/rev_share.py::new_terms"
+],
+"tests": [],
+"note": "Pricing mindset and premium stance are personal. Only deal terms can be recorded."
+},
+{
+"id": "C/3qpvxpvzi0.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/funnel_math.py::compute",
+"operator_ai/rev_share.py::new_terms"
+],
+"tests": [
+"tests/test_financial_model.py::test_scenarios_are_labelled_projections_not_revenue"
+],
+"note": "Projections stay labelled as projections. No prospect-specific growth pitch tool."
+},
+{
+"id": "C/3qpvxpvzi0.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/profile_funnel.py::label_assumptions"
+],
+"tests": [
+"tests/test_profile_funnel.py::test_unsupported_market_assumptions_stay_test_hypotheses"
+],
+"note": "Unsupported forecasts stay hypotheses. No milestone price schedule or reels-per-day input KPI tracker."
+}
+]

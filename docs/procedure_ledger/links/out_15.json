@@ -1,0 +1,657 @@
+[
+{
+"id": "S/mastering_vsls.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::qualify",
+"operator_ai/positioning.py::validate_vsl_usp"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_qualify_uses_shared_normaliser_negation_decimal_k_unknowns",
+"tests/test_icp_offer_fidelity.py::test_vsl_usp_constraints_survive_and_breaking_any_one_is_reported"
+],
+"note": "Qualification and price transparency exist. Effect on sales-team lead quality is not measured."
+},
+{
+"id": "S/mastering_vsls.txt#p08",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Optional copying of a supplied template by the person. No in-app mini-webinar template path was seen."
+},
+{
+"id": "S/mastering_webinars.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan",
+"operator_ai/webinarrun.py::run_of_show"
+],
+"tests": [
+"tests/test_webinar_states.py::test_cold_and_warm_run_of_show_distinct_classic_kept"
+],
+"note": "Classic, cold and warm run-of-show exist. The affluent seven-segment framework is not one of them."
+},
+{
+"id": "S/mastering_webinars.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::plan"
+],
+"tests": [
+"tests/test_webinar_states.py::test_cold_and_warm_run_of_show_distinct_classic_kept"
+],
+"note": "Minutes are computed per template; the 0:00-1:05 affluent allocation is not implemented."
+},
+{
+"id": "S/mastering_webinars.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::recorded_objections",
+"operator_ai/webinarrun.py::faq_for"
+],
+"tests": [
+"tests/test_webinar_states.py::test_popup_needs_real_objections_and_teaches_them"
+],
+"note": "Real objections are used. Early naming of concerns and Feel-Felt-Found stages are not asserted."
+},
+{
+"id": "S/mastering_webinars.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::offer_draft",
+"operator_ai/refund_triage.py::retention_options"
+],
+"tests": [
+"tests/test_fix4_answers.py::test_claim_question_may_mention_guarantee_but_fake_proof_is_bad"
+],
+"note": "Terms come from the member. Payment-plan and financing presentation rules were not found."
+},
+{
+"id": "S/mastering_webinars.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/scaling_plan.py::scenarios"
+],
+"tests": [
+"tests/test_financial_model.py::test_scenarios_are_labelled_projections_not_revenue"
+],
+"note": "Three projections exist, but no copied webinar financial model or stage KPI sheet."
+},
+{
+"id": "S/mastering_webinars.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/creative_brief.py::script_for",
+"operator_ai/experiments.py::hook_test_plan"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_ad_playbook_script_hook_body_cta_hold_one_reason_and_one_action",
+"tests/test_creative_diversification.py::test_reason_continuity_detects_a_hook_bolted_onto_another_reasons_body"
+],
+"note": "Hook, reasons and one CTA are tested. In-market targeting steps for webinar registration are not routed."
+},
+{
+"id": "S/mastering_webinars.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_chain.py::thank_you_page",
+"operator_ai/webinarrun.py::post_chat"
+],
+"tests": [
+"tests/test_webinar_states.py::test_popup_needs_real_objections_and_teaches_them"
+],
+"note": "Survey answers and page draft exist. Show-rate variable and host video are not asserted."
+},
+{
+"id": "S/mastering_webinars.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::queue_pre",
+"operator_ai/webinar_system.py::sequence"
+],
+"tests": [
+"tests/test_growth_systems_t215.py::test_webinar_registration_lands_in_leads_registrants_and_reminders"
+],
+"note": "Reminder drafts are queued. The named pre and post email sequence is not asserted email by email."
+},
+{
+"id": "S/mastering_webinars.txt#p09",
+"disposition": "implemented",
+"code": [
+"operator_ai/webinarrun.py::queue_sms"
+],
+"tests": [
+"tests/test_webinar_states.py::test_sms_variants_sop_four_text_and_late_signup"
+],
+"note": "sop4 variant: two early no-link texts, then final-hour and live with the link. Consent is required."
+},
+{
+"id": "S/mastering_webinars.txt#p10",
+"disposition": "partial",
+"code": [
+"operator_ai/roles/extras.py::retargeting",
+"operator_ai/ad_strategies.py::fatigue_check"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_warm_frequency_8_is_not_fatigue_but_cold_frequency_4_is"
+],
+"note": "Warm frequency policy exists. No registrant-only retargeting campaign or 15-20 piece set is built."
+},
+{
+"id": "S/mastering_webinars.txt#p11",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::phase",
+"operator_ai/webinarrun.py::offer_deadline"
+],
+"tests": [
+"tests/test_webinar_states.py::test_replay_expiry_preserved_and_offer_deadline_honest"
+],
+"note": "72h replay and honest deadlines are tested. Replay page layout and announcement emails are not asserted."
+},
+{
+"id": "S/mastering_webinars.txt#p12",
+"disposition": "partial",
+"code": [
+"operator_ai/webinar_system.py::queue_noshows",
+"operator_ai/webinarrun.py::queue_post"
+],
+"tests": [
+"tests/test_webinar_states.py::test_attendee_and_noshow_branches_are_exclusive_and_idempotent"
+],
+"note": "No-show and attendee branches are tested. The separate follow-up event flow is not implemented."
+},
+{
+"id": "S/mastering_webinars.txt#p13",
+"disposition": "implemented",
+"code": [
+"operator_ai/webinarrun.py::automation_gate"
+],
+"tests": [
+"tests/test_webinar_states.py::test_automation_gate_showings_and_on_demand_labels"
+],
+"note": "Automation refused until owner confirms proven live runs; owner settings route, not member-facing."
+},
+{
+"id": "S/mastering_webinars.txt#p14",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::run_of_show"
+],
+"tests": [
+"tests/test_webinar_states.py::test_automation_gate_showings_and_on_demand_labels",
+"tests/test_challenge.py::test_replay_expiry_and_live_vs_recorded"
+],
+"note": "Labels stay honest for automated showings. Editing the recording is human work; no edit tooling here."
+},
+{
+"id": "S/mastering_webinars.txt#p15",
+"disposition": "partial",
+"code": [
+"operator_ai/webinarrun.py::next_showing",
+"operator_ai/webinarrun.py::settings_"
+],
+"tests": [
+"tests/test_webinar_states.py::test_automation_gate_showings_and_on_demand_labels"
+],
+"note": "Showings and on-demand labels exist. Hype video and email sequence are not asserted; fake urgency is refused."
+},
+{
+"id": "S/messaging_mastery.txt#p01",
+"disposition": "implemented",
+"code": [
+"operator_ai/positioning.py::cpo_profile",
+"operator_ai/positioning.py::hooks"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_buyer_subtype_order_follows_awareness_not_a_fixed_script",
+"tests/test_icp_offer_fidelity.py::test_cross_asset_bridge_consistency_same_cpo_in_icp_offer_and_hooks"
+],
+"note": "Member route pos_cpo. Circumstance, problem and outcome come from member facts; unknowns are asked."
+},
+{
+"id": "S/messaging_mastery.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::_conditions",
+"operator_ai/positioning.py::cpo_profile"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_three_member_archetypes_get_different_feasible_actions_without_invented_emotions_proof_or_skills"
+],
+"note": "Conditions are from member facts and emotions are not invented. Amplifier lists are not applied."
+},
+{
+"id": "S/messaging_mastery.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/market_psych.py::majority_hook",
+"operator_ai/positioning.py::awareness_of"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_different_offers_produce_different_reachable_icps"
+],
+"note": "Reachable ICP and majority hook exist. Show-rate trigger and burning-now segment are not asserted."
+},
+{
+"id": "S/messaging_mastery.txt#p04",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Judgement on messaging to wealthy buyers; no circles or triangles model (grep empty) and no coaching path found."
+},
+{
+"id": "S/messaging_mastery.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::cpo_profile",
+"operator_ai/positioning.py::hooks"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_cross_asset_bridge_consistency_same_cpo_in_icp_offer_and_hooks",
+"tests/test_outcomes_and_plan.py::test_before_after_visuals_removed_from_ads_only"
+],
+"note": "CPO and hooks exist. The week-by-week plan and 2-4 avatar documents are not produced."
+},
+{
+"id": "S/messaging_mastery.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::cpo_profile",
+"operator_ai/positioning.py::archetype"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_cross_asset_bridge_consistency_same_cpo_in_icp_offer_and_hooks"
+],
+"note": "One CPO carries across assets. Several archetypes in one webinar, or split webinars, are not implemented."
+},
+{
+"id": "S/messaging_mastery.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::bridge_check",
+"operator_ai/profile_funnel.py::align"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_cross_asset_bridge_consistency_same_cpo_in_icp_offer_and_hooks"
+],
+"note": "Bridge check compares terms across assets; consistency of proof numbers is not specifically asserted."
+},
+{
+"id": "S/messaging_mastery.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/vslfunnel.py::form_first",
+"operator_ai/vslfunnel.py::qualify"
+],
+"tests": [
+"tests/test_vsl_funnel_complete.py::test_hydra_form_first_never_rejects_a_non_watcher"
+],
+"note": "Non-watchers are not rejected. First-question ordering and friction audit are not implemented."
+},
+{
+"id": "S/messaging_mastery.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::anchor_terms",
+"operator_ai/positioning.py::cpo_profile"
+],
+"tests": [
+"tests/test_capmap.py::test_public_name_keeps_a_short_quoted_term_and_drops_a_long_quote"
+],
+"note": "Anchor terms exist. The buy-frequency and lifespan rewrite of the outcome is not implemented."
+},
+{
+"id": "S/messaging_mastery.txt#p10",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Live setter questioning by a person. No specific coaching path was found; pressure past a no is not coached."
+},
+{
+"id": "S/show_rate_sales_guide.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/member_lead.py::lead_text",
+"operator_ai/autofunnel.py::capture_lead"
+],
+"tests": [
+"tests/test_live_proof.py::test_gates_open_stops_at_the_approval_queue"
+],
+"note": "Draft text reaches the approval queue; nothing sends at once, so the immediate-text step is held."
+},
+{
+"id": "S/show_rate_sales_guide.txt#p02",
+"disposition": "rejected",
+"code": [
+"operator_ai/reminder_ladder.py::personal_video",
+"operator_ai/cold_pitch.py::build"
+],
+"tests": [
+"tests/test_cold_pitch.py::test_video_only_member_provided_with_consent_never_synthetic",
+"tests/test_reminder_ladder.py::test_missing_assets_are_blocked_not_phantom_and_personal_video_needs_real_consented_file"
+],
+"note": "Synthetic name-swapped video presented as personal is refused; real, consented member video only."
+},
+{
+"id": "S/show_rate_sales_guide.txt#p03",
+"disposition": "rejected",
+"code": [],
+"tests": [],
+"note": "Sharing client P&Ls with prospects has no consent or anonymisation. No P&L feature; no specific guard found."
+},
+{
+"id": "S/show_rate_sales_guide.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/autofunnel.py::capture_lead",
+"operator_ai/agents/sales.py::route_lead"
+],
+"tests": [
+"tests/test_lead_qualification.py::test_routing_to_nurture_setter_closer_with_reasons"
+],
+"note": "Leads are routed with reasons, cold to nurture. Contact-every-lead is not asserted."
+},
+{
+"id": "S/show_rate_sales_guide.txt#p05",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Personal time-use decision for a salesperson. No specific coaching path was found."
+},
+{
+"id": "S/show_rate_sales_guide.txt#p06",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Person-to-person texting style. Moving to a call is the rep's choice; no coaching path found."
+},
+{
+"id": "S/show_rate_sales_guide.txt#p07",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "A person looks the lead up; the app does no social lookups. Consent and platform rules apply."
+},
+{
+"id": "S/show_rate_sales_guide.txt#p08",
+"disposition": "partial",
+"code": [
+"operator_ai/guardrails.py::opener_flags",
+"operator_ai/guardrails.py::check"
+],
+"tests": [
+"tests/test_v2.py::test_opener_figure_first_and_hedged",
+"tests/test_webinar_chain.py::test_delivery_steps_follow_outreach_rules"
+],
+"note": "Opener guard is about a figure line; follow-ups queue with no amounts. Teaching on an inefficiency is not asserted."
+},
+{
+"id": "S/show_rate_sales_guide.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/lead_followups.py::draft",
+"operator_ai/reminder_ladder.py::personal_video"
+],
+"tests": [
+"tests/test_followup_lifecycle.py::test_each_followup_adds_a_different_asset_and_holds_when_exhausted"
+],
+"note": "Follow-ups add new assets and then hold. The specific selfie video and red-flags text are not built."
+},
+{
+"id": "S/social_media_content.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/video_ads.py::classify",
+"operator_ai/video_ads.py::create"
+],
+"tests": [
+"tests/test_video_ads.py::test_matrix_skips_lengths_longer_than_the_speech"
+],
+"note": "Clips can be cut from long-form video. The intent and viewer test are not asserted."
+},
+{
+"id": "S/social_media_content.txt#p02",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Premiere editing style done by an editor. App has its own render path; no coaching for this layout."
+},
+{
+"id": "S/social_media_content.txt#p03",
+"disposition": "partial",
+"code": [
+"operator_ai/video_ads.py::render_all",
+"operator_ai/creative_cut.py::stitch"
+],
+"tests": [
+"tests/test_video_ads.py::test_captions_come_from_the_input_word_timings_no_padding"
+],
+"note": "Render and captions exist. Post-render review and rev.com SRT steps are not asserted."
+},
+{
+"id": "S/social_media_content.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/content_engine.py::cadence",
+"operator_ai/areas/social_schedule.py::captions"
+],
+"tests": [
+"tests/test_growth_systems_t215.py::test_content_calendar_queues_scheduled_posts_for_approval"
+],
+"note": "Calendar queues posts for approval. Article and repurposing assignments to a copywriter are not modelled."
+},
+{
+"id": "S/social_media_content.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/video_ads.py::plan"
+],
+"tests": [
+"tests/test_video_ads.py::test_matrix_skips_lengths_longer_than_the_speech"
+],
+"note": "Length handling exists. Carousel splitting and ThruPlay ad set link are not asserted here."
+},
+{
+"id": "S/social_media_content.txt#p06",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Tool shortlist for a person to choose from; named tools are not endorsed. No coaching path found."
+},
+{
+"id": "S/social_media_content.txt#p07",
+"disposition": "gap",
+"code": [],
+"tests": [],
+"note": "No perpetual tweet-recycling queue was found. Any build must respect platform rules on repeated posts."
+},
+{
+"id": "S/social_media_content.txt#p08",
+"disposition": "human_only",
+"code": [],
+"tests": [],
+"note": "Personal viewer test before posting. No specific coaching path was found."
+},
+{
+"id": "S/tested_advertising_methods.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/experiments.py::plan",
+"operator_ai/experiments.py::evaluate"
+],
+"tests": [
+"tests/test_experiments.py::test_more_than_one_changed_factor_must_be_labelled_multivariate",
+"tests/test_experiments.py::test_provider_split_test_needs_provider_evidence_else_it_is_observational"
+],
+"note": "One-variable tests exist, owner route. Email split sending by segment is not tied to this plan."
+},
+{
+"id": "S/tested_advertising_methods.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/journey.py::page_evidence_problem"
+],
+"tests": [
+"tests/test_ad_research.py::test_landing_headline_skips_cookie_banners"
+],
+"note": "Page evidence checks exist. The ordered long-copy structure is not asserted."
+},
+{
+"id": "S/tested_advertising_methods.txt#p03",
+"disposition": "policy_only",
+"code": [
+"operator_ai/experiments.py::evaluate"
+],
+"tests": [
+"tests/test_experiments.py::test_separate_ad_sets_are_an_observational_comparison_not_a_winner"
+],
+"note": "Read the example as illustration; evaluation refuses to call a winner without planned evidence."
+},
+{
+"id": "S/thunderdome.txt#p01",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::thunderdome_manifest",
+"operator_ai/ad_strategies.py::validate"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_thunderdome_payload_abo_one_creative_per_adset_paired_exclusions"
+],
+"note": "ABO, one creative per ad set and exclusions are tested; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/thunderdome.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::thunderdome_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_thunderdome_without_existing_audiences_stages_publish_first_stop"
+],
+"note": "Publish-first stop for exclusion audiences is tested; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/thunderdome.txt#p03",
+"disposition": "policy_only",
+"code": [
+"operator_ai/ad_strategies.py::thunderdome_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_thunderdome_without_existing_audiences_stages_publish_first_stop"
+],
+"note": "Technical prerequisite only: audiences follow upload; the test holds launch paused until they exist."
+},
+{
+"id": "S/thunderdome.txt#p04",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::validate"
+],
+"tests": [
+"tests/test_strategy_manifests.py::test_static_image_needs_the_five_second_mp4_exception",
+"tests/test_ad_strategies.py::test_thunderdome_image_needs_5s_mp4_and_ig_pairing"
+],
+"note": "Validation requires the 5-second MP4, with no converter in this path; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/thunderdome.txt#p05",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::thunderdome_judgement",
+"operator_ai/ad_strategies.py::kill_check"
+],
+"tests": [
+"tests/test_strategy_manifests.py::test_thunderdome_judgement_winners_and_context_qualified_decline",
+"tests/test_ad_strategies.py::test_profitable_low_ctr_not_killed_and_prohibited_tactics_refused"
+],
+"note": "Judgement logic is tested but has no production caller. CPM rule is not asserted."
+},
+{
+"id": "S/thunderdome.txt#p06",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::validate",
+"operator_ai/ad_strategies.py::budget_change"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_thunderdome_consistent_bidding_and_toggle_audit",
+"tests/test_ad_strategies.py::test_budget_increase_respects_caps_duration_learning_and_profit"
+],
+"note": "One bidding mode per dome and capped raises are tested; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/thunderdome.txt#p07",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::thunderdome_manifest"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_thunderdome_consistent_bidding_and_toggle_audit"
+],
+"note": "Winners-stay is a manifest note, not an action; new tests in the same campaign are not routed."
+},
+{
+"id": "S/thunderdome.txt#p08",
+"disposition": "not_applicable",
+"code": [],
+"tests": [],
+"note": "Unchecked success claim about 3-second exclusions; no steps."
+},
+{
+"id": "S/thunderdome.txt#p09",
+"disposition": "partial",
+"code": [
+"operator_ai/ad_strategies.py::validate"
+],
+"tests": [
+"tests/test_ad_strategies.py::test_thunderdome_consistent_bidding_and_toggle_audit"
+],
+"note": "Toggle audit blocks on CBO and Advantage creative; no route or tool builds a manifest for a member."
+},
+{
+"id": "S/thunderdome.txt#p10",
+"disposition": "implemented",
+"code": [
+"operator_ai/creative_brief.py::buying_reasons",
+"operator_ai/creative_brief.py::label_set",
+"operator_ai/creative_brief.py::brief"
+],
+"tests": [
+"tests/test_creative_diversification.py::test_diversified_means_distinct_reasons_not_hook_presenter_or_background_swaps",
+"tests/test_creative_diversification.py::test_awareness_levels_change_the_lead"
+],
+"note": "Member tool ops_creative_brief. One ad per reason; hook or presenter swaps are labelled refreshes."
+},
+{
+"id": "S/usp_creation.txt#p01",
+"disposition": "policy_only",
+"code": [],
+"tests": [],
+"note": "Source caveat on citing its frameworks. No enforcing code specific to this source was found."
+},
+{
+"id": "S/usp_creation.txt#p02",
+"disposition": "partial",
+"code": [
+"operator_ai/positioning.py::awareness_of",
+"operator_ai/positioning.py::sophistication_of",
+"operator_ai/positioning.py::validate_vsl_usp"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_vsl_usp_constraints_survive_and_breaking_any_one_is_reported"
+],
+"note": "Awareness and USP checks exist. Phased skepticism tailoring and only-claim proof are not fully asserted."
+},
+{
+"id": "S/usp_creation.txt#p03",
+"disposition": "policy_only",
+"code": [
+"operator_ai/positioning.py::facts_guard"
+],
+"tests": [
+"tests/test_icp_offer_fidelity.py::test_retention_leap_and_hypothetical_usp_figures_are_never_presented_as_facts"
+],
+"note": "Labelled example figures must not be reused; hypothetical figures are guarded in positioning copy."
+}
+]
