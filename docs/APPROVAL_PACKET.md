@@ -120,8 +120,7 @@ Still open:
 | Telegram and Slack moderation and member lists | No path to run. Group creation on Telegram isn't offered by the Bot API. P59 isn't complete |
 | `diagnostic.analyse` | Picks the stage furthest below benchmark, not the earliest as taught |
 | Same-niche conflict row | Refused in the ledger, with no guard in code |
-| `hiring.validate_criteria` | Accepted "professional look" and a nationality lead filter in review. Not fixed |
-| Functions with no production caller | `meta_ads.spec_from_manifest`, `ad_strategies.budget_change`, `webinar_system.recurring_manifest`, `community_ops.choose_platform`, `team_cadence.commission_owner`, and others in `docs/procedure_ledger/LINKS_SUMMARY.md` |
+| Functions with no production caller | `meta_ads.spec_from_manifest`, `webinar_system.series_create`, `challenge.analyse_cohort`. Eight others now have advice-only routes and screens |
 | Procedure ledger | Of 969: 60 implemented, 515 partial, 41 gap. The rest are human-only, policy-only, rejected or not applicable |
 | Native social comment webhooks | Not wired, refused at publish |
 | Zoom and YouTube broadcast | UNSUPPORTED, with no claim made |

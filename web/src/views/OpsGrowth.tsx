@@ -123,6 +123,20 @@ export const PANELS: OpsPanel[] = [
     ],
   },
   {
+    key: "checks", label: "Ad and funnel checks", role: "ops_member",
+    intro: "Advice on the numbers you give. These checks don't touch an ad account and don't send anything.",
+    actions: [
+      { id: "ck-kill", label: "Should this ad stop?", method: "POST", path: "/api/ops/checks/ad-kill", fields: [{ k: "row", label: "Ad numbers (JSON)", t: "json", req: true, hint: '{"cpr": 40, "target": 50, "ctr": 0.9}' }] },
+      { id: "ck-bud", label: "Check a budget change", method: "POST", path: "/api/ops/checks/ad-budget", fields: [{ k: "current_daily", label: "Daily budget now", t: "number", req: true }, { k: "proposed_daily", label: "Proposed daily budget", t: "number", req: true }, { k: "approved_daily_cap", label: "Approved daily cap", t: "number", req: true },
+        { k: "current_days", label: "Days planned now", t: "int", req: true }, { k: "proposed_days", label: "Proposed days", t: "int", req: true }, { k: "approved_days", label: "Approved days", t: "int", req: true }, { k: "profitable", label: "Profitable", t: "bool" }, { k: "learning_window_days", label: "Learning window (days)", t: "int", req: true }, { k: "days_running", label: "Days running", t: "int", req: true }] },
+      { id: "ck-pro", label: "Check ad text for refused tactics", method: "POST", path: "/api/ops/checks/ad-prohibited", fields: [{ k: "text", label: "Text", t: "long", req: true }] },
+      { id: "ck-em", label: "Plan emails before a booked call", method: "POST", path: "/api/ops/checks/booked-email-plan", note: "A plan to review. Nothing is scheduled or sent.", fields: [{ k: "booking_at", label: "Call time (YYYY-MM-DDTHH:MM)", req: true }, { k: "now", label: "Now (YYYY-MM-DDTHH:MM)", req: true }, { k: "existing_reminders", label: "Reminders already set", t: "int" }] },
+      { id: "ck-web", label: "Lay out a recurring webinar month", method: "POST", path: "/api/ops/checks/webinar-calendar", fields: [{ k: "spec", label: "Webinar plan (JSON)", t: "json", req: true }, { k: "year", label: "Year", t: "int" }, { k: "month", label: "Month", t: "int" }] },
+      { id: "ck-com", label: "Which community platform fits?", method: "POST", path: "/api/ops/checks/community-platform", fields: [{ k: "context", label: "Your community today (JSON)", t: "json", req: true }] },
+      { id: "ck-split", label: "Check a spend split", method: "POST", path: "/api/ops/checks/spend-split", role: "ops_lead", fields: [{ k: "allocations", label: "Percent per cohort or channel (JSON)", t: "json", req: true }] },
+    ],
+  },
+  {
     key: "sales-review", label: "Sales conversation review", role: "ops_member",
     intro: "Paste a call or chat you're allowed to review. You get what worked and what to change. It stays in your workspace.",
     actions: [

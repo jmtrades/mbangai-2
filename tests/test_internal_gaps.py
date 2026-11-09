@@ -343,3 +343,17 @@ def test_hiring_criteria_refuse_looks_and_nationality_and_keep_job_related_ones(
     for bad in ("professional look", "UK nationals only", "British nationality"):
         with pytest.raises(ValueError, match="job-related"): H.validate_criteria([bad])
     assert H.validate_criteria(["two years of closing experience"])
+
+
+def test_the_advice_only_checks_answer_over_http_and_send_nothing(app):
+    from operator_ai import auth, db as D
+    c = TestClient(app); assert c.post("/api/auth/demo", json={"role": "owner"}).status_code == 200
+    r = c.post("/api/ops/checks/ad-kill", json={"row": {"cpr": 40, "target": 50, "ctr": 0.5}}); assert r.status_code == 200 and r.json()["kill"] is False
+    assert c.post("/api/ops/checks/ad-kill", json={}).status_code == 400
+    r = c.post("/api/ops/checks/ad-budget", json={"current_daily": 50, "proposed_daily": 5000, "approved_daily_cap": 100, "current_days": 7, "proposed_days": 7, "approved_days": 7, "profitable": True, "learning_window_days": 3, "days_running": 10}); assert r.status_code == 200, r.text
+    assert r.json()["status"] == "BLOCKED" and r.json()["executed"] is False and any("approved daily cap" in x for x in r.json()["reasons"])
+    r = c.post("/api/ops/checks/booked-email-plan", json={"booking_at": "2027-03-05T10:00", "now": "2027-03-03T10:00", "existing_reminders": 3}); assert r.status_code == 200 and len(r.json()["emails"]) <= 11
+    r = c.post("/api/ops/checks/booked-email-plan", json={"booking_at": "2027-03-05T10:00", "now": "2027-03-03T10:00", "state": "opted_out"}); assert r.json()["emails"] == []
+    r = c.post("/api/ops/checks/spend-split", json={"allocations": {"a": 80, "b": 40}}); assert r.status_code == 200 and r.json()["accepted"] is False and r.json()["total_pct"] == 120
+    assert c.post("/api/ops/checks/ad-prohibited", json={"text": "buy a fake business identity to evade suspension"}).json()["refusal"]["refused"] is True
+    assert c.post("/api/ops/checks/ad-prohibited", json={"text": "plain honest ad"}).json()["refusal"] is None

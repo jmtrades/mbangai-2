@@ -1092,6 +1092,41 @@ def tt_rank(u, b):
     return TT.rank_solutions(need_list(b.get("candidates"), "candidates"), assumptions=a)
 
 # ================================================================ Package 02: SOP ledger (read for every member)
+# Advice-only checks, on numbers the member gives. None of them writes or sends anything.
+def chk_kill(u, b):
+    from . import ad_strategies as A
+    return A.kill_check(need_dict(b.get("row"), "row"))
+
+def chk_budget(u, b):
+    from . import ad_strategies as A
+    keys = ("approved_daily_cap", "current_days", "proposed_days", "approved_days", "profitable", "learning_window_days", "days_running", "cash_available_total")
+    return A.budget_change(b.get("current_daily"), b.get("proposed_daily"), **{k: b.get(k) for k in keys if k in b})
+
+def chk_prohibited(u, b):
+    from . import ad_strategies as A
+    return {"refusal": A.refuse_prohibited(need_str(b.get("text"), "text", 20000))}
+
+def chk_emails(u, b):
+    from . import ad_strategies as A
+    return A.hammer_email_plan(need_str(b.get("booking_at"), "booking_at", 40), need_str(b.get("now"), "now", 40), existing_reminders=int(b.get("existing_reminders") or 0),
+                               state=str(b.get("state") or "booked"), tz_offset_hours=int(b.get("tz_offset_hours") or 0))
+
+def chk_webinar(u, b):
+    from . import webinar_system as W
+    return _jsonable(W.recurring_manifest(need_dict(b.get("spec"), "spec"), b.get("year"), b.get("month")))
+
+def chk_community(u, b):
+    from . import community_ops as C
+    return C.choose_platform(need_dict(b.get("context"), "context"))
+
+def chk_split(u, b):
+    from . import cohort_economics as CE
+    return CE.portfolio_allocation(need_dict(b.get("allocations"), "allocations"))
+
+def chk_commission(u, b):
+    from . import team_cadence as TC
+    return TC.commission_owner(need_str(str(b.get("lead_id") or ""), "lead_id", 60), b.get("original_owner"), b.get("transfers"), b.get("outcomes") or ())
+
 def sales_review(u, b):
     from . import convo_audit as CA
     rep = b.get("rep"); rep = str(rep)[:60] if isinstance(rep, (str, int)) and str(rep).strip() else None
