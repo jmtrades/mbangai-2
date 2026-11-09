@@ -22,8 +22,8 @@ def _fixture_store(root: Path, n=3):
     for i in range(1, n + 1):
         body = f"FIXTURE teaching note {i}".encode(); b = _h(body)
         (root / "blobs" / b[:2]).mkdir(parents=True, exist_ok=True); (root / "blobs" / b[:2] / b).write_bytes(body)
-        h = _h(f"{prev}{i}".encode()); lines.append(json.dumps({"seq": i, "h": h, "prev": prev, "op": "put", "blob": b, "rid": f"fx:{i}"})); prev = h
-    lines.append(json.dumps({"seq": n + 1, "h": _h(f"{prev}c".encode()), "prev": prev, "op": "commit", "id": f"c000000{n}"}))
+        h = _h(f"{prev}{i}".encode()); lines.append(json.dumps({"seq": i, "h": h, "prev": prev, "ts": "2026-01-01T00:00:00Z", "op": "put", "blob": b, "rid": f"fx:{i}", "ver": 1, "bytes": len(body), "source": "fixture", "view": f"fx/{i}.txt"})); prev = h
+    lines.append(json.dumps({"seq": n + 1, "h": _h(f"{prev}c".encode()), "prev": prev, "ts": "2026-01-01T00:00:00Z", "op": "commit", "id": f"c000000{n}", "root": "0" * 64, "n_put": n, "records_total": n}))
     (root / "ledger" / "ledger.jsonl").write_text("\n".join(lines) + "\n")
     (root / "views" / f"c000000{n}" / ".view.json").write_text(json.dumps({"commit": f"c000000{n}"}))
     pack = b"FIXTURE pack bytes"

@@ -98,6 +98,20 @@ export const PANELS: OpsPanel[] = [
         fields: [{ k: "adapter", label: "Ad platform", t: "select", req: true, opts: ["meta_ads", "tiktok_ads", "google_ads"] }, { k: "payload", label: "Payload (JSON)", t: "json" }] },
     ],
   },
+  {
+    key: "cohort", label: "Cohort economics", role: "ops_lead",
+    intro: "Work out what a cohort can really carry, from cash received rather than booked. These are your numbers: nothing changes in an ad account from here.",
+    actions: [
+      { id: "coh", label: "Check readiness to scale", method: "POST", path: "/api/ops/cohort-economics/readiness", fields: [{ k: "cohort", label: "Cohort numbers (JSON)", t: "json", req: true }] },
+      { id: "coh-r", label: "Minimum ROAS", method: "POST", path: "/api/ops/cohort-economics/minimum-roas", fields: [{ k: "expenses", label: "Expenses", t: "number", req: true }, { k: "ad_spend", label: "Ad spend", t: "number", req: true }, { k: "target_margin", label: "Target margin", t: "number", req: true }] },
+    ],
+  },
+  {
+    key: "parity", label: "Agent parity status", role: "ops_owner",
+    intro: "What the bundled agent product has here, and what's still missing. Read only.",
+    views: [{ path: "/api/ops/grok-parity", label: "Status" }],
+    actions: [],
+  },
 ];
 
 export default function OpsMoney({ me }: { me: Me; go: (k: string) => void }) {

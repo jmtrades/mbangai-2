@@ -105,6 +105,12 @@ def clear_failures(ip, username):
 def end_session(t):
     if isinstance(t, str) and t: db.x("DELETE FROM sessions WHERE token=?", (t,))
 
+def end_other_sessions(user_id, keep_token):
+    """Signs this member out everywhere except this device. Returns how many sessions ended."""
+    n = (db.q("SELECT COUNT(*) n FROM sessions WHERE user_id=? AND token<>?", (user_id, keep_token), one=True) or {}).get("n", 0)
+    db.x("DELETE FROM sessions WHERE user_id=? AND token<>?", (user_id, keep_token))
+    return n
+
 def current(request: Request):
     t = request.cookies.get("opai_session") or request.headers.get("x-session")
     if not t: return None

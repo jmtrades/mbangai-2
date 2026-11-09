@@ -559,10 +559,12 @@ def rehearse(archive, dest_root, store=None, log=print):
     if dest_root.exists() and any(dest_root.iterdir()): raise SystemExit(f"rehearsal refused: {dest_root} is not empty (use a fresh isolated directory)")
     data = dest_root / "data"; data.mkdir(parents=True)
     rep = {"archive": Path(archive).name, "started": _now(), "destination": str(dest_root), "checks": []}
+    t_start = time.monotonic(); backup_created = None
     def ok(name, cond, detail=""): rep["checks"].append({"check": name, "ok": bool(cond), "detail": str(detail)[:400]}); return cond
     with tempfile.TemporaryDirectory(prefix="opai_rehearse_") as tmp:
         man, probs = unpack_and_verify(archive, tmp)
         ok("archive verifies (per-file sha256, db integrity)", man is not None and not probs, probs[:5])
+        backup_created = (man or {}).get("created")
         full = bool(man and man.get("ks_files"))
         rep["knowledge_store_mode"] = "full" if full else "reference"
         if full:
@@ -582,6 +584,21 @@ def rehearse(archive, dest_root, store=None, log=print):
         c = sqlite3.connect(f"file:{data / rel}?mode=ro", uri=True)
         try: ok(f"integrity {rel}", c.execute("PRAGMA integrity_check").fetchone()[0] == "ok")
         finally: c.close()
+    if full:   # views are derived and not in the archive: recovery isn't proven until one can be rebuilt from what was restored
+        try:
+            root = str(Path(__file__).resolve().parent.parent)
+            if root not in sys.path: sys.path.insert(0, root)
+            from operator_ai.knowledge_store import Store
+            view = Store(dest_root / "knowledge_store").build_view()
+            ok("knowledge view rebuilt from the restored store", view is not None and (Path(view) / ".complete").exists(), view)
+        except Exception as e:
+            ok("knowledge view rebuilt from the restored store", False, f"{type(e).__name__}: {e}")
+    rep["rto_seconds"] = round(time.monotonic() - t_start, 3)   # measured on this machine and this archive; not a production objective
+    try:
+        import datetime as _dt
+        rep["rpo_seconds"] = round(max(0.0, _dt.datetime.now(_dt.timezone.utc).timestamp() - _dt.datetime.fromisoformat(str(backup_created).replace("Z", "+00:00")).timestamp()), 3)
+    except (TypeError, ValueError): rep["rpo_seconds"] = None
+    rep["measured_note"] = "rto_seconds: this rehearsal's elapsed time. rpo_seconds: age of this archive at the end of the rehearsal. Neither is a promise about production."
     rep["finished"] = _now()
     blocking = [c for c in rep["checks"] if not c["ok"] and not c["check"].startswith("mirror")]
     rep["ok"] = not blocking

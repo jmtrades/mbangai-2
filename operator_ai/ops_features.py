@@ -823,6 +823,10 @@ def ce_register(u, b):
                              rights=b.get("rights") or "owned", rights_evidence=need_str(b.get("rights_evidence"), "rights_evidence", 500, required=False),
                              duration_s=opt_num(b.get("duration_s"), "duration_s"))
 
+def ce_revoke(u, b):
+    from . import content_engine as CE
+    return CE.revoke_asset(u, need_str(b.get("id"), "id", 60), need_str(b.get("reason"), "reason", 200))
+
 def ce_assets(u):
     from . import content_engine as CE
     return CE.owned_assets(u)
@@ -1088,6 +1092,12 @@ def tt_rank(u, b):
     return TT.rank_solutions(need_list(b.get("candidates"), "candidates"), assumptions=a)
 
 # ================================================================ Package 02: SOP ledger (read for every member)
+def sales_review(u, b):
+    from . import convo_audit as CA
+    rep = b.get("rep"); rep = str(rep)[:60] if isinstance(rep, (str, int)) and str(rep).strip() else None
+    a = CA.audit(need_str(b.get("text"), "text", 60000), rep, member_ctx(u, b.get("member"))); a["markdown"] = CA.markdown(a)
+    return a
+
 def sop_list():
     from . import sop_ledger as SL
     return [{"workflow": k, "title": w.title, "purpose": w.purpose} for k, w in sorted(SL.WORKFLOWS.items())]

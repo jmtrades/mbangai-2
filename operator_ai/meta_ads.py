@@ -343,6 +343,8 @@ def _aid(): return "ma_" + secrets.token_hex(5)
 
 def _risk(kind, spec, summ):
     """What a Meta action can do to spend, for the guard's caps and preview (amounts in the account currency, per day)."""
+    if kind == "delete_test_objects":
+        return {"risk": "reduce", "before": {"objects": spec.get("object_ids")}, "after": {"status": "DELETED"}, "text": summ.get("change_txt", "")}
     if kind == "launch":
         d = float(spec.get("daily_total") or 0)
         return {"risk": "spend", "amount_after": d, "delta": d, "pct": None, "before": {"daily": 0}, "after": {"daily": d, "days": spec.get("days")},
@@ -370,7 +372,7 @@ def propose(kind, spec, summ, user, thread_id=None, by_rule=False):
     from . import ad_policy as AP   # one classification for every ad write (pause/resume/spend = exact owner tap; unknown = blocked)
     pol = AP.classify(kind, spec, system="meta", account=acct or "", sandbox=(m == "practice"), by=who, ref=f"meta:{aid}")
     summ = {**summ, "ad_policy": pol["class"]}
-    if pol["class"] == "protected" or (pol["allowed"] and pol["needs_tap"] and kind not in ("launch", "scale", "pause", "resume")):
+    if pol["class"] == "protected" or (pol["allowed"] and pol["needs_tap"] and kind not in ("launch", "scale", "pause", "resume", "delete_test_objects")):
         err = {"kind": "ad_policy", "message": pol["reason"] if pol["class"] == "protected" else "That Meta change isn't supported here, so nothing was queued."}
         db.x("INSERT INTO meta_actions(id,kind,status,mode,account,spec,summary,created,by,thread_id,progress,error) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
              (aid, kind, "failed", m, acct, json.dumps(spec), json.dumps(summ), time.time(), who, thread_id, "[]", json.dumps(err)))
@@ -387,7 +389,8 @@ def propose(kind, spec, summ, user, thread_id=None, by_rule=False):
          (aid, kind, "awaiting", m, acct, json.dumps(spec), json.dumps(summ), time.time(), who, thread_id, "[]"))
     title = {"launch": f"Launch Meta ads at {summ.get('daily_txt')} for {summ.get('days')} days", "scale": f"Raise Meta ad budget: {summ.get('change_txt', '')}",
              "resume": "Resume paused Meta ads",
-             "pause": f"Pause Meta ad sets: {summ.get('change_txt', '')}"}.get(kind, kind)
+             "pause": f"Pause Meta ad sets: {summ.get('change_txt', '')}",
+             "delete_test_objects": f"Delete Meta test objects: {summ.get('change_txt', '')}"}.get(kind, kind)
     body = "\n".join(f"{k}: {v}" for k, v in [("Mode", "PRACTICE (simulated, no money)" if m == "practice" else "LIVE Meta ad account"),
                                                 ("Daily budget", summ.get("daily_txt")), ("Most it can spend", summ.get("max_total_txt")),
                                                 ("Ends", summ.get("end_txt")), ("Change", summ.get("change_txt"))] if v)
@@ -486,7 +489,7 @@ def _run(aid):
             raise MetaError("This workspace was suspended after the action was approved, so nothing was sent.", fix="Resume the workspace and propose again.", kind="gate")
         if r["mode"] == "live" and mode() != "live": raise MetaError("Live Meta was switched off after this was proposed, so nothing was sent.", fix="Switch it back on and propose again.", kind="gate")
         with SG.execute("meta", aid, _fp(r)):   # the choke point: single-use claim, fingerprint, expiry, caps, kill switch
-            res = {"launch": execute_launch, "scale": execute_scale, "resume": execute_resume, "pause": execute_pause}[r["kind"]](aid, spec, r["mode"])
+            res = {"launch": execute_launch, "scale": execute_scale, "resume": execute_resume, "pause": execute_pause, "delete_test_objects": execute_delete_test_objects}[r["kind"]](aid, spec, r["mode"])
         db.x("UPDATE meta_actions SET status='done', result=? WHERE id=?", (json.dumps(res), aid))
         db.audit("meta_ads", "meta_action_done", aid, json.dumps(res)[:400])
     except SG.Duplicate:
@@ -706,6 +709,52 @@ def request_pause(rows, user, reason, m, thread_id=None):
 def execute_pause(aid, spec, m):
     done = pause(spec["adset_ids"], "approved", spec.get("reason") or "owner approved", m)
     _progress(aid, f"Paused {len(done)} ad set(s)"); return {"paused": done}
+
+def _own_objects(m):
+    """Every object id this workspace's own approved launches created in this mode. Clean-up can only ever name these."""
+    ids = {}
+    for c in db.q("SELECT campaign_id, objects, status FROM meta_campaigns WHERE mode=?", (m,)):
+        ids[c["campaign_id"]] = ("campaign", c["status"])
+        for o in json.loads(c["objects"] or "[]"):
+            for k, kind in (("adset_id", "adset"), ("ad_id", "ad")):
+                if o.get(k): ids[o[k]] = (kind, c["status"])
+    return ids
+
+def propose_delete(object_ids, user, reason="test objects", thread_id=None):
+    """Clean-up of objects a test launch created: an exact list, the owner's own tap, and only objects this workspace created that aren't running."""
+    init(); m = mode(); own = _own_objects(m); wanted = sorted({str(i) for i in object_ids or []})
+    if not wanted: raise ValueError("Name the test objects to delete.")
+    foreign = [i for i in wanted if i not in own]
+    if foreign: raise ValueError(f"Only objects this workspace's own launches created can be deleted here. Not one of ours: {', '.join(foreign[:5])}")
+    running = [i for i in wanted if own[i][1] == "ACTIVE"]
+    if running: raise ValueError(f"Pause these first; a running object isn't deleted: {', '.join(running[:5])}")
+    spec = {"mode": m, "object_ids": wanted, "reason": str(reason)[:200]}
+    return propose("delete_test_objects", spec, {"change_txt": ", ".join(wanted), "mode": m, "count": len(wanted)}, user if isinstance(user, dict) else {"username": str(user)}, thread_id)
+
+def execute_delete_test_objects(aid, spec, m):
+    g = graph(m); gone, left = [], []
+    for oid in spec["object_ids"]:
+        g.update(oid, "delete_test_object", status="DELETED")
+        chk = g.get(oid, op="verify_deleted", fields="id,status")
+        (gone if chk.get("status") == "DELETED" else left).append(oid)
+    _progress(aid, f"Deleted {len(gone)} test object(s); read back from Meta" + (" (practice account)" if m == "practice" else ""))
+    if left: raise MetaError(f"Meta didn't confirm these were deleted: {', '.join(left)}.", fix="Check them in Ads Manager; nothing is retried automatically.", kind="readback")
+    return {"deleted": gone, "readback": "status DELETED on each"}
+
+def event_diagnostics(pixel_id=None):
+    """What Meta itself reports having received for this pixel. There is no server-side conversion sending in this product: the browser pixel is the only event source."""
+    init(); m = mode(); g = graph(m); pid = str(pixel_id or (_conn().get("pixel_id") if m == "live" else "") or "")
+    if not pid:
+        rows = g.get(f"{g.account}/adspixels", op="pixels", fields="id,name").get("data") or []
+        if not rows: return {"mode": m, "pixel_id": None, "events": [], "state": "no_pixel", "server_side_events": False, "note": "No pixel on this ad account, so Meta has no events to report."}
+        pid = rows[0]["id"]
+    rows = g.get(f"{pid}/stats", op="pixel_stats", aggregation="event").get("data") or []
+    events = {}
+    for b in rows:
+        for e in b.get("data") or []: events[e.get("value")] = events.get(e.get("value"), 0) + int(e.get("count") or 0)
+    return {"mode": m, "pixel_id": pid, "events": [{"event": k, "count": v} for k, v in sorted(events.items()) if k], "state": "reported" if events else "nothing_received", "server_side_events": False,
+            "evidence": "the practice simulator's numbers, not Meta" if m == "practice" else "Meta's own pixel stats read-back",
+            "note": "Meta's own counts for this pixel. A browser event a person blocked never appears here."}
 
 def pause_losers(user, perf=None, auto=False, thread_id=None):
     """Proposes pausing the losers; nothing changes in Meta until the owner approves."""

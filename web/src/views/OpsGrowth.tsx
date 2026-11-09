@@ -82,6 +82,53 @@ export const PANELS: OpsPanel[] = [
       { id: "cp-q", label: "Queue the selected pitch", method: "POST", path: "/api/ops/cold-pitch/{pid}/queue", needsPick: true, outgoing: true, note: "Only a pitch marked ready can be queued." },
     ],
   },
+  {
+    key: "workflows", label: "Step-by-step workflows", role: "ops_member",
+    intro: "The worked procedures behind your agent. Fit one to your business, or check a draft against it. Nothing here is sent anywhere.",
+    list: { path: "/api/ops/sop/workflows", title: (x) => String(x.title ?? x.workflow ?? "workflow"), sub: (x) => `${String(x.workflow ?? "")}: ${String(x.purpose ?? "")}`, empty: "No workflows are available yet" },
+    actions: [
+      { id: "sop-adapt", label: "Fit a workflow to my business", method: "POST", path: "/api/ops/sop/workflows/{wf}/adapt", fields: [{ k: "wf", label: "Workflow key", req: true }] },
+      { id: "sop-check", label: "Check a draft against a workflow", method: "POST", path: "/api/ops/sop/workflows/{wf}/check", fields: [{ k: "wf", label: "Workflow key", req: true }, { k: "output", label: "Your draft", t: "long", req: true }] },
+    ],
+  },
+  {
+    key: "funnels", label: "Book and challenge funnels", role: "ops_member",
+    intro: "Plan a book funnel or a challenge, and check the copy. These are drafts: nothing is published or sent from here.",
+    list: { path: "/api/ops/challenge/manifests", empty: "No challenge plans yet", emptyHint: "Build one below" },
+    actions: [
+      { id: "bf", label: "Plan a book funnel", method: "POST", path: "/api/ops/book-funnel", fields: [{ k: "member.offer", label: "Offer", req: true }, { k: "member.avatar", label: "Who it is for" }] },
+      { id: "bf-c", label: "Check book funnel copy", method: "POST", path: "/api/ops/book-funnel/copy-check", fields: [{ k: "text", label: "Copy", t: "long", req: true }, { k: "book_format", label: "Book format", req: true }] },
+      { id: "ch-fit", label: "Is a challenge a fit?", method: "POST", path: "/api/ops/challenge/fit", fields: [{ k: "plan", label: "Plan (JSON)", t: "json", req: true }] },
+      { id: "ch-man", label: "Build a challenge plan", method: "POST", path: "/api/ops/challenge/manifest", fields: [{ k: "plan", label: "Plan (JSON)", t: "json", req: true }] },
+    ],
+  },
+  {
+    key: "profile-funnel", label: "Profile funnel", role: "ops_member",
+    intro: "Line your profile up with your offer, keep what you saw from competitors with its source, and check copy for claims you can't back up.",
+    list: { path: "/api/ops/profile-funnel/observations", empty: "No competitor notes yet", emptyHint: "Add one with its source" },
+    actions: [
+      { id: "pf-a", label: "Check my profile against my offer", method: "POST", path: "/api/ops/profile-funnel/align", fields: [{ k: "member.offer", label: "Offer", req: true }, { k: "member.avatar", label: "Who it is for" }] },
+      { id: "pf-auth", label: "Check an authority claim", method: "POST", path: "/api/ops/profile-funnel/authority-check", fields: [{ k: "text", label: "Claim", t: "long", req: true }] },
+      { id: "pf-c", label: "Check profile copy", method: "POST", path: "/api/ops/profile-funnel/copy-check", fields: [{ k: "draft", label: "Draft", t: "long", req: true }] },
+      { id: "pf-o", label: "Add a competitor note", method: "POST", path: "/api/ops/profile-funnel/observations", fields: [{ k: "competitor", label: "Competitor", req: true }, { k: "change", label: "What changed", req: true }, { k: "url", label: "Source link", req: true },
+        { k: "observed_at", label: "Date seen (YYYY-MM-DD)", req: true }, { k: "source_text", label: "Text from the source", t: "long", req: true }, { k: "quote", label: "Exact quote", req: true }] },
+    ],
+  },
+  {
+    key: "local-seo", label: "Local SEO pages", role: "ops_member",
+    intro: "Draft service-area pages from true facts about real locations. A page you can't back with facts stays out. Publishing has its own approval.",
+    list: { path: "/api/ops/local-seo/plans", empty: "No local SEO plans yet", emptyHint: "Draft one below" },
+    actions: [
+      { id: "seo", label: "Draft a plan", method: "POST", path: "/api/ops/local-seo/plans", fields: [{ k: "facts", label: "Facts per location (JSON)", t: "json", req: true }, { k: "pairs", label: "Location and service pairs (JSON)", t: "json", req: true, hint: '[["Leeds", "boiler repair"]]' }, { k: "domain", label: "Your domain" }] },
+    ],
+  },
+  {
+    key: "sales-review", label: "Sales conversation review", role: "ops_member",
+    intro: "Paste a call or chat you're allowed to review. You get what worked and what to change. It stays in your workspace.",
+    actions: [
+      { id: "convo", label: "Review a conversation", method: "POST", path: "/api/ops/sales-review", fields: [{ k: "text", label: "Transcript", t: "long", req: true }, { k: "rep", label: "Who was selling" }] },
+    ],
+  },
 ];
 
 export default function OpsGrowth({ me }: { me: Me; go: (k: string) => void }) {

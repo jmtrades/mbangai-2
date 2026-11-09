@@ -42,6 +42,21 @@ def register_asset(user, kind, title, ref, rights="owned", rights_evidence="", d
                (_owner(user), kind, title, ref, rights, _s(rights_evidence, 200), float(duration_s) if duration_s else None, time.time()))
     return {"id": f"media:{aid}", "kind": kind, "title": title, "ref": ref, "rights": rights, "duration_s": duration_s, "inspected": False}
 
+def revoke_asset(user, asset_id, reason):
+    """A withdrawn licence or a change of mind. The asset stays on record as revoked, so every later draft from it stops; pending drafts naming it are withdrawn."""
+    _init(); why = _s(reason, 200)
+    if not why: raise ValueError("Say why the rights ended.")
+    m = re.fullmatch(r"media:(\d+)", str(asset_id))
+    if not m: raise ValueError("Only registered media can be revoked.")
+    r = db.q("SELECT * FROM content_assets WHERE id=? AND owner=?", (int(m.group(1)), _owner(user)), one=True)
+    if not r: raise KeyError("asset not found")
+    db.x("UPDATE content_assets SET rights='revoked', rights_evidence=? WHERE id=?", (f"revoked {int(time.time())}: {why}", r["id"]))
+    pending = 0
+    for q in db.q("SELECT id FROM queue WHERE status='pending' AND meta LIKE ?", (f'%"{asset_id}"%',)):
+        db.decide(q["id"], "rejected", by=_owner(user), note="media rights revoked"); pending += 1
+    db.audit(_owner(user), "content_asset_revoked", str(asset_id), why[:200])
+    return {"id": asset_id, "rights": "revoked", "pending_drafts_withdrawn": pending}
+
 def owned_assets(user, extra=None):
     """Everything the member can legitimately repurpose: registered media, the hosted pages this app built for them, saved deliverables."""
     _init(); out = []

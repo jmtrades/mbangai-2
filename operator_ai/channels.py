@@ -29,12 +29,22 @@ CREATE TABLE IF NOT EXISTS voice_sessions(id INTEGER PRIMARY KEY, username TEXT,
 def init():
     for s in SCHEMA.strip().split(";"):
         if s.strip(): db.x(s)
+    from . import exec_hub
+    exec_hub.add_columns("channel_messages", ("provider_message_id TEXT", "delivery_status TEXT"))
 
 def _budget_off():
     try: return int(settings.get("ai_token_budget", 0) or 0) <= 0
     except (TypeError, ValueError): return True
 
-def ask_coach(question, username=None):
+def _memory_history(username, question):
+    """The same member memory chat uses, in the form the coach reads. Only for that member's own private conversation."""
+    if not username: return None
+    from . import member_memory
+    try: block = member_memory.block(username, question)
+    except Exception: return None
+    return [{"role": "student", "text": "MEMBER MEMORY (what this member told us; not course material):\n" + block}] if block else None
+
+def ask_coach(question, username=None, private=True):
     """Coach answer for a channel (no UI). Budget 0 -> replay/rules-only, labelled."""
     from .agents import coach
     from . import demo_ai, translate
@@ -48,7 +58,7 @@ def ask_coach(question, username=None):
                 return {"answer": o["answer"], "covered": o["covered"], "citations": o["citations"]}, o["label"]
         except Exception:
             pass
-    out = coach.run(question, no_budget=_budget_off())
+    out = coach.run(question, history=_memory_history(username, question) if private else None, no_budget=_budget_off())
     label = (out.get("replayed") or {}).get("label") or (out.get("budget_note") or "")
     return out, label
 
@@ -150,7 +160,7 @@ def handle_update(update, bot_username=None):
         return {"action": "checkin", "week": wk, "reply": _reply(chat, frm, user, f"Logged {wk}.{sr} Your coach sees it in Accountability.")}
     q = re.sub(r"^/ask(?:@\w+)?\s*", "", clean, flags=re.I).strip()
     if not q: return {"action": "empty", "reply": _reply(chat, frm, user, HELP)}
-    out, label = ask_coach(q, user["username"])
+    out, label = ask_coach(q, user["username"], private=not group)
     cites = [f"[{c.get('ref')}] {c.get('title')}" + (f" at {c['at']}" if c.get("at") else f", lines {c['lines']}" if c.get("lines") else "") for c in (out.get("citations") or []) if c.get("title")][:4]
     body = _plain(out.get("answer", "")) + (("\n\nSources:\n" + "\n".join(cites)) if cites else "") + (f"\n\n({label})" if label else "")
     return {"action": "answer", "covered": out.get("covered"), "run_id": out.get("_run_id"), "reply": _reply(chat, frm, user, body, run_id=out.get("_run_id"), coaching=True)}
@@ -269,6 +279,22 @@ def slack_event(payload):
                        "reply_to_message": None}}
     return _as("slack", handle_update, upd, bot_username="coach")
 
+def email_verify(ts, body: bytes, sig):
+    """Inbound email webhook signature: HMAC-SHA256 over "<timestamp>.<raw body>" with this workspace's own secret, five-minute window. No secret, no entry."""
+    secret = _vault("email", "inbound_signing_secret") or (None if _real() else settings.get("email_inbound_signing_secret"))
+    if not secret or not ts or not sig: return False
+    try:
+        if abs(time.time() - float(ts)) > 300: return False
+    except (TypeError, ValueError): return False
+    mine = hmac.new(str(secret).encode(), f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(mine, str(sig))
+
+def email_webhook(msg):
+    """A provider's signed inbound email. One draft for one message id, however often it is retried."""
+    if not msg.get("message_id"): return {"ignored": "no message id"}
+    if not _as("email", _first_delivery, msg.get("message_id")): return {"ignored": "duplicate delivery"}
+    return email_inbound(msg)
+
 QUOTED = re.compile(r"^(>|On .{5,80} wrote:$|-----Original Message-----)")
 def email_inbound(msg):
     """Inbound email (provider-neutral: from, subject, text). Quoted history and signatures are dropped; a plain email is a question."""
@@ -295,6 +321,9 @@ def _number(n):
 
 def sms_inbound(form):
     """Twilio-shaped inbound SMS (From, Body). Links, commands and questions work as on Telegram; replies are queued drafts."""
+    if form.get("MessageStatus") and not form.get("Body"):
+        from . import channels_ext
+        return channels_ext.record_delivery("sms", form.get("MessageSid"), form.get("MessageStatus"))
     n = _number(form.get("From")); text = (form.get("Body") or "").strip()
     if not _as("sms", _first_delivery, form.get("MessageSid")): return {"ignored": "duplicate delivery"}
     if text and not text.startswith("/") and not re.match(r"^start\s+[A-F0-9]{6}$", text, re.I): text = "/ask " + text

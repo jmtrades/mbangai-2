@@ -357,6 +357,8 @@ def ref_adv(cid: int, b: dict = Depends(J), u=Depends(MEMBER)): return run(F.ref
 # ------------------------------------------------------------------ content engine (member's own)
 @router.post(P + "/content/assets")
 def ce_reg(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.ce_register, u, b)
+@router.post(P + "/content/assets/revoke")
+def ce_rev(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.ce_revoke, u, b)
 @router.get(P + "/content/assets")
 def ce_assets(u=Depends(MEMBER)): return {"items": run(F.ce_assets, u)}
 @router.post(P + "/content/calendar")
@@ -447,6 +449,8 @@ def tt_blocks(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.tt_blocks, 
 def tt_rank(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.tt_rank, u, b)
 
 # ------------------------------------------------------------------ SOP ledger (read for everyone), grok parity (owner)
+@router.post(P + "/sales-review")
+def sales_review(b: dict = Depends(J), u=Depends(MEMBER)): return run(F.sales_review, u, b)
 @router.get(P + "/sop/workflows")
 def sop_list(u=Depends(MEMBER)): return {"items": F.sop_list()}
 @router.get(P + "/sop/workflows/{wf}")

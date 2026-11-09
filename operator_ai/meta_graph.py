@@ -303,6 +303,7 @@ class PracticeGraph:
             if len(parts) == 2 and parts[1] in ("campaigns", "adsets", "ads", "adcreatives"):
                 kind = parts[1][:-1]
                 return httpx.Response(200, json={"data": [self._pub(o) for o in self._list(parts[0], kind)]})
+            if len(parts) == 2 and parts[1] == "stats": return httpx.Response(200, json={"data": []})
             if len(parts) == 2 and parts[1] == "insights":
                 own = self._get(parts[0])
                 if parts[0] != acct and not own: return self._err(400, 100, f"Object with ID '{parts[0]}' does not exist")

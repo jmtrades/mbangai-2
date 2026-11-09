@@ -629,6 +629,13 @@ def demo_login(resp: Response, p: dict = Body(...)):
 @app.post("/api/auth/logout")
 def logout(request: Request, resp: Response):
     auth.end_session(request.cookies.get("opai_session") or request.headers.get("x-session")); resp.delete_cookie("opai_session"); return {"ok": True}
+@app.post("/api/auth/sessions/revoke-others")
+def revoke_other_sessions(request: Request):
+    u = auth.current(request)
+    if not u: raise HTTPException(401, "Sign in first")
+    n = auth.end_other_sessions(u["id"], request.cookies.get("opai_session") or request.headers.get("x-session"))
+    db.audit(u["username"], "signed_out_other_devices", u["username"], f"{n} session(s) ended")
+    return {"ok": True, "ended": n}
 @app.get("/api/me")
 def me(request: Request):
     u = auth.current(request)

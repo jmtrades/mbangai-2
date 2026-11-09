@@ -56,6 +56,7 @@ def wa_inbound(payload):
     for e in (payload.get("entry") or [])[:10]:
         for ch in (e.get("changes") or [])[:10]:
             v = ch.get("value") or {}
+            for st in (v.get("statuses") or [])[:50]: out.append(record_delivery("whatsapp", st.get("id"), st.get("status")))
             for m in (v.get("messages") or [])[:20]:
                 if m.get("type") != "text": out.append({"ignored": f"{m.get('type')} message"}); continue
                 if not channels._as("whatsapp", channels._first_delivery, m.get("id")): out.append({"ignored": "duplicate delivery"}); continue
@@ -183,16 +184,40 @@ def deliver(queue_row):
     from . import exec_hub   # the approved reply may only go out through the same connection/account it was queued against
     why = exec_hub.conn_block(channels.CONN_ID.get(ch, ch), meta.get("conn_stamp"), "live")
     if why: raise ValueError(f"not sent: {why}")
+    native = None
     if ch == "telegram":
-        net.request("POST", f"https://api.telegram.org/bot{connections.get('telegram', 'bot_token')}/sendMessage", tenant=tenant, json={"chat_id": to, "text": body})
+        r = net.request("POST", f"https://api.telegram.org/bot{connections.get('telegram', 'bot_token')}/sendMessage", tenant=tenant, json={"chat_id": to, "text": body})
+        native = _reply_json(r).get("result", {}).get("message_id")
     elif ch == "slack":
-        net.request("POST", "https://slack.com/api/chat.postMessage", tenant=tenant, headers={"Authorization": f"Bearer {connections.get('slack', 'bot_token')}"}, json={"channel": to, "text": body})
+        j = _reply_json(net.request("POST", "https://slack.com/api/chat.postMessage", tenant=tenant, headers={"Authorization": f"Bearer {connections.get('slack', 'bot_token')}"}, json={"channel": to, "text": body}))
+        if j.get("ok") is False: raise ValueError(f"not sent: Slack said {str(j.get('error'))[:80]}")
+        native = j.get("ts")
     elif ch == "sms":
-        from .live import twilio; twilio.send_sms(to, body)
+        from .live import twilio; native = twilio.send_sms(to, body)
     elif ch == "whatsapp":
         c = connections.get("whatsapp")
-        net.request("POST", f"https://graph.facebook.com/{connections.GRAPH_VERSION}/{c['phone_number_id']}/messages", tenant=tenant, headers={"Authorization": f"Bearer {c['access_token']}"},
-                    json={"messaging_product": "whatsapp", "to": re.sub(r"\D", "", to), "type": "text", "text": {"body": body}})
-    if meta.get("channel_message"): db.x("UPDATE channel_messages SET status='delivered_live', text=? WHERE id=?", (body, meta["channel_message"]))
-    db.audit(queue_row.get("decided_by") or "owner", f"{ch}_live_delivered", f"queue:{queue_row['id']}", f"LIVE {channels.LABEL[ch]} send after approval")
-    return f"Sent LIVE on {channels.LABEL[ch]} after approval."
+        r = net.request("POST", f"https://graph.facebook.com/{connections.GRAPH_VERSION}/{c['phone_number_id']}/messages", tenant=tenant, headers={"Authorization": f"Bearer {c['access_token']}"},
+                        json={"messaging_product": "whatsapp", "to": re.sub(r"\D", "", to), "type": "text", "text": {"body": body}})
+        native = ((_reply_json(r).get("messages") or [{}])[0]).get("id")
+    native = str(native) if native not in (None, "") else None
+    if meta.get("channel_message"):
+        channels.init()
+        db.x("UPDATE channel_messages SET status='delivered_live', text=?, provider_message_id=?, delivery_status='accepted' WHERE id=?", (body, native, meta["channel_message"]))
+    db.audit(queue_row.get("decided_by") or "owner", f"{ch}_live_delivered", f"queue:{queue_row['id']}", f"LIVE {channels.LABEL[ch]} send after approval; provider message id {native or 'not returned'}")
+    # accepted by the provider, which is not the same as delivered: delivery is only what record_delivery hears back
+    return f"Sent LIVE on {channels.LABEL[ch]} after approval (provider message id {native or 'not returned'}; accepted, delivery not yet confirmed)."
+
+def _reply_json(r):
+    try: return r.json() or {}
+    except Exception: return {}
+
+DELIVERY_ORDER = {"accepted": 0, "queued": 1, "sent": 2, "delivered": 3, "read": 4, "failed": 5, "undelivered": 5}
+def record_delivery(ch, native_id, status):
+    """A provider's own delivery report, matched on its message id. A status never moves backwards and an unknown id changes nothing."""
+    status = str(status or "").lower(); channels.init()
+    if not native_id or status not in DELIVERY_ORDER: return {"ignored": "unknown delivery report"}
+    row = db.q("SELECT id, delivery_status FROM channel_messages WHERE channel=? AND provider_message_id=?", (ch, str(native_id)), one=True)
+    if not row: return {"ignored": "no such message"}
+    if DELIVERY_ORDER[status] < DELIVERY_ORDER.get(row["delivery_status"] or "accepted", 0): return {"ignored": "older report"}
+    db.x("UPDATE channel_messages SET delivery_status=? WHERE id=?", (status, row["id"]))
+    return {"ok": True, "delivery_status": status}

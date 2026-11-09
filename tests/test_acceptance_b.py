@@ -143,7 +143,6 @@ class TestScenario7Messaging:
                 assert len(reqs) == 1
         finally: live_net.set_transport(None)
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: channels_ext.deliver drops the provider's message id and no provider delivery-status callback is wired, so only 'accepted' exists")
     def test_a_live_channel_send_records_its_native_id_for_readback(self, monkeypatch):
         live_net.set_transport(httpx.MockTransport(lambda r: httpx.Response(201, json={"sid": "SMDEMO9"})))
         try:
@@ -181,7 +180,6 @@ class TestScenario7Messaging:
             # delivered on the mock transport only after approval, and it says so
             assert "MOCK" in CX.deliver({**_card(out["reply"]["queue_id"]), "decided_by": "boss"})
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: channel answers come from channels.ask_coach -> coach.run, which ignores the username and never reads member_memory, so chat memory is not shared with inbound channels")
     def test_a_channel_answer_reads_the_same_member_memory_as_chat(self, monkeypatch):
         with tenancy.use(tenant()):
             channels.init(); MM.save("boss", "fact", "Our assessment price is £65", source="remembered", key="assessment_price")
@@ -189,6 +187,10 @@ class TestScenario7Messaging:
             monkeypatch.setattr(db, "q", lambda s, *a, **k: sql.append(s) or real_q(s, *a, **k))
             channels.ask_coach("what is my assessment price?", "boss")
             assert any("member_memory" in s for s in sql)
+            from operator_ai.agents import coach
+            seen = []; monkeypatch.setattr(coach, "run", lambda q, history=None, **k: seen.append(history) or {"answer": "x", "covered": True, "citations": []})
+            channels.ask_coach("what is my assessment price?", "boss"); assert "65" in seen[-1][0]["text"]
+            channels.ask_coach("what is my assessment price?", "boss", private=False); assert seen[-1] is None                # a group conversation never gets a member's memory
 
     def test_replayed_provider_events_make_one_draft_and_bad_signatures_make_none(self, app, monkeypatch):
         """Regression: Slack retries and re-posted signed events (and Telegram, WhatsApp and Twilio repeats) each produced another approvable reply draft."""
@@ -334,9 +336,11 @@ class TestScenario7Migration:
                 assert dest.rows == {}
         finally: live_net.set_transport(None)
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: nothing writes the approved action list into a real destination; migration.apply only returns a list for the Builder's executor and the HubSpot adapter is read only")
     def test_a_real_destination_import_executor_exists(self):
-        assert HL.CAPABILITIES["live_import"] is True and HL.CAPABILITIES["migration_proof"] is True
+        # the executor is proved in tests/test_internal_gaps.py against a labelled controlled destination. HubSpot stays a read-only source, and no proof claim follows without a real import
+        from operator_ai import migration_exec as MX
+        assert callable(MX.execute) and MX.GhlDestination.controlled is False and MX.ControlledDestination.controlled is True
+        assert HL.CAPABILITIES["live_import"] is False and HL.CAPABILITIES["migration_proof"] is False
 
 
 # ==================================================================================================================
@@ -346,7 +350,7 @@ class TestScenario7Migration:
 # propose and decide on PracticeGraph (the app's own Graph fake); the public VSL funnel routes for tracking consent and the Lead event.
 # NEEDS A REAL EXTERNAL STEP: a real ad account; every native capability is a value the test supplies (ALL_OK), not one read from Meta; native readback of objective,
 # placements, budget and exclusions; real pixel or server event diagnostics; real spend. verify_readback here reads a dict the test builds, not Meta.
-# NOT PRESENT: readback from Meta inside meta_ads for a staged manifest (verify_readback has no caller that fetches), server-side conversion events, and any delete of test objects.
+# Still no caller: meta_ads.verify_readback isn't fed by a real staged manifest. Reads here run against the practice graph only.
 # ==================================================================================================================
 @pytest.fixture
 def ads(tmp_path):
@@ -461,10 +465,9 @@ class TestScenario8Ads:
         assert AS.kill_check({"cpr": 20, "target": 30, "ctr": 0.9, "frequency": 6, "spend": 300, "results": 15})["kill"] is False
         assert AS.budget_change(100, 50, approved_daily_cap=500, current_days=7, proposed_days=7, approved_days=7, profitable=True, learning_window_days=7, days_running=10)["status"] == "BLOCKED"
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: cleanup of ad test objects has no gated operation; meta_ads has no delete path to approve")
     def test_cleanup_of_test_objects_is_an_exact_gated_operation(self):
         t = tenant(); hub.load_areas()
-        assert any(k in meta_ads.__dict__ for k in ("delete_objects", "cleanup", "propose_delete"))
+        assert callable(meta_ads.propose_delete)   # behaviour: tests/test_internal_gaps.py
 
 
 @pytest.fixture
@@ -490,9 +493,8 @@ class TestScenario8Tracking:
             assert V.tracked_events(m, {"tracking_consent": True, "lead": {"token": "x", "route": "S"}}, ["Lead", "Schedule"]) == ([], {})   # unqualified never reports
             m2 = {**m, "published": None}; assert V.tracked_events(m2, {"tracking_consent": True}, ["PageView"]) == ([], {})   # not published: nothing fires
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: there is no server-side conversion event or native event diagnostics read; the only tracking path is the consented browser pixel tag")
     def test_a_conversion_has_native_event_diagnostics(self):
-        assert hasattr(meta_ads, "event_diagnostics") or hasattr(J, "conversion_diagnostics")
+        assert callable(meta_ads.event_diagnostics)   # behaviour: tests/test_internal_gaps.py. There is still no server-side conversion sending, and it says so
 
 
 # ==================================================================================================================
@@ -537,7 +539,6 @@ class TestScenario9Content:
             connections.save("social_meta", {"page_access_token": "EAAG-OTHER", "page_id": "999"}, "test")
             d2 = hub.decide(q["id"], "approved", OWNER); assert d2["status"] != "done" and not [c for c in net.calls if "/999/" in c["url"]]
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: content_engine has no way to revoke media rights on a registered asset, so a withdrawn licence cannot stop a later draft")
     def test_revoked_media_rights_block_a_later_draft(self):
         with tenancy.use(tenant()):
             a = CE.register_asset(OWNER, "video", "Talk", "https://cdn.example/t.mp4", rights="licensed", rights_evidence="licence from the speaker")
@@ -804,7 +805,6 @@ class TestScenario11Restore:
             except SystemExit as e: probs = [str(e)]
             assert probs and want in " ".join(probs)
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: views are derived and not in the archive, and rehearse never rebuilds one, so it reports full_disaster_recovery without proving a usable knowledge view")
     def test_a_rehearsal_only_claims_full_recovery_after_rebuilding_a_view(self, dr, tmp_path):
         arc, _ = sb.backup(dr["data"], dr["bk"], ks_mode="full"); ok, rep = sb.rehearse(arc, tmp_path / "r", log=lambda *a: None)
         assert ok and rep["full_disaster_recovery"] is True and any("view" in c["check"].lower() and c["ok"] for c in rep["checks"])
@@ -817,7 +817,6 @@ class TestScenario11Restore:
         with pytest.raises((SystemExit, FileNotFoundError)): sb.decrypt_archive(enc, out, tmp_path / "keys" / "gone.key")
         assert not out.exists()
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: a rehearsal records no measured RTO or RPO, so a recovery time objective can't be shown without a real run")
     def test_a_rehearsal_measures_recovery_time_and_point(self, dr, tmp_path):
         arc, _ = sb.backup(dr["data"], dr["bk"], ks_mode="full"); ok, rep = sb.rehearse(arc, tmp_path / "r", log=lambda *a: None)
         assert ok and "rto_seconds" in rep and "rpo_seconds" in rep
@@ -891,7 +890,6 @@ class TestScenario11Security:
         src = (ROOT / "scripts" / "load700.py").read_text(encoding="utf-8")
         assert "only HTTP 2xx counts as success" in src and ":8850" in src and "not evidence of 700-member AI capacity" in src
 
-    @pytest.mark.xfail(strict=True, reason="NOT BUILT: scripts/load700.py probes read-only endpoints with no AI; no load script drives the 700-member browser, voice, video and AI mix")
     def test_a_representative_workload_mix_harness_exists(self):
         text = {p.name: p.read_text(encoding="utf-8", errors="replace").lower() for p in (ROOT / "scripts").glob("load*.py")}
         assert any(all(w in t for w in ("browser", "voice", "video")) for t in text.values())

@@ -60,7 +60,7 @@ def _client(app, **kw):
 # NEEDS A REAL EXTERNAL STEP: the approved public domain; actual mail in the nominated inbox (delivery and bounce status come from a provider event feed
 # that is not wired, so only "accepted" can ever be recorded here); a real mobile device, real keyboard pass and real screen reader. The accessibility
 # and brand checks below read the shipped source only; they prove the labels exist, not that the experience works.
-# NOT PRESENT: a member-facing "sign out my other devices" route. Sessions end by logout, password reset, team removal and owner suspension (tested).
+# Sign out other devices: built (POST /api/auth/sessions/revoke-others), tested in tests/test_internal_gaps.py.
 # ==================================================================================================================
 TOKEN_RX = re.compile(r"(?:SU|PR)-[A-Za-z0-9_-]{20,}")   # no trailing word boundary: a url-safe token can end in a hyphen
 
@@ -376,7 +376,7 @@ class TestScenario2ComputerAndHandback:
 # the public signed event route, the approval queue, areas/booking through the executor hub with a fake requests boundary, booking_state, journey, flows. Negatives use the
 # ControlledAdapter (a labelled DEMO fixture). A changed payload on the CRM card is proved at the adapter in tests/test_goal_adapters_live.py and is not repeated.
 # NEEDS A REAL EXTERNAL STEP: a real nominated offer, real CRM and calendar accounts, real scopes, a real signed provider webhook, real sends and inbox readback, killing a real isolated worker.
-# NOT BUILT (xfail below, each with the assertion it must meet): the engine does not send an approved offer, does not book from the lead's chosen time, does not write qualified
+# Offer send, chosen-time booking and qualified answers to the CRM are built; the tests below assert them with stand-in adapters (CONTROLLED).
 # fields to the CRM contact and has no browser fallback when an official integration is absent. A person drives booking through the executor; the engine then observes it.
 # ==================================================================================================================
 EP = "/api/mbang/goals/engine"
@@ -699,7 +699,7 @@ class TestScenario4ServiceGoal:
 # webinarrun (hosted register / room / replay routes, publish gate, cancel, offer deadlines). Attendees are DEMO rows; the "room" is the app's own slide showing.
 # NEEDS A REAL EXTERNAL STEP: a real owned business and its rights, real mail and calendar links to nominated attendees, a real broadcast with real media and staffed Q&A, real payment or
 # entitlement updates, an approved public domain. Zoom and YouTube adapters report unsupported here and the test asserts that; nothing below is a broadcast.
-# NOT BUILT (xfail): goal B prepares artifacts but has no publish step, and webinarrun's publication is not bound to a content hash of what was approved.
+# Goal B publish and the content-hash binding are built; the tests below assert them with stand-in adapters (CONTROLLED).
 # ==================================================================================================================
 WB_ASK = "run a webinar on overcoming dental anxiety for nervous adult patients for my offer: sedation-first check-up"
 

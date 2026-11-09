@@ -181,6 +181,7 @@ export function UserBlock({ name, demo, onLogout }: { name: string; demo: boolea
           {demo ? "Switch role" : "Sign out"}
         </button>
       </div>
+      {!demo && <SignOutOthers />}
       {local && <a
         className="text-[12px] text-sidebar-muted underline-offset-2 hover:text-sidebar-foreground hover:underline"
         href="/classic/"
@@ -354,4 +355,20 @@ export function useFinderHotkey(set: (v: boolean) => void) {
     addEventListener("keydown", on);
     return () => removeEventListener("keydown", on);
   }, [set]);
+}
+
+function SignOutOthers() {
+  const [note, setNote] = React.useState("");
+  return (
+    <button
+      type="button"
+      className="self-start text-[12px] text-sidebar-muted underline-offset-2 hover:text-sidebar-foreground hover:underline"
+      onClick={async () => {
+        const r = await fetch("/api/auth/sessions/revoke-others", { method: "POST", credentials: "same-origin" }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        setNote(r ? `Signed out ${r.ended} other device${r.ended === 1 ? "" : "s"}` : "That didn't work. Try again.");
+      }}
+    >
+      {note || "Sign out other devices"}
+    </button>
+  );
 }

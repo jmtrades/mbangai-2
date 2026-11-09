@@ -352,11 +352,17 @@ def build(now=None, use_memo=True):
         open_items.append(x)
     open_items.sort(key=lambda x: (x["sla_due"], x["key"]))
     counts = {k: sum(1 for x in open_items if x["kind"] == k) for k in KIND_LABEL}
-    out = {"items": open_items[:300], "total": len(open_items), "counts": counts,
+    shown = visible_items(open_items)
+    out = {"items": shown, "shown": len(shown), "truncated": len(shown) < len(open_items), "total": len(open_items), "counts": counts,
            "breached": sum(1 for x in open_items if x["sla"] == "breached"), "done": len(done),
            "issues": [dict(i) for i in issues], "sla_hours": SLA_H, "labels": KIND_LABEL, "at": now}
     _MEMO.update(at=now, out=out)
     return out
+
+def visible_items(items, cap=300, newest=50):
+    """Sorted by due time, a backlog could hide a new ticket. Most urgent up to the cap, plus the newest arrivals and every emergency, whatever the backlog."""
+    keep = {x["key"] for x in items[:cap]} | {x["key"] for x in sorted(items, key=lambda x: x.get("at") or 0, reverse=True)[:newest]} | {x["key"] for x in items if x.get("severity") == "emergency"}
+    return [x for x in items if x["key"] in keep]
 
 @router.get("/api/owner/support/queue")
 def queue(fresh: int = 0, u=Depends(R("usage_admin"))):

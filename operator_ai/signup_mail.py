@@ -134,10 +134,46 @@ def compose(kind, link):
                  "If this wasn't you, ignore this email: your password stays the same.", "", f"{b}"]
     return {"subject": subject, "text": chr(10).join(lines), "from_name": b}
 
+def _suppress_db():
+    from . import db
+    db.x("CREATE TABLE IF NOT EXISTS signup_mail_suppressed(email TEXT PRIMARY KEY, reason TEXT, at REAL)")
+    return db
+
+def suppressed(email):
+    """The provider told us this address bounced or complained. A security email is still never sent to it twice."""
+    r = _suppress_db().q("SELECT reason FROM signup_mail_suppressed WHERE email=?", (str(email or "").strip().lower(),), one=True)
+    return r["reason"] if r else None
+
+def verify_event_signature(public_key_b64, ts, raw: bytes, signature_b64):
+    """SendGrid's signed Event Webhook: ECDSA P-256 with SHA-256 over <timestamp><raw body>. No key, no entry. Five-minute window."""
+    import base64
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    if not public_key_b64 or not ts or not signature_b64: return False
+    try:
+        if abs(time.time() - float(ts)) > 300: return False
+        key = serialization.load_der_public_key(base64.b64decode(public_key_b64))
+        key.verify(base64.b64decode(signature_b64), str(ts).encode() + raw, ec.ECDSA(hashes.SHA256()))
+        return True
+    except (InvalidSignature, ValueError, TypeError): return False
+
+STOP_EVENTS = {"bounce": "bounced", "blocked": "bounced", "dropped": "dropped", "spamreport": "complained"}
+def record_events(events):
+    """Applies a verified provider event batch. Only a hard outcome suppresses an address: a delivered or opened event changes nothing here."""
+    n = 0; db = _suppress_db()
+    for e in (events or [])[:1000]:
+        reason = STOP_EVENTS.get(str((e or {}).get("event") or "").lower()); email = str((e or {}).get("email") or "").strip().lower()
+        if not reason or "@" not in email: continue
+        db.x("INSERT OR REPLACE INTO signup_mail_suppressed(email,reason,at) VALUES(?,?,?)", (email, reason, time.time())); n += 1
+    return {"suppressed": n}
+
 def send(kind, to, token_or_link, tenant_hint=""):
     """Hand a single-use token (or the link carrying it) to the configured transport. Returns a truthful delivery dict."""
     if kind not in KINDS: raise ValueError("kind must be signup or reset")
     if not isinstance(to, str) or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", to): raise ValueError("bad recipient")
+    why = suppressed(to)
+    if why: return {"transport": transport(), "delivered": False, "reason": f"this address {why} before, so nothing was sent"}
     tr = transport()
     if tr == "off":
         return {"transport": "off", "delivered": False, "reason": "mail not configured"}

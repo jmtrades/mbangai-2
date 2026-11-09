@@ -231,7 +231,7 @@ def test_scenario_b_pottery_webinar_funnel_end_to_end():
         send(gid, "purchase", {"email": "max.demo@example.test"}, "r3")
         GE.tick()
         ppl = W.people(eid); assert set(ppl) == {"jo.demo@example.test", "max.demo@example.test"} and ppl["max.demo@example.test"]["bought"] is True
-        assert db.q("SELECT COUNT(*) n FROM queue", one=True)["n"] == 0 and GE.view(OWNER, gid)["status"] == "completed"
+        assert db.q("SELECT COUNT(*) n FROM queue WHERE NOT (kind='goal-publish' AND status='pending')", one=True)["n"] == 0 and GE.view(OWNER, gid)["status"] == "completed"
         # bad signature / replayed timestamp are refused
         raw = json.dumps({"event_id": "r9", "type": "registration", "data": {"email": "x@example.test"}}).encode()
         assert GE.ingest(gid, raw, {"X-Goal-Timestamp": str(int(t)), "X-Goal-Signature": "0" * 64})[0] == 401

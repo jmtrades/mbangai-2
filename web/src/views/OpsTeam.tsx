@@ -56,6 +56,15 @@ export const PANELS: OpsPanel[] = [
         { k: "days_observed", label: "Days observed", t: "int" }, { k: "sales_cycle_days", label: "Sales cycle (days)", t: "int" }, { k: "notes", label: "Notes", t: "long" }] },
     ],
   },
+  {
+    key: "cleaner", label: "Neglected leads", role: "ops_owner",
+    intro: "Move leads nobody has touched to one named person, on the record. A sweep only drafts messages: every one waits in the approval queue.",
+    list: { path: "/api/ops/cleaner-transfers", empty: "No leads have been moved yet" },
+    actions: [
+      { id: "cl-a", label: "Move neglected leads", method: "POST", path: "/api/ops/cleaner/assign", fields: [{ k: "cleaner", label: "Who takes them", req: true }, { k: "older_than_days", label: "Untouched for how many days", t: "int" }, { k: "reason", label: "Reason" }] },
+      { id: "cl-s", label: "Draft reactivation messages", method: "POST", path: "/api/ops/cleaner/{cleaner}/sweep", outgoing: true, fields: [{ k: "cleaner", label: "Who has them", req: true }] },
+    ],
+  },
 ];
 
 export default function OpsTeam({ me }: { me: Me; go: (k: string) => void }) {

@@ -1,6 +1,6 @@
 """Routes for the §12 parity build: channels (Telegram + voice, MOCK), chat threads/projects/uploads, memory + business profile,
 skills/workers/triggers, read-only connectors (fixtures), MCP server, owner console. Included by app.py. Nothing here sends."""
-import json, re, threading, time, traceback
+import json, os, re, threading, time, traceback
 from fastapi import APIRouter, Body, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from . import db, settings, auth, channels, threads, workers, connectors, console, mcp_server
@@ -224,6 +224,22 @@ async def slack_events(request: Request):
     raw = await request.body()
     if not channels.slack_verify(request.headers.get("x-slack-request-timestamp"), raw, request.headers.get("x-slack-signature")): raise HTTPException(401)
     return channels.slack_event(json.loads(raw or b"{}"))
+@router.post("/api/mail/events/sendgrid")
+async def sendgrid_events(request: Request):
+    from . import signup_mail
+    raw = await request.body()
+    key = os.environ.get("SENDGRID_EVENT_PUBLIC_KEY") or ""
+    if not signup_mail.verify_event_signature(key, request.headers.get("x-twilio-email-event-webhook-timestamp"), raw, request.headers.get("x-twilio-email-event-webhook-signature")): raise HTTPException(401)
+    try: body = json.loads(raw or b"[]")
+    except ValueError: raise HTTPException(400)
+    return signup_mail.record_events(body if isinstance(body, list) else [])
+@router.post("/api/channels/email/inbound")
+async def email_inbound_hook(request: Request):
+    raw = await request.body()
+    if not channels.email_verify(request.headers.get("x-opai-timestamp"), raw, request.headers.get("x-opai-signature")): raise HTTPException(401)
+    try: body = json.loads(raw or b"{}")
+    except ValueError: raise HTTPException(400)
+    return channels.email_webhook(V.scalars(body, ("from", "subject", "text", "message_id"), maxlen=50000))
 @router.post("/api/channels/email/simulate")
 def email_simulate(p: dict = Body(...), u=Depends(R("channels"))): return channels.email_inbound(V.scalars(p, ("from", "subject", "text"), maxlen=50000))
 @router.post("/api/channels/sms/simulate")
