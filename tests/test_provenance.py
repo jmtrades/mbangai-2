@@ -17,7 +17,7 @@ class FakeChunk:
 def test_kb_documents_carry_provenance_and_default_to_unconfirmed():
     docs = corpus.list_documents()
     assert docs and all(d.get("provenance") in (provenance.CONFIRMED, provenance.UNCONFIRMED) for d in docs)
-    by = {d["path"].rsplit("/", 1)[-1]: d["provenance"] for d in docs}
+    by = {d["path"].replace("\\", "/").rsplit("/", 1)[-1]: d["provenance"] for d in docs}
     assert by.get("Hammer_Them_Ad_Strategy_SOP_1_.txt") == provenance.UNCONFIRMED          # credited to his mentor (Live #39)
     assert sum(p == provenance.UNCONFIRMED for p in by.values()) > sum(p == provenance.CONFIRMED for p in by.values())
     assert all(d["provenance"] == provenance.UNCONFIRMED for d in docs if d.get("licence_status") != "owner")

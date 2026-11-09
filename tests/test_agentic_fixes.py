@@ -235,7 +235,8 @@ def test_background_threads_keep_the_member_workspace():
     seen = {}
     with db.use("/tmp/opai-ctx-test.db"):
         ad_research._timed(lambda: seen.setdefault("p", str(db.path())), 5)
-    assert seen["p"] == "/tmp/opai-ctx-test.db"
+    import os
+    assert seen["p"] == os.path.normpath("/tmp/opai-ctx-test.db")
 
 def test_office_greeting_small_hours_is_evening():
     from datetime import datetime

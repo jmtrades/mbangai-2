@@ -1,7 +1,7 @@
 """Deploy bundle smoke test (local only): app as the systemd unit runs it + Caddy proxy + healthcheck + backup/restore + config validation."""
 import os, shutil, subprocess, sys, pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PY = os.path.join(ROOT, ".venv", "bin", "python") if os.path.exists(os.path.join(ROOT, ".venv")) else sys.executable   # git worktrees have no .venv
+PY = os.path.join(ROOT, ".venv", "Scripts", "python.exe") if os.name == "nt" and os.path.exists(os.path.join(ROOT, ".venv")) else os.path.join(ROOT, ".venv", "bin", "python") if os.path.exists(os.path.join(ROOT, ".venv")) else sys.executable   # git worktrees have no .venv
 VENV = os.path.dirname(os.path.dirname(PY))
 CADDY = shutil.which("caddy") or os.path.expanduser("~/.local/bin/caddy")
 

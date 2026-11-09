@@ -11,13 +11,13 @@ CHILD = textwrap.dedent("""
     from operator_ai import leader
     out = os.environ["OUT"]
     def start():
-        with open(out, "a") as f: f.write(f"{os.getpid()}\\n")
+        with open(out, "a") as f: f.write(os.environ["ME"] + "\\n")
     leader.when_leader(start)
     time.sleep(float(os.environ.get("LIVE_S", "6")))
 """) % ROOT
 
-def _spawn(d, out, live):
-    env = {**os.environ, "OPERATOR_DATA_DIR": d, "OUT": out, "LIVE_S": str(live), "OPERATOR_LEADER_RETRY_S": "0.2"}
+def _spawn(d, out, live, me):   # a label, not a pid: a Windows venv python.exe is a launcher, so Popen.pid is not the interpreter
+    env = {**os.environ, "OPERATOR_DATA_DIR": d, "ME": me, "OUT": out, "LIVE_S": str(live), "OPERATOR_LEADER_RETRY_S": "0.2"}
     env.pop("OPERATOR_LEADER", None)
     return subprocess.Popen([sys.executable, "-c", CHILD], env=env)
 
@@ -27,16 +27,16 @@ def _lines(out):
 
 def test_background_loops_run_in_exactly_one_process_and_fail_over():
     d = tempfile.mkdtemp(prefix="opai_leader_"); out = os.path.join(d, "starts.txt")
-    a = _spawn(d, out, 3)
+    a = _spawn(d, out, 3, "first")
     time.sleep(1.0)
-    others = [_spawn(d, out, 6) for _ in range(3)]          # 4 workers on one data dir
+    others = [_spawn(d, out, 6, f"other{i}") for i in range(3)]          # 4 workers on one data dir
     time.sleep(1.5)
     first = _lines(out)
-    assert first == [str(a.pid)], first                      # only the first process started the loops; no double run
+    assert first == ["first"], first                      # only the first process started the loops; no double run
     a.wait(timeout=10)                                      # leader exits -> lock freed by the OS
     time.sleep(1.5)
     after = _lines(out)
-    assert len(after) == 2 and after[0] == str(a.pid) and after[1] in {str(p.pid) for p in others}, after   # exactly one takeover
+    assert len(after) == 2 and after[0] == "first" and after[1] in {f"other{i}" for i in range(3)}, after   # exactly one takeover
     for p in others: p.wait(timeout=15)
     assert len(_lines(out)) == 2                             # still exactly one live runner at any time
 

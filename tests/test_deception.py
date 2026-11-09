@@ -86,7 +86,7 @@ def test_generated_advice_recommending_a_tactic_is_redacted():
     assert g.redact_deceptive("Never plant questions in the chat.")[1] == []
 
 def test_live_26_source_lines_cited_in_docs_exist():
-    f = glob.glob("/workspace/refs/mbang_kajabi/videos/live_26*/breakdown.md")
+    f = glob.glob("/workspace/refs/mbang_kajabi/videos/live_26*/breakdown.md") or sorted(str(x) for x in Path(__file__).resolve().parents[1].glob("data/knowledge_store/views/*/refs/mbang_kajabi/videos/live_26*/breakdown.md"))
     assert f, "Live #26 breakdown missing"
     lines = Path(f[0]).read_text().splitlines()
     assert "spies" in lines[3] and "make up some names" in lines[3]          # line 4: integrity flag
