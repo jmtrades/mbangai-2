@@ -44,7 +44,7 @@ export default function VoiceAgent({ me, go }: { me: Me; go: (k: string) => void
   const h = home.data;
   return (
     <>
-      <PageHeader title="AI voice agent" subtitle={<>Speak to the coach or the appointment setter. Speech is transcribed on this server, the answer comes from the course with sources, and it is read back in a neutral stock voice. Bookings and follow-ups wait in the approval queue. <Demo className="ml-1 align-middle" /></>}
+      <PageHeader title="AI voice agent" subtitle={<>Speak to the coach or the appointment setter. Speech is transcribed on this server, the answer comes from the course material, and it is read back in a neutral stock voice. Bookings and follow-ups wait in the approval queue. <Demo className="ml-1 align-middle" /></>}
         actions={<Button size="sm" onClick={() => go("queue")}>Open the approval queue</Button>} />
       <Tabs className="mb-4" value={tab} onChange={(v) => setTab(v as typeof tab)} items={items} />
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">

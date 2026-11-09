@@ -12,7 +12,7 @@ Checked 2026-11-09 by reading the code. Evidence for every row is CONTROLLED at 
 | Slack | Post to one connected channel, same rules | Channel creation, moderation, member lists: UNVERIFIED, with no path to run. P59 isn't complete |
 | HubSpot | Read-only source for migration | Writes are not built: `migration_exec` refuses a HubSpot destination |
 | GoHighLevel import | `migration_exec.GhlDestination`, off unless `live_migration_enabled` is set. Controlled destination tested | Live import: production migration gate. `migration_proof` stays false |
-| CRM create-field apply | Not live in the executor: stays a proposal | INTERNAL GAP, open |
+| CRM create-field apply | `goal_adapters`: GoHighLevel `POST /locations/{id}/customFields` under the approved card, when the connection and live switch are on. Otherwise a not-run proposal that says why. Tested with stand-ins only | Live write: approval per action. Other CRMs: none |
 | Community delivery | Post through `community_live`, one approval per post. Other native delivery: drafts only | WhatsApp and Skool groups: no native path |
 | Zoom, YouTube broadcast | None | UNSUPPORTED. Nothing claims otherwise |
 | Meta | Practice graph; cleanup only of objects this workspace created and tagged; event diagnostics read path | Real account writes: approval per action |

@@ -116,7 +116,6 @@ Still open:
 
 | Gap | Note |
 |---|---|
-| CRM create-field apply | Stays a proposal |
 | HubSpot writes | Read-only source. The import executor targets GoHighLevel |
 | Telegram and Slack moderation and member lists | No path to run. Group creation on Telegram isn't offered by the Bot API. P59 isn't complete |
 | `diagnostic.analyse` | Picks the stage furthest below benchmark, not the earliest as taught |

@@ -74,6 +74,16 @@ No Linux run. No independent review. Nothing is REAL VERIFIED.
 
 Rebuilt at final HEAD with `scripts/make_private_bundle.py`, outside the repository. Its `MANIFEST.json` holds the SHA, counts and secret-scan result.
 
+## Rendered call screen, 2026-11-09
+
+Opened in the browser pane against an isolated server: port 8861, scratch data, no secrets file, no model keys, test voice engine. The scratch data was deleted afterwards. Port 8850 wasn't touched.
+
+- With the microphone refused (the pane blocks it): the screen said "Couldn't connect: Microphone permission was refused." and the call was recorded as failed.
+- With a silent stand-in stream injected: voice call answered; Mute, Pause listening and Hang up worked and matched server state; "Do this" returned the on-call note and is disabled while listening is paused. Video call showed the labelled AI tile beside "You. Only on this screen" and ended cleanly.
+- New panels on the growth, money and team screens open with no error shown.
+
+Not proven: real microphone, camera, speaker, speech or remote agent video. Only the screen wiring is. A local camera plus an AI tile isn't a video call in the sense the prompt requires. The API still names this mode `video_call`, with `agent_video: false` beside it.
+
 ## Completion run, 2026-11-09 (supersedes item 5 above)
 
 Procedure links are no longer skipped: `docs/procedure_ledger/LINKS_SUMMARY.md`. Strict xfails left: the three call rows in `tests/test_member_calls.py` (real media path, agent on video, camera seen by agent). Each is marked BLOCKED with its reason. See `docs/RESIDUAL_CROSSWALK.md`, last section.
