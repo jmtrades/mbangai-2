@@ -106,3 +106,15 @@ support email, app icon, fixed production domain (`OPERATOR_PUBLIC_URL`, not a c
 - **Capabilities** are set on the integration, not as scopes: tick read content, insert content and update content. The token exchange uses HTTP Basic with a JSON body.
 - **Actions:** create a page under a shared page or a row in a shared database, append text (write gate); query a shared database (read only).
 - The member must share each target page or database with the integration (Share → Connections). Notion tokens don't expire today, so no refresh is invented; if Notion returns a refresh token it is kept and used.
+
+## Airtable
+
+1. Go to https://airtable.com/create/oauth and register an integration.
+2. Redirect URL: `https://<your-domain>/oauth/airtable/callback`.
+3. Scopes: `data.records:read`, `data.records:write`, `data.recordComments:read`, `data.recordComments:write`, `schema.bases:read`, `schema.bases:write`, `user.email:read`.
+4. Generate a client secret, so the token exchange uses HTTP Basic auth. PKCE (S256) is always sent.
+5. Set `OPERATOR_AIRTABLE_CLIENT_ID` and `OPERATOR_AIRTABLE_CLIENT_SECRET` in Render.
+
+Access tokens last about an hour. They refresh automatically, and each refresh issues a new refresh token.
+The `airtable` area offers `list_bases` (read) and `create_records` / `update_records` (write gate, at most 10 rows per call).
+To disconnect, remove the integration under Airtable account > Integrations.

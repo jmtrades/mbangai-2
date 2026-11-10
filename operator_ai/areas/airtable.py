@@ -1,0 +1,65 @@
+"""Airtable through OAuth (oauth_connect PROV["airtable"], PKCE). Access tokens last about an hour and refresh before use.
+  list_bases      the bases this grant can see (read)
+  create_records  add up to 10 rows to a table (write gate)
+  update_records  change fields on existing rows (write gate)
+Practice never calls Airtable."""
+import urllib.parse
+from .. import connections, exec_hub as hub
+
+F = connections.F
+API = "https://api.airtable.com/v0"
+
+def _H(ctx): return {"Authorization": f"Bearer {ctx['conn'].get('token')}"} if ctx["mode"] == "live" else {}
+
+def _t(c):
+    j = hub.Http("airtable", "live").req("GET", f"{API}/meta/whoami", headers={"Authorization": f"Bearer {c['token']}"}) or {}
+    return (True, f"Airtable account {j.get('email') or j.get('id')} connected") if j.get("id") else (False, "Airtable didn't return your account")
+
+connections.CONN.setdefault("airtable", dict(label="Airtable", rows=[], login="Your Airtable account",
+    how="Press Connect and choose which bases MBang AI may use.", fields=[F("token", "Access token (filled in by Connect)")], test=_t))
+
+def _base(p):
+    b = str(p.get("base_id") or "").strip()
+    if not b.startswith("app") or len(b) < 10: raise hub.ExError("Missing or invalid Airtable base id.", "It starts with 'app' (from the base's URL or list_bases).", "invalid")
+    return b
+
+def _table(p):
+    t = str(p.get("table") or "").strip()
+    if not t: raise hub.ExError("Which Airtable table?", "Give the table name or id.", "invalid")
+    return urllib.parse.quote(t, safe="")
+
+def _rows(p, need_id=False):
+    rows = p.get("records") or ([p["fields"]] if isinstance(p.get("fields"), dict) else [])
+    out = []
+    for r in rows[:10]:                                                          # Airtable takes at most 10 records per request
+        if not isinstance(r, dict): continue
+        if need_id:
+            if not r.get("id"): raise hub.ExError("Each row to update needs its record id.", "Read the rows first to get their ids.", "invalid")
+            out.append({"id": r["id"], "fields": r.get("fields") or {}})
+        else: out.append({"fields": r.get("fields") if isinstance(r.get("fields"), dict) else r})
+    if not out: raise hub.ExError("No rows to write.", "Give at least one row of fields.", "invalid")
+    return out
+
+def run_bases(h, p, ctx):
+    j = h.req("GET", f"{API}/meta/bases", headers=_H(ctx)) or {}
+    return {"bases": [{"id": b.get("id"), "name": b.get("name"), "permission": b.get("permissionLevel")} for b in j.get("bases") or []]}
+
+def run_create(h, p, ctx):
+    j = h.req("POST", f"{API}/{_base(p)}/{_table(p)}", headers=_H(ctx), json_body={"records": _rows(p), "typecast": True}) or {}
+    return {"created": [r.get("id") for r in j.get("records") or []]}
+
+def run_update(h, p, ctx):
+    j = h.req("PATCH", f"{API}/{_base(p)}/{_table(p)}", headers=_H(ctx), json_body={"records": _rows(p, need_id=True), "typecast": True}) or {}
+    return {"updated": [r.get("id") for r in j.get("records") or []]}
+
+def practice(method, url, body):
+    if url.endswith("/meta/whoami"): return {"id": "usrPRACTICE", "email": "practice@example.invalid"}
+    if url.endswith("/meta/bases"): return {"bases": [{"id": "appPRACTICE00001", "name": "Practice base", "permissionLevel": "create"}]}
+    recs = (body or {}).get("records") or []
+    return {"records": [{"id": r.get("id") or f"recPRACTICE{i}", "fields": r.get("fields")} for i, r in enumerate(recs)]}
+
+hub.area("airtable", "Airtable", "airtable", {
+    "list_bases": {"gate": None, "run": run_bases, "describe": lambda p: "List the Airtable bases MBang AI can use (read only)"},
+    "create_records": {"gate": "write", "run": run_create, "describe": lambda p: f"Add {len(p.get('records') or [1])} row(s) to Airtable table {p.get('table')}"},
+    "update_records": {"gate": "write", "run": run_update, "describe": lambda p: f"Update {len(p.get('records') or [])} row(s) in Airtable table {p.get('table')}"},
+}, practice, live_note="Writes only to bases you granted MBang AI. Each write waits for your approval.", test=_t)

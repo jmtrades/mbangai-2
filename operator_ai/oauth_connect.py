@@ -57,6 +57,11 @@ PROV = {
  # Notion: capabilities are chosen on the public integration (read + insert + update content), so no scope parameter.
  "notion": dict(label="Notion", env=("OPERATOR_NOTION_CLIENT_ID", "OPERATOR_NOTION_CLIENT_SECRET"),
                 auth="https://api.notion.com/v1/oauth/authorize", token="https://api.notion.com/v1/oauth/token", extra={"owner": "user"}),
+ # Airtable: PKCE mandatory; confidential client, so the token endpoint takes HTTP Basic. Scopes: verify the current catalogue.
+ "airtable": dict(label="Airtable", env=("OPERATOR_AIRTABLE_CLIENT_ID", "OPERATOR_AIRTABLE_CLIENT_SECRET"), pkce=True, sep=" ",
+                  auth="https://airtable.com/oauth2/v1/authorize", token="https://airtable.com/oauth2/v1/token",
+                  scopes=["data.records:read", "data.records:write", "data.recordComments:read", "data.recordComments:write",
+                          "schema.bases:read", "schema.bases:write", "user.email:read"]),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -73,7 +78,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -412,14 +417,25 @@ def _notion(code, cid, sec, ru, row, aid, by):
     _meta("notion", **m)
     _identity("notion", "notion", aid, acct, bool(who.get("id") or who.get("bot")), [])
 
+def _airtable(code, cid, sec, ru, row, aid, by):
+    j = _post(PROV["airtable"]["token"], data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "client_id": cid,
+                                               "code_verifier": row["verifier"]}, auth=(cid, sec))
+    if not j.get("access_token"): raise OAuthError("Airtable didn't return a token.")
+    granted = _guard_scopes("airtable", aid, j.get("scope"))
+    who = _get("https://api.airtable.com/v0/meta/whoami", {"Authorization": f"Bearer {j['access_token']}"})
+    connections.save("airtable", {"token": j["access_token"]}, by)
+    _meta("airtable", provider="airtable", refresh_token=j.get("refresh_token"), expires_at=time.time() + int(j.get("expires_in") or 3600),
+          account=who.get("email") or who.get("id"), scopes=j.get("scope"), at=time.time())
+    _identity("airtable", "airtable", aid, who.get("email") or who.get("id"), bool(who.get("id")), granted)
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -445,7 +461,7 @@ def fresh(conn, values):
             if p == "leadconnector": d.update(client_secret=sec, user_type="Location")
             if p == "microsoft": d.update(client_secret=sec)
             if p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
-            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p == "calendly" else None)   # both rotate the refresh token: always keep the newest
+            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), refresh_fail_n=0, refresh_block_until=0)

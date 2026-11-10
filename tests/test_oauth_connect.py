@@ -13,7 +13,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_NETLIFY_CLIENT_SECRET": "nsec", "OPERATOR_CALENDLY_CLIENT_ID": "cid", "OPERATOR_CALENDLY_CLIENT_SECRET": "csec",
        "OPERATOR_GHL_CLIENT_ID": "hid", "OPERATOR_GHL_CLIENT_SECRET": "hsec", "OPERATOR_SLACK_CLIENT_ID": "sid", "OPERATOR_SLACK_CLIENT_SECRET": "ssec",
        "OPERATOR_MICROSOFT_CLIENT_ID": "mid", "OPERATOR_MICROSOFT_CLIENT_SECRET": "msec",
-       "OPERATOR_NOTION_CLIENT_ID": "nocid", "OPERATOR_NOTION_CLIENT_SECRET": "nosec"}
+       "OPERATOR_NOTION_CLIENT_ID": "nocid", "OPERATOR_NOTION_CLIENT_SECRET": "nosec",
+       "OPERATOR_AIRTABLE_CLIENT_ID": "atid", "OPERATOR_AIRTABLE_CLIENT_SECRET": "atsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -259,3 +260,32 @@ def test_notion_basic_auth_json_exchange_and_disconnect(app, net, creds, monkeyp
     for k in ("OPERATOR_NOTION_CLIENT_ID", "OPERATOR_NOTION_CLIENT_SECRET"): monkeypatch.delenv(k)
     r = c.post("/api/oauth/notion/start", json={"area": "notion"})
     assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_NOTION_CLIENT_ID", "OPERATOR_NOTION_CLIENT_SECRET"]
+
+
+# ------------------------------------------------------------------ Airtable
+def test_airtable_pkce_basic_exchange_refresh_and_missing(app, net, creds, monkeypatch):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    sc = " ".join(oc.PROV["airtable"]["scopes"])
+    net.on("POST", "airtable.com/oauth2/v1/token", {"access_token": "at_a1", "refresh_token": "at_r1", "expires_in": 3600, "scope": sc},
+           {"access_token": "at_a2", "refresh_token": "at_r2", "expires_in": 3600})
+    net.on("GET", "api.airtable.com/v0/meta/whoami", {"id": "usrA", "email": "boss@example.com"})
+    u, q = _go(c, "airtable", "airtable")
+    assert u.netloc == "airtable.com" and u.path == "/oauth2/v1/authorize" and q["code_challenge_method"] == "S256" and q["client_id"] == "atid"
+    assert "data.records:write" in q["scope"].split(" ") and q["redirect_uri"] == f"{BASE}/oauth/airtable/callback"
+    r = c.get("/oauth/airtable/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=airtable" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth2/v1/token")][-1]
+    assert ex["data"]["grant_type"] == "authorization_code" and ex["data"]["code"] == "CODE1" and len(ex["data"]["code_verifier"]) > 43
+    assert ex["auth"] == ("atid", "atsec")
+    with tenancy.use(tid):
+        assert connections.get("airtable")["token"] == "at_a1"
+        oc._meta("airtable", expires_at=time.time() + 60)
+        assert hub._live_conn("airtable")["token"] == "at_a2" and oc.oauth_meta("airtable")["refresh_token"] == "at_r2"
+        rx = [x for x in net.calls if x["url"].endswith("/oauth2/v1/token")][-1]
+        assert rx["data"]["grant_type"] == "refresh_token" and rx["data"]["refresh_token"] == "at_r1" and rx["auth"] == ("atid", "atsec")
+    st = c.get("/api/mbang/exec/areas/airtable").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("at_a", "at_r", "atsec"))
+    for k in ("OPERATOR_AIRTABLE_CLIENT_ID", "OPERATOR_AIRTABLE_CLIENT_SECRET"): monkeypatch.delenv(k)
+    r = c.post("/api/oauth/airtable/start", json={"area": "airtable"})
+    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_AIRTABLE_CLIENT_ID", "OPERATOR_AIRTABLE_CLIENT_SECRET"]
