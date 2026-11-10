@@ -214,3 +214,20 @@ The `typeform` area offers:
   - `create_form`, which pushes a form built in MBang AI.
   - `add_fields`, which reads the form and puts it back with the new fields appended.
   - `register_webhook`, HTTPS only.
+
+## Kit (ConvertKit)
+
+1. Go to developers.kit.com and create an OAuth app. The collected app is a "Secure" app, so PKCE is not required.
+2. Redirect URI: `https://<your-domain>/oauth/kit/callback`. It must be HTTPS, so local development needs an HTTPS tunnel.
+3. Set `OPERATOR_KIT_CLIENT_ID` and `OPERATOR_KIT_CLIENT_SECRET` in Render (or the collected `KIT_OAUTH_CLIENT_ID` / `KIT_OAUTH_CLIENT_SECRET`).
+4. The pretty start link `https://<your-domain>/oauth/kit/start` sends the signed-in member straight to Kit's consent screen.
+
+The scope is `public`, which covers subscribers, tags and broadcasts on API v4 (`https://api.kit.com/v4`). Access tokens refresh automatically.
+The `kit` area offers:
+- `list_tags` (read)
+- Write gate:
+  - `upsert_subscriber`
+  - `tag_subscriber`
+  - `create_broadcast`, a draft with no send time, so nothing goes out.
+- Send gate:
+  - `send_broadcast`, which sets the send time to now.

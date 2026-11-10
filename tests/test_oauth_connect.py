@@ -21,7 +21,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_MONDAY_CLIENT_ID": "moid", "OPERATOR_MONDAY_CLIENT_SECRET": "mosec",
        "OPERATOR_MAILCHIMP_CLIENT_ID": "mcid", "OPERATOR_MAILCHIMP_CLIENT_SECRET": "mcsec",
        "OPERATOR_KLAVIYO_CLIENT_ID": "klid", "OPERATOR_KLAVIYO_CLIENT_SECRET": "klsec",
-       "OPERATOR_TYPEFORM_CLIENT_ID": "tfid", "OPERATOR_TYPEFORM_CLIENT_SECRET": "tfsec"}
+       "OPERATOR_TYPEFORM_CLIENT_ID": "tfid", "OPERATOR_TYPEFORM_CLIENT_SECRET": "tfsec",
+       "OPERATOR_KIT_CLIENT_ID": "kitid", "OPERATOR_KIT_CLIENT_SECRET": "kitsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -486,3 +487,24 @@ def test_typeform_409_until_client_id_then_offline_refresh(app, net, creds, monk
         rx = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]; assert rx["data"]["grant_type"] == "refresh_token" and rx["data"]["client_secret"] == "tfsec"
     st = c.get("/api/mbang/exec/areas/typeform").json(); assert st["oauth"]["account"] == "boss@example.com"
     assert not any(x in json.dumps(st) for x in ("tf_a", "tf_r", "tfsec"))
+
+
+# ------------------------------------------------------------------ Kit
+def test_kit_public_scope_pretty_start_exchange_refresh(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "app.kit.com/oauth/token", {"access_token": "kit_a1", "refresh_token": "kit_r1", "expires_in": 7200, "scope": "public"},
+           {"access_token": "kit_a2", "refresh_token": "kit_r2", "expires_in": 7200})
+    net.on("GET", "api.kit.com/v4/account", {"account": {"id": 3, "name": "Boss Co"}, "user": {"email": "boss@example.com"}})
+    r = c.get("/oauth/kit/start", params={"area": "kit"}, follow_redirects=False)                 # pretty start alias
+    assert r.status_code in (302, 303, 307) and r.headers["location"].startswith("https://app.kit.com/oauth/authorize?"), (r.status_code, r.headers.get("location"))
+    u, q = _go(c, "kit", "kit")
+    assert u.netloc == "app.kit.com" and q["scope"] == "public" and "code_challenge" not in q and q["redirect_uri"] == f"{BASE}/oauth/kit/callback"
+    r = c.get("/oauth/kit/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=kit" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]; assert ex["data"]["client_secret"] == "kitsec" and ex["data"]["code"] == "CODE1"
+    with tenancy.use(tid):
+        oc._meta("kit", expires_at=time.time() + 60)
+        assert hub._live_conn("kit")["token"] == "kit_a2" and oc.oauth_meta("kit")["refresh_token"] == "kit_r2"
+    st = c.get("/api/mbang/exec/areas/kit").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("kit_a", "kit_r", "kitsec"))
