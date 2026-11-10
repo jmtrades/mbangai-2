@@ -32,7 +32,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_PINTEREST_APP_ID": "pnid", "OPERATOR_PINTEREST_APP_SECRET": "pnsec",
        "OPERATOR_LINKEDIN_CLIENT_ID": "liid", "OPERATOR_LINKEDIN_CLIENT_SECRET": "lisec",
        "OPERATOR_PAYPAL_CLIENT_ID": "ppid", "OPERATOR_PAYPAL_CLIENT_SECRET": "ppsec",
-       "OPERATOR_SQUARE_SANDBOX_APP_ID": "sqsbid", "OPERATOR_SQUARE_SANDBOX_SECRET": "sqsbsec", "OPERATOR_SQUARE_PROD_APP_ID": "sqprid", "OPERATOR_SQUARE_PROD_SECRET": "sqprsec"}
+       "OPERATOR_SQUARE_SANDBOX_APP_ID": "sqsbid", "OPERATOR_SQUARE_SANDBOX_SECRET": "sqsbsec", "OPERATOR_SQUARE_PROD_APP_ID": "sqprid", "OPERATOR_SQUARE_PROD_SECRET": "sqprsec",
+       "OPERATOR_WHOP_CLIENT_ID": "app_whopid", "OPERATOR_WHOP_CLIENT_SECRET": "whsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -789,3 +790,30 @@ def test_square_local_redirect_accepted_when_public_base_is_localhost(app, net, 
     assert oc.redirect_allowed("http://localhost:8850/oauth/square/callback", "square")
     assert not oc.redirect_allowed("http://localhost:8850/oauth/square/callback?x=1", "square")
     assert not oc.redirect_allowed("http://evil.example.com/oauth/square/callback", "square")
+
+
+# ------------------------------------------------------------------ Whop
+def test_whop_pkce_json_exchange_keeps_company_refresh_rotates_and_sandbox(app, net, creds, monkeypatch):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    monkeypatch.delenv("OPERATOR_WHOP_MODE", raising=False); monkeypatch.delenv("OPERATOR_WHOP_SCOPES", raising=False)
+    net.on("POST", "api.whop.com/oauth/token", {"access_token": "wh_a1", "refresh_token": "wh_r1", "expires_in": 3600},
+           {"access_token": "wh_a2", "refresh_token": "wh_r2", "expires_in": 3600})
+    net.on("GET", "api.whop.com/oauth/userinfo", {"sub": "user_abc123", "email": "owner@example.com"})
+    u, q = _go(c, "whop", "whop")
+    assert u.netloc == "api.whop.com" and u.path == "/oauth/authorize" and q["client_id"] == "app_whopid" and q["code_challenge_method"] == "S256"
+    assert "checkout_configuration:create" in q["scope"].split(" ") and q["redirect_uri"] == f"{BASE}/oauth/whop/callback"
+    with tenancy.use(tid): connections.save("whop", {"company_id": "biz_keepme123"}, "test")
+    r = c.get("/oauth/whop/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=whop" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]
+    assert ex["json"]["client_id"] == "app_whopid" and ex["json"]["code"] == "CODE1" and len(ex["json"]["code_verifier"]) > 40
+    with tenancy.use(tid):
+        v = connections.get("whop"); assert v["company_id"] == "biz_keepme123" and v["token"] == "wh_a1"
+        oc._meta("whop", expires_at=time.time() + 60)
+        assert hub._live_conn("whop")["token"] == "wh_a2" and oc.oauth_meta("whop")["refresh_token"] == "wh_r2"
+    st = c.get("/api/mbang/exec/areas/whop").json(); assert not any(x in json.dumps(st) for x in ("wh_a", "wh_r", "whsec"))
+    monkeypatch.setenv("OPERATOR_WHOP_MODE", "sandbox")
+    u, q = _go(c, "whop", "whop"); assert u.netloc == "sandbox-api.whop.com" and oc._url("whop", "token") == "https://sandbox-api.whop.com/oauth/token"
+    monkeypatch.setenv("OPERATOR_WHOP_SCOPES", "openid email member:basic:read")
+    u, q = _go(c, "whop", "whop"); assert q["scope"] == "openid email member:basic:read"

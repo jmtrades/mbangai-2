@@ -435,3 +435,20 @@ Card operations (each write carries an idempotency key from the approval, so a r
 - `create_customer` (write gate).
 - `create_invoice` (send gate): creates an order and an invoice, then publishes it so Square emails the customer.
 - `refund_payment` (spend gate, money = the amount).
+
+## Whop (OAuth 2.1 + PKCE)
+
+1. In the Whop developer dashboard, add the redirect `https://mbangai.com/oauth/whop/callback` to the app.
+2. Set `OPERATOR_WHOP_CLIENT_ID` (`app_...`) and `OPERATOR_WHOP_CLIENT_SECRET` in Render. Re-confirm the secret before go-live.
+3. Tick these permissions on the app: `openid profile email member:basic:read membership:cancel access_pass:create access_pass:update plan:create checkout_configuration:create checkout_configuration:basic:read`. The permission names are NEEDS-VERIFY against the app's "View available scopes" list. If they differ, set `OPERATOR_WHOP_SCOPES` (space-separated) to the exact list.
+4. Optional: `OPERATOR_WHOP_MODE=sandbox` points login and API at `sandbox-api.whop.com`. Sandbox needs its own sandbox app and keys; the environments share nothing.
+
+The token acts as the member who approved MBang AI, limited to what that member can do in their company. After connecting, the member pastes their company id (`biz_...`) on the card; reconnecting keeps it. Access tokens last an hour and refresh automatically; refresh tokens rotate on each use. Disconnect revokes the refresh token at Whop.
+
+Card operations (writes carry an `Idempotency-Key` from the approval):
+- `list_memberships` (read).
+- `create_product` (write gate).
+- `create_checkout` (write gate): a one-time or recurring checkout link. Money only moves when a buyer pays.
+- `cancel_membership` (change gate): at period end by default, or immediately.
+
+**Limitation:** Whop's public API has no app-initiated "charge this customer now" call, so there is no direct charge action. Payments go through checkout links.

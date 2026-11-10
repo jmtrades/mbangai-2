@@ -139,6 +139,12 @@ PROV = {
                 env_live=("OPERATOR_SQUARE_PROD_APP_ID", "OPERATOR_SQUARE_PROD_SECRET"), sep=" ", no_response_type=True, extra={"session": "false"},
                 auth="https://connect.squareupsandbox.com/oauth2/authorize", token="https://connect.squareupsandbox.com/oauth2/token",
                 scopes=['MERCHANT_PROFILE_READ', 'PAYMENTS_READ', 'PAYMENTS_WRITE', 'ORDERS_READ', 'ORDERS_WRITE', 'CUSTOMERS_READ', 'CUSTOMERS_WRITE', 'INVOICES_READ', 'INVOICES_WRITE', 'ITEMS_READ', 'ITEMS_WRITE']),
+ # Whop: OAuth 2.1 + PKCE (docs.whop.com/developer/guides/oauth). Permission scope names: NEEDS-VERIFY against the app's
+ # "View available scopes" list; OPERATOR_WHOP_SCOPES (space-separated) overrides. OPERATOR_WHOP_MODE=sandbox -> sandbox-api.whop.com.
+ "whop": dict(label="Whop", env=("OPERATOR_WHOP_CLIENT_ID", "OPERATOR_WHOP_CLIENT_SECRET"), sep=" ", pkce=True,
+              auth="https://api.whop.com/oauth/authorize", token="https://api.whop.com/oauth/token",
+              scopes=["openid", "profile", "email", "member:basic:read", "membership:cancel", "access_pass:create", "access_pass:update",
+                      "plan:create", "checkout_configuration:create", "checkout_configuration:basic:read"]),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -157,13 +163,14 @@ def _url(p, key):
         u = u.replace("www.sandbox.paypal.com", "www.paypal.com").replace("api-m.sandbox.paypal.com", "api-m.paypal.com")
     if p == "square" and _square_live():
         u = u.replace("connect.squareupsandbox.com", "connect.squareup.com")
+    if p == "whop" and whop_sandbox(): u = u.replace("https://api.whop.com", "https://sandbox-api.whop.com")
     if p == "clickfunnels":
         o = env("OPERATOR_CLICKFUNNELS_AUTHORIZE_URL" if key == "auth" else "OPERATOR_CLICKFUNNELS_TOKEN_URL") or ""
         if o.startswith("https://"): u = o
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest", "linkedin": "linkedin", "linkedin_ads": "linkedin", "paypal_pay": "paypal", "square_pay": "square"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest", "linkedin": "linkedin", "linkedin_ads": "linkedin", "paypal_pay": "paypal", "square_pay": "square", "whop": "whop"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -213,6 +220,7 @@ def env(name):
         v = _raw(a)
         if v: return v
     return ""
+def whop_sandbox(): return (env("OPERATOR_WHOP_MODE") or "").strip().lower() == "sandbox"
 def _square_live(): return (env("OPERATOR_SQUARE_MODE") or "sandbox").strip().lower() == "live"
 def _envn(p):
     """The credential names in use: Square has separate sandbox and production apps, chosen with the host by OPERATOR_SQUARE_MODE."""
@@ -275,6 +283,7 @@ def requested_scopes(aid):
     if p == "google": return list(GOOGLE_SCOPES.get(aid) or []) + ["openid", "email"]
     if p == "microsoft": return MS_BASE_SCOPES + list(MS_SCOPES.get(aid) or [])
     if p == "pinterest": return list(PIN_SCOPES.get(aid) or [])
+    if p == "whop" and env("OPERATOR_WHOP_SCOPES"): return env("OPERATOR_WHOP_SCOPES").split()
     if p == "linkedin": return list(LI_SCOPES.get(aid) or []) + (LI_ORG_SCOPES if aid == "linkedin" and env("OPERATOR_LINKEDIN_ORG_SCOPES") == "1" else [])
     return list(PROV[p].get("scopes") or [])
 _G_ALIAS = {"email": G + "userinfo.email", "profile": G + "userinfo.profile"}
@@ -747,14 +756,28 @@ def _square(code, cid, sec, ru, row, aid, by):
     _meta("square_pay", **m)
     _identity("square_pay", "square", aid, m["account"], bool(mid and act), [])   # Square doesn't echo scopes; the requested set is recorded
 
+def _whop(code, cid, sec, ru, row, aid, by):
+    j = _post(_url("whop", "token"), json_body={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "client_id": cid,
+                                                "client_secret": sec, "code_verifier": row["verifier"]})
+    if not j.get("access_token"): raise OAuthError("Whop didn't return a token.")
+    granted = _guard_scopes("whop", aid, j.get("scope"))
+    me = _get(_url("whop", "token").replace("/oauth/token", "/oauth/userinfo"), {"Authorization": f"Bearer {j['access_token']}"})
+    sub_ = str(me.get("sub") or "")
+    keep = connections.get("whop", "company_id") or ""                         # reconnect keeps the pasted company id
+    connections.save("whop", {"token": j["access_token"], "company_id": keep}, by)
+    m = dict(provider="whop", account=me.get("email") or me.get("preferred_username") or sub_ or None, at=time.time(), expires_at=_exp(j))
+    if j.get("refresh_token"): m.update(refresh_token=j["refresh_token"])
+    _meta("whop", **m)
+    _identity("whop", "whop", aid, m["account"], sub_.startswith("user_"), granted)
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest, "linkedin": _linkedin, "paypal": _paypal, "square": _square}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest, "linkedin": _linkedin, "paypal": _paypal, "square": _square, "whop": _whop}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads", "paypal_pay": "paypal_pay", "square_pay": "square_pay"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads", "paypal_pay": "paypal_pay", "square_pay": "square_pay", "whop": "whop"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token"), "whop": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -782,6 +805,7 @@ def fresh(conn, values):
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
             if p in ("typeform", "close", "salesforce", "clickfunnels", "linkedin"): d.update(client_secret=sec)
             if p == "square": j = _post(_url(p, "token"), json_body={"client_id": cid, "client_secret": sec, "grant_type": "refresh_token", "refresh_token": m["refresh_token"]})
+            elif p == "whop": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid})
             elif p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
             else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
@@ -839,6 +863,7 @@ def revoke(conn):
         elif p == "salesforce": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), data={"token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
         elif p == "discord": requests.request("POST", "https://discord.com/api/oauth2/token/revoke", data={"token": c.get("access_token", ""), "token_type_hint": "access_token"}, auth=(cid, sec), timeout=15)
         elif p == "square": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), json={"client_id": cid, "access_token": c.get("token", "")}, headers={"Authorization": f"Client {sec}"}, timeout=15)
+        elif p == "whop": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), json={"token": m.get("refresh_token") or "", "client_id": cid}, timeout=15)
         elif p == "dropbox": requests.request("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "stripe": requests.request("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"
