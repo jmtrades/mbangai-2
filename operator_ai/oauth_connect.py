@@ -62,6 +62,9 @@ PROV = {
                   auth="https://airtable.com/oauth2/v1/authorize", token="https://airtable.com/oauth2/v1/token",
                   scopes=["data.records:read", "data.records:write", "data.recordComments:read", "data.recordComments:write",
                           "schema.bases:read", "schema.bases:write", "user.email:read"]),
+ # ClickUp: no scopes (the user picks workspaces on the consent screen); tokens don't expire and there is no refresh token.
+ "clickup": dict(label="ClickUp", env=("OPERATOR_CLICKUP_CLIENT_ID", "OPERATOR_CLICKUP_CLIENT_SECRET"), no_response_type=True,
+                 auth="https://app.clickup.com/api", token="https://api.clickup.com/api/v2/oauth/token"),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -78,7 +81,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -428,11 +431,20 @@ def _airtable(code, cid, sec, ru, row, aid, by):
           account=who.get("email") or who.get("id"), scopes=j.get("scope"), at=time.time())
     _identity("airtable", "airtable", aid, who.get("email") or who.get("id"), bool(who.get("id")), granted)
 
+def _clickup(code, cid, sec, ru, row, aid, by):
+    j = _post(PROV["clickup"]["token"], json_body={"client_id": cid, "client_secret": sec, "code": code})   # body, not query string: keeps the secret out of URLs
+    if not j.get("access_token"): raise OAuthError("ClickUp didn't return a token.")
+    u = (_get("https://api.clickup.com/api/v2/user", {"Authorization": j["access_token"]}) or {}).get("user") or {}   # ClickUp: raw token, no "Bearer"
+    acct = u.get("email") or u.get("username") or (str(u["id"]) if u.get("id") else None)
+    connections.save("clickup", {"token": j["access_token"]}, by)
+    _meta("clickup", provider="clickup", account=acct, at=time.time())
+    _identity("clickup", "clickup", aid, acct, bool(u.get("id")), [])
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
 TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token")}   # [1] is the vault field

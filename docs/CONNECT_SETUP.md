@@ -118,3 +118,13 @@ support email, app icon, fixed production domain (`OPERATOR_PUBLIC_URL`, not a c
 Access tokens last about an hour. They refresh automatically, and each refresh issues a new refresh token.
 The `airtable` area offers `list_bases` (read) and `create_records` / `update_records` (write gate, at most 10 rows per call).
 To disconnect, remove the integration under Airtable account > Integrations.
+
+## ClickUp
+
+1. In ClickUp, go to Settings > Apps > Create new app.
+2. Redirect URL: `https://<your-domain>/oauth/clickup/callback`. ClickUp matches on the domain.
+3. Set `OPERATOR_CLICKUP_CLIENT_ID` and `OPERATOR_CLICKUP_CLIENT_SECRET` in Render.
+
+ClickUp has no scopes: the user picks which workspaces to share on the consent screen. Tokens don't expire, so there is no refresh.
+The `clickup` area offers `list_workspaces` (read) and `create_task` / `comment` (write gate).
+To disconnect, remove MBang AI under ClickUp Settings > Apps.

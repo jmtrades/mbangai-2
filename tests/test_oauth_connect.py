@@ -14,7 +14,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_GHL_CLIENT_ID": "hid", "OPERATOR_GHL_CLIENT_SECRET": "hsec", "OPERATOR_SLACK_CLIENT_ID": "sid", "OPERATOR_SLACK_CLIENT_SECRET": "ssec",
        "OPERATOR_MICROSOFT_CLIENT_ID": "mid", "OPERATOR_MICROSOFT_CLIENT_SECRET": "msec",
        "OPERATOR_NOTION_CLIENT_ID": "nocid", "OPERATOR_NOTION_CLIENT_SECRET": "nosec",
-       "OPERATOR_AIRTABLE_CLIENT_ID": "atid", "OPERATOR_AIRTABLE_CLIENT_SECRET": "atsec"}
+       "OPERATOR_AIRTABLE_CLIENT_ID": "atid", "OPERATOR_AIRTABLE_CLIENT_SECRET": "atsec",
+       "OPERATOR_CLICKUP_CLIENT_ID": "cuid", "OPERATOR_CLICKUP_CLIENT_SECRET": "cusec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -289,3 +290,26 @@ def test_airtable_pkce_basic_exchange_refresh_and_missing(app, net, creds, monke
     for k in ("OPERATOR_AIRTABLE_CLIENT_ID", "OPERATOR_AIRTABLE_CLIENT_SECRET"): monkeypatch.delenv(k)
     r = c.post("/api/oauth/airtable/start", json={"area": "airtable"})
     assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_AIRTABLE_CLIENT_ID", "OPERATOR_AIRTABLE_CLIENT_SECRET"]
+
+
+# ------------------------------------------------------------------ ClickUp
+def test_clickup_exchange_raw_token_no_refresh_and_disconnect(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "api.clickup.com/api/v2/oauth/token", {"access_token": "cu_tok1"})
+    net.on("GET", "api.clickup.com/api/v2/user", {"user": {"id": 42, "username": "boss", "email": "boss@example.com"}})
+    u, q = _go(c, "clickup", "clickup")
+    assert u.netloc == "app.clickup.com" and u.path == "/api" and q["client_id"] == "cuid" and "response_type" not in q and "scope" not in q
+    assert q["redirect_uri"] == f"{BASE}/oauth/clickup/callback"
+    r = c.get("/oauth/clickup/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=clickup" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if "/oauth/token" in x["url"]][-1]
+    assert ex["json"] == {"client_id": "cuid", "client_secret": "cusec", "code": "CODE1"} and "cusec" not in ex["url"]
+    who = [x for x in net.calls if x["url"].endswith("/api/v2/user")][-1]
+    assert who["headers"]["Authorization"] == "cu_tok1"
+    with tenancy.use(tid):
+        assert connections.get("clickup")["token"] == "cu_tok1"
+        n = len(net.calls); assert hub._live_conn("clickup")["token"] == "cu_tok1" and len(net.calls) == n   # never refreshes
+    st = c.get("/api/mbang/exec/areas/clickup").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("cu_tok1", "cusec"))
+    r = c.post("/api/oauth/clickup/disconnect", json={"area": "clickup"}); assert r.status_code == 200 and r.json()["connected"] is False
