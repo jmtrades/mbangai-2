@@ -47,3 +47,15 @@ def test_ai_ledger_candidate_uses_the_host_commit_without_git(rd, monkeypatch):
     monkeypatch.setattr(config, "ROOT", config.ROOT / "no-such-dir-for-git")   # git rev-parse fails here
     monkeypatch.setenv("RENDER_GIT_COMMIT", SHA)
     assert ai_ledger.current_candidate() == SHA
+
+
+def test_persistence_marker_counts_boots_and_keeps_its_creation_time(rd, monkeypatch, tmp_path):
+    from operator_ai import config
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path); rd._PERSIST.clear()
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "1" * 40); rd.candidate(refresh=True)
+    a = rd.persistence_marker(boot=True)
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "2" * 40); rd.candidate(refresh=True)   # a redeploy on the same disk
+    b = rd.persistence_marker(boot=True)
+    assert (a["boots"], b["boots"], b["created_at"], b["first_sha"], b["deploys_seen"]) == (1, 2, a["created_at"], "1" * 40, 2)
+    assert rd.persistence_marker() == b and not b["write_error"]
+    rd._PERSIST.clear()

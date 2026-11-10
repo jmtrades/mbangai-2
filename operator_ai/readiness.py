@@ -407,6 +407,32 @@ def ready_report(sysm, db_ok, app=None, with_scorecard=True):
     return (200 if ok else 503), body
 
 
+_PERSIST = {}
+
+
+def persistence_marker(boot=False):
+    """P1: proves the data dir (Render's /data disk) survives a redeploy. The marker is created once (created_at + the first
+    commit seen) and every boot appends its commit; after a redeploy /health shows boots > 1 and an older created_at.
+    A fresh, empty disk on every deploy shows boots == 1 each time. Never holds anything secret."""
+    import json as _json, time as _time
+    from . import config
+    p = _P(config.DATA_DIR) / "persist_marker.json"
+    if _PERSIST and not boot: return dict(_PERSIST)
+    try: m = _json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError): m = {}
+    if boot:
+        sha = candidate().get("sha")
+        m.setdefault("created_at", _time.time()); m.setdefault("first_sha", sha)
+        m["boots"] = int(m.get("boots") or 0) + 1; m["last_boot_at"] = _time.time(); m["last_sha"] = sha
+        m["shas"] = (list(m.get("shas") or []) + ([sha] if sha and sha not in (m.get("shas") or []) else []))[-20:]
+        try: p.write_text(_json.dumps(m), encoding="utf-8")
+        except OSError: m["write_error"] = True
+    out = {"created_at": m.get("created_at"), "boots": m.get("boots", 0), "first_sha": m.get("first_sha"),
+           "deploys_seen": len(m.get("shas") or []), "path": str(p), "write_error": bool(m.get("write_error"))}
+    _PERSIST.clear(); _PERSIST.update(out)
+    return dict(out)
+
+
 def health_report(uptime_s, role):
     """/healthz (liveness): no database; names the candidate (cached after the first call) so a load-balancer log shows exactly
     which build answered."""

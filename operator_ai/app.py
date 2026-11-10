@@ -516,7 +516,8 @@ def classic(): return _classic()
 async def health():
     from . import readiness as _rd
     c = _rd.candidate()   # cached after the first call: no git/db work on the hot path
-    return {"ok": True, "uptime_s": int(time.time() - STATE["started"]), "sha": c.get("sha"), "sha_source": c.get("source")}   # async: answers even when the threadpool is busy (watchdog liveness)
+    return {"ok": True, "uptime_s": int(time.time() - STATE["started"]), "sha": c.get("sha"), "sha_source": c.get("source"),
+            "persist": _rd.persistence_marker()}   # async: answers even when the threadpool is busy (watchdog liveness)
 def _live_status():
     """Live switches for /ready (owner database). Meta stays 'mock' until every gate is open; all OFF by default."""
     from .live import meta as _meta, gcal as _gcal
@@ -1248,6 +1249,9 @@ _live_ops_guard.install_production_guard(app)   # section 17: seed/reset/sample/
 from . import request_log as _request_log; app.add_middleware(_request_log.RequestLogMiddleware)   # one redacted JSON line per API request; added last so it wraps the guard too
 @app.on_event("startup")
 async def _threads():
+    try:
+        from . import readiness as _rd; _rd.persistence_marker(boot=True)   # P1: redeploy-survival marker on the data disk
+    except Exception: pass
     import anyio.to_thread
     anyio.to_thread.current_default_thread_limiter().total_tokens = int(__import__("os").environ.get("OPERATOR_THREADS", "120"))
 @app.get("/api/capacity")
