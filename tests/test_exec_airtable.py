@@ -34,6 +34,24 @@ def test_update_needs_ids_and_bases_is_a_read(net):
     assert [x for x in net.calls if x["method"] == "PATCH"][0]["json"]["records"] == [{"id": "rec1", "fields": {"Stage": "Won"}}]
 
 
+def test_upsert_create_table_and_field(net):
+    net.on("PATCH", f"/v0/{BASE_ID}/Leads", {"createdRecords": ["rec9"], "updatedRecords": ["rec1"], "records": []})
+    net.on("POST", f"/v0/meta/bases/{BASE_ID}/tables/Leads/fields", {"id": "fld1"})
+    net.on("POST", f"/v0/meta/bases/{BASE_ID}/tables", {"id": "tbl1"})
+    with tenancy.use(_t()):
+        a = hub.propose("airtable", "upsert_records", {"base_id": BASE_ID, "table": "Leads", "merge_on": ["Email"], "records": [{"Email": "sam@example.com", "Stage": "Won"}]}, OWNER)
+        assert a["status"] == "awaiting" and not net.calls
+        up = hub.decide(a["id"], "approved", OWNER)
+        nomerge = hub.decide(hub.propose("airtable", "upsert_records", {"base_id": BASE_ID, "table": "Leads", "records": [{"Email": "x"}]}, OWNER)["id"], "approved", OWNER)
+        tb = hub.decide(hub.propose("airtable", "create_table", {"base_id": BASE_ID, "name": "Deals", "fields": [{"name": "Name"}, {"name": "Amount", "type": "currency", "options": {"precision": 2, "symbol": "$"}}]}, OWNER)["id"], "approved", OWNER)
+        fd = hub.decide(hub.propose("airtable", "create_field", {"base_id": BASE_ID, "table": "Leads", "field": {"name": "Score", "type": "number", "options": {"precision": 0}}}, OWNER)["id"], "approved", OWNER)
+    assert up["status"] == "done" and up["result"] == {"created": ["rec9"], "updated": ["rec1"]}
+    assert net.calls[0]["json"] == {"performUpsert": {"fieldsToMergeOn": ["Email"]}, "records": [{"fields": {"Email": "sam@example.com", "Stage": "Won"}}], "typecast": True}
+    assert nomerge["status"] == "failed" and tb["result"]["table_id"] == "tbl1" and fd["result"]["field_id"] == "fld1"
+    t = [x for x in net.calls if x["url"].endswith("/tables")][0]["json"]
+    assert t["fields"] == [{"name": "Name", "type": "singleLineText"}, {"name": "Amount", "type": "currency", "options": {"precision": 2, "symbol": "$"}}]
+
+
 def test_practice_stays_offline(net):
     with tenancy.use(tenant()):
         d = hub.decide(hub.propose("airtable", "create_records", {"base_id": BASE_ID, "table": "Leads", "fields": {"Name": "Sam"}}, OWNER)["id"], "approved", OWNER)

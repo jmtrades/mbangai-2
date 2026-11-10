@@ -2,6 +2,9 @@
   list_bases      the bases this grant can see (read)
   create_records  add up to 10 rows to a table (write gate)
   update_records  change fields on existing rows (write gate)
+  upsert_records  update rows matched on merge fields, create the rest (write gate)
+  create_table    add a table to a base (write gate; needs schema.bases:write)
+  create_field    add a field to a table (write gate; needs schema.bases:write)
 Practice never calls Airtable."""
 import urllib.parse
 from .. import connections, exec_hub as hub
@@ -52,9 +55,39 @@ def run_update(h, p, ctx):
     j = h.req("PATCH", f"{API}/{_base(p)}/{_table(p)}", headers=_H(ctx), json_body={"records": _rows(p, need_id=True), "typecast": True}) or {}
     return {"updated": [r.get("id") for r in j.get("records") or []]}
 
+def run_upsert(h, p, ctx):
+    merge = [str(f) for f in p.get("merge_on") or [] if str(f).strip()]
+    if not 1 <= len(merge) <= 3: raise hub.ExError("Say which 1-3 fields identify a row.", "For example merge_on: ['Email'].", "invalid")
+    j = h.req("PATCH", f"{API}/{_base(p)}/{_table(p)}", headers=_H(ctx),
+              json_body={"performUpsert": {"fieldsToMergeOn": merge}, "records": _rows(p), "typecast": True}) or {}
+    return {"created": j.get("createdRecords") or [], "updated": j.get("updatedRecords") or []}
+
+def _fields(p):
+    out = []
+    for f in p.get("fields") or []:
+        if not isinstance(f, dict) or not str(f.get("name") or "").strip(): raise hub.ExError("Each field needs a name and type.", "For example {name: 'Email', type: 'email'}.", "invalid")
+        out.append({"name": str(f["name"]), "type": str(f.get("type") or "singleLineText"), **({"options": f["options"]} if f.get("options") else {})})
+    return out
+
+def run_table(h, p, ctx):
+    name = str(p.get("name") or "").strip(); fields = _fields(p)
+    if not name or not fields: raise hub.ExError("A table needs a name and at least one field.", "The first field becomes the primary field.", "invalid")
+    body = {"name": name, "fields": fields}
+    if p.get("description"): body["description"] = str(p["description"])
+    j = h.req("POST", f"{API}/meta/bases/{_base(p)}/tables", headers=_H(ctx), json_body=body) or {}
+    return {"table_id": j.get("id")}
+
+def run_field(h, p, ctx):
+    f = _fields({"fields": [p.get("field") or {}]})[0]
+    j = h.req("POST", f"{API}/meta/bases/{_base(p)}/tables/{_table(p)}/fields", headers=_H(ctx), json_body=f) or {}
+    return {"field_id": j.get("id")}
+
 def practice(method, url, body):
     if url.endswith("/meta/whoami"): return {"id": "usrPRACTICE", "email": "practice@example.invalid"}
     if url.endswith("/meta/bases"): return {"bases": [{"id": "appPRACTICE00001", "name": "Practice base", "permissionLevel": "create"}]}
+    if url.endswith("/tables"): return {"id": "tblPRACTICE"}
+    if url.endswith("/fields"): return {"id": "fldPRACTICE"}
+    if (body or {}).get("performUpsert"): return {"createdRecords": ["recPRACTICE0"], "updatedRecords": [], "records": []}
     recs = (body or {}).get("records") or []
     return {"records": [{"id": r.get("id") or f"recPRACTICE{i}", "fields": r.get("fields")} for i, r in enumerate(recs)]}
 
@@ -62,4 +95,7 @@ hub.area("airtable", "Airtable", "airtable", {
     "list_bases": {"gate": None, "run": run_bases, "describe": lambda p: "List the Airtable bases MBang AI can use (read only)"},
     "create_records": {"gate": "write", "run": run_create, "describe": lambda p: f"Add {len(p.get('records') or [1])} row(s) to Airtable table {p.get('table')}"},
     "update_records": {"gate": "write", "run": run_update, "describe": lambda p: f"Update {len(p.get('records') or [])} row(s) in Airtable table {p.get('table')}"},
+    "upsert_records": {"gate": "write", "run": run_upsert, "describe": lambda p: f"Add or update {len(p.get('records') or [])} row(s) in Airtable table {p.get('table')} (matched on {', '.join(p.get('merge_on') or [])})"},
+    "create_table": {"gate": "write", "run": run_table, "describe": lambda p: f"Create Airtable table '{p.get('name')}'"},
+    "create_field": {"gate": "write", "run": run_field, "describe": lambda p: f"Add field '{(p.get('field') or {}).get('name')}' to Airtable table {p.get('table')}"},
 }, practice, live_note="Writes only to bases you granted MBang AI. Each write waits for your approval.", test=_t)

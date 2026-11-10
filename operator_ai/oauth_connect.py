@@ -70,10 +70,10 @@ PROV = {
                auth="https://app.asana.com/-/oauth_authorize", token="https://app.asana.com/-/oauth_token",
                scopes=["tasks:read", "tasks:write", "projects:read", "workspaces:read", "users:read", "stories:write"]),
  # Dropbox: scoped app + PKCE; token_access_type=offline gets a refresh token (4-hour access tokens, refresh token does not rotate).
- "dropbox": dict(label="Dropbox", env=("OPERATOR_DROPBOX_CLIENT_ID", "OPERATOR_DROPBOX_CLIENT_SECRET"), pkce=True, sep=" ",
+ "dropbox": dict(label="Dropbox", env=("OPERATOR_DROPBOX_APP_KEY", "OPERATOR_DROPBOX_APP_SECRET"), pkce=True, sep=" ",
                  auth="https://www.dropbox.com/oauth2/authorize", token="https://api.dropboxapi.com/oauth2/token",
                  extra={"token_access_type": "offline"},
-                 scopes=["account_info.read", "files.metadata.read", "files.content.read", "files.content.write", "sharing.write"]),
+                 scopes=["account_info.read", "files.metadata.read", "files.metadata.write", "files.content.read", "files.content.write", "sharing.read", "sharing.write"]),
  # monday.com: scopes space-separated (must also be ticked in the app's OAuth settings); tokens don't expire, no refresh token.
  "monday": dict(label="monday.com", env=("OPERATOR_MONDAY_CLIENT_ID", "OPERATOR_MONDAY_CLIENT_SECRET"), sep=" ",
                 auth="https://auth.monday.com/oauth2/authorize", token="https://auth.monday.com/oauth2/token",
@@ -447,7 +447,7 @@ def _airtable(code, cid, sec, ru, row, aid, by):
 def _clickup(code, cid, sec, ru, row, aid, by):
     j = _post(PROV["clickup"]["token"], json_body={"client_id": cid, "client_secret": sec, "code": code})   # body, not query string: keeps the secret out of URLs
     if not j.get("access_token"): raise OAuthError("ClickUp didn't return a token.")
-    u = (_get("https://api.clickup.com/api/v2/user", {"Authorization": j["access_token"]}) or {}).get("user") or {}   # ClickUp: raw token, no "Bearer"
+    u = (_get("https://api.clickup.com/api/v2/user", {"Authorization": f"Bearer {j['access_token']}"}) or {}).get("user") or {}
     acct = u.get("email") or u.get("username") or (str(u["id"]) if u.get("id") else None)
     connections.save("clickup", {"token": j["access_token"]}, by)
     _meta("clickup", provider="clickup", account=acct, at=time.time())
@@ -574,6 +574,7 @@ def revoke(conn):
         elif p == "microsoft":
             # Graph's revokeSignInSessions would sign the member out of every Microsoft app, not just this one, so it is not called.
             return "cleared here; to remove MBang AI's access fully, remove the app at myapps.microsoft.com (or your admin's Enterprise applications)"
+        elif p == "asana": requests.request("POST", "https://app.asana.com/-/oauth_revoke", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
         elif p == "dropbox": requests.request("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "stripe": requests.request("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"

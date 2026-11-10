@@ -17,7 +17,7 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_AIRTABLE_CLIENT_ID": "atid", "OPERATOR_AIRTABLE_CLIENT_SECRET": "atsec",
        "OPERATOR_CLICKUP_CLIENT_ID": "cuid", "OPERATOR_CLICKUP_CLIENT_SECRET": "cusec",
        "OPERATOR_ASANA_CLIENT_ID": "asid", "OPERATOR_ASANA_CLIENT_SECRET": "assec",
-       "OPERATOR_DROPBOX_CLIENT_ID": "dbid", "OPERATOR_DROPBOX_CLIENT_SECRET": "dbsec",
+       "OPERATOR_DROPBOX_APP_KEY": "dbid", "OPERATOR_DROPBOX_APP_SECRET": "dbsec",
        "OPERATOR_MONDAY_CLIENT_ID": "moid", "OPERATOR_MONDAY_CLIENT_SECRET": "mosec"}
 
 @pytest.fixture
@@ -309,7 +309,7 @@ def test_clickup_exchange_raw_token_no_refresh_and_disconnect(app, net, creds):
     ex = [x for x in net.calls if "/oauth/token" in x["url"]][-1]
     assert ex["json"] == {"client_id": "cuid", "client_secret": "cusec", "code": "CODE1"} and "cusec" not in ex["url"]
     who = [x for x in net.calls if x["url"].endswith("/api/v2/user")][-1]
-    assert who["headers"]["Authorization"] == "cu_tok1"
+    assert who["headers"]["Authorization"] == "Bearer cu_tok1"
     with tenancy.use(tid):
         assert connections.get("clickup")["token"] == "cu_tok1"
         n = len(net.calls); assert hub._live_conn("clickup")["token"] == "cu_tok1" and len(net.calls) == n   # never refreshes
@@ -341,6 +341,9 @@ def test_asana_pkce_exchange_refresh_keeps_token_and_missing(app, net, creds, mo
         assert rx["data"]["grant_type"] == "refresh_token" and rx["data"]["client_secret"] == "assec" and rx["data"]["redirect_uri"].endswith("/oauth/asana/callback")
     st = c.get("/api/mbang/exec/areas/asana").json(); assert st["oauth"]["account"] == "boss@example.com"
     assert not any(x in json.dumps(st) for x in ("as_a", "as_r", "assec"))
+    net.on("POST", "app.asana.com/-/oauth_revoke", {})
+    r = c.post("/api/oauth/asana/disconnect", json={"area": "asana"}); assert r.status_code == 200 and r.json()["connected"] is False
+    rv = [x for x in net.calls if x["url"].endswith("/-/oauth_revoke")][-1]; assert rv["data"] == {"client_id": "asid", "client_secret": "assec", "token": "as_r1"}
     for k in ("OPERATOR_ASANA_CLIENT_ID", "OPERATOR_ASANA_CLIENT_SECRET"): monkeypatch.delenv(k)
     r = c.post("/api/oauth/asana/start", json={"area": "asana"})
     assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_ASANA_CLIENT_ID", "OPERATOR_ASANA_CLIENT_SECRET"]

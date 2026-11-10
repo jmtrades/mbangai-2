@@ -32,6 +32,21 @@ def test_comment_needs_numeric_id_and_workspaces_read(net):
     assert [x for x in net.calls if x["method"] == "POST"][0]["json"] == {"data": {"text": "Done"}}
 
 
+def test_update_task_and_create_project(net):
+    net.on("PUT", "/api/1.0/tasks/55", {"data": {"gid": "55", "completed": True}})
+    net.on("POST", "/api/1.0/projects", {"data": {"gid": "88", "permalink_url": "https://app.asana.com/0/88"}})
+    with tenancy.use(_t()):
+        a = hub.propose("asana", "update_task", {"task_id": "55", "completed": True, "due_on": "2026-11-21"}, OWNER)
+        assert a["status"] == "awaiting" and not net.calls
+        up = hub.decide(a["id"], "approved", OWNER)
+        pr = hub.decide(hub.propose("asana", "create_project", {"workspace_id": "9", "name": "Onboarding"}, OWNER)["id"], "approved", OWNER)
+        nows = hub.decide(hub.propose("asana", "create_project", {"name": "x"}, OWNER)["id"], "approved", OWNER)
+    assert up["status"] == "done" and up["result"] == {"task_id": "55", "completed": True}
+    assert net.calls[0]["json"] == {"data": {"due_on": "2026-11-21", "completed": True}}
+    assert pr["status"] == "done" and pr["result"]["project_id"] == "88" and nows["status"] == "failed"
+    assert [x for x in net.calls if x["url"].endswith("/projects")][0]["json"] == {"data": {"name": "Onboarding", "workspace": "9"}}
+
+
 def test_practice_stays_offline(net):
     with tenancy.use(tenant()):
         d = hub.decide(hub.propose("asana", "create_task", {"project_id": "1", "name": "x"}, OWNER)["id"], "approved", OWNER)

@@ -116,7 +116,7 @@ support email, app icon, fixed production domain (`OPERATOR_PUBLIC_URL`, not a c
 5. Set `OPERATOR_AIRTABLE_CLIENT_ID` and `OPERATOR_AIRTABLE_CLIENT_SECRET` in Render.
 
 Access tokens last about an hour. They refresh automatically, and each refresh issues a new refresh token.
-The `airtable` area offers `list_bases` (read) and `create_records` / `update_records` (write gate, at most 10 rows per call).
+The `airtable` area offers `list_bases` (read) and `create_records` / `update_records` / `upsert_records` (write gate, at most 10 rows per call), plus `create_table` / `create_field` (write gate, needs `schema.bases:write`).
 To disconnect, remove the integration under Airtable account > Integrations.
 
 ## ClickUp
@@ -126,7 +126,7 @@ To disconnect, remove the integration under Airtable account > Integrations.
 3. Set `OPERATOR_CLICKUP_CLIENT_ID` and `OPERATOR_CLICKUP_CLIENT_SECRET` in Render.
 
 ClickUp has no scopes: the user picks which workspaces to share on the consent screen. Tokens don't expire, so there is no refresh.
-The `clickup` area offers `list_workspaces` (read) and `create_task` / `comment` (write gate).
+The `clickup` area offers `list_workspaces` (read) and `create_task` / `update_task` (status, assignees) / `comment` / `create_list` (write gate). Calls send `Authorization: Bearer <token>`.
 To disconnect, remove MBang AI under ClickUp Settings > Apps.
 
 ## Asana
@@ -137,15 +137,15 @@ To disconnect, remove MBang AI under ClickUp Settings > Apps.
 4. Set `OPERATOR_ASANA_CLIENT_ID` and `OPERATOR_ASANA_CLIENT_SECRET` in Render.
 
 PKCE (S256) is always sent. Access tokens last an hour and refresh automatically; Asana keeps the same refresh token.
-The `asana` area offers `list_workspaces` (read) and `create_task` / `comment` (write gate).
-To disconnect, the user deauthorizes MBang AI under My Settings > Apps in Asana.
+The `asana` area offers `list_workspaces` (read) and `create_task` / `update_task` / `comment` / `create_project` (write gate).
+Disconnect revokes the grant at Asana (`/-/oauth_revoke`).
 
 ## Dropbox
 
 1. Go to https://www.dropbox.com/developers/apps and create an app with Scoped access and Full Dropbox (or App folder, if you only need that).
-2. Under Permissions, tick `account_info.read`, `files.metadata.read`, `files.content.read`, `files.content.write` and `sharing.write`, then submit.
+2. Under Permissions, tick `account_info.read`, `files.metadata.read`, `files.metadata.write`, `files.content.read`, `files.content.write`, `sharing.read` and `sharing.write`, then submit.
 3. Under OAuth 2, add the redirect URI `https://<your-domain>/oauth/dropbox/callback`.
-4. Set `OPERATOR_DROPBOX_CLIENT_ID` (the app key) and `OPERATOR_DROPBOX_CLIENT_SECRET` (the app secret) in Render.
+4. Set `OPERATOR_DROPBOX_APP_KEY` and `OPERATOR_DROPBOX_APP_SECRET` in Render (or the collected `DROPBOX_APP_KEY` / `DROPBOX_APP_SECRET`).
 
 Connect asks for offline access (`token_access_type=offline`) with PKCE. Access tokens last 4 hours and refresh automatically.
 The `dropbox` area offers `list_folder` (read) and `upload` / `share_link` (write gate). Uploads never overwrite: Dropbox renames on conflict. Shared links are view-only.

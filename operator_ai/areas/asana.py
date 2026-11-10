@@ -2,6 +2,8 @@
   list_workspaces  the workspaces this grant can see (read)
   create_task      add a task to a project or workspace (write gate)
   comment          comment on a task (write gate)
+  update_task      change a task's name, notes, due date, assignee or completion (write gate)
+  create_project   add a project to a workspace or team (write gate)
 Practice never calls Asana."""
 from .. import connections, exec_hub as hub
 
@@ -45,14 +47,36 @@ def run_comment(h, p, ctx):
     j = (h.req("POST", f"{API}/tasks/{_gid(p.get('task_id'), 'task')}/stories", headers=_H(ctx), json_body={"data": {"text": text}}) or {}).get("data") or {}
     return {"comment_id": j.get("gid")}
 
+def run_update(h, p, ctx):
+    d = {k: str(p[k]) for k in ("name", "notes", "due_on", "assignee") if p.get(k)}
+    if "completed" in p: d["completed"] = bool(p["completed"])
+    if not d: raise hub.ExError("Nothing to change on the task.", "Give a new name, notes, due date, assignee or completed.", "invalid")
+    j = (h.req("PUT", f"{API}/tasks/{_gid(p.get('task_id'), 'task')}", headers=_H(ctx), json_body={"data": d}) or {}).get("data") or {}
+    return {"task_id": j.get("gid"), "completed": j.get("completed")}
+
+def run_project(h, p, ctx):
+    name = str(p.get("name") or "").strip()
+    if not name: raise hub.ExError("A project needs a name.", "Give the project a short name.", "invalid")
+    d = {"name": name}
+    if p.get("team_id"): d["team"] = _gid(p["team_id"], "team")
+    if p.get("workspace_id"): d["workspace"] = _gid(p["workspace_id"], "workspace")
+    if "team" not in d and "workspace" not in d: raise hub.ExError("Which Asana workspace?", "Give a workspace id (and a team id for organisations).", "invalid")
+    if p.get("notes"): d["notes"] = str(p["notes"])
+    j = (h.req("POST", f"{API}/projects", headers=_H(ctx), json_body={"data": d}) or {}).get("data") or {}
+    return {"project_id": j.get("gid"), "url": j.get("permalink_url")}
+
 def practice(method, url, body):
     if url.endswith("/users/me"): return {"data": {"gid": "1", "name": "Practice", "email": "practice@example.invalid"}}
     if url.endswith("/workspaces"): return {"data": [{"gid": "100", "name": "Practice workspace"}]}
     if url.endswith("/stories"): return {"data": {"gid": "200"}}
+    if url.endswith("/projects"): return {"data": {"gid": "400", "permalink_url": "https://app.asana.com/0/400"}}
+    if method == "PUT": return {"data": {"gid": "300", "completed": ((body or {}).get("data") or {}).get("completed", False)}}
     return {"data": {"gid": "300", "permalink_url": "https://app.asana.com/0/0/300"}}
 
 hub.area("asana", "Asana", "asana", {
     "list_workspaces": {"gate": None, "run": run_ws, "describe": lambda p: "List the Asana workspaces MBang AI can use (read only)"},
     "create_task": {"gate": "write", "run": run_task, "describe": lambda p: f"Create Asana task '{p.get('name')}'"},
     "comment": {"gate": "write", "run": run_comment, "describe": lambda p: f"Comment on Asana task {p.get('task_id')}"},
+    "update_task": {"gate": "write", "run": run_update, "describe": lambda p: f"Update Asana task {p.get('task_id')}"},
+    "create_project": {"gate": "write", "run": run_project, "describe": lambda p: f"Create Asana project '{p.get('name')}'"},
 }, practice, live_note="Each write waits for your approval.", test=_t)
