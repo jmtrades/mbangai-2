@@ -198,3 +198,19 @@ The `klaviyo` area offers:
 - Send gate:
   - `send_campaign`
   - `trigger_flow_event`, which records a metric so an existing flow picks the profile up. MBang AI never designs flows.
+
+## Typeform
+
+1. In Typeform, go to Account > Developer apps and register an app.
+2. Redirect URI: `https://<your-domain>/oauth/typeform/callback`.
+3. Set `OPERATOR_TYPEFORM_CLIENT_ID` and `OPERATOR_TYPEFORM_CLIENT_SECRET` in Render. Only the secret has been collected so far, so Connect shows the setup card (HTTP 409, missing `OPERATOR_TYPEFORM_CLIENT_ID`) until the client ID is added.
+
+Scopes: `offline`, `accounts:read`, `forms:read/write`, `responses:read`, `webhooks:read/write`, `workspaces:read` and `images:read/write`. Check these against Typeform's catalogue. `offline` gets a refresh token, and access tokens (about a week) refresh automatically.
+The `typeform` area offers:
+- Read:
+  - `list_forms`
+  - `read_responses`
+- Write gate:
+  - `create_form`, which pushes a form built in MBang AI.
+  - `add_fields`, which reads the form and puts it back with the new fields appended.
+  - `register_webhook`, HTTPS only.

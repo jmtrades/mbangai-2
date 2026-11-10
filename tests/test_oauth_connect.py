@@ -20,7 +20,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_DROPBOX_APP_KEY": "dbid", "OPERATOR_DROPBOX_APP_SECRET": "dbsec",
        "OPERATOR_MONDAY_CLIENT_ID": "moid", "OPERATOR_MONDAY_CLIENT_SECRET": "mosec",
        "OPERATOR_MAILCHIMP_CLIENT_ID": "mcid", "OPERATOR_MAILCHIMP_CLIENT_SECRET": "mcsec",
-       "OPERATOR_KLAVIYO_CLIENT_ID": "klid", "OPERATOR_KLAVIYO_CLIENT_SECRET": "klsec"}
+       "OPERATOR_KLAVIYO_CLIENT_ID": "klid", "OPERATOR_KLAVIYO_CLIENT_SECRET": "klsec",
+       "OPERATOR_TYPEFORM_CLIENT_ID": "tfid", "OPERATOR_TYPEFORM_CLIENT_SECRET": "tfsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -460,3 +461,28 @@ def test_klaviyo_pkce_basic_refresh_revoke(app, net, creds):
     assert not any(x in json.dumps(st) for x in ("kl_a", "kl_r", "klsec"))
     r = c.post("/api/oauth/klaviyo/disconnect", json={"area": "klaviyo"}); assert r.status_code == 200 and r.json()["connected"] is False
     rv = [x for x in net.calls if x["url"].endswith("/oauth/revoke")][-1]; assert rv["data"] == {"token_type_hint": "refresh_token", "token": "kl_r1"} and rv["auth"] == ("klid", "klsec")
+
+
+# ------------------------------------------------------------------ Typeform
+def test_typeform_409_until_client_id_then_offline_refresh(app, net, creds, monkeypatch):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    monkeypatch.delenv("OPERATOR_TYPEFORM_CLIENT_ID")                              # only the secret is collected so far
+    r = c.post("/api/oauth/typeform/start", json={"area": "typeform"})
+    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_TYPEFORM_CLIENT_ID"]
+    monkeypatch.setenv("OPERATOR_TYPEFORM_CLIENT_ID", "tfid")
+    net.on("POST", "api.typeform.com/oauth/token", {"access_token": "tf_a1", "refresh_token": "tf_r1", "expires_in": 604800, "scope": "offline forms:write"},
+           {"access_token": "tf_a2", "refresh_token": "tf_r2", "expires_in": 604800})
+    net.on("GET", "api.typeform.com/me", {"alias": "boss", "email": "boss@example.com"})
+    u, q = _go(c, "typeform", "typeform")
+    assert u.netloc == "api.typeform.com" and u.path == "/oauth/authorize" and "offline" in q["scope"].split(" ") and "forms:write" in q["scope"].split(" ")
+    assert q["redirect_uri"] == f"{BASE}/oauth/typeform/callback"
+    r = c.get("/oauth/typeform/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=typeform" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]; assert ex["data"]["client_secret"] == "tfsec" and ex["data"]["client_id"] == "tfid"
+    with tenancy.use(tid):
+        oc._meta("typeform", expires_at=time.time() + 60)
+        assert hub._live_conn("typeform")["token"] == "tf_a2" and oc.oauth_meta("typeform")["refresh_token"] == "tf_r2"
+        rx = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]; assert rx["data"]["grant_type"] == "refresh_token" and rx["data"]["client_secret"] == "tfsec"
+    st = c.get("/api/mbang/exec/areas/typeform").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("tf_a", "tf_r", "tfsec"))
