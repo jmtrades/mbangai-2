@@ -128,3 +128,14 @@ To disconnect, remove the integration under Airtable account > Integrations.
 ClickUp has no scopes: the user picks which workspaces to share on the consent screen. Tokens don't expire, so there is no refresh.
 The `clickup` area offers `list_workspaces` (read) and `create_task` / `comment` (write gate).
 To disconnect, remove MBang AI under ClickUp Settings > Apps.
+
+## Asana
+
+1. Go to https://app.asana.com/0/my-apps and create an app.
+2. Under OAuth, add the redirect URL `https://<your-domain>/oauth/asana/callback`.
+3. Turn on these permission scopes: `tasks:read`, `tasks:write`, `projects:read`, `workspaces:read`, `users:read`, `stories:write`. Check Asana's current scope list, because the names may change.
+4. Set `OPERATOR_ASANA_CLIENT_ID` and `OPERATOR_ASANA_CLIENT_SECRET` in Render.
+
+PKCE (S256) is always sent. Access tokens last an hour and refresh automatically; Asana keeps the same refresh token.
+The `asana` area offers `list_workspaces` (read) and `create_task` / `comment` (write gate).
+To disconnect, the user deauthorizes MBang AI under My Settings > Apps in Asana.

@@ -15,7 +15,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_MICROSOFT_CLIENT_ID": "mid", "OPERATOR_MICROSOFT_CLIENT_SECRET": "msec",
        "OPERATOR_NOTION_CLIENT_ID": "nocid", "OPERATOR_NOTION_CLIENT_SECRET": "nosec",
        "OPERATOR_AIRTABLE_CLIENT_ID": "atid", "OPERATOR_AIRTABLE_CLIENT_SECRET": "atsec",
-       "OPERATOR_CLICKUP_CLIENT_ID": "cuid", "OPERATOR_CLICKUP_CLIENT_SECRET": "cusec"}
+       "OPERATOR_CLICKUP_CLIENT_ID": "cuid", "OPERATOR_CLICKUP_CLIENT_SECRET": "cusec",
+       "OPERATOR_ASANA_CLIENT_ID": "asid", "OPERATOR_ASANA_CLIENT_SECRET": "assec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -313,3 +314,31 @@ def test_clickup_exchange_raw_token_no_refresh_and_disconnect(app, net, creds):
     st = c.get("/api/mbang/exec/areas/clickup").json(); assert st["oauth"]["account"] == "boss@example.com"
     assert not any(x in json.dumps(st) for x in ("cu_tok1", "cusec"))
     r = c.post("/api/oauth/clickup/disconnect", json={"area": "clickup"}); assert r.status_code == 200 and r.json()["connected"] is False
+
+
+# ------------------------------------------------------------------ Asana
+def test_asana_pkce_exchange_refresh_keeps_token_and_missing(app, net, creds, monkeypatch):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "app.asana.com/-/oauth_token", {"access_token": "as_a1", "refresh_token": "as_r1", "expires_in": 3600,
+                                                   "data": {"gid": "1", "email": "boss@example.com"}},
+           {"access_token": "as_a2", "expires_in": 3600})
+    net.on("GET", "app.asana.com/api/1.0/users/me", {"data": {"gid": "1", "name": "Boss", "email": "boss@example.com"}})
+    u, q = _go(c, "asana", "asana")
+    assert u.netloc == "app.asana.com" and u.path == "/-/oauth_authorize" and q["code_challenge_method"] == "S256" and q["client_id"] == "asid"
+    assert "tasks:write" in q["scope"].split(" ") and q["redirect_uri"] == f"{BASE}/oauth/asana/callback"
+    r = c.get("/oauth/asana/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=asana" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/-/oauth_token")][-1]
+    assert ex["data"]["grant_type"] == "authorization_code" and ex["data"]["client_secret"] == "assec" and len(ex["data"]["code_verifier"]) > 43
+    with tenancy.use(tid):
+        assert connections.get("asana")["token"] == "as_a1"
+        oc._meta("asana", expires_at=time.time() + 60)
+        assert hub._live_conn("asana")["token"] == "as_a2" and oc.oauth_meta("asana")["refresh_token"] == "as_r1"   # Asana keeps the refresh token
+        rx = [x for x in net.calls if x["url"].endswith("/-/oauth_token")][-1]
+        assert rx["data"]["grant_type"] == "refresh_token" and rx["data"]["client_secret"] == "assec" and rx["data"]["redirect_uri"].endswith("/oauth/asana/callback")
+    st = c.get("/api/mbang/exec/areas/asana").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("as_a", "as_r", "assec"))
+    for k in ("OPERATOR_ASANA_CLIENT_ID", "OPERATOR_ASANA_CLIENT_SECRET"): monkeypatch.delenv(k)
+    r = c.post("/api/oauth/asana/start", json={"area": "asana"})
+    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_ASANA_CLIENT_ID", "OPERATOR_ASANA_CLIENT_SECRET"]
