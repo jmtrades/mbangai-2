@@ -172,6 +172,8 @@ def deliver_mock(queue_row):
     if mid: db.x("UPDATE channel_messages SET status='delivered_mock', text=? WHERE id=?", (scrub(queue_row.get("body") or "")[:4000], mid))
     ch = queue_row.get("agent") if queue_row.get("agent") in LABEL else "telegram"
     db.audit(queue_row.get("decided_by") or "owner", f"{ch}_mock_delivered", f"queue:{queue_row['id']}", f"MOCK transport: nothing sent to {LABEL[ch]}")
+    if _real():   # the real instance never calls a mock "delivered": the channel simply is not connected yet
+        return f"Not sent: {LABEL[ch]} is not connected ({GO_LIVE[ch]}). The approved reply is saved in the app; nothing left it."
     return f"Delivered on the MOCK {LABEL[ch]} transport only ({GO_LIVE[ch]}; nothing left the app)."
 
 def _real():

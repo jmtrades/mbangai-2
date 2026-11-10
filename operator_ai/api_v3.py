@@ -249,6 +249,15 @@ def phone_simulate(p: dict = Body(...), u=Depends(R("channels"))): return _e(cha
 @router.get("/api/channels/status")
 def ch_status(u=Depends(R("chat"))):
     linked = {r["channel"]: r["n"] for r in db.q("SELECT channel, COUNT(*) n FROM channel_links WHERE linked IS NOT NULL GROUP BY channel")}
+    from . import live_ops
+    if live_ops.real():   # P1: real instance shows the true transport (live, or not connected with the reasons), never "mock"
+        from . import channels_ext as CX
+        def row(c, n):
+            cap = CX.capability(c)
+            return {"transport": "live" if cap["available"] else "not_connected", "go_live": channels.GO_LIVE[c], "linked": n, "reasons": cap["reasons"]}
+        return {**{c: row(c, linked.get(c, 0)) for c in ("telegram", "slack", "email", "sms")},
+                "phone": {"transport": "not_connected", "go_live": channels.GO_LIVE["phone"], "linked": linked.get("sms", 0)},
+                "voice": {"provider": "not_connected", "go_live": channels.GO_LIVE["voice"], "quota": channels.voice_quota(u["username"])}}
     return {**{c: {"transport": "mock", "go_live": channels.GO_LIVE[c], "linked": linked.get(c, 0)} for c in ("telegram", "slack", "email", "sms")},
             "phone": {"transport": "mock", "go_live": channels.GO_LIVE["phone"], "linked": linked.get("sms", 0)},
             "voice": {"provider": "mock", "go_live": channels.GO_LIVE["voice"], "quota": channels.voice_quota(u["username"])}}
