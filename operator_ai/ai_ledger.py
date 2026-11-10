@@ -525,6 +525,8 @@ def current_candidate():
         if r.returncode == 0 and r.stdout.strip(): val = r.stdout.strip()
     except Exception:
         pass
+    if not val:   # a container without .git (Render): the commit the host deployed
+        val = next(((os.environ.get(k) or "").strip() for k in ("RENDER_GIT_COMMIT", "SOURCE_COMMIT", "GIT_COMMIT") if (os.environ.get(k) or "").strip()), None)
     _CAND.update(at=time.time(), val=val)
     return val
 

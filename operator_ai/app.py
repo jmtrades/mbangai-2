@@ -513,7 +513,10 @@ def classic(): return _classic()
 
 # ---- health ----
 @app.get("/health")
-async def health(): return {"ok": True, "uptime_s": int(time.time() - STATE["started"])}   # async: answers even when the threadpool is busy (watchdog liveness)
+async def health():
+    from . import readiness as _rd
+    c = _rd.candidate()   # cached after the first call: no git/db work on the hot path
+    return {"ok": True, "uptime_s": int(time.time() - STATE["started"]), "sha": c.get("sha"), "sha_source": c.get("source")}   # async: answers even when the threadpool is busy (watchdog liveness)
 def _live_status():
     """Live switches for /ready (owner database). Meta stays 'mock' until every gate is open; all OFF by default."""
     from .live import meta as _meta, gcal as _gcal

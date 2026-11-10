@@ -248,6 +248,9 @@ _CAND = {}
 SECRET_ENV_HINTS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "PASS", "CREDENTIAL", "WEBHOOK")
 
 
+HOST_SHA_ENV = ("RENDER_GIT_COMMIT", "SOURCE_COMMIT", "GIT_COMMIT")   # set by the host at deploy time, never by hand
+
+
 def candidate(refresh=False):
     """{sha, dirty, source, build_stamp, identified}. git rev-parse HEAD when available; else OPERATOR_BUILD_SHA, else
     OPERATOR_BUILD_STAMP or a BUILD_STAMP file at the repo root. Cached for the process: the running code does not change."""
@@ -255,6 +258,8 @@ def candidate(refresh=False):
     from . import config
     root = _P(config.ROOT); out = {"sha": None, "dirty": None, "source": None, "build_stamp": None}
     env_sha = (_os.environ.get("OPERATOR_BUILD_SHA") or "").strip()
+    # Render sets RENDER_GIT_COMMIT on every deploy (the image has no .git); it beats a hand-set OPERATOR_BUILD_SHA, which goes stale.
+    host_sha = next(((_os.environ.get(k) or "").strip() for k in HOST_SHA_ENV if (_os.environ.get(k) or "").strip()), "")
     stamp = (_os.environ.get("OPERATOR_BUILD_STAMP") or "").strip()
     if not stamp:
         try: stamp = (root / "BUILD_STAMP").read_text(encoding="utf-8").strip()[:200]
@@ -271,7 +276,10 @@ def candidate(refresh=False):
                     out["dirty"] = bool(changed); out["dirty_files"] = len(changed)
         except (OSError, _sp.SubprocessError):
             pass
+    if not out["sha"] and host_sha: out["sha"], out["source"] = host_sha, next(k for k in HOST_SHA_ENV if (_os.environ.get(k) or "").strip())
     if not out["sha"] and env_sha: out["sha"], out["source"] = env_sha, "OPERATOR_BUILD_SHA"
+    if env_sha and out["sha"] and out["source"] != "OPERATOR_BUILD_SHA" and not out["sha"].startswith(env_sha) and not env_sha.startswith(out["sha"]):
+        out["stale_env_sha"] = True   # OPERATOR_BUILD_SHA names another commit: remove it from the host env (it is no longer needed)
     if not out["sha"] and stamp: out["source"] = "build_stamp"
     if not out["sha"] and not stamp: out["source"] = "unidentified"
     out["identified"] = bool(out["sha"] or stamp)
@@ -403,4 +411,4 @@ def health_report(uptime_s, role):
     """/healthz (liveness): no database; names the candidate (cached after the first call) so a load-balancer log shows exactly
     which build answered."""
     c = candidate()
-    return {"ok": True, "uptime_s": int(uptime_s), "role": role, "candidate": {k: c.get(k) for k in ("sha", "dirty", "source", "build_stamp", "identified")}}
+    return {"ok": True, "uptime_s": int(uptime_s), "role": role, "candidate": {k: c.get(k) for k in ("sha", "dirty", "source", "build_stamp", "identified", "stale_env_sha") if k != "stale_env_sha" or c.get(k)}}
