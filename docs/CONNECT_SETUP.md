@@ -335,3 +335,24 @@ The `clickfunnels` area offers:
   - `apply_tag`, because a tag can start a workflow.
 
 The public API can't publish a brand-new funnel; funnels are built in ClickFunnels.
+
+## Discord (OAuth + platform bot)
+
+1. In the Discord Developer Portal, open the MBang AI application, then **OAuth2**. Add the redirect `https://mbangai.com/oauth/discord/callback`.
+2. Under **Bot**, create the bot and copy its token. Leave every privileged intent off (none is needed).
+3. Set `OPERATOR_DISCORD_CLIENT_ID` and `OPERATOR_DISCORD_CLIENT_SECRET` in Render. Set `OPERATOR_DISCORD_BOT_TOKEN` too; it is a platform credential and is never copied into a member's vault.
+
+Connect asks for `identify guilds bot applications.commands`. It also sends a `permissions` bitfield covering View Channel, Send Messages, Manage Messages, Embed Links, Attach Files, Read Message History, Add Reactions and Use Application Commands. Nothing administrative is requested. The member picks one of their servers and the bot joins it.
+
+The vault stores the server id and name. A grant without a server is never "ready", so the member must reconnect and pick a server.
+
+Refresh uses the stored refresh token (Basic client auth). Disconnect revokes the token at Discord. Removing the bot from the server is done in Discord.
+
+The `community_discord` area offers:
+- `list_channels` (read)
+- Write gate:
+  - `create_text_channel`
+- Send gate:
+  - `post_message`, posted as the bot.
+
+Every channel action first checks that the channel belongs to the member's own connected server. Mentions are off: no @everyone, role or user pings. Without the bot token, the card says so and nothing is called.

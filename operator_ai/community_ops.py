@@ -20,7 +20,7 @@ APPROVAL = ["builder verification of the connector", "owner approval per action"
 DEMO = "[DEMO]"
 
 UNSUPPORTED_PLATFORMS = {"whatsapp_groups": "no adapter: the WhatsApp Cloud API here sends to individual numbers, not groups", "skool": "no adapter: nothing here can post to or read a Skool community",
-                         "facebook_groups": "no adapter", "discord": "no adapter", "circle": "no adapter", "mighty_networks": "no adapter"}
+                         "facebook_groups": "no adapter", "discord": "use the Discord card (area community_discord): posts as the platform bot after approval", "circle": "no adapter", "mighty_networks": "no adapter"}
 
 def _init():
     db.x("CREATE TABLE IF NOT EXISTS community_permissions(tenant TEXT, account TEXT, channel TEXT, actor TEXT, capability TEXT, granted INTEGER, by TEXT, at REAL, "

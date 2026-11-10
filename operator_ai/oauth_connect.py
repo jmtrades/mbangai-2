@@ -31,6 +31,9 @@ G = "https://www.googleapis.com/auth/"
 GOOGLE_SCOPES = {"google_ads": [G + "adwords"], "booking": [G + "calendar.events", G + "calendar.freebusy"],
                  "sheets": [G + "spreadsheets"], "email_send": [G + "gmail.send", G + "gmail.metadata"]}
 
+# Discord bot permission bits (discord.com/developers/docs/topics/permissions): View Channel, Send Messages, Manage Messages,
+# Embed Links, Attach Files, Read Message History, Add Reactions, Use Application Commands. Nothing administrative.
+DISCORD_PERMISSIONS = (1 << 10) | (1 << 11) | (1 << 13) | (1 << 14) | (1 << 15) | (1 << 16) | (1 << 6) | (1 << 31)
 PROV = {
  "google": dict(label="Google", env=("OPERATOR_GOOGLE_CLIENT_ID", "OPERATOR_GOOGLE_CLIENT_SECRET"), pkce=True,
                 auth="https://accounts.google.com/o/oauth2/v2/auth", token="https://oauth2.googleapis.com/token",
@@ -112,6 +115,10 @@ PROV = {
  # ClickFunnels 2.0: NEEDS-VERIFY endpoints (overridable by env); no scopes; the workspace is pasted by the member after Connect.
  "clickfunnels": dict(label="ClickFunnels", env=("OPERATOR_CLICKFUNNELS_CLIENT_ID", "OPERATOR_CLICKFUNNELS_CLIENT_SECRET"),
                       auth="https://accounts.myclickfunnels.com/oauth/authorize", token="https://accounts.myclickfunnels.com/oauth/token"),
+ # Discord: the bot scope installs the platform bot (OPERATOR_DISCORD_BOT_TOKEN) into the member's guild; posting happens as that bot.
+ "discord": dict(label="Discord", env=("OPERATOR_DISCORD_CLIENT_ID", "OPERATOR_DISCORD_CLIENT_SECRET"), sep=" ",
+                 auth="https://discord.com/oauth2/authorize", token="https://discord.com/api/oauth2/token",
+                 scopes=["identify", "guilds", "bot", "applications.commands"], extra={"permissions": str(DISCORD_PERMISSIONS)}),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -132,7 +139,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -629,14 +636,28 @@ def _clickfunnels(code, cid, sec, ru, row, aid, by):
     _meta("clickfunnels", **m)
     _identity("clickfunnels", "clickfunnels", aid, None, False, _split(j.get("scope")))     # no documented who-am-I yet; the card's test checks the workspace
 
+def _discord(code, cid, sec, ru, row, aid, by):
+    j = _post(_url("discord", "token"), data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru}, auth=(cid, sec))
+    if not j.get("access_token"): raise OAuthError("Discord didn't return a token.")
+    granted = _guard_scopes("discord", aid, j.get("scope"))
+    g = j.get("guild") if isinstance(j.get("guild"), dict) else {}
+    gid = str(g.get("id") or "") if re.fullmatch(r"\d{15,21}", str(g.get("id") or "")) else ""
+    connections.save("discord", {"access_token": j["access_token"], "guild_id": gid, "guild_name": str(g.get("name") or "")[:100]}, by)
+    m = dict(provider="discord", account=(str(g.get("name") or "")[:100] or gid) or None, guild_id=gid or None, at=time.time())
+    if j.get("refresh_token"): m.update(refresh_token=j["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 604800))
+    _meta("discord", **m)
+    me = _get("https://discord.com/api/users/@me", {"Authorization": f"Bearer {j['access_token']}"})
+    # verified only when Discord says who connected AND which server the bot joined; without a guild the member re-connects and picks one
+    _identity("discord", "discord", aid, (g.get("name") or me.get("username")) or None, bool(me.get("id") and gid), granted)
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -664,7 +685,7 @@ def fresh(conn, values):
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
             if p in ("typeform", "close", "salesforce", "clickfunnels"): d.update(client_secret=sec)
             if p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
-            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap") else None)   # both rotate the refresh token: always keep the newest
+            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), refresh_fail_n=0, refresh_block_until=0)
@@ -718,6 +739,7 @@ def revoke(conn):
         elif p == "asana": requests.request("POST", "https://app.asana.com/-/oauth_revoke", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
         elif p == "klaviyo": requests.request("POST", "https://a.klaviyo.com/oauth/revoke", data={"token_type_hint": "refresh_token", "token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
         elif p == "salesforce": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), data={"token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
+        elif p == "discord": requests.request("POST", "https://discord.com/api/oauth2/token/revoke", data={"token": c.get("access_token", ""), "token_type_hint": "access_token"}, auth=(cid, sec), timeout=15)
         elif p == "dropbox": requests.request("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "stripe": requests.request("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"

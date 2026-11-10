@@ -27,7 +27,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_SALESFORCE_CONSUMER_KEY": "sfkey", "OPERATOR_SALESFORCE_CONSUMER_SECRET": "sfsec",
        "OPERATOR_PIPEDRIVE_CLIENT_ID": "pdid", "OPERATOR_PIPEDRIVE_CLIENT_SECRET": "pdsec",
        "OPERATOR_KEAP_CLIENT_ID": "kpid", "OPERATOR_KEAP_CLIENT_SECRET": "kpsec",
-       "OPERATOR_CLICKFUNNELS_CLIENT_ID": "cfid", "OPERATOR_CLICKFUNNELS_CLIENT_SECRET": "cfsec"}
+       "OPERATOR_CLICKFUNNELS_CLIENT_ID": "cfid", "OPERATOR_CLICKFUNNELS_CLIENT_SECRET": "cfsec",
+       "OPERATOR_DISCORD_CLIENT_ID": "dcid", "OPERATOR_DISCORD_CLIENT_SECRET": "dcsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -634,3 +635,45 @@ def test_clickfunnels_exchange_and_endpoint_override(app, net, creds, monkeypatc
     st = c.get("/api/mbang/exec/areas/clickfunnels").json(); assert not any(x in json.dumps(st) for x in ("cf_a1", "cfsec"))
     monkeypatch.setenv("OPERATOR_CLICKFUNNELS_AUTHORIZE_URL", "https://login.myclickfunnels.example/oauth/authorize")
     u, q = _go(c, "clickfunnels", "clickfunnels"); assert u.netloc == "login.myclickfunnels.example"
+
+
+# ------------------------------------------------------------------ Discord
+GID = "123456789012345678"
+
+
+def test_discord_bot_install_guild_refresh_and_revoke(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "discord.com/api/oauth2/token/revoke", {})
+    net.on("POST", "discord.com/api/oauth2/token", {"access_token": "dc_a1", "refresh_token": "dc_r1", "expires_in": 604800,
+           "scope": "identify guilds bot applications.commands", "guild": {"id": GID, "name": "Acme Coaching"}},
+           {"access_token": "dc_a2", "refresh_token": "dc_r2", "expires_in": 604800})
+    net.on("GET", "discord.com/api/users/@me", {"id": "42", "username": "boss"})
+    u, q = _go(c, "discord", "community_discord")
+    assert u.netloc == "discord.com" and u.path == "/oauth2/authorize" and q["client_id"] == "dcid"
+    assert q["scope"] == "identify guilds bot applications.commands" and q["redirect_uri"] == f"{BASE}/oauth/discord/callback"
+    perms = int(q["permissions"])
+    for bit in (10, 11, 13, 14, 15, 16, 6, 31): assert perms & (1 << bit)
+    assert not perms & (1 << 3) and not perms & (1 << 28)   # never Administrator or Manage Roles
+    r = c.get("/oauth/discord/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=community_discord" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth2/token")][-1]; assert ex["auth"] == ("dcid", "dcsec") and ex["data"]["code"] == "CODE1"
+    with tenancy.use(tid):
+        v = connections.get("discord"); assert (v["access_token"], v["guild_id"], v["guild_name"]) == ("dc_a1", GID, "Acme Coaching")
+        oc._meta("discord", expires_at=time.time() + 60)
+        assert hub._live_conn("community_discord")["access_token"] == "dc_a2" and oc.oauth_meta("discord")["refresh_token"] == "dc_r2"
+    st = c.get("/api/mbang/exec/areas/community_discord").json(); assert st["oauth"]["account"] == "Acme Coaching"
+    assert not any(x in json.dumps(st) for x in ("dc_a", "dc_r", "dcsec"))
+    r = c.post("/api/oauth/discord/disconnect", json={"area": "community_discord"}); assert r.status_code == 200 and r.json()["connected"] is False
+    rv = [x for x in net.calls if x["url"].endswith("/token/revoke")]; assert rv and rv[-1]["auth"] == ("dcid", "dcsec")
+
+
+def test_discord_without_a_guild_is_stored_unverified(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "discord.com/api/oauth2/token", {"access_token": "dc_a1", "scope": "identify guilds"})
+    net.on("GET", "discord.com/api/users/@me", {"id": "42", "username": "boss"})
+    u, q = _go(c, "discord", "community_discord")
+    c.get("/oauth/discord/callback", params={"code": "C", "state": q["state"]}, follow_redirects=False)
+    with tenancy.use(tid):
+        assert not (connections.get("discord") or {}).get("guild_id")
+        assert not (connections.identity("discord") or {}).get("verified")
