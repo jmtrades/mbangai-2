@@ -69,6 +69,11 @@ PROV = {
  "asana": dict(label="Asana", env=("OPERATOR_ASANA_CLIENT_ID", "OPERATOR_ASANA_CLIENT_SECRET"), pkce=True, sep=" ",
                auth="https://app.asana.com/-/oauth_authorize", token="https://app.asana.com/-/oauth_token",
                scopes=["tasks:read", "tasks:write", "projects:read", "workspaces:read", "users:read", "stories:write"]),
+ # Dropbox: scoped app + PKCE; token_access_type=offline gets a refresh token (4-hour access tokens, refresh token does not rotate).
+ "dropbox": dict(label="Dropbox", env=("OPERATOR_DROPBOX_CLIENT_ID", "OPERATOR_DROPBOX_CLIENT_SECRET"), pkce=True, sep=" ",
+                 auth="https://www.dropbox.com/oauth2/authorize", token="https://api.dropboxapi.com/oauth2/token",
+                 extra={"token_access_type": "offline"},
+                 scopes=["account_info.read", "files.metadata.read", "files.content.read", "files.content.write", "sharing.write"]),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -85,7 +90,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -456,14 +461,27 @@ def _asana(code, cid, sec, ru, row, aid, by):
           account=acct, scopes=j.get("scope"), at=time.time())
     _identity("asana", "asana", aid, acct, bool(who.get("gid")), granted)
 
+def _dropbox(code, cid, sec, ru, row, aid, by):
+    j = _post(PROV["dropbox"]["token"], data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "code_verifier": row["verifier"]},
+              auth=(cid, sec))
+    if not j.get("access_token"): raise OAuthError("Dropbox didn't return a token.")
+    if not j.get("refresh_token"): raise OAuthError("Dropbox didn't return a refresh token.", "Connect again; MBang AI asks for offline access.")
+    granted = _guard_scopes("dropbox", aid, j.get("scope"))
+    who = _get("https://api.dropboxapi.com/2/users/get_current_account", {"Authorization": f"Bearer {j['access_token']}"}, method="POST")   # no body
+    acct = who.get("email") or (who.get("name") or {}).get("display_name") or who.get("account_id")
+    connections.save("dropbox", {"token": j["access_token"]}, by)
+    _meta("dropbox", provider="dropbox", refresh_token=j["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 14400),
+          account=acct, scopes=j.get("scope"), at=time.time())
+    _identity("dropbox", "dropbox", aid, acct, bool(who.get("account_id")), granted)
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -490,7 +508,7 @@ def fresh(conn, values):
             if p == "microsoft": d.update(client_secret=sec)
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
             if p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
-            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable") else None)   # both rotate the refresh token: always keep the newest
+            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), refresh_fail_n=0, refresh_block_until=0)
@@ -541,6 +559,7 @@ def revoke(conn):
         elif p == "microsoft":
             # Graph's revokeSignInSessions would sign the member out of every Microsoft app, not just this one, so it is not called.
             return "cleared here; to remove MBang AI's access fully, remove the app at myapps.microsoft.com (or your admin's Enterprise applications)"
+        elif p == "dropbox": requests.request("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "stripe": requests.request("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"
         return "revoked at " + PROV[p]["label"]

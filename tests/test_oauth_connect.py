@@ -16,7 +16,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_NOTION_CLIENT_ID": "nocid", "OPERATOR_NOTION_CLIENT_SECRET": "nosec",
        "OPERATOR_AIRTABLE_CLIENT_ID": "atid", "OPERATOR_AIRTABLE_CLIENT_SECRET": "atsec",
        "OPERATOR_CLICKUP_CLIENT_ID": "cuid", "OPERATOR_CLICKUP_CLIENT_SECRET": "cusec",
-       "OPERATOR_ASANA_CLIENT_ID": "asid", "OPERATOR_ASANA_CLIENT_SECRET": "assec"}
+       "OPERATOR_ASANA_CLIENT_ID": "asid", "OPERATOR_ASANA_CLIENT_SECRET": "assec",
+       "OPERATOR_DROPBOX_CLIENT_ID": "dbid", "OPERATOR_DROPBOX_CLIENT_SECRET": "dbsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -342,3 +343,31 @@ def test_asana_pkce_exchange_refresh_keeps_token_and_missing(app, net, creds, mo
     for k in ("OPERATOR_ASANA_CLIENT_ID", "OPERATOR_ASANA_CLIENT_SECRET"): monkeypatch.delenv(k)
     r = c.post("/api/oauth/asana/start", json={"area": "asana"})
     assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_ASANA_CLIENT_ID", "OPERATOR_ASANA_CLIENT_SECRET"]
+
+
+# ------------------------------------------------------------------ Dropbox
+def test_dropbox_offline_pkce_exchange_refresh_and_revoke(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "api.dropboxapi.com/oauth2/token", {"access_token": "db_a1", "refresh_token": "db_r1", "expires_in": 14400,
+                                                       "scope": " ".join(oc.PROV["dropbox"]["scopes"])},
+           {"access_token": "db_a2", "expires_in": 14400})
+    net.on("POST", "api.dropboxapi.com/2/users/get_current_account", {"account_id": "dbid:1", "email": "boss@example.com"})
+    net.on("POST", "api.dropboxapi.com/2/auth/token/revoke", {})
+    u, q = _go(c, "dropbox", "dropbox")
+    assert u.netloc == "www.dropbox.com" and q["token_access_type"] == "offline" and q["code_challenge_method"] == "S256"
+    assert "files.content.write" in q["scope"].split(" ") and q["redirect_uri"] == f"{BASE}/oauth/dropbox/callback"
+    r = c.get("/oauth/dropbox/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=dropbox" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth2/token")][-1]
+    assert ex["data"]["grant_type"] == "authorization_code" and ex["auth"] == ("dbid", "dbsec") and len(ex["data"]["code_verifier"]) > 43
+    with tenancy.use(tid):
+        assert connections.get("dropbox")["token"] == "db_a1"
+        oc._meta("dropbox", expires_at=time.time() + 60)
+        assert hub._live_conn("dropbox")["token"] == "db_a2" and oc.oauth_meta("dropbox")["refresh_token"] == "db_r1"
+        rx = [x for x in net.calls if x["url"].endswith("/oauth2/token")][-1]
+        assert rx["data"]["grant_type"] == "refresh_token" and rx["auth"] == ("dbid", "dbsec")
+    st = c.get("/api/mbang/exec/areas/dropbox").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("db_a", "db_r", "dbsec"))
+    r = c.post("/api/oauth/dropbox/disconnect", json={"area": "dropbox"}); assert r.status_code == 200 and r.json()["connected"] is False
+    rv = [x for x in net.calls if x["url"].endswith("/auth/token/revoke")][-1]; assert rv["headers"]["Authorization"] == "Bearer db_a2"

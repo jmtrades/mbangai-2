@@ -139,3 +139,14 @@ To disconnect, remove MBang AI under ClickUp Settings > Apps.
 PKCE (S256) is always sent. Access tokens last an hour and refresh automatically; Asana keeps the same refresh token.
 The `asana` area offers `list_workspaces` (read) and `create_task` / `comment` (write gate).
 To disconnect, the user deauthorizes MBang AI under My Settings > Apps in Asana.
+
+## Dropbox
+
+1. Go to https://www.dropbox.com/developers/apps and create an app with Scoped access and Full Dropbox (or App folder, if you only need that).
+2. Under Permissions, tick `account_info.read`, `files.metadata.read`, `files.content.read`, `files.content.write` and `sharing.write`, then submit.
+3. Under OAuth 2, add the redirect URI `https://<your-domain>/oauth/dropbox/callback`.
+4. Set `OPERATOR_DROPBOX_CLIENT_ID` (the app key) and `OPERATOR_DROPBOX_CLIENT_SECRET` (the app secret) in Render.
+
+Connect asks for offline access (`token_access_type=offline`) with PKCE. Access tokens last 4 hours and refresh automatically.
+The `dropbox` area offers `list_folder` (read) and `upload` / `share_link` (write gate). Uploads never overwrite: Dropbox renames on conflict. Shared links are view-only.
+Disconnect revokes the token at Dropbox.
