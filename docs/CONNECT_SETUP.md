@@ -150,3 +150,14 @@ To disconnect, the user deauthorizes MBang AI under My Settings > Apps in Asana.
 Connect asks for offline access (`token_access_type=offline`) with PKCE. Access tokens last 4 hours and refresh automatically.
 The `dropbox` area offers `list_folder` (read) and `upload` / `share_link` (write gate). Uploads never overwrite: Dropbox renames on conflict. Shared links are view-only.
 Disconnect revokes the token at Dropbox.
+
+## monday.com
+
+1. In monday.com, go to Developers > Build app, create an app, and open OAuth.
+2. Tick these scopes: `me:read`, `boards:read`, `boards:write`, `updates:write`. Connect requests exactly these; a grant wider than that is refused and nothing is stored.
+3. Add the redirect URL `https://<your-domain>/oauth/monday/callback`.
+4. Set `OPERATOR_MONDAY_CLIENT_ID` and `OPERATOR_MONDAY_CLIENT_SECRET` in Render.
+
+Tokens don't expire, so there is no refresh. All calls go through the GraphQL API at `https://api.monday.com/v2`, with user values passed as variables.
+The `monday` area offers `list_boards` (read) and `create_item` / `add_update` (write gate).
+To disconnect, uninstall the app in monday.com (Administration > Apps).

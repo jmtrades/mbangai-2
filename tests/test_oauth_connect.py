@@ -17,7 +17,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_AIRTABLE_CLIENT_ID": "atid", "OPERATOR_AIRTABLE_CLIENT_SECRET": "atsec",
        "OPERATOR_CLICKUP_CLIENT_ID": "cuid", "OPERATOR_CLICKUP_CLIENT_SECRET": "cusec",
        "OPERATOR_ASANA_CLIENT_ID": "asid", "OPERATOR_ASANA_CLIENT_SECRET": "assec",
-       "OPERATOR_DROPBOX_CLIENT_ID": "dbid", "OPERATOR_DROPBOX_CLIENT_SECRET": "dbsec"}
+       "OPERATOR_DROPBOX_CLIENT_ID": "dbid", "OPERATOR_DROPBOX_CLIENT_SECRET": "dbsec",
+       "OPERATOR_MONDAY_CLIENT_ID": "moid", "OPERATOR_MONDAY_CLIENT_SECRET": "mosec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -371,3 +372,27 @@ def test_dropbox_offline_pkce_exchange_refresh_and_revoke(app, net, creds):
     assert not any(x in json.dumps(st) for x in ("db_a", "db_r", "dbsec"))
     r = c.post("/api/oauth/dropbox/disconnect", json={"area": "dropbox"}); assert r.status_code == 200 and r.json()["connected"] is False
     rv = [x for x in net.calls if x["url"].endswith("/auth/token/revoke")][-1]; assert rv["headers"]["Authorization"] == "Bearer db_a2"
+
+
+# ------------------------------------------------------------------ monday.com
+def test_monday_exchange_graphql_whoami_wider_grant_refused(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "auth.monday.com/oauth2/token", {"access_token": "mo_tok1", "scope": "me:read boards:read boards:write updates:write"},
+           {"access_token": "mo_tok2", "scope": "me:read boards:read boards:write updates:write account:read"})
+    net.on("POST", "api.monday.com/v2", {"data": {"me": {"id": 7, "name": "Boss", "email": "boss@example.com"}}})
+    u, q = _go(c, "monday", "monday")
+    assert u.netloc == "auth.monday.com" and q["client_id"] == "moid" and q["scope"] == "me:read boards:read boards:write updates:write"
+    assert q["redirect_uri"] == f"{BASE}/oauth/monday/callback"
+    r = c.get("/oauth/monday/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=monday" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth2/token")][-1]
+    assert ex["data"] == {"code": "CODE1", "redirect_uri": f"{BASE}/oauth/monday/callback", "client_id": "moid", "client_secret": "mosec"}
+    who = [x for x in net.calls if x["url"].endswith("api.monday.com/v2")][0]
+    assert who["headers"]["Authorization"] == "mo_tok1" and "me" in json.loads(who["data"])["query"]
+    with tenancy.use(tid): assert connections.get("monday")["token"] == "mo_tok1"
+    st = c.get("/api/mbang/exec/areas/monday").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("mo_tok", "mosec"))
+    u, q = _go(c, "monday", "monday")                                           # second grant is wider than asked: nothing stored
+    r = c.get("/oauth/monday/callback", params={"code": "CODE2", "state": q["state"]}, follow_redirects=False)
+    assert "connected=monday" not in r.headers["location"]
+    with tenancy.use(tid): assert connections.get("monday")["token"] == "mo_tok1"
