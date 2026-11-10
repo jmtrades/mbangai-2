@@ -356,3 +356,30 @@ The `community_discord` area offers:
   - `post_message`, posted as the bot.
 
 Every channel action first checks that the channel belongs to the member's own connected server. Mentions are off: no @everyone, role or user pings. Without the bot token, the card says so and nothing is called.
+
+## Pinterest (organic + ads)
+
+1. In developers.pinterest.com, open the app and add the redirect `https://mbangai.com/oauth/pinterest/callback`.
+2. Set `OPERATOR_PINTEREST_APP_ID` and `OPERATOR_PINTEREST_APP_SECRET` in Render.
+
+One app backs two cards. Each card has its own grant:
+- The `pinterest` card asks for `user_accounts:read boards:read boards:write pins:read pins:write`.
+- The `pinterest_ads` card asks for `user_accounts:read ads:read ads:write`. The member pastes their ad account id on it.
+
+Connect uses PKCE. The token exchange and refresh use Basic auth. A grant wider than the card asked for is refused, and nothing is stored.
+
+The `pinterest` card offers:
+- `list_boards` (read)
+- Write gate:
+  - `create_board`
+- Send gate:
+  - `create_pin`, because a pin is public the moment it exists.
+
+The `pinterest_ads` card offers:
+- `list_campaigns` (read)
+- Change gate:
+  - `pause_campaign`
+- Spend gate:
+  - `set_daily_cap`, at the exact increase shown.
+
+Ads scopes need a Pinterest business account and app review before outside advertisers can connect. `daily_spend_cap` is in micro-currency; check it at go-live.

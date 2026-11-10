@@ -28,7 +28,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_PIPEDRIVE_CLIENT_ID": "pdid", "OPERATOR_PIPEDRIVE_CLIENT_SECRET": "pdsec",
        "OPERATOR_KEAP_CLIENT_ID": "kpid", "OPERATOR_KEAP_CLIENT_SECRET": "kpsec",
        "OPERATOR_CLICKFUNNELS_CLIENT_ID": "cfid", "OPERATOR_CLICKFUNNELS_CLIENT_SECRET": "cfsec",
-       "OPERATOR_DISCORD_CLIENT_ID": "dcid", "OPERATOR_DISCORD_CLIENT_SECRET": "dcsec"}
+       "OPERATOR_DISCORD_CLIENT_ID": "dcid", "OPERATOR_DISCORD_CLIENT_SECRET": "dcsec",
+       "OPERATOR_PINTEREST_APP_ID": "pnid", "OPERATOR_PINTEREST_APP_SECRET": "pnsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -677,3 +678,30 @@ def test_discord_without_a_guild_is_stored_unverified(app, net, creds):
     with tenancy.use(tid):
         assert not (connections.get("discord") or {}).get("guild_id")
         assert not (connections.identity("discord") or {}).get("verified")
+
+
+# ------------------------------------------------------------------ Pinterest
+def test_pinterest_two_areas_pkce_basic_refresh_and_wider_grant_refused(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "api.pinterest.com/v5/oauth/token",
+           {"access_token": "pn_a1", "refresh_token": "pn_r1", "expires_in": 2592000, "scope": "user_accounts:read,boards:read,boards:write,pins:read,pins:write"},
+           {"access_token": "pn_a2", "refresh_token": "pn_r2", "expires_in": 2592000},
+           {"access_token": "pn_ads", "scope": "user_accounts:read,ads:read,ads:write,pins:write"})
+    net.on("GET", "api.pinterest.com/v5/user_account", {"username": "acmecoach"})
+    u, q = _go(c, "pinterest", "pinterest")
+    assert u.netloc == "www.pinterest.com" and u.path == "/oauth/" and q["client_id"] == "pnid" and q["code_challenge_method"] == "S256"
+    assert q["scope"] == "user_accounts:read boards:read boards:write pins:read pins:write" and q["redirect_uri"] == f"{BASE}/oauth/pinterest/callback"
+    r = c.get("/oauth/pinterest/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=pinterest" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]; assert ex["auth"] == ("pnid", "pnsec") and ex["data"]["code_verifier"]
+    with tenancy.use(tid):
+        assert connections.get("pinterest")["token"] == "pn_a1"
+        oc._meta("pinterest", expires_at=time.time() + 60)
+        assert hub._live_conn("pinterest")["token"] == "pn_a2" and oc.oauth_meta("pinterest")["refresh_token"] == "pn_r2"
+    st = c.get("/api/mbang/exec/areas/pinterest").json(); assert st["oauth"]["account"] == "acmecoach"
+    assert not any(x in json.dumps(st) for x in ("pn_a", "pn_r", "pnsec"))
+    u, q = _go(c, "pinterest", "pinterest_ads"); assert q["scope"] == "user_accounts:read ads:read ads:write"
+    r = c.get("/oauth/pinterest/callback", params={"code": "CODE2", "state": q["state"]}, follow_redirects=False)
+    assert "error" in r.headers["location"] or "oauth_error" in r.headers["location"], r.headers["location"]   # pins:write was not asked for here
+    with tenancy.use(tid): assert not (connections.get("pinterest_ads") or {}).get("token")

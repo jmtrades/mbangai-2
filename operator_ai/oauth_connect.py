@@ -34,6 +34,8 @@ GOOGLE_SCOPES = {"google_ads": [G + "adwords"], "booking": [G + "calendar.events
 # Discord bot permission bits (discord.com/developers/docs/topics/permissions): View Channel, Send Messages, Manage Messages,
 # Embed Links, Attach Files, Read Message History, Add Reactions, Use Application Commands. Nothing administrative.
 DISCORD_PERMISSIONS = (1 << 10) | (1 << 11) | (1 << 13) | (1 << 14) | (1 << 15) | (1 << 16) | (1 << 6) | (1 << 31)
+PIN_SCOPES = {"pinterest": ["user_accounts:read", "boards:read", "boards:write", "pins:read", "pins:write"],
+              "pinterest_ads": ["user_accounts:read", "ads:read", "ads:write"]}
 PROV = {
  "google": dict(label="Google", env=("OPERATOR_GOOGLE_CLIENT_ID", "OPERATOR_GOOGLE_CLIENT_SECRET"), pkce=True,
                 auth="https://accounts.google.com/o/oauth2/v2/auth", token="https://oauth2.googleapis.com/token",
@@ -119,6 +121,9 @@ PROV = {
  "discord": dict(label="Discord", env=("OPERATOR_DISCORD_CLIENT_ID", "OPERATOR_DISCORD_CLIENT_SECRET"), sep=" ",
                  auth="https://discord.com/oauth2/authorize", token="https://discord.com/api/oauth2/token",
                  scopes=["identify", "guilds", "bot", "applications.commands"], extra={"permissions": str(DISCORD_PERMISSIONS)}),
+ # Pinterest v5: PKCE + Basic token auth; organic and ads are separate areas with separate grants (PIN_SCOPES).
+ "pinterest": dict(label="Pinterest", env=("OPERATOR_PINTEREST_APP_ID", "OPERATOR_PINTEREST_APP_SECRET"), pkce=True, sep=" ",
+                   auth="https://www.pinterest.com/oauth/", token="https://api.pinterest.com/v5/oauth/token"),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -139,7 +144,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -246,6 +251,7 @@ def requested_scopes(aid):
     if not p or p not in PROV: return []
     if p == "google": return list(GOOGLE_SCOPES.get(aid) or []) + ["openid", "email"]
     if p == "microsoft": return MS_BASE_SCOPES + list(MS_SCOPES.get(aid) or [])
+    if p == "pinterest": return list(PIN_SCOPES.get(aid) or [])
     return list(PROV[p].get("scopes") or [])
 _G_ALIAS = {"email": G + "userinfo.email", "profile": G + "userinfo.profile"}
 def _norm(p, sc):
@@ -650,14 +656,30 @@ def _discord(code, cid, sec, ru, row, aid, by):
     # verified only when Discord says who connected AND which server the bot joined; without a guild the member re-connects and picks one
     _identity("discord", "discord", aid, (g.get("name") or me.get("username")) or None, bool(me.get("id") and gid), granted)
 
+def _pinterest(code, cid, sec, ru, row, aid, by):
+    d = {"grant_type": "authorization_code", "code": code, "redirect_uri": ru}
+    if row.get("verifier"): d["code_verifier"] = row["verifier"]
+    j = _post(_url("pinterest", "token"), data=d, auth=(cid, sec))
+    if not j.get("access_token"): raise OAuthError("Pinterest didn't return a token.")
+    granted = _guard_scopes("pinterest", aid, j.get("scope"))
+    conn = AREA_CONN[aid]
+    keep = {k: v for k, v in (connections.get(conn) or {}).items() if k == "ad_account_id" and v}   # a reconnect keeps the pasted ad account
+    connections.save(conn, {"token": j["access_token"], **keep}, by)
+    m = dict(provider="pinterest", account=None, at=time.time())
+    if j.get("refresh_token"): m.update(refresh_token=j["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 2592000))
+    me = _get("https://api.pinterest.com/v5/user_account", {"Authorization": f"Bearer {j['access_token']}"})
+    m["account"] = me.get("username") or None
+    _meta(conn, **m)
+    _identity(conn, "pinterest", aid, me.get("username"), bool(me.get("username")), granted)
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -685,7 +707,7 @@ def fresh(conn, values):
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
             if p in ("typeform", "close", "salesforce", "clickfunnels"): d.update(client_secret=sec)
             if p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
-            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord") else None)   # both rotate the refresh token: always keep the newest
+            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), refresh_fail_n=0, refresh_block_until=0)
