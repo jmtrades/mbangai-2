@@ -12,7 +12,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_STRIPE_CONNECT_CLIENT_ID": "ca_1", "OPERATOR_STRIPE_PLATFORM_SECRET_KEY": "sk_plat", "OPERATOR_NETLIFY_CLIENT_ID": "nid",
        "OPERATOR_NETLIFY_CLIENT_SECRET": "nsec", "OPERATOR_CALENDLY_CLIENT_ID": "cid", "OPERATOR_CALENDLY_CLIENT_SECRET": "csec",
        "OPERATOR_GHL_CLIENT_ID": "hid", "OPERATOR_GHL_CLIENT_SECRET": "hsec", "OPERATOR_SLACK_CLIENT_ID": "sid", "OPERATOR_SLACK_CLIENT_SECRET": "ssec",
-       "OPERATOR_MICROSOFT_CLIENT_ID": "mid", "OPERATOR_MICROSOFT_CLIENT_SECRET": "msec"}
+       "OPERATOR_MICROSOFT_CLIENT_ID": "mid", "OPERATOR_MICROSOFT_CLIENT_SECRET": "msec",
+       "OPERATOR_NOTION_CLIENT_ID": "nocid", "OPERATOR_NOTION_CLIENT_SECRET": "nosec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -232,3 +233,29 @@ def test_microsoft_wider_grant_tenant_and_missing_credentials(app, net, creds, m
     monkeypatch.setenv("MICROSOFT_CLIENT_ID", "mid2"); monkeypatch.setenv("MICROSOFT_CLIENT_SECRET_ID", "not-the-secret")
     r = c.post("/api/oauth/microsoft/start", json={"area": "microsoft_teams"})
     assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_MICROSOFT_CLIENT_SECRET"]   # the secret's object id is never used
+
+
+# ------------------------------------------------------------------ Notion
+def test_notion_basic_auth_json_exchange_and_disconnect(app, net, creds, monkeypatch):
+    import base64
+    c, tid = owner(app)
+    net.on("POST", "api.notion.com/v1/oauth/token", {"access_token": "ntn_tok", "bot_id": "B1", "workspace_id": "W1", "workspace_name": "Boss HQ",
+                                                     "owner": {"type": "user", "user": {"id": "U1", "person": {"email": "boss@example.com"}}}})
+    net.on("GET", "api.notion.com/v1/users/me", {"object": "user", "id": "B1", "type": "bot", "bot": {}})
+    u, q = _go(c, "notion", "notion")
+    assert u.netloc == "api.notion.com" and u.path == "/v1/oauth/authorize" and q["owner"] == "user" and q["client_id"] == "nocid"
+    assert q["redirect_uri"] == f"{BASE}/oauth/notion/callback" and "scope" not in q
+    r = c.get("/oauth/notion/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=notion" in r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/v1/oauth/token")][-1]
+    assert ex["json"] == {"grant_type": "authorization_code", "code": "CODE1", "redirect_uri": q["redirect_uri"]}
+    assert ex["auth"] == ("nocid", "nosec") or ex["headers"].get("Authorization") == "Basic " + base64.b64encode(b"nocid:nosec").decode()
+    me = [x for x in net.calls if x["url"].endswith("/v1/users/me")][-1]; assert me["headers"]["Notion-Version"]
+    with tenancy.use(tid):
+        v = connections.get("notion"); assert v["token"] == "ntn_tok" and v["workspace_id"] == "W1" and v["bot_id"] == "B1"
+        assert not oc.oauth_meta("notion").get("refresh_token")                             # none issued: none invented
+    st = c.get("/api/mbang/exec/areas/notion").json(); assert st["oauth"]["account"] == "boss@example.com" and "ntn_tok" not in json.dumps(st)
+    r = c.post("/api/oauth/notion/disconnect", json={"area": "notion"}); assert r.status_code == 200 and r.json()["connected"] is False
+    for k in ("OPERATOR_NOTION_CLIENT_ID", "OPERATOR_NOTION_CLIENT_SECRET"): monkeypatch.delenv(k)
+    r = c.post("/api/oauth/notion/start", json={"area": "notion"})
+    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_NOTION_CLIENT_ID", "OPERATOR_NOTION_CLIENT_SECRET"]

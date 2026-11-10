@@ -98,3 +98,11 @@ support email, app icon, fixed production domain (`OPERATOR_PUBLIC_URL`, not a c
 - **Actions:** send mail (send gate), save draft (write gate); create event with attendees and an optional Teams link, cancel event (send gate); upload a file, create a sharing link (write gate); post to a Teams channel or chat (send gate). Authorization-code with PKCE; access tokens refresh before use.
 - **Disconnect** clears the vault here only. It does not call Graph `revokeSignInSessions`, because that signs the person out of every Microsoft app. To remove access fully: myapps.microsoft.com, or the tenant admin's Enterprise applications.
 - **Before other businesses can connect:** publisher verification. Work tenants often need admin consent first: `https://login.microsoftonline.com/{tenant}/adminconsent?client_id=<app id>`. Microsoft Advertising is not part of this connector.
+
+## Notion (`notion`)
+
+- **Redirect URI to register** (notion.so/my-integrations → public integration → OAuth domain and URIs): `https://mbangai.com/oauth/notion/callback`.
+- **Env:** `OPERATOR_NOTION_CLIENT_ID`, `OPERATOR_NOTION_CLIENT_SECRET` (collected `NOTION_CLIENT_ID` / `NOTION_CLIENT_SECRET` also work). Optional `OPERATOR_NOTION_VERSION` (default `2022-06-28`; verify the current version before go-live).
+- **Capabilities** are set on the integration, not as scopes: tick read content, insert content and update content. The token exchange uses HTTP Basic with a JSON body.
+- **Actions:** create a page under a shared page or a row in a shared database, append text (write gate); query a shared database (read only).
+- The member must share each target page or database with the integration (Share → Connections). Notion tokens don't expire today, so no refresh is invented; if Notion returns a refresh token it is kept and used.

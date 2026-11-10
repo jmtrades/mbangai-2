@@ -54,7 +54,11 @@ PROV = {
  "microsoft": dict(label="Microsoft 365", env=("OPERATOR_MICROSOFT_CLIENT_ID", "OPERATOR_MICROSOFT_CLIENT_SECRET"), pkce=True, sep=" ",
                    auth="https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize", token="https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token",
                    extra={"prompt": "consent"}),
+ # Notion: capabilities are chosen on the public integration (read + insert + update content), so no scope parameter.
+ "notion": dict(label="Notion", env=("OPERATOR_NOTION_CLIENT_ID", "OPERATOR_NOTION_CLIENT_SECRET"),
+                auth="https://api.notion.com/v1/oauth/authorize", token="https://api.notion.com/v1/oauth/token", extra={"owner": "user"}),
 }
+NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
 MS_BASE_SCOPES = ["openid", "profile", "email", "offline_access", "User.Read"]
 MS_SCOPES = {"microsoft_mail": ["Mail.ReadWrite", "Mail.Send", "MailboxSettings.ReadWrite"],
@@ -69,7 +73,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -394,14 +398,28 @@ def _microsoft(code, cid, sec, ru, row, aid, by):
     _meta(conn, provider="microsoft", refresh_token=j["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), account=acct, scopes=j.get("scope"), at=time.time())
     _identity(conn, "microsoft", aid, acct, bool(acct or who.get("id")), granted)
 
+def _notion(code, cid, sec, ru, row, aid, by):
+    j = _post(PROV["notion"]["token"], json_body={"grant_type": "authorization_code", "code": code, "redirect_uri": ru}, auth=(cid, sec))   # Basic + JSON
+    if not j.get("access_token"): raise OAuthError("Notion didn't return a token.")
+    ver = env("OPERATOR_NOTION_VERSION") or NOTION_VERSION_DEFAULT
+    who = _get("https://api.notion.com/v1/users/me", {"Authorization": f"Bearer {j['access_token']}", "Notion-Version": ver})
+    owner = ((j.get("owner") or {}).get("user") or {})
+    acct = ((owner.get("person") or {}).get("email")) or j.get("workspace_name") or who.get("name")
+    connections.save("notion", {"token": j["access_token"], "workspace_id": j.get("workspace_id") or "", "workspace_name": j.get("workspace_name") or "",
+                                "bot_id": j.get("bot_id") or ""}, by)
+    m = dict(provider="notion", account=acct, at=time.time())
+    if j.get("refresh_token"): m.update(refresh_token=j["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600))   # only when Notion issues one
+    _meta("notion", **m)
+    _identity("notion", "notion", aid, acct, bool(who.get("id") or who.get("bot")), [])
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft}
+        "microsoft": _microsoft, "notion": _notion}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -426,7 +444,8 @@ def fresh(conn, values):
             d = {"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid}
             if p == "leadconnector": d.update(client_secret=sec, user_type="Location")
             if p == "microsoft": d.update(client_secret=sec)
-            j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p == "calendly" else None)   # both rotate the refresh token: always keep the newest
+            if p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
+            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p == "calendly" else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), refresh_fail_n=0, refresh_block_until=0)
