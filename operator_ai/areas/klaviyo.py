@@ -1,0 +1,115 @@
+"""Klaviyo through OAuth (oauth_connect PROV["klaviyo"], PKCE). Access tokens last an hour and refresh before use.
+Every call sends the Klaviyo `revision` header (OPERATOR_KLAVIYO_REVISION, default below; verify against Klaviyo's changelog).
+  list_lists         lists in the account (read)
+  upsert_profile     create or update a profile by email (write gate)
+  add_to_list        add profiles to a list without changing consent (write gate)
+  subscribe          email-marketing consent; refused unless consent is recorded (write gate)
+  unsubscribe        remove email-marketing consent (write gate)
+  create_campaign    draft an email campaign for a list (write gate)
+  send_campaign      send a drafted campaign (send gate)
+  trigger_flow_event record a metric event so an existing flow picks the profile up (send gate; we never design flows)
+Practice never calls Klaviyo."""
+import os
+from .. import connections, exec_hub as hub
+
+F = connections.F
+API = "https://a.klaviyo.com/api"
+REVISION_DEFAULT = "2025-07-15"
+
+def _rev(): return (os.environ.get("OPERATOR_KLAVIYO_REVISION") or "").strip() or REVISION_DEFAULT
+def _H(ctx):
+    h = {"revision": _rev(), "Accept": "application/vnd.api+json", "Content-Type": "application/vnd.api+json"}
+    return {**h, "Authorization": f"Bearer {ctx['conn'].get('token')}"} if ctx["mode"] == "live" else h
+
+def _t(c):
+    j = hub.Http("klaviyo", "live").req("GET", f"{API}/accounts/", headers={"Authorization": f"Bearer {c['token']}", "revision": _rev(), "Accept": "application/vnd.api+json"}) or {}
+    d = (j.get("data") or [{}])[0]
+    return (True, "Klaviyo account connected") if d.get("id") else (False, "Klaviyo didn't return your account")
+
+connections.CONN.setdefault("klaviyo", dict(label="Klaviyo", rows=[], login="Your Klaviyo account",
+    how="Press Connect and allow MBang AI to use your Klaviyo account.", fields=[F("token", "Access token (filled in by Connect)")], test=_t))
+
+def _id(p, k, what):
+    v = str(p.get(k) or "").strip()
+    if not v or not v.replace("-", "").replace("_", "").isalnum(): raise hub.ExError(f"Missing or invalid Klaviyo {what} id.", f"Give the {what} id from Klaviyo.", "invalid")
+    return v
+
+def _email(p):
+    e = str(p.get("email") or "").strip()
+    if "@" not in e: raise hub.ExError("Give the profile's email address.", "Klaviyo matches profiles by email here.", "invalid")
+    return e
+
+def run_lists(h, p, ctx):
+    j = h.req("GET", f"{API}/lists/", headers=_H(ctx)) or {}
+    return {"lists": [{"id": l.get("id"), "name": (l.get("attributes") or {}).get("name")} for l in j.get("data") or []]}
+
+def run_profile(h, p, ctx):
+    a = {"email": _email(p)}
+    for k in ("first_name", "last_name", "phone_number", "organization", "title"):
+        if p.get(k): a[k] = str(p[k])
+    if isinstance(p.get("properties"), dict): a["properties"] = p["properties"]
+    j = h.req("POST", f"{API}/profile-import/", headers=_H(ctx), json_body={"data": {"type": "profile", "attributes": a}}) or {}
+    return {"profile_id": (j.get("data") or {}).get("id")}
+
+def run_add(h, p, ctx):
+    ids = [str(x) for x in p.get("profile_ids") or [] if str(x).strip()]
+    if not ids: raise hub.ExError("Which profiles?", "Give profile_ids (from upsert_profile).", "invalid")
+    h.req("POST", f"{API}/lists/{_id(p, 'list_id', 'list')}/relationships/profiles/", headers=_H(ctx), json_body={"data": [{"type": "profile", "id": i} for i in ids[:1000]]})
+    return {"added": len(ids[:1000])}
+
+def _sub_body(p, kind, consent):
+    prof = {"type": "profile", "attributes": {"email": _email(p)}}
+    if consent: prof["attributes"]["subscriptions"] = {"email": {"marketing": {"consent": "SUBSCRIBED"}}}
+    return {"data": {"type": kind, "attributes": {"profiles": {"data": [prof]}},
+                     "relationships": {"list": {"data": {"type": "list", "id": _id(p, "list_id", "list")}}}}}
+
+def run_subscribe(h, p, ctx):
+    if p.get("consent") is not True:
+        raise hub.ExError("Klaviyo subscriptions need recorded consent.", "Only subscribe people who opted in; pass consent: true when they did.", "invalid")
+    h.req("POST", f"{API}/profile-subscription-bulk-create-jobs/", headers=_H(ctx), json_body=_sub_body(p, "profile-subscription-bulk-create-job", True))
+    return {"subscribed": _email(p)}
+
+def run_unsubscribe(h, p, ctx):
+    h.req("POST", f"{API}/profile-subscription-bulk-delete-jobs/", headers=_H(ctx), json_body=_sub_body(p, "profile-subscription-bulk-delete-job", False))
+    return {"unsubscribed": _email(p)}
+
+def run_campaign(h, p, ctx):
+    for k in ("name", "subject", "from_email", "from_label"):
+        if not str(p.get(k) or "").strip(): raise hub.ExError(f"The campaign needs a {k.replace('_', ' ')}.", "Give name, subject, from_email and from_label.", "invalid")
+    msg = {"type": "campaign-message", "attributes": {"definition": {"channel": "email", "label": str(p["name"]),
+           "content": {"subject": str(p["subject"]), "preview_text": str(p.get("preview_text") or ""), "from_email": str(p["from_email"]), "from_label": str(p["from_label"])}}}}
+    body = {"data": {"type": "campaign", "attributes": {"name": str(p["name"]), "audiences": {"included": [_id(p, "list_id", "list")], "excluded": []},
+                                                       "send_strategy": {"method": "immediate"}, "campaign-messages": {"data": [msg]}}}}
+    j = h.req("POST", f"{API}/campaigns/", headers=_H(ctx), json_body=body) or {}
+    return {"campaign_id": (j.get("data") or {}).get("id"), "status": "draft"}
+
+def run_send(h, p, ctx):
+    cid = _id(p, "campaign_id", "campaign")
+    h.req("POST", f"{API}/campaign-send-jobs/", headers=_H(ctx), json_body={"data": {"type": "campaign-send-job", "id": cid}})
+    return {"campaign_id": cid, "status": "queued"}
+
+def run_event(h, p, ctx):
+    metric = str(p.get("metric") or "").strip()
+    if not metric: raise hub.ExError("Which metric starts the flow?", "Give the metric name the flow is triggered by.", "invalid")
+    a = {"properties": p.get("properties") if isinstance(p.get("properties"), dict) else {},
+         "metric": {"data": {"type": "metric", "attributes": {"name": metric}}},
+         "profile": {"data": {"type": "profile", "attributes": {"email": _email(p)}}}}
+    h.req("POST", f"{API}/events/", headers=_H(ctx), json_body={"data": {"type": "event", "attributes": a}})
+    return {"metric": metric, "email": _email(p)}
+
+def practice(method, url, body):
+    if url.endswith("/lists/"): return {"data": [{"id": "PRACTICE", "attributes": {"name": "Practice list"}}]}
+    if url.endswith("/profile-import/"): return {"data": {"id": "01PRACTICEPROFILE"}}
+    if url.endswith("/campaigns/"): return {"data": {"id": "01PRACTICECAMPAIGN"}}
+    return {}
+
+hub.area("klaviyo", "Klaviyo", "klaviyo", {
+    "list_lists": {"gate": None, "run": run_lists, "describe": lambda p: "List your Klaviyo lists (read only)"},
+    "upsert_profile": {"gate": "write", "run": run_profile, "describe": lambda p: f"Create or update Klaviyo profile {p.get('email')}"},
+    "add_to_list": {"gate": "write", "run": run_add, "describe": lambda p: f"Add {len(p.get('profile_ids') or [])} profile(s) to Klaviyo list {p.get('list_id')}"},
+    "subscribe": {"gate": "write", "run": run_subscribe, "describe": lambda p: f"Subscribe {p.get('email')} (opted in) to Klaviyo list {p.get('list_id')}"},
+    "unsubscribe": {"gate": "write", "run": run_unsubscribe, "describe": lambda p: f"Unsubscribe {p.get('email')} from Klaviyo list {p.get('list_id')}"},
+    "create_campaign": {"gate": "write", "run": run_campaign, "describe": lambda p: f"Draft Klaviyo campaign '{p.get('name')}' to list {p.get('list_id')}"},
+    "send_campaign": {"gate": "send", "run": run_send, "describe": lambda p: f"Send Klaviyo campaign {p.get('campaign_id')} now"},
+    "trigger_flow_event": {"gate": "send", "run": run_event, "describe": lambda p: f"Record '{p.get('metric')}' for {p.get('email')} (may start an existing Klaviyo flow)"},
+}, practice, live_note="Consent and compliance stay yours. MBang AI uses existing flows; it doesn't design new ones.", test=_t)

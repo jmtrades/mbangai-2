@@ -81,6 +81,11 @@ PROV = {
  # Mailchimp: no scopes (full account access), tokens don't expire; the data centre comes from the metadata endpoint.
  "mailchimp": dict(label="Mailchimp", env=("OPERATOR_MAILCHIMP_CLIENT_ID", "OPERATOR_MAILCHIMP_CLIENT_SECRET"),
                    auth="https://login.mailchimp.com/oauth2/authorize", token="https://login.mailchimp.com/oauth2/token"),
+ # Klaviyo: PKCE mandatory; token endpoint takes HTTP Basic; access tokens last an hour. Verify the scope catalogue.
+ "klaviyo": dict(label="Klaviyo", env=("OPERATOR_KLAVIYO_CLIENT_ID", "OPERATOR_KLAVIYO_CLIENT_SECRET"), pkce=True, sep=" ",
+                 auth="https://www.klaviyo.com/oauth/authorize", token="https://a.klaviyo.com/oauth/token",
+                 scopes=["accounts:read", "lists:read", "lists:write", "profiles:read", "profiles:write", "subscriptions:read", "subscriptions:write",
+                         "campaigns:read", "campaigns:write", "templates:read", "templates:write", "flows:read", "flows:write", "metrics:read", "events:write"]),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -97,7 +102,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -503,14 +508,27 @@ def _mailchimp(code, cid, sec, ru, row, aid, by):
     _meta("mailchimp", provider="mailchimp", account=acct, at=time.time())
     _identity("mailchimp", "mailchimp", aid, acct, bool(md.get("user_id") or md.get("login")), [])
 
+def _klaviyo(code, cid, sec, ru, row, aid, by):
+    j = _post(PROV["klaviyo"]["token"], data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "code_verifier": row["verifier"]}, auth=(cid, sec))
+    if not j.get("access_token"): raise OAuthError("Klaviyo didn't return a token.")
+    granted = _guard_scopes("klaviyo", aid, j.get("scope"))
+    from .areas import klaviyo as _kl
+    acc = (_get("https://a.klaviyo.com/api/accounts/", {"Authorization": f"Bearer {j['access_token']}", "revision": _kl._rev(), "Accept": "application/vnd.api+json"}).get("data") or [{}])[0]
+    ci = (acc.get("attributes") or {}).get("contact_information") or {}
+    acct = ci.get("default_sender_email") or ci.get("organization_name") or acc.get("id")
+    connections.save("klaviyo", {"token": j["access_token"]}, by)
+    _meta("klaviyo", provider="klaviyo", refresh_token=j.get("refresh_token"), expires_at=time.time() + int(j.get("expires_in") or 3600),
+          account=acct, scopes=j.get("scope"), at=time.time())
+    _identity("klaviyo", "klaviyo", aid, acct, bool(acc.get("id")), granted)
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -537,7 +555,7 @@ def fresh(conn, values):
             if p == "microsoft": d.update(client_secret=sec)
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
             if p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
-            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox") else None)   # both rotate the refresh token: always keep the newest
+            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), refresh_fail_n=0, refresh_block_until=0)
@@ -589,6 +607,7 @@ def revoke(conn):
             # Graph's revokeSignInSessions would sign the member out of every Microsoft app, not just this one, so it is not called.
             return "cleared here; to remove MBang AI's access fully, remove the app at myapps.microsoft.com (or your admin's Enterprise applications)"
         elif p == "asana": requests.request("POST", "https://app.asana.com/-/oauth_revoke", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
+        elif p == "klaviyo": requests.request("POST", "https://a.klaviyo.com/oauth/revoke", data={"token_type_hint": "refresh_token", "token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
         elif p == "dropbox": requests.request("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "stripe": requests.request("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"

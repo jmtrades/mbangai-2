@@ -19,7 +19,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_ASANA_CLIENT_ID": "asid", "OPERATOR_ASANA_CLIENT_SECRET": "assec",
        "OPERATOR_DROPBOX_APP_KEY": "dbid", "OPERATOR_DROPBOX_APP_SECRET": "dbsec",
        "OPERATOR_MONDAY_CLIENT_ID": "moid", "OPERATOR_MONDAY_CLIENT_SECRET": "mosec",
-       "OPERATOR_MAILCHIMP_CLIENT_ID": "mcid", "OPERATOR_MAILCHIMP_CLIENT_SECRET": "mcsec"}
+       "OPERATOR_MAILCHIMP_CLIENT_ID": "mcid", "OPERATOR_MAILCHIMP_CLIENT_SECRET": "mcsec",
+       "OPERATOR_KLAVIYO_CLIENT_ID": "klid", "OPERATOR_KLAVIYO_CLIENT_SECRET": "klsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -433,3 +434,29 @@ def test_mailchimp_without_dc_stores_nothing(app, net, creds):
     r = c.get("/oauth/mailchimp/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
     assert "connected=mailchimp" not in r.headers["location"]
     with tenancy.use(tid): assert not (connections.get("mailchimp") or {}).get("token")
+
+
+# ------------------------------------------------------------------ Klaviyo
+def test_klaviyo_pkce_basic_refresh_revoke(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "a.klaviyo.com/oauth/token", {"access_token": "kl_a1", "refresh_token": "kl_r1", "expires_in": 3600, "scope": "accounts:read lists:write"},
+           {"access_token": "kl_a2", "refresh_token": "kl_r1", "expires_in": 3600})
+    net.on("GET", "a.klaviyo.com/api/accounts/", {"data": [{"id": "ACC1", "attributes": {"contact_information": {"default_sender_email": "boss@example.com"}}}]})
+    net.on("POST", "a.klaviyo.com/oauth/revoke", {})
+    u, q = _go(c, "klaviyo", "klaviyo")
+    assert u.netloc == "www.klaviyo.com" and u.path == "/oauth/authorize" and q["code_challenge_method"] == "S256" and "profiles:write" in q["scope"].split(" ")
+    assert q["redirect_uri"] == f"{BASE}/oauth/klaviyo/callback"
+    r = c.get("/oauth/klaviyo/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=klaviyo" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]
+    assert ex["auth"] == ("klid", "klsec") and len(ex["data"]["code_verifier"]) > 43
+    who = [x for x in net.calls if x["url"].endswith("/api/accounts/")][0]; assert who["headers"]["revision"]
+    with tenancy.use(tid):
+        oc._meta("klaviyo", expires_at=time.time() + 60)
+        assert hub._live_conn("klaviyo")["token"] == "kl_a2"
+        rx = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]; assert rx["data"]["grant_type"] == "refresh_token" and rx["auth"] == ("klid", "klsec")
+    st = c.get("/api/mbang/exec/areas/klaviyo").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("kl_a", "kl_r", "klsec"))
+    r = c.post("/api/oauth/klaviyo/disconnect", json={"area": "klaviyo"}); assert r.status_code == 200 and r.json()["connected"] is False
+    rv = [x for x in net.calls if x["url"].endswith("/oauth/revoke")][-1]; assert rv["data"] == {"token_type_hint": "refresh_token", "token": "kl_r1"} and rv["auth"] == ("klid", "klsec")

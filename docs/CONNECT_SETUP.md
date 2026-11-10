@@ -177,3 +177,24 @@ The `mailchimp` area offers:
 
 Sending real campaigns needs a verified sending domain in the member's Mailchimp account. Consent and compliance stay with the member.
 To disconnect, remove MBang AI under the member's Mailchimp Profile > Extras > Connected sites.
+
+## Klaviyo
+
+1. In Klaviyo, go to Settings > Integrations > Manage apps (developer app) and create an OAuth app.
+2. Redirect URL: `https://<your-domain>/oauth/klaviyo/callback`.
+3. Scopes requested: `accounts:read`, `lists:read/write`, `profiles:read/write`, `subscriptions:read/write`, `campaigns:read/write`, `templates:read/write`, `flows:read/write`, `metrics:read` and `events:write`. Check these against Klaviyo's current catalogue.
+4. Set `OPERATOR_KLAVIYO_CLIENT_ID` and `OPERATOR_KLAVIYO_CLIENT_SECRET` in Render.
+5. Optional: set `OPERATOR_KLAVIYO_REVISION` to pin the API revision header (default `2025-07-15`). Check it against Klaviyo's changelog.
+
+PKCE (S256) is always sent, and the token endpoint uses HTTP Basic. Access tokens last an hour and refresh automatically. Disconnect revokes the refresh token at Klaviyo.
+The `klaviyo` area offers:
+- `list_lists` (read)
+- Write gate:
+  - `upsert_profile`
+  - `add_to_list`
+  - `subscribe`, which is refused unless `consent: true` is passed
+  - `unsubscribe`
+  - `create_campaign`
+- Send gate:
+  - `send_campaign`
+  - `trigger_flow_event`, which records a metric so an existing flow picks the profile up. MBang AI never designs flows.
