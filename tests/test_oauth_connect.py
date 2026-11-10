@@ -25,7 +25,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_KIT_CLIENT_ID": "kitid", "OPERATOR_KIT_CLIENT_SECRET": "kitsec",
        "OPERATOR_CLOSE_CLIENT_ID": "clid", "OPERATOR_CLOSE_CLIENT_SECRET": "clsec",
        "OPERATOR_SALESFORCE_CONSUMER_KEY": "sfkey", "OPERATOR_SALESFORCE_CONSUMER_SECRET": "sfsec",
-       "OPERATOR_PIPEDRIVE_CLIENT_ID": "pdid", "OPERATOR_PIPEDRIVE_CLIENT_SECRET": "pdsec"}
+       "OPERATOR_PIPEDRIVE_CLIENT_ID": "pdid", "OPERATOR_PIPEDRIVE_CLIENT_SECRET": "pdsec",
+       "OPERATOR_KEAP_CLIENT_ID": "kpid", "OPERATOR_KEAP_CLIENT_SECRET": "kpsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -595,3 +596,24 @@ def test_pipedrive_bad_api_domain_stores_nothing(app, net, creds):
     r = c.get("/oauth/pipedrive/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
     assert "connected=pipedrive" not in r.headers["location"]
     with tenancy.use(tid): assert not (connections.get("pipedrive") or {}).get("token")
+
+
+# ------------------------------------------------------------------ Keap
+def test_keap_full_scope_echo_accepted_refresh_basic(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "api.infusionsoft.com/token", {"access_token": "kp_a1", "refresh_token": "kp_r1", "expires_in": 86400, "scope": "full|ab123.infusionsoft.com"},
+           {"access_token": "kp_a2", "refresh_token": "kp_r2", "expires_in": 86400})
+    net.on("GET", "/crm/rest/v1/oauth/connect/userinfo", {"sub": "9", "email": "boss@example.com"})
+    u, q = _go(c, "keap", "keap")
+    assert u.netloc == "accounts.infusionsoft.com" and q["scope"] == "full" and q["client_id"] == "kpid" and q["redirect_uri"] == f"{BASE}/oauth/keap/callback"
+    r = c.get("/oauth/keap/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=keap" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/token")][-1]; assert ex["data"]["client_secret"] == "kpsec"
+    with tenancy.use(tid):
+        assert oc.oauth_meta("keap")["app"] == "ab123.infusionsoft.com"
+        oc._meta("keap", expires_at=time.time() + 60)
+        assert hub._live_conn("keap")["token"] == "kp_a2" and oc.oauth_meta("keap")["refresh_token"] == "kp_r2"
+        rx = [x for x in net.calls if x["url"].endswith("/token")][-1]; assert rx["data"]["grant_type"] == "refresh_token" and rx["auth"] == ("kpid", "kpsec")
+    st = c.get("/api/mbang/exec/areas/keap").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("kp_a", "kp_r", "kpsec"))

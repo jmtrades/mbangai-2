@@ -284,3 +284,19 @@ The `pipedrive` area offers:
 - `find` (read): item search across persons, organizations and deals.
 - Write gate:
   - `create` and `update`, for kind `person`, `organization`, `deal` or `activity`.
+
+## Keap (Infusionsoft)
+
+1. At keys.developer.keap.com, create an app.
+2. Redirect URI: `https://<your-domain>/oauth/keap/callback`.
+3. Set `OPERATOR_KEAP_CLIENT_ID` and `OPERATOR_KEAP_CLIENT_SECRET` in Render (aliases `KEAP_CLIENT_ID` / `KEAP_CLIENT_SECRET`). `OPERATOR_KEAP_APP_ID` is optional. The collected client ID and secret are marked NEEDS-VERIFY: re-check them before go-live.
+
+The scope is `full`, Keap's only OAuth scope. Keap echoes it as `full|<app>.infusionsoft.com`; MBang AI accepts that and records the app host. Access tokens last a day and refresh automatically. Refresh uses HTTP Basic, and each refresh issues a new refresh token.
+The `keap` area offers:
+- `find_contacts` (read)
+- Write gate:
+  - `upsert_contact`, matched on email
+  - `create_order`, which records an order and charges no card
+  - `create_appointment`
+- Send gate:
+  - `apply_tag`, because a tag can start a Keap campaign sequence.
