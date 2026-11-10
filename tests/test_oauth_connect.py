@@ -22,7 +22,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_MAILCHIMP_CLIENT_ID": "mcid", "OPERATOR_MAILCHIMP_CLIENT_SECRET": "mcsec",
        "OPERATOR_KLAVIYO_CLIENT_ID": "klid", "OPERATOR_KLAVIYO_CLIENT_SECRET": "klsec",
        "OPERATOR_TYPEFORM_CLIENT_ID": "tfid", "OPERATOR_TYPEFORM_CLIENT_SECRET": "tfsec",
-       "OPERATOR_KIT_CLIENT_ID": "kitid", "OPERATOR_KIT_CLIENT_SECRET": "kitsec"}
+       "OPERATOR_KIT_CLIENT_ID": "kitid", "OPERATOR_KIT_CLIENT_SECRET": "kitsec",
+       "OPERATOR_CLOSE_CLIENT_ID": "clid", "OPERATOR_CLOSE_CLIENT_SECRET": "clsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -508,3 +509,23 @@ def test_kit_public_scope_pretty_start_exchange_refresh(app, net, creds):
         assert hub._live_conn("kit")["token"] == "kit_a2" and oc.oauth_meta("kit")["refresh_token"] == "kit_r2"
     st = c.get("/api/mbang/exec/areas/kit").json(); assert st["oauth"]["account"] == "boss@example.com"
     assert not any(x in json.dumps(st) for x in ("kit_a", "kit_r", "kitsec"))
+
+
+# ------------------------------------------------------------------ Close
+def test_close_exchange_refresh_rotates_and_area_status(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "api.close.com/oauth2/token/", {"access_token": "cl_a1", "refresh_token": "cl_r1", "expires_in": 3600, "scope": "all.full_access offline_access"},
+           {"access_token": "cl_a2", "refresh_token": "cl_r2", "expires_in": 3600})
+    net.on("GET", "api.close.com/api/v1/me/", {"id": "user_1", "email": "boss@example.com", "organizations": [{"name": "Boss Co"}]})
+    u, q = _go(c, "close", "close")
+    assert u.netloc == "app.close.com" and q["client_id"] == "clid" and q["scope"] == "all.full_access offline_access" and q["redirect_uri"] == f"{BASE}/oauth/close/callback"
+    r = c.get("/oauth/close/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=close" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth2/token/")][-1]; assert ex["data"]["client_secret"] == "clsec" and ex["data"]["code"] == "CODE1"
+    with tenancy.use(tid):
+        oc._meta("close", expires_at=time.time() + 60)
+        assert hub._live_conn("close")["token"] == "cl_a2" and oc.oauth_meta("close")["refresh_token"] == "cl_r2"
+        rx = [x for x in net.calls if x["url"].endswith("/oauth2/token/")][-1]; assert rx["data"]["client_secret"] == "clsec" and rx["data"]["refresh_token"] == "cl_r1"
+    st = c.get("/api/mbang/exec/areas/close").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("cl_a", "cl_r", "clsec"))

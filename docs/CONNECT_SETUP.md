@@ -231,3 +231,23 @@ The `kit` area offers:
   - `create_broadcast`, a draft with no send time, so nothing goes out.
 - Send gate:
   - `send_broadcast`, which sets the send time to now.
+
+## Close (CRM)
+
+1. In Close, go to Settings > Developer > OAuth Apps and create an app.
+2. Redirect URI: `https://<your-domain>/oauth/close/callback`.
+3. Set `OPERATOR_CLOSE_CLIENT_ID` and `OPERATOR_CLOSE_CLIENT_SECRET` in Render (or the collected `CLOSE_OAUTH_CLIENT_ID` / `CLOSE_OAUTH_CLIENT_SECRET`).
+
+Scopes are `all.full_access` and `offline_access`, which are Close's OAuth scopes; check them against Close's docs. Access tokens last an hour and refresh automatically, and each refresh issues a new refresh token.
+The `close` area (module `close_crm`) offers:
+- `find_leads` (read)
+- Write gate:
+  - `create_lead`, with a first contact
+  - `update_lead`
+  - `create_contact`
+  - `create_opportunity`: the value is in main currency units and is sent in cents.
+  - `log_call`
+- Send gate:
+  - `send_email` and `send_sms`: both are created with status `outbox`, so Close sends them from the member's own mailbox or number.
+
+Placing live dials stays in Close's own dialer; the API only logs calls.
