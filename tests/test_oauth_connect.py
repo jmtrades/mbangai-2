@@ -31,7 +31,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_DISCORD_CLIENT_ID": "dcid", "OPERATOR_DISCORD_CLIENT_SECRET": "dcsec",
        "OPERATOR_PINTEREST_APP_ID": "pnid", "OPERATOR_PINTEREST_APP_SECRET": "pnsec",
        "OPERATOR_LINKEDIN_CLIENT_ID": "liid", "OPERATOR_LINKEDIN_CLIENT_SECRET": "lisec",
-       "OPERATOR_PAYPAL_CLIENT_ID": "ppid", "OPERATOR_PAYPAL_CLIENT_SECRET": "ppsec"}
+       "OPERATOR_PAYPAL_CLIENT_ID": "ppid", "OPERATOR_PAYPAL_CLIENT_SECRET": "ppsec",
+       "OPERATOR_SQUARE_SANDBOX_APP_ID": "sqsbid", "OPERATOR_SQUARE_SANDBOX_SECRET": "sqsbsec", "OPERATOR_SQUARE_PROD_APP_ID": "sqprid", "OPERATOR_SQUARE_PROD_SECRET": "sqprsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -749,3 +750,42 @@ def test_paypal_sandbox_by_default_merchant_id_and_live_switch(app, net, creds, 
     st = c.get("/api/mbang/exec/areas/paypal_pay").json(); assert not any(x in json.dumps(st) for x in ("pp_a1", "pp_r1", "ppsec"))
     monkeypatch.setenv("OPERATOR_PAYPAL_MODE", "live")
     u, q = _go(c, "paypal", "paypal_pay"); assert u.netloc == "www.paypal.com" and oc._url("paypal", "token") == "https://api-m.paypal.com/v1/oauth2/token"
+
+
+# ------------------------------------------------------------------ Square
+def test_square_sandbox_default_json_exchange_location_refresh_and_live_keys(app, net, creds, monkeypatch):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    monkeypatch.delenv("OPERATOR_SQUARE_MODE", raising=False)
+    net.on("POST", "connect.squareupsandbox.com/oauth2/token",
+           {"access_token": "sq_a1", "refresh_token": "sq_r1", "expires_at": "2099-01-01T00:00:00Z", "merchant_id": "MLSANDBOX01"},
+           {"access_token": "sq_a2", "refresh_token": "sq_r2", "expires_at": "2099-02-01T00:00:00Z", "merchant_id": "MLSANDBOX01"})
+    net.on("GET", "connect.squareupsandbox.com/v2/locations", {"locations": [{"id": "LOC123456", "status": "ACTIVE", "merchant_id": "MLSANDBOX01", "business_name": "Shop"},
+                                                                             {"id": "LOCOLD0001", "status": "INACTIVE"}]})
+    u, q = _go(c, "square", "square_pay")
+    assert u.netloc == "connect.squareupsandbox.com" and u.path == "/oauth2/authorize" and q["client_id"] == "sqsbid" and q["session"] == "false"
+    assert "PAYMENTS_WRITE" in q["scope"].split(" ") and "INVOICES_WRITE" in q["scope"].split(" ") and "response_type" not in q
+    assert q["redirect_uri"] == f"{BASE}/oauth/square/callback"
+    r = c.get("/oauth/square/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=square_pay" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth2/token")][-1]
+    assert ex["json"]["client_id"] == "sqsbid" and ex["json"]["client_secret"] == "sqsbsec" and ex["json"]["code"] == "CODE1"
+    with tenancy.use(tid):
+        v = connections.get("square_pay"); assert (v["merchant_id"], v["location_id"]) == ("MLSANDBOX01", "LOC123456")
+        assert oc.oauth_meta("square_pay")["expires_at"] > time.time() + 86400 * 365
+        oc._meta("square_pay", expires_at=time.time() + 60)
+        assert hub._live_conn("square_pay")["token"] == "sq_a2" and oc.oauth_meta("square_pay")["refresh_token"] == "sq_r2"
+        rf = [x for x in net.calls if x["url"].endswith("/oauth2/token")][-1]; assert rf["json"]["grant_type"] == "refresh_token"
+    st = c.get("/api/mbang/exec/areas/square_pay").json(); assert not any(x in json.dumps(st) for x in ("sq_a", "sq_r", "sqsbsec"))
+    monkeypatch.setenv("OPERATOR_SQUARE_MODE", "live")
+    u, q = _go(c, "square", "square_pay")
+    assert u.netloc == "connect.squareup.com" and q["client_id"] == "sqprid" and oc.creds("square") == ("sqprid", "sqprsec")
+    monkeypatch.delenv("OPERATOR_SQUARE_PROD_SECRET")
+    assert oc.missing("square") == ["OPERATOR_SQUARE_PROD_SECRET"]   # live never falls back to the sandbox keys
+
+
+def test_square_local_redirect_accepted_when_public_base_is_localhost(app, net, creds, monkeypatch):
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL", "http://localhost:8850")
+    assert oc.redirect_allowed("http://localhost:8850/oauth/square/callback", "square")
+    assert not oc.redirect_allowed("http://localhost:8850/oauth/square/callback?x=1", "square")
+    assert not oc.redirect_allowed("http://evil.example.com/oauth/square/callback", "square")

@@ -59,7 +59,7 @@ def report():
     from . import oauth_connect as oc
     groups = []
     for p, d in oc.PROV.items():
-        groups.append(dict(id=p, label=d.get("label", p), kind="oauth", names=[_row(n, True) for n in d["env"]]))
+        groups.append(dict(id=p, label=d.get("label", p), kind="oauth", names=[_row(n, True) for n in d["env"]] + [_row(n, False) for n in d.get("env_live", ())]))
     for g in EXTRA:
         groups.append(dict(id=g["id"], label=g["label"], kind="config", names=[_row(n, True) for n in g["required"]] + [_row(n, False) for n in g["optional"]]))
     for g in groups:

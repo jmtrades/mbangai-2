@@ -420,3 +420,18 @@ Card operations use the platform app token plus a `PayPal-Auth-Assertion` naming
 - `create_invoice` (send gate): creates the invoice and sends it to the customer.
 
 **Partner onboarding required.** PayPal only honours the auth assertion after the merchant grants MBang AI third-party permissions through PayPal Partner Referrals. Until then PayPal answers `PERMISSION_DENIED` and the action fails with that reason. Applying for Partner Referrals is an owner step with PayPal.
+
+## Square (sandbox by default)
+
+1. In the Square Developer console, register both redirect URLs on the app: `https://mbangai.com/oauth/square/callback` and, for local testing, `http://localhost:8850/oauth/square/callback`.
+2. Set the sandbox keys in Render: `OPERATOR_SQUARE_SANDBOX_APP_ID` and `OPERATOR_SQUARE_SANDBOX_SECRET`.
+3. For production later, set `OPERATOR_SQUARE_PROD_APP_ID` and `OPERATOR_SQUARE_PROD_SECRET`, then `OPERATOR_SQUARE_MODE=live`. The mode switches the hosts and the keys together; live never falls back to the sandbox keys. Re-confirm both secrets before go-live.
+4. Optional: `OPERATOR_SQUARE_VERSION`, the `Square-Version` header (default `2025-10-16`; verify).
+
+Connect asks for: `MERCHANT_PROFILE_READ PAYMENTS_READ PAYMENTS_WRITE ORDERS_READ ORDERS_WRITE CUSTOMERS_READ CUSTOMERS_WRITE INVOICES_READ INVOICES_WRITE ITEMS_READ ITEMS_WRITE`. It stores the merchant id and, when the seller has exactly one active location, the location id. Tokens refresh automatically (Square issues refresh tokens). Disconnect revokes at Square.
+
+Card operations (each write carries an idempotency key from the approval, so a retry can't create or refund twice):
+- `create_payment_link` (write gate): nothing is charged until someone pays.
+- `create_customer` (write gate).
+- `create_invoice` (send gate): creates an order and an invoice, then publishes it so Square emails the customer.
+- `refund_payment` (spend gate, money = the amount).
