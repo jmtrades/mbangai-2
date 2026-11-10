@@ -102,6 +102,9 @@ PROV = {
  "salesforce": dict(label="Salesforce", env=("OPERATOR_SALESFORCE_CONSUMER_KEY", "OPERATOR_SALESFORCE_CONSUMER_SECRET"), pkce=True, sep=" ",
                     auth="https://{sfhost}/services/oauth2/authorize", token="https://{sfhost}/services/oauth2/token",
                     extra={"prompt": "consent"}, scopes=["api", "refresh_token", "offline_access", "id"]),
+ # Pipedrive: scopes are ticked on the app (Developer Hub), not requested here; token endpoint takes HTTP Basic; api_domain per company.
+ "pipedrive": dict(label="Pipedrive", env=("OPERATOR_PIPEDRIVE_CLIENT_ID", "OPERATOR_PIPEDRIVE_CLIENT_SECRET"),
+                   auth="https://oauth.pipedrive.com/oauth/authorize", token="https://oauth.pipedrive.com/oauth/token"),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -119,7 +122,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -591,14 +594,27 @@ def _salesforce(code, cid, sec, ru, row, aid, by):
           account=acct, identity_url=idu, org_id=who.get("organization_id"), scopes=j.get("scope"), at=time.time())
     _identity("salesforce", "salesforce", aid, acct, bool(who.get("user_id")), granted)
 
+def _pipedrive(code, cid, sec, ru, row, aid, by):
+    from .areas import pipedrive as _pd
+    j = _post(PROV["pipedrive"]["token"], data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru}, auth=(cid, sec))
+    if not j.get("access_token"): raise OAuthError("Pipedrive didn't return a token.")
+    dom = str(j.get("api_domain") or "").rstrip("/")
+    if not _pd.domain_ok(dom): raise OAuthError("Pipedrive didn't return a valid company domain.", "Start the connection again.")
+    who = (_get(f"{dom}/api/v1/users/me", {"Authorization": f"Bearer {j['access_token']}"}).get("data")) or {}
+    acct = who.get("email") or who.get("company_name")
+    connections.save("pipedrive", {"token": j["access_token"], "api_domain": dom}, by)
+    _meta("pipedrive", provider="pipedrive", refresh_token=j.get("refresh_token"), expires_at=time.time() + int(j.get("expires_in") or 3600),
+          account=acct, scopes=j.get("scope"), at=time.time())
+    _identity("pipedrive", "pipedrive", aid, acct, bool(who.get("id")), _split(j.get("scope")))
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -626,7 +642,7 @@ def fresh(conn, values):
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
             if p in ("typeform", "close", "salesforce"): d.update(client_secret=sec)
             if p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
-            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo") else None)   # both rotate the refresh token: always keep the newest
+            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), refresh_fail_n=0, refresh_block_until=0)

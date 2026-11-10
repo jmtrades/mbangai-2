@@ -24,7 +24,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_TYPEFORM_CLIENT_ID": "tfid", "OPERATOR_TYPEFORM_CLIENT_SECRET": "tfsec",
        "OPERATOR_KIT_CLIENT_ID": "kitid", "OPERATOR_KIT_CLIENT_SECRET": "kitsec",
        "OPERATOR_CLOSE_CLIENT_ID": "clid", "OPERATOR_CLOSE_CLIENT_SECRET": "clsec",
-       "OPERATOR_SALESFORCE_CONSUMER_KEY": "sfkey", "OPERATOR_SALESFORCE_CONSUMER_SECRET": "sfsec"}
+       "OPERATOR_SALESFORCE_CONSUMER_KEY": "sfkey", "OPERATOR_SALESFORCE_CONSUMER_SECRET": "sfsec",
+       "OPERATOR_PIPEDRIVE_CLIENT_ID": "pdid", "OPERATOR_PIPEDRIVE_CLIENT_SECRET": "pdsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -565,3 +566,32 @@ def test_salesforce_bad_instance_url_stores_nothing(app, net, creds):
     r = c.get("/oauth/salesforce/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
     assert "connected=salesforce" not in r.headers["location"]
     with tenancy.use(tid): assert not (connections.get("salesforce") or {}).get("token")
+
+
+# ------------------------------------------------------------------ Pipedrive
+def test_pipedrive_basic_exchange_stores_api_domain_and_refresh(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "oauth.pipedrive.com/oauth/token", {"access_token": "pd_a1", "refresh_token": "pd_r1", "expires_in": 3599, "scope": "base,deals:full", "api_domain": "https://acme.pipedrive.com"},
+           {"access_token": "pd_a2", "refresh_token": "pd_r2", "expires_in": 3599, "api_domain": "https://acme.pipedrive.com"})
+    net.on("GET", "acme.pipedrive.com/api/v1/users/me", {"data": {"id": 5, "email": "boss@example.com", "company_name": "Acme"}})
+    u, q = _go(c, "pipedrive", "pipedrive")
+    assert u.netloc == "oauth.pipedrive.com" and q["client_id"] == "pdid" and "scope" not in q and q["redirect_uri"] == f"{BASE}/oauth/pipedrive/callback"
+    r = c.get("/oauth/pipedrive/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=pipedrive" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]; assert ex["auth"] == ("pdid", "pdsec") and ex["data"]["code"] == "CODE1"
+    with tenancy.use(tid):
+        assert connections.get("pipedrive")["api_domain"] == "https://acme.pipedrive.com"
+        oc._meta("pipedrive", expires_at=time.time() + 60)
+        assert hub._live_conn("pipedrive")["token"] == "pd_a2" and oc.oauth_meta("pipedrive")["refresh_token"] == "pd_r2"
+    st = c.get("/api/mbang/exec/areas/pipedrive").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("pd_a", "pd_r", "pdsec"))
+
+
+def test_pipedrive_bad_api_domain_stores_nothing(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "oauth.pipedrive.com/oauth/token", {"access_token": "pd_a1", "api_domain": "https://evil.example.com"})
+    u, q = _go(c, "pipedrive", "pipedrive")
+    r = c.get("/oauth/pipedrive/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=pipedrive" not in r.headers["location"]
+    with tenancy.use(tid): assert not (connections.get("pipedrive") or {}).get("token")

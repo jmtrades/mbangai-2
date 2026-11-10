@@ -271,3 +271,16 @@ The `salesforce` area offers:
   - `run_flow`, which invokes an existing autolaunched Flow by API name.
 
 MBang AI never authors Flows or Apex.
+
+## Pipedrive
+
+1. In Pipedrive's Developer Hub, create an app.
+2. Callback URL: `https://<your-domain>/oauth/pipedrive/callback`.
+3. Under scopes, tick full access for Deals, Contacts (persons and organizations) and Activities, plus Products if needed. Pipedrive takes scopes from the app, so Connect doesn't send any.
+4. Set `OPERATOR_PIPEDRIVE_CLIENT_ID` and `OPERATOR_PIPEDRIVE_CLIENT_SECRET` in Render.
+
+The token endpoint uses HTTP Basic. MBang AI stores the company's `api_domain`, which must be an `https://*.pipedrive.com` origin (anything else is refused and nothing is stored). Every call goes to `{api_domain}/api/v1`. Access tokens refresh automatically.
+The `pipedrive` area offers:
+- `find` (read): item search across persons, organizations and deals.
+- Write gate:
+  - `create` and `update`, for kind `person`, `organization`, `deal` or `activity`.
