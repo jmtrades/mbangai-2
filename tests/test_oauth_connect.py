@@ -26,7 +26,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_CLOSE_CLIENT_ID": "clid", "OPERATOR_CLOSE_CLIENT_SECRET": "clsec",
        "OPERATOR_SALESFORCE_CONSUMER_KEY": "sfkey", "OPERATOR_SALESFORCE_CONSUMER_SECRET": "sfsec",
        "OPERATOR_PIPEDRIVE_CLIENT_ID": "pdid", "OPERATOR_PIPEDRIVE_CLIENT_SECRET": "pdsec",
-       "OPERATOR_KEAP_CLIENT_ID": "kpid", "OPERATOR_KEAP_CLIENT_SECRET": "kpsec"}
+       "OPERATOR_KEAP_CLIENT_ID": "kpid", "OPERATOR_KEAP_CLIENT_SECRET": "kpsec",
+       "OPERATOR_CLICKFUNNELS_CLIENT_ID": "cfid", "OPERATOR_CLICKFUNNELS_CLIENT_SECRET": "cfsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -617,3 +618,19 @@ def test_keap_full_scope_echo_accepted_refresh_basic(app, net, creds):
         rx = [x for x in net.calls if x["url"].endswith("/token")][-1]; assert rx["data"]["grant_type"] == "refresh_token" and rx["auth"] == ("kpid", "kpsec")
     st = c.get("/api/mbang/exec/areas/keap").json(); assert st["oauth"]["account"] == "boss@example.com"
     assert not any(x in json.dumps(st) for x in ("kp_a", "kp_r", "kpsec"))
+
+
+# ------------------------------------------------------------------ ClickFunnels
+def test_clickfunnels_exchange_and_endpoint_override(app, net, creds, monkeypatch):
+    c, tid = owner(app)
+    net.on("POST", "accounts.myclickfunnels.com/oauth/token", {"access_token": "cf_a1"})
+    u, q = _go(c, "clickfunnels", "clickfunnels")
+    assert u.netloc == "accounts.myclickfunnels.com" and u.path == "/oauth/authorize" and q["client_id"] == "cfid" and "scope" not in q
+    assert q["redirect_uri"] == f"{BASE}/oauth/clickfunnels/callback"
+    r = c.get("/oauth/clickfunnels/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=clickfunnels" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]; assert ex["data"]["client_secret"] == "cfsec" and ex["data"]["code"] == "CODE1"
+    with tenancy.use(tid): assert connections.get("clickfunnels")["token"] == "cf_a1"
+    st = c.get("/api/mbang/exec/areas/clickfunnels").json(); assert not any(x in json.dumps(st) for x in ("cf_a1", "cfsec"))
+    monkeypatch.setenv("OPERATOR_CLICKFUNNELS_AUTHORIZE_URL", "https://login.myclickfunnels.example/oauth/authorize")
+    u, q = _go(c, "clickfunnels", "clickfunnels"); assert u.netloc == "login.myclickfunnels.example"

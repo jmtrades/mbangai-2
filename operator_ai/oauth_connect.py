@@ -108,6 +108,9 @@ PROV = {
  # Keap (Infusionsoft): single scope `full` (echoed as "full|<app>.infusionsoft.com"); access tokens last a day, refresh tokens rotate.
  "keap": dict(label="Keap", env=("OPERATOR_KEAP_CLIENT_ID", "OPERATOR_KEAP_CLIENT_SECRET"),
               auth="https://accounts.infusionsoft.com/app/oauth/authorize", token="https://api.infusionsoft.com/token", scopes=["full"]),
+ # ClickFunnels 2.0: NEEDS-VERIFY endpoints (overridable by env); no scopes; the workspace is pasted by the member after Connect.
+ "clickfunnels": dict(label="ClickFunnels", env=("OPERATOR_CLICKFUNNELS_CLIENT_ID", "OPERATOR_CLICKFUNNELS_CLIENT_SECRET"),
+                      auth="https://accounts.myclickfunnels.com/oauth/authorize", token="https://accounts.myclickfunnels.com/oauth/token"),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -122,10 +125,13 @@ def _url(p, key):
     if "{tenant}" in u: u = u.replace("{tenant}", env("OPERATOR_MICROSOFT_TENANT") or "common")
     if "{sfhost}" in u: u = u.replace("{sfhost}", "test.salesforce.com" if (env("OPERATOR_SALESFORCE_MODE") or "").lower() == "sandbox" else "login.salesforce.com")
     if p == "microsoft" and key == "auth" and env("OPERATOR_MICROSOFT_AUTHORIZE_ENDPOINT"): u = env("OPERATOR_MICROSOFT_AUTHORIZE_ENDPOINT")
+    if p == "clickfunnels":
+        o = env("OPERATOR_CLICKFUNNELS_AUTHORIZE_URL" if key == "auth" else "OPERATOR_CLICKFUNNELS_TOKEN_URL") or ""
+        if o.startswith("https://"): u = o
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -623,14 +629,24 @@ def _keap(code, cid, sec, ru, row, aid, by):
           account=acct, app=app_host, scopes=j.get("scope"), at=time.time())
     _identity("keap", "keap", aid, acct, bool(who.get("sub") or who.get("email")), granted)
 
+def _clickfunnels(code, cid, sec, ru, row, aid, by):
+    j = _post(_url("clickfunnels", "token"), data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "client_id": cid, "client_secret": sec})
+    if not j.get("access_token"): raise OAuthError("ClickFunnels didn't return a token.")
+    keep = {k: v for k, v in (connections.get("clickfunnels") or {}).items() if k in ("team_url", "workspace_id") and v}   # a reconnect keeps the pasted workspace
+    connections.save("clickfunnels", {"token": j["access_token"], **keep}, by)
+    m = dict(provider="clickfunnels", account=None, at=time.time())
+    if j.get("refresh_token"): m.update(refresh_token=j["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 7200))
+    _meta("clickfunnels", **m)
+    _identity("clickfunnels", "clickfunnels", aid, None, False, _split(j.get("scope")))     # no documented who-am-I yet; the card's test checks the workspace
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -656,7 +672,7 @@ def fresh(conn, values):
             if p == "leadconnector": d.update(client_secret=sec, user_type="Location")
             if p == "microsoft": d.update(client_secret=sec)
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
-            if p in ("typeform", "close", "salesforce"): d.update(client_secret=sec)
+            if p in ("typeform", "close", "salesforce", "clickfunnels"): d.update(client_secret=sec)
             if p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
             else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")

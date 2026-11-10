@@ -315,3 +315,22 @@ The `activecampaign` area offers:
   - `enrol_automation`, which adds a contact to an existing automation.
 
 Designing new automations and creating or sending campaigns stay in ActiveCampaign's editor, because the v3 API doesn't support building them.
+
+## ClickFunnels (2.0)
+
+**NEEDS-VERIFY:** check the OAuth endpoints and API paths against developers.myclickfunnels.com before go-live. If they differ, set `OPERATOR_CLICKFUNNELS_AUTHORIZE_URL` / `OPERATOR_CLICKFUNNELS_TOKEN_URL` (HTTPS only) without a code change.
+
+1. Create an OAuth app in the ClickFunnels developer portal.
+2. Redirect URI: `https://<your-domain>/oauth/clickfunnels/callback`.
+3. Set `OPERATOR_CLICKFUNNELS_CLIENT_ID` and `OPERATOR_CLICKFUNNELS_CLIENT_SECRET` in Render. Both collected values are NEEDS-VERIFY.
+4. After Connect, the member pastes their team URL (`https://<team>.myclickfunnels.com`) and numeric workspace id on the card. A reconnect keeps both.
+
+No scopes are requested. There is no documented who-am-I endpoint, so the card's test reads the pasted workspace instead.
+The `clickfunnels` area offers:
+- `list_contacts` (read)
+- Write gate:
+  - `upsert_contact`
+- Send gate:
+  - `apply_tag`, because a tag can start a workflow.
+
+The public API can't publish a brand-new funnel; funnels are built in ClickFunnels.
