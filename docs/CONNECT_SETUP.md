@@ -383,3 +383,24 @@ The `pinterest_ads` card offers:
   - `set_daily_cap`, at the exact increase shown.
 
 Ads scopes need a Pinterest business account and app review before outside advertisers can connect. `daily_spend_cap` is in micro-currency; check it at go-live.
+
+## LinkedIn (member posts + ads)
+
+1. In the LinkedIn developer portal (Auth tab), add the redirect `https://mbangai.com/oauth/linkedin/callback`.
+2. Set `OPERATOR_LINKEDIN_CLIENT_ID` and `OPERATOR_LINKEDIN_CLIENT_SECRET` in Render. Re-confirm the secret before go-live.
+3. Optional: `OPERATOR_LINKEDIN_VERSION`, the REST version header (default `202510`; verify).
+
+One app backs two cards, each with its own grant:
+- `linkedin` asks for `openid profile email w_member_social`.
+  - It adds `w_organization_social r_organization_social` only after you tick them on the app and set `OPERATOR_LINKEDIN_ORG_SCOPES=1`.
+- `linkedin_ads` asks for `openid profile email r_ads r_ads_reporting rw_ads`. The member pastes their ad account id on it.
+
+Card operations:
+- `post` (send gate): posts as the member. Posting as a Page without the Page scope gives a clear "Page permission" error.
+- `list_campaigns` (read).
+- `pause_campaign` (change gate).
+- `set_daily_budget` (spend gate).
+
+Most apps get no refresh token. When the roughly 60-day token expires, the card asks the member to reconnect; no refresh is attempted.
+
+Ads, and usually Page posting, need LinkedIn Marketing Developer Platform approval before outside members can use them.

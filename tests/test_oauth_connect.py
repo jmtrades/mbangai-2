@@ -29,7 +29,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_KEAP_CLIENT_ID": "kpid", "OPERATOR_KEAP_CLIENT_SECRET": "kpsec",
        "OPERATOR_CLICKFUNNELS_CLIENT_ID": "cfid", "OPERATOR_CLICKFUNNELS_CLIENT_SECRET": "cfsec",
        "OPERATOR_DISCORD_CLIENT_ID": "dcid", "OPERATOR_DISCORD_CLIENT_SECRET": "dcsec",
-       "OPERATOR_PINTEREST_APP_ID": "pnid", "OPERATOR_PINTEREST_APP_SECRET": "pnsec"}
+       "OPERATOR_PINTEREST_APP_ID": "pnid", "OPERATOR_PINTEREST_APP_SECRET": "pnsec",
+       "OPERATOR_LINKEDIN_CLIENT_ID": "liid", "OPERATOR_LINKEDIN_CLIENT_SECRET": "lisec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -705,3 +706,24 @@ def test_pinterest_two_areas_pkce_basic_refresh_and_wider_grant_refused(app, net
     r = c.get("/oauth/pinterest/callback", params={"code": "CODE2", "state": q["state"]}, follow_redirects=False)
     assert "error" in r.headers["location"] or "oauth_error" in r.headers["location"], r.headers["location"]   # pins:write was not asked for here
     with tenancy.use(tid): assert not (connections.get("pinterest_ads") or {}).get("token")
+
+
+# ------------------------------------------------------------------ LinkedIn
+def test_linkedin_member_post_area_and_ads_area_scopes(app, net, creds, monkeypatch):
+    c, tid = owner(app)
+    net.on("POST", "linkedin.com/oauth/v2/accessToken", {"access_token": "li_a1", "expires_in": 5184000, "scope": "email,openid,profile,w_member_social"},
+           {"access_token": "li_ads", "expires_in": 5184000, "scope": "email,openid,profile,r_ads,r_ads_reporting,rw_ads"})
+    net.on("GET", "api.linkedin.com/v2/userinfo", {"sub": "abC12_x", "name": "Sam Boss", "email": "sam@example.com"})
+    u, q = _go(c, "linkedin", "linkedin")
+    assert u.netloc == "www.linkedin.com" and u.path == "/oauth/v2/authorization" and q["client_id"] == "liid"
+    assert q["scope"] == "openid profile email w_member_social" and q["redirect_uri"] == f"{BASE}/oauth/linkedin/callback"
+    r = c.get("/oauth/linkedin/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=linkedin" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/accessToken")][-1]; assert ex["data"]["client_secret"] == "lisec"
+    with tenancy.use(tid):
+        v = connections.get("linkedin"); assert (v["token"], v["person_urn"]) == ("li_a1", "urn:li:person:abC12_x")
+        assert not oc.oauth_meta("linkedin").get("refresh_token") and oc.oauth_meta("linkedin")["expires_at"] > time.time()
+    st = c.get("/api/mbang/exec/areas/linkedin").json(); assert st["oauth"]["account"] == "Sam Boss" and "li_a1" not in json.dumps(st)
+    u, q = _go(c, "linkedin", "linkedin_ads"); assert q["scope"] == "openid profile email r_ads r_ads_reporting rw_ads"
+    monkeypatch.setenv("OPERATOR_LINKEDIN_ORG_SCOPES", "1")
+    u, q = _go(c, "linkedin", "linkedin"); assert q["scope"].endswith("w_organization_social r_organization_social")
