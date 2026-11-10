@@ -10,7 +10,7 @@ working, because advertisers rarely keep paying for a loser; it is a signal, not
 the same structure (originality check: no shared 5-word run, no competitor brand, advertiser or domain), run the claims guard, render via
 the in-house studio / Higgsfield path, and queue the launch behind the one-tap approval. Never copied verbatim, never their assets.
 Buyer tenants: neutral principles, never a programme author's name; owner tenant: principles from the course/SOP KB (read-only)."""
-import datetime as _dt, hashlib, json, re, threading, time, urllib.parse
+import datetime as _dt, hashlib, json, os, re, threading, time, urllib.parse
 from pathlib import Path
 
 from . import config
@@ -342,8 +342,13 @@ def research(niche, offer="", country="GB", step=None, use_cache=True, budget_s=
     t0 = time.time(); left = lambda: max(5, budget_s - (time.time() - t0))
     sources, ws, shot, tt, pages = [], [], None, [], []
     kws = keywords(niche, offer); used_kw = None
-    # 1) Meta Ad Library
-    for kw in kws:
+    # 1) Meta Ad Library. Automated reading of facebook.com/ads/library breaks Meta's terms without written permission, so it is
+    # OFF unless OPERATOR_ADLIB_WEB_SCRAPE=1 (master prompt hard rule 8 / Appendix F R11). Member-pasted links and the official API
+    # (OPERATOR_META_AD_LIBRARY_TOKEN) are the supported routes.
+    if os.environ.get("OPERATOR_ADLIB_WEB_SCRAPE", "0").strip() != "1":
+        sources.append(_src("Meta Ad Library", "off", "Automatic reading of the Ad Library website is off (Meta's terms). Paste Ad Library links, or use the official API route."))
+    meta_kws = kws if os.environ.get("OPERATOR_ADLIB_WEB_SCRAPE", "0").strip() == "1" else []
+    for kw in meta_kws:
         url = META_URL.format(country=country, q=urllib.parse.quote(kw))
         step(f"Reading the Meta Ad Library for '{kw}' ({country}, active ads)", "running", url)
         try:

@@ -28,6 +28,7 @@ class Turn:
 @pytest.fixture(autouse=True)
 def fresh_cache(tmp_path, monkeypatch):
     monkeypatch.setattr(AR, "_dir", lambda: tmp_path)
+    monkeypatch.setenv("OPERATOR_ADLIB_WEB_SCRAPE", "1")   # these tests replay CAPTURED fixtures through the legacy reader (no network)
 
 # ---------------- parser ----------------
 def test_parse_meta_ad_library_page():

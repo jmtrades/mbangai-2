@@ -232,6 +232,11 @@ def _secret(name):
     return ""
 
 def credentials():
+    """KEY_ID:KEY_SECRET. Canonical OPERATOR_HIGGSFIELD_API_KEY (key id) + OPERATOR_HIGGSFIELD_API_SECRET first; legacy aliases
+    HIGGSFIELD_API_KEY ("KEY_ID:KEY_SECRET") and HF_API_KEY_ID + HF_API_KEY_SECRET still work. Never logged."""
+    i, s = _secret("OPERATOR_HIGGSFIELD_API_KEY"), _secret("OPERATOR_HIGGSFIELD_API_SECRET")
+    if i and s: return f"{i}:{s}"
+    if i and ":" in i and not s: return i   # the combined form pasted into the canonical name
     k = _secret("HIGGSFIELD_API_KEY")
     if k and ":" in k: return k
     i, s = _secret("HF_API_KEY_ID"), _secret("HF_API_KEY_SECRET")

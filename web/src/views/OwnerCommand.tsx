@@ -136,6 +136,7 @@ export default function OwnerCommand() {
         <Big label="Agent speed" value={secs(R.p50_ms)} sub={`p95 ${secs(R.p95_ms)} · ${(R.error_rate * 100).toFixed(1)}% errors`} />
       </div>
       <SystemHealth />
+      <EnvCheck />
       <OpsHealth d={d} />
       <Activity d={d} />
       <CreditsSec d={d} />
@@ -175,6 +176,35 @@ function SystemHealth() {
         <Big label="Last backup" value={t.backup_age_h == null ? "none" : `${t.backup_age_h} h ago`} sub="newest backup file" />
         <Big label="Status" value={s.status === "green" ? "All good" : s.status === "amber" ? "Watch" : "Action needed"} sub={`${s.alerts.length} alerts`} />
       </div>
+    </section>
+  );
+}
+
+interface EnvName { name: string; present: boolean; required: boolean; via: string | null; default?: string }
+interface EnvGroup { id: string; label: string; kind: string; state: "ready" | "partial" | "missing" | "optional"; names: EnvName[] }
+interface EnvSum { groups: EnvGroup[]; counts: Record<string, number>; note: string }
+/* P2: configuration names present / missing per connector and provider (names only, never values). */
+function EnvCheck() {
+  const { data: e } = usePoll<EnvSum>("/api/owner/command/env", 120);
+  const [open, setOpen] = React.useState(false);
+  if (!e) return null;
+  const tone = (st: EnvGroup["state"]) => (st === "ready" ? "ok" : st === "partial" ? "warn" : st === "missing" ? "bad" : "neutral") as "ok" | "warn" | "bad" | "neutral";
+  const order = { partial: 0, missing: 1, ready: 2, optional: 3 } as const;
+  const groups = [...e.groups].sort((a, b) => order[a.state] - order[b.state] || a.label.localeCompare(b.label));
+  return (
+    <section id="cc-env" className="border-t border-rule pt-6 pb-2" data-testid="cc-env">
+      <h2 className="mb-1 flex flex-wrap items-center gap-2 text-[13px] font-medium">Configuration names
+        <Pill tone="ok">{e.counts.ready ?? 0} ready</Pill>{(e.counts.partial ?? 0) > 0 && <Pill tone="warn">{e.counts.partial} partial</Pill>}
+        <Pill tone="neutral">{e.counts.missing ?? 0} not set</Pill>
+        <button type="button" className="ml-auto text-[12px] text-muted-foreground underline underline-offset-2" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Hide" : "Show all"}</button></h2>
+      <p className="mb-3 text-[11.5px] text-muted-foreground">Which environment variable names each connector needs and whether they are set. Names only; values are never read here.</p>
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-x-10 sm:grid-cols-2">{(open ? groups : groups.filter((g) => g.state === "partial")).map((g) => (
+        <li key={g.id} className="min-w-0 border-b border-rule/60 py-2">
+          <span className="flex items-center justify-between gap-3"><span className="min-w-0 truncate text-[13px]">{g.label}</span><Pill tone={tone(g.state)}>{g.state === "missing" ? "not set" : g.state}</Pill></span>
+          <span className="mt-1 block text-[11.5px] text-muted-foreground">{g.names.map((n) => (
+            <span key={n.name} className="mr-3 inline-block break-all">{n.present ? "✓" : n.required ? "✗" : "○"} {n.name}{n.via ? ` (via ${n.via})` : ""}{!n.present && n.default ? ` (default ${n.default})` : ""}</span>))}</span>
+        </li>))}</ul>
+      {!open && !groups.some((g) => g.state === "partial") && <p className="text-[12.5px] text-muted-foreground">No connector is half-configured. Use "Show all" for the full list.</p>}
     </section>
   );
 }

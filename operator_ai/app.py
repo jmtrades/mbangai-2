@@ -309,6 +309,12 @@ async def _metrics_mw(request: Request, call_next):   # ent-v1: error rate + p95
     finally:
         if not request.url.path.startswith(("/assets/", "/static/")): _mx.record(status, int((time.perf_counter() - t0) * 1000))
 
+@app.get("/api/owner/command/env")
+def owner_env(u=Depends(auth.require("usage_admin"))):   # P2: names present/missing per connector; never values
+    from . import env_selfcheck as _es, tenancy as _tn
+    if _tn.is_client(): raise HTTPException(403, "Not available in this workspace")
+    return _es.summary()
+
 @app.get("/api/owner/command/system")
 def owner_system(u=Depends(auth.require("usage_admin"))):
     from . import metrics as _mx, tenancy as _tn
@@ -1251,6 +1257,9 @@ from . import request_log as _request_log; app.add_middleware(_request_log.Reque
 async def _threads():
     try:
         from . import readiness as _rd; _rd.persistence_marker(boot=True)   # P1: redeploy-survival marker on the data disk
+    except Exception: pass
+    try:
+        from . import env_selfcheck as _es; _es.log_startup()   # P2: names-only self-check in the log
     except Exception: pass
     import anyio.to_thread
     anyio.to_thread.current_default_thread_limiter().total_tokens = int(__import__("os").environ.get("OPERATOR_THREADS", "120"))
