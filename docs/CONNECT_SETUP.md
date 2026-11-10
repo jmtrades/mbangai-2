@@ -300,3 +300,18 @@ The `keap` area offers:
   - `create_appointment`
 - Send gate:
   - `apply_tag`, because a tag can start a Keap campaign sequence.
+
+## ActiveCampaign (non-OAuth: paste API URL + API key)
+
+ActiveCampaign isn't a platform OAuth connection, so there is no Connect button. Each member opens ActiveCampaign Settings > Developer, copies the API URL (for example `https://<account>.api-us1.com`) and API key, and pastes both on the ActiveCampaign card. The test hook calls `GET {api_url}/api/3/users/me` with the `Api-Token` header.
+The API URL must be an `https://<account>.api-usN.com` or `https://<account>.activehosted.com` origin; anything else is refused before a call is made.
+The owner's collected `OPERATOR_ACTIVECAMPAIGN_API_URL` / `OPERATOR_ACTIVECAMPAIGN_API_KEY` are for the owner workspace only and are never a default for other tenants. They are not prefilled automatically; paste them on the owner's card.
+The `activecampaign` area offers:
+- `find_contact` (read)
+- Write gate:
+  - `upsert_contact` (`contact/sync`)
+  - `add_to_list`, only for people who opted in.
+- Send gate:
+  - `enrol_automation`, which adds a contact to an existing automation.
+
+Designing new automations and creating or sending campaigns stay in ActiveCampaign's editor, because the v3 API doesn't support building them.
