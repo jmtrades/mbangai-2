@@ -63,7 +63,42 @@ def _secret_file():
                 k, v = line.split("=", 1); out[k.strip().removeprefix("export ").strip()] = v.strip().strip('"').strip("'")
     except Exception: pass
     return out
-def env(name): return (os.environ.get(name) or "").strip() or _secret_file().get(name, "")
+# Collected (unprefixed) credential names, read only when the canonical OPERATOR_* name is unset (build prompt 10 Nov, section 2.2).
+# Names only: the values live in the process env / Render env / OPERATOR_SECRETS_FILE. missing() always reports the canonical name.
+ENV_ALIAS = {
+    "OPERATOR_GHL_CLIENT_ID": ("GHL_OAUTH_CLIENT_ID",), "OPERATOR_GHL_CLIENT_SECRET": ("GHL_OAUTH_CLIENT_SECRET",),
+    "OPERATOR_GOOGLE_CLIENT_ID": ("GOOGLE_OAUTH_CLIENT_ID",), "OPERATOR_GOOGLE_CLIENT_SECRET": ("GOOGLE_OAUTH_CLIENT_SECRET",),
+    "OPERATOR_META_APP_ID": ("META_APP_ID",), "OPERATOR_META_APP_SECRET": ("META_APP_SECRET",),
+    "OPERATOR_STRIPE_CONNECT_CLIENT_ID": ("STRIPE_CONNECT_CLIENT_ID",), "OPERATOR_STRIPE_PLATFORM_SECRET_KEY": ("STRIPE_SECRET_KEY",),
+    "OPERATOR_SLACK_SIGNING_SECRET": ("SLACK_SIGNING_SECRET",),
+    "OPERATOR_CALENDLY_CLIENT_SECRET": ("CALENDLY_CLIENT_SECRET", "CALENDLY_CLIENT_SECRET_TEXT"),
+    "OPERATOR_MICROSOFT_CLIENT_ID": ("MICROSOFT_CLIENT_ID",),
+    "OPERATOR_MICROSOFT_CLIENT_SECRET": ("MICROSOFT_CLIENT_SECRET_VALUE_TEXT", "MICROSOFT_CLIENT_SECRET_VALUE"),   # never ..._SECRET_ID
+    "OPERATOR_MICROSOFT_AUTHORIZE_ENDPOINT": ("MICROSOFT_AUTHORIZE_ENDPOINT",),
+    "OPERATOR_DROPBOX_APP_KEY": ("DROPBOX_APP_KEY",), "OPERATOR_DROPBOX_APP_SECRET": ("DROPBOX_APP_SECRET",),
+    "OPERATOR_PINTEREST_APP_ID": ("PINTEREST_APP_ID",), "OPERATOR_PINTEREST_APP_SECRET": ("PINTEREST_APP_SECRET",),
+    "OPERATOR_CLOSE_CLIENT_ID": ("CLOSE_OAUTH_CLIENT_ID",), "OPERATOR_CLOSE_CLIENT_SECRET": ("CLOSE_OAUTH_CLIENT_SECRET",),
+    "OPERATOR_KIT_CLIENT_ID": ("KIT_OAUTH_CLIENT_ID",), "OPERATOR_KIT_CLIENT_SECRET": ("KIT_OAUTH_CLIENT_SECRET",),
+    "OPERATOR_SALESFORCE_CONSUMER_KEY": ("OPERATOR_SALESFORCE_CLIENT_ID", "SALESFORCE_CONSUMER_KEY"),
+    "OPERATOR_SALESFORCE_CONSUMER_SECRET": ("OPERATOR_SALESFORCE_CLIENT_SECRET", "SALESFORCE_CONSUMER_SECRET"),
+    "OPERATOR_CLOUDFLARE_API_TOKEN": ("CLOUDFLARE_API_TOKEN",), "OPERATOR_COMMAS_API_KEY": ("COMMAS_API_KEY",),
+}
+for _p in ("DISCORD", "NOTION", "AIRTABLE", "CLICKUP", "MAILCHIMP", "KLAVIYO", "ASANA", "PAYPAL", "TYPEFORM", "LINKEDIN", "WHOP",
+           "PIPEDRIVE", "VIMEO", "MONDAY", "XERO", "KEAP", "FIGMA", "CLICKFUNNELS", "QUICKBOOKS", "CANVA"):
+    for _f in ("CLIENT_ID", "CLIENT_SECRET"): ENV_ALIAS.setdefault(f"OPERATOR_{_p}_{_f}", (f"{_p}_{_f}",))
+for _f in ("MONDAY_SIGNING_SECRET", "MONDAY_APP_ID", "KEAP_APP_ID", "CANVA_APP_ID", "ACTIVECAMPAIGN_API_URL", "ACTIVECAMPAIGN_API_KEY",
+           "TIKTOK_CONTENT_CLIENT_KEY", "TIKTOK_CONTENT_CLIENT_SECRET", "TIKTOK_SANDBOX_CLIENT_KEY", "TIKTOK_SANDBOX_CLIENT_SECRET",
+           "SQUARE_SANDBOX_APP_ID", "SQUARE_SANDBOX_SECRET", "SQUARE_PROD_APP_ID", "SQUARE_PROD_SECRET"):
+    ENV_ALIAS.setdefault("OPERATOR_" + _f, (_f,))
+
+def _raw(name): return (os.environ.get(name) or "").strip() or _secret_file().get(name, "")
+def env(name):
+    v = _raw(name)
+    if v: return v
+    for a in ENV_ALIAS.get(name, ()):
+        v = _raw(a)
+        if v: return v
+    return ""
 def creds(p):
     i, s = (env(n) for n in PROV[p]["env"]); return i, s
 def missing(p): return [n for n in PROV[p]["env"] if not env(n)]
@@ -96,7 +131,18 @@ def host_allowed(host):
     if not host or not re.fullmatch(r"[a-z0-9.\-]+(:\d{1,5})?", host): return False
     hs = allowed_hosts()
     return host in hs or host.split(":")[0] in hs
-def redirect_uri(p, request=None): return public_base(request) + CALLBACK + p
+# The eight providers wired before 10 Nov keep their registered URI {base}/api/oauth/callback/{p}. Every provider added after
+# them registers the pretty {base}/oauth/{p}/callback. /oauth/tiktok/callback belongs to TikTok Content Posting (tiktok_content),
+# never to TikTok Ads, and HighLevel's pretty alias is /oauth/crm/callback (HighLevel rejects "ghl"/"highlevel" in a URI).
+LEGACY = frozenset({"google", "tiktok", "stripe", "netlify", "calendly", "leadconnector", "slack", "meta"})
+PRETTY_SLUG = {"tiktok_content": "tiktok", "leadconnector": "crm"}
+def pretty_path(p): return f"/oauth/{PRETTY_SLUG.get(p, p)}/callback"
+def provider_for_slug(slug):
+    """The provider a pretty /oauth/{slug}/callback belongs to (None when the slug is not a pretty alias of a provider)."""
+    if slug == "tiktok": return "tiktok_content"
+    if slug == "crm": return "leadconnector"
+    return slug if slug not in PRETTY_SLUG else None
+def redirect_uri(p, request=None): return public_base(request) + (CALLBACK + p if p in LEGACY else pretty_path(p))
 def _bases():
     """Redirect allow-list: the configured public URL, the tunnel URL(s) and the allowed hosts. Never the browser's own Host."""
     out = set(); b = env("OPERATOR_PUBLIC_URL").rstrip("/").lower()
@@ -110,10 +156,11 @@ def _bases():
     except Exception: pass
     return out
 def redirect_allowed(uri, p):
-    """True only for {allowed base}/api/oauth/callback/{p} with no query or fragment."""
+    """True only for {allowed base}/api/oauth/callback/{p} or {allowed base}/oauth/{slug}/callback, with no query or fragment."""
     try: u = urllib.parse.urlsplit(str(uri or ""))
     except Exception: return False
-    if u.scheme not in ("http", "https") or u.path != CALLBACK + p or u.query or u.fragment or not u.netloc: return False
+    paths = {CALLBACK + p} | ({pretty_path(p)} if provider_for_slug(PRETTY_SLUG.get(p, p)) == p else set())   # /oauth/tiktok/... is never TikTok Ads
+    if u.scheme not in ("http", "https") or u.path not in paths or u.query or u.fragment or not u.netloc: return False
     base = f"{u.scheme}://{u.netloc}".lower()
     return base in _bases() or (host_allowed(u.netloc.lower()) and base.startswith("http"))
 

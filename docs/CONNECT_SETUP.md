@@ -80,3 +80,12 @@ Nothing here can be done by Operator itself: each step is a sign-in, a form or a
 
 **Pre-launch for every provider:** public privacy policy and terms URLs on the production domain, a data-deletion page (Meta requires a URL or callback),
 support email, app icon, fixed production domain (`OPERATOR_PUBLIC_URL`, not a changing tunnel) registered as the only redirect host.
+
+## Redirect aliases and collected credential names (10 Nov 2026)
+
+- The eight providers wired before 10 Nov (Google, TikTok Ads, Stripe Connect, Netlify, Calendly, HighLevel, Slack, Meta) keep the redirect URI already registered in their consoles: `{OPERATOR_PUBLIC_URL}/api/oauth/callback/{provider}` (Meta: `/api/assistant/meta/oauth/callback`).
+- Every provider added after them registers `https://mbangai.com/oauth/{provider}/callback`. Pretty aliases also route to the same handler: `/oauth/crm/callback` (HighLevel), `/oauth/meta/callback` (Meta), and `GET /oauth/{provider}/start`.
+- `/oauth/tiktok/callback` belongs to **TikTok Content Posting** (`tiktok_content`, Login Kit app), never TikTok Ads. TikTok Ads stays on `/api/oauth/callback/tiktok`. Until `tiktok_content` is wired, that path answers 404.
+- No HighLevel redirect URI contains `ghl` or `highlevel`.
+- Credentials: the code reads the canonical `OPERATOR_*` name first, then the collected name (for example `GHL_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_ID`, `STRIPE_SECRET_KEY`, `MICROSOFT_CLIENT_SECRET_VALUE_TEXT`). The full map is `ENV_ALIAS` in `operator_ai/oauth_connect.py`. Setup cards always name the canonical `OPERATOR_*` variable. `MICROSOFT_CLIENT_SECRET_ID` is never read: it is Azure's secret object id, not the secret.
+- Production on Render: `OPERATOR_PUBLIC_URL=https://mbangai.com`, `OPERATOR_ALLOWED_HOSTS` including `mbangai.com`, `OPERATOR_TRUST_PROXY=1`.

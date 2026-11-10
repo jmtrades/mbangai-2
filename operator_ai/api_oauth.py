@@ -41,6 +41,26 @@ def start(provider: str, request: Request, p: dict = Body(default={}), u=Depends
 def start_link(provider: str, request: Request, area: str = "", u=Depends(R("ads"))):
     return RedirectResponse(_start(provider, area, request, u), 303)
 
+@router.get("/oauth/{slug}/start")
+def start_pretty(slug: str, request: Request, area: str = "", u=Depends(R("ads"))):
+    """Pretty start link (e.g. https://mbangai.com/oauth/kit/start): same handler as GET /api/oauth/{provider}/start."""
+    p = oc.provider_for_slug(slug)
+    if not p or (p not in oc.EXCH and p != "meta"): raise HTTPException(404, "Unknown provider")
+    if not area: area = next((a for a, q in oc.AREA_PROVIDER.items() if q == p), "")
+    return RedirectResponse(_start(p, area, request, u), 303)
+
+@router.get("/oauth/{slug}/callback")
+def callback_pretty(slug: str, request: Request, u=Depends(R("ads"))):
+    """Pretty redirect URIs (https://mbangai.com/oauth/<provider>/callback). /oauth/crm/callback is HighLevel; /oauth/meta/callback is
+    the Meta special path; /oauth/tiktok/callback is TikTok Content Posting, never TikTok Ads (which stays /api/oauth/callback/tiktok)."""
+    if slug == "meta":
+        from . import api_meta
+        q = request.query_params
+        return api_meta.oauth_callback(request, q.get("code", ""), q.get("state", ""), q.get("error", ""), u)
+    p = oc.provider_for_slug(slug)
+    if not p: raise HTTPException(404, "Unknown provider")
+    return callback(p, request, u)
+
 @router.get("/api/oauth/callback/{provider}")
 def callback(provider: str, request: Request, u=Depends(R("ads"))):
     if provider not in oc.EXCH: raise HTTPException(404, "Unknown provider")

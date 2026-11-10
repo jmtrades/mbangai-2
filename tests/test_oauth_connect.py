@@ -131,3 +131,50 @@ def test_missing_app_credentials_card_and_roles(app, net, monkeypatch):
     st = c.get("/api/mbang/exec/areas/tiktok_ads").json()["oauth"]; assert st["ready"] is False and st["missing"]
     assert c.post("/api/oauth/google/start", json={"area": "tiktok_ads"}).status_code in (400, 409)
     assert c.post("/api/oauth/nope/start", json={"area": "x"}).status_code in (400, 404)
+
+
+# ------------------------------------------------------------------ shared plumbing for the providers added after 10 Nov (build prompt section 14.1)
+def test_collected_env_names_are_a_fallback_and_missing_reports_canonical_names(app, net, creds, monkeypatch):
+    c, _ = owner(app)
+    for k in ("OPERATOR_GHL_CLIENT_ID", "OPERATOR_GHL_CLIENT_SECRET"): monkeypatch.delenv(k, raising=False)
+    r = c.post("/api/oauth/leadconnector/start", json={"area": "ghl_full"})
+    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_GHL_CLIENT_ID", "OPERATOR_GHL_CLIENT_SECRET"]
+    monkeypatch.setenv("GHL_OAUTH_CLIENT_ID", "alias-id"); monkeypatch.setenv("GHL_OAUTH_CLIENT_SECRET", "alias-sec")
+    _, q = _go(c, "leadconnector", "ghl_full")
+    assert q["client_id"] == "alias-id"
+    monkeypatch.setenv("OPERATOR_GHL_CLIENT_ID", "canon-id")                      # canonical wins when both are set
+    assert _go(c, "leadconnector", "ghl_full")[1]["client_id"] == "canon-id"
+    assert "alias-sec" not in json.dumps(c.get("/api/oauth/inventory").json())
+    assert oc.ENV_ALIAS["OPERATOR_MICROSOFT_CLIENT_SECRET"][0] == "MICROSOFT_CLIENT_SECRET_VALUE_TEXT"
+    assert "MICROSOFT_CLIENT_SECRET_ID" not in json.dumps(oc.ENV_ALIAS)
+
+
+def test_redirect_split_existing_eight_unchanged_new_providers_pretty(creds):
+    for p in ("google", "tiktok", "stripe", "netlify", "calendly", "leadconnector", "slack"):
+        assert oc.redirect_uri(p) == f"{BASE}/api/oauth/callback/{p}"
+    assert oc.redirect_uri("notion") == f"{BASE}/oauth/notion/callback"
+    assert oc.redirect_uri("tiktok_content") == f"{BASE}/oauth/tiktok/callback"
+    assert oc.provider_for_slug("tiktok") == "tiktok_content" and oc.provider_for_slug("crm") == "leadconnector"
+    assert oc.provider_for_slug("leadconnector") is None and oc.provider_for_slug("tiktok_content") is None
+    assert oc.redirect_allowed(f"{BASE}/oauth/crm/callback", "leadconnector")
+    assert oc.redirect_allowed(f"{BASE}/oauth/notion/callback", "notion")
+    assert not oc.redirect_allowed(f"{BASE}/oauth/tiktok/callback", "tiktok")      # the pretty TikTok path is Content Posting's
+    assert not oc.redirect_allowed(f"{BASE}/oauth/notion/callback?x=1", "notion")
+    assert not oc.redirect_allowed("https://evil.example/oauth/notion/callback", "notion")
+    assert "ghl" not in oc.pretty_path("leadconnector") and "highlevel" not in oc.pretty_path("leadconnector")
+
+
+def test_pretty_callback_and_start_aliases_use_the_one_handler(app, net, creds):
+    c, _ = owner(app)
+    net.on("POST", "api.netlify.com/oauth/token", {"access_token": "nf_tok"})
+    _, q = _go(c, "netlify", "publish_site")
+    r = c.get("/oauth/netlify/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert r.status_code == 303 and "connected=publish_site" in r.headers["location"]
+    r = c.get("/oauth/crm/callback", params={"code": "CODE1", "state": "forged"}, follow_redirects=False)
+    loc = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(r.headers["location"]).query))
+    assert r.status_code == 303 and loc["oauth_error"] == "auth" and loc["provider"] == "leadconnector"
+    assert c.get("/oauth/tiktok/callback", params={"code": "C", "state": "s"}, follow_redirects=False).status_code == 404   # never TikTok Ads
+    r = c.get("/oauth/meta/callback", params={"error": "access_denied"}, follow_redirects=False)
+    assert r.status_code == 303 and "meta=cancelled" in r.headers["location"]
+    r = c.get("/oauth/netlify/start", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("https://app.netlify.com/authorize?")
