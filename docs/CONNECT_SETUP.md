@@ -251,3 +251,23 @@ The `close` area (module `close_crm`) offers:
   - `send_email` and `send_sms`: both are created with status `outbox`, so Close sends them from the member's own mailbox or number.
 
 Placing live dials stays in Close's own dialer; the API only logs calls.
+
+## Salesforce
+
+1. In Salesforce Setup, open App Manager and create a Connected App (or an External Client App) with OAuth enabled.
+2. Callback URL: `https://<your-domain>/oauth/salesforce/callback`. Turn on "Require PKCE".
+3. OAuth scopes: `api`, `refresh_token, offline_access` and `id`. Don't add `full`; the member's profile and permission sets decide object access.
+4. Set `OPERATOR_SALESFORCE_CONSUMER_KEY` and `OPERATOR_SALESFORCE_CONSUMER_SECRET` in Render (aliases: `OPERATOR_SALESFORCE_CLIENT_ID` / `_CLIENT_SECRET`, `SALESFORCE_CONSUMER_KEY` / `_SECRET`).
+5. Optional:
+   - `OPERATOR_SALESFORCE_MODE=sandbox` signs in at `test.salesforce.com` instead of `login.salesforce.com`.
+   - `OPERATOR_SALESFORCE_API_VERSION` pins the API version (default `v62.0`). Check it against your org.
+
+Connect sends PKCE (S256) and `prompt=consent`. MBang AI stores the org's `instance_url`, which must be an `https://*.salesforce.com` or `*.force.com` origin (anything else is refused and nothing is stored). Every call goes to `{instance_url}/services/data/{version}/`. Access tokens refresh automatically; Salesforce keeps the same refresh token. Disconnect revokes the token.
+The `salesforce` area offers:
+- `query` (read): SOQL SELECT only.
+- Write gate:
+  - `create_record` and `update_record`, for Contact, Lead, Account, Opportunity, Task or Event.
+- Send gate:
+  - `run_flow`, which invokes an existing autolaunched Flow by API name.
+
+MBang AI never authors Flows or Apex.

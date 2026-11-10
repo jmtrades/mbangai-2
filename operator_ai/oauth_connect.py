@@ -98,6 +98,10 @@ PROV = {
  "close": dict(label="Close", env=("OPERATOR_CLOSE_CLIENT_ID", "OPERATOR_CLOSE_CLIENT_SECRET"), sep=" ",
                auth="https://app.close.com/oauth2/authorize/", token="https://api.close.com/oauth2/token/",
                scopes=["all.full_access", "offline_access"]),
+ # Salesforce: PKCE; {sfhost} is login.salesforce.com, or test.salesforce.com when OPERATOR_SALESFORCE_MODE=sandbox.
+ "salesforce": dict(label="Salesforce", env=("OPERATOR_SALESFORCE_CONSUMER_KEY", "OPERATOR_SALESFORCE_CONSUMER_SECRET"), pkce=True, sep=" ",
+                    auth="https://{sfhost}/services/oauth2/authorize", token="https://{sfhost}/services/oauth2/token",
+                    extra={"prompt": "consent"}, scopes=["api", "refresh_token", "offline_access", "id"]),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -110,11 +114,12 @@ def _url(p, key):
     """A provider endpoint with its placeholders filled (Microsoft: {tenant} = OPERATOR_MICROSOFT_TENANT, default common)."""
     u = PROV[p][key]
     if "{tenant}" in u: u = u.replace("{tenant}", env("OPERATOR_MICROSOFT_TENANT") or "common")
+    if "{sfhost}" in u: u = u.replace("{sfhost}", "test.salesforce.com" if (env("OPERATOR_SALESFORCE_MODE") or "").lower() == "sandbox" else "login.salesforce.com")
     if p == "microsoft" and key == "auth" and env("OPERATOR_MICROSOFT_AUTHORIZE_ENDPOINT"): u = env("OPERATOR_MICROSOFT_AUTHORIZE_ENDPOINT")
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -569,14 +574,31 @@ def _close(code, cid, sec, ru, row, aid, by):
           account=acct, scopes=j.get("scope"), at=time.time())
     _identity("close", "close", aid, acct, bool(who.get("id")), granted)
 
+def _salesforce(code, cid, sec, ru, row, aid, by):
+    from .areas import salesforce as _sf
+    j = _post(_url("salesforce", "token"), data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "client_id": cid,
+                                                  "client_secret": sec, "code_verifier": row["verifier"]})
+    if not j.get("access_token"): raise OAuthError("Salesforce didn't return a token.")
+    inst = str(j.get("instance_url") or "").rstrip("/")
+    if not _sf.instance_ok(inst): raise OAuthError("Salesforce didn't return a valid instance URL.", "Start the connection again.")
+    granted = _guard_scopes("salesforce", aid, j.get("scope"))
+    idu = str(j.get("id") or "")
+    h = (urllib.parse.urlparse(idu).hostname or "").lower()
+    who = _get(idu, {"Authorization": f"Bearer {j['access_token']}"}) if idu.startswith("https://") and (h.endswith(".salesforce.com") or h.endswith(".force.com")) else {}
+    acct = who.get("username") or who.get("email") or who.get("organization_id")
+    connections.save("salesforce", {"token": j["access_token"], "instance_url": inst}, by)
+    _meta("salesforce", provider="salesforce", refresh_token=j.get("refresh_token"), expires_at=time.time() + int(j.get("expires_in") or 7200),
+          account=acct, identity_url=idu, org_id=who.get("organization_id"), scopes=j.get("scope"), at=time.time())
+    _identity("salesforce", "salesforce", aid, acct, bool(who.get("user_id")), granted)
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -602,7 +624,7 @@ def fresh(conn, values):
             if p == "leadconnector": d.update(client_secret=sec, user_type="Location")
             if p == "microsoft": d.update(client_secret=sec)
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
-            if p in ("typeform", "close"): d.update(client_secret=sec)
+            if p in ("typeform", "close", "salesforce"): d.update(client_secret=sec)
             if p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
             else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
@@ -657,6 +679,7 @@ def revoke(conn):
             return "cleared here; to remove MBang AI's access fully, remove the app at myapps.microsoft.com (or your admin's Enterprise applications)"
         elif p == "asana": requests.request("POST", "https://app.asana.com/-/oauth_revoke", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
         elif p == "klaviyo": requests.request("POST", "https://a.klaviyo.com/oauth/revoke", data={"token_type_hint": "refresh_token", "token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
+        elif p == "salesforce": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), data={"token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
         elif p == "dropbox": requests.request("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "stripe": requests.request("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"

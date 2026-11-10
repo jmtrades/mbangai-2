@@ -23,7 +23,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_KLAVIYO_CLIENT_ID": "klid", "OPERATOR_KLAVIYO_CLIENT_SECRET": "klsec",
        "OPERATOR_TYPEFORM_CLIENT_ID": "tfid", "OPERATOR_TYPEFORM_CLIENT_SECRET": "tfsec",
        "OPERATOR_KIT_CLIENT_ID": "kitid", "OPERATOR_KIT_CLIENT_SECRET": "kitsec",
-       "OPERATOR_CLOSE_CLIENT_ID": "clid", "OPERATOR_CLOSE_CLIENT_SECRET": "clsec"}
+       "OPERATOR_CLOSE_CLIENT_ID": "clid", "OPERATOR_CLOSE_CLIENT_SECRET": "clsec",
+       "OPERATOR_SALESFORCE_CONSUMER_KEY": "sfkey", "OPERATOR_SALESFORCE_CONSUMER_SECRET": "sfsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -529,3 +530,38 @@ def test_close_exchange_refresh_rotates_and_area_status(app, net, creds):
         rx = [x for x in net.calls if x["url"].endswith("/oauth2/token/")][-1]; assert rx["data"]["client_secret"] == "clsec" and rx["data"]["refresh_token"] == "cl_r1"
     st = c.get("/api/mbang/exec/areas/close").json(); assert st["oauth"]["account"] == "boss@example.com"
     assert not any(x in json.dumps(st) for x in ("cl_a", "cl_r", "clsec"))
+
+
+# ------------------------------------------------------------------ Salesforce
+def test_salesforce_pkce_four_scopes_instance_url_refresh_and_sandbox(app, net, creds, monkeypatch):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "login.salesforce.com/services/oauth2/token", {"access_token": "sf_a1", "refresh_token": "sf_r1", "instance_url": "https://acme.my.salesforce.com",
+                                                                 "id": "https://login.salesforce.com/id/00Dorg/005usr", "scope": "api refresh_token offline_access id"},
+           {"access_token": "sf_a2", "instance_url": "https://acme.my.salesforce.com"})
+    net.on("GET", "login.salesforce.com/id/00Dorg/005usr", {"user_id": "005usr", "organization_id": "00Dorg", "username": "boss@acme.example"})
+    u, q = _go(c, "salesforce", "salesforce")
+    assert u.netloc == "login.salesforce.com" and u.path == "/services/oauth2/authorize" and q["code_challenge_method"] == "S256"
+    assert q["scope"].split(" ") == ["api", "refresh_token", "offline_access", "id"] and q["prompt"] == "consent" and q["client_id"] == "sfkey"
+    assert q["redirect_uri"] == f"{BASE}/oauth/salesforce/callback"
+    r = c.get("/oauth/salesforce/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=salesforce" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth2/token")][-1]
+    assert ex["data"]["client_secret"] == "sfsec" and len(ex["data"]["code_verifier"]) > 43
+    with tenancy.use(tid):
+        assert connections.get("salesforce")["instance_url"] == "https://acme.my.salesforce.com"
+        oc._meta("salesforce", expires_at=time.time() + 60)
+        assert hub._live_conn("salesforce")["token"] == "sf_a2" and oc.oauth_meta("salesforce")["refresh_token"] == "sf_r1"   # Salesforce keeps the refresh token
+    st = c.get("/api/mbang/exec/areas/salesforce").json(); assert st["oauth"]["account"] == "boss@acme.example"
+    assert not any(x in json.dumps(st) for x in ("sf_a", "sf_r", "sfsec"))
+    monkeypatch.setenv("OPERATOR_SALESFORCE_MODE", "sandbox")
+    u, q = _go(c, "salesforce", "salesforce"); assert u.netloc == "test.salesforce.com"
+
+
+def test_salesforce_bad_instance_url_stores_nothing(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "login.salesforce.com/services/oauth2/token", {"access_token": "sf_a1", "instance_url": "https://evil.example.com", "id": ""})
+    u, q = _go(c, "salesforce", "salesforce")
+    r = c.get("/oauth/salesforce/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=salesforce" not in r.headers["location"]
+    with tenancy.use(tid): assert not (connections.get("salesforce") or {}).get("token")
