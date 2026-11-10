@@ -78,6 +78,9 @@ PROV = {
  "monday": dict(label="monday.com", env=("OPERATOR_MONDAY_CLIENT_ID", "OPERATOR_MONDAY_CLIENT_SECRET"), sep=" ",
                 auth="https://auth.monday.com/oauth2/authorize", token="https://auth.monday.com/oauth2/token",
                 scopes=["me:read", "boards:read", "boards:write", "updates:write"]),
+ # Mailchimp: no scopes (full account access), tokens don't expire; the data centre comes from the metadata endpoint.
+ "mailchimp": dict(label="Mailchimp", env=("OPERATOR_MAILCHIMP_CLIENT_ID", "OPERATOR_MAILCHIMP_CLIENT_SECRET"),
+                   auth="https://login.mailchimp.com/oauth2/authorize", token="https://login.mailchimp.com/oauth2/token"),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -94,7 +97,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -489,11 +492,22 @@ def _monday(code, cid, sec, ru, row, aid, by):
     _meta("monday", provider="monday", account=acct, scopes=j.get("scope"), at=time.time())
     _identity("monday", "monday", aid, acct, bool(me.get("id")), granted)
 
+def _mailchimp(code, cid, sec, ru, row, aid, by):
+    j = _post(PROV["mailchimp"]["token"], data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "client_id": cid, "client_secret": sec})
+    if not j.get("access_token"): raise OAuthError("Mailchimp didn't return a token.")
+    md = _get("https://login.mailchimp.com/oauth2/metadata", {"Authorization": f"OAuth {j['access_token']}"})
+    dc = str(md.get("dc") or "").strip()
+    if not re.match(r"^[a-z]{2,5}[0-9]{1,3}$", dc): raise OAuthError("Mailchimp didn't say which data centre the account is on.", "Start the connection again.")
+    acct = (md.get("login") or {}).get("email") or md.get("accountname")
+    connections.save("mailchimp", {"token": j["access_token"], "dc": dc}, by)
+    _meta("mailchimp", provider="mailchimp", account=acct, at=time.time())
+    _identity("mailchimp", "mailchimp", aid, acct, bool(md.get("user_id") or md.get("login")), [])
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
 TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token")}   # [1] is the vault field

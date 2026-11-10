@@ -159,5 +159,21 @@ Disconnect revokes the token at Dropbox.
 4. Set `OPERATOR_MONDAY_CLIENT_ID` and `OPERATOR_MONDAY_CLIENT_SECRET` in Render.
 
 Tokens don't expire, so there is no refresh. All calls go through the GraphQL API at `https://api.monday.com/v2`, with user values passed as variables.
-The `monday` area offers `list_boards` (read) and `create_item` / `add_update` (write gate).
+The `monday` area offers `list_boards` (read) and `create_item` / `change_columns` / `add_update` (write gate).
 To disconnect, uninstall the app in monday.com (Administration > Apps).
+
+## Mailchimp
+
+1. Go to Mailchimp > Account > Extras > Registered apps and register an app.
+2. Redirect URI: `https://<your-domain>/oauth/mailchimp/callback`.
+3. Set `OPERATOR_MAILCHIMP_CLIENT_ID` and `OPERATOR_MAILCHIMP_CLIENT_SECRET` in Render.
+
+Mailchimp OAuth has no scopes (it grants full account access), and tokens don't expire. After the exchange, MBang AI reads `https://login.mailchimp.com/oauth2/metadata` and stores the account's data centre (`dc`, for example `us6`). Every call then goes to `https://{dc}.api.mailchimp.com/3.0`. A malformed `dc` is refused and nothing is stored.
+The `mailchimp` area offers:
+- `list_audiences` (read)
+- `upsert_member` (write gate): new contacts are `pending`, so they get double opt-in, unless `consent: true` is passed.
+- `create_campaign` (write gate): makes a draft with HTML content.
+- `send_campaign` (send gate).
+
+Sending real campaigns needs a verified sending domain in the member's Mailchimp account. Consent and compliance stay with the member.
+To disconnect, remove MBang AI under the member's Mailchimp Profile > Extras > Connected sites.

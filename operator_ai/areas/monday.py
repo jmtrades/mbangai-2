@@ -1,6 +1,7 @@
 """monday.com through OAuth (oauth_connect PROV["monday"]). One GraphQL endpoint; the header is the raw token. Tokens don't expire.
   list_boards  boards this grant can see (read)
   create_item  add an item to a board (write gate)
+  change_columns  change column values on an item (write gate)
   add_update   post an update on an item (write gate)
 Practice never calls monday.com."""
 import json
@@ -43,6 +44,13 @@ def run_item(h, p, ctx):
     d = _gql(h, ctx, q, {"board": _num(p, "board_id", "board"), "name": name, "cols": json.dumps(cols)})
     return {"item_id": (d.get("create_item") or {}).get("id")}
 
+def run_columns(h, p, ctx):
+    cols = p.get("column_values")
+    if not isinstance(cols, dict) or not cols: raise hub.ExError("Say which columns to change.", "For example {\"status\": {\"label\": \"Done\"}}.", "invalid")
+    q = "mutation ($board: ID!, $item: ID!, $cols: JSON!) { change_multiple_column_values (board_id: $board, item_id: $item, column_values: $cols) { id } }"
+    d = _gql(h, ctx, q, {"board": _num(p, "board_id", "board"), "item": _num(p, "item_id", "item"), "cols": json.dumps(cols)})
+    return {"item_id": (d.get("change_multiple_column_values") or {}).get("id")}
+
 def run_update(h, p, ctx):
     body = str(p.get("text") or "").strip()
     if not body: raise hub.ExError("The update is empty.", "Write what to post on the item.", "invalid")
@@ -54,10 +62,12 @@ def practice(method, url, body):
     if "me {" in q: return {"data": {"me": {"id": 1, "email": "practice@example.invalid"}}}
     if "boards" in q: return {"data": {"boards": [{"id": "1000", "name": "Practice board"}]}}
     if "create_update" in q: return {"data": {"create_update": {"id": "3000"}}}
+    if "change_multiple_column_values" in q: return {"data": {"change_multiple_column_values": {"id": str(((body or {}).get("variables") or {}).get("item"))}}}
     return {"data": {"create_item": {"id": "2000"}}}
 
 hub.area("monday", "monday.com", "monday", {
     "list_boards": {"gate": None, "run": run_boards, "describe": lambda p: "List the monday.com boards MBang AI can use (read only)"},
     "create_item": {"gate": "write", "run": run_item, "describe": lambda p: f"Add item '{p.get('name')}' to monday.com board {p.get('board_id')}"},
+    "change_columns": {"gate": "write", "run": run_columns, "describe": lambda p: f"Change column values on monday.com item {p.get('item_id')}"},
     "add_update": {"gate": "write", "run": run_update, "describe": lambda p: f"Post an update on monday.com item {p.get('item_id')}"},
 }, practice, live_note="Each write waits for your approval.", test=_t)

@@ -18,7 +18,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_CLICKUP_CLIENT_ID": "cuid", "OPERATOR_CLICKUP_CLIENT_SECRET": "cusec",
        "OPERATOR_ASANA_CLIENT_ID": "asid", "OPERATOR_ASANA_CLIENT_SECRET": "assec",
        "OPERATOR_DROPBOX_APP_KEY": "dbid", "OPERATOR_DROPBOX_APP_SECRET": "dbsec",
-       "OPERATOR_MONDAY_CLIENT_ID": "moid", "OPERATOR_MONDAY_CLIENT_SECRET": "mosec"}
+       "OPERATOR_MONDAY_CLIENT_ID": "moid", "OPERATOR_MONDAY_CLIENT_SECRET": "mosec",
+       "OPERATOR_MAILCHIMP_CLIENT_ID": "mcid", "OPERATOR_MAILCHIMP_CLIENT_SECRET": "mcsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -399,3 +400,36 @@ def test_monday_exchange_graphql_whoami_wider_grant_refused(app, net, creds):
     r = c.get("/oauth/monday/callback", params={"code": "CODE2", "state": q["state"]}, follow_redirects=False)
     assert "connected=monday" not in r.headers["location"]
     with tenancy.use(tid): assert connections.get("monday")["token"] == "mo_tok1"
+
+
+# ------------------------------------------------------------------ Mailchimp
+def test_mailchimp_exchange_stores_dc_and_writes_hit_it(app, net, creds):
+    from operator_ai import exec_hub as hub
+    from tests.exec_fakes import OWNER
+    c, tid = owner(app)
+    net.on("POST", "login.mailchimp.com/oauth2/token", {"access_token": "mc_tok1", "expires_in": 0, "scope": None})
+    net.on("GET", "login.mailchimp.com/oauth2/metadata", {"dc": "us6", "user_id": 1, "accountname": "Boss Co", "login": {"email": "boss@example.com"}})
+    net.on("GET", "us6.api.mailchimp.com/3.0/", {"account_id": "a1", "account_name": "Boss Co"})
+    net.on("PUT", "us6.api.mailchimp.com/3.0/lists/abc123/members/", {"id": "m1", "status": "pending"})
+    u, q = _go(c, "mailchimp", "mailchimp")
+    assert u.netloc == "login.mailchimp.com" and q["client_id"] == "mcid" and "scope" not in q and q["redirect_uri"] == f"{BASE}/oauth/mailchimp/callback"
+    r = c.get("/oauth/mailchimp/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=mailchimp" in r.headers["location"], r.headers["location"]
+    md = [x for x in net.calls if x["url"].endswith("/oauth2/metadata")][0]; assert md["headers"]["Authorization"] == "OAuth mc_tok1"
+    with tenancy.use(tid):
+        assert connections.get("mailchimp")["dc"] == "us6"
+        a = hub.propose("mailchimp", "upsert_member", {"list_id": "abc123", "email": "sam@example.com"}, OWNER)
+        d = hub.decide(a["id"], "approved", OWNER)
+    assert d["status"] == "done" and net.calls[-1]["url"].startswith("https://us6.api.mailchimp.com/3.0/lists/abc123/members/")
+    st = c.get("/api/mbang/exec/areas/mailchimp").json(); assert st["oauth"]["account"] == "boss@example.com"
+    assert not any(x in json.dumps(st) for x in ("mc_tok1", "mcsec"))
+
+
+def test_mailchimp_without_dc_stores_nothing(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "login.mailchimp.com/oauth2/token", {"access_token": "mc_tok1"})
+    net.on("GET", "login.mailchimp.com/oauth2/metadata", {"dc": "../evil"})
+    u, q = _go(c, "mailchimp", "mailchimp")
+    r = c.get("/oauth/mailchimp/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=mailchimp" not in r.headers["location"]
+    with tenancy.use(tid): assert not (connections.get("mailchimp") or {}).get("token")
