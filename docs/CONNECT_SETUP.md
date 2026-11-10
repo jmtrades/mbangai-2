@@ -404,3 +404,19 @@ Card operations:
 Most apps get no refresh token. When the roughly 60-day token expires, the card asks the member to reconnect; no refresh is attempted.
 
 Ads, and usually Page posting, need LinkedIn Marketing Developer Platform approval before outside members can use them.
+
+## PayPal (sandbox by default)
+
+1. In the PayPal developer dashboard, create a **sandbox** REST app. Enable "Log in with PayPal" with the return URL `https://mbangai.com/oauth/paypal/callback`, and tick email plus the PayPal account attributes.
+2. Set `OPERATOR_PAYPAL_CLIENT_ID` and `OPERATOR_PAYPAL_CLIENT_SECRET` in Render (sandbox keys).
+3. Leave `OPERATOR_PAYPAL_MODE` unset (sandbox). Set it to `live` only with live keys and only after the go-live review. It switches both the login host and the API host.
+
+Connect is "Log in with PayPal". It records which PayPal merchant the member is (payer id → `merchant_id`) and their email; it does not by itself grant access to that merchant's money.
+
+Card operations use the platform app token plus a `PayPal-Auth-Assertion` naming the member's merchant id:
+- `create_order` (write gate): nothing is charged until a buyer approves and the order is captured.
+- `capture_order` (spend gate, money = the amount).
+- `create_payout` (spend gate, money = the amount). Needs Payouts enabled on the platform app.
+- `create_invoice` (send gate): creates the invoice and sends it to the customer.
+
+**Partner onboarding required.** PayPal only honours the auth assertion after the merchant grants MBang AI third-party permissions through PayPal Partner Referrals. Until then PayPal answers `PERMISSION_DENIED` and the action fails with that reason. Applying for Partner Referrals is an owner step with PayPal.

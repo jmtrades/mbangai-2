@@ -30,7 +30,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_CLICKFUNNELS_CLIENT_ID": "cfid", "OPERATOR_CLICKFUNNELS_CLIENT_SECRET": "cfsec",
        "OPERATOR_DISCORD_CLIENT_ID": "dcid", "OPERATOR_DISCORD_CLIENT_SECRET": "dcsec",
        "OPERATOR_PINTEREST_APP_ID": "pnid", "OPERATOR_PINTEREST_APP_SECRET": "pnsec",
-       "OPERATOR_LINKEDIN_CLIENT_ID": "liid", "OPERATOR_LINKEDIN_CLIENT_SECRET": "lisec"}
+       "OPERATOR_LINKEDIN_CLIENT_ID": "liid", "OPERATOR_LINKEDIN_CLIENT_SECRET": "lisec",
+       "OPERATOR_PAYPAL_CLIENT_ID": "ppid", "OPERATOR_PAYPAL_CLIENT_SECRET": "ppsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -727,3 +728,24 @@ def test_linkedin_member_post_area_and_ads_area_scopes(app, net, creds, monkeypa
     u, q = _go(c, "linkedin", "linkedin_ads"); assert q["scope"] == "openid profile email r_ads r_ads_reporting rw_ads"
     monkeypatch.setenv("OPERATOR_LINKEDIN_ORG_SCOPES", "1")
     u, q = _go(c, "linkedin", "linkedin"); assert q["scope"].endswith("w_organization_social r_organization_social")
+
+
+# ------------------------------------------------------------------ PayPal
+def test_paypal_sandbox_by_default_merchant_id_and_live_switch(app, net, creds, monkeypatch):
+    c, tid = owner(app)
+    monkeypatch.delenv("OPERATOR_PAYPAL_MODE", raising=False)
+    net.on("POST", "api-m.sandbox.paypal.com/v1/oauth2/token", {"access_token": "pp_a1", "refresh_token": "pp_r1", "expires_in": 28800,
+           "scope": "openid profile email https://uri.paypal.com/services/paypalattributes https://uri.paypal.com/services/invoicing"})
+    net.on("GET", "api-m.sandbox.paypal.com/v1/identity/oauth2/userinfo", {"payer_id": "ABCDEFGH1234", "emails": [{"value": "shop@example.com", "primary": True}]})
+    u, q = _go(c, "paypal", "paypal_pay")
+    assert u.netloc == "www.sandbox.paypal.com" and u.path == "/signin/authorize" and q["client_id"] == "ppid"
+    assert q["redirect_uri"] == f"{BASE}/oauth/paypal/callback" and "openid" in q["scope"]
+    r = c.get("/oauth/paypal/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=paypal_pay" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/v1/oauth2/token")][-1]; assert ex["auth"] == ("ppid", "ppsec")
+    with tenancy.use(tid):
+        v = connections.get("paypal_pay"); assert (v["merchant_id"], v["email"]) == ("ABCDEFGH1234", "shop@example.com")
+        assert oc.oauth_meta("paypal_pay")["mode"] == "sandbox"
+    st = c.get("/api/mbang/exec/areas/paypal_pay").json(); assert not any(x in json.dumps(st) for x in ("pp_a1", "pp_r1", "ppsec"))
+    monkeypatch.setenv("OPERATOR_PAYPAL_MODE", "live")
+    u, q = _go(c, "paypal", "paypal_pay"); assert u.netloc == "www.paypal.com" and oc._url("paypal", "token") == "https://api-m.paypal.com/v1/oauth2/token"

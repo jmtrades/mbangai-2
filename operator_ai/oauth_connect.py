@@ -130,6 +130,10 @@ PROV = {
  # LinkedIn: client secret in the form; organic and ads are separate areas with separate grants (LI_SCOPES).
  "linkedin": dict(label="LinkedIn", env=("OPERATOR_LINKEDIN_CLIENT_ID", "OPERATOR_LINKEDIN_CLIENT_SECRET"), sep=" ",
                   auth="https://www.linkedin.com/oauth/v2/authorization", token="https://www.linkedin.com/oauth/v2/accessToken"),
+ # PayPal: Log in with PayPal (identity -> merchant id). SANDBOX hosts unless OPERATOR_PAYPAL_MODE=live (see _url).
+ "paypal": dict(label="PayPal", env=("OPERATOR_PAYPAL_CLIENT_ID", "OPERATOR_PAYPAL_CLIENT_SECRET"), sep=" ",
+                auth="https://www.sandbox.paypal.com/signin/authorize", token="https://api-m.sandbox.paypal.com/v1/oauth2/token",
+                scopes=["openid", "profile", "email", "https://uri.paypal.com/services/paypalattributes"]),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -144,13 +148,15 @@ def _url(p, key):
     if "{tenant}" in u: u = u.replace("{tenant}", env("OPERATOR_MICROSOFT_TENANT") or "common")
     if "{sfhost}" in u: u = u.replace("{sfhost}", "test.salesforce.com" if (env("OPERATOR_SALESFORCE_MODE") or "").lower() == "sandbox" else "login.salesforce.com")
     if p == "microsoft" and key == "auth" and env("OPERATOR_MICROSOFT_AUTHORIZE_ENDPOINT"): u = env("OPERATOR_MICROSOFT_AUTHORIZE_ENDPOINT")
+    if p == "paypal" and (env("OPERATOR_PAYPAL_MODE") or "sandbox").strip().lower() == "live":   # never sandbox keys on live hosts by accident
+        u = u.replace("www.sandbox.paypal.com", "www.paypal.com").replace("api-m.sandbox.paypal.com", "api-m.paypal.com")
     if p == "clickfunnels":
         o = env("OPERATOR_CLICKFUNNELS_AUTHORIZE_URL" if key == "auth" else "OPERATOR_CLICKFUNNELS_TOKEN_URL") or ""
         if o.startswith("https://"): u = o
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest", "linkedin": "linkedin", "linkedin_ads": "linkedin"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest", "linkedin": "linkedin", "linkedin_ads": "linkedin", "paypal_pay": "paypal"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -695,14 +701,29 @@ def _linkedin(code, cid, sec, ru, row, aid, by):
     _meta(conn, **m)
     _identity(conn, "linkedin", aid, m["account"], bool(sub_), granted)
 
+def _paypal(code, cid, sec, ru, row, aid, by):
+    j = _post(_url("paypal", "token"), data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru}, auth=(cid, sec))
+    if not j.get("access_token"): raise OAuthError("PayPal didn't return a token.")
+    api = _url("paypal", "token").rsplit("/v1/", 1)[0]
+    me = _get(f"{api}/v1/identity/oauth2/userinfo?schema=paypalv1.1", {"Authorization": f"Bearer {j['access_token']}"})
+    pid = str(me.get("payer_id") or "")
+    pid = pid if re.fullmatch(r"[A-Z0-9]{8,20}", pid) else ""
+    em = next((e.get("value") for e in (me.get("emails") or []) if isinstance(e, dict) and e.get("primary")), None) or me.get("email")
+    connections.save("paypal_pay", {"token": j["access_token"], "merchant_id": pid, "email": str(em or "")[:200]}, by)
+    m = dict(provider="paypal", account=em or pid or None, at=time.time(), mode="live" if "sandbox" not in api else "sandbox")
+    if j.get("refresh_token"): m.update(refresh_token=j["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 28800))
+    _meta("paypal_pay", **m)
+    # PayPal echoes every scope enabled on the app, so the grant is recorded as returned rather than refused as "wider".
+    _identity("paypal_pay", "paypal", aid, em or pid or None, bool(pid), _split(j.get("scope")))
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest, "linkedin": _linkedin}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest, "linkedin": _linkedin, "paypal": _paypal}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads", "paypal_pay": "paypal_pay"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -730,7 +751,7 @@ def fresh(conn, values):
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
             if p in ("typeform", "close", "salesforce", "clickfunnels", "linkedin"): d.update(client_secret=sec)
             if p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
-            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest") else None)   # both rotate the refresh token: always keep the newest
+            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), refresh_fail_n=0, refresh_block_until=0)
