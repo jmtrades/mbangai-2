@@ -11,7 +11,8 @@ BASE = "https://pub.example.test"
 ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gsec", "OPERATOR_TIKTOK_APP_ID": "tid", "OPERATOR_TIKTOK_APP_SECRET": "tsec",
        "OPERATOR_STRIPE_CONNECT_CLIENT_ID": "ca_1", "OPERATOR_STRIPE_PLATFORM_SECRET_KEY": "sk_plat", "OPERATOR_NETLIFY_CLIENT_ID": "nid",
        "OPERATOR_NETLIFY_CLIENT_SECRET": "nsec", "OPERATOR_CALENDLY_CLIENT_ID": "cid", "OPERATOR_CALENDLY_CLIENT_SECRET": "csec",
-       "OPERATOR_GHL_CLIENT_ID": "hid", "OPERATOR_GHL_CLIENT_SECRET": "hsec", "OPERATOR_SLACK_CLIENT_ID": "sid", "OPERATOR_SLACK_CLIENT_SECRET": "ssec"}
+       "OPERATOR_GHL_CLIENT_ID": "hid", "OPERATOR_GHL_CLIENT_SECRET": "hsec", "OPERATOR_SLACK_CLIENT_ID": "sid", "OPERATOR_SLACK_CLIENT_SECRET": "ssec",
+       "OPERATOR_MICROSOFT_CLIENT_ID": "mid", "OPERATOR_MICROSOFT_CLIENT_SECRET": "msec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -22,7 +23,8 @@ def creds(monkeypatch):
 def _go(c, provider, area):
     r = c.post(f"/api/oauth/{provider}/start", json={"area": area}); assert r.status_code == 200, r.text
     u = urllib.parse.urlsplit(r.json()["url"]); q = dict(urllib.parse.parse_qsl(u.query))
-    assert q["redirect_uri"] == f"{BASE}/api/oauth/callback/{provider}" and len(q["state"]) > 30
+    want = f"{BASE}/api/oauth/callback/{provider}" if provider in oc.LEGACY else oc.redirect_uri(provider)   # new providers: pretty URI
+    assert q["redirect_uri"] == want and len(q["state"]) > 30
     return u, q
 
 def _cb(c, provider, q, **extra):
@@ -178,3 +180,55 @@ def test_pretty_callback_and_start_aliases_use_the_one_handler(app, net, creds):
     assert r.status_code == 303 and "meta=cancelled" in r.headers["location"]
     r = c.get("/oauth/netlify/start", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("https://app.netlify.com/authorize?")
+
+
+# ------------------------------------------------------------------ Microsoft 365 (one app, four areas)
+MS_AREAS = {"microsoft_mail": "Mail.Send", "microsoft_calendar": "Calendars.ReadWrite", "microsoft_files": "Files.ReadWrite.All", "microsoft_teams": "ChannelMessage.Send"}
+
+
+def test_microsoft_all_four_areas(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    for area, scope in MS_AREAS.items():
+        req = oc.requested_scopes(area)
+        echoed = " ".join(x if x in ("openid", "profile", "email", "offline_access") else "https://graph.microsoft.com/" + x for x in req)
+        net.routes.clear()
+        net.on("POST", "login.microsoftonline.com/common/oauth2/v2.0/token", {"access_token": f"ms_at_{area}", "refresh_token": "ms_rt1", "expires_in": 3599, "scope": echoed},
+               {"access_token": "ms_at2", "refresh_token": "ms_rt2", "expires_in": 3599})
+        net.on("GET", "graph.microsoft.com/v1.0/me", {"id": "U1", "mail": "boss@contoso.example", "userPrincipalName": "boss@contoso.example"})
+        u, q = _go(c, "microsoft", area)
+        assert u.netloc == "login.microsoftonline.com" and u.path == "/common/oauth2/v2.0/authorize" and q["client_id"] == "mid" and q["response_type"] == "code"
+        assert q["redirect_uri"] == f"{BASE}/oauth/microsoft/callback" and q["code_challenge_method"] == "S256" and q["prompt"] == "consent"
+        sc = q["scope"].split(" "); assert scope in sc and {"offline_access", "openid", "User.Read"} <= set(sc)
+        r = c.get("/oauth/microsoft/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+        back = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(r.headers["location"]).query)); assert back["connected"] == area, back
+        ex = [x for x in net.calls if x["url"].endswith("/oauth2/v2.0/token")][-1]["data"]
+        assert ex["grant_type"] == "authorization_code" and ex["code"] == "CODE1" and ex["client_secret"] == "msec" and ex["redirect_uri"] == q["redirect_uri"] and len(ex["code_verifier"]) > 43
+        with tenancy.use(tid):
+            assert connections.get(area)["token"] == f"ms_at_{area}" and oc.oauth_meta(area)["refresh_token"] == "ms_rt1"
+            oc._meta(area, expires_at=time.time() + 60)                                    # near expiry: refreshed before use, rotated token kept
+            assert hub._live_conn(area)["token"] == "ms_at2" and oc.oauth_meta(area)["refresh_token"] == "ms_rt2"
+            rx = [x for x in net.calls if x["url"].endswith("/oauth2/v2.0/token")][-1]["data"]
+            assert rx["grant_type"] == "refresh_token" and rx["refresh_token"] == "ms_rt1" and rx["client_secret"] == "msec"
+        st = c.get(f"/api/mbang/exec/areas/{area}").json(); assert st["oauth"]["provider"] == "microsoft" and st["oauth"]["account"] == "boss@contoso.example"
+        assert not any(x in json.dumps(st) for x in ("ms_at", "ms_rt", "msec"))
+    n = len(net.calls)
+    r = c.post("/api/oauth/microsoft/disconnect", json={"area": "microsoft_files"}); assert r.status_code == 200 and r.json()["connected"] is False
+    assert len(net.calls) == n and "myapps.microsoft.com" in r.json()["revoke"]          # no sign-out-everywhere call
+    with tenancy.use(tid): assert not connections.has("microsoft_files") and connections.has("microsoft_mail")
+
+
+def test_microsoft_wider_grant_tenant_and_missing_credentials(app, net, creds, monkeypatch):
+    c, _ = owner(app)
+    net.on("POST", "/oauth2/v2.0/token", {"access_token": "x", "refresh_token": "y", "scope": "Mail.Send Files.ReadWrite.All"})
+    _, q = _go(c, "microsoft", "microsoft_mail")
+    r = c.get("/oauth/microsoft/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "oauth_error=scope" in r.headers["location"]                                      # wider than this area asked for: nothing stored
+    monkeypatch.setenv("OPERATOR_MICROSOFT_TENANT", "contoso.onmicrosoft.com")
+    u, _ = _go(c, "microsoft", "microsoft_mail"); assert u.path == "/contoso.onmicrosoft.com/oauth2/v2.0/authorize"
+    for k in ("OPERATOR_MICROSOFT_CLIENT_ID", "OPERATOR_MICROSOFT_CLIENT_SECRET"): monkeypatch.delenv(k)
+    r = c.post("/api/oauth/microsoft/start", json={"area": "microsoft_teams"})
+    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_MICROSOFT_CLIENT_ID", "OPERATOR_MICROSOFT_CLIENT_SECRET"]
+    monkeypatch.setenv("MICROSOFT_CLIENT_ID", "mid2"); monkeypatch.setenv("MICROSOFT_CLIENT_SECRET_ID", "not-the-secret")
+    r = c.post("/api/oauth/microsoft/start", json={"area": "microsoft_teams"})
+    assert r.status_code == 409 and r.json()["detail"]["missing"] == ["OPERATOR_MICROSOFT_CLIENT_SECRET"]   # the secret's object id is never used

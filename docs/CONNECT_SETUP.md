@@ -89,3 +89,12 @@ support email, app icon, fixed production domain (`OPERATOR_PUBLIC_URL`, not a c
 - No HighLevel redirect URI contains `ghl` or `highlevel`.
 - Credentials: the code reads the canonical `OPERATOR_*` name first, then the collected name (for example `GHL_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_ID`, `STRIPE_SECRET_KEY`, `MICROSOFT_CLIENT_SECRET_VALUE_TEXT`). The full map is `ENV_ALIAS` in `operator_ai/oauth_connect.py`. Setup cards always name the canonical `OPERATOR_*` variable. `MICROSOFT_CLIENT_SECRET_ID` is never read: it is Azure's secret object id, not the secret.
 - Production on Render: `OPERATOR_PUBLIC_URL=https://mbangai.com`, `OPERATOR_ALLOWED_HOSTS` including `mbangai.com`, `OPERATOR_TRUST_PROXY=1`.
+
+## Microsoft 365 (`microsoft`: Outlook mail, Outlook calendar, OneDrive/SharePoint, Teams)
+
+- **Redirect URI to register** (Azure portal → App registrations → Authentication → Web): `https://mbangai.com/oauth/microsoft/callback`.
+- **Env:** `OPERATOR_MICROSOFT_CLIENT_ID`, `OPERATOR_MICROSOFT_CLIENT_SECRET` (collected names `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET_VALUE_TEXT` / `MICROSOFT_CLIENT_SECRET_VALUE` also work; `MICROSOFT_CLIENT_SECRET_ID` is the secret's object id and is never read). Optional `OPERATOR_MICROSOFT_TENANT` (default `common`).
+- **One app, four areas, each its own consent:** `microsoft_mail` (Mail.ReadWrite, Mail.Send, MailboxSettings.ReadWrite), `microsoft_calendar` (Calendars.ReadWrite, OnlineMeetings.ReadWrite), `microsoft_files` (Files.ReadWrite.All, Sites.ReadWrite.All), `microsoft_teams` (Chat.ReadWrite, ChannelMessage.Send, OnlineMeetings.ReadWrite, Team.ReadBasic.All). Every area also asks for openid, profile, email, offline_access, User.Read. Add these as delegated Graph permissions on the app.
+- **Actions:** send mail (send gate), save draft (write gate); create event with attendees and an optional Teams link, cancel event (send gate); upload a file, create a sharing link (write gate); post to a Teams channel or chat (send gate). Authorization-code with PKCE; access tokens refresh before use.
+- **Disconnect** clears the vault here only. It does not call Graph `revokeSignInSessions`, because that signs the person out of every Microsoft app. To remove access fully: myapps.microsoft.com, or the tenant admin's Enterprise applications.
+- **Before other businesses can connect:** publisher verification. Work tenants often need admin consent first: `https://login.microsoftonline.com/{tenant}/adminconsent?client_id=<app id>`. Microsoft Advertising is not part of this connector.

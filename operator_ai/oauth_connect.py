@@ -50,9 +50,26 @@ PROV = {
  "slack": dict(label="Slack", env=("OPERATOR_SLACK_CLIENT_ID", "OPERATOR_SLACK_CLIENT_SECRET"),
                auth="https://slack.com/oauth/v2/authorize", token="https://slack.com/api/oauth.v2.access", scopes=["chat:write", "incoming-webhook"]),
  "meta": dict(label="Meta (Facebook Login for Business)", env=("OPERATOR_META_APP_ID", "OPERATOR_META_APP_SECRET"), auth="", token=""),
+ # ---- added after 10 Nov: pretty redirect {base}/oauth/{p}/callback (redirect_uri below)
+ "microsoft": dict(label="Microsoft 365", env=("OPERATOR_MICROSOFT_CLIENT_ID", "OPERATOR_MICROSOFT_CLIENT_SECRET"), pkce=True, sep=" ",
+                   auth="https://login.microsoftonline.com/{tenant}/oauth2/v2.0/authorize", token="https://login.microsoftonline.com/{tenant}/oauth2/v2.0/token",
+                   extra={"prompt": "consent"}),
 }
+# Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
+MS_BASE_SCOPES = ["openid", "profile", "email", "offline_access", "User.Read"]
+MS_SCOPES = {"microsoft_mail": ["Mail.ReadWrite", "Mail.Send", "MailboxSettings.ReadWrite"],
+             "microsoft_calendar": ["Calendars.ReadWrite", "OnlineMeetings.ReadWrite"],
+             "microsoft_files": ["Files.ReadWrite.All", "Sites.ReadWrite.All"],
+             "microsoft_teams": ["Chat.ReadWrite", "ChannelMessage.Send", "OnlineMeetings.ReadWrite", "Team.ReadBasic.All"]}
+def _url(p, key):
+    """A provider endpoint with its placeholders filled (Microsoft: {tenant} = OPERATOR_MICROSOFT_TENANT, default common)."""
+    u = PROV[p][key]
+    if "{tenant}" in u: u = u.replace("{tenant}", env("OPERATOR_MICROSOFT_TENANT") or "common")
+    if p == "microsoft" and key == "auth" and env("OPERATOR_MICROSOFT_AUTHORIZE_ENDPOINT"): u = env("OPERATOR_MICROSOFT_AUTHORIZE_ENDPOINT")
+    return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
-                 "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta"}
+                 "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -169,10 +186,12 @@ def requested_scopes(aid):
     p = AREA_PROVIDER.get(aid)
     if not p or p not in PROV: return []
     if p == "google": return list(GOOGLE_SCOPES.get(aid) or []) + ["openid", "email"]
+    if p == "microsoft": return MS_BASE_SCOPES + list(MS_SCOPES.get(aid) or [])
     return list(PROV[p].get("scopes") or [])
 _G_ALIAS = {"email": G + "userinfo.email", "profile": G + "userinfo.profile"}
 def _norm(p, sc):
     sc = str(sc).strip()
+    if p == "microsoft": return sc.removeprefix("https://graph.microsoft.com/").lower()   # Graph may echo scopes with the resource prefix
     return _G_ALIAS.get(sc, sc) if p == "google" else sc
 def _split(granted):
     if isinstance(granted, (list, tuple)): return [str(x) for x in granted if isinstance(x, str)]
@@ -232,7 +251,7 @@ def start(p, aid, user, request=None):
     if ver: q.update(code_challenge=base64.urlsafe_b64encode(hashlib.sha256(ver.encode()).digest()).rstrip(b"=").decode(), code_challenge_method="S256")
     q.update(cfg.get("extra") or {})
     db.audit(user["username"], "oauth_started", p, f"area {aid}")
-    return cfg["auth"] + "?" + urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
+    return _url(p, "auth") + "?" + urllib.parse.urlencode(q, quote_via=urllib.parse.quote)
 
 def _post(url, *, data=None, json_body=None, headers=None, auth=None):
     r = requests.request("POST", url, data=data, json=json_body, headers={"Accept": "application/json", **(headers or {})}, auth=auth, timeout=20)
@@ -362,12 +381,27 @@ def _slack(code, cid, sec, ru, row, aid, by):
     who = f"{me.get('team') or (j.get('team') or {}).get('name') or ''}/{me.get('team_id') or ''}".strip("/") if ok else None
     _identity("notify", "slack", aid, who, ok, granted); _identity("slack", "slack", aid, who, ok, granted)
 
-EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack}
+def _microsoft(code, cid, sec, ru, row, aid, by):
+    j = _post(_url("microsoft", "token"), data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "client_id": cid,
+                                                "client_secret": sec, "code_verifier": row["verifier"], "scope": " ".join(requested_scopes(aid))})
+    if not j.get("access_token"): raise OAuthError("Microsoft didn't return a token.")
+    if not j.get("refresh_token"): raise OAuthError("Microsoft didn't return a refresh token.", "Connect again and accept the 'maintain access' (offline_access) permission.")
+    granted = _guard_scopes("microsoft", aid, j.get("scope"))
+    who = _get("https://graph.microsoft.com/v1.0/me", {"Authorization": f"Bearer {j['access_token']}"})
+    acct = who.get("mail") or who.get("userPrincipalName")
+    conn = AREA_CONN[aid]
+    connections.save(conn, {"token": j["access_token"]}, by)
+    _meta(conn, provider="microsoft", refresh_token=j["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), account=acct, scopes=j.get("scope"), at=time.time())
+    _identity(conn, "microsoft", aid, acct, bool(acct or who.get("id")), granted)
+
+EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
+        "microsoft": _microsoft}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
-             "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta"}
+             "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token")}
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -391,7 +425,8 @@ def fresh(conn, values):
             cid, sec = creds(p)
             d = {"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid}
             if p == "leadconnector": d.update(client_secret=sec, user_type="Location")
-            j = _post(PROV[p]["token"], data=d, auth=(cid, sec) if p == "calendly" else None)   # both rotate the refresh token: always keep the newest
+            if p == "microsoft": d.update(client_secret=sec)
+            j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p == "calendly" else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=time.time() + int(j.get("expires_in") or 3600), refresh_fail_n=0, refresh_block_until=0)
@@ -439,6 +474,9 @@ def revoke(conn):
         elif p == "calendly": requests.request("POST", "https://auth.calendly.com/oauth/revoke", data={"client_id": cid, "client_secret": sec, "token": m.get("refresh_token") or c.get("token", "")}, timeout=15)
         elif p == "slack": requests.request("POST", "https://slack.com/api/auth.revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "tiktok": requests.request("POST", "https://business-api.tiktok.com/open_api/v1.3/oauth2/revoke_token/", json={"app_id": cid, "secret": sec, "access_token": c.get("access_token", "")}, timeout=15)
+        elif p == "microsoft":
+            # Graph's revokeSignInSessions would sign the member out of every Microsoft app, not just this one, so it is not called.
+            return "cleared here; to remove MBang AI's access fully, remove the app at myapps.microsoft.com (or your admin's Enterprise applications)"
         elif p == "stripe": requests.request("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"
         return "revoked at " + PROV[p]["label"]
