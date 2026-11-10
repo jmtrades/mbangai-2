@@ -264,7 +264,7 @@ def inflight(): return {"max": MAX_INFLIGHT, "free": _GSEM._value, "per_workspac
 
 # ---- load-test stub (staging only): OPERATOR_LLM_STUB=1 answers every model call locally after a simulated provider latency
 # (OPERATOR_LLM_STUB_MS, default 1500), still through the capacity gate and usage metering, so a scale test exercises the real
-# queueing and credit paths with zero AI spend. Never set on live (scripts/public_prod.sh and the systemd unit don't set it).
+# queueing and credit paths with zero AI spend. Never set on live (Render and the systemd unit do not set it).
 def _stub_on(): return os.environ.get("OPERATOR_LLM_STUB") == "1"
 _STUB_TEXT = ("Here's a clear plan for this week:\n\n- **Step 1:** pick one offer and one audience.\n- **Step 2:** post one helpful "
               "piece a day.\n- **Step 3:** follow up with everyone who replies.\n\nStart with step 1 today. (stub reply for load testing)")

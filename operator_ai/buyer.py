@@ -683,7 +683,7 @@ def community_create(p: dict = Body(default={}), u=Depends(OWNER)):
     path = f"/?invite={code}#/signup"
     try:
         from . import oauth_connect
-        base = oauth_connect.public_base(None) or ""   # primary_url (Tailscale Funnel), then ngrok url; never the browser's origin
+        base = oauth_connect.public_base(None) or ""   # OPERATOR_PUBLIC_URL; never the browser's origin
     except Exception: base = ""
     return {"code": code, "max_uses": mx, "expires_days": days, "link_path": path,
             "link_url": (base.rstrip("/") + path) if base.startswith("https://") else "",

@@ -1,5 +1,8 @@
 # Free member link (no interstitial, no request cap) — 1 Nov 2026
 
+> **Superseded (10 Nov 2026).** Production runs on Render at https://mbangai.com (`OPERATOR_PUBLIC_URL`). The ngrok and
+> Tailscale tunnels below and `data/public_prod/url` are no longer read by the app. Kept as history only.
+
 **Chosen: Tailscale Funnel** via `scripts/public_ts.sh` -> locked proxy 127.0.0.1:8860 (same proxy as ngrok). The ngrok free link
 (`scripts/public_prod.sh`) keeps running in parallel. Junior will move to ngrok Pay-as-you-go later.
 

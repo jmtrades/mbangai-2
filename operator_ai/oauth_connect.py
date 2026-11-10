@@ -1,7 +1,8 @@
 """One-click "Connect with X" for every executor area: OAuth 2.0 authorisation-code flow per provider.
 
-- One redirect URI per provider: {PUBLIC_URL}/api/oauth/callback/{provider}. PUBLIC_URL = env OPERATOR_PUBLIC_URL, else the tunnel URL
-  written by scripts/public_prod.sh (data/public_prod/url), else the request's own host. Register exactly that URI in each developer app.
+- One redirect URI per provider: {PUBLIC_URL}/api/oauth/callback/{provider} (the first eight) or {PUBLIC_URL}/oauth/{provider}/callback.
+  PUBLIC_URL = env OPERATOR_PUBLIC_URL (https://mbangai.com on Render), else the request's own host when it is in OPERATOR_ALLOWED_HOSTS.
+  Register exactly that URI in each developer app.
 - state: 32 random bytes, stored server-side in THIS workspace's database with the user, area, redirect URI and (Google, Calendly) a
   PKCE verifier; single use, 15 minutes, and the callback must come back on the same signed-in user's session (no login-CSRF).
 - Tokens go into the per-workspace encrypted vault (connections.py, AES-GCM) in the exact fields the areas already use; refresh tokens and
@@ -185,13 +186,6 @@ def missing(p): return [n for n in PROV[p]["env"] if not env(n)]
 def public_base(request=None):
     b = env("OPERATOR_PUBLIC_URL").rstrip("/")
     if b: return b
-    try:
-        for f in ("primary_url", "url"):   # primary_url (optional, scripts/public_ts.sh make-primary): the member-facing Tailscale Funnel link
-            pf = config.DATA_DIR / "public_prod" / f
-            if pf.exists():
-                u = pf.read_text().strip().rstrip("/")
-                if u.startswith("https://"): return u
-    except Exception: pass
     if request is not None:
         # Host-header fallback only for allowed hosts (redirect validation, W6): a spoofed Host / X-Forwarded-Host can't make us
         # build a redirect URI (or the stored per-state redirect) on someone else's domain. Forwarded headers count only behind a
@@ -223,16 +217,9 @@ def provider_for_slug(slug):
     return slug if slug not in PRETTY_SLUG else None
 def redirect_uri(p, request=None): return public_base(request) + (CALLBACK + p if p in LEGACY else pretty_path(p))
 def _bases():
-    """Redirect allow-list: the configured public URL, the tunnel URL(s) and the allowed hosts. Never the browser's own Host."""
+    """Redirect allow-list: the configured public URL (plus the allowed hosts, checked by the caller). Never the browser's own Host."""
     out = set(); b = env("OPERATOR_PUBLIC_URL").rstrip("/").lower()
     if b: out.add(b)
-    try:
-        for f in ("primary_url", "url"):
-            pf = config.DATA_DIR / "public_prod" / f
-            if pf.exists():
-                u = pf.read_text().strip().rstrip("/").lower()
-                if u.startswith("https://"): out.add(u)
-    except Exception: pass
     return out
 def redirect_allowed(uri, p):
     """True only for {allowed base}/api/oauth/callback/{p} or {allowed base}/oauth/{slug}/callback, with no query or fragment."""

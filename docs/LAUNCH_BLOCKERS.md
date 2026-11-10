@@ -2,7 +2,7 @@
 
 Nothing here was bought or sent. Each item says what it costs and how to do it.
 
-## 1. CRITICAL: ngrok free tier will not carry 100+ members (owner decision, nothing bought)
+## 1. ~~CRITICAL: ngrok free tier will not carry 100+ members~~ RESOLVED: moved to Render (https://mbangai.com), no tunnel
 - Public URL today: https://charging-snowy-corny.ngrok-free.dev (free plan, $5 one-time credit).
 - Free plan (ngrok.com/pricing, re-checked 1 Nov 2026 10:30 GMT): 20,000 HTTP/S requests/month, 1 GB transfer, a browser
   interstitial ("You are about to visit…") on every new visitor, and **endpoints stop when the allowance is used up**.

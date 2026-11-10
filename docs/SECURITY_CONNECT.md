@@ -25,7 +25,7 @@ Everything below was checked against fake providers only: no real client or ad a
 
 ## Details
 
-**Redirect validation.** `public_base()` order: `OPERATOR_PUBLIC_URL` → `data/public_prod/url` (https only) → request host *only if* allowlisted →
+**Redirect validation.** `public_base()` order: `OPERATOR_PUBLIC_URL` → request host *only if* allowlisted →
 `http://127.0.0.1:PORT`. Host strings must match `[a-z0-9.-]+(:port)?` (no `@`, `/`, spaces). Behind a reverse proxy set
 `OPERATOR_TRUST_PROXY=1` and `OPERATOR_ALLOWED_HOSTS=app.example.com`. Providers also enforce their registered redirect list, so this is defence in depth,
 but it stops us storing an attacker's redirect with the state row.

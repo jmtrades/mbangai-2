@@ -24,7 +24,7 @@ def brand():
         return NEUTRAL_BRAND if tenancy.is_neutral() else BRAND
     except Exception: return NEUTRAL_BRAND
 PORT = int(_env("OPERATOR_PORT", "8850"))
-SECRETS_FILE = Path(_env("OPERATOR_SECRETS_FILE", "/home/box/.config/growthops/secrets.env"))
+SECRETS_FILE = Path(_env("OPERATOR_SECRETS_FILE", "/etc/operator-ai/secrets.env"))   # optional; on Render every key is a host env var
 
 # Knowledge data center (datacenter-v1, operator_ai/knowledge_store.py): the ONLY place the app reads knowledge from.
 # Append-only, versioned, content-addressed; views/current is the read view materialised from the ledger. The raw originals

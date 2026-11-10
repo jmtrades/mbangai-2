@@ -1,5 +1,8 @@
 # Public access to the REAL owner system (28 Oct 2026)
 
+> **Superseded (10 Nov 2026).** Production runs on Render at https://mbangai.com (`OPERATOR_PUBLIC_URL`). The ngrok and
+> Tailscale tunnels below and `data/public_prod/url` are no longer read by the app. Kept as history only.
+
 `scripts/public_prod.sh loop` keeps two things up:
 - `operator_ai/public_proxy.py` on 127.0.0.1:8860. It is a locked front door that forwards to the existing owner app on :8850.
   There is one app process and one writer on the owner DB. :8850 itself is never exposed.

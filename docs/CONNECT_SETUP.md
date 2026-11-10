@@ -6,12 +6,13 @@ set, the connect card shows an **"app credentials missing"** box naming the exac
 
 ## How it works (all providers)
 
-- **Public base URL**: `OPERATOR_PUBLIC_URL` if set, otherwise the tunnel URL in `data/public_prod/url`
-  (today `https://charging-snowy-corny.ngrok-free.dev`). If the domain changes, set `OPERATOR_PUBLIC_URL` and update the redirect URIs below.
-- **Redirect URI** (register exactly this, one per provider): `{PUBLIC_URL}/api/oauth/callback/{provider}`.
+- **Public base URL**: `OPERATOR_PUBLIC_URL` (on Render: `https://mbangai.com`), with `OPERATOR_ALLOWED_HOSTS=mbangai.com` and
+  `OPERATOR_TRUST_PROXY=1`. If the domain changes, set `OPERATOR_PUBLIC_URL` and update the redirect URIs below.
+- **Redirect URI** (register exactly this, one per provider): `{PUBLIC_URL}/api/oauth/callback/{provider}` for the first eight
+  (google, tiktok, stripe, netlify, calendly, leadconnector, slack) and `{PUBLIC_URL}/oauth/{provider}/callback` for every newer one.
   Meta keeps its own: `{PUBLIC_URL}/api/assistant/meta/oauth/callback`.
-- **Where to put the credentials**: environment variables of the app process, or lines `NAME=value` in the server secrets file
-  (`OPERATOR_SECRETS_FILE`, default `/home/box/.config/growthops/secrets.env`). Restart the app afterwards. They are never printed or sent to the browser.
+- **Where to put the credentials**: Render environment variables (names only in this repo). A self-hosted box can instead use
+  lines `NAME=value` in the file named by `OPERATOR_SECRETS_FILE`. Restart the app afterwards. They are never printed or sent to the browser.
 - **Security**: `state` is 32 random bytes stored server-side in the workspace's own database, single use, 15-minute expiry, and it must come
   back on the same signed-in user's session (no login-CSRF). Google and Calendly also use PKCE (S256).
 - **Storage**: tokens go into the workspace's encrypted vault (AES-GCM, key scoped per workspace), never returned by any API.

@@ -139,14 +139,14 @@ def test_cf_connecting_ip_not_trusted_by_default():
     assert pp._ip({"client": ("8.8.8.8", 1)}, {"x-forwarded-for": "1.2.3.4"}) == "8.8.8.8"
 
 
-def test_public_base_prefers_primary_url(tmp_path, monkeypatch):
+def test_public_base_is_the_configured_url_and_ignores_old_tunnel_files(tmp_path, monkeypatch):
     from operator_ai import oauth_connect as oc, config
     monkeypatch.setattr(config, "DATA_DIR", tmp_path); monkeypatch.delenv("OPERATOR_PUBLIC_URL", raising=False)
-    monkeypatch.setattr(oc, "env", lambda n: "")
     (tmp_path / "public_prod").mkdir(); (tmp_path / "public_prod" / "url").write_text("https://a.ngrok-free.dev\n")
-    assert oc.public_base(None) == "https://a.ngrok-free.dev"
-    (tmp_path / "public_prod" / "primary_url").write_text("https://mbang-ai.example.ts.net\n")
-    assert oc.public_base(None) == "https://mbang-ai.example.ts.net"
+    monkeypatch.setattr(oc, "env", lambda n: "")
+    assert oc.public_base(None) == "http://127.0.0.1:%d" % config.PORT and oc._bases() == set()
+    monkeypatch.setattr(oc, "env", lambda n: "https://mbangai.com" if n == "OPERATOR_PUBLIC_URL" else "")
+    assert oc.public_base(None) == "https://mbangai.com" and oc._bases() == {"https://mbangai.com"}
 
 
 def test_community_invite_link_uses_public_base(tmp_path, monkeypatch):
@@ -155,7 +155,7 @@ def test_community_invite_link_uses_public_base(tmp_path, monkeypatch):
     monkeypatch.setattr(buyer, "new_community_code", lambda *a, **k: "JOIN-test")
     assert buyer.community_create({}, {"username": "owner"})["link_url"] == ""     # no public base -> frontend falls back
     (tmp_path / "public_prod").mkdir(); (tmp_path / "public_prod" / "url").write_text("https://a.ngrok-free.dev\n")
-    assert buyer.community_create({}, {"username": "owner"})["link_url"] == "https://a.ngrok-free.dev/?invite=JOIN-test#/signup"
-    (tmp_path / "public_prod" / "primary_url").write_text("https://mbang-ai.example.ts.net\n")
+    assert buyer.community_create({}, {"username": "owner"})["link_url"] == ""     # an old tunnel file is ignored
+    monkeypatch.setattr(oc, "env", lambda n: "https://mbangai.com" if n == "OPERATOR_PUBLIC_URL" else "")
     r = buyer.community_create({}, {"username": "owner"})
-    assert r["link_url"] == "https://mbang-ai.example.ts.net/?invite=JOIN-test#/signup" and r["link_path"] == "/?invite=JOIN-test#/signup"
+    assert r["link_url"] == "https://mbangai.com/?invite=JOIN-test#/signup" and r["link_path"] == "/?invite=JOIN-test#/signup"
