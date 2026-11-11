@@ -46,4 +46,4 @@ One row per provider. Register the exact URI (no trailing slash, no query) in th
 - **Square (local dev):** `http://localhost:8850/oauth/square/callback`, on both the Sandbox and Production tabs.
 - **Canva (local dev):** `http://127.0.0.1:<port>/oauth/canva/callback`. Canva rejects `localhost`.
 - **TikTok:** `/oauth/tiktok/callback` belongs to Content Posting (`tiktok_content`). TikTok Ads stays on `/api/oauth/callback/tiktok`.
-- **Higgsfield webhook (not an OAuth redirect):** `https://mbangai.com/api/webhooks/higgsfield`.
+- **Higgsfield webhook (not an OAuth redirect):** `https://mbangai.com/api/higgsfield/webhook`.

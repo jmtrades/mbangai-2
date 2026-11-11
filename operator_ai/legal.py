@@ -33,7 +33,7 @@ def readiness():
     d = details(); missing = [label for k, label in FIELDS if not d[k]]
     if d["OPERATOR_PUBLIC_URL"] and not d["OPERATOR_PUBLIC_URL"].startswith("https://"): missing.append("Public address must be https:// (Meta and Google reject http)")
     base = d["OPERATOR_PUBLIC_URL"].rstrip("/") or "<public https address>"
-    return {"ready": not missing, "missing": missing, "urls": {"privacy": f"{base}/privacy", "terms": f"{base}/terms", "data_deletion": f"{base}/data-deletion",
+    return {"ready": not missing, "missing": missing, "urls": {"privacy": f"{base}/privacy", "terms": f"{base}/terms", "data_deletion": f"{base}/data-deletion", "support": f"{base}/support",
             "meta_data_deletion_callback": f"{base}/meta/data-deletion"},
             "meta_app_secret_set": bool(_env("OPERATOR_META_APP_SECRET"))}
 
@@ -50,7 +50,7 @@ def _page(title, body):
                                     + e("; ".join(r["missing"])) + ".</div>")
     doc = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
            f"<title>{e(title)} · MBang AI</title><style>{CSS}</style></head><body>"
-           f"<nav class='muted'><a href='/privacy'>Privacy</a><a href='/terms'>Terms</a><a href='/data-deletion'>Data deletion</a></nav>"
+           f"<nav class='muted'><a href='/privacy'>Privacy</a><a href='/terms'>Terms</a><a href='/data-deletion'>Data deletion</a><a href='/support'>Support</a></nav>"
            f"<h1>{e(title)}</h1><p class='muted'>MBang AI, operated by {who}. Last updated {UPDATED}.</p>{banner}{body}</body></html>")
     return HTMLResponse(doc, headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'", "X-Frame-Options": "DENY"})
 
@@ -98,6 +98,16 @@ def terms():
 <h2>Liability</h2><p>Nothing here limits liability that can't be limited by law. Otherwise our total liability is limited to the fees you paid us in the 12 months before the claim.</p>
 <h2>Ending</h2><p>You can stop using the service and delete your data at any time (<a href='/data-deletion'>how</a>). We may suspend accounts that break these terms.</p>
 <h2>Law</h2><p>These terms are governed by the laws of {e(d['OPERATOR_LEGAL_COUNTRY'])}.</p>""")
+
+@router.get("/support", include_in_schema=False)
+def support():
+    return _page("Support", f"""
+<p>Questions, problems with the app, a connected account, billing, or your data: {_contact()}</p>
+<p>Tell us the login you use and what happened (page, time, and any reference code the app showed). We reply within two working days.</p>
+<h2>Quick answers</h2>
+<ul><li><b>Disconnect a service</b>: open its card in the app and choose Disconnect; its stored token is deleted straight away.</li>
+<li><b>Nothing is sent or spent without you</b>: messages, posts and ad spend wait for your approval in the app.</li>
+<li><b>Delete your data</b>: see <a href='/data-deletion'>Data deletion</a>.</li></ul>""")
 
 @router.get("/data-deletion", include_in_schema=False)
 def data_deletion_page():
