@@ -1218,6 +1218,11 @@ def search(q: str, u=Depends(R("coach"))):
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 _PREVIEW_HEADERS = {"X-Robots-Tag": "noindex", "Cache-Control": "no-cache",
                     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"}
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    """Browsers and provider review crawlers ask for /favicon.ico; the app icon lives in the web build."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse("/preview/icon.svg", status_code=301)
 @app.get("/preview", include_in_schema=False)
 def preview_redirect():
     from fastapi.responses import RedirectResponse
