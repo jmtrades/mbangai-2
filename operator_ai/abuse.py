@@ -240,13 +240,20 @@ def claim_welcome(tid, username, email="", device="", now=None):
                        f"Workspace {tid} asked for welcome credits. Waiting on: " + "; ".join(d["reasons"]) + ".", meta={"tenant": tid})
         return d
     if d["decision"] != "grant": return d
+    return {**d, **_grant(tid, username, device, now)}
+
+
+def _grant(tid, username, device="", now=None, actor="system"):
+    """The welcome lot itself (once per workspace: a stable entry id), plus the identifiers marked as having had it."""
+    from . import tenancy, credits, credit_lots as L, price_book
+    now = now or time.time()
     f = price_book.current().get("free") or {}; amt = float(f.get("welcome_credits", 2000)); days = int(f.get("welcome_days", 30))
     t = tenancy.get(tid)
     with tenancy.use(t):
         credits._wallet()
         with credits._lock:
             with L.txn() as c:
-                L.grant(c, "welcome", amt, now + days * DAY, L.entry_id(tid, "welcome"), kind="welcome", now=now, actor="system",
+                L.grant(c, "welcome", amt, now + days * DAY, L.entry_id(tid, "welcome"), kind="welcome", now=now, actor=actor,
                         reason=f"welcome credits, valid {days} days")
                 L.settle_overdraft(c, now)
     with db.use(db.DB):
@@ -256,7 +263,7 @@ def claim_welcome(tid, username, email="", device="", now=None):
         if dh: db.x("INSERT INTO abuse_ids(tenant,username,kind,h,ts) VALUES(?,?,?,?,?)", (tid, username, "got_device", dh, now))
     iph, net, _ = _signup_ip(tid, username)
     if net: hit("welcome_24", net, now)
-    return {**d, "credits": amt, "expires_in_days": days}
+    return {"credits": amt, "expires_in_days": days}
 
 
 # ---------------------------------------------------------------- payment rate limits

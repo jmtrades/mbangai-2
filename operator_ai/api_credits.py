@@ -135,6 +135,54 @@ def owner_code(p: dict = Body(...), u=Depends(R("usage_admin"))):
                                         int(p.get("max_redemptions") or 100), int(p.get("per_tenant_limit") or 1), int(p.get("lot_days") or 90))
     except ValueError as e: raise HTTPException(400, str(e))
 
+@router.post("/api/owner/billing/{tid}/action")
+def owner_billing_action(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
+    """B13: change plan, extend grace, unfreeze after a dispute, override a welcome review. A reason is always required."""
+    _owner_only()
+    from . import billing_ops
+    try: return billing_ops.admin_action(tid, str(p.get("action") or ""), u["username"], str(p.get("reason") or ""), p.get("plan"),
+                                         int(p.get("days") or 7))
+    except KeyError as e: raise HTTPException(404, str(e))
+    except billing_ops.PolicyRefused as e: raise HTTPException(409, str(e))
+    except ValueError as e: raise HTTPException(400, str(e))
+
+# ------------------------------------------------------------------ platform owner: billing metrics + MBang statement (B4/B13)
+def _range(frm, to):
+    import time as _t
+    to = float(to) if to else _t.time(); frm = float(frm) if frm else to - 30 * 86400
+    return frm, to
+
+@router.get("/api/owner/billing/metrics")
+def owner_billing_metrics(frm: str = "", to: str = "", u=Depends(R("usage_admin"))):
+    _owner_only()
+    from . import billing_metrics as M
+    a, b = _range(frm, to)
+    return {"platform": M.platform(a, b), "by_action": M.actions(a, b), "alerts": M.alerts(b, notify=False)}
+
+@router.get("/api/owner/billing/actions")
+def owner_billing_actions(frm: str = "", to: str = "", u=Depends(R("usage_admin"))):
+    _owner_only()
+    from . import billing_metrics as M
+    a, b = _range(frm, to); return {"from": a, "to": b, "by_action": M.actions(a, b)}
+
+@router.get("/api/owner/billing/tenants/{tid}")
+def owner_billing_tenant(tid: str, frm: str = "", to: str = "", u=Depends(R("usage_admin"))):
+    _owner_only()
+    from . import billing_metrics as M
+    a, b = _range(frm, to); return M.tenant(tid, a, b)
+
+@router.get("/api/owner/billing/revshare")
+def owner_revshare(period: str, format: str = "json", u=Depends(R("usage_admin"))):
+    """MBang 30% of net member revenue (DFY 80/20). Reporting only: owner approval required, executed=False, nothing is paid or sent."""
+    _owner_only()
+    import re as _re
+    from fastapi.responses import PlainTextResponse
+    from . import billing_metrics as M
+    if not _re.fullmatch(r"\d{4}-\d{2}", period or ""): raise HTTPException(400, "period must be YYYY-MM")
+    if format == "csv": return PlainTextResponse(M.revshare_csv(period), media_type="text/csv",
+                                                  headers={"Content-Disposition": f'attachment; filename="mbang-revshare-{period}.csv"'})
+    return M.revshare(period)
+
 # ------------------------------------------------------------------ platform owner
 @router.get("/api/owner/credits")
 def all_credits(u=Depends(R("usage_admin"))):

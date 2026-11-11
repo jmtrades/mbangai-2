@@ -17,6 +17,8 @@ export default function OwnerCredits(_: { me: Me; go: (k: string) => void }) {
         subtitle="Every client plan includes a monthly credit allowance; clients buy packs when they run out, so usage costs are prepaid. Your own workspace is never charged."
         actions={<><Demo title="Pitch demo: example workspaces" /><Badge tone={o.data.payments === "live" ? "ok" : "warn"}>Payments: {o.data.payments}</Badge></>} />
       <Workspaces data={o.data} reload={o.reload} />
+      <Metrics />
+      <RevShare />
       <Config cfg={o.data.config} reload={o.reload} />
     </div>
   );
@@ -120,6 +122,61 @@ function Config({ cfg, reload }: { cfg: CreditsConfig; reload: () => void }) {
     </Card>
   );
 }
+/* Billing v2 B4: revenue, margin by action, cohort NRR, deferred revenue and the alerts list (read-only). */
+interface ActionRow { credits: number; revenue: number; provider_cost: number; margin: number; margin_pct: number | null }
+interface MetricsResp {
+  platform: { mrr: number; arr: number; arpu: number; paying: number; collected_subscriptions: number; collected_packs: number; refunds: number; chargebacks: number;
+    breakage_credits: number; deferred_revenue: number; auto_refill_opted_in: number; auto_refill_rate_pct: number; auto_refills: number;
+    free_to_paid_60d_pct: number | null; churned: number; nrr_cohorts: Record<string, number | null> };
+  by_action: Record<string, ActionRow>; alerts: { kind: string; text: string }[];
+}
+const usd = (n: number) => n.toLocaleString("en-GB", { style: "currency", currency: "USD" });
+function Metrics() {
+  const m = useAsync(() => api<MetricsResp>("/api/owner/billing/metrics"), []);
+  if (m.error) return <ErrorBox error={m.error} />;
+  if (!m.data) return <Skeleton className="h-40" />;
+  const p = m.data.platform; const acts = Object.entries(m.data.by_action).sort((a, b) => b[1].revenue - a[1].revenue);
+  const tiles: [string, string][] = [["MRR", usd(p.mrr)], ["ARR", usd(p.arr)], ["ARPU", usd(p.arpu)], ["Paying workspaces", fmt(p.paying)],
+    ["Deferred revenue", usd(p.deferred_revenue)], ["Refunds (30 days)", usd(p.refunds)], ["Chargebacks (30 days)", usd(p.chargebacks)],
+    ["Expired credits (30 days)", fmt(p.breakage_credits)], ["Automatic top-up on", `${fmt(p.auto_refill_opted_in)} (${p.auto_refill_rate_pct}%)`],
+    ["Free to paid (60 days)", p.free_to_paid_60d_pct === null ? "-" : `${p.free_to_paid_60d_pct}%`], ["Moved to Free (unpaid)", fmt(p.churned)]];
+  return (
+    <Card>
+      <CardHeader title="Revenue and margin" subtitle="Last 30 days. Revenue is recognised as credits are used, at the price the member actually paid for them." />
+      {m.data.alerts.length > 0 && <ul role="status" className="mb-4 grid gap-1 border-l-2 border-warn pl-3 text-[13px]">{m.data.alerts.map((a, i) => <li key={i}>{a.text}</li>)}</ul>}
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-4">{tiles.map(([k, v]) => <div key={k}><p className="text-[12.5px] text-muted-foreground">{k}</p><p className="tabular-nums">{v}</p></div>)}</div>
+      <Sub title="Margin by action">
+        {acts.length === 0 ? <p className="text-[13px] text-muted-foreground">No paid usage in this period yet.</p> : (
+          <table className="w-full text-left text-[13px]"><thead><tr className="text-muted-foreground"><th className={th}>Action</th><th className={th}>Credits</th><th className={th}>Revenue</th><th className={th}>Provider cost</th><th className={th}>Margin</th></tr></thead>
+            <tbody>{acts.map(([k, a]) => <tr key={k}><td className="py-1">{k}</td><td className="tabular-nums">{fmt(a.credits)}</td><td className="tabular-nums">{usd(a.revenue)}</td><td className="tabular-nums">{usd(a.provider_cost)}</td>
+              <td className={"tabular-nums " + (a.margin_pct !== null && a.margin_pct < 80 ? "text-bad" : "")}>{a.margin_pct === null ? "-" : `${a.margin_pct}%`}</td></tr>)}</tbody></table>)}
+      </Sub>
+      <Sub title="Net revenue retention by cohort" hint="This month's collected revenue from each sign-up month's paying workspaces, against that cohort's first paying month.">
+        <div className="flex flex-wrap gap-4 text-[13px]">{Object.entries(p.nrr_cohorts).map(([c, v]) => <span key={c} className="tabular-nums">{c}: {v === null ? "-" : `${v}%`}</span>)}</div>
+      </Sub>
+    </Card>
+  );
+}
+
+/* Billing v2 B13: the partner revenue-share statement. Reporting only: owner approval required, nothing is executed or sent. */
+function RevShare() {
+  const now = new Date(); const last = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const [period, setPeriod] = React.useState(`${last.getUTCFullYear()}-${String(last.getUTCMonth() + 1).padStart(2, "0")}`);
+  const r = useAsync(() => api<{ partner: string; partner_total: number; statements: Record<string, { partner_pct: number; net_revenue: number; partner_share: number }> }>(`/api/owner/billing/revshare?period=${period}`), [period]);
+  return (
+    <Card>
+      <CardHeader title={`${r.data?.partner ?? "Partner"} revenue share`} subtitle="Statement only: it needs your approval and nothing is paid or invoiced automatically." actions={
+        <div className="flex items-center gap-2"><Input aria-label="Period (YYYY-MM)" className="h-9 w-28" value={period} onChange={(e) => setPeriod(e.target.value.trim())} />
+          <a className="text-[13px] underline" href={`/api/owner/billing/revshare?period=${period}&format=csv`}>CSV</a></div>} />
+      {r.error ? <ErrorBox error={r.error} /> : !r.data ? <Skeleton className="h-20" /> : (
+        <div className="grid gap-2 text-[13.5px]">
+          {Object.entries(r.data.statements).map(([k, s]) => <p key={k} className="tabular-nums">{k === "dfy" ? "Done-for-you" : "Member net revenue"}: {usd(s.net_revenue)} × {s.partner_pct}% = {usd(s.partner_share)}</p>)}
+          <p className="font-medium tabular-nums">Total for {period}: {usd(r.data.partner_total)}</p>
+        </div>)}
+    </Card>
+  );
+}
+
 function Sub({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return <div className="mt-8 grid gap-2.5"><p className="text-[13px] font-medium">{title}</p>{hint && <p className="-mt-1 max-w-[70ch] text-[12.5px] text-muted-foreground">{hint}</p>}{children}</div>;
 }

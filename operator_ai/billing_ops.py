@@ -73,6 +73,42 @@ def _claw_setup(o):
     return credits.claw_back({"payment_intent": pi, "amount": o["price_minor"], "amount_refunded": o["price_minor"], "id": "setup-refund-" + o["id"]})
 
 
+# ---------------------------------------------------------------- B13 admin actions (each needs a reason; each is audited)
+ADMIN_ACTIONS = ("change_plan", "extend_grace", "unfreeze", "welcome_override")
+
+
+def admin_action(tid, action, by, reason, plan=None, days=7, username=None, now=None):
+    if action not in ADMIN_ACTIONS: raise ValueError("unknown action")
+    if not str(reason or "").strip(): raise ValueError("a reason is required")
+    now = now or time.time(); res = {}
+    with tenancy.use(_client(tid)):
+        credits._wallet()
+        if action == "change_plan":
+            if not plan: raise ValueError("which plan?")
+            credits.set_plan(plan, by=f"{by} (owner: {reason})"[:80]); res = {"plan": plan}
+        elif action == "extend_grace":
+            from . import billing_state as BS
+            st = BS.state()
+            if st["state"] not in ("past_due", "grace"): raise PolicyRefused("Only a workspace that is past due or in grace can get more time.")
+            d = max(1, min(30, int(days or 7)))
+            db.x("UPDATE credit_wallet SET state_since=? WHERE id=1", (float(st["since"] or now) + d * 86400,)); res = {"state": st["state"], "extended_days": d}
+        elif action == "unfreeze":
+            db.x("UPDATE credit_wallet SET frozen=0, updated=? WHERE id=1", (now,)); res = {"frozen": False}
+        elif action == "welcome_override":
+            from . import abuse
+            owner = username or (db.q("SELECT username FROM users WHERE role='owner' ORDER BY rowid LIMIT 1", one=True) or {}).get("username", "owner")
+            with db.use(db.DB):
+                if db.q("SELECT 1 FROM welcome_decisions WHERE tenant=? AND decision='grant'", (tid,), one=True):
+                    raise PolicyRefused("This workspace already had its welcome credits.")
+            res = abuse._grant(tid, owner, now=now, actor=by)
+            with db.use(db.DB):
+                db.x("INSERT INTO welcome_decisions(tenant,username,decision,reasons,ts) VALUES(?,?,?,?,?)",
+                     (tid, owner, "grant", json.dumps([f"owner override: {reason}"])[:1000], now))
+        db.audit(by, "billing_admin_" + action, tid, str(reason)[:200])
+    with db.use(db.DB): db.audit(by, "billing_admin_" + action, tid, str(reason)[:200])
+    return {"tenant": tid, "action": action, **res}
+
+
 # ---------------------------------------------------------------- comps
 def comp(tid, amount, reason, by, expires_days=365, now=None):
     amount = float(amount); now = now or time.time()

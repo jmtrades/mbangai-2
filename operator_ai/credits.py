@@ -655,6 +655,9 @@ def on_stripe_event(ev):
             if ev.get("id"): db.x("DELETE FROM credit_events WHERE event_id=? AND result='processing'", (ev["id"],))
             raise
         if ev.get("id"): db.x("UPDATE credit_events SET result=? WHERE event_id=?", (json.dumps(res, default=str)[:500], ev["id"]))
+        if _v2() and not (res or {}).get("duplicate"):   # B4/B13: collected money (net of tax, refunds, lost disputes) for reporting
+            from . import billing_metrics
+            billing_metrics.record_event(ev, what, t["id"], obj)
         return {"credits_event": what, **(res or {})}
 
 def _period(sub):

@@ -126,6 +126,8 @@ def run(transport=None, now=None):
             db.x("UPDATE credit_orders SET session_id=? WHERE id=?", ("", oid))
             credits.fulfil(oid, payment_intent=pi.get("id") or "", by="auto-refill")
             if pi.get("id"): credits._link("pi:" + pi["id"], tid)
+            from . import billing_metrics
+            billing_metrics.record("ar_" + (pi.get("id") or oid), tid, "pack", p["price_minor"], 0, p["currency"], now, oid)
             sym = {"usd": "$", "gbp": "£"}.get(p["currency"], "")
             _notice("auto_refill_receipt", f"We added {p['label']} to your credits using your saved card ({sym}{p['price_minor'] / 100:,.2f}). "
                     "You can change or turn off automatic top-up in Billing.", oid)
