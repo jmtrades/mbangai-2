@@ -278,16 +278,16 @@ def design_tokens(root):
         if re.search(r"text-transform\s*:\s*uppercase", blk) and "letter-spacing" in blk:
             fs = re.search(r"font-size\s*:\s*([\d.]+px)", blk); lsp = re.search(r"letter-spacing\s*:\s*([\d.]+em)", blk)
             if fs and lsp: label = f"{fs.group(1)}/{lsp.group(1)}/upper"; break
-    cont = re.search(r"max-width\s*:\s*(\d{3,4})px", _rule(css, r"\.(?:container|wrap|inner)[\w-]*") or "")
+    cont = re.search(r"max-width\s*:\s*(\d{3,4})px", res(_rule(css, r"\.(?:container|wrap|inner)[\w-]*") or ""))
     pads = [int(x) for x in re.findall(r"(\d{2,3})px", _prop(_rule(css, "section"), "padding") or "")]
-    rad = re.findall(r"border-radius\s*:\s*(\d+)px", css)
+    rad = [int(x) for x in re.findall(r"border-radius\s*:\s*(\d+)px", res(css)) if int(x) < 48]   # pills and circles aren't the card radius
     imgs = _imgs(root)
     imagery = sorted({"real_photo" if i["kind"] == "photo" else "proof_screenshot" for i in imgs if i["kind"] != "logo"})
     motion = "reveal" if re.search(r"\.reveal|data-reveal|intersectionobserver", css + " " + " ".join(n.ident() for n in root.iter()), re.I) else "none"
     if motion == "reveal" and "prefers-reduced-motion" in css: motion = "reveal+reduced-motion"
     return {"mode": mode, "bg": m.group(0) if m else "", "accent_treatment": emph, "button": button, "head_font": head_font, "head_weight": weight,
             "tracking_em": float(tr.group(1)) if tr else 0.0, "label_style": label, "container_px": int(cont.group(1)) if cont else None,
-            "section_pad_px": sorted(set(pads))[:2] or None, "radius_px": max(map(int, rad), default=0) or None, "imagery": imagery, "motion": motion}
+            "section_pad_px": sorted(set(pads))[:2] or None, "radius_px": max(rad, default=0) or None, "imagery": imagery, "motion": motion}
 
 
 def tracking(root):

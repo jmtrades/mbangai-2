@@ -124,12 +124,12 @@ def fallback(sec, f, bp):
         return {"eyebrow": f["event_line"] or "Free training", "h1_pre": f"How {f['audience']} can", "h1_em": f["outcome"],
                 "h1_post": (f"in {f['timeframe']}" if f["timeframe"] else "") + (f" with {mech}" if mech else ""),
                 "sub": f"A free live training hosted by {f['host']}. Bring your questions; you'll leave with a plan you can use the same week.",
-                "cta": "Save my seat", "micro": "Free" + (f" · {f['minutes']} minutes" if f["minutes"] else "") + (f" · {f['replay']}" if f["replay"] else "")}
+                "cta": "Save my seat", "micro": "No cost" + (f" · a {f['minutes']}-minute session" if f["minutes"] else "") + (f" · {f['replay']}" if f["replay"] else "")}
     if t == "learn":
         pts = f["learn_points"] or [f"Where most {f['audience']} lose time, and the simple fix", f"The plan behind {mech or 'the method'}, step by step",
                                     "What to do first, what to stop doing and what to ignore", "How to tell within a week whether it's working",
                                     "The questions to ask before you spend another penny"]
-        return {"label": roman + "What you walk out with", "h2": "What you'll learn", "bullets": pts, "cta": "Save my seat", "micro": "Free. Live."}
+        return {"label": roman + "What you leave with", "h2": "Inside the training", "bullets": pts, "cta": "Save my seat", "micro": "Free. Live."}
     if t == "host":
         return {"label": roman + "Your host", "h2": f"Meet {f['host']}", "bio": [f["bio"] or f"{f['host']} runs {f['brand'] or 'the business'} and teaches what they use every week."]}
     if t == "proof_dashboard": return {"label": roman + "The proof", "h2": "Real results, unedited"}
