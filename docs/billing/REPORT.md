@@ -65,22 +65,9 @@ It then publishes the lookup_key → price id map into the price book. Run it wi
 
 ## Price book
 
-Version `pb-2026-11-11`. The tables are in `docs/billing/PRICING.md`. Video costs 80 credits a second at 1080p (5 s = 400) and 300 a second at 4K (5 s = 1,500).
+Version `pb-2026-11-11b` (repriced 11 Nov 2026 on Junior's 4.5x rule). The full table, with the old price, worst-case cost and multiple for each action, is in `docs/billing/PRICING.md`. Video costs 100 credits a second at 1080p (5 s = 500) and 450 a second at 4K (5 s = 2,250). The browser-run cap is 4,200 credits (60 minutes).
 
-**4x floor check (projection; every provider price in ai_pricing.json is `verified: false`).** At the cheapest way to buy credits, the Agency founding annual price ($0.003323 per credit), 8 actions fall below 4x:
-
-| Action | Ratio |
-|---|---:|
-| chat_quick | 2.49 |
-| coach_answer | 2.77 |
-| video_review | 2.77 |
-| video_4k | 3.16 |
-| image | 3.32 |
-| browser_minute | 3.32 |
-| report_weekly | 3.32 |
-| video_1080p | 3.72 |
-
-Every other action is at or above 4.15. Nothing was repriced. Junior decides.
+**4.5x floor (projection; every provider price in ai_pricing.json is `verified: false`).** At the cheapest credit price (Agency founding annual, $0.003323 a credit), every action now sells for at least 4.5x its worst-case cost. The lowest are funnel build, webinar build and realtime voice at 4.57x. Before the reprice, 14 of 17 actions were under 4.5x (8 were under 4x). `validate()` refuses to publish a book with any action under 4.5x, and a test fails if any default action drops under it.
 
 ## Migration
 

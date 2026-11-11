@@ -24,7 +24,7 @@ HIGGSFIELD_QUALITY = {
               "aspects": ["1:1", "4:5", "9:16", "16:9"], "min_long_side": 3000, "min_long_side_by_aspect": {"1:1": 2880}, "credits": 15.0,
               "retry_ladder": [{"variant": "sunburst"}, {"variant": "flare"}]},
     "video": {"model": "kling3_0", "params": {"mode": "std", "duration": 5, "sound": "off"},
-              "why": "Kling 3.0 at the 1080p profile by default (billing v2: 80 credits/s); native 4K (300 credits/s) only when the "
+              "why": "Kling 3.0 at the 1080p profile by default (billing v2: 100 credits/s); native 4K (450 credits/s) only when the "
                      "plan includes it and the member picks it. Silent because ad copy goes in the caption, no voices/people",
               "aspects": ["9:16", "16:9", "1:1"], "min_short_side": 1080, "min_duration": 4.5, "credits": 30.0,
               "retry_ladder": [{}, {}]},

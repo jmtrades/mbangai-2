@@ -7,7 +7,7 @@ prices, rollover, the free allowance, auto-refill defaults and the revenue-share
 Versions are immutable: publish() writes a NEW version (owner only, audited) into the owner database (price_book_history) and makes
 it current (DATA_DIR/price_book.json). An existing version id can never be overwritten. Ledger rows record the version they used.
 
-The provider cost basis below is a worst-case ESTIMATE per unit, used only by floor_check() (no action may sell below 4x its cost at
+The provider cost basis below is a worst-case ESTIMATE per unit, used only by floor_check() (no action may sell below FLOOR_MULTIPLE = 4.5x its cost at
 the cheapest credit price). The prices are list prices checked 11 Nov 2026 (sources in ai_pricing.json); they are not verified
 invoices.
 """
@@ -17,6 +17,7 @@ from . import db
 
 FALLBACK_MULTIPLIER = 8
 FALLBACK_CREDIT_USD = 0.006
+FLOOR_MULTIPLE = 4.5   # no action may sell below 4.5x its worst-case provider cost at the CHEAPEST credit price (Junior, 11 Nov 2026)
 UNLIMITED = None
 
 _PLAN = lambda label, credits, usd, gbp, fusd, fgbp, ausd, agbp: {
@@ -25,29 +26,29 @@ _PLAN = lambda label, credits, usd, gbp, fusd, fgbp, ausd, agbp: {
                "gbp": {"m": gbp, "y": agbp, "founding_m": fgbp, "founding_y": fgbp * 10}}}
 
 DEFAULT_BOOK = {
-    "version": "pb-2026-11-11",
+    "version": "pb-2026-11-11b",   # 11 Nov 2026: every action >= 4.5x worst-case cost at the cheapest credit price (Junior)
     "currency_books": {"usd": {"symbol": "$"}, "gbp": {"symbol": "£"}},
     "default_currency": "usd",
     "actions": {   # credits per unit
-        "chat_quick": {"credits": 6, "unit": "reply"},
-        "coach_answer": {"credits": 25, "unit": "answer"},
-        "vsl_script": {"credits": 150, "unit": "script"},
+        "chat_quick": {"credits": 12, "unit": "reply"},
+        "coach_answer": {"credits": 45, "unit": "answer"},
+        "vsl_script": {"credits": 175, "unit": "script"},
         "ad_review": {"credits": 100, "unit": "review"},
         "funnel_review": {"credits": 150, "unit": "page audit"},
-        "video_review": {"credits": 25, "unit": "minute of video"},
-        "funnel_build": {"credits": 1000, "unit": "build"},
-        "webinar_build": {"credits": 1500, "unit": "build"},
-        "image": {"credits": 100, "unit": "image"},
-        "video_1080p": {"credits": 80, "unit": "second"},
-        "video_4k": {"credits": 300, "unit": "second"},
-        "voice_minute": {"credits": 40, "unit": "minute"},
-        "voice_realtime_minute": {"credits": 100, "unit": "minute"},
-        "browser_minute": {"credits": 50, "unit": "minute"},
-        "followup_message": {"credits": 8, "unit": "message"},
-        "report_weekly": {"credits": 50, "unit": "report"},
+        "video_review": {"credits": 45, "unit": "minute of video"},
+        "funnel_build": {"credits": 1100, "unit": "build"},
+        "webinar_build": {"credits": 1650, "unit": "build"},
+        "image": {"credits": 140, "unit": "image"},
+        "video_1080p": {"credits": 100, "unit": "second"},
+        "video_4k": {"credits": 450, "unit": "second"},
+        "voice_minute": {"credits": 45, "unit": "minute"},
+        "voice_realtime_minute": {"credits": 110, "unit": "minute"},
+        "browser_minute": {"credits": 70, "unit": "minute"},
+        "followup_message": {"credits": 10, "unit": "message"},
+        "report_weekly": {"credits": 70, "unit": "report"},
         "human_call_participant_minute": {"credits": 1, "unit": "participant-minute"},
     },
-    # Worst-case provider cost per unit (USD), ESTIMATES for the 4x floor check only. Token figures use grok-4.20 list prices
+    # Worst-case provider cost per unit (USD), ESTIMATES for the 4.5x floor check only. Token figures use grok-4.20 list prices
     # ($1.25/M in, $2.50/M out); media and voice use the list prices in ai_pricing.json (checked 11 Nov 2026, unverified).
     "cost_basis": {
         "chat_quick": {"usd": 0.008, "basis": "6k in + 0.5k out tokens"},
@@ -179,6 +180,8 @@ def validate(book):
     _num(book.get("fallback_credit_usd", FALLBACK_CREDIT_USD), "fallback_credit_usd", 0.0001)
     missing = [k for k in DEFAULT_BOOK["actions"] if k not in (book.get("actions") or {})]
     if missing: raise ValueError("every action needs a price: missing " + ", ".join(missing))
+    below = floor_check(book=book)["below"]
+    if below: raise ValueError(f"these actions would sell below {FLOOR_MULTIPLE:g}x their worst-case cost at the cheapest credit price: " + ", ".join(below))
     return True
 
 def publish(draft, by, note=""):
@@ -251,16 +254,19 @@ def credit_prices(book=None):
             amt, cr = pack_price(pid, "usd", member, b); out[f"pack:{pid}:{'member' if member else 'list'}"] = amt / cr
     return out
 
-def floor_check(min_ratio=4.0, credit_usd=None, book=None):
+def floor_check(min_ratio=None, credit_usd=None, book=None):
     """Every action's price at credit_usd (default: the CHEAPEST way to buy credits) divided by its worst-case provider cost.
     Returns {"credit_usd", "cheapest", "ratios": {action: ratio}, "below": [actions under min_ratio]}."""
+    min_ratio = FLOOR_MULTIPLE if min_ratio is None else min_ratio
     b = book or current(); prices = credit_prices(b)
     cheapest = min(prices.items(), key=lambda kv: kv[1]) if prices else ("fallback", b.get("fallback_credit_usd", FALLBACK_CREDIT_USD))
-    cu = float(credit_usd if credit_usd is not None else cheapest[1]); ratios = {}
+    cu = float(credit_usd if credit_usd is not None else cheapest[1]); raw = {}
     for k, a in b["actions"].items():
         basis = ((b.get("cost_basis") or {}).get(k) or {}).get("usd")
-        if basis: ratios[k] = round(float(a["credits"]) * cu / float(basis), 2)
-    return {"credit_usd": round(cu, 6), "cheapest": cheapest[0], "ratios": ratios, "below": sorted(k for k, r in ratios.items() if r < min_ratio)}
+        if basis: raw[k] = float(a["credits"]) * cu / float(basis)
+    # "below" uses the unrounded ratio, so 4.496x never passes as 4.50x
+    return {"credit_usd": round(cu, 6), "cheapest": cheapest[0], "ratios": {k: round(r, 2) for k, r in raw.items()},
+            "below": sorted(k for k, r in raw.items() if r < min_ratio)}
 
 
 # ---------------------------------------------------------------- feature flags (owner database settings; money flags are box-only)

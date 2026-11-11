@@ -24,22 +24,22 @@ def _left(): return credits._wallet()["allowance_left"]
 
 
 def test_video_prices_match_the_book(ws):
-    assert credits.cost("video_4k", 5) == 1500 and credits.cost("video_1080p", 5) == 400
+    assert credits.cost("video_4k", 5) == 2250 and credits.cost("video_1080p", 5) == 500
 
 
 def test_hold_covers_the_worst_case(ws):
     before = _left()
     h = credits.reserve_action("video_1080p", 5, job_id="j-worst")
-    assert _left() == before - 400
+    assert _left() == before - 500
     row = db.q("SELECT * FROM credit_holds WHERE id=?", (h,), one=True)
-    assert row["status"] == "held" and row["amount"] == 400 and row["action"] == "video_1080p"
+    assert row["status"] == "held" and row["amount"] == 500 and row["action"] == "video_1080p"
 
 
 def test_settle_below_the_hold_refunds_the_difference(ws):
     before = _left()
-    h = credits.reserve_action("browser_minute", 60, job_id="j-less")          # 3,000 held
-    assert credits.settle(h, 7, provider_cost_usd=0.35) == 350
-    assert _left() == before - 350 and credits.settle(h, 7) == 0              # second settle is a no-op
+    h = credits.reserve_action("browser_minute", 60, job_id="j-less")          # 4,200 held
+    assert credits.settle(h, 7, provider_cost_usd=0.35) == 490
+    assert _left() == before - 490 and credits.settle(h, 7) == 0              # second settle is a no-op
     assert L.verify_ledger()["ok"]
 
 
@@ -51,8 +51,8 @@ def test_settle_above_the_hold_is_refused(ws):
 
 def test_failure_releases_everything(ws):
     before = _left()
-    h = credits.reserve_action("video_4k", 5, job_id="j-fail"); assert _left() == before - 1500
-    assert credits.release(h, "failed") == 1500 and _left() == before
+    h = credits.reserve_action("video_4k", 5, job_id="j-fail"); assert _left() == before - 2250
+    assert credits.release(h, "failed") == 2250 and _left() == before
     assert L.verify_ledger()["ok"]
 
 
@@ -69,8 +69,8 @@ def test_media_job_finish_settles_or_releases(ws):
     before = _left()
     ok = {"_hold": credits.reserve_action("video_1080p", 5, job_id="m1"), "_qty": 5, "_cost": 0.357, "request_id": "r1"}
     bad = {"_hold": credits.reserve_action("video_1080p", 5, job_id="m2"), "_qty": 5, "request_id": "r2"}
-    assert M.finish_job(ok, True) == 400 and M.finish_job(bad, False, "nsfw") == 400
-    assert _left() == before - 400 and L.verify_ledger()["ok"]
+    assert M.finish_job(ok, True) == 500 and M.finish_job(bad, False, "nsfw") == 500
+    assert _left() == before - 500 and L.verify_ledger()["ok"]
 
 
 class Clock:
@@ -81,13 +81,13 @@ class Clock:
 def test_browser_loop_detector_stops_and_settles(ws):
     before = _left(); clk = Clock()
     run = BM.BrowserRun(job_id="b-loop", clock=clk).start()
-    assert run.held_minutes == 60 and _left() == before - 3000
+    assert run.held_minutes == 60 and _left() == before - 4200
     for i in range(BM.REPEAT_LIMIT - 1):
         clk.t += 20; run.observe("click", {"x": 1}); run.state(f"page {i}")
     clk.t += 20
     with pytest.raises(BM.Stop) as e: run.observe("click", {"x": 1})
     assert e.value.why == "loop" and run.stopped == "loop"
-    assert _left() == before - 2 * 50                                    # 100 s = 2 started minutes, the rest went back
+    assert _left() == before - 2 * 70                                    # 100 s = 2 started minutes, the rest went back
     assert db.q("SELECT status FROM credit_holds WHERE id=?", (run.hold,), one=True)["status"] == "committed"
 
 
@@ -97,25 +97,25 @@ def test_browser_idle_for_3_minutes_stops(ws):
     clk.t += 60; run.observe("scroll", {"y": 1}); run.state("same page")
     clk.t += BM.IDLE_SECS
     with pytest.raises(BM.Stop) as e: run.observe("scroll", {"y": 2})
-    assert e.value.why == "idle" and run.settled == 4 * 50
+    assert e.value.why == "idle" and run.settled == 4 * 70
 
 
 def test_browser_per_run_cap_is_enforced(ws, monkeypatch):
-    monkeypatch.setattr(BM, "caps", lambda: {"minutes": 10, "credits": 3000})
+    monkeypatch.setattr(BM, "caps", lambda: {"minutes": 10, "credits": 4200})
     before = _left(); clk = Clock(); run = BM.BrowserRun(job_id="b-cap", clock=clk).start()
-    assert run.held_minutes == 10 and _left() == before - 500
+    assert run.held_minutes == 10 and _left() == before - 700
     for i in range(9):
         clk.t += 60; run.observe("step", {"i": i}); run.state(i)
     clk.t += 60
     with pytest.raises(BM.Stop) as e: run.observe("step", {"i": 99})
-    assert e.value.why == "cap" and run.settled == 500 and _left() == before - 500
+    assert e.value.why == "cap" and run.settled == 700 and _left() == before - 700
 
 
 def test_browser_run_context_settles_started_minutes(ws):
     before = _left(); clk = Clock()
     with BM.BrowserRun(job_id="b-ctx", clock=clk) as run:
         clk.t += 61; run.observe("open", {}); run.state("a")
-    assert run.settled == 100 and _left() == before - 100 and L.verify_ledger()["ok"]
+    assert run.settled == 140 and _left() == before - 140 and L.verify_ledger()["ok"]
 
 
 def test_owner_workspace_is_never_held():
@@ -128,12 +128,12 @@ def test_billed_action_holds_big_and_charges_small_on_success(ws):
     from operator_ai import usage
     before = _left()
     with usage.billed("funnel_build") as h:
-        assert h and _left() == before - 1000 and usage.current_action()["action"] == "funnel_build"
+        assert h and _left() == before - 1100 and usage.current_action()["action"] == "funnel_build"
         with usage.billed("coach_answer") as inner: assert inner is None        # nested: metered only, never a second charge
         assert credits.cost("tokens", 5000) == 0                                # tokens inside an action are cost-only
-    assert _left() == before - 1000 and not usage.action_active()
-    with usage.billed("coach_answer") as h2: assert h2 is None                  # 25 credits: charged on success, no hold
-    assert _left() == before - 1025
+    assert _left() == before - 1100 and not usage.action_active()
+    with usage.billed("coach_answer") as h2: assert h2 is None                  # 45 credits: charged on success, no hold
+    assert _left() == before - 1145
 
 
 def test_billed_action_failure_charges_nothing(ws):

@@ -110,10 +110,10 @@ def test_every_write_is_idempotent_on_replay(ws):
 def test_holds_reserve_release_and_commit_keep_the_invariant(ws):
     credits.set_plan("growth"); credits._wallet()
     h = credits.reserve_action("video_4k", 5, job_id="job-1"); assert credits.reserve_action("video_4k", 5, job_id="job-1") == h   # same job: same hold
-    assert credits._wallet()["allowance_left"] == 40000 - 1500
-    assert credits.release(h) == 1500 and credits._wallet()["allowance_left"] == 40000
-    h2 = credits.reserve_action("video_4k", 5, job_id="job-2"); assert credits.commit(h2) == 1500 and credits.commit(h2) == 0
-    assert credits._wallet()["allowance_left"] == 40000 - 1500 and L.verify_ledger()["ok"]
+    assert credits._wallet()["allowance_left"] == 40000 - 2250
+    assert credits.release(h) == 2250 and credits._wallet()["allowance_left"] == 40000
+    h2 = credits.reserve_action("video_4k", 5, job_id="job-2"); assert credits.commit(h2) == 2250 and credits.commit(h2) == 0
+    assert credits._wallet()["allowance_left"] == 40000 - 2250 and L.verify_ledger()["ok"]
 
 
 def test_verify_ledger_detects_tampering(ws):

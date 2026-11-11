@@ -1,28 +1,28 @@
-# MBang AI pricing (price book `pb-2026-11-11`, 11 Nov 2026)
+# MBang AI pricing (price book `pb-2026-11-11b`, 11 Nov 2026)
 
 Source: `operator_ai/price_book.py` `DEFAULT_BOOK`, which implements Junior's billing prompt (section 1). Provider costs come from `operator_ai/ai_pricing.json`. Every entry there is still `verified: false`, so the margins below are **projections** until Junior confirms the provider prices.
 
 ## Credit actions
 
-| Action | Credits | Per |
-|---|---:|---|
-| Quick chat reply | 6 | reply |
-| Coaching answer | 25 | answer |
-| VSL script | 150 | script |
-| Ad review | 100 | review |
-| Funnel review | 150 | page audit |
-| Video review | 25 | minute of video |
-| Funnel build | 1,000 | build |
-| Webinar build | 1,500 | build |
-| Image | 100 | image |
-| Video 1080p | 80 | second (5 s = 400) |
-| Video 4K | 300 | second (5 s = 1,500) |
-| Voice | 40 | minute |
-| Voice realtime | 100 | minute |
-| Browser agent | 50 | minute |
-| Follow-up message | 8 | message |
-| Weekly report | 50 | report |
-| Human call participant | 1 | participant-minute |
+| Action | Credits | Per | Was | Worst-case cost (USD) | Sells for at cheapest credit (USD) | Multiple |
+|---|---:|---|---:|---:|---:|---:|
+| Quick chat reply | 12 | reply | 6 | 0.0080 | 0.0399 | 4.98x |
+| Coaching answer | 45 | answer | 25 | 0.0300 | 0.1495 | 4.99x |
+| VSL script | 175 | script | 150 | 0.1200 | 0.5815 | 4.85x |
+| Ad review | 100 | review | 100 | 0.0600 | 0.3323 | 5.54x |
+| Funnel review | 150 | page audit | 150 | 0.1000 | 0.4985 | 4.99x |
+| Video review | 45 | minute of video | 25 | 0.0300 | 0.1495 | 4.99x |
+| Funnel build | 1,100 | build | 1,000 | 0.8000 | 3.6553 | 4.57x |
+| Webinar build | 1,650 | build | 1,500 | 1.2000 | 5.4829 | 4.57x |
+| Image | 140 | image | 100 | 0.1000 | 0.4652 | 4.65x |
+| Video 1080p | 100 | second (5 s = 500) | 80 | 0.0714 | 0.3323 | 4.65x |
+| Video 4K | 450 | second (5 s = 2,250) | 300 | 0.3151 | 1.4953 | 4.75x |
+| Voice | 45 | minute | 40 | 0.0300 | 0.1495 | 4.99x |
+| Voice realtime | 110 | minute | 100 | 0.0800 | 0.3655 | 4.57x |
+| Browser agent | 70 | minute | 50 | 0.0500 | 0.2326 | 4.65x |
+| Follow-up message | 10 | message | 8 | 0.0060 | 0.0332 | 5.54x |
+| Weekly report | 70 | report | 50 | 0.0500 | 0.2326 | 4.65x |
+| Human call participant | 1 | participant-minute | 1 | 0.0005 | 0.0033 | 6.65x |
 
 ## Plans (monthly / annual; founding monthly)
 
@@ -54,4 +54,10 @@ Top-ups expire 12 months after purchase. Unused allowance rolls over once, cappe
 
 ## Floor check (projection)
 
-The automated 4x check (`tests/test_price_book.py`) compares every action's credit price against its worst-case provider cost at the cheapest credit price. The open finding is that eight actions fall below 4x at the Agency founding annual price. This is listed in `REPORT.md` for Junior to decide; nothing was repriced.
+Rule (Junior, 11 Nov 2026): every action sells for **at least 4.5x** its worst-case provider cost, measured at the cheapest credit price we sell: Agency founding annual, $9,970 / 12 / 250,000 = $0.003323 a credit. The table above shows the result: the lowest multiple is 4.57x (funnel build, webinar build, realtime voice).
+
+- `pb-2026-11-11b` raised 14 of 17 actions; ad review, funnel review and human call participant were already above 4.5x (the "Was" column). Plans and packs are unchanged.
+- `price_book.validate()` refuses to publish any book with an action under 4.5x (`FLOOR_MULTIPLE`).
+- `tests/test_price_book.py::test_floor_check_four_x` fails if any action is under 4.5x. `test_publishing_a_below_floor_book_is_refused` checks the refusal.
+- Provider costs are still `verified: false` in `ai_pricing.json`. If a provider raises a price, the test fails until the action is repriced.
+- A price book already published on the live disk (`DATA_DIR/price_book.json`) wins over these defaults. The readiness check flags a below-floor live book; publish `pb-2026-11-11b` (or newer) from the owner page to apply it.

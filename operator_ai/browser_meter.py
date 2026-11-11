@@ -1,6 +1,6 @@
 """Billing v2 B3: browser / computer-agent minutes.
 
-One BrowserRun per agent run or browser session. It holds the worst case up front (the per-run cap: 60 minutes / 3,000 credits by
+One BrowserRun per agent run or browser session. It holds the worst case up front (the per-run cap: 60 minutes / 4,200 credits (60 x 70) by
 default, owner-configurable), bills per STARTED minute from start to stop, and stops the run early when it is going nowhere:
   * the same tool call with the same arguments 5 times in a row, or
   * no page or state change for 3 minutes.
@@ -10,7 +10,7 @@ import hashlib, json, math, threading, time
 
 ACTION = "browser_minute"
 CAP_MINUTES = 60
-CAP_CREDITS = 3000
+CAP_CREDITS = 4200   # 60 minutes at 70 credits (pb-2026-11-11b)
 REPEAT_LIMIT = 5
 IDLE_SECS = 180
 

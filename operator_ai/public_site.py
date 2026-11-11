@@ -79,7 +79,9 @@ def og_image(): return _file(BRAND / "og-image.png", "image/png")
 
 
 @router.get("/icon.svg", include_in_schema=False)
-def icon_svg(): return _file(WEB_PUBLIC / "icon.svg", "image/svg+xml")
+def icon_svg():   # the built copy (web/dist) is what the deploy always has; web/public is the source
+    d = WEB_PUBLIC.parent / "dist" / "icon.svg"
+    return _file(d if d.is_file() else WEB_PUBLIC / "icon.svg", "image/svg+xml")
 
 
 @router.get("/manifest.webmanifest", include_in_schema=False)
