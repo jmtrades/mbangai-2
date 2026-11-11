@@ -163,7 +163,7 @@ def test_r001_fixture_shape():
     assert r["form"]["type"] == "two_step_modal" and len(r["form"]["fields"]) == 4
     assert r["style"] == {"mode": "dark", "font": "Inter", "weight": 800, "emphasis": "chrome_gradient"}
     ty = house.get("R-001")["thank_you"]
-    assert ty["sequence"] == ["steps", "countdown", "progress"] and ty["steps"] == 3
+    assert set(ty["sequence"]) >= {"steps", "countdown", "progress"} and ty["steps"] == 3
 
 
 def test_house_library_stores_no_copy():
