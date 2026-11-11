@@ -452,3 +452,23 @@ Card operations (writes carry an `Idempotency-Key` from the approval):
 - `cancel_membership` (change gate): at period end by default, or immediately.
 
 **Limitation:** Whop's public API has no app-initiated "charge this customer now" call, so there is no direct charge action. Payments go through checkout links.
+
+## QuickBooks Online (Intuit)
+
+1. In the Intuit developer portal, add the redirect `https://mbangai.com/oauth/quickbooks/callback` under the app's Keys & credentials.
+2. Set `OPERATOR_QUICKBOOKS_CLIENT_ID` and `OPERATOR_QUICKBOOKS_CLIENT_SECRET` in Render. Both are NEEDS-VERIFY.
+3. Leave `OPERATOR_QUICKBOOKS_MODE` unset (sandbox). Set it to `live` only at go-live. The mode picks the API host: `sandbox-quickbooks.api.intuit.com` or `quickbooks.api.intuit.com`.
+   - Intuit issues separate development and production keys. Only one pair was collected, so a production key pair (after Intuit's app assessment) may be needed for live.
+
+Connect asks for `com.intuit.quickbooks.accounting`. Intuit sends the company id (`realmId`) with the code; it is stored, and a callback without one stores nothing. The company name comes from CompanyInfo.
+
+Tokens:
+- Access tokens last an hour and refresh automatically.
+- Refresh tokens rotate; the newest is kept.
+- Disconnect revokes at `developer.api.intuit.com/v2/oauth2/tokens/revoke`.
+
+Card operations (every write sends Intuit's `requestid` from the approval, so a retry returns the first result):
+- `create_customer`, `create_item`, `create_invoice` (not emailed), `record_payment` (bookkeeping only, no money moves), `create_expense`: write gate.
+- `send_invoice`: send gate (emails the customer).
+
+Payments scope (QuickBooks Payments) is not requested. Add it only if the Intuit app has Payments enabled.

@@ -33,7 +33,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_LINKEDIN_CLIENT_ID": "liid", "OPERATOR_LINKEDIN_CLIENT_SECRET": "lisec",
        "OPERATOR_PAYPAL_CLIENT_ID": "ppid", "OPERATOR_PAYPAL_CLIENT_SECRET": "ppsec",
        "OPERATOR_SQUARE_SANDBOX_APP_ID": "sqsbid", "OPERATOR_SQUARE_SANDBOX_SECRET": "sqsbsec", "OPERATOR_SQUARE_PROD_APP_ID": "sqprid", "OPERATOR_SQUARE_PROD_SECRET": "sqprsec",
-       "OPERATOR_WHOP_CLIENT_ID": "app_whopid", "OPERATOR_WHOP_CLIENT_SECRET": "whsec"}
+       "OPERATOR_WHOP_CLIENT_ID": "app_whopid", "OPERATOR_WHOP_CLIENT_SECRET": "whsec",
+       "OPERATOR_QUICKBOOKS_CLIENT_ID": "qbid", "OPERATOR_QUICKBOOKS_CLIENT_SECRET": "qbsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -817,3 +818,35 @@ def test_whop_pkce_json_exchange_keeps_company_refresh_rotates_and_sandbox(app, 
     u, q = _go(c, "whop", "whop"); assert u.netloc == "sandbox-api.whop.com" and oc._url("whop", "token") == "https://sandbox-api.whop.com/oauth/token"
     monkeypatch.setenv("OPERATOR_WHOP_SCOPES", "openid email member:basic:read")
     u, q = _go(c, "whop", "whop"); assert q["scope"] == "openid email member:basic:read"
+
+
+# ------------------------------------------------------------------ QuickBooks
+def test_quickbooks_stores_realm_id_sandbox_host_refresh_and_revoke(app, net, creds, monkeypatch):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    monkeypatch.delenv("OPERATOR_QUICKBOOKS_MODE", raising=False)
+    net.on("POST", "oauth.platform.intuit.com/oauth2/v1/tokens/bearer", {"access_token": "qb_a1", "refresh_token": "qb_r1", "expires_in": 3600},
+           {"access_token": "qb_a2", "refresh_token": "qb_r2", "expires_in": 3600})
+    net.on("GET", "sandbox-quickbooks.api.intuit.com/v3/company/9130355/companyinfo/9130355", {"CompanyInfo": {"CompanyName": "Sandbox Co"}})
+    net.on("POST", "developer.api.intuit.com/v2/oauth2/tokens/revoke", {})
+    u, q = _go(c, "quickbooks", "quickbooks")
+    assert u.netloc == "appcenter.intuit.com" and q["scope"] == "com.intuit.quickbooks.accounting" and q["redirect_uri"] == f"{BASE}/oauth/quickbooks/callback"
+    r = c.get("/oauth/quickbooks/callback", params={"code": "CODE1", "state": q["state"], "realmId": "9130355"}, follow_redirects=False)
+    assert "connected=quickbooks" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/tokens/bearer")][-1]; assert ex["auth"] == ("qbid", "qbsec") and ex["data"]["code"] == "CODE1"
+    with tenancy.use(tid):
+        assert connections.get("quickbooks")["realm_id"] == "9130355" and oc.oauth_meta("quickbooks")["account"] == "Sandbox Co"
+        oc._meta("quickbooks", expires_at=time.time() + 60)
+        assert hub._live_conn("quickbooks")["token"] == "qb_a2" and oc.oauth_meta("quickbooks")["refresh_token"] == "qb_r2"
+        assert oc.revoke("quickbooks") == "revoked at QuickBooks"
+        rv = [x for x in net.calls if x["url"].endswith("/tokens/revoke")][-1]; assert rv["json"] == {"token": "qb_r2"} and rv["auth"] == ("qbid", "qbsec")
+    st = c.get("/api/mbang/exec/areas/quickbooks").json(); assert not any(x in json.dumps(st) for x in ("qb_a", "qb_r", "qbsec"))
+
+
+def test_quickbooks_callback_without_realm_stores_nothing(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "oauth.platform.intuit.com/oauth2/v1/tokens/bearer", {"access_token": "qb_a1"})
+    u, q = _go(c, "quickbooks", "quickbooks")
+    r = c.get("/oauth/quickbooks/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "oauth_error" in r.headers["location"] and not net.calls
+    with tenancy.use(tid): assert not (connections.get("quickbooks") or {}).get("token")
