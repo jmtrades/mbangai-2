@@ -202,7 +202,7 @@ function EnvCheck() {
         <li key={g.id} className="min-w-0 border-b border-rule/60 py-2">
           <span className="flex items-center justify-between gap-3"><span className="min-w-0 truncate text-[13px]">{g.label}</span><Pill tone={tone(g.state)}>{g.state === "missing" ? "not set" : g.state}</Pill></span>
           <span className="mt-1 block text-[11.5px] text-muted-foreground">{g.names.map((n) => (
-            <span key={n.name} className="mr-3 inline-block break-all">{n.present ? "✓" : n.required ? "✗" : "○"} {n.name}{n.via ? ` (via ${n.via})` : ""}{!n.present && n.default ? ` (default ${n.default})` : ""}</span>))}</span>
+            <span key={n.name} className="mr-3 inline-block break-all">{n.present ? "●" : n.required ? "×" : "○"} {n.name}{n.via ? ` (via ${n.via})` : ""}{!n.present && n.default ? ` (default ${n.default})` : ""}</span>))}</span>
         </li>))}</ul>
       {!open && !groups.some((g) => g.state === "partial") && <p className="text-[12.5px] text-muted-foreground">No connector is half-configured. Use "Show all" for the full list.</p>}
     </section>

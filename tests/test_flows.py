@@ -21,8 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OWNER = {"username": "boss", "role": "owner"}
 COACH = {"username": "coach1", "role": "coach"}
 COACH2 = {"username": "coach2", "role": "coach"}
-LONDON_NOON = datetime(2026, 11, 10, 12, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()
-LONDON_2330 = datetime(2026, 11, 10, 23, 30, tzinfo=ZoneInfo("Europe/London")).timestamp()
+# Pinned in the future (a Tuesday in GMT season): approval hooks stamp next_due with the wall clock, so a pinned "now" in the past stalls resumes.
+LONDON_NOON = datetime(2037, 11, 10, 12, 0, tzinfo=ZoneInfo("Europe/London")).timestamp()
+LONDON_2330 = datetime(2037, 11, 10, 23, 30, tzinfo=ZoneInfo("Europe/London")).timestamp()
 
 @pytest.fixture
 def ws(tmp_path):

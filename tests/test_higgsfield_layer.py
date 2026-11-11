@@ -227,3 +227,18 @@ def test_http_routes(keys, monkeypatch):
     assert client("student").get("/api/mbang/higgsfield/panel").status_code in (401, 403)
     p = client("owner").get("/api/mbang/higgsfield/panel")
     assert p.status_code == 200 and "keys_present" in p.json() and "ksec" not in p.text
+
+
+def test_card_isolation(keys, monkeypatch):
+    card = _card(keys, monkeypatch, "1", member="m1")
+    with pytest.raises(H.HFError) as e: H.approve(card["id"], "m2")                      # another member
+    assert e.value.state == "not_found"
+    monkeypatch.setattr(H, "_tenant", lambda: "client-b")
+    with pytest.raises(H.HFError) as e: H.approve(card["id"], "m1")                      # another workspace
+    assert e.value.state == "not_found"
+    monkeypatch.setattr(H, "_tenant", lambda: "owner")
+    monkeypatch.setattr(H, "_http", lambda m, u, **k: R(200, {"request_id": "r", "status": "queued"}))
+    j = H.approve(card["id"], "m1")[0]
+    assert H.job_for(j["id"], "m1") and H.job_for(j["id"], "m2") is None
+    monkeypatch.setattr(H, "_tenant", lambda: "client-b")
+    assert H.job_for(j["id"], "m1") is None

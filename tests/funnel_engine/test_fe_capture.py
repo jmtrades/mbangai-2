@@ -80,7 +80,7 @@ browser = pytest.mark.skipif(not _can_launch(), reason="no Chromium available")
 @browser
 def test_capture_r001(site, tmp_path):
     C._last_hit.clear(); _H.methods.clear()
-    cap = C.capture(f"{site}/register.html", tenant_dir=tmp_path, robots_fetch=None)
+    cap = C.capture(f"{site}/register.html", tenant_dir=tmp_path, robots_fetch=None, allow_private=True)
     reg = cap["pages"][0]
     assert os.path.getsize(reg["shots"]["desktop"]) > 5000 and os.path.getsize(reg["shots"]["mobile"]) > 5000
     assert reg["modal"]["opened"] and len(reg["modal"]["fields"]) == 4             # revealed, never typed into
@@ -97,7 +97,7 @@ def test_capture_r001(site, tmp_path):
 @browser
 def test_capture_blocks_posts(site, tmp_path):
     C._last_hit.clear(); _H.methods.clear()
-    cap = C.capture(f"{site}/posty.html", tenant_dir=tmp_path, follow=False)
+    cap = C.capture(f"{site}/posty.html", tenant_dir=tmp_path, follow=False, allow_private=True)
     assert any(b["method"] == "POST" for b in cap["blocked"])
     assert not any(m == "POST" for m, _ in _H.methods)
 
@@ -105,4 +105,11 @@ def test_capture_blocks_posts(site, tmp_path):
 @pytest.mark.browser
 @browser
 def test_capture_obeys_robots(site, tmp_path):
-    with pytest.raises(C.CaptureRefused): C.capture(f"{site}/private/x.html", tenant_dir=tmp_path)
+    with pytest.raises(C.CaptureRefused): C.capture(f"{site}/private/x.html", tenant_dir=tmp_path, allow_private=True)
+
+
+def test_ssrf_guard_refuses_private_addresses():
+    launched = []
+    for u in ("http://127.0.0.1/lp", "http://10.0.0.5/lp", "http://169.254.169.254/latest/meta-data", "http://localhost:8080/x", "http://[::1]/x"):
+        with pytest.raises(C.CaptureRefused): C.capture(u, robots_fetch=lambda x: None, launch=lambda: launched.append(1))
+    assert launched == []

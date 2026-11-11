@@ -84,11 +84,21 @@ def _dir(tenant_dir, url):
     return d
 
 
-def capture(url, tenant_dir=None, robots_fetch=None, chrome=None, follow=True, max_pages=3, launch=None):
+def _public(url):
+    """SSRF guard (P8): public http(s) addresses only, via the shared browse.check (scheme/port/credentials/raw-IP/internal names)."""
+    try:
+        from .. import browse
+        browse.check(url); return True
+    except Exception:
+        return False
+
+
+def capture(url, tenant_dir=None, robots_fetch=None, chrome=None, follow=True, max_pages=3, launch=None, allow_private=False):
     """-> {"url", "dir", "pages": [{role, url, html, shots, inventory, modal, countdown, tracking}], "blocked": [non-GET requests aborted]}"""
     p = urlparse(url)
     if p.scheme not in ("http", "https") or not p.hostname: raise CaptureRefused("Only public http(s) pages can be captured.")
     if BLOCKED_HOSTS.search(p.hostname): raise CaptureRefused("Ad Library and social pages aren't captured; paste the advertiser's own landing page instead.")
+    if not allow_private and not _public(url): raise CaptureRefused("Only public web addresses can be captured.")
     if not robots_allows(url, robots_fetch): raise CaptureRefused("The site's robots.txt doesn't allow our research bot on this page.")
     d = _dir(tenant_dir, url)
     blocked, pages, seen = [], [], set()
@@ -106,7 +116,8 @@ def capture(url, tenant_dir=None, robots_fetch=None, chrome=None, follow=True, m
             if u in seen: continue
             if u != url and not robots_allows(u, robots_fetch): continue
             seen.add(u)
-            rec = _capture_one(browser, u, role, d, blocked, len(pages))
+            if not allow_private and not _public(u): continue
+            rec = _capture_one(browser, u, role, d, blocked, len(pages), allow_private)
             pages.append(rec)
             if follow and role == "register":
                 host = urlparse(url).hostname
@@ -125,7 +136,7 @@ def capture(url, tenant_dir=None, robots_fetch=None, chrome=None, follow=True, m
     return {"url": url, "dir": str(d), "pages": pages, "blocked": blocked}
 
 
-def _capture_one(browser, u, role, d, blocked, idx):
+def _capture_one(browser, u, role, d, blocked, idx, allow_private=False):
     rec = {"role": role, "url": u, "shots": {}}
     started = time.time()
     origin = urlparse(u).hostname
@@ -136,6 +147,10 @@ def _capture_one(browser, u, role, d, blocked, idx):
         def route(r, *_):
             if r.request.method != "GET":
                 blocked.append({"method": r.request.method, "url": r.request.url[:200]}); return r.abort()
+            if not allow_private:
+                from .. import browse
+                if not browse._host_ok(r.request.url):
+                    blocked.append({"method": "GET", "url": r.request.url[:200], "why": "non-public"}); return r.abort()
             return r.continue_()
         ctx.route("**/*", route)
         pg = ctx.new_page()

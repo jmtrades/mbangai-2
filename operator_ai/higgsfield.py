@@ -46,6 +46,15 @@ def _log(event, **kw):
         f.write(json.dumps({"at": time.time(), "event": event, **kw}) + "\n")
 
 
+def _tenant():
+    try:
+        from . import tenancy
+        t = tenancy.current()
+        return str((t or {}).get("id") if isinstance(t, dict) else (t or "owner"))
+    except Exception:
+        return "owner"
+
+
 def _http(method, url, **kw):
     import requests
     return requests.request(method, url, timeout=kw.pop("timeout", 30), **kw)
@@ -249,22 +258,25 @@ def propose(member, purpose, model_key, prompts, aspect="1:1", member_name="", r
     bodies = [{"prompt": pr + SAFE_SUFFIX, "aspect_ratio": aspect} for pr in prompts]
     try: total = round(sum(estimate(model_key, b) for b in bodies), 4)
     except HFError as e: return {"state": e.state, "message": MEMBER_FALLBACK, "owner_note": str(e)}
-    card = {"id": uuid.uuid4().hex, "state": "awaiting_approval", "member": str(member), "purpose": purpose, "model": model_key, "count": len(bodies),
+    card = {"id": uuid.uuid4().hex, "state": "awaiting_approval", "member": str(member), "tenant": _tenant(), "purpose": purpose, "model": model_key, "count": len(bodies),
             "estimate_usd": total, "remaining": remaining(member), "bodies": bodies, "created": time.time()}
     cards = _read("cards.json", {}); cards[card["id"]] = card; _write("cards.json", cards)
     return card
 
 
 def approve(card_id, approved_by, sleep=time.sleep):
-    """The member's tap on the card: reserve the estimate, write the job rows (Idempotency-Key first), submit."""
+    """The member's tap on the card: reserve the estimate, write the job rows (Idempotency-Key first), submit.
+    Only the card's own member, in the same workspace, can approve it (a foreign card id reads as not found)."""
     cards = _read("cards.json", {}); card = cards.get(card_id)
-    if not card or card["state"] != "awaiting_approval": raise HFError("That card isn't waiting for approval.", "invalid")
+    if not card or card.get("tenant", "owner") != _tenant() or str(approved_by) != card["member"]:
+        raise HFError("That card wasn't found.", "not_found")
+    if card["state"] != "awaiting_approval": raise HFError("That card isn't waiting for approval.", "invalid")
     reserve(card["member"], card["estimate_usd"], card_id)
     jobs = []
     try:
         for b in card["bodies"]:
             jid = uuid.uuid4().hex
-            job = {"id": jid, "card": card_id, "member": card["member"], "model": card["model"], "idem": str(uuid.uuid4()), "status": "queued", "created": time.time(),
+            job = {"id": jid, "card": card_id, "member": card["member"], "tenant": card.get("tenant", "owner"), "model": card["model"], "idem": str(uuid.uuid4()), "status": "queued", "created": time.time(),
                    "purpose": card["purpose"], "prompt_summary": b["prompt"][:120]}
             _save_job(job)                                     # the key is stored before anything is sent
             d = _call("POST", HM.path(card["model"]), b, idem=job["idem"], sleep=sleep)
@@ -284,6 +296,12 @@ def _save_job(job):
 
 
 def job(jid): return _read("jobs.json", {}).get(jid)
+
+
+def job_for(jid, member):
+    """Job lookup for a caller: same workspace and same member only."""
+    j = job(jid)
+    return j if j and j.get("tenant", "owner") == _tenant() and j.get("member") == str(member) else None
 
 
 # ---------------------------------------------------------------- poll / webhook / complete

@@ -20,6 +20,14 @@ INTERNAL_OK = {
     ("stripe_pay", "payment_link"), ("stripe_pay", "balance"),
     ("email_send", "replies"), ("email_send", "suppress"), ("stripe_pay", "payments"),   # inbox read; local do-not-email list (only stops sends); read
     ("sheets", "report"), ("social_schedule", "queue"), ("social_schedule", "cancel"), ("social_schedule", "list"), ("ads_fix", "audit"),
+    # Connector read-backs (reviewed P8): list/find/query/status only. Notion databases/query, Dropbox files/list_folder and TikTok
+    # video/list + publish/status/fetch are provider read APIs that happen to use POST; none creates, sends or spends anything.
+    ("notion", "query_database"), ("airtable", "list_bases"), ("clickup", "list_workspaces"), ("asana", "list_workspaces"), ("dropbox", "list_folder"),
+    ("monday", "list_boards"), ("mailchimp", "list_audiences"), ("klaviyo", "list_lists"), ("typeform", "list_forms"), ("typeform", "read_responses"),
+    ("kit", "list_tags"), ("close", "find_leads"), ("salesforce", "query"), ("pipedrive", "find"), ("keap", "find_contacts"), ("activecampaign", "find_contact"),
+    ("clickfunnels", "list_contacts"), ("community_discord", "list_channels"), ("pinterest", "list_boards"), ("pinterest_ads", "list_campaigns"),
+    ("linkedin_ads", "list_campaigns"), ("whop", "list_memberships"), ("canva", "list_brand_templates"), ("canva", "job_status"), ("vimeo", "list_videos"),
+    ("tiktok_content", "list_videos"), ("tiktok_content", "post_status"), ("figma", "get_file"), ("figma", "export_nodes"),
 }
 OUTWARD_NAMES = re.compile(r"send|sequence|reply|message|post|publish|domain|book|invite|enroll|tag|launch|budget|scale|pause|duplicate|invoice|refund|charge|hook_test|resume")
 
@@ -31,7 +39,9 @@ def _ops():
 def test_every_ungated_op_is_reviewed_internal():
     bad = [(aid, op) for aid, op, o in _ops() if not o.get("gate") and (aid, op) not in INTERNAL_OK]
     risky = [(aid, op) for aid, op, o in _ops() if not o.get("gate") and OUTWARD_NAMES.search(op) and (aid, op) not in {("stripe_pay", "payment_link"), ("calendly", "link"),
-                                                                                                       ("calendly", "find_booking")}]   # GET-only readback (areas/calendly.run_find)
+                                                                                                       ("calendly", "find_booking"),   # GET-only readback (areas/calendly.run_find)
+                                                                                                       ("tiktok_content", "post_status"),   # publish/status/fetch read-back; never posts
+                                                                                                       ("kit", "list_tags")}]   # GET /tags list; tagging a subscriber is a separate op
     assert not bad, f"ungated ops need review (gate them or add to INTERNAL_OK with a reason): {bad}"
     assert not risky, f"outward-sounding ops without a gate: {risky}"
 

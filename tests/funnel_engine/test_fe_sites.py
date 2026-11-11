@@ -60,3 +60,21 @@ def test_engine_failure_falls_back_to_classic(engine, monkeypatch):
     s = sites.build("webinar", OWNER, "# Webinar\n", "Fallback", ask="build me a webinar funnel for Thursday 7pm")
     m = sites._meta(s["slug"])
     assert "engine" not in m and m["pages"][0] == "register"
+
+
+def test_engine_site_and_assets_are_tenant_isolated(engine, tmp_path):
+    """P8 isolation: a client workspace can't read, publish or register against the owner's engine site metadata,
+    and funnel_refs / AI assets resolve to different folders per workspace."""
+    import uuid
+    from fastapi import HTTPException
+    from operator_ai import tenancy
+    from operator_ai.agent_memory import scope_dir
+    s = sites.build("webinar", OWNER, "# Webinar\n", "Owner engine", ask="build me a webinar funnel for Thursday 7pm")
+    own_refs, own_assets = scope_dir("funnel_refs"), scope_dir("assets")
+    t = f"fe{uuid.uuid4().hex[:8]}"; tenancy.provision(t, "Client Co", "client", owner_username="boss", owner_password="correct-horse-battery-1")
+    with tenancy.use(t):
+        with pytest.raises(HTTPException) as e: sites._own(s["slug"], {"username": "boss", "role": "owner"})
+        assert e.value.status_code == 404
+        with pytest.raises(HTTPException): sites.publish_hosted(s["slug"], {"username": "boss", "role": "owner"}, "https://x.test")
+        assert scope_dir("funnel_refs") != own_refs and scope_dir("assets") != own_assets
+        assert s["slug"] not in [x["slug"] for x in sites.mine({"username": "boss", "role": "owner"})]

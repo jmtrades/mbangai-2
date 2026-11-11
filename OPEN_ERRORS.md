@@ -1,0 +1,18 @@
+# OPEN_ERRORS (master prompt P8.9)
+
+Every failure found in the P8 pass. Fixed items stay listed with their fix commit and retest so the trail is visible.
+Owner: "Claude" = fixed or fixable in code; "Junior" = blocked on something only Junior can do (named in Blocker).
+Runs here are on Windows (the local box); the Linux/Docker run is out of scope on this machine (hard rule), so Linux-only
+items are listed as blocked rather than hidden.
+
+| ID | Area | Repro | Severity | Owner | Status | Fix commit | Retest |
+|----|------|-------|----------|-------|--------|------------|--------|
+| E-001 | Flows tests (date bomb) | `pytest tests/test_flows.py` on or after 2026-11-10 12:00 UK: 14 fail, enrolment stays `awaiting_approval`. The test clock `LONDON_NOON` was pinned to today; the approval hook stamps `next_due` with the wall clock, so once real time passed the pin, `run_due(LONDON_NOON+2)` never saw the resume as due. | High (CI red) | Claude | Fixed | P8 commit (this file's commit) | `test_flows.py` 108 passed; `test_acceptance_b.py::TestScenario7Flows` 2 passed (it was on the Windows exclusion list for the same cause) |
+| E-002 | UI check (emoji) | `node web/scripts/check.mjs` fails: `OwnerCommand.tsx: emoji character` (✓/✗ in the System panel env-name list, added in P2). | Medium | Claude | Fixed | P8 commit | check.mjs passed (125 files); `test_web_preview.py` 7 passed |
+| E-003 | Outgoing-paths review | `pytest tests/test_outgoing_paths.py`: 29 connector read ops (list/find/query/status) had no gate and weren't on the reviewed list. Each was inspected: GET only, or a provider read API that uses POST (Notion query, Dropbox list_folder, TikTok list/status fetch). None sends, creates or spends. | Medium | Claude | Fixed (reviewed + listed with reasons) | P8 commit | 8 passed |
+| E-004 | Capture SSRF | The capture browser could be pointed at private/loopback/link-local addresses (P8.8). | High (security) | Claude | Fixed | P8 commit | `test_fe_capture.py` 8 passed incl. `test_ssrf_guard_refuses_private_addresses` |
+| E-005 | Higgsfield isolation | A media card id from one workspace or member could be approved from another (P8.4). Cards and jobs now carry the tenant; approve requires same tenant and the card's member. | High (isolation) | Claude | Fixed | P8 commit | `test_higgsfield_layer.py` 27 passed incl. `test_card_isolation` |
+| E-006 | Engine site isolation | Cross-workspace read/publish of engine sites and funnel_refs/assets folders not covered by a test (P8.4). | Medium | Claude | Fixed (test added; code already isolated) | P8 commit | `test_fe_sites.py` 5 passed |
+| E-007 | Full suite in ONE process | `pytest tests` in a single process: ~50 failures that pass when each file runs alone (shared module state / data dir between files: test_spend_mandatory, test_hardening3, test_owner_command_truth, test_parity_v5, test_research, test_webinarrun_evals, ...), and the verbose run exceeds 7000 s. The project baseline is per-file runs (docs/TEST_EXCLUSIONS_WINDOWS.md). | Low (test harness) | Claude | Open | | Every listed file passes alone (re-run 10 Nov 2026) |
+| E-008 | Windows-only exclusions | Items in docs/TEST_EXCLUSIONS_WINDOWS.md (cron, venv rebuild, watchdog, fcntl login limiter, backup/restore, password file perms, db conn cache replace) fail on Windows by design. | Low | Junior | Blocked | | Blocker: needs the Linux/Docker run on Render or a Linux box (no local Linux run allowed) |
+| E-009 | Linux suite, crawl, load test, observability (P8.1, P8.2, P8.6, P8.7) | Not run from this machine. | — | Junior | Blocked | | Blocker: Linux/staging host go-ahead; the crawl and load test need a non-production copy of the deployed app |
