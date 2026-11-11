@@ -53,11 +53,13 @@ section{padding:112px 0 80px}
   <h2>Thursday 20 Nov · 7pm GMT</h2>
   <a class="cta" href="#register">Save My Seat →</a><small class="micro">There is no guaranteed replay.</small>
 </div></section>
-<footer><div class="container"><p>This site is not affiliated with Meta or Google. Results vary and are not typical. Not financial advice.</p></div></footer>
+<footer><div class="container"><p>This site is not affiliated with Meta or Google. Results vary and are not typical. Not financial advice.</p><p><a href="thanks.html">Already registered</a></p></div></footer>
 <dialog id="register" class="modal"><form method="post" action="/register">
   <input name="first_name" placeholder="First name"><input name="last_name" placeholder="Last name">
   <input type="email" name="email" placeholder="Email"><input type="tel" name="phone" placeholder="Phone">
   <button type="submit">Reserve my seat</button>
 </form></dialog>
-<script>window.dataLayer=window.dataLayer||[];function done(){dataLayer.push({event:'WebinarRegistration'})}</script>
+<script>document.querySelectorAll('a[href="#register"]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();document.getElementById('register').showModal();});});
+(function(){var el=document.querySelector('.countdown'),t=Date.parse(el.getAttribute('data-deadline'));setInterval(function(){var s=Math.max(0,Math.floor((t-Date.now())/1000));el.textContent=[Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].map(function(n){return (n<10?'0':'')+n;}).join(':');},1000);})();
+window.dataLayer=window.dataLayer||[];function done(){dataLayer.push({event:'WebinarRegistration'})}</script>
 </body></html>

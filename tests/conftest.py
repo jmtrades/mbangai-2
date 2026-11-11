@@ -57,6 +57,7 @@ def _owner_tap_for_direct_decides(request, monkeypatch):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "real_guard: run with the production spend approval guard (no test tap)")
+    config.addinivalue_line("markers", "browser: needs a local Chromium (Playwright); skipped when none can launch")
 
 
 # Shared-process isolation (2026-11-09). When several test files share one pytest process, each file now gets what it has when it runs
