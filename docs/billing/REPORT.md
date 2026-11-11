@@ -1,6 +1,6 @@
 # Billing v2 report
 
-HEAD before: `db0dfd52`   HEAD after: see the final commit on `windows-local-setup`   Branch: `windows-local-setup` (not master; no merge, no force-push, per Junior's rules)   Deploy: Render auto-deploys `windows-local-setup` on push. Each push was tested first. Deploy health was not checked by the agent.
+HEAD before: `db0dfd52`   HEAD after: `ad3fd8af` (code; this report line updated in the next commit)   Branch: `windows-local-setup` (not master; no merge, no force-push, per Junior's rules)   Deploy: Render auto-deploys `windows-local-setup` on push. Each push was tested first. Deploy health was not checked by the agent.
 
 Stripe mode during work: **TEST only (confirmed)**. No Stripe call was made at all: the tests use setup mode or a fake transport.   OPERATOR_ENV changed: **NO (confirmed)**   Live switch (`OPERATOR_CREDITS_STRIPE_LIVE`) touched: **NO (confirmed)**
 
@@ -21,8 +21,8 @@ Stripe mode during work: **TEST only (confirmed)**. No Stripe call was made at a
 | B11 billing notices | done | fbeb6f11 | test_billing_notices.py (8) | In-app plus an email **draft** through the approval queue; nothing sends |
 | B4 metrics/margin | done | 8e4410e8 | test_billing_metrics.py (7) | In-app alerts only |
 | B13 owner centre + revenue share | done | 8e4410e8 | (in test_billing_metrics.py) | `executed=False`, owner approval required |
-| B12 member billing UI | done (partial) | final commit | test_billing_ui.py (6), web/scripts/billing.test.mjs (3) | `CostPreview` exists but is not yet wired into every action call site |
-| B15 docs + replay/secret tests | done | final commit | test_webhook_replay.py (2) | Gitleaks not run (not installed; needs approval to install) |
+| B12 member billing UI | done (partial) | ad3fd8af | test_billing_ui.py (6), web/scripts/billing.test.mjs (3) | `CostPreview` exists but is not yet wired into every action call site |
+| B15 docs + replay/secret tests | done | ad3fd8af | test_webhook_replay.py (2) | Gitleaks not run (not installed; needs approval to install) |
 | Acceptance item: pause at 0 credits mid-job with checkpoint/resume | **not done** | — | — | See "Open risks" |
 
 ## Code changes
