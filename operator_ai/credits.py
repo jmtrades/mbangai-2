@@ -541,7 +541,15 @@ def fulfil(order_id, session_id="", paid=True, by="stripe", payment_intent=""):
                 raise
             finally: c.close()
         if not won: return {"order": order_id, "duplicate": True, **balance()}
-    db.audit(by, "credits_topup_paid", order_id, f"{o['credits']} credits {o['mode']}"); return {"order": order_id, "credited": o["credits"], **balance()}
+    db.audit(by, "credits_topup_paid", order_id, f"{o['credits']} credits {o['mode']}")
+    _resume_jobs()
+    return {"order": order_id, "credited": o["credits"], **balance()}
+
+def _resume_jobs():
+    """A top-up landed: paused_for_credits jobs in this workspace pick up again. Never blocks the payment path."""
+    try:
+        from . import creative_jobs; return creative_jobs.resume_paused()
+    except Exception: return []
 
 def simulate_paid(order_id, username):
     """SETUP or TEST mode only: complete an order without any charge, clearly labelled TEST. It's refused in live mode."""

@@ -56,7 +56,7 @@ def _set(jid, **kw):
 def public(j):
     """What the UI sees: no prompt internals beyond the brief, never credentials."""
     keep = ("id", "kind", "aspect", "status", "stage", "progress", "message", "file", "created", "updated", "attempts_made", "brief", "settings",
-            "source", "reason", "spec", "layout")
+            "source", "reason", "spec", "layout", "need_credits")
     out = {k: j.get(k) for k in keep if k in j}
     if j.get("file"): out["url"] = f"/api/assistant/creatives/{j['file']}"
     if j.get("variants"): out["variants"] = [{**v, "url": f"/api/assistant/creatives/{v['file']}"} for v in j["variants"] if v.get("file")]
@@ -146,6 +146,41 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
 class NoCredits(Exception):
     abort = True   # creative_gate stops the retry ladder: retrying can't succeed until the balance is topped up
 
+class MemberOutOfCredits(Exception):
+    """The MEMBER's wallet can't cover the next attempt's hold (billing v2). The job pauses with its brief and settings kept
+    (the checkpoint) and resumes by itself after a top-up (resume_paused)."""
+    abort = True
+    def __init__(self, need): self.need = float(need or 0); Exception.__init__(self, f"needs {self.need:g} credits")
+
+def _member_out(e):
+    return type(e).__name__ == "OutOfCredits"   # PaymentsFrozen (a dispute) is NOT a pause: it stays blocked until resolved
+
+def resume_paused(now=None):
+    """After a top-up / grant / allowance refresh: requeue this workspace's paused_for_credits jobs that the balance now covers.
+    Each resume is audited (job_resumed). Returns the resumed ids."""
+    from . import credits as _cr, db as _db
+    tid = _tenant_id(); out = []
+    try:
+        b = _cr.balance() or {}
+        avail = float(b.get("balance") or 0) if b.get("charged") else float("inf")
+    except Exception: return out
+    for jid, j in sorted(_load().items(), key=lambda kv: kv[1].get("paused_at", 0)):
+        if j.get("status") != "paused_for_credits" or j.get("tenant") != tid: continue
+        need = float(j.get("need_credits") or 0)
+        if avail <= 0 or avail < need: continue
+        avail -= need
+        _set(jid, status="queued", stage="Resuming after your top-up", message="Generating…", progress=5, resumed_at=time.time())
+        try: _db.audit("credits", "job_resumed", f"creative:{jid}", f"{need:g} credits")
+        except Exception: pass
+        out.append(jid)
+        _ctx = contextvars.copy_context(); threading.Thread(target=lambda jid=jid: _ctx.run(run, jid), daemon=True, name=f"resume-{jid}").start()
+    return out
+
+def paused(limit=20):
+    tid = _tenant_id()
+    return [public(j) | {"need_credits": j.get("need_credits")} for j in sorted(_view().values(), key=lambda j: -j.get("paused_at", 0))
+            if j.get("status") == "paused_for_credits" and j.get("tenant") == tid][:limit]
+
 CREDIT_RX = __import__("re").compile(r"credit balance|insufficient (credit|fund|balance)|top up|payment required|\b402\b", __import__("re").I)
 NOCRED_COOLDOWN = 600
 
@@ -170,7 +205,10 @@ def run(jid):
     def gen(params):
         n["i"] += 1
         _set(jid, status="generating", stage=f"Submitting to Higgsfield (attempt {n['i']})", attempts_made=n["i"], progress=5)
-        sub = M.submit(kind, params, prompt, idem=str(uuid.uuid4()))
+        try: sub = M.submit(kind, params, prompt, idem=str(uuid.uuid4()))
+        except Exception as e:
+            if _member_out(e): raise MemberOutOfCredits(getattr(e, "cost", 0)) from None
+            raise
         subs[sub["request_id"]] = sub
         s = _poll(jid, kind, sub["request_id"], n["i"])
         if s.get("status") != "completed":
@@ -194,6 +232,13 @@ def run(jid):
     r = None
     try:
         r = run_with_retries(gen, kind, aspect, j.get("profile")) if kind == "video" else run_with_retries(gen, kind, aspect)
+    except MemberOutOfCredits as e:
+        _set(jid, status="paused_for_credits", stage="Paused: out of credits", progress=0, need_credits=e.need, paused_at=time.time(),
+             message=f"Paused, nothing lost. About {e.need:g} credits to finish. Top up or upgrade and it resumes by itself.")
+        try:
+            from . import db as _db; _db.audit("credits", "job_paused_for_credits", f"creative:{jid}", f"{e.need:g} credits")
+        except Exception: pass
+        return
     except NoCredits:
         if j.get("fallback"): return run_inhouse(jid, "no_credits")
         _set(jid, status="no_credits", stage="Higgsfield is out of credits", progress=100, message=FRIENDLY["no_credits"]); return

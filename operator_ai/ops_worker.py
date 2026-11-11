@@ -75,6 +75,8 @@ def tick_here(now=None):
     part("practice_stale_flagged", lambda: _practice(now))
     from . import billing_state
     part("billing_state", lambda: billing_state.tick(now))
+    from . import creative_jobs
+    part("jobs_resumed", lambda: creative_jobs.resume_paused(now))   # allowance refresh / grant / auto-refill: paused jobs pick up
     return out
 
 def tick(now=None):

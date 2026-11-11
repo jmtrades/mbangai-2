@@ -77,7 +77,10 @@ def summary():
 
 
 def _paused_jobs():
-    try: return db.q("SELECT id, kind, status FROM creative_jobs WHERE status='paused_for_credits' ORDER BY rowid DESC LIMIT 20")
+    try:
+        from . import creative_jobs
+        return [{"id": j.get("id"), "kind": j.get("kind"), "status": j.get("status"), "need_credits": j.get("need_credits"), "message": j.get("message")}
+                for j in creative_jobs.paused()]
     except Exception: return []
 
 
