@@ -38,7 +38,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_XERO_CLIENT_ID": "xeid", "OPERATOR_XERO_CLIENT_SECRET": "xesec",
        "OPERATOR_CANVA_CLIENT_ID": "cvid", "OPERATOR_CANVA_CLIENT_SECRET": "cvsec",
        "OPERATOR_VIMEO_CLIENT_ID": "vmid", "OPERATOR_VIMEO_CLIENT_SECRET": "vmsec",
-       "OPERATOR_TIKTOK_SANDBOX_CLIENT_KEY": "ttsbkey", "OPERATOR_TIKTOK_SANDBOX_CLIENT_SECRET": "ttsbsec", "OPERATOR_TIKTOK_CONTENT_CLIENT_KEY": "ttprkey", "OPERATOR_TIKTOK_CONTENT_CLIENT_SECRET": "ttprsec"}
+       "OPERATOR_TIKTOK_SANDBOX_CLIENT_KEY": "ttsbkey", "OPERATOR_TIKTOK_SANDBOX_CLIENT_SECRET": "ttsbsec", "OPERATOR_TIKTOK_CONTENT_CLIENT_KEY": "ttprkey", "OPERATOR_TIKTOK_CONTENT_CLIENT_SECRET": "ttprsec",
+       "OPERATOR_FIGMA_CLIENT_ID": "fgid", "OPERATOR_FIGMA_CLIENT_SECRET": "fgsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -972,3 +973,23 @@ def test_tiktok_content_missing_sandbox_keys_is_409(app, net, creds, monkeypatch
     c, tid = owner(app)
     monkeypatch.delenv("OPERATOR_TIKTOK_CONTENT_MODE", raising=False); monkeypatch.delenv("OPERATOR_TIKTOK_SANDBOX_CLIENT_SECRET")
     r = c.post("/api/oauth/tiktok_content/start", json={"area": "tiktok_content"}); assert r.status_code == 409 and not net.calls
+
+
+# ------------------------------------------------------------------ Figma
+def test_figma_pkce_basic_exchange_and_refresh_keeps_refresh_token(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    net.on("POST", "api.figma.com/v1/oauth/token", {"access_token": "fg_a1", "refresh_token": "fg_r1", "expires_in": 7776000, "user_id_string": "123"})
+    net.on("POST", "api.figma.com/v1/oauth/refresh", {"access_token": "fg_a2", "expires_in": 7776000})
+    net.on("GET", "api.figma.com/v1/me", {"id": "123", "handle": "coachjo", "email": "jo@example.com"})
+    u, q = _go(c, "figma", "figma")
+    assert u.netloc == "www.figma.com" and u.path == "/oauth" and q["code_challenge_method"] == "S256"
+    sc = q["scope"].split(" "); assert "file_comments:write" in sc and "files:read" not in sc and "file_read" not in sc
+    r = c.get("/oauth/figma/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=figma" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]; assert ex["auth"] == ("fgid", "fgsec") and ex["data"]["code_verifier"]
+    with tenancy.use(tid):
+        assert oc.oauth_meta("figma")["account"] == "coachjo"
+        oc._meta("figma", expires_at=time.time() + 60)
+        assert hub._live_conn("figma")["token"] == "fg_a2" and oc.oauth_meta("figma")["refresh_token"] == "fg_r1"   # Figma reuses the refresh token
+    st = c.get("/api/mbang/exec/areas/figma").json(); assert not any(x in json.dumps(st) for x in ("fg_a", "fg_r", "fgsec"))

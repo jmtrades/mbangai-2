@@ -550,3 +550,33 @@ Card operations:
 1. Record a demo of connect + post on mbangai.com.
 2. Submit it in App review (about 1–2 weeks).
 3. Keep any TikTok domain-verification TXT record in Render DNS.
+
+## Figma (OAuth 2 + PKCE)
+
+1. In the Figma developer app settings, add the redirect `https://mbangai.com/oauth/figma/callback` and tick the scopes below.
+2. Set `OPERATOR_FIGMA_CLIENT_ID` and `OPERATOR_FIGMA_CLIENT_SECRET` in Render. Both are NEEDS-VERIFY.
+
+Connect asks for `current_user:read file_content:read file_metadata:read file_comments:read file_comments:write file_dev_resources:read file_dev_resources:write`. These are Figma's granular scopes; `files:read` and `file_read` are deprecated.
+
+Tokens:
+- Access tokens last 90 days.
+- Refresh uses `api.figma.com/v1/oauth/refresh`, and the refresh token is reused.
+- Figma has no revoke API. To remove access fully, remove the app in Figma's settings.
+
+Card operations:
+- `get_file` (read).
+- `export_nodes` (read): Figma returns temporary image links.
+- `post_comment` (send gate): collaborators are notified.
+- `add_dev_resource` (write gate): attaches a link to a node.
+
+**Limitation:** Figma's REST API cannot draw or generate design content. MBang AI does not claim it can build a Figma file; use Canva for "build and push out". Writing variables and duplicating files are Enterprise-only and not requested.
+
+## Commas (formerly FanBasis): blocked on official API docs
+
+Commas has no public API reference (checked 10 Nov 2026):
+- Its enterprise page mentions a REST API with documentation, but the reference isn't published.
+- The public Zapier app exposes only triggers (sales, refunds, disputes, subscriptions, webinars), through OAuth.
+
+Per the build rules, no endpoints are guessed, so there is no Commas card yet.
+
+**Owner action:** ask Commas support for the API reference: base URL, auth header for the collected `COMMAS_API_KEY`, a read endpoint for the connection test, and the supported writes. The connector (vault field `api_key`, test hook, one write) is a small follow-up once that arrives.
