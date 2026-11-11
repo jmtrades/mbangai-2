@@ -62,7 +62,7 @@ def add_columns(table, defs):
         except sqlite3.OperationalError as e:
             if "duplicate column" not in str(e).lower(): raise
 
-AREA_MODULES = ["google_ads", "tiktok_ads", "email_send", "social_meta", "ghl_full", "booking", "calendly", "stripe_pay", "sheets", "notify", "community_live", "publish_site", "social_schedule", "ads_fix", "clients", "domain_registrar", "webinar", "microsoft", "notion", "airtable", "clickup", "asana", "dropbox", "monday", "mailchimp", "klaviyo", "typeform", "kit", "close_crm", "salesforce", "pipedrive", "keap", "activecampaign", "clickfunnels", "community_discord", "pinterest", "linkedin", "paypal_pay", "square_pay", "whop", "quickbooks", "xero", "canva", "vimeo"]
+AREA_MODULES = ["google_ads", "tiktok_ads", "email_send", "social_meta", "ghl_full", "booking", "calendly", "stripe_pay", "sheets", "notify", "community_live", "publish_site", "social_schedule", "ads_fix", "clients", "domain_registrar", "webinar", "microsoft", "notion", "airtable", "clickup", "asana", "dropbox", "monday", "mailchimp", "klaviyo", "typeform", "kit", "close_crm", "salesforce", "pipedrive", "keap", "activecampaign", "clickfunnels", "community_discord", "pinterest", "linkedin", "paypal_pay", "square_pay", "whop", "quickbooks", "xero", "canva", "vimeo", "tiktok_content"]
 
 def fmt_money(v, cur=""):
     """Every amount the hub shows: two decimals, thousands separators, optional ISO code ('GBP 97.00')."""

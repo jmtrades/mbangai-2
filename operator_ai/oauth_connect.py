@@ -163,6 +163,12 @@ PROV = {
  "vimeo": dict(label="Vimeo", env=("OPERATOR_VIMEO_CLIENT_ID", "OPERATOR_VIMEO_CLIENT_SECRET"), sep=" ",
                auth="https://api.vimeo.com/oauth/authorize", token="https://api.vimeo.com/oauth/access_token",
                scopes=["public", "private", "edit", "upload", "delete", "interact"]),
+ # TikTok Content Posting (Login Kit for Web): client_key, comma scopes, no PKCE on web. Sandbox keys unless
+ # OPERATOR_TIKTOK_CONTENT_MODE=production (_envn). Redirect: /oauth/tiktok/callback (PRETTY_SLUG), never TikTok Ads.
+ "tiktok_content": dict(label="TikTok posting", env=("OPERATOR_TIKTOK_SANDBOX_CLIENT_KEY", "OPERATOR_TIKTOK_SANDBOX_CLIENT_SECRET"),
+                        env_live=("OPERATOR_TIKTOK_CONTENT_CLIENT_KEY", "OPERATOR_TIKTOK_CONTENT_CLIENT_SECRET"), id_param="client_key", sep=",",
+                        auth="https://www.tiktok.com/v2/auth/authorize/", token="https://open.tiktokapis.com/v2/oauth/token/",
+                        scopes=["user.info.basic", "user.info.profile", "user.info.stats", "video.list", "video.upload", "video.publish"]),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -188,7 +194,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest", "linkedin": "linkedin", "linkedin_ads": "linkedin", "paypal_pay": "paypal", "square_pay": "square", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero", "canva": "canva", "vimeo": "vimeo"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest", "linkedin": "linkedin", "linkedin_ads": "linkedin", "paypal_pay": "paypal", "square_pay": "square", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero", "canva": "canva", "vimeo": "vimeo", "tiktok_content": "tiktok_content"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -239,10 +245,12 @@ def env(name):
         if v: return v
     return ""
 def whop_sandbox(): return (env("OPERATOR_WHOP_MODE") or "").strip().lower() == "sandbox"
+def _ttc_prod(): return (env("OPERATOR_TIKTOK_CONTENT_MODE") or "sandbox").strip().lower() in ("production", "live")
 def _square_live(): return (env("OPERATOR_SQUARE_MODE") or "sandbox").strip().lower() == "live"
 def _envn(p):
     """The credential names in use: Square has separate sandbox and production apps, chosen with the host by OPERATOR_SQUARE_MODE."""
-    d = PROV[p]; return d["env_live"] if d.get("env_live") and p == "square" and _square_live() else d["env"]
+    d = PROV[p]; live = {"square": _square_live, "tiktok_content": _ttc_prod}.get(p)
+    return d["env_live"] if d.get("env_live") and live and live() else d["env"]
 def creds(p):
     i, s = (env(n) for n in _envn(p)); return i, s
 def missing(p): return [n for n in _envn(p) if not env(n)]
@@ -843,14 +851,27 @@ def _vimeo(code, cid, sec, ru, row, aid, by):
     _meta("vimeo", provider="vimeo", account=u.get("name") or u.get("link") or None, at=time.time())
     _identity("vimeo", "vimeo", aid, u.get("name") or None, bool(u.get("uri")), granted)
 
+def _tiktok_content(code, cid, sec, ru, row, aid, by):
+    j = _post(_url("tiktok_content", "token"), data={"client_key": cid, "client_secret": sec, "code": code, "grant_type": "authorization_code", "redirect_uri": ru},
+              headers={"Content-Type": "application/x-www-form-urlencoded"})
+    if not j.get("access_token"): raise OAuthError("TikTok didn't return a token.")
+    granted = _guard_scopes("tiktok_content", aid, j.get("scope"))
+    u = ((_get("https://open.tiktokapis.com/v2/user/info/?fields=open_id,display_name", {"Authorization": f"Bearer {j['access_token']}"}).get("data") or {}).get("user") or {})
+    oid = str(j.get("open_id") or u.get("open_id") or "")
+    connections.save("tiktok_content", {"token": j["access_token"], "open_id": oid}, by)
+    m = dict(provider="tiktok_content", account=u.get("display_name") or oid or None, at=time.time(), mode="production" if _ttc_prod() else "sandbox", expires_at=_exp(j))
+    if j.get("refresh_token"): m.update(refresh_token=j["refresh_token"])
+    _meta("tiktok_content", **m)
+    _identity("tiktok_content", "tiktok_content", aid, m["account"], bool(u.get("open_id")), granted)
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest, "linkedin": _linkedin, "paypal": _paypal, "square": _square, "whop": _whop, "quickbooks": _quickbooks, "xero": _xero, "canva": _canva, "vimeo": _vimeo}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest, "linkedin": _linkedin, "paypal": _paypal, "square": _square, "whop": _whop, "quickbooks": _quickbooks, "xero": _xero, "canva": _canva, "vimeo": _vimeo, "tiktok_content": _tiktok_content}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads", "paypal_pay": "paypal_pay", "square_pay": "square_pay", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero", "canva": "canva", "vimeo": "vimeo"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads", "paypal_pay": "paypal_pay", "square_pay": "square_pay", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero", "canva": "canva", "vimeo": "vimeo", "tiktok_content": "tiktok_content"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token"), "whop": (None, "token"), "quickbooks": (None, "token"), "xero": (None, "token"), "canva": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token"), "whop": (None, "token"), "quickbooks": (None, "token"), "xero": (None, "token"), "canva": (None, "token"), "tiktok_content": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -878,6 +899,7 @@ def fresh(conn, values):
             if p == "asana": d.update(client_secret=sec, redirect_uri=redirect_uri(p))
             if p in ("typeform", "close", "salesforce", "clickfunnels", "linkedin"): d.update(client_secret=sec)
             if p == "square": j = _post(_url(p, "token"), json_body={"client_id": cid, "client_secret": sec, "grant_type": "refresh_token", "refresh_token": m["refresh_token"]})
+            elif p == "tiktok_content": j = _post(_url(p, "token"), data={"client_key": cid, "client_secret": sec, "grant_type": "refresh_token", "refresh_token": m["refresh_token"]})
             elif p == "whop": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid})
             elif p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
             else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal", "quickbooks", "xero", "canva") else None)   # both rotate the refresh token: always keep the newest
@@ -941,6 +963,7 @@ def revoke(conn):
         elif p == "xero": requests.request("POST", "https://identity.xero.com/connect/revocation", data={"token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
         elif p == "canva": requests.request("POST", "https://api.canva.com/rest/v1/oauth/revoke", data={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), timeout=15)
         elif p == "vimeo": requests.request("DELETE", "https://api.vimeo.com/tokens", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
+        elif p == "tiktok_content": requests.request("POST", "https://open.tiktokapis.com/v2/oauth/revoke/", data={"client_key": cid, "client_secret": sec, "token": c.get("token", "")}, timeout=15)
         elif p == "dropbox": requests.request("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "stripe": requests.request("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"

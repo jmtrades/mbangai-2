@@ -37,7 +37,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_QUICKBOOKS_CLIENT_ID": "qbid", "OPERATOR_QUICKBOOKS_CLIENT_SECRET": "qbsec",
        "OPERATOR_XERO_CLIENT_ID": "xeid", "OPERATOR_XERO_CLIENT_SECRET": "xesec",
        "OPERATOR_CANVA_CLIENT_ID": "cvid", "OPERATOR_CANVA_CLIENT_SECRET": "cvsec",
-       "OPERATOR_VIMEO_CLIENT_ID": "vmid", "OPERATOR_VIMEO_CLIENT_SECRET": "vmsec"}
+       "OPERATOR_VIMEO_CLIENT_ID": "vmid", "OPERATOR_VIMEO_CLIENT_SECRET": "vmsec",
+       "OPERATOR_TIKTOK_SANDBOX_CLIENT_KEY": "ttsbkey", "OPERATOR_TIKTOK_SANDBOX_CLIENT_SECRET": "ttsbsec", "OPERATOR_TIKTOK_CONTENT_CLIENT_KEY": "ttprkey", "OPERATOR_TIKTOK_CONTENT_CLIENT_SECRET": "ttprsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -200,7 +201,8 @@ def test_pretty_callback_and_start_aliases_use_the_one_handler(app, net, creds):
     r = c.get("/oauth/crm/callback", params={"code": "CODE1", "state": "forged"}, follow_redirects=False)
     loc = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(r.headers["location"]).query))
     assert r.status_code == 303 and loc["oauth_error"] == "auth" and loc["provider"] == "leadconnector"
-    assert c.get("/oauth/tiktok/callback", params={"code": "C", "state": "s"}, follow_redirects=False).status_code == 404   # never TikTok Ads
+    r = c.get("/oauth/tiktok/callback", params={"code": "C", "state": "s"}, follow_redirects=False)   # Content Posting, never TikTok Ads
+    assert r.status_code == 303 and dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(r.headers["location"]).query))["provider"] == "tiktok_content"
     r = c.get("/oauth/meta/callback", params={"error": "access_denied"}, follow_redirects=False)
     assert r.status_code == 303 and "meta=cancelled" in r.headers["location"]
     r = c.get("/oauth/netlify/start", follow_redirects=False)
@@ -934,3 +936,39 @@ def test_vimeo_basic_exchange_no_refresh_and_revoke(app, net, creds):
         assert connections.get("vimeo")["token"] == "vm_a1" and oc.oauth_meta("vimeo")["account"] == "Coach Jo" and not oc.oauth_meta("vimeo").get("refresh_token")
         assert oc.revoke("vimeo") == "revoked at Vimeo"
     st = c.get("/api/mbang/exec/areas/vimeo").json(); assert not any(x in json.dumps(st) for x in ("vm_a1", "vmsec"))
+
+
+# ------------------------------------------------------------------ TikTok Content Posting
+def test_tiktok_content_sandbox_keys_pretty_callback_refresh_and_production_switch(app, net, creds, monkeypatch):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    monkeypatch.delenv("OPERATOR_TIKTOK_CONTENT_MODE", raising=False)
+    sc = "user.info.basic,user.info.profile,user.info.stats,video.list,video.upload,video.publish"
+    net.on("POST", "open.tiktokapis.com/v2/oauth/token/", {"access_token": "tt_a1", "refresh_token": "tt_r1", "expires_in": 86400, "open_id": "oid_123", "scope": sc},
+           {"access_token": "tt_a2", "refresh_token": "tt_r2", "expires_in": 86400, "open_id": "oid_123", "scope": sc})
+    net.on("GET", "open.tiktokapis.com/v2/user/info/", {"data": {"user": {"open_id": "oid_123", "display_name": "coachjo"}}, "error": {"code": "ok"}})
+    r = c.post("/api/oauth/tiktok_content/start", json={"area": "tiktok_content"}); assert r.status_code == 200, r.text
+    u = urllib.parse.urlsplit(r.json()["url"]); q = dict(urllib.parse.parse_qsl(u.query))
+    assert u.netloc == "www.tiktok.com" and u.path == "/v2/auth/authorize/" and q["client_key"] == "ttsbkey" and "client_id" not in q
+    assert q["scope"] == sc and q["redirect_uri"] == f"{BASE}/oauth/tiktok/callback"
+    r = c.get("/oauth/tiktok/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=tiktok_content" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/token/")][-1]
+    assert ex["data"]["client_key"] == "ttsbkey" and ex["data"]["client_secret"] == "ttsbsec" and ex["data"]["code"] == "CODE1"
+    with tenancy.use(tid):
+        assert connections.get("tiktok_content")["open_id"] == "oid_123" and oc.oauth_meta("tiktok_content")["mode"] == "sandbox"
+        oc._meta("tiktok_content", expires_at=time.time() + 60)
+        assert hub._live_conn("tiktok_content")["token"] == "tt_a2" and oc.oauth_meta("tiktok_content")["refresh_token"] == "tt_r2"
+        rf = [x for x in net.calls if x["url"].endswith("/oauth/token/")][-1]; assert rf["data"]["grant_type"] == "refresh_token" and rf["data"]["client_key"] == "ttsbkey"
+    st = c.get("/api/mbang/exec/areas/tiktok_content").json(); assert not any(x in json.dumps(st) for x in ("tt_a", "tt_r", "ttsbsec"))
+    n = len(net.calls)
+    monkeypatch.setenv("OPERATOR_TIKTOK_CONTENT_MODE", "production")
+    assert oc.creds("tiktok_content") == ("ttprkey", "ttprsec") and len(net.calls) == n
+    monkeypatch.delenv("OPERATOR_TIKTOK_CONTENT_CLIENT_SECRET")
+    assert oc.missing("tiktok_content") == ["OPERATOR_TIKTOK_CONTENT_CLIENT_SECRET"]   # production never falls back to sandbox keys
+
+
+def test_tiktok_content_missing_sandbox_keys_is_409(app, net, creds, monkeypatch):
+    c, tid = owner(app)
+    monkeypatch.delenv("OPERATOR_TIKTOK_CONTENT_MODE", raising=False); monkeypatch.delenv("OPERATOR_TIKTOK_SANDBOX_CLIENT_SECRET")
+    r = c.post("/api/oauth/tiktok_content/start", json={"area": "tiktok_content"}); assert r.status_code == 409 and not net.calls

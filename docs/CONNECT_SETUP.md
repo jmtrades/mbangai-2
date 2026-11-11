@@ -530,3 +530,23 @@ Card operations:
 - `create_folder` (write).
 - `publish_video` (send gate): makes the video public.
 - `delete_video` (change gate): can't be undone.
+
+## TikTok Content Posting (`tiktok_content`, organic posts; separate from TikTok Ads)
+
+1. The Login Kit + Content Posting app already has the redirect `https://mbangai.com/oauth/tiktok/callback`. That path always routes to `tiktok_content`; TikTok Ads keeps `/api/oauth/callback/tiktok`.
+2. Sandbox (default, `OPERATOR_TIKTOK_CONTENT_MODE` unset or `sandbox`): set `OPERATOR_TIKTOK_SANDBOX_CLIENT_KEY` and `OPERATOR_TIKTOK_SANDBOX_CLIENT_SECRET` from the app's Sandbox tab. Without them, Connect answers 409.
+3. Production (only after TikTok approves the app): set `OPERATOR_TIKTOK_CONTENT_CLIENT_KEY` and `OPERATOR_TIKTOK_CONTENT_CLIENT_SECRET`, then `OPERATOR_TIKTOK_CONTENT_MODE=production`. Production never falls back to the sandbox keys.
+4. In the app, verify the URL prefix or domain that videos are served from. Content Posting pulls videos only from verified prefixes (`PULL_FROM_URL`).
+
+Connect asks for `user.info.basic,user.info.profile,user.info.stats,video.list,video.upload,video.publish` (comma-separated, sent as `client_key`). Access tokens last 24 hours and refresh automatically. Disconnect revokes at TikTok.
+
+Card operations:
+- `list_videos` (read).
+- `post_status` (read).
+- `send_to_inbox` (send gate): the video lands in the member's TikTok inbox as a draft.
+- `direct_post` (send gate): reads `creator_info` first and refuses any privacy level TikTok doesn't allow.
+
+**Production is not approved yet.** Until TikTok's app review passes, Direct Post can only post `SELF_ONLY` (private). To go live:
+1. Record a demo of connect + post on mbangai.com.
+2. Submit it in App review (about 1–2 weeks).
+3. Keep any TikTok domain-verification TXT record in Render DNS.
