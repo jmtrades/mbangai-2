@@ -13,6 +13,7 @@
 | C/G tooling | `tenant_admin.py billing-flag` and `tenant_admin.py signoff` (box only, need `--juniors-yes`) | — |
 | G readiness | `GET /api/owner/launch/readiness` (owner) and `scripts/prod_readiness.py` (dry run, prints NOT READY plus blockers). Runbooks: `docs/launch/PRODUCTION_FLIP.md`, `docs/launch/RUNBOOK.md` | — |
 | E connectors | One launch state per connector (`connector_states.py`), shown in the inventory as `launch_state`, `launch_reason` and `missing_env`. Whop, Salesforce and Square show `provider_rejected` with the exact reason; Stripe and Close show `redirect_not_registered`; Netlify and TikTok Ads show `setup_required`. Each clears on the first successful sign-in. Docs: `docs/connectors/CONNECTOR_STATUS.md`, `REDIRECT_URIS.md`, `ROTATION.md` | — |
+| B domains | Members can connect their own domain through their Netlify account or MBang AI hosting. One state machine covers both: approval card, then exact DNS records, then checks, then HTTPS confirmed, then live. Domains in any other state get a plain 404. Plan limits are enforced, cross-workspace claims refused, live domains re-checked daily. Doc: `docs/hosting/CUSTOM_DOMAINS.md` | — |
 | A billing | A media job at 0 credits now **pauses** (`paused_for_credits`, "About N credits to finish") and **resumes by itself** after a top-up, a grant or the worker tick. Both steps are audited | — |
 
 ## What Junior needs to set or do
@@ -26,8 +27,9 @@
 4. **Decide** whether live member pages say "Page drafted with AI" (`OPERATOR_SITE_AI_FOOTER=1`). The default is off.
 5. **Billing v2 in TEST:** follow `docs/launch/PRODUCTION_FLIP.md` section 1. It is not gated.
 6. **Every GATED step** (production mode, AI budget activation, Stripe live, connector live modes, first sends) waits for your written go-ahead, one step at a time.
-7. **Connector consent clicks** on your own test workspace (`CONNECTOR_STATUS.md`, last section). Rows turn green only after those clicks.
-8. **Provider reviews** (Meta, Google, TikTok, Microsoft, Slack, HighLevel) are yours to submit.
+7. **Own domains on built-in hosting:** when a member approves one, you get a notification. Add the domain (and `www.`) under Render → mbang-ai → Settings → Custom Domains, then mark it done (`POST /api/owner/domains/{domain}/done`). Also name a test domain for the acceptance run.
+8. **Connector consent clicks** on your own test workspace (`CONNECTOR_STATUS.md`, last section). Rows turn green only after those clicks.
+9. **Provider reviews** (Meta, Google, TikTok, Microsoft, Slack, HighLevel) are yours to submit.
 
 ## What Ramsey needs to do in provider consoles
 - **Whop:** turn on the `oauth:token_exchange` permission for the client secret.
@@ -41,7 +43,7 @@
 - **Optional cleanup:** remove `MONDAY_CLIENT_ID` (the canonical `OPERATOR_MONDAY_CLIENT_ID` wins).
 
 ## Not done, or blocked (honest list)
-- **B, custom domains state machine:** not built in this pass.
+- **B acceptance run:** the real `pending_dns → live` run on built-in hosting, with screenshots, is blocked on a test domain. Junior or Ramsey: name a domain you control. Proven with mocks only so far.
 - **A, pause/resume for webinar builds and browser runs:** those still stop with a 402 and a top-up message instead of pausing. Media jobs are done. `CostPreview` on every action button is not wired.
 - **H, live E2E H1–H16:** blocked. It needs account creation and test purchases on production; that needs a staging copy or your go-ahead.
 - **Linux/Docker suite, Gitleaks, Playwright:** blocked on install approval. The Windows runs used per-file and subset batches (`OPEN_ERRORS.md` E-007, E-008).

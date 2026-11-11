@@ -45,5 +45,9 @@ Done before this prompt: commits `0c2c367f` … `97deb761` (see `docs/billing/RE
 ## Package A: pause/resume (media jobs)
 - `creative_jobs`: `paused_for_credits` with `need_credits`. `resume_paused()` runs from `credits.fulfil` and the ops worker tick. Tests: `tests/test_paused_for_credits.py`.
 
+## Package B (custom domains)
+- `operator_ai/custom_domains.py` and `api_custom_domains.py`: one state machine for Netlify and built-in hosting, member approval cards, an owner Render step, daily re-verification, and a neutral 404 for non-live hosts. Doc: `docs/hosting/CUSTOM_DOMAINS.md`. Tests: `tests/test_custom_domains.py` (14).
+- Blocked: the real domain run (needs a test domain).
+
 ## Not done
-B (custom domains), A pause for webinar and browser runs, `CostPreview` wiring, H (blocked), L0 inventory, E4, F. See `docs/launch/REPORT.md`.
+A pause for webinar and browser runs, `CostPreview` wiring, H (blocked), L0 inventory, E4, F. See `docs/launch/REPORT.md`.
