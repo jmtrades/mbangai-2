@@ -483,8 +483,9 @@ def checkout(pack_id, username, base_url, transport=None):
     from . import tenancy
     _init(); m = stripe_mode(); oid = "co_" + secrets.token_hex(8); t = tenancy.current()
     if _v2() and t:   # B10: new accounts buy at most 3 packs a day; 3 failed payments in an hour pause payments for that hour
-        from . import abuse
+        from . import abuse, billing_view
         abuse.check_topup(t["id"], t.get("created"))
+        billing_view.check_cap(p["price_minor"])   # B12: the member's own monthly spend cap
     db.x("INSERT INTO credit_orders(id,pack,credits,price_minor,currency,mode,status,username,created) VALUES(?,?,?,?,?,?,?,?,?)",
          (oid, pack_id, p["credits"], p["price_minor"], p["currency"], m, "created", username, time.time()))
     if m in ("setup", "blocked"):
@@ -778,10 +779,11 @@ def _rollover_pct(plan):
     return float(price_book.features(plan).get("rollover_pct", price_book.current().get("rollover", {}).get("pct", 0)) or 0)
 
 
-def _v2_close_and_grant(c, w, now, new_start, new_end, plan, eid_base):
+def _v2_close_and_grant(c, w, now, new_start, new_end, plan, eid_base, carry_ok=True):
     """End of a cycle (or annual term): unused fresh allowance rolls over ONCE, capped at rollover_pct of the plan allowance, as a
-    rollover lot that expires at the end of the next cycle; the rest expires. Then the new allowance lot is granted."""
-    pct = _rollover_pct(w["plan"]); allow_prev = _plan_allow(w["plan"])
+    rollover lot that expires at the end of the next cycle; the rest expires. Then the new allowance lot is granted.
+    carry_ok=False: the paid allowance replaces the cycle in progress (no rollover; nothing closed)."""
+    pct = _rollover_pct(w["plan"]) if carry_ok else 0; allow_prev = _plan_allow(w["plan"])
     fresh = c.execute("SELECT COALESCE(SUM(remaining),0) s FROM credit_lots WHERE source='allowance' AND remaining>0").fetchone()["s"]
     carry = round(min(fresh, allow_prev * pct / 100.0), 4) if pct > 0 else 0.0
     # expire this cycle's allowance lots now (their expires_at may be the term end for annual plans)
@@ -985,6 +987,9 @@ def _v2_renew(inv, sid, plan, start, end):
         w = _v2_wallet(); now = time.time()
         with L.txn() as c:
             if L._dup(c, L.entry_id("allow", f"inv|{inv.get('id') or sid}|{start}")): return {"renewal": "already applied", "cycle_end": w["cycle_end"]}
+            # The first invoice of a subscription covers the cycle the subscription event already aligned (same start): that cycle is
+            # not closing, so its allowance is replaced, never rolled over (otherwise event order would decide a 50% bonus).
+            same_cycle = abs(float(w["cycle_start"] or 0) - float(start)) < 1
             prev_plan = w["plan"]   # the closing cycle rolls over under the plan it was on (a Free cycle never rolls into a paid one)
             if plan and plan != w["plan"]: c.execute("UPDATE credit_wallet SET plan=? WHERE id=1", (plan,)); w = dict(c.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone())
             if not w.get("sub_id"): c.execute("UPDATE credit_wallet SET sub_id=?, sub_customer=? WHERE id=1", (sid, inv.get("customer")))
@@ -992,7 +997,8 @@ def _v2_renew(inv, sid, plan, start, end):
             c.execute("UPDATE credit_wallet SET interval=?, term_end=? WHERE id=1", ("y" if annual else "m", end if annual else None))
             w = dict(c.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone())
             first_end = _add_month(start, time.gmtime(start).tm_mday) if annual else end
-            _v2_close_and_grant(c, {**w, "plan": prev_plan}, now, start, first_end, plan or w["plan"], f"inv|{inv.get('id') or sid}|{start}")
+            _v2_close_and_grant(c, {**w, "plan": prev_plan}, now, start, first_end, plan or w["plan"], f"inv|{inv.get('id') or sid}|{start}",
+                                carry_ok=not same_cycle)
             c.execute("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, anchor_day=?, allowance=?, sub_status='active', updated=? WHERE id=1",
                       (start, first_end, time.gmtime(start).tm_mday, _plan_allow(plan or w["plan"]), now))
     plan = plan or w["plan"]

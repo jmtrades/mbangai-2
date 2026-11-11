@@ -1,9 +1,12 @@
 /* Credits chip (header) and low / out-of-credits banner (W6). Both are fed by the X-Credits header and 402 bodies (lib/api.ts). */
+import * as React from "react";
 import { Coins } from "lucide-react";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { fmt, day, type Credits } from "@/lib/credits";
 import type { CreditState } from "@/lib/api";
+import { canConfirm, confirmTier } from "@/lib/billing";
+import { useDialog } from "@/lib/a11y";
 
 export function CreditsChip({ credits, onOpen }: { credits: Credits | null; onOpen: () => void }) {
   if (!credits?.charged) return null;
@@ -31,6 +34,32 @@ export function CreditsBanner({ credits, signal, onTopUp }: { credits: Credits |
         </span>
       </p>
       <Button size="sm" variant={out ? "primary" : "default"} onClick={onTopUp}>Top up credits</Button>
+    </div>
+  );
+}
+
+/** Billing v2 B12: cost preview before an action of 100 credits or more. From 1,000 credits the member ticks "I understand" first
+ *  (never pre-ticked). Under 100 credits nothing is shown and onConfirm runs straight away. */
+export function CostPreview({ cost, what, balance, onConfirm, onCancel }: { cost: number; what: string; balance?: number; onConfirm: () => void; onCancel: () => void }) {
+  const tier = confirmTier(cost);
+  const [ticked, setTicked] = React.useState(false);
+  const box = React.useRef<HTMLDivElement>(null);
+  useDialog(box, onCancel, tier !== "none");   // Escape closes; Tab stays inside; focus returns to the opener
+  React.useEffect(() => { if (tier === "none") onConfirm(); }, [tier]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (tier === "none") return null;
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="cost-preview-title" className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+      <div ref={box} className="w-full max-w-md rounded-xl bg-background p-5 ring-1 ring-border">
+        <h2 id="cost-preview-title" className="text-[16px] font-medium">This uses about {fmt(cost)} credits</h2>
+        <p className="mt-2 text-[13.5px] text-muted-foreground">{what}{balance !== undefined ? ` You have ${fmt(balance)} credits.` : ""} If it fails for a technical reason, the credits come back.</p>
+        {tier === "understand" && (
+          <label className="mt-3 inline-flex items-start gap-2 text-[13.5px]"><input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} />
+            <span>I understand this uses {fmt(cost)} credits</span></label>)}
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="ghost" onClick={onCancel}>Not now</Button>
+          <Button variant="primary" onClick={onConfirm} disabled={!canConfirm(tier, ticked)}>Go ahead</Button>
+        </div>
+      </div>
     </div>
   );
 }

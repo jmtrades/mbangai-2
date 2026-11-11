@@ -106,6 +106,11 @@ def run(transport=None, now=None):
         w = credits._wallet(); bal = float(w["allowance_left"] or 0) + float(w["topup_left"] or 0)
         if bal >= a["threshold"]: return {"skipped": "above threshold"}
         if a["used_this_month"] >= a["monthly_cap"]: return {"skipped": "monthly cap reached"}
+        try:
+            from . import billing_view
+            billing_view.check_cap(credits.packs()[a["pack_id"]]["price_minor"], now)
+        except ValueError:
+            return {"skipped": "spend cap"}
         m = credits.stripe_mode()
         if m != "test": return {"skipped": f"payments {m}: nothing charged"}
         n = int(a["used_this_month"]) + 1; key = f"ar:{tid}:{month}:{n}"

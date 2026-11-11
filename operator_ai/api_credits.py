@@ -86,6 +86,64 @@ def redeem_code(p: dict = Body(...), u=Depends(R("usage_admin"))):
     try: return billing_ops.redeem(str(p.get("code") or ""), u["username"])
     except ValueError as e: raise HTTPException(400, str(e))
 
+# ------------------------------------------------------------------ member Billing view (billing v2 B12)
+@router.get("/api/credits/billing")
+def billing_summary(u=Depends(R("usage"))):
+    if not credits._charged(): return {"charged": False, "message": "This workspace isn't charged credits."}
+    from . import billing_view
+    return {**billing_view.summary(), "payments": credits.stripe_mode()}
+
+@router.get("/api/credits/auto-refill/consent")
+def auto_refill_consent(pack: str = "pack_1k", u=Depends(R("usage_admin"))):
+    """The exact consent wording for these settings (defaults: 15% of the allowance or 1,000 on Free, 3 a month)."""
+    _client()
+    from . import auto_refill, price_book
+    b = price_book.current().get("auto_refill") or {}; w = credits._wallet()
+    thr = float(b.get("free_threshold", 1000)) if w.get("plan") == "free" else max(1.0, float(w.get("allowance") or 0) * float(b.get("threshold_pct", 15)) / 100)
+    cap = int(b.get("monthly_cap", 3))
+    try: return {"text": auto_refill.consent_text(pack, int(thr), cap), "threshold": int(thr), "cap": cap, "pack": pack}
+    except KeyError: raise HTTPException(400, "no such pack")
+
+def _saved_card():
+    """The workspace customer's saved card (read-only Stripe call, TEST mode). Setup mode has no card: a labelled placeholder that
+    auto_refill.run never charges (it only charges in TEST mode)."""
+    m = credits.stripe_mode(); cus = credits._wallet().get("sub_customer")
+    if m == "setup": return "pm_setup_no_charge"
+    if m != "test" or not cus: return ""
+    try:
+        j = credits._stripe("GET", f"/customers/{cus}/payment_methods?type=card&limit=1")
+        return ((j.get("data") or [{}])[0] or {}).get("id") or ""
+    except RuntimeError:
+        return ""
+
+@router.post("/api/credits/auto-refill")
+def auto_refill_set(request: Request, p: dict = Body(...), u=Depends(R("usage_admin"))):
+    """On only with the exact consent text shown; off is one call and immediate."""
+    _client()
+    from . import auto_refill, buyer
+    if not p.get("enabled"): return auto_refill.disable(u["username"]) or {"enabled": 0}
+    c = auto_refill_consent(str(p.get("pack") or "pack_1k"), u)
+    pm = _saved_card()
+    if not pm: raise HTTPException(409, "Add a card in Manage billing first, then turn on automatic top-up.")
+    try: return dict(auto_refill.enable(c["pack"], c["threshold"], c["cap"], str(p.get("consent_text") or ""), buyer.client_ip(request), pm, u["username"]))
+    except PermissionError as e: raise HTTPException(409, str(e))
+    except ValueError as e: raise HTTPException(400, str(e))
+
+@router.post("/api/credits/spend-cap")
+def spend_cap(p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _client()
+    from . import billing_view
+    try: return billing_view.set_spend_cap(p.get("monthly_cap_minor") or 0, u["username"])
+    except (TypeError, ValueError) as e: raise HTTPException(400, str(e))
+
+@router.get("/api/credits/history.csv")
+def history_csv(action: str = "", u=Depends(R("usage"))):
+    _client()
+    from fastapi.responses import PlainTextResponse
+    from . import billing_view
+    return PlainTextResponse(billing_view.history_csv(action=action[:40]), media_type="text/csv",
+                             headers={"Content-Disposition": 'attachment; filename="credits-history.csv"'})
+
 # ------------------------------------------------------------------ welcome credits (billing v2 B10)
 @router.post("/api/credits/phone/start")
 def phone_start(p: dict = Body(...), u=Depends(R("usage_admin"))):

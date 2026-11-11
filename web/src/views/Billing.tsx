@@ -1,21 +1,155 @@
-/* Buyer workspace: plan page. Payments are not connected; says so plainly. */
+/* Billing (billing v2 B12): balance as outcomes first, the lot breakdown, plan card, plans grid, packs with the opt-in automatic top-up,
+   history with CSV export, the member's own monthly spend cap, and plain pause / cancel. No countdowns, no "only N left". */
+import * as React from "react";
 import { api, type Me } from "@/lib/api";
-import { Badge, Card, Demo, CardHeader, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
+import { Badge, Button, Card, CardHeader, Demo, Empty, ErrorBox, PageHeader, Skeleton, Stat, useAsync } from "@/components/ui";
+import { day, fmt } from "@/lib/credits";
+import { LOT_LABEL, defaultCurrency, memberPrice, monthlyEquivalent, outcomeSentence, type ActionPrice } from "@/lib/billing";
 
-interface Bill { status: string; plan: string; charged: boolean; note: string; ai: { budget: number; mode: string } }
+interface Plan { id: string; label: string; credits: number; highlight: boolean; prices: Record<string, { m?: number; y?: number; founding_m?: number }> }
+interface PackBook { credits: number; prices: Record<string, number>; free_ok?: boolean }
+interface AutoRefill { enabled: number; pack_id: string; threshold: number; monthly_cap: number; used_this_month: number }
+interface Summary {
+  charged: boolean; message?: string; plan?: string; plan_label?: string; balance?: number; allowance?: number; cycle_end?: number;
+  state?: string | null; frozen?: boolean; interval?: string; term_end?: number | null; founding?: boolean;
+  lots: { source: string; remaining: number; expires_at: number }[]; plans: Plan[]; actions: Record<string, ActionPrice>;
+  packs_book: Record<string, PackBook>; member_discount_pct?: number | null; auto_refill: AutoRefill | null;
+  spend_cap_minor: number | null; spent_this_month_minor: number; upgrade_hint: { plan: string; label: string; saved_usd: number } | null;
+  paused_jobs: { id: string; kind: string }[]; roi: Record<string, number>; payments?: string;
+  subscription?: { linked: boolean; status: string; renews: number | null };
+}
+const STATE: Record<string, string> = { past_due: "Payment didn't go through", grace: "Payment overdue", downgraded: "Moved to Free", paused: "Pages paused",
+  canceled_pending: "Ends at the period end", active: "Active", free: "Free" };
+const cur = (c: string, n: number) => n.toLocaleString("en-GB", { style: "currency", currency: c.toUpperCase() });
+
 export default function Billing(_: { me: Me; go: (k: string) => void }) {
-  const b = useAsync(() => api<Bill>("/api/tenant/billing"), []);
-  if (b.error) return <ErrorBox error={b.error} />;
-  if (!b.data) return <Skeleton className="h-64" />;
+  const s = useAsync(() => api<Summary>("/api/credits/billing"), []);
+  const [annual, setAnnual] = React.useState(false);
+  const [ccy, setCcy] = React.useState<"usd" | "gbp">(() => defaultCurrency(typeof navigator !== "undefined" ? navigator.language.split("-")[1] : ""));
+  const [msg, setMsg] = React.useState(""); const [err, setErr] = React.useState<unknown>(); const [busy, setBusy] = React.useState("");
+  const [arOn, setArOn] = React.useState(false); const [arPack, setArPack] = React.useState("pack_1k"); const [consent, setConsent] = React.useState("");
+  const [confirmCancel, setConfirmCancel] = React.useState(false); const [cap, setCap] = React.useState("");
+  if (s.error) return <ErrorBox error={s.error} />;
+  if (!s.data) return <Skeleton className="h-64" />;
+  const d = s.data;
+  if (!d.charged) return <div className="grid gap-6"><PageHeader eyebrow="Workspace" title="Plan and billing" actions={<Demo title="Sample workspace: example data" />} /><Empty title="No billing here" hint={d.message} /></div>;
+  const run = async (key: string, fn: () => Promise<void>) => { setErr(undefined); setBusy(key); try { await fn(); } catch (e) { setErr(e); } finally { setBusy(""); } };
+  const portal = () => run("portal", async () => { const r = await api<{ url: string }>("/api/credits/portal", {}); location.href = r.url; });
+  const subscribe = (plan: string) => run(plan, async () => {
+    const r = await api<{ checkout_url?: string | null; message?: string }>("/api/credits/subscribe", { plan, interval: annual ? "y" : "m", currency: ccy });
+    if (r.checkout_url) location.href = r.checkout_url; else setMsg(r.message || "Saved. Card payments aren't switched on yet, so nothing was charged.");
+  });
+  const buy = (pack: string) => run(pack, async () => {
+    const r = await api<{ checkout_url: string | null; message: string }>("/api/credits/topup", { pack });
+    if (r.checkout_url) location.href = r.checkout_url; else { setMsg(r.message); s.reload(); }
+  });
+  const loadConsent = (pack: string, on: boolean) => run("consent", async () => {
+    setArOn(on); setArPack(pack);
+    if (!on) { setConsent(""); return; }
+    const r = await api<{ text: string; threshold: number; cap: number }>(`/api/credits/auto-refill/consent?pack=${encodeURIComponent(pack)}`);
+    setConsent(r.text);
+  });
+  const enableAr = () => run("ar", async () => { await api("/api/credits/auto-refill", { pack: arPack, consent_text: consent, enabled: true }); setMsg("Automatic top-up is on."); setConsent(""); s.reload(); });
+  const disableAr = () => run("ar", async () => { await api("/api/credits/auto-refill", { enabled: false }); setMsg("Automatic top-up is off."); setArOn(false); s.reload(); });
+  const saveCap = () => run("cap", async () => { await api("/api/credits/spend-cap", { monthly_cap_minor: Math.round(Number(cap || 0) * 100) }); setMsg(cap ? "Monthly spend cap saved." : "Monthly spend cap removed."); s.reload(); });
+  const onPaid = d.plan !== "free";
+  const ar = d.auto_refill && d.auto_refill.enabled ? d.auto_refill : null;
+  const roi = Object.entries(d.roi || {});
   return (
     <div className="grid gap-6">
-      <PageHeader eyebrow="Workspace" title="Plan and billing" actions={<><Demo title="Sample workspace: example data" /><Badge tone="warn">Payments: {b.data.status}</Badge></>} />
+      <PageHeader eyebrow="Workspace" title="Plan and billing" actions={<><Demo title="Sample workspace: example data" />{d.payments !== "live" && <Badge tone="warn">TEST payments: no real charges</Badge>}</>} />
+      {msg && <p role="status" className="text-[13.5px]">{msg}</p>}
+      {err ? <ErrorBox error={err} /> : null}
+      {d.state && ["past_due", "grace", "downgraded", "paused"].includes(d.state) && (
+        <Card><CardHeader title={STATE[d.state]} /><p className="text-[13.5px] text-muted-foreground">Your credits and data are safe. Update your card in Manage billing and everything comes straight back.</p>
+          <div className="mt-3"><Button onClick={portal} disabled={busy === "portal"}>Manage billing</Button></div></Card>)}
+
+      <Card>
+        <CardHeader title="Your balance" />
+        <p className="text-[20px] font-medium">{outcomeSentence(d.balance ?? 0, d.actions) || `${fmt(d.balance)} credits`}</p>
+        <p className="mt-1 text-[13.5px] text-muted-foreground">{fmt(d.balance)} credits{d.cycle_end ? ` · allowance refreshes ${day(d.cycle_end)}` : ""}</p>
+        {d.lots.length > 0 && (
+          <table className="mt-4 w-full text-[13.5px]"><caption className="sr-only">Where your credits come from</caption>
+            <thead><tr className="text-left text-muted-foreground"><th className="py-1 font-normal">From</th><th className="font-normal">Credits</th><th className="font-normal">Use by</th></tr></thead>
+            <tbody>{d.lots.map((l, i) => <tr key={i}><td className="py-1">{LOT_LABEL[l.source] ?? l.source}</td><td className="tabular-nums">{fmt(l.remaining)}</td><td>{day(l.expires_at)}</td></tr>)}</tbody>
+          </table>)}
+      </Card>
+
+      {d.paused_jobs.length > 0 && <Card><CardHeader title="Waiting for credits" />
+        <ul className="grid gap-2 text-[13.5px]">{d.paused_jobs.map((j) => <li key={j.id} className="flex items-center justify-between gap-3"><span>{j.kind}: paused, nothing lost</span><Button size="sm" onClick={() => buy("pack_1k")}>Top up & resume</Button></li>)}</ul></Card>}
+
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card><Stat label="Plan" value={b.data.plan} /></Card>
-        <Card><Stat label="Charged so far" value={b.data.charged ? "Yes" : "£0"} /></Card>
-        <Card><Stat label="Answers" value={b.data.ai.mode} /></Card>
+        <Card><Stat label="Plan" value={<>{d.plan_label}{d.founding && <Badge tone="ok" className="ml-2">Founding</Badge>}</>} /></Card>
+        <Card><Stat label={d.interval === "y" ? "Annual term ends" : "Renews"} value={d.interval === "y" ? day(d.term_end) || "-" : day(d.subscription?.renews ?? d.cycle_end) || "-"} /></Card>
+        <Card><Stat label="Status" value={STATE[d.state || ""] || "-"} /></Card>
       </div>
-      <Card><CardHeader title="Payments not connected" /><p className="text-[13.5px] leading-[1.55] text-muted-foreground">{b.data.note}</p></Card>
+      {d.subscription?.linked && <div><Button onClick={portal} disabled={busy === "portal"}>Manage billing</Button></div>}
+
+      {d.upgrade_hint && <Card><p className="text-[13.5px]">{d.upgrade_hint.label} would have saved you {cur("usd", d.upgrade_hint.saved_usd)} this month, based on your top-ups.</p></Card>}
+
+      <Card>
+        <CardHeader title="Plans" actions={<div className="flex items-center gap-2 text-[13px]">
+          <label className="inline-flex items-center gap-1"><input type="checkbox" checked={annual} onChange={(e) => setAnnual(e.target.checked)} /> Annual</label>
+          <label className="inline-flex items-center gap-1">Currency <select value={ccy} onChange={(e) => setCcy(e.target.value as "usd" | "gbp")}><option value="usd">USD</option><option value="gbp">GBP</option></select></label></div>} />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {d.plans.filter((p) => p.id !== "free").map((p) => {
+            const pr = p.prices[ccy] || {}; const price = annual ? monthlyEquivalent(pr.y ?? 0) : pr.m ?? 0;
+            return (
+              <div key={p.id} className={"rounded-lg p-4 ring-1 " + (p.highlight ? "ring-2 ring-foreground" : "ring-border")}>
+                <div className="flex items-center justify-between"><h3 className="font-medium">{p.label}</h3>{p.highlight && <Badge>Most chosen</Badge>}</div>
+                <p className="mt-2 text-[20px] tabular-nums">{cur(ccy, price)}<span className="text-[13px] text-muted-foreground"> / month{annual ? ", billed yearly" : ""}</span></p>
+                <p className="mt-1 text-[13px] text-muted-foreground">{fmt(p.credits)} credits a month · {outcomeSentence(p.credits, d.actions)}</p>
+                <div className="mt-3">{d.plan === p.id ? <Badge tone="ok">Your plan</Badge> : <Button size="sm" onClick={() => subscribe(p.id)} disabled={busy === p.id}>Choose {p.label}</Button>}</div>
+              </div>);
+          })}
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader title="Credit packs" />
+        <div className="grid gap-3 sm:grid-cols-3">
+          {Object.entries(d.packs_book).filter(([, p]) => onPaid || p.free_ok).map(([id, p]) => (
+            <div key={id} className="rounded-lg p-4 ring-1 ring-border">
+              <p className="font-medium">{fmt(p.credits)} credits</p>
+              <p className="text-[13.5px] tabular-nums">{cur(ccy, memberPrice(p.prices[ccy] ?? 0, d.member_discount_pct, onPaid))}{onPaid && d.member_discount_pct ? <span className="text-muted-foreground"> plan member price</span> : null}</p>
+              <div className="mt-2"><Button size="sm" onClick={() => buy(id)} disabled={busy === id}>Buy</Button></div>
+            </div>))}
+        </div>
+        <div className="mt-4 grid gap-2 text-[13.5px]">
+          {ar ? (<p>Automatic top-up is on: {ar.pack_id} when you drop below {fmt(ar.threshold)} credits, at most {ar.monthly_cap} times a month ({ar.used_this_month} used). <Button size="sm" variant="ghost" onClick={disableAr} disabled={busy === "ar"}>Turn off</Button></p>) : (
+            <label className="inline-flex items-start gap-2"><input type="checkbox" checked={arOn} onChange={(e) => loadConsent(arPack, e.target.checked)} />
+              <span>Top up automatically when I run low (recommended, optional)</span></label>)}
+          {!ar && arOn && consent && (<div className="grid gap-2 rounded-lg p-3 ring-1 ring-border"><p>{consent}</p>
+            <div className="flex gap-2"><Button size="sm" onClick={enableAr} disabled={busy === "ar"}>Turn on</Button><Button size="sm" variant="ghost" onClick={() => loadConsent(arPack, false)}>Not now</Button></div></div>)}
+        </div>
+      </Card>
+
+      <Card>
+        <CardHeader title="Monthly spend cap" />
+        <p className="text-[13.5px] text-muted-foreground">Packs and automatic top-ups stop at this amount each month. Spent this month: {cur(ccy, (d.spent_this_month_minor || 0) / 100)}{d.spend_cap_minor ? ` of ${cur(ccy, d.spend_cap_minor / 100)}` : ""}.</p>
+        <div className="mt-2 flex items-center gap-2"><label className="text-[13.5px]" htmlFor="cap">Cap</label>
+          <input id="cap" inputMode="decimal" className="h-8 w-28 rounded-md px-2 ring-1 ring-border" placeholder="No cap" value={cap} onChange={(e) => setCap(e.target.value)} />
+          <Button size="sm" onClick={saveCap} disabled={busy === "cap"}>Save</Button></div>
+      </Card>
+
+      {roi.length > 0 && <Card><CardHeader title="What your workspace has done" />
+        <div className="grid gap-4 sm:grid-cols-3">{roi.map(([k, v]) => <Stat key={k} label={k.replace(/_/g, " ")} value={fmt(v)} />)}</div></Card>}
+
+      <Card>
+        <CardHeader title="History" actions={<a className="text-[13.5px] underline" href="/api/credits/history.csv">Download CSV</a>} />
+        <p className="text-[13.5px] text-muted-foreground">Every credit in and out, in plain words, is in the CSV and on the Credits page. Invoices are in Manage billing.</p>
+      </Card>
+
+      {onPaid && d.subscription?.linked && (
+        <Card>
+          <CardHeader title="Pause or cancel" />
+          <p className="text-[13.5px] text-muted-foreground">Pausing keeps your data and pages for a small monthly fee. Cancelling keeps your plan until the end of the period you've paid for.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" variant="ghost" onClick={portal} disabled={busy === "portal"}>Pause plan</Button>
+            {!confirmCancel ? <Button size="sm" variant="ghost" onClick={() => setConfirmCancel(true)}>Cancel plan</Button>
+              : <><span className="text-[13.5px]">Cancel at the end of this period?</span><Button size="sm" onClick={portal} disabled={busy === "portal"}>Yes, cancel</Button><Button size="sm" variant="ghost" onClick={() => setConfirmCancel(false)}>Keep my plan</Button></>}
+          </div>
+        </Card>)}
     </div>
   );
 }
