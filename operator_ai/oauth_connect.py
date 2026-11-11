@@ -411,7 +411,11 @@ def callback(p, params, user):
     if p == "tiktok": code = params.get("auth_code") or code
     if not code: raise OAuthError("No authorisation code came back.")
     cid, sec = creds(p); ru = row["redirect"]; aid = row["area"]; by = user["username"]
-    EXCH[p](code, cid, sec, ru, {**row, "realm_id": str(params.get("realmId") or "")}, aid, by)   # Intuit sends the company id with the code
+    from . import connector_states as _cs
+    try: EXCH[p](code, cid, sec, ru, {**row, "realm_id": str(params.get("realmId") or "")}, aid, by)   # Intuit sends the company id with the code
+    except Exception as ex:
+        _cs.record_rejected(p, ex); raise
+    _cs.record_ok(p)
     db.audit(by, "oauth_connected", p, f"area {aid}")
     return aid
 

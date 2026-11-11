@@ -402,4 +402,8 @@ def inventory():
                     "state_reason": flag.get("reason") or (KEY_MISSING_TEXT if key_blocked() else ""), "fields_set": sorted(f["id"] for f in c["fields"] if have.get(f["id"])),   # declared fields only, names only
                     "last_test": (v.get("_tests") or {}).get(cid),
                     "notices": [n for n in (v.get(NOTICE_KEY) or []) if n.get("cid") == cid and not n.get("read")][-3:]})
+        try:
+            from . import connector_states as _cs
+            ls = _cs.launch_state(cid, v); out[-1].update({"launch_state": ls["state"], "launch_reason": ls["reason"], "missing_env": ls["missing_env"], "last_read": ls["last_read"]})
+        except Exception: out[-1].update({"launch_state": "setup_required", "launch_reason": "state check failed", "missing_env": [], "last_read": None})
     return out
