@@ -3,7 +3,8 @@ reminder drafts (never sent), attendance -> QA gate -> approval -> the lifecycle
 import json, re, time, pytest
 from fastapi.testclient import TestClient
 from operator_ai import tenancy, sites, db, webinarrun as W, vslfunnel as V, llm
-from tests.exec_fakes import tenant, OWNER
+from tests.exec_fakes import tenant as _tenant, OWNER
+def tenant(**k): return _tenant(fund=True, **k)   # builds are billed at their fixed price (Phase 2)
 from tests.test_agent_exec import T
 
 @pytest.fixture(autouse=True)

@@ -48,16 +48,34 @@ function hash53(str: string): string {
 export function idemKeyFor(url: string, payload: string, windowMs = 5000): string {
   return `w-${hash53(url + "\n" + payload)}-${Math.floor(Date.now() / windowMs).toString(36)}`;
 }
+/** Phase 2: an action of 100+ credits answers 409 {code:"confirm_cost"} until the member confirms. The app registers one handler
+ *  (CostConfirmHost shows the CostPreview dialog); api() resends the same request with X-Confirm-Credits only when it says yes. */
+export interface CostQuote { code: "confirm_cost"; detail: string; action: string; credits: number; balance: number; balance_after: number; short: boolean; upto: boolean; what: string }
+let confirmHandler: ((q: CostQuote) => Promise<boolean>) | null = null;
+export const costConfirm = {
+  set(f: ((q: CostQuote) => Promise<boolean>) | null) { confirmHandler = f; },
+  ask(q: CostQuote): Promise<boolean> { return confirmHandler ? confirmHandler(q) : Promise.resolve(false); },
+};
+export const isCostQuote = (b: unknown): b is CostQuote => !!b && typeof b === "object" && (b as { code?: unknown }).code === "confirm_cost";
+
 export async function api<T = unknown>(url: string, body?: unknown, idemKey?: string): Promise<T> {
   let r: Response;
   const payload = body === undefined ? "" : JSON.stringify(body);
   const key = body === undefined ? "" : (idemKey || idemKeyFor(url, payload));
+  let confirmed = "";
   for (let i = 0; ; i++) {
     try {
       r = await fetch(url, body === undefined ? { credentials: "same-origin" } :
-        { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Idempotency-Key": key }, body: payload });
+        { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "Idempotency-Key": key, ...(confirmed ? { "X-Confirm-Credits": confirmed } : {}) }, body: payload });
     } catch {
       throw new ApiError(0, "Can't reach the server. It may be restarting; try again in a few seconds.");
+    }
+    if (r.status === 409 && body !== undefined && !confirmed) {   // the cost dialog: nothing ran yet, so asking and resending is safe
+      let q: unknown; try { q = await r.clone().json(); } catch { q = undefined; }
+      if (isCostQuote(q)) {
+        if (!(await costConfirm.ask(q))) throw new ApiError(409, "Cancelled. Nothing was used.", { ...q, cancelled: true });
+        confirmed = String(q.credits); continue;
+      }
     }
     // Busy (rate limit): reads retry quietly with backoff instead of showing an error; writes never auto-repeat.
     if (r.status !== 429 || body !== undefined || i >= 3) break;

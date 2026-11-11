@@ -1,4 +1,4 @@
-# MBang AI pricing (price book `pb-2026-11-11b`, 11 Nov 2026)
+# MBang AI pricing (price book `pb-2026-11-11c`, 11 Nov 2026)
 
 Source: `operator_ai/price_book.py` `DEFAULT_BOOK`, which implements Junior's billing prompt (section 1). Provider costs come from `operator_ai/ai_pricing.json`. Every entry there is still `verified: false`, so the margins below are **projections** until Junior confirms the provider prices.
 
@@ -56,8 +56,10 @@ Top-ups expire 12 months after purchase. Unused allowance rolls over once, cappe
 
 Rule (Junior, 11 Nov 2026): every action sells for **at least 4.5x** its worst-case provider cost, measured at the cheapest credit price we sell: Agency founding annual, $9,970 / 12 / 250,000 = $0.003323 a credit. The table above shows the result: the lowest multiple is 4.57x (funnel build, webinar build, realtime voice).
 
+- **Metered work with no fixed price** (mostly AI tokens) is charged at cost x 9 / $0.006 per credit, which is 4.99x at the cheapest credit price. `pb-2026-11-11c` raised the multiplier from 8, which gave 4.43x. The floor check includes it as `metered_fallback`.
+- **Funnel and webinar builds** now charge their fixed price (1,100 / 1,650), held before the build starts. Before this they were billed by tokens.
 - `pb-2026-11-11b` raised 14 of 17 actions; ad review, funnel review and human call participant were already above 4.5x (the "Was" column). Plans and packs are unchanged.
 - `price_book.validate()` refuses to publish any book with an action under 4.5x (`FLOOR_MULTIPLE`).
 - `tests/test_price_book.py::test_floor_check_four_x` fails if any action is under 4.5x. `test_publishing_a_below_floor_book_is_refused` checks the refusal.
 - Provider costs are still `verified: false` in `ai_pricing.json`. If a provider raises a price, the test fails until the action is repriced.
-- A price book already published on the live disk (`DATA_DIR/price_book.json`) wins over these defaults. The readiness check flags a below-floor live book; publish `pb-2026-11-11b` (or newer) from the owner page to apply it.
+- A price book already published on the live disk (`DATA_DIR/price_book.json`) wins over these defaults. The readiness check flags a below-floor live book; publish `pb-2026-11-11c` (or newer) from the owner page to apply it. Readiness item: `price_floor`.

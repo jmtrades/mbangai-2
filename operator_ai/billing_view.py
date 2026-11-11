@@ -80,7 +80,15 @@ def _paused_jobs():
     try:
         from . import creative_jobs
         return [{"id": j.get("id"), "kind": j.get("kind"), "status": j.get("status"), "need_credits": j.get("need_credits"), "message": j.get("message")}
-                for j in creative_jobs.paused()]
+                for j in creative_jobs.paused()] + _paused_builds()
+    except Exception: return []
+
+
+def _paused_builds():
+    try:
+        from . import paused_builds
+        return [{"id": b["id"], "kind": b["kind"], "status": b["status"], "need_credits": b["need_credits"], "message": b["message"]}
+                for b in paused_builds.paused()]
     except Exception: return []
 
 

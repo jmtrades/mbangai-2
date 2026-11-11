@@ -73,6 +73,13 @@ def report():
     try: mode = credits.stripe_mode()
     except Exception as e: mode = f"unknown ({type(e).__name__})"
     items.append(_item("stripe_mode", "Stripe mode (TEST until Junior flips it)", True, f"currently {mode}", blocking=False))
+    try:   # Phase 2: the price book in force (a published one on the disk wins over the defaults) must clear 4.5x everywhere
+        from . import price_book
+        fc = price_book.floor_check(); ver = price_book.current().get("version")
+        items.append(_item("price_floor", f"Every price >= {price_book.FLOOR_MULTIPLE:g}x worst-case cost at the cheapest credit price", fc["below"] == [],
+                           f"book {ver}: " + ("all clear" if not fc["below"] else "below: " + ", ".join(fc["below"]) + " (publish a newer price book from the owner page)")))
+    except Exception as e:
+        items.append(_item("price_floor", "Every price >= 4.5x worst-case cost", False, f"couldn't check ({type(e).__name__})"))
     b = ai_ledger.budget_status()
     items.append(_item("ai_budget", "AI budget active and non-zero", b.get("state") == "ACTIVE" and (b.get("cap_usd") or 0) > 0,
                        f"state {b.get('state')}: {b.get('reason') or 'ok'} (enabling live spend is a GATED step for Junior)"))

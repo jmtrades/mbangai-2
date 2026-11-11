@@ -1,0 +1,53 @@
+"""Phase 2: a cost-confirmation step on every member action of 100 credits or more that a member starts with a tap.
+
+The route calls require(action, qty) BEFORE doing anything. Without the member's confirmation the request is refused with
+409 {"code": "confirm_cost", credits, balance, balance_after, what}: nothing has run and nothing is held. The web app (lib/api.ts)
+shows the CostPreview dialog (credits, balance after, Cancel) and, only when the member taps "Go ahead", repeats the same request
+with the header X-Confirm-Credits: <credits>. A confirmation for fewer credits than the action costs is refused again.
+
+Under 100 credits, the owner's own workspace and billing v1 never ask. Background work (resumes, ticks) never calls require().
+"""
+import contextvars
+
+THRESHOLD = 100      # same as usage.HOLD_AT: actions this big are held up front, so the member confirms them first
+HEADER = "x-confirm-credits"
+_CONFIRMED = contextvars.ContextVar("confirm_credits", default=None)
+
+
+class ConfirmCost(Exception):
+    def __init__(self, action, credits, balance, what="", upto=False):
+        self.action, self.credits, self.balance, self.what, self.upto = action, float(credits), float(balance), what, upto
+        super().__init__(f"This uses {'up to ' if upto else 'about '}{credits:,.0f} credits. Confirm to go ahead.")
+
+    def body(self):
+        after = round(self.balance - self.credits, 2)
+        return {"code": "confirm_cost", "detail": str(self), "action": self.action, "credits": self.credits, "balance": self.balance,
+                "balance_after": after, "short": after < 0, "upto": self.upto, "what": self.what, "header": "X-Confirm-Credits"}
+
+
+def set_header(value):
+    """Called by the app middleware for each request. Returns the token for reset."""
+    try: v = float(value) if value not in (None, "") else None
+    except (TypeError, ValueError): v = None
+    return _CONFIRMED.set(v)
+
+
+def reset(tok):
+    try: _CONFIRMED.reset(tok)
+    except Exception: pass
+
+
+def require(action, qty=1, what="", upto=False):
+    """Raise ConfirmCost unless the member already confirmed at least this many credits for this request."""
+    from . import credits
+    try:
+        if not credits._charged() or not credits._v2(): return 0.0
+        cost = float(credits.cost(action, qty))
+    except Exception:
+        return 0.0
+    if cost < THRESHOLD: return cost
+    ok = _CONFIRMED.get()
+    if ok is not None and ok >= cost - 1e-9: return cost
+    try: bal = float((credits.balance() or {}).get("balance") or 0)
+    except Exception: bal = 0.0
+    raise ConfirmCost(action, cost, bal, what, upto)

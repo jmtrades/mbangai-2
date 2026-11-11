@@ -1165,6 +1165,9 @@ def _build_real(text, user, results, ids, r):
         r.mark(idx, "done")
         return [site]
     except Exception as e:
+        from . import paused_builds
+        if isinstance(e, paused_builds.BuildPaused):   # 0 credits: the answers are kept and it builds by itself after a top-up
+            r.note(e.row.get("message") or "Paused: out of credits."); r.mark(idx, "blocked"); return []
         import traceback; traceback.print_exc()
         r.note(f"The pages didn't build this time ({type(e).__name__}); the document is saved."); r.mark(idx, "error"); return []
 

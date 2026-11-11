@@ -29,7 +29,7 @@ import csv, datetime as dt, hashlib, html, io, json, re, secrets, threading, tim
 from pathlib import Path
 from urllib.parse import quote, urlencode, urlparse, parse_qs
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response, FileResponse
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response, FileResponse
 from . import auth, config, db, llm, sites, tenancy, booking_state
 
 router = APIRouter()
@@ -510,7 +510,8 @@ def build_for(user, text, thread_id=None, fallback_offer=""):
     """webrun: the Start/Ask and goals entry point. One call builds the full done-for-you VSL funnel (a private preview until the member approves it)."""
     a = merge_answers(text or "", prefill(user, text or ""))
     if not a.get("offer"): a["offer"] = _plain(fallback_offer or "your coaching programme", 160)
-    return build(user, a, thread_id=thread_id)
+    from . import paused_builds   # billed at funnel_build; raises paused_builds.BuildPaused at 0 credits (answers kept)
+    return paused_builds.billed_build("funnel_build", user, a, thread_id=thread_id)
 
 def _rep_name(user):
     n = ""
@@ -2044,7 +2045,10 @@ def api_list(u=Depends(R("mbang"))):
 def api_build(p: dict = Body(...), u=Depends(R("mbang"))):
     a = merge_answers("VSL funnel answers\n" + "\n".join(f"{k}: {v}" for k, v in (p or {}).items() if isinstance(v, str)), prefill(u))
     if missing(a): raise HTTPException(400, "Tell me what you sell, the price, who it's for and the result first.")
-    m = build(u, a, thread_id=p.get("thread_id"))
+    from . import paused_builds, cost_confirm
+    cost_confirm.require("funnel_build", what="Builds your VSL funnel: every page, the emails and the follow-ups.")
+    try: m = paused_builds.billed_build("funnel_build", u, a, thread_id=p.get("thread_id"))
+    except paused_builds.BuildPaused as e: return JSONResponse({"paused": True, **e.row}, status_code=202)
     if p.get("demo"): m["demo"] = True; _save(m)
     return state(m)
 @router.get(P + "/{slug}")

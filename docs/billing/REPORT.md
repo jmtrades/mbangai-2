@@ -34,7 +34,7 @@ Stripe mode during work: **TEST only (confirmed)**. No Stripe call was made at a
 - **Differences from the prompt (HEAD ≠ 271e754):**
   - The work is on `windows-local-setup`, not master, per Junior's instruction.
   - The revenue-share fields are named `partner_*`. The partner name comes from the server, because the UI name check bans the owner name in UI code.
-  - Funnel and webinar callers still bill through the token fallback. They are not yet wired to `usage.billed` with their action names.
+  - Funnel and webinar builds are wired to `usage.billed` (fixed price, held first) through `operator_ai/paused_builds.py` since 11 Nov 2026. Other priced actions (coach_answer, vsl_script, reviews, follow-ups, weekly report) still bill through the token fallback (4.99x).
   - xAI, in-house metering and LiveKit are not wired.
 
 ## Test results
@@ -65,7 +65,7 @@ It then publishes the lookup_key → price id map into the price book. Run it wi
 
 ## Price book
 
-Version `pb-2026-11-11b` (repriced 11 Nov 2026 on Junior's 4.5x rule). The full table, with the old price, worst-case cost and multiple for each action, is in `docs/billing/PRICING.md`. Video costs 100 credits a second at 1080p (5 s = 500) and 450 a second at 4K (5 s = 2,250). The browser-run cap is 4,200 credits (60 minutes).
+Version `pb-2026-11-11c` (repriced 11 Nov 2026 on Junior's 4.5x rule; `c` also lifts token billing to 4.99x). The full table, with the old price, worst-case cost and multiple for each action, is in `docs/billing/PRICING.md`. Video costs 100 credits a second at 1080p (5 s = 500) and 450 a second at 4K (5 s = 2,250). The browser-run cap is 4,200 credits (60 minutes).
 
 **4.5x floor (projection; every provider price in ai_pricing.json is `verified: false`).** At the cheapest credit price (Agency founding annual, $0.003323 a credit), every action now sells for at least 4.5x its worst-case cost. The lowest are funnel build, webinar build and realtime voice at 4.57x. Before the reprice, 14 of 17 actions were under 4.5x (8 were under 4x). `validate()` refuses to publish a book with any action under 4.5x, and a test fails if any default action drops under it.
 

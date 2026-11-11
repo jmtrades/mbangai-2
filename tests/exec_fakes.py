@@ -32,7 +32,7 @@ def net(monkeypatch):
 OWNER = {"role": "owner", "username": "boss"}
 COACH = {"role": "coach", "username": "coach"}
 
-def tenant(conn=None, values=None, live=False, area=None, practice=True):
+def tenant(conn=None, values=None, live=False, area=None, practice=True, fund=False):
     """A real client workspace. Real workspaces never simulate unless the owner opts an area into practice, so these
     executor tests opt every area in (practice=True); pass practice=False to see the honest 'setup' default."""
     t = f"x{uuid.uuid4().hex[:8]}"; tenancy.provision(t, "Exec Co", "client", owner_username="boss", owner_password="correct-horse-battery-1")
@@ -43,4 +43,7 @@ def tenant(conn=None, values=None, live=False, area=None, practice=True):
         if conn:
             connections.save(conn, values, "test")
             hub.set_live(area or conn, bool(live), OWNER)
+        if fund:   # a paying member (Growth, 40,000 credits): funnel/webinar builds are billed at their fixed price since Phase 2
+            from operator_ai import credits
+            credits.set_plan("growth"); credits._wallet()
     return t

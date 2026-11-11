@@ -546,10 +546,15 @@ def fulfil(order_id, session_id="", paid=True, by="stripe", payment_intent=""):
     return {"order": order_id, "credited": o["credits"], **balance()}
 
 def _resume_jobs():
-    """A top-up landed: paused_for_credits jobs in this workspace pick up again. Never blocks the payment path."""
+    """A top-up landed: paused_for_credits jobs and builds in this workspace pick up again. Never blocks the payment path."""
+    out = []
     try:
-        from . import creative_jobs; return creative_jobs.resume_paused()
-    except Exception: return []
+        from . import creative_jobs; out += creative_jobs.resume_paused()
+    except Exception: pass
+    try:
+        from . import paused_builds; out += paused_builds.resume_paused()
+    except Exception: pass
+    return out
 
 def simulate_paid(order_id, username):
     """SETUP or TEST mode only: complete an order without any charge, clearly labelled TEST. It's refused in live mode."""
@@ -620,8 +625,8 @@ def _route(ev):
     if typ in ("payment_intent.succeeded", "payment_intent.payment_failed"):
         tid = md.get("tenant") if md.get("auto_refill") else None
         return (tid, "auto_refill") if tid else (None, None)
-    if typ == "customer.updated" or typ.startswith("tax_id."):
-        tid = _linked("cus:" + str(obj.get("customer") if typ.startswith("tax_id.") else obj.get("id")))
+    if typ == "customer.updated" or typ.startswith(("tax_id.", "customer.tax_id.")):   # Stripe names them customer.tax_id.*
+        tid = _linked("cus:" + str(obj.get("id") if typ == "customer.updated" else obj.get("customer")))
         return (tid, "logged") if tid else (None, None)
     return None, None
 
@@ -667,6 +672,8 @@ def on_stripe_event(ev):
         if _v2() and not (res or {}).get("duplicate"):   # B4/B13: collected money (net of tax, refunds, lost disputes) for reporting
             from . import billing_metrics
             billing_metrics.record_event(ev, what, t["id"], obj)
+        if what in ("subscription", "renewal") and not (res or {}).get("duplicate"):
+            _resume_jobs()   # Phase 2: an upgrade or a new cycle's allowance picks paused jobs and builds up straight away
         return {"credits_event": what, **(res or {})}
 
 def _period(sub):

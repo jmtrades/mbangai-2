@@ -10,7 +10,7 @@ import hashlib, json, math, threading, time
 
 ACTION = "browser_minute"
 CAP_MINUTES = 60
-CAP_CREDITS = 4200   # 60 minutes at 70 credits (pb-2026-11-11b)
+CAP_CREDITS = 4200   # 60 minutes at 70 credits (pb-2026-11-11c)
 REPEAT_LIMIT = 5
 IDLE_SECS = 180
 
@@ -37,7 +37,7 @@ def caps():
 class BrowserRun:
     def __init__(self, job_id=None, clock=time.time, detail=""):
         self.job_id, self.clock, self.detail = job_id, clock, detail
-        self.hold = None; self.held_minutes = 0; self.t0 = None; self.stopped = None; self.settled = None
+        self.hold = None; self.held_minutes = 0; self.t0 = None; self.stopped = None; self.settled = None; self.short = False
         self._last = None; self._repeat = 0; self._sig = None; self._changed = None; self._lock = threading.Lock()
 
     # ---- lifecycle
@@ -47,6 +47,11 @@ class BrowserRun:
         c = caps(); per = max(1e-9, credits.cost(ACTION, 1) or 0)
         self.held_minutes = int(min(c["minutes"], c["credits"] // per)) if per > 1e-9 else c["minutes"]
         self.held_minutes = max(1, self.held_minutes)
+        # Phase 2: hold only what the balance covers (a member with 1,000 credits can still run ~14 minutes). When that runs out the
+        # run stops with why='credits': the minutes used are billed, the rest released, everything found so far is kept.
+        aff = _affordable_minutes(per)
+        if aff is not None and aff < self.held_minutes:
+            self.held_minutes, self.short = max(1, aff), True   # aff 0 -> the 1-minute hold below is refused (nothing spent)
         self.hold = credits.reserve_action(ACTION, self.held_minutes, job_id=self.job_id, detail=self.detail or "browser run")
         return self
 
@@ -88,6 +93,10 @@ class BrowserRun:
         if self._changed is not None and now - self._changed >= IDLE_SECS:
             self._halt("idle"); raise Stop("Stopped: nothing on the page changed for 3 minutes.", "idle")
         if self.t0 is not None and now - self.t0 >= self.held_minutes * 60:
+            if self.short:
+                self._halt("credits")
+                raise Stop(f"Paused: out of credits after {self.held_minutes} minutes. Nothing found so far is lost; top up and run it again "
+                           "to continue.", "credits")
             self._halt("cap"); raise Stop(f"Stopped at this run's limit of {self.held_minutes} minutes.", "cap")
 
     def state(self, signature):
@@ -98,6 +107,17 @@ class BrowserRun:
 
     def _halt(self, why):
         self.stopped = why; self.stop(why)
+
+
+def _affordable_minutes(per):
+    """Whole minutes the workspace's available balance covers (None when it isn't charged or the balance can't be read)."""
+    try:
+        from . import credits
+        b = credits.balance() or {}
+        if not b.get("charged"): return None
+        return int(max(0.0, float(b.get("balance") or 0)) // per)
+    except Exception:
+        return None
 
 
 def start(job_id=None, detail=""):

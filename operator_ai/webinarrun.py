@@ -1913,7 +1913,8 @@ def build_for(user, text, thread_id=None):
     a = merge(text or "", prefill(user, text or ""))
     if not a.get("topic"): a["topic"] = V._plain(re.sub(r"(?i)\b(?:please|can you|could you|run|host|build|make|create|set ?up|launch|a|an|my|me|for|webinars?)\b", " ", text or ""), 120) or "how it works, step by step"
     if not a.get("who"): a["who"] = a.get("who") or "people like you"
-    return build(user, a, thread_id=thread_id)
+    from . import paused_builds   # billed at webinar_build; raises paused_builds.BuildPaused at 0 credits (answers kept)
+    return paused_builds.billed_build("webinar_build", user, a, thread_id=thread_id)
 
 # ------------------------------------------------------------- API ---------------------------------------------------------------------------------
 P = "/api/mbang/webinarrun"
@@ -1929,7 +1930,10 @@ def api_list(u=Depends(R("mbang"))):
 def api_build(p: dict = Body(...), u=Depends(R("mbang"))):
     a = merge("Webinar answers\n" + "\n".join(f"{k}: {v}" for k, v in (p or {}).items() if isinstance(v, str)), prefill(u))
     if missing(a): raise HTTPException(400, "Tell me what people will learn and who it's for first.")
-    m = build(u, a, thread_id=p.get("thread_id"), demo=bool(p.get("demo")))
+    from . import paused_builds, cost_confirm
+    cost_confirm.require("webinar_build", what="Builds your webinar: every page, the slides and the run of show.")
+    try: m = paused_builds.billed_build("webinar_build", u, a, thread_id=p.get("thread_id"), extra={"demo": bool(p.get("demo"))})
+    except paused_builds.BuildPaused as e: return JSONResponse({"paused": True, **e.row}, status_code=202)
     return state(m)
 @router.get(P + "/{slug}")
 def api_state(slug: str, u=Depends(R("mbang"))): return state(own(slug, u), u)

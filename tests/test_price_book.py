@@ -26,7 +26,7 @@ def test_video_regression_and_action_maths():
 
 
 def test_fallback_formula_never_zero_for_paid_work():
-    assert P.fallback_credits(0.006) == 8 and P.fallback_credits(0.0151) == 21          # ceil(0.0151 x 8 / 0.006) = ceil(20.13)
+    assert P.fallback_credits(0.006) == 9 and P.fallback_credits(0.0151) == 23          # ceil(0.0151 x 9 / 0.006) = ceil(22.65)
     assert P.fallback_credits(0.0000001) == 1 and P.fallback_credits(0) == 0
 
 
@@ -88,7 +88,7 @@ def test_floor_check_four_x():
     at = P.floor_check(credit_usd=P.FALLBACK_CREDIT_USD)
     assert at["below"] == [] and at["ratios"]["video_4k"] >= 4
     cheapest = P.floor_check()
-    # Junior's rule (pb-2026-11-11b): EVERY action sells for at least 4.5x its worst-case provider cost at the cheapest credit price.
+    # Junior's rule (pb-2026-11-11c; metered fallback included): EVERY action sells for at least 4.5x its worst-case provider cost at the cheapest credit price.
     assert P.FLOOR_MULTIPLE == 4.5 and cheapest["below"] == [], cheapest["below"]
     bad = [k for k, r in cheapest["ratios"].items() if r is not None and r < 4.5]
     assert bad == [], {k: cheapest["ratios"][k] for k in bad}
@@ -100,3 +100,12 @@ def test_publishing_a_below_floor_book_is_refused():
     d = P.draft_from_current("t-below-" + __import__("uuid").uuid4().hex[:6])
     d["actions"] = dict(d["actions"]); d["actions"]["chat_quick"] = {"credits": 6, "unit": "reply"}   # the old 2.5x price
     with pytest.raises(ValueError, match="below 4.5x"): P.publish(d, by="owner")
+
+
+def test_metered_fallback_is_in_the_floor_and_readiness():
+    f = P.floor_check(); assert f["ratios"]["metered_fallback"] >= 4.5 and "metered_fallback" not in f["below"]
+    d = P.draft_from_current("t-fb-" + __import__("uuid").uuid4().hex[:6]); d["fallback_multiplier"] = 8   # the old 4.43x
+    with pytest.raises(ValueError, match="metered_fallback"): P.publish(d, by="owner")
+    from operator_ai import launch_readiness
+    item = [i for i in launch_readiness.report()["items"] if i["key"] == "price_floor"][0]
+    assert item["ok"] and "all clear" in item["detail"]

@@ -7,7 +7,8 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 from operator_ai import tenancy, db, llm, workers, webinarrun as W, webinar_system as WS
-from tests.exec_fakes import tenant, OWNER
+from tests.exec_fakes import tenant as _tenant, OWNER
+def tenant(**k): return _tenant(fund=True, **k)   # builds are billed at their fixed price (Phase 2)
 
 UK = ZoneInfo("Europe/London")
 

@@ -172,6 +172,9 @@ def start(p: dict = Body(...), u=Depends(member)):
     p = p if isinstance(p, dict) else {}
     t, _ = _who(u)
     runtime = str(p.get("runtime") or "browser")
+    from . import cost_confirm, browser_meter   # Phase 2: billed per started minute; the member confirms the most it can use
+    cost_confirm.require("browser_minute", browser_meter.caps()["minutes"], upto=True,
+                         what=f"Runs the browser agent, billed per started minute (at most {browser_meter.caps()['minutes']} minutes). Unused credits come back.")
     try:
         if runtime == "desktop":
             s = bsn.MANAGER.start(u, t, runtime="desktop", app=str(p.get("app") or "editor")[:30], plan=p.get("steps") or [],

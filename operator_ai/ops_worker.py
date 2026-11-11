@@ -77,6 +77,8 @@ def tick_here(now=None):
     part("billing_state", lambda: billing_state.tick(now))
     from . import creative_jobs
     part("jobs_resumed", lambda: creative_jobs.resume_paused(now))   # allowance refresh / grant / auto-refill: paused jobs pick up
+    from . import paused_builds
+    part("builds_resumed", lambda: paused_builds.resume_paused(now))   # paused funnel / webinar builds (Phase 2)
     return out
 
 def tick(now=None):

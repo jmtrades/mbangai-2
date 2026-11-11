@@ -15,7 +15,7 @@ import copy, json, math, time
 from pathlib import Path
 from . import db
 
-FALLBACK_MULTIPLIER = 8
+FALLBACK_MULTIPLIER = 9   # pb-2026-11-11c: 9 x 0.003323 / 0.006 = 4.98x at the cheapest credit price (8 gave 4.43x)
 FALLBACK_CREDIT_USD = 0.006
 FLOOR_MULTIPLE = 4.5   # no action may sell below 4.5x its worst-case provider cost at the CHEAPEST credit price (Junior, 11 Nov 2026)
 UNLIMITED = None
@@ -26,7 +26,7 @@ _PLAN = lambda label, credits, usd, gbp, fusd, fgbp, ausd, agbp: {
                "gbp": {"m": gbp, "y": agbp, "founding_m": fgbp, "founding_y": fgbp * 10}}}
 
 DEFAULT_BOOK = {
-    "version": "pb-2026-11-11b",   # 11 Nov 2026: every action >= 4.5x worst-case cost at the cheapest credit price (Junior)
+    "version": "pb-2026-11-11c",   # 11 Nov 2026: every action AND metered fallback >= 4.5x worst-case cost at the cheapest credit price (Junior)
     "currency_books": {"usd": {"symbol": "$"}, "gbp": {"symbol": "£"}},
     "default_currency": "usd",
     "actions": {   # credits per unit
@@ -212,7 +212,7 @@ def action_credits(action, qty=1, book=None):
     return int(math.ceil(float(a["credits"]) * float(qty) - 1e-9))
 
 def fallback_credits(cost_usd, book=None):
-    """Metered work with no action price: ceil(cost x 8 / 0.006). Never 0 for a paid call (a positive cost is at least 1 credit)."""
+    """Metered work with no action price: ceil(cost x 9 / 0.006). Never 0 for a paid call (a positive cost is at least 1 credit)."""
     b = book or current(); cost = float(cost_usd or 0)
     if cost <= 0: return 0
     return max(1, int(math.ceil(cost * float(b.get("fallback_multiplier", FALLBACK_MULTIPLIER)) / float(b.get("fallback_credit_usd", FALLBACK_CREDIT_USD)) - 1e-9)))
@@ -264,6 +264,8 @@ def floor_check(min_ratio=None, credit_usd=None, book=None):
     for k, a in b["actions"].items():
         basis = ((b.get("cost_basis") or {}).get(k) or {}).get("usd")
         if basis: raw[k] = float(a["credits"]) * cu / float(basis)
+    # metered work with no action price (AI tokens etc.) sells at fallback_multiplier / fallback_credit_usd credits per dollar of cost
+    raw["metered_fallback"] = float(b.get("fallback_multiplier", FALLBACK_MULTIPLIER)) * cu / float(b.get("fallback_credit_usd", FALLBACK_CREDIT_USD))
     # "below" uses the unrounded ratio, so 4.496x never passes as 4.50x
     return {"credit_usd": round(cu, 6), "cheapest": cheapest[0], "ratios": {k: round(r, 2) for k, r in raw.items()},
             "below": sorted(k for k, r in raw.items() if r < min_ratio)}

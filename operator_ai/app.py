@@ -265,6 +265,14 @@ def _credits_body(e):
             "topup": {"action": "POST /api/credits/topup", "page": "/credits", "button": "Top up credits"}}
 @app.exception_handler(_OutOfCredits)
 async def _out_of_credits(request, exc): return JSONResponse(_credits_body(exc), status_code=402)
+from . import cost_confirm as _CC
+@app.exception_handler(_CC.ConfirmCost)   # Phase 2: 100+ credit actions wait for the member's "Go ahead" (CostPreview in the web app)
+async def _confirm_cost(request, exc): return JSONResponse(exc.body(), status_code=409)
+@app.middleware("http")
+async def _confirm_mw(request: Request, call_next):
+    tok = _CC.set_header(request.headers.get(_CC.HEADER))
+    try: return await call_next(request)
+    finally: _CC.reset(tok)
 @app.exception_handler(_UsageLimit)
 async def _usage_limit(request, exc): return JSONResponse({"detail": str(exc), "limit": exc.kind}, status_code=429)
 @app.exception_handler(OverflowError)   # launch48: an id too big for SQLite ("/api/uploads/9999…9") is simply not found, not a 500

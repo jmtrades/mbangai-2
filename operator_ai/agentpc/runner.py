@@ -358,12 +358,12 @@ def ai_loop(ctx):
 # ---------------- recipes (AI off / stub / model failure): real work, deterministic
 from . import recipes as R
 
-@_mm.applies(kind="planning", text="text")
 def usage_limit():
     from .. import usage
     return usage.UsageLimit
 
 
+@_mm.applies(kind="planning", text="text")   # was sitting on usage_limit() above, so member-computer jobs ran without the method topic
 def run(turn, sid, user, text, atts=None, cfg=None):
     from .. import llm, agent
     cfg = cfg or sb.settings()

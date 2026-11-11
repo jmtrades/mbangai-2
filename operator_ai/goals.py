@@ -665,7 +665,13 @@ def tool_build_funnel(run, step):
     effect_guard(run)
     u = _user(run["username"]); p = _prof(run["username"]); topic = _topic(run["goal"]) or p.get("offer") or p.get("business_name") or "your offer"
     md = f"# {topic}\n\nGoal: {run['goal']}\n\nOffer: {p.get('offer') or topic}\nAudience: {p.get('audience') or p.get('niche') or ''}"
-    from . import vslfunnel, webinarrun
+    from . import vslfunnel, webinarrun, paused_builds
+    try: return _build_funnel_billed(run, u, p, topic, md, vslfunnel, webinarrun, sites)
+    except paused_builds.BuildPaused as e:   # 0 credits: answers kept; it builds by itself after a top-up (one build, one charge)
+        out = {"paused": True, "paused_id": e.row["id"], "need_credits": e.row["need_credits"], "note": e.row["message"]}
+        post(run["id"], "builder", "funnel", out); return out
+
+def _build_funnel_billed(run, u, p, topic, md, vslfunnel, webinarrun, sites):
     if re.search(r"\bwebinars?\b", run["goal"] or "", re.I):   # webrun: a goal that asks for a webinar gets the done-for-you webinar
         m = webinarrun.build_for(u, run["goal"], thread_id=run.get("thread_id")); st = webinarrun.state(m, u)
         out = {"slug": m["slug"], "title": st["title"], "url": st["preview"], "published": False, "kind": "webr", "qa": st["qa"]["score"],
