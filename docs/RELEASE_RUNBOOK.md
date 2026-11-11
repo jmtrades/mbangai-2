@@ -56,6 +56,10 @@ request that touches a module migrates that database. Found with
 | `voice_consents` | ADD `person` TEXT, `revoke_request_id` TEXT, `provider_deletion` TEXT | voice_clone.py | 40 |
 | `vsl_leads` | ADD `booking_id` TEXT, `personal_video` TEXT, `opted_out` INTEGER DEFAULT 0 | vslfunnel.py | 13 |
 | `web_regs` | ADD `tz` TEXT DEFAULT '', `offer_anchor` REAL, `opted_out` INTEGER DEFAULT 0 | webinarrun.py | 28 |
+| `credit_lots` | NEW table `credit_lots(lot_id PRIMARY KEY, source, granted, remaining, expires_at, order_id, ...)`: billing v2 credit lots (rollover, allowance, topup, comp, overdraft) | credit_lots.py | billing B2 |
+| `credit_ledger` | ADD `entry_id` TEXT (unique index: idempotency key), `lot_id`, `price_book_version`, `action`, `hold_id` TEXT, `provider_cost_usd` REAL, `stripe_object`, `tenant_id`, `actor`, `reason` TEXT; append-only (no UPDATE/DELETE anywhere) | credit_lots.py | billing B2 |
+| `credit_holds` | ADD `parts` TEXT (lot split), `action` TEXT, `job_id` TEXT, `est_qty` REAL, `settled` REAL, `provider_cost_usd` REAL | credit_lots.py | billing B2/B3 |
+| `credit_wallet` | ADD `interval` TEXT, `term_end` REAL, `billing_state` TEXT, `price_book_version` TEXT | credit_lots.py | billing B2 |
 
 Versioned stores (`operator_ai/data_layer.py` `MIGRATIONS`, recorded in each database's `_schema_version` table) are reported
 per database by every backup (`MANIFEST.json` -> `schemas`) and by `scripts/restore.sh --check`.

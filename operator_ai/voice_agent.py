@@ -14,6 +14,7 @@ the AI layer is on. Outgoing anything (recap, booking) goes to the approval queu
 Package 03: citations are verified internally and returned in `citations` (owner/provenance view); the spoken/typed text carries no
 [S#] refs or 'the lesson says' pointers unless the caller asks where something comes from (agents.coach.visible_refs), and the
 meaning guard runs on the final text so a dropped ref never takes a condition, opt-out or number with it."""
+import math
 import json, os, re, subprocess, tempfile, threading, time
 from pathlib import Path
 from . import db, settings, guardrails, translate
@@ -29,6 +30,7 @@ CREATE TABLE IF NOT EXISTS voice_metrics(id INTEGER PRIMARY KEY, sid INTEGER, mo
 """
 MODES = {"coach": "Student coach (answers from the programme; sources on request)", "setter": "Appointment setter (qualifies an inbound lead, offers a call)"}
 MAX_AUDIO = 6 * 1024 * 1024   # ~2-3 min of compressed speech per turn
+TURN_HOLD_MIN = 3             # billing v2: each turn holds the worst case (3 started minutes of voice_minute), then settles the minutes used
 
 def init():
     for s in SCHEMA.strip().split(";"):
@@ -146,11 +148,19 @@ def turn(sid, user, text=None, audio=None, suffix=".webm"):
     text = scrub((text or "").strip())[:2000]
     if not text: raise ValueError("I didn't catch anything: try again a little closer to the mic")
     t1 = time.time()
+    from . import credits, usage
+    hid = credits.reserve_action("voice_minute", TURN_HOLD_MIN, detail=f"voice call {sid}"[:80])   # billing v2; None when not charged
     _append(sid, "caller", text, {"source": source, "lang": lang})
-    state = json.loads(a["state"] or "{}")
-    if a["mode"] == "setter": out = setter_brain(state, text, lang, user)
-    else: out = coach_brain(text, lang)
-    db.x("UPDATE voice_agent SET state=?, lang=? WHERE sid=?", (json.dumps(out.pop("_state", state)), lang, sid))
+    state = json.loads(a["state"] or "{}"); billed = int(state.get("billed_min") or 0)
+    try:
+        with usage.action("voice_minute"):   # the model tokens of this turn are cost-only; the call is billed per started minute
+            if a["mode"] == "setter": out = setter_brain(state, text, lang, user)
+            else: out = coach_brain(text, lang)
+    except BaseException:
+        if hid: credits.release(hid, "turn failed")
+        raise
+    new_state = out.pop("_state", state); new_state["billed_min"] = billed
+    db.x("UPDATE voice_agent SET state=?, lang=? WHERE sid=?", (json.dumps(new_state), lang, sid))
     t2 = time.time()
     from . import voice_style as _vs   # owner instance: the product name "MBang AI" is not a names violation; client tenants unchanged
     flags = [f for f in guardrails.scan(_vs.brand_safe(out["answer"])) if f["group"] in SPOKEN_GROUPS]
@@ -160,6 +170,12 @@ def turn(sid, user, text=None, audio=None, suffix=".webm"):
     _append(sid, "agent", out["answer"], {"citations": out.get("citations", [])[:4], "label": out.get("label", ""), "lang": lang})
     secs = audio_s + len(out["speak"].split()) / 2.5 if audio_s else (len(text.split()) + len(out["speak"].split())) / 2.5
     db.x("UPDATE voice_sessions SET seconds=seconds+? WHERE id=?", (secs, sid))
+    started = math.ceil((float(s["seconds"] or 0) + secs) / 60.0 - 1e-9)   # started minutes of the whole call so far
+    delta = max(0, min(TURN_HOLD_MIN, int(started) - billed))
+    if hid:
+        credits.settle(hid, delta, detail=f"voice {sid}: minute {billed + 1}-{billed + delta}" if delta else f"voice {sid}: same minute")
+        new_state["billed_min"] = billed + delta
+        db.x("UPDATE voice_agent SET state=? WHERE sid=?", (json.dumps(new_state), sid))
     timings = {"stt_ms": int((t1 - t0) * 1000) if audio else 0, "stt_worker_ms": (stt or {}).get("ms"), "brain_ms": int((t2 - t1) * 1000), "total_ms": int((time.time() - t0) * 1000)}
     db.x("INSERT INTO voice_metrics(sid,mode,source,lang,audio_s,stt_ms,brain_ms,total_ms,words,created) VALUES(?,?,?,?,?,?,?,?,?,?)",
          (sid, a["mode"], source, lang, audio_s, timings["stt_ms"], timings["brain_ms"], timings["total_ms"], len(out["speak"].split()), time.time()))

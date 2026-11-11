@@ -86,10 +86,11 @@ def check(path, kind, aspect=None, job_status=None, **mins):
     reasons += r; stats.update(st)
     return {"ok": not reasons, "reasons": reasons, "stats": stats}
 
-def run_with_retries(generate, kind, aspect=None):
+def run_with_retries(generate, kind, aspect=None, profile=None):
     """generate(params) -> (path, job_status, job_id). Tries locked params, then each retry-ladder step (max_retries).
     Returns {"ok": True, "path", "attempts"} or an honest {"ok": False, "attempts": [...reasons...]} without any file."""
-    q = C.HIGGSFIELD_QUALITY; base = C.locked(kind, aspect); attempts = []
+    q = C.HIGGSFIELD_QUALITY; base = C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect); attempts = []
+    mins = {"min_short": C.VIDEO_PROFILES[base["profile"]]["min_short_side"]} if kind == "video" else {}
     ladder = [{}] + q[kind]["retry_ladder"][: q["max_retries"]]
     for step in ladder:
         params = {**base, **step}
@@ -97,7 +98,7 @@ def run_with_retries(generate, kind, aspect=None):
         except Exception as e:
             if getattr(e, "abort", False): raise
             attempts.append({"params": params, "ok": False, "reasons": [f"generation error: {type(e).__name__}: {str(e)[:120]}"]}); continue
-        g = check(path, kind, params["aspect_ratio"], status)
+        g = check(path, kind, params["aspect_ratio"], status, **mins)
         attempts.append({"params": params, "job_id": jid, **g})
         if g["ok"]: return {"ok": True, "path": str(path), "job_id": jid, "attempts": attempts}
         try: Path(path).unlink()

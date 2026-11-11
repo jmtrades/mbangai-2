@@ -150,6 +150,33 @@ def record_action(action, qty=1, detail="", hold_id=None, provider_cost_usd=None
              (time.time(), _day(), user(), "action:" + action, qty, str(detail or "")[:200]))
     except Exception: pass
 
+HOLD_AT = 100   # actions priced at 100 credits or more are held up front (worst case) and settled; cheaper ones are charged on success
+
+
+@_cl.contextmanager
+def billed(name, qty=1, job_id=None, detail=""):
+    """Run one priced action: with usage.billed("funnel_build"): ... The LLM tokens inside are metered for cost only (not charged
+    again). Big actions (>= HOLD_AT credits) hold the worst case first and settle on success; small ones are checked first and
+    charged on success. Any exception releases the hold / charges nothing. Nested inside another action: metered only."""
+    if name not in ACTIONS: raise KeyError(f"unknown action {name}")
+    if action_active():
+        yield None; return
+    from . import credits
+    need = credits.cost(name, qty) if credits._charged() and credits._v2() else 0
+    hid = credits.reserve_action(name, qty, job_id=job_id, detail=detail) if need >= HOLD_AT else None
+    if need and not hid: credits.check(name, qty)
+    tok = _ACTION.set({"action": name, "job_id": job_id})
+    try:
+        yield hid
+    except BaseException:
+        _ACTION.reset(tok); tok = None
+        if hid: credits.release(hid, "failed")
+        raise
+    finally:
+        if tok is not None: _ACTION.reset(tok)
+    if need: record_action(name, qty, detail, hold_id=hid)
+
+
 @_cl.contextmanager
 def hold(kind, qty=1, detail=""):
     """Prepaid action with an uncertain outcome (e.g. an approved send): daily limit check, credits reserved atomically, the event

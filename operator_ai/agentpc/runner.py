@@ -36,6 +36,11 @@ class Ctx:
         if self.n >= self.cfg["agentpc_task_steps"] + (1 if reserve else 0): raise T.ToolError(f"Step limit for one task reached ({self.cfg['agentpc_task_steps']}).")
         if time.time() > self.t_end + (90 if reserve else 0): raise T.ToolError("Time limit for one task reached.")
         if sb.cancel_requested(self.key): raise sb.Cancelled("Stopped: you cancelled this task.")   # package 39: checked before EVERY step
+        meter = getattr(self, "meter", None)
+        if meter:   # billing v2: browser_minute loop / idle / per-run cap guard; a stop ends the task as partial and settles the minutes
+            from .. import browser_meter as BM
+            try: meter.observe(tool, args)
+            except BM.Stop as e: raise T.ToolError(str(e)) from None
         self.n += 1; sid = f"{self.sid}.{self.n}"
         lab = label or T.LABEL.get(tool, tool)
         self.turn.step(sid, label=lab, tool="computer", status="running", detail=_detail(tool, args))
@@ -58,6 +63,7 @@ class Ctx:
         from . import guard as G
         G._audit(self, "agentpc_step", f"{tool} {json.dumps(args or {}, default=str)[:160]} -> {str(obs)[:80]}")   # every step, failed ones too
         self.log.append({"n": self.n, "tool": tool, "label": lab, "secs": round(time.time() - t, 2), "obs": obs[:600]})
+        if meter: meter.state(f"{tool}|{str(obs)[:2000]}")
         if tool in ("shell", "run_python") and TEST_CMD.search(str((args or {}).get("cmd") or (args or {}).get("code") or "")):
             self.last_test = {"ok": _test_ok(obs), "cmd": str((args or {}).get("cmd") or "run_python")[:120], "obs": obs[:400]}   # gp4: the finish guard reads this
         return obs
@@ -353,6 +359,11 @@ def ai_loop(ctx):
 from . import recipes as R
 
 @_mm.applies(kind="planning", text="text")
+def usage_limit():
+    from .. import usage
+    return usage.UsageLimit
+
+
 def run(turn, sid, user, text, atts=None, cfg=None):
     from .. import llm, agent
     cfg = cfg or sb.settings()
@@ -361,7 +372,10 @@ def run(turn, sid, user, text, atts=None, cfg=None):
     sb.clear_cancel(ctx.key)   # a stale cancel from an earlier task never stops this one
     ctx.task_id = sb.task_open(ctx.key, ctx.tenant, ctx.username, text)
     status, summary = "done", ""
+    ctx.meter = None
     try:
+        from .. import browser_meter as BM
+        ctx.meter = BM.start(job_id=f"agentpc:{ctx.task_id}", detail="computer agent task")   # None hold when not charged
         for a in atts or []:
             aa = R.attachment_args(ctx, a)
             if aa: ctx.run("write_file", aa, label=f"Putting {a.get('name')} on your computer")
@@ -403,6 +417,8 @@ def run(turn, sid, user, text, atts=None, cfg=None):
                        if made else "I ran out of steps before finishing. Everything done so far is saved below; ask me to carry on."); status = "partial"
     except sb.QuotaHit as e:
         status, summary = "quota", str(e)
+    except usage_limit() as e:   # billing v2: not enough credits to hold this run's minutes
+        status, summary = "quota", str(e)
     except sb.Busy as e:
         status, summary = "busy", str(e)
     except sb.Cancelled as e:
@@ -418,6 +434,9 @@ def run(turn, sid, user, text, atts=None, cfg=None):
         traceback.print_exc(); status, summary = "error", "A step on your computer failed on my side. Your files are safe; ask again and I'll pick it up."
     finally:
         sb.clear_cancel(ctx.key)
+        if ctx.meter:
+            try: ctx.meter.stop(status)
+            except Exception: traceback.print_exc()
         files = [f for f in sb.list_files(ctx.key) if f["path"] in ctx.files]
         sb.task_close(ctx.task_id, status, ctx.n, [f["path"] for f in files], summary)
     turn.emit({"t": "card", "kind": "computer", "task": ctx.task_id, "status": status, "steps": ctx.n, "secs": round(time.time() - ctx.t0, 1),

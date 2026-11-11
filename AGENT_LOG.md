@@ -210,3 +210,22 @@ Tests/results: 8db95f01, Windows, 3 shards: 5,246 passed, 16 failed, 1 error, 31
 What's next: Find why test_student_ask_about_hammer_them_has_no_ownership_claim hangs in shard order. Independent review. Owner decisions in docs/APPROVAL_PACKET.md.
 Blockers: Linux host, real media keys and SDK, accounts and per-action approvals. See docs/FINAL_HANDOFF_2026-11-09.md.
 ```
+
+```text
+Date/time: 2026-11-11 Europe/London
+Author: Claude Code
+What done: Billing v2 checkpoint after B3 (holds, settlement, real-cost metering). B1 price book and B2 lot ledger already pushed (0c2c367f).
+  B3: ai_pricing.json v3 (11 Nov list prices, all verified:false); Higgsfield jobs hold image / video_{1080p|4k} x seconds before the
+  provider ledger, settle only the attempt that passed the quality gate, release failed / NSFW / rejected attempts; 1080p (Kling 3.0 std)
+  is the default video profile, 4K only with plan feature video_4k and an explicit pick; browser_minute metering (browser_meter.py) in the
+  agentpc runner and browser sessions with loop (5 same calls), idle (3 min) and per-run cap (60 min / 3,000 credits) stops; voice_minute
+  per started minute in voice_agent turns; usage.billed() action context (big actions held, small charged on success, tokens cost-only).
+  Runbook lists the B2 credit table migrations.
+Tests/results: tests/test_holds_settle.py 14 passed; higgsfield/gate 37 passed; credit + browser + agentpc + creative regression green
+  except the runbook check (fixed). Windows only.
+Risks: Kling std endpoint path assumed (/kling-video/v3.0/std/text-to-video), confirm against the API docs. Pricing figures unverified,
+  so the provider ledger still fails closed on live. funnel_build / webinar / coaching / VSL / review / report / follow-up callers are NOT
+  wired to usage.billed yet: a free plan (500) can't afford funnel_build (1,000) until the welcome grant (2,000) exists, so those stay on
+  the token fallback formula (8x provider cost) for now. xAI image/video paths, inhouse metering and LiveKit realtime minutes not wired.
+What's next: B14 migration, then B5, B6 (Stripe test mode only).
+```

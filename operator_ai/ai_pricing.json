@@ -1,5 +1,5 @@
 {
-  "version": "ai-pricing-2026-11-08-v2",
+  "version": "ai-pricing-2026-11-11-v3",
   "currency": "USD",
   "note": "Price table for EVERY chargeable provider call (operator_ai/ai_ledger.py gate). An entry may be used for a paid call ONLY when its `verification` block is complete: verified=true plus verified_by, verified_at and source (the provider's published price page or invoice line it was checked against). Every figure below is an UNVERIFIED placeholder (list prices copied from code comments / Builder notes) until a human checks it against the provider and fills that block; until then the gate denies the call with reason 'pricing not verified'. The activation record binds this file's `version` AND its sha256, so editing any figure or flag after activation holds the ledger until a human re-activates.",
   "units": {
@@ -10,48 +10,300 @@
     "audio_second": "per_unit is USD per second of audio transcribed",
     "tts_kchar": "per_unit is USD per 1,000 characters synthesised",
     "job": "per_unit is USD per submitted generation job",
-    "call": "per_unit is USD per provider call"
+    "call": "per_unit is USD per provider call",
+    "minute": "per_unit is USD per minute (realtime voice, agent session)",
+    "participant_minute": "per_unit is USD per participant-minute of a WebRTC call"
   },
   "models": {
-    "grok-4.20-0309-non-reasoning": {"provider": "xai", "unit": "tokens", "prompt": 0.003, "completion": 0.015,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-4": {"provider": "xai", "unit": "tokens", "prompt": 0.003, "completion": 0.015,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-image": {"provider": "xai", "unit": "image", "per_unit": 0.02,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-image-2.0": {"provider": "xai", "unit": "image", "per_unit": 0.06,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-image-quality": {"provider": "xai", "unit": "image", "per_unit": 0.06,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-image:edit-input": {"provider": "xai", "unit": "image_input", "per_unit": 0.002,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-video-1.5-lite@480p": {"provider": "xai", "unit": "video_second", "per_unit": 0.02,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-video-1.5-lite@720p": {"provider": "xai", "unit": "video_second", "per_unit": 0.03,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-video-1.5-lite@1080p": {"provider": "xai", "unit": "video_second", "per_unit": 0.14,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-video@480p": {"provider": "xai", "unit": "video_second", "per_unit": 0.05,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-video@720p": {"provider": "xai", "unit": "video_second", "per_unit": 0.07,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-video-1.5@480p": {"provider": "xai", "unit": "video_second", "per_unit": 0.08,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-video-1.5@720p": {"provider": "xai", "unit": "video_second", "per_unit": 0.14,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-imagine-video-1.5@1080p": {"provider": "xai", "unit": "video_second", "per_unit": 0.25,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "grok-voice-transcribe-2.0": {"provider": "xai", "unit": "audio_second", "per_unit": null,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "xai-tts-stock-voice": {"provider": "xai", "unit": "tts_kchar", "per_unit": null,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "elevenlabs-voices-add": {"provider": "elevenlabs", "unit": "call", "per_unit": null,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "higgsfield:/marketing-studio/image/flare": {"provider": "higgsfield", "unit": "job", "per_unit": null,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "higgsfield:/marketing-studio/image/sunburst": {"provider": "higgsfield", "unit": "job", "per_unit": null,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}},
-    "higgsfield:/kling-video/v3.0/4k/text-to-video": {"provider": "higgsfield", "unit": "job", "per_unit": null,
-      "verification": {"verified": false, "verified_by": null, "verified_at": null, "source": null}}
+    "grok-4.20-0309-non-reasoning": {
+      "provider": "xai",
+      "unit": "tokens",
+      "prompt": 0.00125,
+      "completion": 0.0025,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": "https://docs.x.ai/docs/models",
+        "checked_at": "2026-11-11",
+        "note": "list price $1.25/M input, $0.20/M cached, $2.50/M output"
+      },
+      "cached_prompt": 0.0002
+    },
+    "grok-4": {
+      "provider": "xai",
+      "unit": "tokens",
+      "prompt": 0.00125,
+      "completion": 0.0025,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": "https://docs.x.ai/docs/models",
+        "checked_at": "2026-11-11",
+        "note": "list price $1.25/M input, $0.20/M cached, $2.50/M output"
+      },
+      "cached_prompt": 0.0002
+    },
+    "grok-imagine-image": {
+      "provider": "xai",
+      "unit": "image",
+      "per_unit": 0.02,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-imagine-image-2.0": {
+      "provider": "xai",
+      "unit": "image",
+      "per_unit": 0.06,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-imagine-image-quality": {
+      "provider": "xai",
+      "unit": "image",
+      "per_unit": 0.06,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-imagine-image:edit-input": {
+      "provider": "xai",
+      "unit": "image_input",
+      "per_unit": 0.002,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-imagine-video-1.5-lite@480p": {
+      "provider": "xai",
+      "unit": "video_second",
+      "per_unit": 0.02,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-imagine-video-1.5-lite@720p": {
+      "provider": "xai",
+      "unit": "video_second",
+      "per_unit": 0.03,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-imagine-video-1.5-lite@1080p": {
+      "provider": "xai",
+      "unit": "video_second",
+      "per_unit": 0.14,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-imagine-video@480p": {
+      "provider": "xai",
+      "unit": "video_second",
+      "per_unit": 0.05,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-imagine-video@720p": {
+      "provider": "xai",
+      "unit": "video_second",
+      "per_unit": 0.07,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-imagine-video-1.5@480p": {
+      "provider": "xai",
+      "unit": "video_second",
+      "per_unit": 0.08,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-imagine-video-1.5@720p": {
+      "provider": "xai",
+      "unit": "video_second",
+      "per_unit": 0.14,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-imagine-video-1.5@1080p": {
+      "provider": "xai",
+      "unit": "video_second",
+      "per_unit": 0.25,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "grok-voice-transcribe-2.0": {
+      "provider": "xai",
+      "unit": "audio_second",
+      "per_unit": 5.556e-05,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": "https://docs.x.ai/docs/models",
+        "checked_at": "2026-11-11",
+        "note": "streaming $0.20/hr (REST $0.10/hr); streaming used as the worst case"
+      }
+    },
+    "xai-tts-stock-voice": {
+      "provider": "xai",
+      "unit": "tts_kchar",
+      "per_unit": 0.015,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": "https://docs.x.ai/docs/models",
+        "checked_at": "2026-11-11",
+        "note": "$15 per 1M characters"
+      }
+    },
+    "elevenlabs-voices-add": {
+      "provider": "elevenlabs",
+      "unit": "call",
+      "per_unit": null,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": null
+      }
+    },
+    "higgsfield:/marketing-studio/image/flare": {
+      "provider": "higgsfield",
+      "unit": "job",
+      "per_unit": 0.1,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
+        "checked_at": "2026-11-11",
+        "note": "from $0.0126; the 4K rate isn't published, so the $0.10 upper estimate is used"
+      }
+    },
+    "higgsfield:/marketing-studio/image/sunburst": {
+      "provider": "higgsfield",
+      "unit": "job",
+      "per_unit": 0.1,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
+        "checked_at": "2026-11-11",
+        "note": "from $0.0126; the 4K rate isn't published, so the $0.10 upper estimate is used"
+      }
+    },
+    "higgsfield:/kling-video/v3.0/4k/text-to-video": {
+      "provider": "higgsfield",
+      "unit": "job",
+      "per_unit": 1.5755,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
+        "checked_at": "2026-11-11",
+        "note": "Kling 3.0 4K $0.3151/s x the locked 5 s job"
+      }
+    },
+    "grok-voice-3.0": {
+      "provider": "xai",
+      "unit": "minute",
+      "per_unit": 0.08,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": "https://docs.x.ai/docs/models",
+        "checked_at": "2026-11-11",
+        "note": "Grok Voice 3.0 realtime $0.08/min"
+      }
+    },
+    "higgsfield:/kling-video/v3.0/std/text-to-video": {
+      "provider": "higgsfield",
+      "unit": "job",
+      "per_unit": 0.357,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": "https://dash.higgsfield.ai/api/v2/pricing/models/",
+        "checked_at": "2026-11-11",
+        "note": "Kling 3.0 std $0.0714/s x 5 s (1080p profile); endpoint path to be confirmed against the API docs"
+      }
+    },
+    "livekit-agent-session": {
+      "provider": "livekit",
+      "unit": "minute",
+      "per_unit": 0.01,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": "https://livekit.io/pricing",
+        "checked_at": "2026-11-11",
+        "note": "agent session $0.01/min after included minutes"
+      }
+    },
+    "livekit-webrtc": {
+      "provider": "livekit",
+      "unit": "participant_minute",
+      "per_unit": 0.0005,
+      "verification": {
+        "verified": false,
+        "verified_by": null,
+        "verified_at": null,
+        "source": "https://livekit.io/pricing",
+        "checked_at": "2026-11-11",
+        "note": "WebRTC $0.0005 per participant-minute"
+      }
+    }
   }
 }

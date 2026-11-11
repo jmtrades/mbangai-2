@@ -212,6 +212,8 @@ ENDPOINTS = {  # locked models -> public API workflow endpoints
     ("image", "flare"): "/marketing-studio/image/flare",          # GPT Image 2.5 Flare
     ("image", "sunburst"): "/marketing-studio/image/sunburst",    # GPT Image 2.5 Sunburst
     ("video", "4k"): "/kling-video/v3.0/4k/text-to-video",        # Kling 3.0 4K
+    ("video", "std"): "/kling-video/v3.0/std/text-to-video",      # Kling 3.0 std: the 1080p profile (path to confirm against the API docs)
+    ("video", "pro"): "/kling-video/v3.0/pro/text-to-video",      # Kling 3.0 pro: 1080p profile if the owner picks it (no price yet: fails closed)
 }
 TERMINAL = {"completed", "failed", "nsfw", "canceled"}
 API_ASPECTS = {"image": ["1:1", "9:16", "16:9", "3:4", "4:3", "2:3", "3:2", "21:9"], "video": ["16:9", "9:16", "1:1"]}  # per the docs' enums
@@ -259,14 +261,28 @@ def body_for(kind, locked, prompt):
     return ENDPOINTS[("video", locked["mode"])], {"prompt": prompt, "duration": int(locked["duration"]),
            "aspect_ratio": locked["aspect_ratio"], "sound": locked["sound"]}
 
+def job_action(kind, locked):
+    """Billing v2 action and quantity for one Higgsfield job: image x 1, or video_{1080p|4k} x seconds."""
+    if kind == "image": return "image", 1
+    return ("video_4k" if str(locked.get("mode")) == "4k" else "video_1080p"), int(locked.get("duration") or 5)
+
+
 def submit(kind, locked, prompt, idem, member=None):
     """Submit one Higgsfield job. Package 42: the job is a paid provider call, so it is reserved in the authoritative ledger
-    first (verified per-job pricing for this exact endpoint, a bound approval, room under the caps) and fails closed otherwise."""
+    first (verified per-job pricing for this exact endpoint, a bound approval, room under the caps) and fails closed otherwise.
+    Billing v2 (B3): the member's worst-case credits are held first (credits.reserve_action, one hold per idempotency key) and the
+    returned dict carries the hold; the caller settles it with finish_job() once the output passed, or releases it on failure."""
     from .live import net
-    from . import ai_ledger
-    from . import usage as _um; _um.record("media_render", 1, f"higgsfield {kind}", enforce=True)
+    from . import ai_ledger, credits as _cr
+    from . import usage as _um
     path, body = body_for(kind, locked, prompt)
     hdr = _hdr({"Idempotency-Key": idem})   # NoKey before anything is reserved or sent
+    action, qty = job_action(kind, locked); hid = None
+    if _cr._v2():
+        _um._check_limit("media_render", 1)
+        hid = _cr.reserve_action(action, qty, job_id=idem, detail=f"higgsfield {kind} {locked.get('profile') or ''}".strip())
+    else:
+        _um.record("media_render", 1, f"higgsfield {kind}", enforce=True)
     try:
         with ai_ledger.charge("higgsfield", "higgsfield:" + path, "job", 1, purpose=kind, member=member, meta={"idem": idem}) as ch:
             ch.sent()
@@ -276,8 +292,22 @@ def submit(kind, locked, prompt, idem, member=None):
                 ch.outcome_unknown("no request id returned"); raise RuntimeError("Higgsfield did not return a request id")
             ch.settle(None, {"jobs": 1, "request_id": str(d.get("request_id"))[:80]})
     except ai_ledger.LedgerHeld as e:
+        if hid: _cr.release(hid, "spend blocked")
         raise SpendBlocked(ai_ledger.blocked_message(e), getattr(e, "code", "held")) from None
-    return d
+    except BaseException:
+        if hid: _cr.release(hid, "submit failed")
+        raise
+    if _cr._v2(): _um.record("media_render", 1, f"higgsfield {kind}", charge=False)
+    return {**d, "_hold": hid, "_action": action, "_qty": qty, "_cost": ai_ledger.estimate_units("higgsfield:" + path, 1)}
+
+
+def finish_job(sub, ok, why=""):
+    """Settle a submitted job's credit hold at the actual quantity (ok) or give it all back (failed, NSFW, cancelled, gate)."""
+    hid = (sub or {}).get("_hold")
+    if not hid: return 0
+    from . import credits as _cr
+    if ok: return _cr.settle(hid, sub.get("_qty", 1), provider_cost_usd=sub.get("_cost"), detail=str(sub.get("request_id") or "")[:60])
+    return _cr.release(hid, why or "failed")
 
 def status(request_id):
     from .live import net

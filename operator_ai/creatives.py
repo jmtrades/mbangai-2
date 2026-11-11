@@ -23,22 +23,56 @@ HIGGSFIELD_QUALITY = {
               "why": "best text rendering + typography on the account; top quality tier (low<medium<high<xhigh<max) at its top resolution",
               "aspects": ["1:1", "4:5", "9:16", "16:9"], "min_long_side": 3000, "min_long_side_by_aspect": {"1:1": 2880}, "credits": 15.0,
               "retry_ladder": [{"variant": "sunburst"}, {"variant": "flare"}]},
-    "video": {"model": "kling3_0", "params": {"mode": "4k", "duration": 5, "sound": "off"},
-              "why": "top Kling 3.0 mode (std<pro<4k): native 4K; silent because ad copy goes in the caption, no voices/people",
-              "aspects": ["9:16", "16:9", "1:1"], "min_short_side": 2000, "min_duration": 4.5, "credits": 30.0,
-              "retry_ladder": [{"mode": "4k"}, {"mode": "4k"}]},
+    "video": {"model": "kling3_0", "params": {"mode": "std", "duration": 5, "sound": "off"},
+              "why": "Kling 3.0 at the 1080p profile by default (billing v2: 80 credits/s); native 4K (300 credits/s) only when the "
+                     "plan includes it and the member picks it. Silent because ad copy goes in the caption, no voices/people",
+              "aspects": ["9:16", "16:9", "1:1"], "min_short_side": 1080, "min_duration": 4.5, "credits": 30.0,
+              "retry_ladder": [{}, {}]},
     "max_retries": 2,
     "use_unlim": False,
 }
 BANNED_MODES = re.compile(r"\b(?:low|medium|std|standard|fast|turbo|lite|flash|draft|preview|480p|720p|1k)\b", re.I)
 
-def locked(kind, aspect=None):
-    """Exact Higgsfield params for a job. Raises if someone tries to lower quality."""
+# Video quality profiles (billing v2 B3). 1080p is the default: Kling 3.0 std (or pro if the owner picks it). std/pro are allowed
+# for the 1080p profile ONLY; images and the 4K profile keep the BANNED_MODES rule.
+VIDEO_PROFILES = {
+    "1080p": {"mode": "std", "modes": ("std", "pro"), "action": "video_1080p", "min_short_side": 1080, "label": "1080p"},
+    "4k": {"mode": "4k", "modes": ("4k",), "action": "video_4k", "min_short_side": 2000, "label": "4K"},
+}
+DEFAULT_VIDEO_PROFILE = "1080p"
+
+
+def profile_for_mode(mode):
+    return "4k" if str(mode or "").lower() == "4k" else DEFAULT_VIDEO_PROFILE
+
+
+def pick_video_profile(want=None):
+    """4K only when the member asks for it AND the plan includes video_4k (the owner workspace, never charged, may pick it)."""
+    if str(want or "").strip().lower() not in ("4k", "2160p", "uhd"): return DEFAULT_VIDEO_PROFILE
+    try:
+        from . import credits, price_book
+        if not credits._charged(): return "4k"
+        return "4k" if price_book.features(credits._wallet()["plan"]).get("video_4k") else DEFAULT_VIDEO_PROFILE
+    except Exception:
+        return DEFAULT_VIDEO_PROFILE
+
+
+def locked(kind, aspect=None, profile=None, mode=None):
+    """Exact Higgsfield params for a job. Raises if someone tries to lower quality (std/pro only on the 1080p video profile)."""
     q = HIGGSFIELD_QUALITY[kind]
     a = aspect or q["aspects"][0]
     if a not in q["aspects"]: raise ValueError(f"aspect {a} not supported for {kind}")
-    p = {"model": q["model"], "aspect_ratio": a, **q["params"], "use_unlim": False}
-    bad = [f"{k}={v}" for k, v in q["params"].items() if isinstance(v, str) and BANNED_MODES.search(v)]
+    params = dict(q["params"])
+    if kind == "video":
+        name = profile or (profile_for_mode(mode) if mode else DEFAULT_VIDEO_PROFILE)
+        if name not in VIDEO_PROFILES: raise ValueError(f"no such video profile {name}")
+        prof = VIDEO_PROFILES[name]; params["mode"] = mode or prof["mode"]
+        if params["mode"] not in prof["modes"]: raise ValueError(f"mode {params['mode']} is not allowed for the {name} profile")
+        p = {"model": q["model"], "aspect_ratio": a, **params, "profile": name, "use_unlim": False}
+        bad = [f"{k}={v}" for k, v in params.items() if k != "mode" and isinstance(v, str) and BANNED_MODES.search(v)]
+    else:
+        p = {"model": q["model"], "aspect_ratio": a, **params, "use_unlim": False}
+        bad = [f"{k}={v}" for k, v in params.items() if isinstance(v, str) and BANNED_MODES.search(v)]
     if bad: raise ValueError("locked quality must not use fast/low modes: " + ", ".join(bad))
     return p
 

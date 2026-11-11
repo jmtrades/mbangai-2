@@ -85,7 +85,8 @@ INHOUSE_WHY = {"xai": "this one is an AI image", "no_credits": "Higgsfield is ou
                "xai_cap": "today's AI image limit is reached", "xai_failed": "the AI image didn't come through",
                "xai_video_cap": "today's AI video limit is reached", "xai_video_failed": "the AI video didn't come through"}
 
-def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False):
+def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallback=False, ask=None, inhouse=False, defer=False, ai=False,
+          quality=None):
     """ai=True (a picture the member asked for in chat / the Generate button): when the owner has switched on xAI images
     (media_providers.xai_image_on) and Higgsfield can't render it, it's made as a real AI image on xAI; otherwise unchanged.
     fallback=True: if Higgsfield can't render (no credits, cap, no key, failed), make the ad in-house instead (operator_ai/inhouse_ad.py)."""
@@ -95,10 +96,12 @@ def start(kind, aspect=None, prompt=None, user="-", sync=False, copy=None, fallb
     brief = (prompt or "").strip() or random.choice(DEFAULT[kind])
     jid = f"hf{int(time.time()*1000)}{random.randint(100, 999)}"
     want = aspect
+    profile = C.pick_video_profile(quality or ("4k" if re.search(r"\b(?:4k|2160p|uhd)\b", f"{ask or ''} {prompt or ''}", re.I) else None)) \
+        if kind == "video" else None
     base = {"id": jid, "kind": kind, "aspect": aspect, "brief": C._BANNED.sub("", brief)[:900], "user": user, "created": time.time(), "fallback": bool(fallback),
             "copy": copy if isinstance(copy, dict) else None, "want_aspect": want, "ask": C._BANNED.sub("", str(ask or ""))[:600],
-            "settings": {k: v for k, v in C.locked(kind, aspect).items() if k != "use_unlim"}, "attempts_made": 0, "progress": 0,
-            "tenant": _tenant_id()}
+            "settings": {k: v for k, v in (C.locked(kind, aspect, profile) if kind == "video" else C.locked(kind, aspect)).items() if k != "use_unlim"},
+            "attempts_made": 0, "progress": 0, "tenant": _tenant_id(), **({"profile": profile} if profile else {})}
     with _LOCK:
         d = _load(); today = time.strftime("%Y-%m-%d")
         if not M.configured():
@@ -162,12 +165,16 @@ def run(jid):
     C.FILES.mkdir(parents=True, exist_ok=True)
     from .creative_gate import run_with_retries
 
+    subs = {}   # billing v2: one credit hold per attempt; only the attempt that passes the gate is charged
+
     def gen(params):
         n["i"] += 1
         _set(jid, status="generating", stage=f"Submitting to Higgsfield (attempt {n['i']})", attempts_made=n["i"], progress=5)
         sub = M.submit(kind, params, prompt, idem=str(uuid.uuid4()))
+        subs[sub["request_id"]] = sub
         s = _poll(jid, kind, sub["request_id"], n["i"])
         if s.get("status") != "completed":
+            M.finish_job(sub, False, str(s.get("status") or "failed")); subs.pop(sub["request_id"], None)
             if CREDIT_RX.search(str(s.get("error") or "")): raise NoCredits(str(s.get("error"))[:200])
             return (None, s.get("status"), sub["request_id"])
         url = M.output_url(s)
@@ -178,8 +185,15 @@ def run(jid):
         dest = C.FILES / f"{jid}_{n['i']}.{ext}"
         return (M.download(url, dest), "completed", sub["request_id"])
 
+    def _finish(passed=None):
+        for rid, sub in list(subs.items()):
+            try: M.finish_job(sub, rid == passed, "not used: did not pass the quality gate or the job stopped")
+            except Exception: pass
+            subs.pop(rid, None)
+
+    r = None
     try:
-        r = run_with_retries(gen, kind, aspect)
+        r = run_with_retries(gen, kind, aspect, j.get("profile")) if kind == "video" else run_with_retries(gen, kind, aspect)
     except NoCredits:
         if j.get("fallback"): return run_inhouse(jid, "no_credits")
         _set(jid, status="no_credits", stage="Higgsfield is out of credits", progress=100, message=FRIENDLY["no_credits"]); return
@@ -193,6 +207,8 @@ def run(jid):
     except Exception as e:                       # never a blank page: always a final, friendly state
         if j.get("fallback"): return run_inhouse(jid, "failed")
         _set(jid, status="failed", stage="Stopped", message=FRIENDLY["failed"], error=f"{type(e).__name__}"[:80]); return
+    finally:
+        _finish(r["job_id"] if r and r.get("ok") else None)
     if any("NoKey" in " ".join(a.get("reasons", [])) for a in r.get("attempts", [])):
         if j.get("fallback"): return run_inhouse(jid, "needs_key")
         _set(jid, status="needs_key", stage="Higgsfield key missing", message=FRIENDLY["needs_key"]); return

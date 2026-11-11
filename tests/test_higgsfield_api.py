@@ -62,11 +62,12 @@ def test_bad_output_retries_ladder_then_fails_honestly():
     assert j["status"] == "failed" and "didn't come out at ad quality" in j["message"] and not j.get("url")
     assert not any(p.name.startswith(j["id"]) for p in C.FILES.glob("*"))     # nothing bad kept
 
-def test_video_uses_kling_4k_and_failed_status_is_honest():
+def test_video_uses_kling_1080p_by_default_and_failed_status_is_honest():
     f = Fake(statuses=("failed",), kind="video"); net.set_transport(httpx.MockTransport(f))
     j = J.start("video", "9:16", "", sync=True)
     posts = [c for c in f.calls if c[0] == "POST"]
-    assert posts[0][1] == "https://api.higgsfield.ai/kling-video/v3.0/4k/text-to-video"
+    assert posts[0][1] == "https://api.higgsfield.ai/kling-video/v3.0/std/text-to-video"
+    assert j["settings"]["profile"] == "1080p"
     b = json.loads(posts[0][3]); assert b["duration"] == 5 and b["sound"] == "off" and b["aspect_ratio"] == "9:16"
     assert j["status"] == "failed" and j["message"]
 

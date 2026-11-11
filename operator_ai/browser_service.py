@@ -282,7 +282,14 @@ class Session:
         self._tlock = lk
         if not _GLOBAL.acquire(timeout=self.wait_s):
             lk.release(); raise BrowseError("All browsers are busy right now. Try again in a minute.", "busy")
-        self.t0 = time.time()
+        self.t0 = time.time(); self._meter = None
+        try:   # billing v2: browser_minute per started minute, unless a parent action (research, funnel...) already holds the credits
+            from . import usage, browser_meter
+            if not usage.action_active(): self._meter = browser_meter.start(job_id=f"browser:{self.context_id}", detail="browser session")
+        except Exception as e:
+            _GLOBAL.release(); lk.release()
+            if type(e).__name__ in ("OutOfCredits", "UsageLimit"): raise BrowseError(str(e), "credits") from None
+            raise
         try:
             from playwright.sync_api import sync_playwright
             self._pw = sync_playwright().start()
@@ -315,6 +322,10 @@ class Session:
 
     def _close(self):
         if self._wd: self._wd.cancel()
+        m, self._meter = getattr(self, "_meter", None), None
+        if m:
+            try: m.stop("closed")
+            except Exception: pass
         for f in (lambda: self._ctx and self._ctx.close(), lambda: self._b and self._b.close(), lambda: self._pw and self._pw.stop()):
             try: f()
             except Exception: pass

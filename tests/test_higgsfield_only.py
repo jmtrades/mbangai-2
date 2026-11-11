@@ -83,7 +83,11 @@ def test_locked_quality_is_max_and_used_by_queue():
     from operator_ai import creatives as C
     i, v = C.locked("image", "4:5"), C.locked("video", "9:16")
     assert i["model"] == "gpt_image_2_5" and i["quality"] == "max" and i["resolution"] == "4k" and i["use_unlim"] is False
-    assert v["model"] == "kling3_0" and v["mode"] == "4k" and v["duration"] >= 5
+    assert v["model"] == "kling3_0" and v["mode"] == "std" and v["profile"] == "1080p" and v["duration"] >= 5   # billing v2: 1080p default
+    k = C.locked("video", "9:16", "4k"); assert k["mode"] == "4k" and k["profile"] == "4k"
+    assert C.locked("video", "9:16", mode="pro")["profile"] == "1080p"
+    with pytest.raises(ValueError): C.locked("video", "9:16", "4k", mode="std")      # std/pro only on the 1080p profile
+    with pytest.raises(ValueError): C.locked("video", "9:16", mode="lite")
     jid = C.queue(["test"], "video", aspect="9:16")[0]
     j = [x for x in C.pending() if x["id"] == jid][0]
     assert j["higgsfield"] == v

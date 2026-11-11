@@ -1,0 +1,105 @@
+"""Billing v2 B3: browser / computer-agent minutes.
+
+One BrowserRun per agent run or browser session. It holds the worst case up front (the per-run cap: 60 minutes / 3,000 credits by
+default, owner-configurable), bills per STARTED minute from start to stop, and stops the run early when it is going nowhere:
+  * the same tool call with the same arguments 5 times in a row, or
+  * no page or state change for 3 minutes.
+Stopping settles the hold at the minutes actually used and gives the rest back. Nothing here talks to a provider.
+"""
+import hashlib, json, math, threading, time
+
+ACTION = "browser_minute"
+CAP_MINUTES = 60
+CAP_CREDITS = 3000
+REPEAT_LIMIT = 5
+IDLE_SECS = 180
+
+
+class Stop(Exception):
+    """The run was stopped by the meter (loop, idle or cap). .why is one of 'loop', 'idle', 'cap'."""
+    def __init__(self, msg, why):
+        super().__init__(msg); self.why = why
+
+
+def _setting(name, default):
+    try:
+        from . import settings
+        v = settings.get(name, default)
+        return int(v) if v not in (None, "") else default
+    except Exception:
+        return default
+
+
+def caps():
+    return {"minutes": max(1, _setting("browser_run_cap_minutes", CAP_MINUTES)), "credits": max(1, _setting("browser_run_cap_credits", CAP_CREDITS))}
+
+
+class BrowserRun:
+    def __init__(self, job_id=None, clock=time.time, detail=""):
+        self.job_id, self.clock, self.detail = job_id, clock, detail
+        self.hold = None; self.held_minutes = 0; self.t0 = None; self.stopped = None; self.settled = None
+        self._last = None; self._repeat = 0; self._sig = None; self._changed = None; self._lock = threading.Lock()
+
+    # ---- lifecycle
+    def start(self):
+        from . import credits
+        self.t0 = self._changed = self.clock()
+        c = caps(); per = max(1e-9, credits.cost(ACTION, 1) or 0)
+        self.held_minutes = int(min(c["minutes"], c["credits"] // per)) if per > 1e-9 else c["minutes"]
+        self.held_minutes = max(1, self.held_minutes)
+        self.hold = credits.reserve_action(ACTION, self.held_minutes, job_id=self.job_id, detail=self.detail or "browser run")
+        return self
+
+    def minutes(self, now=None):
+        if self.t0 is None: return 0
+        return max(1, math.ceil(((now or self.clock()) - self.t0) / 60.0 - 1e-9))
+
+    def stop(self, why="done"):
+        """Settle at the started minutes (never more than the hold). Safe to call twice."""
+        with self._lock:
+            if self.settled is not None: return self.settled
+            self.stopped = self.stopped or why
+            used = min(self.minutes(), self.held_minutes) if self.t0 is not None else 0
+            self.settled = 0
+            if self.hold:
+                from . import credits, price_book
+                usd = round(float((price_book.current().get("cost_basis") or {}).get(ACTION, {}).get("usd") or 0) * used, 6) or None
+                self.settled = credits.settle(self.hold, used, provider_cost_usd=usd, detail=f"{used} min, {self.stopped}")
+            try:
+                from . import usage
+                usage.record("action:" + ACTION, used, f"browser run {self.stopped}", charge=False)
+            except Exception:
+                pass
+            return self.settled
+
+    def __enter__(self): return self.start()
+
+    def __exit__(self, et, e, tb):
+        self.stop("stopped: " + getattr(e, "why", type(e).__name__) if et else "done"); return False
+
+    # ---- guards (call before / after every step)
+    def observe(self, tool, args=None):
+        """Before a step: raise Stop on a loop (same call 5x in a row), an idle run (no change for 3 min) or the per-run cap."""
+        now = self.clock()
+        key = hashlib.sha1(f"{tool}|{json.dumps(args or {}, sort_keys=True, default=str)}".encode()).hexdigest()
+        self._repeat = self._repeat + 1 if key == self._last else 1; self._last = key
+        if self._repeat >= REPEAT_LIMIT:
+            self._halt("loop"); raise Stop(f"Stopped: the same step ran {REPEAT_LIMIT} times in a row without progress.", "loop")
+        if self._changed is not None and now - self._changed >= IDLE_SECS:
+            self._halt("idle"); raise Stop("Stopped: nothing on the page changed for 3 minutes.", "idle")
+        if self.t0 is not None and now - self.t0 >= self.held_minutes * 60:
+            self._halt("cap"); raise Stop(f"Stopped at this run's limit of {self.held_minutes} minutes.", "cap")
+
+    def state(self, signature):
+        """After a step: pass something that identifies the page/state (url + title, an observation). A change resets the idle timer."""
+        sig = hashlib.sha1(str(signature).encode("utf-8", "replace")).hexdigest()
+        if sig != self._sig:
+            self._sig = sig; self._changed = self.clock()
+
+    def _halt(self, why):
+        self.stopped = why; self.stop(why)
+
+
+def start(job_id=None, detail=""):
+    """A started BrowserRun, or None when it can't be metered (e.g. billing v1 / owner workspace: reserve_action gives no hold)."""
+    return BrowserRun(job_id=job_id, detail=detail).start()
