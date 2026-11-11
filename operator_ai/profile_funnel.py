@@ -370,3 +370,53 @@ def label_assumptions(member, assumptions):
                     **({"test": dict(TEST_DEFAULT), "label": "TEST HYPOTHESIS - not a market fact"} if not ok else
                        {"label": "supported by the member's recorded sources (still single-market evidence)"})})
     return out
+
+
+# ---------------------------------------------------------------- proof vault (master prompt Appendix F5.8)
+# Funnel proof sections render ONLY from verified vault items. An item is verified only when it points at evidence (a file
+# or URL) AND the member ticked "this is real and I have permission to show it". Testimonials also need recorded consent from
+# the person quoted. Income or results figures carry an automatic "Results vary" caption.
+VAULT_KINDS = ("screenshot", "testimonial_video", "quote", "metric", "press", "logo")
+_VAULT_CLAIM_KIND = {"screenshot": "results", "metric": "results", "testimonial_video": "testimonial", "quote": "testimonial", "press": "press", "logo": "named_client"}
+_MONEYISH = re.compile(r"[£$€]\s?\d|\b\d[\d,.]*\s?(?:k|m|%|x)\b|revenue|profit|income|sales|roi|return", re.I)
+
+
+def vault_item(d, now=None):
+    """Normalise one vault item. Never marks it verified; use vault_verify()."""
+    d = dict(d or {})
+    kind = _rl(d.get("kind"))
+    if kind not in VAULT_KINDS: raise ValueError(f"proof kind must be one of {', '.join(VAULT_KINDS)}")
+    file_, url = str(d.get("file") or "").strip(), str(d.get("url") or "").strip()
+    if url and not re.match(r"^https?://", url, re.I): raise ValueError("proof URL must start with http(s)://")
+    cap = str(d.get("caption") or "").strip()[:240]
+    mv = d.get("metric_value")
+    item = {"id": str(d.get("id") or hashlib.sha256(f"{kind}|{file_}|{url}|{cap}".encode()).hexdigest()[:12]), "kind": kind, "file": file_, "url": url,
+            "caption": cap, "metric_value": None if mv in (None, "") else str(mv)[:40], "date": str(d.get("date") or "")[:32],
+            "source": str(d.get("source") or "")[:120], "consent": bool(d.get("consent")), "subject_consent": bool(d.get("subject_consent")),
+            "verified": False, "verified_by": "", "evidence_ref": file_ or url, "evidence": file_ or url, "added_at": now or time.time()}
+    item["results_vary"] = bool(kind in ("screenshot", "metric") and (_MONEYISH.search(cap) or item["metric_value"]))
+    return item
+
+
+def vault_verify(item, ticked_by, real_and_permitted):
+    """The member's tick. -> (ok, reason). verified=True needs evidence + the tick (+ subject consent for testimonials)."""
+    if not (item.get("file") or item.get("url")): return False, "Add the screenshot, video or link that shows this is real."
+    if not real_and_permitted: return False, "Tick 'this is real and I have permission to show it' to use it on a page."
+    if item.get("kind") in ("quote", "testimonial_video") and not item.get("subject_consent"):
+        return False, "A testimonial needs the person's recorded consent before it can go on a page."
+    item.update(verified=True, consent=True, verified_by=str(ticked_by or "member"), verified_at=time.time())
+    return True, ""
+
+
+def vault_verified(member, kinds=None):
+    items = [p for p in (member or {}).get("proof") or [] if _proof_ok(p) and p.get("consent")]
+    return [p for p in items if not kinds or p.get("kind") in kinds]
+
+
+def vault_numbers(member):
+    """Numbers licensed by verified vault items -> {"<digits>": item_id} (truth checks map page figures to these)."""
+    out = {}
+    for p in vault_verified(member):
+        for n in re.findall(r"\d[\d,.]*", f"{p.get('caption') or ''} {p.get('metric_value') or ''}"):
+            out[re.sub(r"[,]", "", n).rstrip(".")] = p["id"]
+    return out
