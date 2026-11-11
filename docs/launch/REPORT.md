@@ -43,7 +43,7 @@
 - **Optional cleanup:** remove `MONDAY_CLIENT_ID` (the canonical `OPERATOR_MONDAY_CLIENT_ID` wins).
 
 ## Not done, or blocked (honest list)
-- **B acceptance run:** the real `pending_dns → live` run on built-in hosting, with screenshots, is blocked on a test domain. Junior or Ramsey: name a domain you control. Proven with mocks only so far.
+- **B acceptance run (PENDING):** test domain `member.mbangai.com` is set up. The Cloudflare CNAME `member` → `mbang-ai.onrender.com` is DNS-only, Render's custom domain is added, and HTTPS answers 200 with a valid certificate (checked 11 Nov 2026). The app-side run (request → approve → live, with screenshots) is pending: the live site has no owner account yet. Next: create it with `scripts/create_live_owner.py` from the Render Shell, sign in, then run the flow. Proven with mocks only so far.
 - **A, pause/resume for webinar builds and browser runs:** those still stop with a 402 and a top-up message instead of pausing. Media jobs are done. `CostPreview` on every action button is not wired.
 - **H, live E2E H1–H16:** blocked. It needs account creation and test purchases on production; that needs a staging copy or your go-ahead.
 - **Linux/Docker suite, Gitleaks, Playwright:** blocked on install approval. The Windows runs used per-file and subset batches (`OPEN_ERRORS.md` E-007, E-008).
