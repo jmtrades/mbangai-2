@@ -38,6 +38,81 @@ def test_complete(oid: str, u=Depends(R("usage_admin"))):
     except KeyError: raise HTTPException(404, "no such order")
     except PermissionError as e: raise HTTPException(403, str(e))
 
+@router.post("/api/credits/subscribe")
+def subscribe(request: Request, p: dict = Body(...), u=Depends(R("usage_admin"))):
+    """Billing v2: start a plan subscription (Stripe Checkout, TEST mode while the live switch is off)."""
+    _client()
+    from . import oauth_connect
+    try: base = oauth_connect.public_base(request)
+    except Exception: base = ""
+    try: return credits.subscribe(str(p.get("plan") or ""), str(p.get("interval") or "m"), str(p.get("currency") or "usd"),
+                                  bool(p.get("founding")), u["username"], base or "http://127.0.0.1")
+    except PermissionError as e: raise HTTPException(403, str(e))
+    except ValueError as e: raise HTTPException(400, str(e))
+    except RuntimeError as e: raise HTTPException(502, str(e))
+
+@router.post("/api/credits/portal")
+def billing_portal(request: Request, u=Depends(R("usage_admin"))):
+    _client()
+    from . import oauth_connect
+    try: base = oauth_connect.public_base(request)
+    except Exception: base = ""
+    try: return credits.portal(f"{base or 'http://127.0.0.1'}/preview/#/credits")
+    except ValueError as e: raise HTTPException(400, str(e))
+    except RuntimeError as e: raise HTTPException(502, str(e))
+
+@router.post("/api/billing/stripe/webhook", include_in_schema=False)
+async def stripe_webhook(request: Request):
+    """Platform Stripe webhook for credits billing: raw body verified first (5-minute tolerance), each event id claimed once, 2xx fast.
+    Secret: the vault (connections stripe/webhook_secret) or env OPERATOR_STRIPE_PLATFORM_WEBHOOK_SECRET."""
+    import json as _json
+    from . import console, connections, oauth_connect
+    body = await request.body()
+    try: sec = connections.get("stripe", "webhook_secret")
+    except Exception: sec = None
+    sec = sec or oauth_connect.env("OPERATOR_STRIPE_PLATFORM_WEBHOOK_SECRET")
+    if not sec: raise HTTPException(503, "Stripe webhook isn't configured")
+    try: console.verify_stripe(body, request.headers.get("stripe-signature", ""), sec)
+    except PermissionError: raise HTTPException(400, "bad signature")
+    try: ev = _json.loads(body)
+    except ValueError: raise HTTPException(400, "bad body")
+    res = credits.on_stripe_event(ev)
+    return {"received": True, **({"ignored": ev.get("type")} if res is None else {"result": res})}
+
+@router.post("/api/credits/redeem")
+def redeem_code(p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _client()
+    from . import billing_ops
+    try: return billing_ops.redeem(str(p.get("code") or ""), u["username"])
+    except ValueError as e: raise HTTPException(400, str(e))
+
+# ------------------------------------------------------------------ platform owner: refunds, comps, codes (billing v2 B9)
+@router.post("/api/owner/billing/{tid}/refund")
+def owner_refund(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _owner_only()
+    from . import billing_ops
+    try: return billing_ops.refund_order(tid, str(p.get("order") or ""), u["username"], str(p.get("reason") or ""), bool(p.get("override")))
+    except KeyError as e: raise HTTPException(404, str(e))
+    except billing_ops.PolicyRefused as e: raise HTTPException(409, str(e))
+    except PermissionError as e: raise HTTPException(403, str(e))
+    except RuntimeError as e: raise HTTPException(502, str(e))
+
+@router.post("/api/owner/billing/{tid}/comp")
+def owner_comp(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _owner_only()
+    from . import billing_ops
+    try: return billing_ops.comp(tid, p.get("credits") or 0, str(p.get("reason") or ""), u["username"], int(p.get("expires_days") or 365))
+    except KeyError as e: raise HTTPException(404, str(e))
+    except ValueError as e: raise HTTPException(400, str(e))
+
+@router.post("/api/owner/billing/codes")
+def owner_code(p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _owner_only()
+    from . import billing_ops
+    try: return billing_ops.create_code(p.get("code"), p.get("credits") or 0, u["username"], p.get("expires_at"),
+                                        int(p.get("max_redemptions") or 100), int(p.get("per_tenant_limit") or 1), int(p.get("lot_days") or 90))
+    except ValueError as e: raise HTTPException(400, str(e))
+
 # ------------------------------------------------------------------ platform owner
 @router.get("/api/owner/credits")
 def all_credits(u=Depends(R("usage_admin"))):

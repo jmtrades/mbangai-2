@@ -32,7 +32,8 @@ def init():
     for col in ("parts TEXT", "action TEXT", "job_id TEXT", "est_qty REAL", "settled REAL", "provider_cost_usd REAL"):
         try: db.x(f"ALTER TABLE credit_holds ADD COLUMN {col}")
         except Exception: pass
-    for col in ("interval TEXT", "term_end REAL", "billing_state TEXT", "price_book_version TEXT"):
+    for col in ("interval TEXT", "term_end REAL", "billing_state TEXT", "price_book_version TEXT", "sub_id TEXT", "sub_status TEXT",
+                "sub_customer TEXT", "frozen INTEGER DEFAULT 0"):
         try: db.x(f"ALTER TABLE credit_wallet ADD COLUMN {col}")
         except Exception: pass
     db.x("CREATE UNIQUE INDEX IF NOT EXISTS credit_ledger_entry ON credit_ledger(entry_id)")

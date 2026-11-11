@@ -41,6 +41,14 @@ class OutOfCredits(UsageLimit):
         Exception.__init__(self, f"You're out of credits ({LABEL.get(kind, kind)} costs {cost:g} credits; balance {balance:g}). "
                                  "Top up on the Credits page, or wait for your monthly allowance to refresh.")
 
+class PaymentsFrozen(OutOfCredits):
+    """Billing v2 B9: a card dispute is open on this workspace, so paid actions are paused (402) until it's resolved."""
+    fix = "Paid actions are paused while a card dispute is open. Contact support to resolve it."
+    def __init__(self, kind, balance=0, cost=0):
+        OutOfCredits.__init__(self, kind, balance, cost)
+        Exception.__init__(self, "Paid actions are paused while a card payment dispute is open on this workspace. "
+                                 "Contact support to resolve it; your credits are kept safe.")
+
 LABEL = {"tokens": "AI tokens", "llm_call": "AI requests", "tool_call": "agent tool steps", "browser_page": "web pages read",
          "media_render": "image/video renders", "send": "approved sends", "api_action": "changes"}
 

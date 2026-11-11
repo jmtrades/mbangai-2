@@ -497,6 +497,7 @@ def checkout(pack_id, username, base_url, transport=None):
             "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": p["currency"],
             "line_items[0][price_data][unit_amount]": str(p["price_minor"]), "line_items[0][price_data][product_data][name]": f"{_brand()} credits: {p['label']}"}
     from . import oauth_connect
+    if _v2(): data = _v2_checkout_data(data, pack_id, p, oid, send)
     r = send("POST", "https://api.stripe.com/v1/checkout/sessions", data=data, timeout=30,
              headers={"Authorization": "Bearer " + oauth_connect.env("OPERATOR_STRIPE_PLATFORM_SECRET_KEY"), "Idempotency-Key": oid})
     j = r.json() if getattr(r, "content", b"") else {}
@@ -572,7 +573,8 @@ def _sub_of(obj):
 
 def _plan_for(price, meta=None):
     price = price or {}; pp = config()["plan_prices"]; plans = config()["plans"]
-    for cand in (pp.get(price.get("id")), pp.get(price.get("lookup_key")), (price.get("metadata") or {}).get("plan"), (meta or {}).get("plan")):
+    lk = str(price.get("lookup_key") or ""); lkp = lk.split("_")[1] if lk.startswith("opai_") and lk.count("_") >= 3 else None
+    for cand in (pp.get(price.get("id")), pp.get(price.get("lookup_key")), (price.get("metadata") or {}).get("plan"), lkp, (meta or {}).get("plan")):
         if cand and cand in plans: return cand
     return None
 
@@ -593,7 +595,22 @@ def _route(ev):
         return (tid, "renewal") if tid and sid else (None, None)
     if typ == "charge.refunded":
         tid = _linked("pi:" + str(obj.get("payment_intent")))
-        return (tid, "refund") if tid else (None, None)
+        if tid: return tid, "refund"
+        tid = _linked("cus:" + str(obj.get("customer"))) if obj.get("invoice") else None
+        return (tid, "sub_refund") if tid else (None, None)
+    if typ in ("invoice.payment_failed", "invoice.payment_action_required"):
+        sid, smd = _sub_of(obj)
+        tid = _linked("sub:" + str(sid), "cus:" + str(obj.get("customer"))) or smd.get("tenant")
+        return (tid, "dunning") if tid else (None, None)
+    if typ in ("charge.dispute.created", "charge.dispute.closed"):
+        tid = _linked("pi:" + str(obj.get("payment_intent")))
+        return (tid, "dispute") if tid else (None, None)
+    if typ in ("payment_intent.succeeded", "payment_intent.payment_failed"):
+        tid = md.get("tenant") if md.get("auto_refill") else None
+        return (tid, "auto_refill") if tid else (None, None)
+    if typ == "customer.updated" or typ.startswith("tax_id."):
+        tid = _linked("cus:" + str(obj.get("customer") if typ.startswith("tax_id.") else obj.get("id")))
+        return (tid, "logged") if tid else (None, None)
     return None, None
 
 def on_stripe_event(ev):
@@ -607,9 +624,11 @@ def on_stripe_event(ev):
     if not t or t.get("kind") != "client": return {"credits_event": what, "error": "unknown workspace"}
     with tenancy.use(t):
         _init()
-        if ev.get("id") and db.q("SELECT 1 FROM credit_events WHERE event_id=?", (ev["id"],), one=True):
-            return {"credits_event": what, "duplicate": True}
+        if ev.get("id"):
+            if not db.xn("INSERT OR IGNORE INTO credit_events(event_id,type,ts,result) VALUES(?,?,?,?)", (ev["id"], ev.get("type"), time.time(), "processing")):
+                return {"credits_event": what, "duplicate": True}
         try:
+            if what == "subscription" and _stale(ev, obj): obj = _refetch_subscription(obj)
             if what == "topup":
                 res = fulfil(md.get("credit_order"), obj.get("id", ""), paid=obj.get("payment_status", "paid") == "paid",
                              payment_intent=obj.get("payment_intent") or "")
@@ -618,11 +637,21 @@ def on_stripe_event(ev):
                 _link("sub:" + str(obj.get("subscription")), t["id"]); _link("cus:" + str(obj.get("customer")), t["id"])
                 res = {"linked": obj.get("subscription")}
             elif what == "subscription": res = apply_subscription(obj, ev.get("type"))
-            elif what == "renewal": res = renew(obj)
+            elif what == "renewal":
+                res = renew(obj); sid, _ = _sub_of(obj); _link("sub:" + str(sid), t["id"]); _link("cus:" + str(obj.get("customer")), t["id"])
+            elif what == "dunning": res = _dunning(obj, ev.get("type"))
+            elif what == "dispute": res = _dispute(obj, ev.get("type"))
+            elif what == "sub_refund": res = _sub_refund(obj)
+            elif what in ("auto_refill", "logged"):
+                db.audit("stripe", f"credits_{what}", ev.get("type"), str(obj.get("id"))); res = {"logged": ev.get("type")}
             else: res = claw_back(obj)
         except (KeyError, PermissionError, ValueError) as e:
+            if ev.get("id"): db.x("DELETE FROM credit_events WHERE event_id=? AND result='processing'", (ev["id"],))
             return {"credits_event": what, "error": type(e).__name__}
-        if ev.get("id"): db.x("INSERT OR IGNORE INTO credit_events(event_id,type,ts,result) VALUES(?,?,?,?)", (ev["id"], ev.get("type"), time.time(), json.dumps(res, default=str)[:500]))
+        except BaseException:
+            if ev.get("id"): db.x("DELETE FROM credit_events WHERE event_id=? AND result='processing'", (ev["id"],))
+            raise
+        if ev.get("id"): db.x("UPDATE credit_events SET result=? WHERE event_id=?", (json.dumps(res, default=str)[:500], ev["id"]))
         return {"credits_event": what, **(res or {})}
 
 def _period(sub):
@@ -644,7 +673,14 @@ def apply_subscription(sub, typ=""):
             _ledger("cycle", 0, "allowance", str(sub.get("id")), "billing cycle now follows the subscription renewal date", "stripe")
         elif end and status in ("active", "trialing") and w["cycle_start"] == float(start or 0):
             db.x("UPDATE credit_wallet SET cycle_end=? WHERE id=1", (float(end),))
-    if plan and plan != w["plan"]: set_plan(plan, by="stripe (subscription tier)")
+    if plan and plan != w["plan"]:
+        if _v2(): _v2_plan_change(plan, w, sub)
+        else: set_plan(plan, by="stripe (subscription tier)")
+    if _v2():
+        st = {"active": "active", "trialing": "active", "past_due": "past_due", "unpaid": "past_due", "paused": "paused",
+              "canceled": "free" if status == "canceled" else None}.get(status)
+        if sub.get("cancel_at_period_end") and status == "active": st = "canceled_pending"
+        if st: db.x("UPDATE credit_wallet SET billing_state=? WHERE id=1", (st,))
     db.audit("stripe", "credits_subscription", str(sub.get("id")), f"{status} {plan or ''}")
     return {"subscription": sub.get("id"), "status": status, "plan": plan or w["plan"], "cycle_aligned": first}
 
@@ -789,7 +825,8 @@ def _v2_reserve(kind, qty=1, detail="", job_id=None, eid=None, action=None):
     if amt <= 0: return None
     from . import usage
     with _lock:
-        _v2_wallet(); now = time.time(); hid = "h_" + secrets.token_hex(8)
+        w0 = _v2_wallet(); now = time.time(); hid = "h_" + secrets.token_hex(8)
+        if w0.get("frozen"): raise usage.PaymentsFrozen(kind, round((w0["allowance_left"] or 0) + (w0["topup_left"] or 0), 2), amt)
         if job_id:   # one hold per (action, job): a retried job start reuses it
             h0 = db.q("SELECT id FROM credit_holds WHERE job_id=? AND action=? AND status='held'", (str(job_id), action or kind), one=True)
             if h0: return h0["id"]
@@ -905,13 +942,14 @@ def _v2_renew(inv, sid, plan, start, end):
         w = _v2_wallet(); now = time.time()
         with L.txn() as c:
             if L._dup(c, L.entry_id("allow", f"inv|{inv.get('id') or sid}|{start}")): return {"renewal": "already applied", "cycle_end": w["cycle_end"]}
+            prev_plan = w["plan"]   # the closing cycle rolls over under the plan it was on (a Free cycle never rolls into a paid one)
             if plan and plan != w["plan"]: c.execute("UPDATE credit_wallet SET plan=? WHERE id=1", (plan,)); w = dict(c.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone())
             if not w.get("sub_id"): c.execute("UPDATE credit_wallet SET sub_id=?, sub_customer=? WHERE id=1", (sid, inv.get("customer")))
             annual = (end - start) > 40 * 86400
             c.execute("UPDATE credit_wallet SET interval=?, term_end=? WHERE id=1", ("y" if annual else "m", end if annual else None))
             w = dict(c.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone())
             first_end = _add_month(start, time.gmtime(start).tm_mday) if annual else end
-            _v2_close_and_grant(c, w, now, start, first_end, plan or w["plan"], f"inv|{inv.get('id') or sid}|{start}")
+            _v2_close_and_grant(c, {**w, "plan": prev_plan}, now, start, first_end, plan or w["plan"], f"inv|{inv.get('id') or sid}|{start}")
             c.execute("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, anchor_day=?, allowance=?, sub_status='active', updated=? WHERE id=1",
                       (start, first_end, time.gmtime(start).tm_mday, _plan_allow(plan or w["plan"]), now))
     plan = plan or w["plan"]
@@ -943,3 +981,193 @@ def _v2_balance_extra():
     tot = (w.get("allowance_left") or 0) + (w.get("topup_left") or 0)
     return {"lots": L.lots_view(), "outcomes": price_book.outcomes(tot), "price_book_version": price_book.current()["version"],
             "interval": w.get("interval") or "m", "term_end": w.get("term_end")}
+
+
+# ================================================================ billing v2 (B6): Checkout with price ids + Stripe Tax, subscriptions, portal
+STRIPE_API = "https://api.stripe.com/v1"
+
+
+def _stripe(method, path, data=None, transport=None, idem=None):
+    """One Stripe call in TEST (or switched-on live) mode. setup/blocked never call Stripe. The key is never logged."""
+    m = stripe_mode()
+    if m not in ("test", "live"): raise RuntimeError("Card payments aren't switched on, so nothing was charged.")
+    import requests
+    from . import oauth_connect
+    send = transport or requests.request
+    h = {"Authorization": "Bearer " + oauth_connect.env("OPERATOR_STRIPE_PLATFORM_SECRET_KEY")}
+    if idem: h["Idempotency-Key"] = idem
+    r = send(method, STRIPE_API + path, data=data, timeout=30, headers=h)
+    j = r.json() if getattr(r, "content", b"") else {}
+    if r.status_code != 200: raise RuntimeError("Stripe refused the request. Nothing was charged; try again shortly.")
+    return j
+
+
+def _price_id(lookup):
+    from . import price_book
+    return (price_book.current().get("plan_prices") or {}).get(lookup)
+
+
+def _tax(data):
+    from . import price_book
+    if price_book.flag("stripe_tax_enabled"):
+        data.update({"automatic_tax[enabled]": "true", "customer_update[address]": "auto", "customer_update[name]": "auto",
+                     "tax_id_collection[enabled]": "true", "billing_address_collection": "required"})
+    return data
+
+
+def _customer(transport=None):
+    """One Stripe customer per workspace (stored as credit_wallet.sub_customer), created on first checkout."""
+    w = _wallet()
+    if w.get("sub_customer"): return w["sub_customer"]
+    from . import tenancy
+    t = tenancy.current() or {}
+    j = _stripe("POST", "/customers", {"name": str(t.get("name") or t.get("id"))[:120], "metadata[tenant]": t.get("id", "")},
+                transport, idem=f"opai-cus-{t.get('id')}")
+    db.x("UPDATE credit_wallet SET sub_customer=? WHERE id=1", (j["id"],)); _link("cus:" + j["id"], t.get("id")); return j["id"]
+
+
+def _v2_checkout_data(data, pack_id, p, oid, transport=None):
+    from . import price_book
+    b = price_book.current(); cur = p["currency"]; pid = _price_id(f"opai_pack_{pack_id.replace('pack_', '')}_{cur}")
+    if pid:
+        for k in [k for k in data if k.startswith("line_items[0][price_data]")]: data.pop(k)
+        data["line_items[0][price]"] = pid
+    data["customer"] = _customer(transport)
+    data.update({"metadata[price_book_version]": b["version"], "metadata[lot_type]": "topup",
+                 "payment_intent_data[metadata][tenant]": data.get("metadata[tenant]", ""), "payment_intent_data[metadata][credit_order]": oid})
+    w = _wallet(); disc = b.get("pack_member_discount") or {}
+    if w["plan"] != "free" and disc.get("method") == "coupon": data["discounts[0][coupon]"] = disc.get("coupon")
+    return _tax(data)
+
+
+def founding_eligible(now=None):
+    """Founding prices: owner flag on, inside the founding window, and this workspace joined from the waitlist / a founding invite."""
+    from . import price_book, tenancy
+    if not price_book.flag("founding_enabled"): return False
+    f = price_book.current().get("founding") or {}; start = f.get("window_start"); now = now or time.time()
+    if not start or not (float(start) <= now < float(start) + float(f.get("window_days") or 14) * 86400): return False
+    tid = (tenancy.current() or {}).get("id")
+    try: return bool(tenancy.reg_exec("SELECT 1 AS x FROM signups WHERE tid=? AND via IN ('waitlist','founding') LIMIT 1", (tid,), one=True))
+    except Exception: return False
+
+
+def subscribe(plan_id, interval, currency, founding=False, username="-", base_url="", transport=None):
+    """A Checkout Session in subscription mode for a paid plan (TEST mode while the live switch is off)."""
+    if not _charged(): raise ValueError("This workspace isn't charged credits.")
+    if not _v2(): raise ValueError("Plans are sold through billing v2, which is switched off.")
+    c = config()
+    if plan_id not in c["plans"] or plan_id == "free": raise ValueError("no such plan")
+    if interval not in ("m", "y"): raise ValueError("interval must be m or y")
+    if currency not in ("usd", "gbp"): raise ValueError("currency must be usd or gbp")
+    if founding and not founding_eligible(): raise PermissionError("Founding prices aren't open for this workspace.")
+    from . import tenancy, price_book
+    m = stripe_mode(); t = tenancy.current()
+    if m in ("setup", "blocked"):
+        db.audit(username, "credits_subscribe_setup", plan_id, f"{interval} {currency}")
+        return {"mode": m, "checkout_url": None, "message": "Card payments aren't switched on yet, so nothing was charged."}
+    lk = f"opai_{plan_id}_{'founding_' if founding else ''}{interval}_{currency}"; pid = _price_id(lk)
+    if not pid: raise RuntimeError("Plans aren't set up in Stripe yet (run scripts/stripe_bootstrap.py). Nothing was charged.")
+    ver = price_book.current()["version"]; ref = "sub_" + secrets.token_hex(6)
+    data = {"mode": "subscription", "customer": _customer(transport), "line_items[0][price]": pid, "line_items[0][quantity]": "1",
+            "success_url": f"{base_url}/preview/#/credits?plan={plan_id}&subscribed=1", "cancel_url": f"{base_url}/preview/#/credits?cancelled=1",
+            "client_reference_id": ref, "allow_promotion_codes": "true", "metadata[tenant]": t["id"], "metadata[plan]": plan_id,
+            "subscription_data[metadata][tenant]": t["id"], "subscription_data[metadata][plan]": plan_id,
+            "subscription_data[metadata][founding]": str(bool(founding)).lower(), "subscription_data[metadata][price_book_version]": ver}
+    j = _stripe("POST", "/checkout/sessions", _tax(data), transport, idem=ref)
+    db.audit(username, "credits_subscribe_started", plan_id, f"{interval} {currency} founding={bool(founding)} {m}")
+    return {"mode": m, "checkout_url": j.get("url"), "message": "TEST mode: use a Stripe test card." if m == "test" else ""}
+
+
+def portal(return_url, transport=None):
+    """A Stripe Customer Portal session for this workspace (manage plan, card, invoices, cancel at period end)."""
+    if not _charged(): raise ValueError("This workspace isn't charged credits.")
+    w = _wallet()
+    if not w.get("sub_customer"): raise ValueError("There's no billing account for this workspace yet.")
+    from . import price_book
+    data = {"customer": w["sub_customer"], "return_url": return_url}
+    cfg = price_book.current().get("stripe_portal_configuration")
+    if cfg: data["configuration"] = cfg
+    return {"url": _stripe("POST", "/billing_portal/sessions", data, transport).get("url")}
+
+
+def _stale(ev, obj):
+    """True when this subscription event is older than one already applied (Stripe can deliver out of order)."""
+    key = "subevt:" + str(obj.get("id")); created = float(ev.get("created") or 0)
+    _links()
+    with db.use(db.DB):
+        db.x("CREATE TABLE IF NOT EXISTS credit_obj_state(key TEXT PRIMARY KEY, created REAL)")
+        r = db.q("SELECT created FROM credit_obj_state WHERE key=?", (key,), one=True)
+        if r and created < r["created"]: return True
+        db.x("INSERT INTO credit_obj_state(key, created) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET created=MAX(created, excluded.created)", (key, created))
+    return False
+
+
+def _refetch_subscription(obj, transport=None):
+    """Out-of-order delivery: use the subscription as Stripe has it NOW (TEST mode); without a key keep the event's copy."""
+    try: return _stripe("GET", f"/subscriptions/{obj['id']}", None, transport) if stripe_mode() == "test" else obj
+    except Exception: return obj
+
+
+def _v2_plan_change(plan, w, sub):
+    """Upgrade mid-cycle: add the allowance difference pro-rata by the days left now (Stripe prorates the charge).
+    Downgrade: nothing changes until the period ends (the next invoice.paid carries the new plan)."""
+    new, old = _plan_allow(plan), _plan_allow(w["plan"])
+    if new <= old:
+        db.audit("stripe", "credits_downgrade_at_period_end", plan, f"from {w['plan']}"); return
+    now = time.time(); span = max(1.0, float(w["cycle_end"]) - float(w["cycle_start"])); left = max(0.0, float(w["cycle_end"]) - now)
+    add = float(int((new - old) * min(1.0, left / span)))
+    with _lock:
+        with L.txn() as c:
+            if add > 0:
+                L.grant(c, "allowance", add, w["cycle_end"], L.entry_id(_tid(), "upgrade", sub.get("id"), plan, w["cycle_start"]), kind="plan",
+                        now=now, actor="stripe", reason=f"upgrade {w['plan']} -> {plan}, pro-rata {left / 86400:.1f} of {span / 86400:.1f} days")
+            c.execute("UPDATE credit_wallet SET plan=?, allowance=?, updated=? WHERE id=1", (plan, new, now))
+    db.audit("stripe", "credits_upgrade", plan, f"+{add:g} allowance")
+
+
+def _dunning(inv, typ):
+    """invoice.payment_failed / payment_action_required: the workspace goes past_due (credits stay usable, no new allowance)."""
+    st = "past_due"; _wallet()
+    db.x("UPDATE credit_wallet SET billing_state=?, sub_status=?, updated=? WHERE id=1", (st, "past_due", time.time()))
+    db.audit("stripe", "credits_dunning", str(inv.get("id")), typ)
+    return {"billing_state": st, "invoice": inv.get("id"), "action_required": typ.endswith("action_required")}
+
+
+def _dispute(d, typ):
+    """B9: a dispute OPENED freezes paid actions (402) and claws back the disputed pack. CLOSED unfreezes: won gives the credits back
+    (as a top-up lot), lost keeps the claw-back and records the dispute fee."""
+    pi = d.get("payment_intent"); o = db.q("SELECT * FROM credit_orders WHERE payment_intent=?", (pi,), one=True)
+    db.audit("stripe", "credits_dispute", str(d.get("id")), f"{typ} {d.get('status')}")
+    _wallet(); amt = int(d.get("amount") or (o or {}).get("price_minor") or 0)
+    if typ.endswith("created"):
+        db.x("UPDATE credit_wallet SET frozen=1, updated=? WHERE id=1", (time.time(),))
+        res = claw_back({"payment_intent": pi, "amount": amt, "amount_refunded": amt, "id": d.get("id")}) if o else {}
+        return {"dispute": d.get("id"), "status": d.get("status"), "frozen": True, "clawed": res.get("clawed", 0)}
+    db.x("UPDATE credit_wallet SET frozen=0, updated=? WHERE id=1", (time.time(),))
+    if d.get("status") == "won" and o:
+        o = db.q("SELECT * FROM credit_orders WHERE id=?", (o["id"],), one=True); back = float(o["clawed"] or 0)
+        if back > 0:
+            with _lock:
+                with L.txn() as c:
+                    L.grant(c, "topup", back, time.time() + 365 * 86400, "dispute_won:" + str(d.get("id")), kind="dispute_won", order_id=o["id"],
+                            actor="stripe", reason="dispute won: credits restored", stripe_object=d.get("id"))
+                    L.settle_overdraft(c, time.time())
+            db.x("UPDATE credit_orders SET clawed=0, refunded_minor=0, status='paid' WHERE id=?", (o["id"],))
+        return {"dispute": d.get("id"), "won": True, "restored": back}
+    fee = ((d.get("balance_transactions") or [{}])[0] or {}).get("fee")
+    db.audit("stripe", "credits_dispute_lost", str(d.get("id")), f"fee {fee}" if fee is not None else "fee not reported")
+    return {"dispute": d.get("id"), "lost": d.get("status") == "lost", "fee_minor": fee}
+
+
+def _sub_refund(ch):
+    """B9: a refunded subscription invoice takes back the same share of the allowance that is still unspent this cycle."""
+    _wallet(); paid = max(1, int(ch.get("amount") or 1)); ref = min(int(ch.get("amount_refunded") or 0), paid)
+    left = float(db.q("SELECT COALESCE(SUM(remaining),0) s FROM credit_lots WHERE source IN ('allowance','rollover') AND remaining>0", one=True)["s"])
+    take = round(left * ref / paid, 4)
+    if take > 0:
+        with _lock:
+            with L.txn() as c:
+                L.consume(c, take, "subrefund:" + str(ch.get("id")) + ":" + str(ref), kind="refund", cap=True, sources=L.ALLOWANCE_SOURCES,
+                          reason=f"subscription invoice refunded ({ref}/{paid})")
+    db.audit("stripe", "credits_sub_refund", str(ch.get("id")), f"-{take:g} allowance")
+    return {"refund": ch.get("id"), "allowance_taken": take}

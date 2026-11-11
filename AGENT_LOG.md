@@ -229,3 +229,19 @@ Risks: Kling std endpoint path assumed (/kling-video/v3.0/std/text-to-video), co
   the token fallback formula (8x provider cost) for now. xAI image/video paths, inhouse metering and LiveKit realtime minutes not wired.
 What's next: B14 migration, then B5, B6 (Stripe test mode only).
 ```
+
+```text
+Date/time: 2026-11-11 Europe/London
+Author: Claude Code
+What done: Billing v2 checkpoint after B6. B14 + B5 pushed (3699f63e): v1->v2 wallet migration (lazy + scripts/migrate_billing_v2.py
+  with dry run / --apply backup / --rollback) and scripts/stripe_bootstrap.py (TEST keys only, lookup-keyed catalogue, coupon, portal
+  config, price ids published into the price book). B6: pack Checkout uses price ids, one Stripe customer per workspace, Stripe Tax
+  params (flag stripe_tax_enabled), member coupon PLAN_MEMBER_15, metadata; credits.subscribe() (subscription Checkout, founding only for
+  waitlist workspaces inside the window), credits.portal(); POST /api/billing/stripe/webhook (raw-body signature, 5-min tolerance, vault or
+  env secret, 503 when unset); event ids claimed before applying (unclaimed on failure); dunning -> past_due, disputes (lost = claw back),
+  out-of-order subscription events re-fetched in TEST; upgrade pro-rata now, downgrade at period end; a Free cycle never rolls into a paid one.
+Tests/results: tests/test_stripe_flows.py 11 passed (fake transport, signed events), bootstrap 8, migration 7; credit regression green.
+Risks: nothing has run against a real Stripe TEST account here (keys live only in Render). Junior must run stripe_bootstrap --apply
+  and register the webhook endpoint. Auto-refill (B7) and the dunning timeline (B8) not built yet.
+What's next: B9, B7, B8, B10, B11, B4, B12, B13, B15.
+```
