@@ -117,6 +117,23 @@ def creatives_generate(body: dict, u=Depends(R("mbang"))):
     cp = body.get("copy") if isinstance(body.get("copy"), dict) else None
     return creative_jobs.start(kind, body.get("aspect"), str(body.get("prompt") or "")[:900], user=u["username"], copy=cp, fallback=body.get("fallback", True) is not False)
 
+@router.get("/api/mbang/higgsfield/panel")
+def higgsfield_panel(u=Depends(R("mbang"))):
+    """P7 owner System panel: key presence (names only), balance state, month spend, recent failures."""
+    from . import higgsfield
+    if tenancy.is_client() or u["role"] != "owner": raise HTTPException(403, "owner only")
+    return higgsfield.owner_panel()
+
+@router.post("/api/higgsfield/webhook", include_in_schema=False)
+async def higgsfield_webhook(request: __import__("fastapi").Request):
+    """Standard Webhooks delivery from Higgsfield: verified, deduplicated, answered fast. Polling stays the recovery path."""
+    from . import higgsfield
+    raw = await request.body()
+    if len(raw) > 200_000: raise HTTPException(413, "too large")
+    code, note = higgsfield.webhook(dict(request.headers), raw)
+    if code != 200: raise HTTPException(code, note)
+    return {"ok": True, "note": note}
+
 @router.get("/api/mbang/creatives/jobs/{jid}")
 def creatives_job(jid: str, u=Depends(R("mbang"))):
     from . import creative_jobs

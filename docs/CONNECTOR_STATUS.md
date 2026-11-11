@@ -64,3 +64,10 @@ Nothing is green: a row turns green only after Junior's own test workspace reall
 **New, optional:** `OPERATOR_HIGGSFIELD_API_KEY` / `OPERATOR_HIGGSFIELD_API_SECRET`, `OPERATOR_HIGGSFIELD_WEBHOOK_SECRET`, `OPERATOR_META_AD_LIBRARY_TOKEN`, `OPERATOR_FOREPLAY_API_KEY`.
 
 **To confirm:** whether `OPERATOR_STRIPE_CONNECT_CLIENT_ID` (`ca_...`) is the test or live client; the ActiveCampaign account URL for the owner workspace.
+
+## Higgsfield (P7, 10 Nov 2026)
+- Layer: `operator_ai/higgsfield.py` + `higgsfield_models.py`, on top of the existing `media_providers` client.
+- **Live estimate call: not run.** The keys live only in Render, and this machine doesn't read secrets. Credits are reported as zero. The generation path is proven with mocks (`tests/test_higgsfield_layer.py`, 26 tests).
+- To prove auth: in Render, open the owner System panel (`GET /api/mbang/higgsfield/panel`) and propose one card. The estimate call is free.
+- Webhook (optional): `POST https://mbangai.com/api/higgsfield/webhook`, with the `OPERATOR_HIGGSFIELD_WEBHOOK_SECRET` (whsec_…) from Higgsfield Console.
+- Caps: `OPERATOR_HIGGSFIELD_MEMBER_CAP_USD` (default 10) and `OPERATOR_HIGGSFIELD_PLATFORM_CAP_USD` (default 40). The switch is `OPERATOR_HIGGSFIELD_ENABLED=0`.
