@@ -154,6 +154,15 @@ PROV = {
               auth="https://login.xero.com/identity/connect/authorize", token="https://identity.xero.com/connect/token",
               scopes=["offline_access", "openid", "profile", "email", "accounting.invoices", "accounting.payments", "accounting.banktransactions",
                       "accounting.contacts", "accounting.settings"]),
+ # Canva Connect: PKCE S256 required; Basic client auth. Local redirect must use 127.0.0.1 (Canva rejects localhost).
+ "canva": dict(label="Canva", env=("OPERATOR_CANVA_CLIENT_ID", "OPERATOR_CANVA_CLIENT_SECRET"), sep=" ", pkce=True,
+               auth="https://www.canva.com/api/oauth/authorize", token="https://api.canva.com/rest/v1/oauth/token",
+               scopes=["design:content:read", "design:content:write", "design:meta:read", "asset:read", "asset:write",
+                       "brandtemplate:content:read", "brandtemplate:meta:read", "profile:read"]),
+ # Vimeo: Basic-auth code exchange; tokens don't expire (no refresh).
+ "vimeo": dict(label="Vimeo", env=("OPERATOR_VIMEO_CLIENT_ID", "OPERATOR_VIMEO_CLIENT_SECRET"), sep=" ",
+               auth="https://api.vimeo.com/oauth/authorize", token="https://api.vimeo.com/oauth/access_token",
+               scopes=["public", "private", "edit", "upload", "delete", "interact"]),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -179,7 +188,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest", "linkedin": "linkedin", "linkedin_ads": "linkedin", "paypal_pay": "paypal", "square_pay": "square", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest", "linkedin": "linkedin", "linkedin_ads": "linkedin", "paypal_pay": "paypal", "square_pay": "square", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero", "canva": "canva", "vimeo": "vimeo"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -812,14 +821,36 @@ def _xero(code, cid, sec, ru, row, aid, by):
     _meta("xero", **m)
     _identity("xero", "xero", aid, name, bool(tid), _split(j.get("scope")))   # Xero may map legacy scopes, so the grant is recorded as returned
 
+def _canva(code, cid, sec, ru, row, aid, by):
+    j = _post(_url("canva", "token"), data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "code_verifier": row["verifier"]}, auth=(cid, sec))
+    if not j.get("access_token"): raise OAuthError("Canva didn't return a token.")
+    granted = _guard_scopes("canva", aid, j.get("scope"))
+    hd = {"Authorization": f"Bearer {j['access_token']}"}
+    uid = str((_get("https://api.canva.com/rest/v1/users/me", hd).get("team_user") or {}).get("user_id") or "")
+    name = (_get("https://api.canva.com/rest/v1/users/me/profile", hd).get("profile") or {}).get("display_name")
+    connections.save("canva", {"token": j["access_token"], "user_id": uid}, by)
+    m = dict(provider="canva", account=name or uid or None, at=time.time(), expires_at=_exp(j))
+    if j.get("refresh_token"): m.update(refresh_token=j["refresh_token"])
+    _meta("canva", **m)
+    _identity("canva", "canva", aid, m["account"], bool(uid), granted)
+
+def _vimeo(code, cid, sec, ru, row, aid, by):
+    j = _post(_url("vimeo", "token"), data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru}, auth=(cid, sec))
+    if not j.get("access_token"): raise OAuthError("Vimeo didn't return a token.")
+    granted = _guard_scopes("vimeo", aid, j.get("scope"))
+    u = j.get("user") or _get("https://api.vimeo.com/me", {"Authorization": f"Bearer {j['access_token']}"})
+    connections.save("vimeo", {"token": j["access_token"]}, by)
+    _meta("vimeo", provider="vimeo", account=u.get("name") or u.get("link") or None, at=time.time())
+    _identity("vimeo", "vimeo", aid, u.get("name") or None, bool(u.get("uri")), granted)
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest, "linkedin": _linkedin, "paypal": _paypal, "square": _square, "whop": _whop, "quickbooks": _quickbooks, "xero": _xero}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest, "linkedin": _linkedin, "paypal": _paypal, "square": _square, "whop": _whop, "quickbooks": _quickbooks, "xero": _xero, "canva": _canva, "vimeo": _vimeo}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads", "paypal_pay": "paypal_pay", "square_pay": "square_pay", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads", "paypal_pay": "paypal_pay", "square_pay": "square_pay", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero", "canva": "canva", "vimeo": "vimeo"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token"), "whop": (None, "token"), "quickbooks": (None, "token"), "xero": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token"), "whop": (None, "token"), "quickbooks": (None, "token"), "xero": (None, "token"), "canva": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -849,7 +880,7 @@ def fresh(conn, values):
             if p == "square": j = _post(_url(p, "token"), json_body={"client_id": cid, "client_secret": sec, "grant_type": "refresh_token", "refresh_token": m["refresh_token"]})
             elif p == "whop": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid})
             elif p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
-            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal", "quickbooks", "xero") else None)   # both rotate the refresh token: always keep the newest
+            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal", "quickbooks", "xero", "canva") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=_exp(j), refresh_fail_n=0, refresh_block_until=0)
@@ -908,6 +939,8 @@ def revoke(conn):
         elif p == "whop": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), json={"token": m.get("refresh_token") or "", "client_id": cid}, timeout=15)
         elif p == "quickbooks": requests.request("POST", "https://developer.api.intuit.com/v2/oauth2/tokens/revoke", json={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), headers={"Accept": "application/json"}, timeout=15)
         elif p == "xero": requests.request("POST", "https://identity.xero.com/connect/revocation", data={"token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
+        elif p == "canva": requests.request("POST", "https://api.canva.com/rest/v1/oauth/revoke", data={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), timeout=15)
+        elif p == "vimeo": requests.request("DELETE", "https://api.vimeo.com/tokens", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "dropbox": requests.request("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "stripe": requests.request("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"

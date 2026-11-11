@@ -495,3 +495,38 @@ Card operations (writes carry an `Idempotency-Key` from the approval):
   - `record_payment`: bookkeeping only.
   - `create_bank_transaction`: SPEND or RECEIVE.
 - Send gate: `email_invoice`, where Xero emails an authorised invoice.
+
+## Canva (Connect API, PKCE)
+
+1. In the Canva Developer Portal (Your integrations), add the redirect `https://mbangai.com/oauth/canva/callback`. For local testing also add `http://127.0.0.1:<port>/oauth/canva/callback`; Canva rejects `localhost`, so set `OPERATOR_PUBLIC_URL=http://127.0.0.1:<port>` locally.
+2. Set `OPERATOR_CANVA_CLIENT_ID` and `OPERATOR_CANVA_CLIENT_SECRET` in Render. The secret is NEEDS-VERIFY.
+3. Tick these scopes on the integration: `design:content:read design:content:write design:meta:read asset:read asset:write brandtemplate:content:read brandtemplate:meta:read profile:read`.
+
+Tokens last about 4 hours and refresh automatically. Disconnect revokes at Canva.
+
+Card operations:
+- `list_brand_templates` (read).
+- `create_design` (write): doc, whiteboard or presentation.
+- `autofill_template` (write): fills a brand template's text fields into a new design.
+- `upload_asset_from_url` (write).
+- `export_design` (write): PDF, PNG, JPG, MP4, GIF or PPTX.
+- `job_status` (read).
+
+Autofill, upload and export are async jobs: the action returns a job id, and `job_status` reads back the design link or export URLs. Everything stays private in the member's Canva account.
+
+**Limitation:** brand templates and autofill need a Canva Enterprise team. On other plans Canva answers 403, and the card says Enterprise is needed.
+
+## Vimeo
+
+1. In the Vimeo developer app, add the callback `https://mbangai.com/oauth/vimeo/callback` and request upload access for the app.
+2. Set `OPERATOR_VIMEO_CLIENT_ID` and `OPERATOR_VIMEO_CLIENT_SECRET` in Render. The secret is NEEDS-VERIFY.
+
+Connect asks for `public private edit upload delete interact`. Vimeo tokens don't expire, so there is no refresh. Disconnect revokes with `DELETE /tokens`.
+
+Card operations:
+- `list_videos` (read).
+- `upload_video` (write): Vimeo pulls the file from a public https link, and the video starts **private**.
+- `edit_video` (write).
+- `create_folder` (write).
+- `publish_video` (send gate): makes the video public.
+- `delete_video` (change gate): can't be undone.

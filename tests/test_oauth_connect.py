@@ -35,7 +35,9 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_SQUARE_SANDBOX_APP_ID": "sqsbid", "OPERATOR_SQUARE_SANDBOX_SECRET": "sqsbsec", "OPERATOR_SQUARE_PROD_APP_ID": "sqprid", "OPERATOR_SQUARE_PROD_SECRET": "sqprsec",
        "OPERATOR_WHOP_CLIENT_ID": "app_whopid", "OPERATOR_WHOP_CLIENT_SECRET": "whsec",
        "OPERATOR_QUICKBOOKS_CLIENT_ID": "qbid", "OPERATOR_QUICKBOOKS_CLIENT_SECRET": "qbsec",
-       "OPERATOR_XERO_CLIENT_ID": "xeid", "OPERATOR_XERO_CLIENT_SECRET": "xesec"}
+       "OPERATOR_XERO_CLIENT_ID": "xeid", "OPERATOR_XERO_CLIENT_SECRET": "xesec",
+       "OPERATOR_CANVA_CLIENT_ID": "cvid", "OPERATOR_CANVA_CLIENT_SECRET": "cvsec",
+       "OPERATOR_VIMEO_CLIENT_ID": "vmid", "OPERATOR_VIMEO_CLIENT_SECRET": "vmsec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -886,3 +888,49 @@ def test_xero_several_orgs_leave_tenant_to_pick(app, net, creds):
     c.get("/oauth/xero/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
     with tenancy.use(tid):
         assert not connections.get("xero").get("tenant_id") and [o["name"] for o in oc.oauth_meta("xero")["orgs"]] == ["A", "B"]
+
+
+# ------------------------------------------------------------------ Canva
+def test_canva_pkce_basic_exchange_identity_refresh_and_revoke(app, net, creds):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    sc = "design:content:read design:content:write design:meta:read asset:read asset:write brandtemplate:content:read brandtemplate:meta:read profile:read"
+    net.on("POST", "api.canva.com/rest/v1/oauth/token", {"access_token": "cv_a1", "refresh_token": "cv_r1", "expires_in": 14400, "scope": sc},
+           {"access_token": "cv_a2", "refresh_token": "cv_r2", "expires_in": 14400, "scope": sc})
+    net.on("GET", "api.canva.com/rest/v1/users/me/profile", {"profile": {"display_name": "Coach Jo"}})
+    net.on("GET", "api.canva.com/rest/v1/users/me", {"team_user": {"user_id": "UAbc123", "team_id": "TAbc123"}})
+    net.on("POST", "api.canva.com/rest/v1/oauth/revoke", {})
+    u, q = _go(c, "canva", "canva")
+    assert u.netloc == "www.canva.com" and u.path == "/api/oauth/authorize" and q["code_challenge_method"] == "S256" and len(q["code_challenge"]) > 40
+    assert "design:content:write" in q["scope"].split(" ") and q["redirect_uri"] == f"{BASE}/oauth/canva/callback"
+    r = c.get("/oauth/canva/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=canva" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/token")][-1]; assert ex["auth"] == ("cvid", "cvsec") and ex["data"]["code_verifier"]
+    with tenancy.use(tid):
+        assert connections.get("canva")["user_id"] == "UAbc123" and oc.oauth_meta("canva")["account"] == "Coach Jo"
+        oc._meta("canva", expires_at=time.time() + 60)
+        assert hub._live_conn("canva")["token"] == "cv_a2" and oc.oauth_meta("canva")["refresh_token"] == "cv_r2"
+        assert oc.revoke("canva") == "revoked at Canva"
+    st = c.get("/api/mbang/exec/areas/canva").json(); assert not any(x in json.dumps(st) for x in ("cv_a", "cv_r", "cvsec"))
+
+
+def test_canva_local_redirect_is_127_0_0_1(app, net, creds, monkeypatch):
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL", "http://127.0.0.1:8850")
+    assert oc.redirect_uri("canva") == "http://127.0.0.1:8850/oauth/canva/callback" and oc.redirect_allowed(oc.redirect_uri("canva"), "canva")
+
+
+# ------------------------------------------------------------------ Vimeo
+def test_vimeo_basic_exchange_no_refresh_and_revoke(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "api.vimeo.com/oauth/access_token", {"access_token": "vm_a1", "token_type": "bearer", "scope": "public private edit upload delete interact",
+           "user": {"uri": "/users/42", "name": "Coach Jo", "link": "https://vimeo.com/user42"}})
+    net.on("DELETE", "api.vimeo.com/tokens", {})
+    u, q = _go(c, "vimeo", "vimeo")
+    assert u.netloc == "api.vimeo.com" and u.path == "/oauth/authorize" and q["scope"] == "public private edit upload delete interact"
+    r = c.get("/oauth/vimeo/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=vimeo" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/oauth/access_token")][-1]; assert ex["auth"] == ("vmid", "vmsec") and ex["data"]["code"] == "CODE1"
+    with tenancy.use(tid):
+        assert connections.get("vimeo")["token"] == "vm_a1" and oc.oauth_meta("vimeo")["account"] == "Coach Jo" and not oc.oauth_meta("vimeo").get("refresh_token")
+        assert oc.revoke("vimeo") == "revoked at Vimeo"
+    st = c.get("/api/mbang/exec/areas/vimeo").json(); assert not any(x in json.dumps(st) for x in ("vm_a1", "vmsec"))
