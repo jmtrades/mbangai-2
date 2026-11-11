@@ -1,5 +1,7 @@
 # MBang AI: flip-to-production checklist (P9, PREPARED, NOT EXECUTED)
 
+> Superseded for launch by `docs/launch/PRODUCTION_FLIP.md` (11 Nov 2026), which adds legal, billing v2 and readiness steps. The provider tables below still apply.
+
 Status: **waiting for Junior's written go-ahead.** Nothing below has been changed. Env var NAMES only; values live in Render
 env vars (service mbang-ai), never in the repo. Each name and default below was checked against the code on `windows-local-setup`.
 

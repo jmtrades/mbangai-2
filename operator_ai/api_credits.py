@@ -284,3 +284,11 @@ def grant(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):
     with tenancy.use(t):
         try: return credits.grant(p.get("amount"), u["username"], str(p.get("why") or "")[:120])
         except (ValueError, TypeError) as e: raise HTTPException(400, str(e) or "amount must be a number")
+
+
+@router.get("/api/owner/launch/readiness")
+def owner_launch_readiness(u=Depends(R("usage_admin"))):
+    """Launch G2: read-only production readiness (same report as scripts/prod_readiness.py). Names only, changes nothing."""
+    _owner_only()
+    from . import launch_readiness
+    return launch_readiness.report()

@@ -1,0 +1,99 @@
+"""Launch package G: one read-only production readiness report, shared by GET /api/owner/launch/readiness (owner only) and
+scripts/prod_readiness.py. It changes nothing, calls no provider (a live-mode Stripe check is NOT allowed, so the Stripe account
+is "unknown, confirm in dashboard" until a human records it with scripts/tenant_admin.py signoff), and prints env var NAMES only.
+
+ready is True only when every blocking item passes. While any legal placeholder remains it is always False."""
+from __future__ import annotations
+import os, re, time
+from pathlib import Path
+from . import config, db
+
+ROOT = Path(__file__).resolve().parent.parent
+GATED_NAMES = ("OPERATOR_ENV", "OPERATOR_CREDITS_STRIPE_LIVE", "OPERATOR_SQUARE_MODE", "OPERATOR_PAYPAL_MODE", "OPERATOR_QUICKBOOKS_MODE",
+               "OPERATOR_TIKTOK_CONTENT_MODE")
+SANDBOX_DEFAULTS = {"OPERATOR_SQUARE_MODE": ("", "sandbox"), "OPERATOR_PAYPAL_MODE": ("", "sandbox"), "OPERATOR_QUICKBOOKS_MODE": ("", "sandbox"),
+                    "OPERATOR_TIKTOK_CONTENT_MODE": ("", "sandbox")}
+
+
+def _item(key, label, ok, detail="", blocking=True, owner="Junior"):
+    return {"key": key, "label": label, "ok": bool(ok), "status": "pass" if ok else ("fail" if blocking else "warn"),
+            "detail": detail, "blocking": blocking, "owner": owner}
+
+
+def _setting(name):
+    try:
+        from . import settings
+        with db.use(db.DB): return settings.get(name, None)
+    except Exception: return None
+
+
+def _open_errors():
+    """OPEN_ERRORS.md rows whose Status column is Open (Blocked rows name their blocker and don't count as Claude-open)."""
+    try: t = (ROOT / "OPEN_ERRORS.md").read_text(encoding="utf-8")
+    except OSError: return None, []
+    rows = [l for l in t.splitlines() if l.startswith("| E-")]
+    opened = [l.split("|")[1].strip() for l in rows if len(l.split("|")) > 6 and l.split("|")[6].strip().lower().startswith("open")]
+    blocked = [l.split("|")[1].strip() for l in rows if len(l.split("|")) > 6 and l.split("|")[6].strip().lower().startswith("blocked")]
+    return opened, blocked
+
+
+def _latest_backup():
+    bk = Path(os.environ.get("OPERATOR_BACKUP_DIR") or (ROOT / "backups"))
+    try: files = sorted([p for p in bk.glob("*.tgz*") if p.is_file()], key=lambda p: p.stat().st_mtime)
+    except OSError: files = []
+    return (files[-1].name, (time.time() - files[-1].stat().st_mtime) / 3600) if files else (None, None)
+
+
+def _e2e():
+    """Package H result file (qa/e2e_launch/latest.json, written by the E2E run). Missing = not run."""
+    import json
+    p = ROOT / "qa" / "e2e_launch" / "latest.json"
+    try: j = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError): return None
+    return j
+
+
+def report():
+    from . import legal, credits, live_ops, ai_ledger
+    items = []
+    lr = legal.readiness()
+    items.append(_item("legal_details", "Legal entity, address and public https URL set", lr["ready"],
+                       "missing: " + ", ".join(lr["missing_env"]) if lr["missing_env"] else "set"))
+    items.append(_item("legal_reviewed", "Solicitor reviewed Terms/Privacy/Refunds/AUP/Cookies", lr["solicitor_reviewed"],
+                       "record with: scripts/tenant_admin.py signoff legal_reviewed_at \"<note>\" --juniors-yes \"...\""))
+    items.append(_item("support_email", "OPERATOR_SUPPORT_EMAIL set in the environment", bool((os.environ.get("OPERATOR_SUPPORT_EMAIL") or "").strip()),
+                       f"pages currently use the configured fallback address", blocking=False))
+    items.append(_item("optional_legal", "Company / VAT number (only if incorporated / registered)", not lr["optional_missing"],
+                       ", ".join(lr["optional_missing"]) or "set", blocking=False))
+    acct = _setting("stripe_account_verified_at")
+    items.append(_item("stripe_account", "Stripe account verified (identity, business, bank)", bool(acct),
+                       "unknown: confirm in the Stripe dashboard, then record it (no live-mode API check is allowed)"))
+    items.append(_item("stripe_tax", "Stripe Tax registrations confirmed by the owner", bool(_setting("stripe_tax_confirmed_at")), "owner sign-off"))
+    items.append(_item("accountant_vat", "Accountant sign-off on VAT and breakage", bool(_setting("accountant_vat_signoff_at")), "owner sign-off"))
+    try: mode = credits.stripe_mode()
+    except Exception as e: mode = f"unknown ({type(e).__name__})"
+    items.append(_item("stripe_mode", "Stripe mode (TEST until Junior flips it)", True, f"currently {mode}", blocking=False))
+    b = ai_ledger.budget_status()
+    items.append(_item("ai_budget", "AI budget active and non-zero", b.get("state") == "ACTIVE" and (b.get("cap_usd") or 0) > 0,
+                       f"state {b.get('state')}: {b.get('reason') or 'ok'} (enabling live spend is a GATED step for Junior)"))
+    name, age = _latest_backup()
+    items.append(_item("backups", "A backup newer than 26 hours exists", age is not None and age < 26,
+                       f"latest {name} ({age:.1f} h old)" if name else "no backup archive found in OPERATOR_BACKUP_DIR", owner="Junior / Render"))
+    dsn = any((os.environ.get(k) or "").strip() for k in ("OPERATOR_SENTRY_DSN", "SENTRY_DSN"))
+    items.append(_item("error_tracker", "Error tracker configured (OPERATOR_SENTRY_DSN)", dsn, "set the DSN name in Render; errors also go to data/logs/errors.jsonl",
+                       blocking=False, owner="Ramsey"))
+    opened, blocked = _open_errors()
+    items.append(_item("open_errors", "OPEN_ERRORS.md has no open item", opened == [], "open: " + ", ".join(opened or []) if opened else
+                       (f"blocked on a named person: {', '.join(blocked)}" if blocked else "none"), owner="Claude"))
+    e2e = _e2e()
+    items.append(_item("e2e", "Live end-to-end plan (package H) green", bool(e2e and e2e.get("all_green")),
+                       "not run yet" if not e2e else f"{e2e.get('passed', 0)} passed, {e2e.get('failed', 0)} failed, {e2e.get('blocked', 0)} blocked", owner="Claude"))
+    gated = {"OPERATOR_ENV": "production" if live_ops.production() else "not production",
+             "OPERATOR_CREDITS_STRIPE_LIVE": "set" if (os.environ.get("OPERATOR_CREDITS_STRIPE_LIVE") or "").strip() else "unset",
+             **{k: (os.environ.get(k) or "").strip().lower() or "default (sandbox)" for k in SANDBOX_DEFAULTS}}
+    from . import price_book
+    flags = {f: price_book.flag(f) for f in price_book.FLAGS}
+    blockers = [i["label"] for i in items if i["blocking"] and not i["ok"]]
+    return {"ready": not blockers, "blockers": blockers, "items": items, "gated_names": gated, "billing_flags": flags,
+            "flipped": False, "note": "Prepared, not flipped. Junior performs every GATED step in docs/launch/PRODUCTION_FLIP.md himself.",
+            "checked_at": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())}
