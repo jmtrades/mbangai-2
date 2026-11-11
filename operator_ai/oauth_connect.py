@@ -149,6 +149,11 @@ PROV = {
  "quickbooks": dict(label="QuickBooks", env=("OPERATOR_QUICKBOOKS_CLIENT_ID", "OPERATOR_QUICKBOOKS_CLIENT_SECRET"), sep=" ",
                     auth="https://appcenter.intuit.com/connect/oauth2", token="https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer",
                     scopes=["com.intuit.quickbooks.accounting"]),
+ # Xero: PKCE + client secret (Basic). Granular scopes; OPERATOR_XERO_SCOPES (space-separated) overrides.
+ "xero": dict(label="Xero", env=("OPERATOR_XERO_CLIENT_ID", "OPERATOR_XERO_CLIENT_SECRET"), sep=" ", pkce=True,
+              auth="https://login.xero.com/identity/connect/authorize", token="https://identity.xero.com/connect/token",
+              scopes=["offline_access", "openid", "profile", "email", "accounting.invoices", "accounting.payments", "accounting.banktransactions",
+                      "accounting.contacts", "accounting.settings"]),
 }
 NOTION_VERSION_DEFAULT = "2022-06-28"   # verify against developers.notion.com before go-live; override with OPERATOR_NOTION_VERSION
 # Microsoft Graph: one app, four areas (like Google). Every area also asks for openid profile email offline_access User.Read.
@@ -174,7 +179,7 @@ def _url(p, key):
     return u
 AREA_PROVIDER = {"google_ads": "google", "booking": "google", "sheets": "google", "email_send": "google", "tiktok_ads": "tiktok",
                  "stripe_pay": "stripe", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "leadconnector", "notify": "slack", "social_meta": "meta",
-                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest", "linkedin": "linkedin", "linkedin_ads": "linkedin", "paypal_pay": "paypal", "square_pay": "square", "whop": "whop", "quickbooks": "quickbooks"}
+                 **{a: "microsoft" for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest", "linkedin": "linkedin", "linkedin_ads": "linkedin", "paypal_pay": "paypal", "square_pay": "square", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero"}
 CALLBACK = "/api/oauth/callback/"
 
 def _secret_file():
@@ -287,6 +292,7 @@ def requested_scopes(aid):
     if p == "google": return list(GOOGLE_SCOPES.get(aid) or []) + ["openid", "email"]
     if p == "microsoft": return MS_BASE_SCOPES + list(MS_SCOPES.get(aid) or [])
     if p == "pinterest": return list(PIN_SCOPES.get(aid) or [])
+    if p == "xero" and env("OPERATOR_XERO_SCOPES"): return env("OPERATOR_XERO_SCOPES").split()
     if p == "whop" and env("OPERATOR_WHOP_SCOPES"): return env("OPERATOR_WHOP_SCOPES").split()
     if p == "linkedin": return list(LI_SCOPES.get(aid) or []) + (LI_ORG_SCOPES if aid == "linkedin" and env("OPERATOR_LINKEDIN_ORG_SCOPES") == "1" else [])
     return list(PROV[p].get("scopes") or [])
@@ -788,14 +794,32 @@ def _quickbooks(code, cid, sec, ru, row, aid, by):
     _meta("quickbooks", **m)
     _identity("quickbooks", "quickbooks", aid, m["account"], bool(co.get("CompanyName")), [])   # Intuit doesn't echo scopes
 
+def _xero(code, cid, sec, ru, row, aid, by):
+    j = _post(_url("xero", "token"), data={"grant_type": "authorization_code", "code": code, "redirect_uri": ru, "code_verifier": row["verifier"]}, auth=(cid, sec))
+    if not j.get("access_token"): raise OAuthError("Xero didn't return a token.")
+    try:
+        r = requests.request("GET", "https://api.xero.com/connections", headers={"Authorization": f"Bearer {j['access_token']}", "Accept": "application/json"}, timeout=15)
+        cons = r.json() if r.status_code < 400 else []
+    except Exception: cons = []
+    orgs = [{"tenant_id": c.get("tenantId"), "name": str(c.get("tenantName") or "")[:120]} for c in (cons if isinstance(cons, list) else [])
+            if isinstance(c, dict) and c.get("tenantId") and c.get("tenantType", "ORGANISATION") == "ORGANISATION"]
+    keep = connections.get("xero", "tenant_id") or ""
+    tid = orgs[0]["tenant_id"] if len(orgs) == 1 else (keep if keep in {o["tenant_id"] for o in orgs} else "")
+    connections.save("xero", {"token": j["access_token"], "tenant_id": tid}, by)
+    name = next((o["name"] for o in orgs if o["tenant_id"] == tid), None)
+    m = dict(provider="xero", account=name or (f"{len(orgs)} organisations: pick one" if orgs else None), at=time.time(), orgs=orgs[:50], expires_at=_exp(j))
+    if j.get("refresh_token"): m.update(refresh_token=j["refresh_token"])
+    _meta("xero", **m)
+    _identity("xero", "xero", aid, name, bool(tid), _split(j.get("scope")))   # Xero may map legacy scopes, so the grant is recorded as returned
+
 EXCH = {"google": _google, "tiktok": _tiktok, "stripe": _stripe, "netlify": _netlify, "calendly": _calendly, "leadconnector": _ghl, "slack": _slack,
-        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest, "linkedin": _linkedin, "paypal": _paypal, "square": _square, "whop": _whop, "quickbooks": _quickbooks}
+        "microsoft": _microsoft, "notion": _notion, "airtable": _airtable, "clickup": _clickup, "asana": _asana, "dropbox": _dropbox, "monday": _monday, "mailchimp": _mailchimp, "klaviyo": _klaviyo, "typeform": _typeform, "kit": _kit, "close": _close, "salesforce": _salesforce, "pipedrive": _pipedrive, "keap": _keap, "clickfunnels": _clickfunnels, "discord": _discord, "pinterest": _pinterest, "linkedin": _linkedin, "paypal": _paypal, "square": _square, "whop": _whop, "quickbooks": _quickbooks, "xero": _xero}
 AREA_CONN = {"google_ads": "google_ads", "booking": "google_calendar", "sheets": "sheets", "email_send": "email_send", "tiktok_ads": "tiktok_ads",
              "stripe_pay": "stripe_pay", "publish_site": "netlify", "calendly": "calendly", "ghl_full": "ghl_full", "notify": "notify", "social_meta": "social_meta",
-             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads", "paypal_pay": "paypal_pay", "square_pay": "square_pay", "whop": "whop", "quickbooks": "quickbooks"}
+             **{a: a for a in ("microsoft_mail", "microsoft_calendar", "microsoft_files", "microsoft_teams")}, "notion": "notion", "airtable": "airtable", "clickup": "clickup", "asana": "asana", "dropbox": "dropbox", "monday": "monday", "mailchimp": "mailchimp", "klaviyo": "klaviyo", "typeform": "typeform", "kit": "kit", "close": "close", "salesforce": "salesforce", "pipedrive": "pipedrive", "keap": "keap", "clickfunnels": "clickfunnels", "community_discord": "discord", "pinterest": "pinterest", "pinterest_ads": "pinterest_ads", "linkedin": "linkedin", "linkedin_ads": "linkedin_ads", "paypal_pay": "paypal_pay", "square_pay": "square_pay", "whop": "whop", "quickbooks": "quickbooks", "xero": "xero"}
 
 # ------------------------------------------------------------------ refresh (before use) and revoke (on disconnect)
-TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token"), "whop": (None, "token"), "quickbooks": (None, "token")}   # [1] is the vault field
+TOKEN_FIELD = {"calendly": ("calendly", "token"), "leadconnector": ("ghl_full", "token"), "microsoft": (None, "token"), "notion": (None, "token"), "airtable": (None, "token"), "asana": (None, "token"), "dropbox": (None, "token"), "klaviyo": (None, "token"), "typeform": (None, "token"), "kit": (None, "token"), "close": (None, "token"), "salesforce": (None, "token"), "pipedrive": (None, "token"), "keap": (None, "token"), "clickfunnels": (None, "token"), "discord": (None, "access_token"), "pinterest": (None, "token"), "linkedin": (None, "token"), "paypal": (None, "token"), "square": (None, "token"), "whop": (None, "token"), "quickbooks": (None, "token"), "xero": (None, "token")}   # [1] is the vault field
 REFRESH_MAX_ATTEMPTS = int(os.environ.get("OPERATOR_OAUTH_REFRESH_ATTEMPTS", "3"))   # consecutive failures before we stop trying for a while
 REFRESH_BACKOFF_S = int(os.environ.get("OPERATOR_OAUTH_REFRESH_BACKOFF_S", "900"))
 _RL, _RLOCKS = threading.Lock(), {}
@@ -825,7 +849,7 @@ def fresh(conn, values):
             if p == "square": j = _post(_url(p, "token"), json_body={"client_id": cid, "client_secret": sec, "grant_type": "refresh_token", "refresh_token": m["refresh_token"]})
             elif p == "whop": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"], "client_id": cid})
             elif p == "notion": j = _post(_url(p, "token"), json_body={"grant_type": "refresh_token", "refresh_token": m["refresh_token"]}, auth=(cid, sec))
-            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal", "quickbooks") else None)   # both rotate the refresh token: always keep the newest
+            else: j = _post(_url(p, "token"), data=d, auth=(cid, sec) if p in ("calendly", "airtable", "dropbox", "klaviyo", "pipedrive", "keap", "discord", "pinterest", "paypal", "quickbooks", "xero") else None)   # both rotate the refresh token: always keep the newest
             if not j.get("access_token"): raise OAuthError("no access token in the refresh response")
             connections.save(conn, {field: j["access_token"]}, "oauth-refresh", bump=False)   # same grant, new token: the generation stays
             _meta(conn, refresh_token=j.get("refresh_token") or m["refresh_token"], expires_at=_exp(j), refresh_fail_n=0, refresh_block_until=0)
@@ -883,6 +907,7 @@ def revoke(conn):
         elif p == "square": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), json={"client_id": cid, "access_token": c.get("token", "")}, headers={"Authorization": f"Client {sec}"}, timeout=15)
         elif p == "whop": requests.request("POST", _url(p, "token").replace("/token", "/revoke"), json={"token": m.get("refresh_token") or "", "client_id": cid}, timeout=15)
         elif p == "quickbooks": requests.request("POST", "https://developer.api.intuit.com/v2/oauth2/tokens/revoke", json={"token": m.get("refresh_token") or c.get("token", "")}, auth=(cid, sec), headers={"Accept": "application/json"}, timeout=15)
+        elif p == "xero": requests.request("POST", "https://identity.xero.com/connect/revocation", data={"token": m.get("refresh_token") or ""}, auth=(cid, sec), timeout=15)
         elif p == "dropbox": requests.request("POST", "https://api.dropboxapi.com/2/auth/token/revoke", headers={"Authorization": f"Bearer {c.get('token', '')}"}, timeout=15)
         elif p == "stripe": requests.request("POST", "https://connect.stripe.com/oauth/deauthorize", data={"client_id": cid, "stripe_user_id": m.get("account", "")}, headers={"Authorization": f"Bearer {sec}"}, timeout=15)
         else: return f"{PROV[p]['label']} has no revoke API; remove the app in its settings"

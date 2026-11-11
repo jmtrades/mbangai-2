@@ -34,7 +34,8 @@ ENV = {"OPERATOR_GOOGLE_CLIENT_ID": "gid", "OPERATOR_GOOGLE_CLIENT_SECRET": "gse
        "OPERATOR_PAYPAL_CLIENT_ID": "ppid", "OPERATOR_PAYPAL_CLIENT_SECRET": "ppsec",
        "OPERATOR_SQUARE_SANDBOX_APP_ID": "sqsbid", "OPERATOR_SQUARE_SANDBOX_SECRET": "sqsbsec", "OPERATOR_SQUARE_PROD_APP_ID": "sqprid", "OPERATOR_SQUARE_PROD_SECRET": "sqprsec",
        "OPERATOR_WHOP_CLIENT_ID": "app_whopid", "OPERATOR_WHOP_CLIENT_SECRET": "whsec",
-       "OPERATOR_QUICKBOOKS_CLIENT_ID": "qbid", "OPERATOR_QUICKBOOKS_CLIENT_SECRET": "qbsec"}
+       "OPERATOR_QUICKBOOKS_CLIENT_ID": "qbid", "OPERATOR_QUICKBOOKS_CLIENT_SECRET": "qbsec",
+       "OPERATOR_XERO_CLIENT_ID": "xeid", "OPERATOR_XERO_CLIENT_SECRET": "xesec"}
 
 @pytest.fixture
 def creds(monkeypatch):
@@ -850,3 +851,38 @@ def test_quickbooks_callback_without_realm_stores_nothing(app, net, creds):
     r = c.get("/oauth/quickbooks/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
     assert "oauth_error" in r.headers["location"] and not net.calls
     with tenancy.use(tid): assert not (connections.get("quickbooks") or {}).get("token")
+
+
+# ------------------------------------------------------------------ Xero
+XT1, XT2 = "11111111-2222-3333-4444-555555555555", "66666666-7777-8888-9999-000000000000"
+
+
+def test_xero_pkce_single_org_stores_tenant_and_refresh(app, net, creds, monkeypatch):
+    from operator_ai import exec_hub as hub
+    c, tid = owner(app)
+    monkeypatch.delenv("OPERATOR_XERO_SCOPES", raising=False)
+    net.on("POST", "identity.xero.com/connect/token", {"access_token": "xe_a1", "refresh_token": "xe_r1", "expires_in": 1800, "scope": "openid accounting.invoices"},
+           {"access_token": "xe_a2", "refresh_token": "xe_r2", "expires_in": 1800})
+    net.on("GET", "api.xero.com/connections", [{"tenantId": XT1, "tenantType": "ORGANISATION", "tenantName": "Demo Co"}])
+    u, q = _go(c, "xero", "xero")
+    assert u.netloc == "login.xero.com" and q["code_challenge_method"] == "S256" and q["client_id"] == "xeid"
+    sc = q["scope"].split(" "); assert "accounting.invoices" in sc and "offline_access" in sc and "accounting.transactions" not in sc
+    r = c.get("/oauth/xero/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    assert "connected=xero" in r.headers["location"], r.headers["location"]
+    ex = [x for x in net.calls if x["url"].endswith("/connect/token")][-1]; assert ex["auth"] == ("xeid", "xesec") and ex["data"]["code_verifier"]
+    with tenancy.use(tid):
+        assert connections.get("xero")["tenant_id"] == XT1 and oc.oauth_meta("xero")["account"] == "Demo Co"
+        oc._meta("xero", expires_at=time.time() + 60)
+        assert hub._live_conn("xero")["token"] == "xe_a2" and oc.oauth_meta("xero")["refresh_token"] == "xe_r2"
+    st = c.get("/api/mbang/exec/areas/xero").json(); assert not any(x in json.dumps(st) for x in ("xe_a", "xe_r", "xesec"))
+
+
+def test_xero_several_orgs_leave_tenant_to_pick(app, net, creds):
+    c, tid = owner(app)
+    net.on("POST", "identity.xero.com/connect/token", {"access_token": "xe_a1", "refresh_token": "xe_r1", "expires_in": 1800})
+    net.on("GET", "api.xero.com/connections", [{"tenantId": XT1, "tenantType": "ORGANISATION", "tenantName": "A"},
+                                               {"tenantId": XT2, "tenantType": "ORGANISATION", "tenantName": "B"}])
+    u, q = _go(c, "xero", "xero")
+    c.get("/oauth/xero/callback", params={"code": "CODE1", "state": q["state"]}, follow_redirects=False)
+    with tenancy.use(tid):
+        assert not connections.get("xero").get("tenant_id") and [o["name"] for o in oc.oauth_meta("xero")["orgs"]] == ["A", "B"]

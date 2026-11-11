@@ -472,3 +472,26 @@ Card operations (every write sends Intuit's `requestid` from the approval, so a 
 - `send_invoice`: send gate (emails the customer).
 
 Payments scope (QuickBooks Payments) is not requested. Add it only if the Intuit app has Payments enabled.
+
+## Xero (OAuth 2.0 + PKCE)
+
+1. In the Xero developer portal (My Apps), add the redirect `https://mbangai.com/oauth/xero/callback`.
+2. Set `OPERATOR_XERO_CLIENT_ID` and `OPERATOR_XERO_CLIENT_SECRET` in Render. Re-confirm the secret before go-live.
+3. Scopes:
+   - Default: `offline_access openid profile email accounting.invoices accounting.payments accounting.banktransactions accounting.contacts accounting.settings`.
+   - These are Xero's granular scopes. Apps created on or after 2 March 2026 reject the old `accounting.transactions`.
+   - For an older app, or if Xero's catalogue changes, set `OPERATOR_XERO_SCOPES` (space-separated).
+
+After connecting, MBang AI reads `api.xero.com/connections`:
+- One organisation fills in the tenant id.
+- Several organisations are listed on the card, and the member pastes the tenant id of the one to use. A reconnect keeps the pick if it is still allowed.
+
+Every Accounting API call sends `Xero-tenant-id`. Access tokens last 30 minutes and refresh automatically; refresh tokens rotate. Disconnect revokes at `identity.xero.com/connect/revocation`.
+
+Card operations (writes carry an `Idempotency-Key` from the approval):
+- Write gate:
+  - `create_contact`
+  - `create_invoice`: a draft unless `authorise` is set; never emailed.
+  - `record_payment`: bookkeeping only.
+  - `create_bank_transaction`: SPEND or RECEIVE.
+- Send gate: `email_invoice`, where Xero emails an authorised invoice.
