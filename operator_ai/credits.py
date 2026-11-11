@@ -56,8 +56,27 @@ _cc = {"m": None, "v": None}
 def config():
     try: m = _cfg_path().stat().st_mtime_ns
     except OSError: m = 0
-    if _cc["m"] == m and _cc["v"]: return json.loads(json.dumps(_cc["v"]))
-    c = _load(); _cc.update(m=m, v=c); return json.loads(json.dumps(c))
+    if _cc["m"] == m and _cc["v"]: c = json.loads(json.dumps(_cc["v"]))
+    else:
+        c = _load(); _cc.update(m=m, v=c); c = json.loads(json.dumps(c))
+    return _v2_overlay(c) if _v2() else c
+
+def _v2():
+    """Billing v2 (price book) on? Off in production until the box flag says so; on in dev/test (price_book.flag)."""
+    try:
+        from . import price_book; return price_book.v2_enabled()
+    except Exception: return False
+
+def _v2_overlay(c):
+    """Billing v2: plans and packs come from the versioned price book; the legacy config keeps low_pct and plan_prices."""
+    from . import price_book
+    b = price_book.current(); cur = b.get("default_currency", "usd")
+    c["plans"] = {k: {"label": p["label"], "monthly_credits": p["monthly_credits"]} for k, p in b["plans"].items()}
+    c["packs"] = {k: {"label": f"{int(p['credits']):,} credits", "credits": int(p["credits"]), "currency": cur,
+                      "price_minor": int(round(float(p["prices"][cur]) * 100))} for k, p in b["packs"].items()}
+    c["default_plan"] = "free"; c["plan_prices"] = {**c.get("plan_prices", {}), **(b.get("plan_prices") or {})}
+    c["price_book_version"] = b["version"]; c["actions"] = {k: a["credits"] for k, a in b["actions"].items()}
+    return c
 def _load():
     c = json.loads(json.dumps(DEFAULT_CONFIG))
     try:
@@ -69,9 +88,15 @@ def _load():
     except (OSError, ValueError): pass
     return c
 
+V2_LOCKED = ("credit_usd", "margin", "rates", "plans", "packs", "default_plan")
+
 def set_config(patch, by="owner"):
-    """Validate and save the owner's changes. Unknown keys are rejected, and numbers must be non-negative."""
+    """Validate and save the owner's changes. Unknown keys are rejected, and numbers must be non-negative. With billing v2 on,
+    prices, plans and packs change only by publishing a new price-book version (versioned, audited, grandfathered)."""
     from .usage import KINDS
+    if _v2():
+        bad = [k for k in (patch or {}) if k in V2_LOCKED]
+        if bad: raise ValueError(f"{', '.join(bad)}: prices, plans and packs live in the versioned price book; publish a new version instead")
     cur = {}
     try: cur = json.loads(_cfg_path().read_text())
     except (OSError, ValueError): pass
@@ -126,17 +151,37 @@ def packs():
     return {k: v for k, v in config()["packs"].items() if v}
 
 def public_config():
-    c = config(); c["packs"] = packs(); c["rate_credits"] = {k: rate(k, c) for k in c["rates"]}; return c
+    c = config(); c["packs"] = packs(); c["rate_credits"] = {k: rate(k, c) for k in c["rates"]}
+    c["billing_v2"] = _v2(); return c
 
 def rate(kind, c=None):
-    """Credits per ONE unit of `kind`."""
-    c = c or config(); r = c["rates"].get(kind)
+    """Credits per ONE unit of `kind`. Billing v2: an action key is priced by the price book; a legacy metered kind charges 0 while
+    an action covers the work (usage.action context), otherwise the fallback formula on its provider cost (never 0 for paid work)."""
+    c = c or config()
+    if _v2():
+        from . import price_book, usage
+        b = price_book.current()
+        if kind in b["actions"]: return float(price_book.action_credits(kind, 1, b))
+        if usage.action_active(): return 0.0
+        r = c["rates"].get(kind)
+        if not r: return 0.0
+        if "credits" in r: return float(r["credits"])
+        return float(r["cost_usd"]) / float(r.get("per") or 1) * float(b["fallback_multiplier"]) / float(b["fallback_credit_usd"])
+    r = c["rates"].get(kind)
     if not r: return 0.0
     if "credits" in r: return float(r["credits"])
     return float(r["cost_usd"]) / float(r.get("per") or 1) * (1 + float(c["margin"])) / float(c["credit_usd"])
 
 def _q(qty): return f"{qty:,.0f}" if float(qty) >= 1000 else f"{qty:g}"
-def cost(kind, qty=1): return round(rate(kind) * float(qty), 4)
+def cost(kind, qty=1):
+    if _v2():
+        from . import price_book, usage
+        b = price_book.current()
+        if kind in b["actions"]: return float(price_book.action_credits(kind, qty, b))
+        r = config()["rates"].get(kind) or {}
+        if "cost_usd" in r and not usage.action_active():   # fallback: whole credits per call, rounded up
+            return float(price_book.fallback_credits(float(r["cost_usd"]) / float(r.get("per") or 1) * float(qty), b))
+    return round(rate(kind) * float(qty), 4)
 
 # ---------------------------------------------------------------- workspace wallet (tenant DB)
 def _charged():
@@ -190,6 +235,7 @@ def _close_cycle(w):
 
 def _wallet(now=None):
     """Load the wallet, creating it on first use and refreshing the allowance when a new cycle has started."""
+    if _v2(): return _v2_wallet(now)
     _init(); now = now or time.time()
     w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
     if not w:
@@ -232,7 +278,8 @@ def balance():
             "reserved": round(db.q("SELECT COALESCE(SUM(amount),0) s FROM credit_holds WHERE status='held'", one=True)["s"], 2),
             "subscription": {"linked": bool(w.get("sub_id")), "status": w.get("sub_status") or ("" if w.get("sub_id") else "not linked"),
                              "renews": w["cycle_end"] if w.get("sub_id") else None,
-                             "awaiting_renewal": bool(w.get("sub_id")) and time.time() >= w["cycle_end"]}}
+                             "awaiting_renewal": bool(w.get("sub_id")) and time.time() >= w["cycle_end"]},
+            **(_v2_balance_extra() if _v2() else {})}
 
 _STATE_CACHE, _STATE_TTL = {}, float(os.environ.get("OPERATOR_CREDIT_STATE_TTL", "3"))
 def state():
@@ -271,6 +318,7 @@ def debit(kind, qty=1, detail=""):
     goes below zero: the read and the write happen in one SQLite IMMEDIATE transaction (safe across threads AND processes) and the
     charge is capped at what's left; any shortfall is written on the ledger line as uncollected. After that check()/reserve() refuse."""
     if not _charged(): return 0
+    if _v2(): return _v2_debit(kind, qty, detail)
     amt = cost(kind, qty)
     if amt <= 0: return 0
     from . import usage
@@ -305,6 +353,7 @@ def reserve(kind, qty=1, detail=""):
     same last credits: the read and the write happen inside one SQLite IMMEDIATE transaction (safe across threads AND processes).
     Returns a hold id (None when the action is free or the workspace isn't charged). Raises OutOfCredits when the balance is short."""
     if not _charged(): return None
+    if _v2(): return _v2_reserve(kind, qty, detail)
     amt = cost(kind, qty)
     if amt <= 0: return None
     from . import usage
@@ -333,6 +382,7 @@ def reserve(kind, qty=1, detail=""):
 def commit(hid, detail=""):
     """The action succeeded: the held credits are spent (one ledger debit). Safe to call twice."""
     if not hid: return 0
+    if _v2(): return _v2_commit(hid, detail)
     with _lock:
         h = db.q("SELECT * FROM credit_holds WHERE id=?", (hid,), one=True)
         if not h or h["status"] != "held": return 0
@@ -346,6 +396,7 @@ def release(hid, why="action didn't run"):
     """The action failed or was refused: the held credits go back where they came from. Allowance taken in an earlier cycle has
     already expired with that cycle, so only its top-up part comes back then."""
     if not hid: return 0
+    if _v2(): return _v2_release(hid, why)
     with _lock:
         h = db.q("SELECT * FROM credit_holds WHERE id=?", (hid,), one=True)
         if not h or h["status"] != "held": return 0
@@ -374,6 +425,10 @@ def charge(kind, qty=1, detail=""):
     """Prepaid action that's already happening (reserve + commit in one go): refuses instead of overdrawing."""
     return commit(reserve(kind, qty, detail))
 
+def charge_action(action, qty=1, detail="", provider_cost_usd=None):
+    """Billing v2: take a priced action's credits now (price book), refusing instead of overdrawing. Free while v2 is off."""
+    return charge(action, qty, detail)
+
 def _warn_if_low():
     w2 = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
     tot = w2["allowance_left"] + w2["topup_left"]
@@ -393,6 +448,7 @@ def history(limit=100):
 
 # ---------------------------------------------------------------- owner adjustments
 def set_plan(plan, by="owner"):
+    if _v2(): return _v2_set_plan(plan, by)
     c = config()
     if plan not in c["plans"]: raise ValueError("no such plan")
     with _lock:
@@ -402,6 +458,7 @@ def set_plan(plan, by="owner"):
     db.audit(by, "credits_plan_set", "wallet", plan); return balance()
 
 def grant(amount, by="owner", why=""):
+    if _v2(): return _v2_grant(amount, by, why)
     amount = float(amount)
     if not (-1e7 < amount < 1e7) or amount == 0: raise ValueError("amount must be a non-zero number")
     with _lock:
@@ -467,7 +524,8 @@ def fulfil(order_id, session_id="", paid=True, by="stripe", payment_intent=""):
                 c.execute("BEGIN IMMEDIATE")
                 won = c.execute("UPDATE credit_orders SET status='paid', paid=?, payment_intent=? WHERE id=? AND status<>'paid'",
                                 (time.time(), payment_intent or None, order_id)).rowcount == 1
-                if won:
+                if won and _v2(): _v2_fulfil_lot(c, o, time.time())
+                elif won:
                     c.execute("UPDATE credit_wallet SET topup_left=topup_left+?, updated=? WHERE id=1", (o["credits"], time.time()))
                     c.execute("INSERT INTO credit_ledger(ts,kind,amount,bucket,username,ref,detail) VALUES(?,?,?,?,?,?,?)",
                               (time.time(), "topup", round(o["credits"], 4), "topup", o["username"], order_id, f"{o['pack']}{lab}"[:200]))
@@ -598,6 +656,7 @@ def renew(inv):
     per = ln.get("period") or {}; start, end = float(per.get("start") or inv.get("period_start") or 0), float(per.get("end") or inv.get("period_end") or 0)
     if not end: raise ValueError("invoice has no period")
     plan = _plan_for(ln.get("price") or (ln.get("pricing") or {}).get("price_details") or {}, inv.get("metadata"))
+    if _v2(): return _v2_renew(inv, sid, plan, start, end)
     with _lock:
         w = _wallet()
         if not w.get("sub_id"):
@@ -624,13 +683,261 @@ def claw_back(charge):
         target = round(o["credits"] * ref / paid, 2); delta = round(target - float(o["clawed"] or 0), 2)
         if delta <= 0: return {"order": o["id"], "clawed": 0, "duplicate": True}
         _wallet()
-        db.x("UPDATE credit_wallet SET topup_left=topup_left-?, updated=? WHERE id=1", (delta, time.time()))
+        if _v2(): _v2_claw_back(charge, o, delta)
+        else:
+            db.x("UPDATE credit_wallet SET topup_left=topup_left-?, updated=? WHERE id=1", (delta, time.time()))
+            _ledger("refund", -delta, "topup", o["id"], f"{o['pack']} refunded ({ref}/{paid} {o['currency']} minor units)", "stripe")
         db.x("UPDATE credit_orders SET clawed=?, refunded_minor=?, status=? WHERE id=?",
              (target, ref, "refunded" if ref >= paid else "partially_refunded", o["id"]))
-        _ledger("refund", -delta, "topup", o["id"], f"{o['pack']} refunded ({ref}/{paid} {o['currency']} minor units)", "stripe")
     db.audit("stripe", "credits_refund_clawback", o["id"], f"-{delta:g} credits")
     return {"order": o["id"], "clawed": delta, **balance()}
 
 def _tid():
     from . import tenancy
     return (tenancy.current() or {}).get("id")
+
+
+# ================================================================ billing v2 (B2/B3): lots, append-only ledger, holds that settle
+# Dispatched from the public functions above when price_book.v2_enabled(). The v1 code path is unchanged and still runs while the
+# box flag is off (production default). Spend order, expiry, rollover and the ledger invariants live in credit_lots.py.
+from . import credit_lots as L
+
+
+def _plan_allow(plan):
+    try: return float(config()["plans"].get(plan, {}).get("monthly_credits", 0))
+    except Exception: return 0.0
+
+
+def _rollover_pct(plan):
+    from . import price_book
+    if plan == "free": return 0.0
+    return float(price_book.features(plan).get("rollover_pct", price_book.current().get("rollover", {}).get("pct", 0)) or 0)
+
+
+def _v2_close_and_grant(c, w, now, new_start, new_end, plan, eid_base):
+    """End of a cycle (or annual term): unused fresh allowance rolls over ONCE, capped at rollover_pct of the plan allowance, as a
+    rollover lot that expires at the end of the next cycle; the rest expires. Then the new allowance lot is granted."""
+    pct = _rollover_pct(w["plan"]); allow_prev = _plan_allow(w["plan"])
+    fresh = c.execute("SELECT COALESCE(SUM(remaining),0) s FROM credit_lots WHERE source='allowance' AND remaining>0").fetchone()["s"]
+    carry = round(min(fresh, allow_prev * pct / 100.0), 4) if pct > 0 else 0.0
+    # expire this cycle's allowance lots now (their expires_at may be the term end for annual plans)
+    for l in [dict(r) for r in c.execute("SELECT * FROM credit_lots WHERE source='allowance' AND remaining>0.00001").fetchall()]:
+        c.execute("UPDATE credit_lots SET remaining=0 WHERE lot_id=?", (l["lot_id"],))
+        L._row(c, L.entry_id("close", l["lot_id"], new_start), "expire", -l["remaining"], l, detail="unused allowance at cycle end",
+               actor="system", now=now, reason="cycle end")
+    if carry > 0:
+        L.grant(c, "rollover", carry, new_end, L.entry_id("rollover", eid_base), kind="rollover", now=now, actor="system",
+                reason=f"{pct:g}% of unused allowance rolls over once (expires at the end of the next cycle)")
+    allow = _plan_allow(plan)
+    if allow > 0:
+        exp = new_end if (w.get("interval") or "m") != "y" else max(new_end, float(w.get("term_end") or new_end))
+        L.grant(c, "allowance", allow, exp, L.entry_id("allow", eid_base), now=now, actor="system", cycle_start=new_start,
+                reason=f"{plan} monthly allowance")
+    L.refresh_cache(c, now)
+
+
+def _v2_wallet(now=None):
+    """Create the wallet (Free plan, first allowance lot) on first use, expire lots, release stale holds, roll calendar cycles."""
+    _init(); L.init(); now = now or time.time()
+    w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
+    if not w:
+        c0 = config(); plan = c0["default_plan"]; allow = _plan_allow(plan)
+        t = time.gmtime(now); start = calendar.timegm((t.tm_year, t.tm_mon, t.tm_mday, 0, 0, 0)); end = _add_month(start, t.tm_mday)
+        with L.txn() as c:
+            c.execute("INSERT OR IGNORE INTO credit_wallet(id,plan,anchor_day,cycle_start,cycle_end,allowance,allowance_left,topup_left,warned_cycle,"
+                      "updated,interval) VALUES(1,?,?,?,?,?,0,0,0,?,'m')", (plan, t.tm_mday, start, end, allow, now))
+            if allow > 0: L.grant(c, "allowance", allow, end, L.entry_id(_tid(), "allow", start), now=now, actor="system", cycle_start=start,
+                                  reason=f"{plan} monthly allowance")
+        w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
+    _v2_sweep_holds(now)
+    with L.txn() as c:
+        # cycle close first (it rolls part of the unused allowance over), then expire whatever is past its date
+        w = dict(c.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone())
+        annual = (w.get("interval") or "m") == "y"
+        if not w.get("sub_id") or annual:
+            # calendar cycles: monthly plans without a subscription, and the monthly grants inside an annual term
+            while now >= w["cycle_end"] and (not annual or w["cycle_end"] < float(w.get("term_end") or 0) - 60):
+                start, end = w["cycle_end"], _add_month(w["cycle_end"], w["anchor_day"])
+                if annual:   # annual: unused allowance accumulates until the term ends; just add this month's allowance
+                    allow = _plan_allow(w["plan"])
+                    if allow > 0: L.grant(c, "allowance", allow, float(w["term_end"]), L.entry_id(_tid(), "allow", start), now=now, actor="system",
+                                          cycle_start=start, reason=f"{w['plan']} monthly allowance (annual plan)")
+                else:
+                    _v2_close_and_grant(c, w, now, start, end, w["plan"], f"{_tid()}|{start}")
+                c.execute("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, allowance=?, updated=? WHERE id=1", (start, end, _plan_allow(w["plan"]), now))
+                w = dict(c.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone())
+        L.expire_lots(c, now); L.refresh_cache(c, now)
+    return db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
+
+
+def _v2_debit(kind, qty=1, detail="", eid=None, action=None, provider_cost_usd=None):
+    amt = cost(kind, qty)
+    if amt <= 0: return 0
+    with _lock:
+        _v2_wallet()
+        with L.txn() as c:
+            r = L.consume(c, amt, eid or ("d_" + secrets.token_hex(8)), cap=True, action=action or kind, detail=f"{_q(qty)} {kind} {detail}",
+                          provider_cost_usd=provider_cost_usd)
+        _warn_if_low()
+    return r["taken"]
+
+
+def _v2_reserve(kind, qty=1, detail="", job_id=None, eid=None, action=None):
+    amt = cost(kind, qty)
+    if amt <= 0: return None
+    from . import usage
+    with _lock:
+        _v2_wallet(); now = time.time(); hid = "h_" + secrets.token_hex(8)
+        if job_id:   # one hold per (action, job): a retried job start reuses it
+            h0 = db.q("SELECT id FROM credit_holds WHERE job_id=? AND action=? AND status='held'", (str(job_id), action or kind), one=True)
+            if h0: return h0["id"]
+        with L.txn() as c:
+            r = L.consume(c, amt, eid or ("hold:" + hid), kind="hold", action=action or kind, hold_id=hid, detail=f"{_q(qty)} {kind} {detail}")
+            if r is None:
+                bal = round(L.available(c, now), 2); raise usage.OutOfCredits(kind, bal, amt)
+            a = sum(p for lid, p in r["parts"] if c.execute("SELECT source FROM credit_lots WHERE lot_id=?", (lid,)).fetchone()["source"] in L.ALLOWANCE_SOURCES)
+            c.execute("INSERT INTO credit_holds(id,ts,kind,qty,amount,from_allow,from_topup,cycle_start,status,username,detail,parts,action,job_id,est_qty) "
+                      "VALUES(?,?,?,?,?,?,?,?,'held',?,?,?,?,?,?)",
+                      (hid, now, kind, qty, amt, a, amt - a, 0, usage.user(), str(detail)[:200],
+                       json.dumps(r["parts"]), action or kind, job_id, qty))
+    return hid
+
+
+def _v2_commit(hid, detail=""):
+    """The held credits are already off the balance (the hold row IS the debit); committing just closes the hold."""
+    if not hid: return 0
+    with _lock:
+        h = db.q("SELECT * FROM credit_holds WHERE id=?", (hid,), one=True)
+        if not h or h["status"] != "held": return 0
+        db.x("UPDATE credit_holds SET status='committed', settled=? WHERE id=? AND status='held'", (h["amount"], hid))
+        _warn_if_low()
+    return h["amount"]
+
+
+def _v2_release(hid, why="action didn't run"):
+    if not hid: return 0
+    with _lock:
+        with L.txn() as c:
+            h = c.execute("SELECT * FROM credit_holds WHERE id=?", (hid,)).fetchone()
+            if not h or h["status"] != "held": return 0
+            c.execute("UPDATE credit_holds SET status='released', detail=? WHERE id=? AND status='held'", (f"{h['detail']} | released: {why}"[:200], hid))
+            back = L.restore(c, json.loads(h["parts"] or "[]"), "release:" + hid, hold_id=hid, detail=f"released: {why}", reason=why)
+    return back
+
+
+def settle(hid, actual_qty, provider_cost_usd=None, detail=""):
+    """Charge the ACTUAL amount of a held action (never more than the hold: a bigger job needs a new hold) and give back the rest.
+    Records the provider cost on the settle row. Safe to call twice."""
+    if not hid: return 0
+    if not _v2():
+        return commit(hid, detail)
+    with _lock:
+        with L.txn() as c:
+            h = c.execute("SELECT * FROM credit_holds WHERE id=?", (hid,)).fetchone()
+            if not h or h["status"] != "held": return 0
+            actual = cost(h["action"] or h["kind"], actual_qty)
+            if actual > h["amount"] + 1e-9:
+                raise ValueError(f"actual {actual:g} credits is more than the {h['amount']:g} held: take a new hold for the rest")
+            kept, ret = L.split_parts(json.loads(h["parts"] or "[]"), actual)
+            L.restore(c, ret, "settle:" + hid, kind="settle", hold_id=hid, provider_cost_usd=provider_cost_usd,
+                      detail=f"settled at {actual:g} of {h['amount']:g} held {detail}".strip())
+            c.execute("UPDATE credit_holds SET status='committed', settled=?, provider_cost_usd=?, parts=? WHERE id=? AND status='held'",
+                      (actual, provider_cost_usd, json.dumps(kept), hid))
+        _warn_if_low()
+    return actual
+
+
+def reserve_action(action, est_qty=1, job_id=None, detail=""):
+    """Hold the WORST-CASE credits for an action before it runs (e.g. video seconds x rate). Returns a hold id (None if free)."""
+    if not _charged(): return None
+    if not _v2(): return reserve(action, est_qty, detail)
+    return _v2_reserve(action, est_qty, detail, job_id=job_id, action=action,
+                       eid=L.entry_id(_tid(), action, job_id, "hold") if job_id else None)
+
+
+def _v2_sweep_holds(now):
+    for h in db.q("SELECT id FROM credit_holds WHERE status='held' AND ts<?", (now - HOLD_TTL,)) or []:
+        _v2_release(h["id"], "expired")
+
+
+def _v2_set_plan(plan, by="owner"):
+    """Owner plan change this cycle: the allowance difference is added as allowance (upgrade) or taken from allowance lots (downgrade)."""
+    c0 = config()
+    if plan not in c0["plans"]: raise ValueError("no such plan")
+    with _lock:
+        w = _v2_wallet(); now = time.time(); new = _plan_allow(plan); diff = round(new - float(w["allowance"] or 0), 4)
+        with L.txn() as c:
+            eid = L.entry_id(_tid(), "plan", plan, w["cycle_start"], now)
+            if diff > 0: L.grant(c, "allowance", diff, w["cycle_end"], eid, kind="plan", now=now, actor=by, reason=f"plan {w['plan']} -> {plan}")
+            elif diff < 0: L.consume(c, -diff, eid, kind="plan", cap=True, sources=L.ALLOWANCE_SOURCES, now=now, reason=f"plan {w['plan']} -> {plan}")
+            c.execute("UPDATE credit_wallet SET plan=?, allowance=?, updated=? WHERE id=1", (plan, new, now))
+    db.audit(by, "credits_plan_set", "wallet", plan); return balance()
+
+
+def _v2_grant(amount, by="owner", why="", source="comp", expires_days=365, eid=None):
+    amount = float(amount)
+    if not (-1e7 < amount < 1e7) or amount == 0: raise ValueError("amount must be a non-zero number")
+    with _lock:
+        _v2_wallet(); now = time.time()
+        with L.txn() as c:
+            eid = eid or L.entry_id(_tid(), "adjust", by, now, amount)
+            if amount > 0:
+                L.grant(c, source, amount, now + 86400 * expires_days if expires_days else None, eid, kind="adjust", now=now, actor=by, reason=why or "owner adjustment")
+                L.settle_overdraft(c, now)
+            else: L.consume(c, -amount, eid, kind="adjust", cap=True, now=now, reason=why or "owner adjustment")
+    db.audit(by, "credits_adjusted", "wallet", f"{amount:+g} {why}"[:200]); return balance()
+
+
+def _v2_fulfil_lot(c, o, now):
+    """Inside fulfil's exactly-once transaction: the paid pack becomes a top-up lot that expires 12 months after purchase."""
+    from . import price_book
+    days = int(price_book.current().get("topup_expiry_days", 365))
+    lab = " (TEST, no charge)" if o["mode"] in ("setup", "test", "blocked") else ""
+    L.grant(c, "topup", float(o["credits"]), now + 86400 * days, "order:" + o["id"], kind="topup", order_id=o["id"], now=now,
+            actor=o["username"], reason=f"{o['pack']}{lab}; expires {time.strftime('%d %b %Y', time.gmtime(now + 86400 * days))}")
+    L.settle_overdraft(c, now)
+
+
+def _v2_renew(inv, sid, plan, start, end):
+    with _lock:
+        w = _v2_wallet(); now = time.time()
+        with L.txn() as c:
+            if L._dup(c, L.entry_id("allow", f"inv|{inv.get('id') or sid}|{start}")): return {"renewal": "already applied", "cycle_end": w["cycle_end"]}
+            if plan and plan != w["plan"]: c.execute("UPDATE credit_wallet SET plan=? WHERE id=1", (plan,)); w = dict(c.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone())
+            if not w.get("sub_id"): c.execute("UPDATE credit_wallet SET sub_id=?, sub_customer=? WHERE id=1", (sid, inv.get("customer")))
+            annual = (end - start) > 40 * 86400
+            c.execute("UPDATE credit_wallet SET interval=?, term_end=? WHERE id=1", ("y" if annual else "m", end if annual else None))
+            w = dict(c.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone())
+            first_end = _add_month(start, time.gmtime(start).tm_mday) if annual else end
+            _v2_close_and_grant(c, w, now, start, first_end, plan or w["plan"], f"inv|{inv.get('id') or sid}|{start}")
+            c.execute("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, anchor_day=?, allowance=?, sub_status='active', updated=? WHERE id=1",
+                      (start, first_end, time.gmtime(start).tm_mday, _plan_allow(plan or w["plan"]), now))
+    plan = plan or w["plan"]
+    db.audit("stripe", "credits_renewed", str(sid), f"{plan} {_plan_allow(plan):g}")
+    return {"renewal": "applied", "plan": plan, "allowance": _plan_allow(plan), "cycle_end": first_end, "annual": annual}
+
+
+def _v2_claw_back(charge, o, delta, event_id=""):
+    """Refund of a pack: take back unspent credits from THAT lot first; whatever was already spent becomes an overdraft lot."""
+    now = time.time(); eid = "refund:" + (event_id or f"{o['id']}:{charge.get('amount_refunded')}")
+    with L.txn() as c:
+        lot = c.execute("SELECT * FROM credit_lots WHERE order_id=? AND source='topup'", (o["id"],)).fetchone()
+        took = 0.0
+        if lot and lot["remaining"] > 0:
+            took = round(min(lot["remaining"], delta), 4)
+            c.execute("UPDATE credit_lots SET remaining=remaining-? WHERE lot_id=?", (took, lot["lot_id"]))
+            L._row(c, eid, "refund", -took, dict(lot), ref=o["id"], detail=f"{o['pack']} refunded: unspent credits taken back", now=now,
+                   stripe_object=charge.get("id"), reason="refund")
+        short = round(delta - took, 4)
+        if short > 0: L.overdraft(c, short, eid + "#od", reason=f"{o['pack']} refunded after {short:g} of its credits were spent", now=now,
+                                  stripe_object=charge.get("id"))
+        L.refresh_cache(c, now)
+    return took, short
+
+
+def _v2_balance_extra():
+    from . import price_book
+    w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True) or {}
+    tot = (w.get("allowance_left") or 0) + (w.get("topup_left") or 0)
+    return {"lots": L.lots_view(), "outcomes": price_book.outcomes(tot), "price_book_version": price_book.current()["version"],
+            "interval": w.get("interval") or "m", "term_end": w.get("term_end")}

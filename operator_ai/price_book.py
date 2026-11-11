@@ -1,0 +1,285 @@
+"""Versioned price book for billing v2 (CLAUDE_BILLING_CREDITS_PROMPT.md B1; strategy approved by Junior, 11 Nov 2026).
+
+One credit is the only currency members see. Every action has a FIXED credit price (value-based, not cost-plus); metered work with
+no action price falls back to ceil(provider_cost_usd x fallback_multiplier / fallback_credit_usd). Plans, packs, add-ons, founding
+prices, rollover, the free allowance, auto-refill defaults and the revenue-share terms all live here as configuration.
+
+Versions are immutable: publish() writes a NEW version (owner only, audited) into the owner database (price_book_history) and makes
+it current (DATA_DIR/price_book.json). An existing version id can never be overwritten. Ledger rows record the version they used.
+
+The provider cost basis below is a worst-case ESTIMATE per unit, used only by floor_check() (no action may sell below 4x its cost at
+the cheapest credit price). The prices are list prices checked 11 Nov 2026 (sources in ai_pricing.json); they are not verified
+invoices.
+"""
+import copy, json, math, time
+from pathlib import Path
+from . import db
+
+FALLBACK_MULTIPLIER = 8
+FALLBACK_CREDIT_USD = 0.006
+UNLIMITED = None
+
+_PLAN = lambda label, credits, usd, gbp, fusd, fgbp, ausd, agbp: {
+    "label": label, "monthly_credits": credits,
+    "prices": {"usd": {"m": usd, "y": ausd, "founding_m": fusd, "founding_y": fusd * 10},
+               "gbp": {"m": gbp, "y": agbp, "founding_m": fgbp, "founding_y": fgbp * 10}}}
+
+DEFAULT_BOOK = {
+    "version": "pb-2026-11-11",
+    "currency_books": {"usd": {"symbol": "$"}, "gbp": {"symbol": "£"}},
+    "default_currency": "usd",
+    "actions": {   # credits per unit
+        "chat_quick": {"credits": 6, "unit": "reply"},
+        "coach_answer": {"credits": 25, "unit": "answer"},
+        "vsl_script": {"credits": 150, "unit": "script"},
+        "ad_review": {"credits": 100, "unit": "review"},
+        "funnel_review": {"credits": 150, "unit": "page audit"},
+        "video_review": {"credits": 25, "unit": "minute of video"},
+        "funnel_build": {"credits": 1000, "unit": "build"},
+        "webinar_build": {"credits": 1500, "unit": "build"},
+        "image": {"credits": 100, "unit": "image"},
+        "video_1080p": {"credits": 80, "unit": "second"},
+        "video_4k": {"credits": 300, "unit": "second"},
+        "voice_minute": {"credits": 40, "unit": "minute"},
+        "voice_realtime_minute": {"credits": 100, "unit": "minute"},
+        "browser_minute": {"credits": 50, "unit": "minute"},
+        "followup_message": {"credits": 8, "unit": "message"},
+        "report_weekly": {"credits": 50, "unit": "report"},
+        "human_call_participant_minute": {"credits": 1, "unit": "participant-minute"},
+    },
+    # Worst-case provider cost per unit (USD), ESTIMATES for the 4x floor check only. Token figures use grok-4.20 list prices
+    # ($1.25/M in, $2.50/M out); media and voice use the list prices in ai_pricing.json (checked 11 Nov 2026, unverified).
+    "cost_basis": {
+        "chat_quick": {"usd": 0.008, "basis": "6k in + 0.5k out tokens"},
+        "coach_answer": {"usd": 0.03, "basis": "20k in (sources) + 2k out tokens"},
+        "vsl_script": {"usd": 0.12, "basis": "60k in + 12k out tokens, 2 passes"},
+        "ad_review": {"usd": 0.06, "basis": "vision + 30k in + 4k out tokens"},
+        "funnel_review": {"usd": 0.10, "basis": "page capture + vision + 50k in + 6k out"},
+        "video_review": {"usd": 0.03, "basis": "per minute: STT $0.0033 + frames + tokens"},
+        "funnel_build": {"usd": 0.80, "basis": "research + 3 variants + gate, ~400k tokens + 2 images"},
+        "webinar_build": {"usd": 1.20, "basis": "deck + script + pages + emails, ~700k tokens"},
+        "image": {"usd": 0.10, "basis": "Higgsfield 4K image upper estimate (4K rate not published)"},
+        "video_1080p": {"usd": 0.0714, "basis": "Kling 3.0 std per second"},
+        "video_4k": {"usd": 0.3151, "basis": "Kling 3.0 4K per second"},
+        "voice_minute": {"usd": 0.03, "basis": "STT $0.0033 + TTS ~1k chars $0.015 + tokens"},
+        "voice_realtime_minute": {"usd": 0.08, "basis": "Grok Voice per minute"},
+        "browser_minute": {"usd": 0.05, "basis": "agent tokens per minute + sandbox"},
+        "followup_message": {"usd": 0.006, "basis": "4k in + 0.4k out tokens"},
+        "report_weekly": {"usd": 0.05, "basis": "30k in + 3k out tokens"},
+        "human_call_participant_minute": {"usd": 0.0005, "basis": "LiveKit WebRTC participant-minute"},
+    },
+    "plans": {
+        "free": {"label": "Free (programme)", "monthly_credits": 500, "prices": {}},
+        "starter": _PLAN("Starter", 12000, 97, 79, 67, 55, 970, 790),
+        "growth": _PLAN("Growth", 40000, 297, 239, 197, 159, 2970, 2390),
+        "scale": _PLAN("Scale", 90000, 597, 479, 397, 319, 5970, 4790),
+        "agency": _PLAN("Agency", 250000, 1497, 1199, 997, 799, 14970, 11990),
+    },
+    "highlight_plan": "growth",
+    "plan_features": {
+        "free": {"seats": 1, "client_subaccounts": 0, "live_funnels": 1, "custom_domains": 0, "video_4k": False, "voice_realtime": False,
+                 "voice_minutes_cap": 10, "browser_hours_cap": 0.25, "adlibrary_models_per_month": 0, "followup_contacts": 100,
+                 "api_webhooks": False, "concurrent_agents": 1, "white_label_pooled_credits": False, "rollover_pct": 0,
+                 "images_per_month": 10, "welcome_video_seconds_1080p": 5, "subdomain_only": True},
+        "starter": {"seats": 1, "client_subaccounts": 0, "live_funnels": 3, "custom_domains": 1, "video_4k": False, "voice_realtime": False,
+                    "voice_minutes_cap": 120, "browser_hours_cap": 2, "adlibrary_models_per_month": 1, "followup_contacts": 1000,
+                    "api_webhooks": False, "concurrent_agents": 1, "white_label_pooled_credits": False, "rollover_pct": 50},
+        "growth": {"seats": 3, "client_subaccounts": 0, "live_funnels": UNLIMITED, "custom_domains": 5, "video_4k": True, "voice_realtime": True,
+                   "voice_minutes_cap": UNLIMITED, "browser_hours_cap": 15, "adlibrary_models_per_month": UNLIMITED, "followup_contacts": 10000,
+                   "api_webhooks": False, "concurrent_agents": 1, "white_label_pooled_credits": False, "rollover_pct": 50},
+        "scale": {"seats": 10, "client_subaccounts": 0, "live_funnels": UNLIMITED, "custom_domains": 20, "video_4k": True, "voice_realtime": True,
+                  "voice_minutes_cap": UNLIMITED, "browser_hours_cap": 50, "adlibrary_models_per_month": UNLIMITED, "followup_contacts": 50000,
+                  "api_webhooks": True, "concurrent_agents": 3, "white_label_pooled_credits": False, "rollover_pct": 50},
+        "agency": {"seats": 25, "client_subaccounts": 10, "live_funnels": UNLIMITED, "custom_domains": 50, "video_4k": True, "voice_realtime": True,
+                   "voice_minutes_cap": UNLIMITED, "browser_hours_cap": 150, "adlibrary_models_per_month": UNLIMITED, "followup_contacts": 250000,
+                   "api_webhooks": True, "concurrent_agents": 10, "white_label_pooled_credits": True, "rollover_pct": 50},
+    },
+    "packs": {
+        "pack_1k": {"credits": 1000, "prices": {"usd": 19, "gbp": 15}, "free_ok": True},
+        "pack_5k": {"credits": 5000, "prices": {"usd": 85, "gbp": 65}, "free_ok": True},
+        "pack_20k": {"credits": 20000, "prices": {"usd": 310, "gbp": 240}, "free_ok": False},
+        "pack_50k": {"credits": 50000, "prices": {"usd": 720, "gbp": 560}, "free_ok": False},
+    },
+    # Plan members get 15% off packs through an automatically applied Stripe coupon (one coupon, works for both currencies,
+    # and list Prices stay the single source; see docs/billing/README.md).
+    "pack_member_discount": {"pct": 15, "method": "coupon", "coupon": "PLAN_MEMBER_15"},
+    "topup_expiry_days": 365,
+    "addons": {
+        "seat_extra": {"prices": {"usd": 29, "gbp": 24}, "min_plan": "growth"},
+        "subaccount_extra": {"prices": {"usd": 49, "gbp": 39}, "min_plan": "agency"},
+        "pause": {"prices": {"usd": 9, "gbp": 7}, "allowance": 0},
+    },
+    "founding": {"window_start": None, "window_days": 14},
+    "rollover": {"pct": 50, "once": True, "annual_accumulates": True},
+    "free": {"monthly_credits": 500, "welcome_credits": 2000, "welcome_days": 30, "open_signup_monthly": 200, "rollover": False},
+    "auto_refill": {"threshold_pct": 15, "free_threshold": 1000, "monthly_cap": 3, "max_cap": 10},
+    "low_balance_pcts": [25, 10],
+    "revshare": {"mbang_pct_of_net": 30, "platform_pct": 70, "dfy_mbang_pct": 80, "dfy_platform_pct": 20},
+    "fallback_multiplier": FALLBACK_MULTIPLIER,
+    "fallback_credit_usd": FALLBACK_CREDIT_USD,
+    "free_actions": [],          # actions the owner explicitly configured as free (0 credits); empty by default
+    "plan_prices": {},           # Stripe lookup_key / price id -> plan or pack (filled by scripts/stripe_bootstrap.py)
+    "notice_days": {"price_change": 30, "action_rate_change": 14},
+    "per_run_caps": {"browser_minutes": 60},
+}
+
+
+# ---------------------------------------------------------------- storage
+def _path():
+    from . import config
+    return Path(config.DATA_DIR) / "price_book.json"
+
+_cache = {"m": None, "v": None}
+
+def current():
+    """The published price book (a deep copy). Falls back to DEFAULT_BOOK until the owner publishes one."""
+    try: m = _path().stat().st_mtime_ns
+    except OSError: m = 0
+    if _cache["m"] == m and _cache["v"] is not None: return copy.deepcopy(_cache["v"])
+    try: b = json.loads(_path().read_text())
+    except (OSError, ValueError): b = copy.deepcopy(DEFAULT_BOOK)
+    _cache.update(m=m, v=b); return copy.deepcopy(b)
+
+def _hist_init():
+    with db.use(db.DB):
+        db.x("CREATE TABLE IF NOT EXISTS price_book_history(version TEXT PRIMARY KEY, published REAL, by TEXT, book TEXT, note TEXT)")
+
+def history():
+    _hist_init()
+    with db.use(db.DB):
+        return [dict(r) for r in db.q("SELECT version, published, by, note FROM price_book_history ORDER BY published DESC") or []]
+
+def get(version):
+    if version == current()["version"]: return current()
+    if version == DEFAULT_BOOK["version"]: return copy.deepcopy(DEFAULT_BOOK)
+    _hist_init()
+    with db.use(db.DB): r = db.q("SELECT book FROM price_book_history WHERE version=?", (version,), one=True)
+    if not r: raise KeyError(version)
+    return json.loads(r["book"])
+
+def _num(v, name, lo=0.0):
+    try: f = float(v)
+    except (TypeError, ValueError): raise ValueError(f"{name} must be a number")
+    if math.isnan(f) or f < lo: raise ValueError(f"{name} must be at least {lo:g}")
+    return f
+
+def validate(book):
+    """Shape and sanity checks; raises ValueError with a plain message."""
+    if not isinstance(book, dict): raise ValueError("price book must be an object")
+    v = str(book.get("version") or "")
+    if not v or len(v) > 60 or not v.replace("-", "").replace("_", "").replace(".", "").isalnum(): raise ValueError("version must be letters, digits, - _ .")
+    for k, a in (book.get("actions") or {}).items():
+        _num(a.get("credits"), f"actions.{k}.credits")
+    for k, p in (book.get("plans") or {}).items():
+        _num(p.get("monthly_credits"), f"plans.{k}.monthly_credits")
+    for k, p in (book.get("packs") or {}).items():
+        _num(p.get("credits"), f"packs.{k}.credits", 1)
+        for cur, amt in (p.get("prices") or {}).items(): _num(amt, f"packs.{k}.prices.{cur}", 0.5)
+    _num(book.get("fallback_multiplier", FALLBACK_MULTIPLIER), "fallback_multiplier", 1)
+    _num(book.get("fallback_credit_usd", FALLBACK_CREDIT_USD), "fallback_credit_usd", 0.0001)
+    missing = [k for k in DEFAULT_BOOK["actions"] if k not in (book.get("actions") or {})]
+    if missing: raise ValueError("every action needs a price: missing " + ", ".join(missing))
+    return True
+
+def publish(draft, by, note=""):
+    """Publish a new immutable version (owner only; the API checks the role). Unknown top-level keys are kept; the version id must be new."""
+    validate(draft); _hist_init(); ver = str(draft["version"])
+    with db.use(db.DB):
+        if db.q("SELECT 1 FROM price_book_history WHERE version=?", (ver,), one=True) or ver == DEFAULT_BOOK["version"]:
+            raise ValueError(f"version {ver} already exists; published versions can't be changed (use a new version id)")
+        db.x("INSERT INTO price_book_history(version, published, by, book, note) VALUES(?,?,?,?,?)",
+             (ver, time.time(), str(by), json.dumps(draft, sort_keys=True), str(note)[:300]))
+        db.audit(str(by), "price_book_published", ver, str(note)[:200])
+    tmp = _path().with_suffix(".tmp"); tmp.write_text(json.dumps(draft, indent=1, sort_keys=True)); tmp.replace(_path())
+    _cache["m"] = None
+    return current()
+
+def draft_from_current(new_version, **changes):
+    """A copy of the current book with a new version id and top-level changes applied (helper for the owner page and scripts)."""
+    b = current(); b.update(copy.deepcopy(changes)); b["version"] = new_version; return b
+
+
+# ---------------------------------------------------------------- maths
+def action_credits(action, qty=1, book=None):
+    """Credits for qty units of an action (video per second, voice/browser per started minute: the caller passes whole units).
+    Rounded UP to a whole credit."""
+    b = book or current(); a = (b.get("actions") or {}).get(action)
+    if a is None: raise KeyError(f"unknown action {action}")
+    if action in (b.get("free_actions") or []): return 0
+    return int(math.ceil(float(a["credits"]) * float(qty) - 1e-9))
+
+def fallback_credits(cost_usd, book=None):
+    """Metered work with no action price: ceil(cost x 8 / 0.006). Never 0 for a paid call (a positive cost is at least 1 credit)."""
+    b = book or current(); cost = float(cost_usd or 0)
+    if cost <= 0: return 0
+    return max(1, int(math.ceil(cost * float(b.get("fallback_multiplier", FALLBACK_MULTIPLIER)) / float(b.get("fallback_credit_usd", FALLBACK_CREDIT_USD)) - 1e-9)))
+
+def plan(plan_id, book=None):
+    b = book or current(); p = (b.get("plans") or {}).get(plan_id)
+    if p is None: raise KeyError(f"unknown plan {plan_id}")
+    return p
+
+def features(plan_id, book=None):
+    b = book or current()
+    return dict((b.get("plan_features") or {}).get(plan_id) or (b.get("plan_features") or {}).get("free") or {})
+
+def outcomes(credits, book=None):
+    """What a balance buys, for the UI: e.g. 40,000 -> 40 funnels, 1,600 coaching answers, 100 five-second 1080p videos."""
+    b = book or current(); c = max(0.0, float(credits or 0)); a = b["actions"]
+    per = lambda k, q=1: max(1, a[k]["credits"] * q)
+    return {"funnels": int(c // per("funnel_build")), "webinars": int(c // per("webinar_build")),
+            "coaching_answers": int(c // per("coach_answer")), "quick_replies": int(c // per("chat_quick")),
+            "images": int(c // per("image")), "short_videos_1080p": int(c // per("video_1080p", 5)),
+            "voice_minutes": int(c // per("voice_minute"))}
+
+def pack_price(pack_id, currency, member=False, book=None):
+    """(amount in major units, credits) for a pack; plan members get the member discount."""
+    b = book or current(); p = b["packs"][pack_id]; amt = float(p["prices"][currency])
+    if member: amt = round(amt * (100 - float(b["pack_member_discount"]["pct"])) / 100, 2)
+    return amt, int(p["credits"])
+
+def credit_prices(book=None):
+    """Effective USD per credit for every way of buying credits (plans monthly/annual/founding, packs at list and member price)."""
+    b = book or current(); out = {}
+    for pid, p in (b.get("plans") or {}).items():
+        mc = float(p.get("monthly_credits") or 0); usd = (p.get("prices") or {}).get("usd") or {}
+        if not mc or not usd: continue
+        for k, amt in usd.items():
+            out[f"plan:{pid}:{k}"] = (float(amt) / 12 if k.endswith("y") else float(amt)) / mc
+    for pid in b.get("packs") or {}:
+        for member in (False, True):
+            amt, cr = pack_price(pid, "usd", member, b); out[f"pack:{pid}:{'member' if member else 'list'}"] = amt / cr
+    return out
+
+def floor_check(min_ratio=4.0, credit_usd=None, book=None):
+    """Every action's price at credit_usd (default: the CHEAPEST way to buy credits) divided by its worst-case provider cost.
+    Returns {"credit_usd", "cheapest", "ratios": {action: ratio}, "below": [actions under min_ratio]}."""
+    b = book or current(); prices = credit_prices(b)
+    cheapest = min(prices.items(), key=lambda kv: kv[1]) if prices else ("fallback", b.get("fallback_credit_usd", FALLBACK_CREDIT_USD))
+    cu = float(credit_usd if credit_usd is not None else cheapest[1]); ratios = {}
+    for k, a in b["actions"].items():
+        basis = ((b.get("cost_basis") or {}).get(k) or {}).get("usd")
+        if basis: ratios[k] = round(float(a["credits"]) * cu / float(basis), 2)
+    return {"credit_usd": round(cu, 6), "cheapest": cheapest[0], "ratios": ratios, "below": sorted(k for k, r in ratios.items() if r < min_ratio)}
+
+
+# ---------------------------------------------------------------- feature flags (owner database settings; money flags are box-only)
+from .settings import BILLING_FLAGS as FLAGS
+
+def flag(name):
+    """Billing flags live in the OWNER database settings and are flipped only on the box (scripts/tenant_admin.py).
+    billing_v2_enabled defaults ON outside production and OFF in production; every other flag defaults OFF in production too."""
+    if name not in FLAGS: raise KeyError(name)
+    from . import settings, live_ops
+    try:
+        with db.use(db.DB): v = settings.get(name, None)
+    except Exception: v = None
+    if v is None: return not live_ops.production()
+    return v is True or str(v).lower() in ("1", "true", "on", "yes")
+
+def v2_enabled():
+    """OPERATOR_BILLING_V2=0 forces billing v2 OFF (safe direction only: there is no env value that turns it on); the legacy
+    v1 test files use it so they keep testing the v1 path that production still runs until the box flag is set."""
+    import os
+    if (os.environ.get("OPERATOR_BILLING_V2") or "").strip() == "0": return False
+    return flag("billing_v2_enabled")

@@ -11,7 +11,10 @@ DEFAULTS = {"brand": config.BRAND, "lead_weights": {"revenue": 25, "capital": 25
             "live_whatsapp_enabled": False, "live_ghl_enabled": False, "live_hubspot_enabled": False, "live_voice_enabled": False, "live_voice_clone_enabled": False, "live_web_read_enabled": False}
 LIVE_SWITCHES = ("live_phone_enabled", "live_sms_enabled", "live_telegram_enabled", "live_slack_enabled", "live_whatsapp_enabled",
                  "live_ghl_enabled", "live_hubspot_enabled", "live_voice_enabled", "live_voice_clone_enabled", "live_web_read_enabled")
-BOX_ONLY = {"live_meta_enabled", "live_calendar_enabled", "meta_allowlist", *LIVE_SWITCHES}   # never writable over HTTP
+# billing v2 flags (operator_ai/price_book.py): owner database, flipped only on the box (scripts/tenant_admin.py billing-flag)
+BILLING_FLAGS = ("billing_v2_enabled", "auto_refill_enabled", "founding_enabled", "welcome_grant_enabled", "video_4k_enabled",
+                 "stripe_tax_enabled", "dunning_enabled", "revshare_reports_enabled", "billing_mail_preapproved")
+BOX_ONLY = {"live_meta_enabled", "live_calendar_enabled", "meta_allowlist", *LIVE_SWITCHES, *BILLING_FLAGS}   # never writable over HTTP
 _ready = {}
 def _init():
     """Once per database file per process (was a CREATE TABLE write-statement on EVERY settings read). A replaced file re-inits."""

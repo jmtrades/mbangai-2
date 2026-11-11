@@ -18,6 +18,12 @@ from . import db
 KINDS = ("tokens", "llm_call", "tool_call", "browser_page", "media_render", "send", "api_action")
 DEFAULT_CLIENT_LIMITS = {"tokens": 2_000_000, "tool_call": 2000, "browser_page": 300, "media_render": 40, "send": 300, "api_action": 5000}
 _CTX = contextvars.ContextVar("opai_usage", default=None)
+# Billing v2 actions (operator_ai/price_book.py): the member-facing priced units. While an action runs, the legacy metered kinds
+# above (tokens, tool steps, renders...) are counted for cost only and charge 0 credits: the action price covers them.
+ACTIONS = ("chat_quick", "coach_answer", "vsl_script", "ad_review", "funnel_review", "video_review", "funnel_build", "webinar_build",
+           "image", "video_1080p", "video_4k", "voice_minute", "voice_realtime_minute", "browser_minute", "followup_message",
+           "report_weekly", "human_call_participant_minute")
+_ACTION = contextvars.ContextVar("opai_action", default=None)
 _ready = set(); _rl = threading.Lock()
 _cache = {}; CACHE_S = 5.0
 
@@ -119,6 +125,31 @@ def record(kind, qty=1, detail="", enforce=False, charge=True):
     except Exception: pass
 
 import contextlib as _cl
+
+def action_active(): return _ACTION.get() is not None
+def current_action(): return _ACTION.get()
+
+@_cl.contextmanager
+def action(name, job_id=None):
+    """with usage.action("coach_answer"): ... -> metered kinds inside are cost-only (no second charge)."""
+    if name not in ACTIONS: raise KeyError(f"unknown action {name}")
+    tok = _ACTION.set({"action": name, "job_id": job_id})
+    try: yield
+    finally: _ACTION.reset(tok)
+
+def record_action(action, qty=1, detail="", hold_id=None, provider_cost_usd=None):
+    """Charge a priced action. With hold_id the hold is settled at the actual qty (credits.settle); otherwise the credits are taken
+    atomically now (refused with OutOfCredits when short). The event is counted as kind 'action:<name>'."""
+    if action not in ACTIONS: raise KeyError(f"unknown action {action}")
+    from . import credits
+    if hold_id: credits.settle(hold_id, qty, provider_cost_usd=provider_cost_usd)
+    else: credits.charge_action(action, qty, detail, provider_cost_usd=provider_cost_usd)
+    try:
+        _init()
+        db.x("INSERT INTO usage_events(ts,day,username,kind,qty,detail) VALUES(?,?,?,?,?,?)",
+             (time.time(), _day(), user(), "action:" + action, qty, str(detail or "")[:200]))
+    except Exception: pass
+
 @_cl.contextmanager
 def hold(kind, qty=1, detail=""):
     """Prepaid action with an uncertain outcome (e.g. an approved send): daily limit check, credits reserved atomically, the event

@@ -9,6 +9,11 @@ from tests.test_api_exec import app, owner  # noqa: F401
 from tests.test_edge_cases import boss  # noqa: F401
 
 @pytest.fixture(autouse=True)
+def _billing_v1(monkeypatch):
+    """These tests cover the v1 (cost-plus) credits path that production keeps until billing_v2_enabled is set on the box."""
+    monkeypatch.setenv("OPERATOR_BILLING_V2", "0")
+
+@pytest.fixture(autouse=True)
 def clean_cfg(monkeypatch):
     for k in ("OPERATOR_STRIPE_PLATFORM_SECRET_KEY", "OPERATOR_CREDITS_STRIPE_LIVE"): monkeypatch.delenv(k, raising=False)
     from operator_ai import oauth_connect; monkeypatch.setattr(oauth_connect, "_secret_file", lambda: {})

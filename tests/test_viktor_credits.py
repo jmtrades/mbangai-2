@@ -4,6 +4,13 @@ from tests.test_api_exec import app  # noqa: F401
 from tests.test_credits import owner, clean_cfg  # noqa: F401
 from tests.test_edge_cases import boss  # noqa: F401
 
+import pytest
+
+@pytest.fixture(autouse=True)
+def _billing_v1(monkeypatch):
+    """These tests cover the v1 (cost-plus) credits path that production keeps until billing_v2_enabled is set on the box."""
+    monkeypatch.setenv("OPERATOR_BILLING_V2", "0")
+
 def test_rollover_off_by_default_and_one_month_fifo_when_on(app, boss):
     assert credits.config()["rollover_months"] == 0
     c, tid = owner(app)

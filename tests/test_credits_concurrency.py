@@ -1,6 +1,7 @@
 """Credits under real concurrency: 6 separate PROCESSES x 4 threads hit one workspace at once. Prepaid reserve never overdraws,
 post-paid debit never goes below zero, and a replayed top-up webhook credits exactly once. DEMO test workspace; no network."""
 import json, os, sqlite3, subprocess, sys, time
+import pytest
 from operator_ai import tenancy, db, credits
 from tests.test_api_exec import app, owner  # noqa: F401
 
@@ -19,6 +20,12 @@ def th():
             except usage.OutOfCredits: pass
 ts = [threading.Thread(target=th) for _ in range(4)]; [x.start() for x in ts]; [x.join() for x in ts]
 '''
+
+@pytest.fixture(autouse=True)
+def _billing_v1(monkeypatch):
+    """These tests cover the v1 (cost-plus) credits path that production keeps until billing_v2_enabled is set on the box."""
+    monkeypatch.setenv("OPERATOR_BILLING_V2", "0")
+
 
 def _run(tid, mode):
     env = dict(os.environ, PYTHONPATH=os.getcwd())
