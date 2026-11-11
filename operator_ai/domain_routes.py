@@ -14,6 +14,14 @@ from .auth import require as R
 router = APIRouter()
 
 def _site_for(domain):
+    from . import custom_domains as _cd
+    known, live = _cd.resolve(domain)
+    if known:   # launch B: own domain -> only while live, and only that workspace's own funnel
+        if not live: raise HTTPException(404, "not found")
+        try: m = sites._meta(live["slug"])
+        except Exception: raise HTTPException(404, "not found")
+        if m.get("tenant") != live["tenant"]: raise HTTPException(404, "not found")
+        return {"domain": live["domain"], "slug": live["slug"], "status": "registered", "tenant": live["tenant"]}, m
     r = da.get(domain)
     if not r or r.get("status") != "registered" or not r.get("slug"): raise HTTPException(404, "not found")
     return r, sites._meta(r["slug"])
@@ -96,6 +104,13 @@ class HostRouter:
         if scope["type"] == "http":
             host = next((v.decode() for k, v in scope.get("headers") or [] if k == b"host"), "")
             r = da.resolve_host(host) if host and "." in host and not host.split(":")[0].replace(".", "").isdigit() and not host.startswith("localhost") else None
+            if not r and host and "." in host:   # launch B: a member's own domain that isn't live yet -> neutral 404, never the app or another site
+                try:
+                    from . import custom_domains as _cd
+                    known, _live = _cd.resolve(host)
+                except Exception: known = False
+                if known:
+                    resp = HTMLResponse("Not found", status_code=404); return await resp(scope, receive, send)
             if r:
                 path = scope.get("path") or "/"; seg = path.strip("/")
                 import re

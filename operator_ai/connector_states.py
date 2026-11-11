@@ -107,7 +107,9 @@ def launch_state(cid, v=None):
     else:
         out = ("manual_only", "Paste the account's own key.") if C.CONN[cid].get("fields") else ("unsupported", "")
     s, why = out
-    return {"state": s, "reason": why, "missing_env": miss, "last_read": last, "member_text": "" if s in ("connected", "ready_to_connect", "manual_only") else MEMBER_TEXT.get(s, "")}
+    mt = "" if s in ("connected", "ready_to_connect", "manual_only") else MEMBER_TEXT.get(s, "")
+    if p == "netlify" and s == "setup_required" and miss: mt = "Netlify publishing isn't available yet. Use built-in hosting."   # launch B2.7
+    return {"state": s, "reason": why, "missing_env": miss, "last_read": last, "member_text": mt}
 
 def summary():
     """Owner view: every connector in this workspace with its launch state (no values)."""

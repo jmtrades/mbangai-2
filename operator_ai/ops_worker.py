@@ -83,6 +83,11 @@ def tick(now=None):
     """Every workspace. Returns {workspace: result}."""
     from . import agent_schedules, tenancy
     now = now or time.time(); res = {}
+    try:   # launch B: own-domain verification is box-wide (one registry), so it runs once per tick, not per workspace
+        from . import custom_domains
+        res["_custom_domains"] = custom_domains.tick(now)
+    except Exception:
+        traceback.print_exc()
     for kind, c in agent_schedules._contexts():
         try:
             cm = db.use(c) if kind == "db" else tenancy.use(c)

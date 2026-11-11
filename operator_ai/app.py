@@ -459,6 +459,8 @@ from . import build_kit as _build_kit
 app.include_router(_build_kit.router)   # build1: download pack (zip of pages + docs) and /p/k<slug>/ live preview for every built funnel / tool
 from . import domain_routes as _domain_routes   # domains-v1: domain agent + autonomous funnels (/api/mbang/domains, /d/<domain>/)
 app.include_router(_domain_routes.router)
+from . import api_custom_domains as _api_custom_domains
+app.include_router(_api_custom_domains.router)   # launch B: members' own domains (state machine, approval cards)
 from . import api_usage as _usage_api
 app.include_router(_usage_api.router)   # usage metering views + owner-set limits (usage.py)
 from . import owner_command as _owner_cmd

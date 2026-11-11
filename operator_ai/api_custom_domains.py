@@ -1,0 +1,58 @@
+"""Launch package B: HTTP surface for members' own domains (operator_ai/custom_domains.py).
+  GET  /api/mbang/custom-domains                       this workspace's domains, plan limit, which paths are available
+  POST /api/mbang/custom-domains                       {domain, slug, path: netlify|builtin, primary: apex|www} -> approval card
+  POST /api/mbang/custom-domains/{d}/approve           {hash, yes} the member's tap on that exact card
+  POST /api/mbang/custom-domains/{d}/remove            -> approval card (detach; DNS is never touched)
+  POST /api/mbang/custom-domains/{d}/retry
+  GET  /api/owner/domains/pending                      platform owner: built-in hostnames waiting to be added on Render
+  POST /api/owner/domains/{d}/done                     platform owner: marks that infrastructure step done (a person did it)"""
+from fastapi import APIRouter, Body, Depends, HTTPException
+from . import custom_domains as CD, sites, tenancy
+from .auth import require as R
+
+router = APIRouter()
+
+def _err(e): return HTTPException(e.status, str(e))
+
+@router.get("/api/mbang/custom-domains")
+def cd_list(u=Depends(R("mbang"))):
+    return {"domains": [CD.public(d) for d in CD.for_tenant(sites._tid())], "limit": CD.limit(),
+            "netlify": {"available": CD.netlify_available(), "message": "" if CD.netlify_available() else CD.NETLIFY_SETUP_TEXT},
+            "builtin": {"available": bool(CD.builtin_target())}}
+
+@router.post("/api/mbang/custom-domains")
+def cd_request(p: dict = Body(...), u=Depends(R("mbang"))):
+    slug = str(p.get("slug") or "")
+    try: m = sites._meta(slug)
+    except Exception: m = None
+    if not m or m.get("tenant") != sites._tid(): raise HTTPException(404, "I can't find that funnel in this workspace.")
+    try: return CD.request(p.get("domain"), slug, p.get("path") or "builtin", u, p.get("primary") or "apex")
+    except CD.DomainError as e: raise _err(e)
+
+@router.post("/api/mbang/custom-domains/{domain}/approve")
+def cd_approve(domain: str, p: dict = Body(...), u=Depends(R("mbang"))):
+    try: return CD.approve(domain, u, str(p.get("hash") or ""), bool(p.get("yes", True)))
+    except CD.DomainError as e: raise _err(e)
+
+@router.post("/api/mbang/custom-domains/{domain}/remove")
+def cd_remove(domain: str, u=Depends(R("mbang"))):
+    try: return CD.request_remove(domain, u)
+    except CD.DomainError as e: raise _err(e)
+
+@router.post("/api/mbang/custom-domains/{domain}/retry")
+def cd_retry(domain: str, u=Depends(R("mbang"))):
+    try: return CD.retry(domain, u)
+    except CD.DomainError as e: raise _err(e)
+
+def _platform_owner(u):
+    if tenancy.is_client() or u.get("role") != "owner": raise HTTPException(403, "Not available in this workspace")
+
+@router.get("/api/owner/domains/pending")
+def cd_owner_pending(u=Depends(R("mbang"))):
+    _platform_owner(u); return {"pending": CD.owner_pending(), "target": CD.builtin_target(), "apex_ip": CD.RENDER_A}
+
+@router.post("/api/owner/domains/{domain}/done")
+def cd_owner_done(domain: str, u=Depends(R("mbang"))):
+    _platform_owner(u)
+    try: return CD.owner_mark_done(domain, u)
+    except CD.DomainError as e: raise _err(e)

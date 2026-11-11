@@ -253,6 +253,11 @@ def resolve_host(host):
     h = (host or "").split(":")[0].lower().strip(".")
     if h.startswith("www."): h = h[4:]
     if not domains.norm(h): return None
+    try:   # launch B: a member's own domain is served only while it is `live`; any other state is a neutral 404
+        from . import custom_domains as _cd
+        known, live = _cd.resolve(h)
+        if known: return {"domain": live["domain"], "slug": live["slug"], "status": "registered", "tenant": live["tenant"]} if live else None
+    except Exception: pass
     try: r = get(h)
     except Exception: return None
     return r if r and r.get("status") == "registered" and r.get("slug") else None
