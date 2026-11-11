@@ -75,7 +75,7 @@ def test_logout_drops_cached_session(built):
     asyncio.run(go())
 
 # ---- (2) the real app, every route, anonymously
-OK_2XX = re.compile(r"^(/api/auth/logout|/|/preview/?|/preview/door\.html|/api/door|/api/me|/robots\.txt|/health|/ready|/healthz|/readyz)$")
+OK_2XX = re.compile(r"^(/api/auth/logout|/|/preview/?|/preview/door\.html|/api/door|/api/me|/robots\.txt|/favicon\.ico|/health|/ready|/healthz|/readyz)$")
 
 def _routes():
     from operator_ai.app import app

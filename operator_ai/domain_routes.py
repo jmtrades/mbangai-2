@@ -99,6 +99,13 @@ class HostRouter:
             if r:
                 path = scope.get("path") or "/"; seg = path.strip("/")
                 import re
+                if seg in ("robots.txt", "sitemap.xml") and scope.get("method") in ("GET", "HEAD"):   # launch D1/D3: the member's own, never the app's
+                    from . import public_site
+                    try: pages = [k for k in (sites._meta(r["slug"]).get("pages") or {})] if r.get("slug") else []
+                    except Exception: pages = []
+                    resp = (Response(public_site.member_robots(r["domain"]), media_type="text/plain") if seg == "robots.txt"
+                            else Response(public_site.member_sitemap(r["domain"], [p for p in pages if isinstance(p, str) and re.fullmatch(r"[a-z][a-z\-]{0,30}", p)]), media_type="application/xml"))
+                    return await resp(scope, receive, send)
                 if seg and not re.fullmatch(r"[a-z][a-z\-]{0,30}(\.html)?", seg):
                     resp = HTMLResponse("Not found", status_code=404); return await resp(scope, receive, send)
                 seg = seg[:-5] if seg.endswith(".html") else seg

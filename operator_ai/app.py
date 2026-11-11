@@ -286,7 +286,18 @@ async def _unhandled(request, exc):
                "type": type(exc).__name__, "msg": str(exc)[:300], "at": f"{os.path.basename(fr[0].filename)}:{fr[0].lineno}" if fr else ""}
         with open(ERR_LOG, "a") as f: f.write(json.dumps(_rl.scrub_error_record(rec)) + "\n")
     except Exception: pass
+    from . import public_site as _ps
+    if _ps.wants_html(request): return _ps.error_page(500, ref)   # launch D6: a branded page for a browser, never a stack trace
     return JSONResponse({"detail": f"Something went wrong on our side. It's logged (ref {ref}); please try again.", "ref": ref}, status_code=500)
+
+from starlette.exceptions import HTTPException as _StarletteHTTP
+@app.exception_handler(_StarletteHTTP)
+async def _http_error(request, exc):
+    """Launch D6: a browser asking for a page that doesn't exist gets the branded 404; API and every other client keep FastAPI's JSON."""
+    from . import public_site as _ps
+    if exc.status_code == 404 and _ps.wants_html(request): return _ps.error_page(404)
+    from fastapi.exception_handlers import http_exception_handler
+    return await http_exception_handler(request, exc)
 
 @app.get("/api/ops/errors")
 def ops_errors(limit: int = 100, u=Depends(auth.require("console"))):
@@ -460,6 +471,8 @@ from . import api_credits as _credits_api
 app.include_router(_credits_api.router)   # credits billing: balance, top-ups, owner plans/packs/rates (credits.py)
 from . import legal as _legal
 app.include_router(_legal.router)   # public /privacy, /terms, /data-deletion + Meta data-deletion callback (app review)
+from . import public_site as _public_site
+app.include_router(_public_site.router)   # launch D: /robots.txt, /sitemap.xml, /favicon.ico and the root icons, manifest, OG image
 from . import growth_systems as _growth
 app.include_router(_growth.router)   # t215u: follow-up systems (sequence, CRM config, CSV export, webhook)
 from . import vslfunnel as _vslfunnel
@@ -509,6 +522,10 @@ def home():
     """The new interface (web/dist) is the default since 21 Oct 12:53 BST; the classic UI stays reachable at /classic/.
     If the new UI isn't built, / falls back to the classic UI so the app never shows a blank page."""
     if not (WEB_DIST / "index.html").exists(): return HTMLResponse(_classic())
+    from . import live_ops as _lo_home
+    if _lo_home.production():   # launch D: the home page is indexable only in production (robots.txt agrees); dev/staging stay noindex
+        h = (WEB_DIST / "index.html").read_text(encoding="utf-8").replace('<meta name="robots" content="noindex" />', '<meta name="robots" content="index,follow" />')
+        return HTMLResponse(h, headers={k: v for k, v in _PREVIEW_HEADERS.items() if k != "X-Robots-Tag"})
     return preview("")
 @app.get("/classic", include_in_schema=False)
 def classic_redirect():
@@ -1218,11 +1235,6 @@ def search(q: str, u=Depends(R("coach"))):
 WEB_DIST = Path(__file__).resolve().parent.parent / "web" / "dist"
 _PREVIEW_HEADERS = {"X-Robots-Tag": "noindex", "Cache-Control": "no-cache",
                     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'"}
-@app.get("/favicon.ico", include_in_schema=False)
-def favicon():
-    """Browsers and provider review crawlers ask for /favicon.ico; the app icon lives in the web build."""
-    from fastapi.responses import RedirectResponse
-    return RedirectResponse("/preview/icon.svg", status_code=301)
 @app.get("/preview", include_in_schema=False)
 def preview_redirect():
     from fastapi.responses import RedirectResponse

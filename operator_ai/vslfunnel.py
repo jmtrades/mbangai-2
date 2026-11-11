@@ -663,6 +663,10 @@ EVENT_MATRIX = {
                 "S": {"*": ["PageView"]}, "H": {"*": ["PageView"]}, "": {"*": ["PageView"]}},
     "received": {"Q": {"*": ["PageView"]}, "S": {"*": ["PageView"]}, "H": {"*": ["PageView"]}, "": {"*": ["PageView"]}},
 }
+def _ai_footer():
+    from . import sites
+    return sites.ai_footer_on()
+
 def pixel_events(page, route, state, px=None):
     """Events for one render, from EVENT_MATRIX, minus the once-only events this lead already fired (px flags)."""
     spec = EVENT_MATRIX.get(page, ["PageView"])
@@ -732,7 +736,7 @@ def _shell(m, ctx, title, body, cta=None, events=("PageView",)):
     sticky = f'<div class="sticky"><a class="btn" href="{e(cta[1])}">{e(cta[0])}</a></div>' if cta else ""
     earn = MONEY.search(c.get("result") or "") is not None
     disc = ("Results vary from person to person and depend on your effort and circumstances; nothing on this page is a promise of any result" +
-            (" or income" if earn else "") + ". " + ("Page copy drafted with AI and approved by the business. " if m.get("ai") else "") +
+            (" or income" if earn else "") + ". " + ("Page copy drafted with AI and approved by the business. " if m.get("ai") and (not live or _ai_footer()) else "") +
             f"Your details are only used by {e(c['brand'])} to contact you about your application.")
     allowed, eids = tracked_events(m, ctx, events)
     if ctx.get("fired") is not None: ctx["fired"].extend(allowed)

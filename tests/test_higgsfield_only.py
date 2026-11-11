@@ -12,6 +12,8 @@ FORBIDDEN = re.compile(r"grok-imagine|grok-\d[\w.-]*-image|/images/generations|/
                        r"dall-?e|\bsora\b|api\.stability\.ai|replicate\.run|api\.replicate|fal\.ai|fal_client|runwayml|api\.ideogram|"
                        r"leonardo\.ai|lumalabs|pika\.art|imagen-|veo-\d|diffusers|StableDiffusion|ImageDraw", re.I)
 ALLOWED = {"operator_ai/media_providers.py", "operator_ai/media_video.py"}   # both gated by guard_url + an owner flag
+# Launch D: scripts/make_brand_assets.py draws the MBang AI favicon/OG image once at build time (Pillow shapes, no network, no member path).
+ALLOWED |= {"scripts/make_brand_assets.py"}
 # Package 44 (docs/BUILD_EVIDENCE_MATRIX.md row 44): grok_parity.py is an honest capability INVENTORY. It names the owner-gated xAI
 # image/video endpoints and the files that call them, so it may mention them, but it must never be able to call anything itself:
 # its only imports may be these non-network modules (checked below), so a generation call added there still fails this test.

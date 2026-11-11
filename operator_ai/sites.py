@@ -406,8 +406,8 @@ def finish(m, h):
         h = h.replace("</head>", "<style>.nextcard{padding:26px 26px 22px;margin-bottom:14px}.nextcard ol{list-style:none;margin-top:12px;display:grid;gap:12px}"
                       ".nextcard li{display:flex;gap:12px;align-items:flex-start;font-weight:600}.nextcard li span{flex:none;width:28px;height:28px;border-radius:50%;"
                       "background:var(--soft);color:var(--acc);display:grid;place-items:center;font-size:13px;font-weight:800}</style></head>", 1)
-    if m.get("published"):
-        h = h.replace("Preview, not live · form entries stay in your workspace, nothing is emailed · page drafted with AI", "Page drafted with AI")
+    if m.get("published"):   # launch D5: the AI label on LIVE pages follows ai_footer_on() (default off); the preview keeps it
+        h = h.replace("Preview, not live · form entries stay in your workspace, nothing is emailed · page drafted with AI", "Page drafted with AI" if ai_footer_on() or (not m.get("ai") and m.get("kind") != "tool") else "")   # a template build becomes TEMPLATE_PUB below
     if not m.get("ai") and m.get("kind") != "tool":   # build1: never say 'drafted with AI' on a template (AI-off / sample) build
         h = h.replace("page drafted with AI", TEMPLATE_NOTE).replace("Page drafted with AI", TEMPLATE_PUB if m.get("published") else TEMPLATE_NOTE[0].upper() + TEMPLATE_NOTE[1:])
     return h
@@ -415,9 +415,21 @@ def finish(m, h):
 TEMPLATE_NOTE = "template copy (AI writing was off): edit it anytime, before or after it goes live"
 TEMPLATE_PUB = "Template copy · the business can edit it anytime"   # visitor-facing (published / downloaded): no instruction to the member
 _PREVIEW_RE = re.compile(r"Preview, not live · form entries stay in your workspace, nothing is emailed · (page drafted with AI|" + re.escape(TEMPLATE_NOTE) + ")")
+def ai_footer_on():
+    """Launch D5 (decision pending with Junior): show 'Page drafted with AI' on LIVE member pages? Per-workspace owner setting
+    site_ai_footer wins; else env OPERATOR_SITE_AI_FOOTER (default 0 = off). Previews always keep their label; ad-platform AI
+    disclosure flags and the asset library's AI labels are separate and unaffected."""
+    try:
+        from . import settings
+        v = settings.get("site_ai_footer", None)
+    except Exception: v = None
+    if v is not None and v != "": return v is True or str(v).strip().lower() in ("1", "true", "on", "yes")
+    return (os.environ.get("OPERATOR_SITE_AI_FOOTER") or "0").strip() == "1"
+
 def unpreview(h, ai_tail=""):
-    """Drop the 'Preview, not live' part of the footer for a published page or a download; keep the AI/template note."""
-    return _PREVIEW_RE.sub(lambda mm: ("Page drafted with AI" + ai_tail) if mm.group(1).startswith("page drafted") else TEMPLATE_PUB, h)
+    """Drop the 'Preview, not live' part of the footer for a published page or a download; keep the template note, and the AI note
+    only when ai_footer_on()."""
+    return _PREVIEW_RE.sub(lambda mm: (("Page drafted with AI" + ai_tail) if ai_footer_on() else "") if mm.group(1).startswith("page drafted") else TEMPLATE_PUB, h)
 
 def latest(user, tid=None, kind=None):
     """The funnel a follow-up ('change the headline', 'publish it') means: the newest one built in this chat, else the newest in the workspace."""

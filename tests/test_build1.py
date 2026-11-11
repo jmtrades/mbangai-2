@@ -144,7 +144,9 @@ def test_build1_ai_off_pages_are_labelled_template_and_skip_internal_lines():
     h = sites._shell({"brand": "X"}, "t", "<p>x</p>")
     ai_off = sites.finish({"ai": False, "kind": "vsl", "copy": {}}, h)
     assert "drafted with AI" not in ai_off and sites.TEMPLATE_NOTE in ai_off
-    assert "Page drafted with AI · check" in sites.unpreview(sites.finish({"ai": True, "kind": "vsl", "copy": {}}, h), " · check every line before you publish")
+    import os; os.environ["OPERATOR_SITE_AI_FOOTER"] = "1"   # launch D5: the live-page AI label is a setting (default off)
+    try: assert "Page drafted with AI · check" in sites.unpreview(sites.finish({"ai": True, "kind": "vsl", "copy": {}}, h), " · check every line before you publish")
+    finally: os.environ.pop("OPERATOR_SITE_AI_FOOTER", None)
     assert "Preview, not live" not in sites.unpreview(ai_off) and "Template copy" in sites.unpreview(ai_off)
 
 
