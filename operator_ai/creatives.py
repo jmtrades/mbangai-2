@@ -51,6 +51,7 @@ def pick_video_profile(want=None):
     if str(want or "").strip().lower() not in ("4k", "2160p", "uhd"): return DEFAULT_VIDEO_PROFILE
     try:
         from . import credits, price_book
+        if not price_book.flag("video_4k_enabled"): return DEFAULT_VIDEO_PROFILE   # owner switch (B14 flags)
         if not credits._charged(): return "4k"
         return "4k" if price_book.features(credits._wallet()["plan"]).get("video_4k") else DEFAULT_VIDEO_PROFILE
     except Exception:

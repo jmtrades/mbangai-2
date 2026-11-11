@@ -240,3 +240,45 @@ def lots_view(now=None):
     return [{"lot_id": r["lot_id"], "source": r["source"], "granted": r["granted"], "remaining": round(r["remaining"], 2),
              "expires_at": r["expires_at"]} for r in db.q("SELECT * FROM credit_lots WHERE remaining<>0 AND (expires_at IS NULL OR expires_at>?) "
                                                           "ORDER BY created", (now,)) or []]
+
+
+# ---------------------------------------------------------------- billing v1 -> v2 (B14)
+def migrate_plan(c, now=None):
+    """What converting this workspace's billing-v1 wallet into lots would do, or None when there is nothing to convert
+    (no wallet, already migrated, or the wallet already has lots). Read-only."""
+    w = c.execute("SELECT * FROM credit_wallet WHERE id=1").fetchone()
+    if not w: return None
+    if c.execute("SELECT 1 FROM credit_ledger WHERE kind='migrate' LIMIT 1").fetchone(): return None
+    if c.execute("SELECT 1 FROM credit_lots LIMIT 1").fetchone(): return None
+    w = dict(w); now = now or time.time()
+    try:
+        from . import price_book
+        days = int(price_book.current().get("topup_expiry_days") or 365)
+    except Exception:
+        days = 365
+    holds = [dict(h) for h in c.execute("SELECT * FROM credit_holds WHERE status='held' AND (parts IS NULL OR parts='')").fetchall()]
+    legacy = c.execute("SELECT COUNT(*) n, COALESCE(SUM(amount),0) s FROM credit_ledger WHERE price_book_version IS NULL").fetchone()
+    return {"plan": w["plan"], "allowance": round(float(w["allowance_left"] or 0), 4), "allowance_expires": w["cycle_end"],
+            "topup": round(float(w["topup_left"] or 0), 4), "topup_expires": round(now + days * 86400, 3),
+            "legacy_holds": [{"id": h["id"], "amount": h["amount"], "from_allow": h["from_allow"], "from_topup": h["from_topup"]} for h in holds],
+            "legacy_ledger_rows": legacy["n"], "price_book_version": _version()}
+
+
+def migrate_wallet(c, tid, now=None):
+    """Convert a billing-v1 wallet into lots inside the caller's transaction. Balances are preserved exactly: the allowance left
+    becomes an allowance lot expiring at the cycle end, the top-up left a top-up lot expiring 12 months from now. Legacy holds
+    (their credits already taken) get parts against the new lots, so a release gives them back and a commit keeps them spent.
+    Old ledger rows are NOT rewritten (the ledger is append-only); one 'migrate' row records the conversion. Idempotent."""
+    now = now or time.time(); p = migrate_plan(c, now)
+    if not p: return None
+    a_lot = grant(c, "allowance", p["allowance"], p["allowance_expires"], entry_id(tid, "migrate", "allowance"), kind="migrate_lot",
+                  actor="system", reason="billing v1 allowance left", now=now)
+    t_lot = grant(c, "topup", p["topup"], p["topup_expires"], entry_id(tid, "migrate", "topup"), kind="migrate_lot",
+                  actor="system", reason="billing v1 top-up left", now=now)
+    for h in p["legacy_holds"]:
+        parts = [[x, round(float(v or 0), 4)] for x, v in ((a_lot, h["from_allow"]), (t_lot, h["from_topup"])) if float(v or 0) > 0]
+        c.execute("UPDATE credit_holds SET parts=?, action=COALESCE(action, kind) WHERE id=?", (json.dumps(parts), h["id"]))
+    _row(c, entry_id(tid, "migrate"), "migrate", 0, None, bucket="allowance", detail=json.dumps({k: v for k, v in p.items() if k != "legacy_holds"})[:200],
+         actor="system", reason="billing v1 -> v2", now=now)
+    c.execute("UPDATE credit_wallet SET price_book_version=?, interval=COALESCE(interval,'m') WHERE id=1", (p["price_book_version"],))
+    refresh_cache(c, now); return p

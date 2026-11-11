@@ -749,6 +749,8 @@ def _v2_wallet(now=None):
             if allow > 0: L.grant(c, "allowance", allow, end, L.entry_id(_tid(), "allow", start), now=now, actor="system", cycle_start=start,
                                   reason=f"{plan} monthly allowance")
         w = db.q("SELECT * FROM credit_wallet WHERE id=1", one=True)
+    with L.txn() as c:   # B14: a billing-v1 wallet is converted into lots first (balance-preserving, idempotent)
+        if L.migrate_plan(c, now): L.migrate_wallet(c, _tid(), now)
     _v2_sweep_holds(now)
     with L.txn() as c:
         # cycle close first (it rolls part of the unused allowance over), then expire whatever is past its date
