@@ -98,7 +98,7 @@ Every check has an id (`S-*`) and a weight. The funnelpro visual QA (`operator_a
 - A confirmation page that only says thanks or congratulations, with no next steps, breakouts or logistics. (S-C1)
 - A visible "Your VSL plays here" / "Replay plays here" box or any placeholder on a page marked live. (S-P10)
 - A calendar shown before any qualification on a high-ticket call funnel. (S-A1)
-- Invented proof, income or weight-loss promises, countdown or fake scarcity, "guaranteed". (S-P4)
+- Invented proof, income or weight-loss promises, an evergreen or fake countdown, fake scarcity, or "guaranteed" without a real, configured guarantee. (S-P4; truthful-use rules in section 9)
 - Generic copy: "business owners", "Your business", "get results", "take your business to the next level". (S-P3)
 - Ads that are one idea in five wordings. (S-AD1)
 - Text failing AA contrast, a desktop-only layout, or a CTA below the fold on mobile. (S-P5, S-P7)
@@ -109,6 +109,16 @@ Every check has an id (`S-*`) and a weight. The funnelpro visual QA (`operator_a
 |---|---|
 | S-X1 | Two members with different profiles get **materially different** output: palette (accent ΔE > 20), type pairing or layout variant, headline (token Jaccard < 0.35), learn-points, application questions, breakout topics and ad angles. Tested in `tests/test_funnelpro_personal.py`. |
 | S-X2 | The same member regenerating gets a stable brand (same palette and type), so the funnel looks like *their* business every time. |
+
+## 9. Competitor-modelled engine (master prompt Appendix F; `operator_ai/funnel_engine/`)
+| id | Rule |
+|---|---|
+| S-E1 | **Reference fidelity:** the section sequence matches the primary reference with normalised Levenshtein similarity >= 0.75. Proof the member doesn't have yet and SOP additions are allowed deviations. CTAs stay within ±1 and the form step count matches. [auto: `gate.structure`] |
+| S-E2 | **Originality (blocking):** no 8-word run (5 in H1/H2) shared with captured reference text, no competitor brand, domain or mechanism name, and no reused reference image (perceptual hash). Structure and layout matching is expected. [auto: `gate.originality`] |
+| S-E3 | **Distinctness:** composite similarity (section variants + identity tokens + copy) is < 0.80 against every other funnel with the same reference or niche. The engine re-seeds up to 2 times, then flags. [auto: `gate.distinctness`] |
+| S-E4 | **Truthful use instead of blanket bans:** proof renders only from verified proof-vault items (evidence + the member's tick, and the subject's consent for testimonials), with "Results vary" next to figures. Every number traces to the event, the vault or the profile. A countdown only targets the real event or a configured deadline. Replay text matches the member's setting. [auto: `gate.truth`] |
+| S-E5 | **Conversion events:** `Lead`/`CompleteRegistration` fire only after the server accepts the registration, never on visiting the thank-you page. [auto] |
+| S-E6 | **Live chrome:** no nav bar and no "Page drafted with AI" on live pages (`OPERATOR_SITE_AI_FOOTER=0` by default). The AI disclosure lives in page metadata and the member's dashboard. |
 
 ## How this maps to the build
 - `operator_ai/funnel_design.py`: design system (palette from brand colour or niche, type pairings, spacing scale, layout variants).

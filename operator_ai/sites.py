@@ -8,7 +8,7 @@ deterministic rules otherwise) and passes the same claim scrubs as every answer:
 The slug is a random 12-char token (unguessable). The listing / submissions / zip API only ever returns sites made in the caller's own
 workspace (tenant id + username for non-owners)."""
 from __future__ import annotations
-import datetime as dt, html, io, json, re, secrets, threading, time, zipfile
+import datetime as dt, html, io, json, os, re, secrets, threading, time, zipfile
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
@@ -526,6 +526,9 @@ def publish_hosted(slug, user, base):
     """'Publish it' with no Netlify: the app itself hosts the pages at the public URL (the preview footer goes away)."""
     m = _own(slug, user)
     if m.get("kind") in ("vslf", "webr"): raise ValueError("This goes live from its own card after the quality check: tap Approve & go live there.")   # webrun: no QA-gate bypass
+    eng = m.get("engine")
+    if eng and eng.get("demo"): raise ValueError("This is demo content, so it can't be published.")
+    if eng and not eng.get("publishable"): raise ValueError("This funnel didn't pass the quality check yet: " + ", ".join((eng.get("gate") or {}).get("failed") or ["see the to-do list"]) + ".")
     m["published"] = {"at": time.time(), "by": user["username"], "where": "hosted", "url": f"{base}/s/{slug}/{m['pages'][0]}"}
     from . import journey
     # addendum 12: a link on a local / private host is not proof a public page exists: say so on the record, never claim public reachability
@@ -660,9 +663,51 @@ def build(kind, user, md, title, deliverable_id=None, thread_id=None, lock=None,
     meta = {"slug": slug, "kind": kind, "title": _clean(title, 120) or ("Webinar funnel" if kind == "webinar" else "VSL page"), "tenant": _tid(), "username": user["username"],
             "deliverable_id": deliverable_id, "thread_id": thread_id, "created": time.time(), "pages": pages, "copy": c, "ai": ai, "brand": c["brand"], "when": when,
             **({"design": design} if design else {})}
+    if kind == "webinar" and engine_on():   # master prompt Appendix F: competitor-modelled engine (off unless OPERATOR_FUNNEL_ENGINE=1)
+        try:
+            eng = engine_build(slug, d, prof, c, when, user)
+            meta["engine"] = eng; meta["pages"] = ["register", "confirm"]
+        except Exception as ex:
+            print("funnel engine failed, using the classic builder:", type(ex).__name__)
     (d / "site.json").write_text(json.dumps(meta))
     from . import sample_scope; sample_scope.own("site", slug)
     return public(meta)
+
+def engine_on(): return os.environ.get("OPERATOR_FUNNEL_ENGINE", "0").strip() == "1"
+
+def _engine_others(limit=200):
+    out = []
+    for f in sorted(root().glob("*/site.json"), key=lambda x: -x.stat().st_mtime)[:limit]:
+        try: fp = (json.loads(f.read_text()).get("engine") or {}).get("fingerprint")
+        except Exception: continue
+        if fp: out.append(fp)
+    return out
+
+def engine_intake(prof, c, when, slug):
+    prof = prof or {}
+    ev = {"start": when["iso"], "tz": prof.get("timezone") or "Europe/London", "tz2": prof.get("timezone2") or "", "minutes": 60,
+          "replay": prof.get("replay_policy") or "none", "title": c.get("headline") or "Live training"} if when and when.get("iso") else None
+    return {"niche": prof.get("niche") or "", "offer": prof.get("offer") or "", "audience": prof.get("audience") or prof.get("ideal_client") or "",
+            "outcome": prof.get("outcome") or prof.get("promise") or "", "mechanism": prof.get("mechanism") or "", "brand": c.get("brand") or "",
+            "host_name": prof.get("name") or prof.get("host_name") or "", "bio": prof.get("bio") or "", "photos": prof.get("photos") or [],
+            "proof": prof.get("proof") or [], "timeframe": prof.get("timeframe") or "", "meta_pixel_id": prof.get("meta_pixel_id"), "gtm_id": prof.get("gtm_id"),
+            "event": ev, "brand_colour": c.get("accent"), "register_action": f"/s/{slug}/engine-register", "confirm_url": f"/s/{slug}/confirm",
+            "demo": bool(prof.get("demo") or prof.get("sample")), "countries": prof.get("countries") or ["GB"], "funnel_type": "webinar"}
+
+def engine_build(slug, d, prof, c, when, user):
+    from .funnel_engine import engine as EN
+    intake = engine_intake(prof, c, when, slug)
+    r = EN.build(intake, _tid(), member={"proof": intake["proof"]}, others=_engine_others(), owner=(user or {}).get("role") == "owner")
+    (d / "engine").mkdir(exist_ok=True)
+    for role, h in r["pages"].items(): (d / "engine" / f"{role}.html").write_text(h, encoding="utf-8")
+    if r.get("ics"): (d / "engine" / "event.ics").write_text(r["ics"], encoding="utf-8")
+    g = r["gate"]
+    return {"v": 1, "ref_id": r["blueprint"]["ref_id"], "gate": {k: g[k] for k in ("ok", "failed", "structure", "truth", "distinctness")} | {"originality": {"ok": g["originality"]["ok"], "problems": g["originality"]["problems"][:5]}},
+            "todos": r["todos"], "why": r["why"], "sources": r["sources"], "publishable": r["publishable"], "demo": r["demo"], "flagged": r["flagged"],
+            "fingerprint": r["fingerprint"]}
+
+ENGINE_CSP = ("default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; script-src 'unsafe-inline' https://connect.facebook.net "
+              "https://www.googletagmanager.com; connect-src 'self' https://www.facebook.com https://www.google-analytics.com; form-action 'self'; frame-ancestors 'self'; base-uri 'none'")
 
 def public(m):
     base = f"/s/{m['slug']}"
@@ -807,6 +852,10 @@ def site_page(slug: str, page: str, request: Request, e: str = ""):
             if not name: return RedirectResponse(f"/s/{slug}/login", status_code=303)
             h = app_logins.decorate(m, h, name)
         return HTMLResponse(h, headers={**_HDR, "Content-Security-Policy": tools_builder.TOOL_CSP})
+    if m.get("engine") and page in ("register", "confirm"):
+        f = _dir(slug) / "engine" / f"{page}.html"
+        if f.is_file():
+            return HTMLResponse(f.read_text(encoding="utf-8"), headers={**_HDR, "Content-Security-Policy": ENGINE_CSP + f"; frame-src {FRAME_SRC}"})
     def act(p): return f"/s/{slug}/{p}"
     h = finish(m, render(m["kind"], page, m["copy"], act))
     if page == "confirm" and m.get("webinar"):   # webinar_system: calendar file + the registrant's own room link
@@ -822,6 +871,32 @@ async def site_tracking_consent(slug: str, request: Request):
     if not m or m.get("kind") not in ("vslf", "webr") or m.get("archived"): raise HTTPException(404, "not found")
     from . import vslfunnel
     return await vslfunnel.tracking_choice(m, request)
+
+@router.post("/s/{slug}/engine-register", include_in_schema=False)
+async def site_engine_register(slug: str, request: Request):
+    """Funnel-engine registration (JSON). The page fires Lead/CompleteRegistration only after this returns ok, so visiting the
+    thank-you page never counts as a conversion."""
+    from fastapi.responses import JSONResponse
+    m = _meta(slug)
+    if not m.get("engine") or m.get("archived"): raise HTTPException(404, "not found")
+    raw = await request.body()
+    if len(raw) > 8000: raise HTTPException(413, "too large")
+    try: form = json.loads(raw.decode("utf-8", "ignore") or "{}")
+    except ValueError: return JSONResponse({"ok": False, "error": "Please check your details and try again."}, status_code=400)
+    if not isinstance(form, dict): return JSONResponse({"ok": False, "error": "Please check your details and try again."}, status_code=400)
+    fields = {re.sub(r"[^a-z0-9_]", "", str(k).lower())[:30]: str(v)[:500] for k, v in list(form.items())[:12] if k}
+    if fields.pop("website", ""): return JSONResponse({"ok": True, "next": f"/s/{slug}/confirm"})   # honeypot
+    if not re.match(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[a-z]{2,}$", fields.get("email", "").strip(), re.I):
+        return JSONResponse({"ok": False, "error": "That email doesn't look right. Check it and try again."}, status_code=400)
+    if fields.get("consent") not in ("1", "on", "true"): return JSONResponse({"ok": False, "error": "Tick the box so we can email you the link."}, status_code=400)
+    with _LOCK:
+        if _count(slug) >= MAX_SUBS: return JSONResponse({"ok": False, "error": "Registration is closed for this preview."}, status_code=429)
+        with (root() / slug / "submissions.jsonl").open("a") as f:
+            f.write(json.dumps({"page": "register", "fields": fields, "at": time.time(), "via": "engine"}) + chr(10))
+    try:
+        from . import autofunnel; autofunnel.capture_lead(m, "register", fields, [])
+    except Exception as ex: print("engine lead capture failed:", type(ex).__name__)
+    return JSONResponse({"ok": True, "next": f"/s/{slug}/confirm"})
 
 @router.post("/s/{slug}/submit", include_in_schema=False)
 async def site_submit(slug: str, request: Request):
