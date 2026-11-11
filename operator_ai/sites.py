@@ -835,6 +835,8 @@ def site_root(slug: str, request: Request):
 @router.get("/s/{slug}/{page}", include_in_schema=False)
 def site_page(slug: str, page: str, request: Request, e: str = ""):
     m = _meta(slug)
+    from . import billing_state   # billing v2 B8: 30 days after an unpaid downgrade, live pages show a neutral "paused" page
+    if billing_state.funnels_paused(): return HTMLResponse(billing_state.PAUSED_HTML, status_code=503, headers=_HDR)
     if m.get("kind") == "vslf":   # vslfn: the done-for-you VSL funnel renders and routes itself
         from . import vslfunnel
         return vslfunnel.page(m, page, request)

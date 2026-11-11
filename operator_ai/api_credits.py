@@ -86,6 +86,28 @@ def redeem_code(p: dict = Body(...), u=Depends(R("usage_admin"))):
     try: return billing_ops.redeem(str(p.get("code") or ""), u["username"])
     except ValueError as e: raise HTTPException(400, str(e))
 
+# ------------------------------------------------------------------ welcome credits (billing v2 B10)
+@router.post("/api/credits/phone/start")
+def phone_start(p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _client()
+    from . import abuse
+    try: return abuse.phone_start(tenancy.current()["id"], u["username"], str(p.get("phone") or ""))
+    except ValueError as e: raise HTTPException(400, str(e))
+
+@router.post("/api/credits/phone/check")
+def phone_check(p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _client()
+    from . import abuse
+    try: return abuse.phone_check(tenancy.current()["id"], u["username"], str(p.get("code") or ""))
+    except ValueError as e: raise HTTPException(400, str(e))
+
+@router.post("/api/credits/welcome")
+def claim_welcome(p: dict = Body(...), u=Depends(R("usage_admin"))):
+    _client()
+    from . import abuse
+    un = u["username"]
+    return abuse.claim_welcome(tenancy.current()["id"], un, un if "@" in un else "", str(p.get("device") or "")[:200])
+
 # ------------------------------------------------------------------ platform owner: refunds, comps, codes (billing v2 B9)
 @router.post("/api/owner/billing/{tid}/refund")
 def owner_refund(tid: str, p: dict = Body(...), u=Depends(R("usage_admin"))):

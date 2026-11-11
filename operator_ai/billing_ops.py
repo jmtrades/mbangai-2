@@ -110,7 +110,7 @@ def redeem(code, username, now=None):
     if not t or t.get("kind") != "client": raise ValueError("This workspace isn't charged credits.")
     _owner_tables()
     with db.use(db.DB):
-        tries = db.q("SELECT COUNT(*) n FROM credit_code_attempts WHERE tenant=? AND ts>?", (t["id"], now - 3600), one=True)["n"]
+        tries = db.q("SELECT COUNT(*) n FROM credit_code_attempts WHERE tenant=? AND ts>? AND ok=0", (t["id"], now - 3600), one=True)["n"]
         if tries >= REDEEM_TRIES_PER_HOUR: raise PolicyRefused("Too many code attempts. Try again in an hour.")
         db.x("INSERT INTO credit_code_attempts(tenant,ts,ok) VALUES(?,?,0)", (t["id"], now))
         c = db.q("SELECT * FROM credit_codes WHERE code=?", (code,), one=True)
@@ -119,6 +119,8 @@ def redeem(code, username, now=None):
         mine = db.q("SELECT COUNT(*) n FROM credit_redemptions WHERE code=? AND tenant=?", (code, t["id"]), one=True)["n"]
         if total >= c["max_redemptions"]: raise PolicyRefused("That code has been used up.")
         if mine >= c["per_tenant_limit"]: raise PolicyRefused("This workspace has already used that code.")
+    from . import abuse
+    abuse.check_redeem(t["id"], now)   # B10: 5 redemptions a day
     credits._wallet()
     day0 = now - (now % 86400)
     if db.q("SELECT 1 FROM credit_lots WHERE source='welcome' AND created>=?", (day0,), one=True):

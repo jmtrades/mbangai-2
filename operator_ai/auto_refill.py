@@ -80,11 +80,14 @@ def _run_in(t):
 
 
 def _notice(kind, body, ref):
-    """Member notice as a DRAFT through the approval path (db.enqueue), never sent automatically; plus an audit row."""
+    """Member notice as a DRAFT through the approval path (billing_notices -> db.enqueue), never sent automatically; plus an audit row."""
     db.audit("auto-refill", kind, ref, body[:200])
     try:
-        owner = db.q("SELECT username FROM users WHERE role='owner' ORDER BY rowid LIMIT 1", one=True) or {"username": "owner"}
-        db.enqueue(f"billing-{ref}", "billing", kind, "in_app", owner["username"], "Billing: automatic top-up", body, meta={"ref": ref})
+        from . import billing_notices
+        cat, title = {"auto_refill_sca": ("sca_needed", "Your card needs a quick check"),
+                      "auto_refill_off": ("payment_failed", "Automatic top-up turned off"),
+                      "auto_refill_receipt": ("auto_refill_receipt", "Automatic top-up done")}[kind]
+        billing_notices.notice(cat, ref, title, body)
     except Exception:
         pass
 
@@ -123,12 +126,17 @@ def run(transport=None, now=None):
             db.x("UPDATE credit_orders SET session_id=? WHERE id=?", ("", oid))
             credits.fulfil(oid, payment_intent=pi.get("id") or "", by="auto-refill")
             if pi.get("id"): credits._link("pi:" + pi["id"], tid)
+            sym = {"usd": "$", "gbp": "£"}.get(p["currency"], "")
+            _notice("auto_refill_receipt", f"We added {p['label']} to your credits using your saved card ({sym}{p['price_minor'] / 100:,.2f}). "
+                    "You can change or turn off automatic top-up in Billing.", oid)
             return {"charged": True, "order": oid, "n": n, "key": key}
         if st == "requires_action" or code == "authentication_required":
             _notice("auto_refill_sca", f"Your card needs a quick check to finish an automatic top-up of {p['label']}. Open Billing to confirm it.", oid)
             return {"charged": False, "sca": True, "order": oid, "key": key}
         d = int(a["declines"] or 0) + 1
         db.x("UPDATE auto_refill SET declines=? WHERE tenant=?", (d, tid))
+        from . import abuse
+        abuse.payment_failed(tid)
         if d >= 2:
             disable("auto-refill", "two declines in a row"); _notice("auto_refill_off", "Automatic top-up was turned off after your card was declined twice. You can switch it back on in Billing.", oid)
         return {"charged": False, "declined": True, "declines": d, "key": key}

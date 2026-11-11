@@ -171,10 +171,21 @@ def signup(request: Request, resp: Response, p: dict = Body(...)):
     except Exception:
         if hint: _unuse_community(code)
         raise
+    _abuse_note(request, tid, username, p)
     rc = _new_recovery(username)
     _set_cookie(resp, _session_in(t, u))
     return {"ok": True, "tenant": {"id": tid, "name": business}, "recovery_code": rc,
             "recovery_note": "Save this recovery code somewhere safe. It's the only way to reset your password yourself (no email is used). It's shown only now."}
+
+def _abuse_note(request, tid, username, p, email="", verified=False):
+    """Billing v2 B10: remember this sign-up's IP / device / email as HMACs (abuse.py) for the welcome-credit checks. Never blocks sign-up."""
+    try:
+        from . import abuse
+        email = email or (username if "@" in username else "")
+        abuse.note_signup(tid, username, client_ip(request), email, str(p.get("device") or "")[:200])
+        if verified: abuse.mark_email_verified(tid, username, email)
+    except Exception:
+        pass
 
 def _provision_member(username, password, display, business, via, hint="", after=None):
     """Create one isolated client workspace owned by `username` (shared by the invite, community and verified-email paths).
@@ -332,6 +343,7 @@ def signup_verify(request: Request, resp: Response, p: dict = Body(...)):
                                       after=lambda tid: tenancy.reg_exec("UPDATE pending_signups SET tid=? WHERE email_lower=? AND kind='signup'", (tid, email), write=True))
     except Exception:
         _untake_token(row); raise
+    _abuse_note(request, tid, email, p, email=email, verified=True)
     rc = _new_recovery(email)
     _set_cookie(resp, _session_in(t, u))
     return {"ok": True, "tenant": {"id": tid, "name": business}, "recovery_code": rc, "verified": True,

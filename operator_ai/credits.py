@@ -482,6 +482,9 @@ def checkout(pack_id, username, base_url, transport=None):
     if not p: raise ValueError("no such credit pack")
     from . import tenancy
     _init(); m = stripe_mode(); oid = "co_" + secrets.token_hex(8); t = tenancy.current()
+    if _v2() and t:   # B10: new accounts buy at most 3 packs a day; 3 failed payments in an hour pause payments for that hour
+        from . import abuse
+        abuse.check_topup(t["id"], t.get("created"))
     db.x("INSERT INTO credit_orders(id,pack,credits,price_minor,currency,mode,status,username,created) VALUES(?,?,?,?,?,?,?,?,?)",
          (oid, pack_id, p["credits"], p["price_minor"], p["currency"], m, "created", username, time.time()))
     if m in ("setup", "blocked"):
@@ -667,6 +670,9 @@ def apply_subscription(sub, typ=""):
         first = not w.get("sub_id")
         db.x("UPDATE credit_wallet SET sub_id=?, sub_customer=?, sub_status=?, updated=? WHERE id=1", (sub.get("id"), sub.get("customer"), status, time.time()))
         _link("sub:" + str(sub.get("id")), _tid()); _link("cus:" + str(sub.get("customer")), _tid())
+        if first and _v2() and status in ("active", "trialing"):
+            from . import billing_notices
+            billing_notices.cooling_off(str(sub.get("id")))   # B11: consumer cooling-off notice, once per subscription
         if first and end and start:
             # Align this cycle to the paid period; usage so far this cycle carries over.
             db.x("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, anchor_day=? WHERE id=1", (float(start), float(end), time.gmtime(end).tm_mday))
@@ -676,11 +682,18 @@ def apply_subscription(sub, typ=""):
     if plan and plan != w["plan"]:
         if _v2(): _v2_plan_change(plan, w, sub)
         else: set_plan(plan, by="stripe (subscription tier)")
-    if _v2():
-        st = {"active": "active", "trialing": "active", "past_due": "past_due", "unpaid": "past_due", "paused": "paused",
-              "canceled": "free" if status == "canceled" else None}.get(status)
-        if sub.get("cancel_at_period_end") and status == "active": st = "canceled_pending"
-        if st: db.x("UPDATE credit_wallet SET billing_state=? WHERE id=1", (st,))
+    if _v2():   # B8: the state machine (billing_state.py) owns billing_state: audit + draft notice on every change
+        from . import billing_state as BS
+        cur = BS.state()["state"]
+        if status in ("unpaid", "canceled", "incomplete_expired"):
+            unpaid = status == "unpaid" or cur in ("past_due", "grace") or (sub.get("cancellation_details") or {}).get("reason") == "payment_failed"
+            BS.downgrade(f"subscription {status}", final="downgraded" if unpaid else "free")
+        elif status == "past_due":
+            if cur not in ("past_due", "grace", "downgraded", "paused"): BS.transition("past_due", "subscription past_due")
+        elif status in ("active", "trialing"):
+            if sub.get("cancel_at_period_end"): BS.transition("canceled_pending", "cancels at period end")
+            elif cur in ("past_due", "grace", "downgraded", "paused"): BS.restore("subscription active again")
+            else: BS.transition("active", f"subscription {status}")
     db.audit("stripe", "credits_subscription", str(sub.get("id")), f"{status} {plan or ''}")
     return {"subscription": sub.get("id"), "status": status, "plan": plan or w["plan"], "cycle_aligned": first}
 
@@ -739,8 +752,20 @@ def _tid():
 from . import credit_lots as L
 
 
+_OPEN = {}
+
+
 def _plan_allow(plan):
-    try: return float(config()["plans"].get(plan, {}).get("monthly_credits", 0))
+    try:
+        if plan == "free":   # B10: an open sign-up (no MBang programme invite) gets the smaller open_signup_monthly allowance
+            tid = _tid()
+            if tid not in _OPEN:
+                from . import abuse
+                _OPEN[tid] = abuse.open_signup(tid)
+            if _OPEN[tid]:
+                from . import price_book
+                return float((price_book.current().get("free") or {}).get("open_signup_monthly", 200))
+        return float(config()["plans"].get(plan, {}).get("monthly_credits", 0))
     except Exception: return 0.0
 
 
@@ -826,6 +851,11 @@ def _refill_check(before, after):
     try:
         from . import auto_refill
         auto_refill.maybe_schedule(before, after)
+    except Exception:
+        pass
+    try:   # B11: low-balance (25% / 10%) and out-of-credits notices, once per cycle each, queued as drafts
+        from . import billing_notices
+        billing_notices.after_debit(before, after, db.q("SELECT * FROM credit_wallet WHERE id=1", one=True) or {})
     except Exception:
         pass
 
@@ -963,6 +993,9 @@ def _v2_renew(inv, sid, plan, start, end):
             c.execute("UPDATE credit_wallet SET cycle_start=?, cycle_end=?, anchor_day=?, allowance=?, sub_status='active', updated=? WHERE id=1",
                       (start, first_end, time.gmtime(start).tm_mday, _plan_allow(plan or w["plan"]), now))
     plan = plan or w["plan"]
+    from . import billing_state as BS
+    if BS.state()["state"] in ("past_due", "grace", "downgraded", "paused"): BS.restore("invoice paid")
+    else: BS.transition("active", "invoice paid", by="stripe")
     db.audit("stripe", "credits_renewed", str(sid), f"{plan} {_plan_allow(plan):g}")
     return {"renewal": "applied", "plan": plan, "allowance": _plan_allow(plan), "cycle_end": first_end, "annual": annual}
 
@@ -1137,9 +1170,13 @@ def _v2_plan_change(plan, w, sub):
 
 def _dunning(inv, typ):
     """invoice.payment_failed / payment_action_required: the workspace goes past_due (credits stay usable, no new allowance)."""
-    st = "past_due"; _wallet()
-    db.x("UPDATE credit_wallet SET billing_state=?, sub_status=?, updated=? WHERE id=1", (st, "past_due", time.time()))
+    _wallet()
+    db.x("UPDATE credit_wallet SET sub_status=?, updated=? WHERE id=1", ("past_due", time.time()))
     db.audit("stripe", "credits_dunning", str(inv.get("id")), typ)
+    from . import billing_state as BS, billing_notices
+    billing_notices.payment_failed(str(inv.get("id")), int(inv.get("attempt_count") or 1))   # B11: once per retry
+    if BS.state()["state"] not in ("past_due", "grace", "downgraded", "paused"): BS.transition("past_due", typ, by="stripe")
+    st = BS.state()["state"]
     return {"billing_state": st, "invoice": inv.get("id"), "action_required": typ.endswith("action_required")}
 
 

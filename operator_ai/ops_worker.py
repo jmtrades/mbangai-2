@@ -73,6 +73,8 @@ def tick_here(now=None):
     part("eod_checked", lambda: _eod(now))
     part("retention_checked", lambda: _retention(now))
     part("practice_stale_flagged", lambda: _practice(now))
+    from . import billing_state
+    part("billing_state", lambda: billing_state.tick(now))
     return out
 
 def tick(now=None):
