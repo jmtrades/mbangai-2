@@ -256,6 +256,26 @@ def _gtm(g):
             f"j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);}})(window,document,'script','dataLayer','{g}');</script>")
 
 
+_BTN = "flex:1 1 120px;min-height:44px;padding:8px 14px;border:1px solid currentColor;border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer"
+
+
+def _consented(tags):
+    """Launch C1.5: ad tags (Meta pixel, GTM) never load until the visitor chooses Allow; No thanks is just as easy, and the choice
+    (localStorage mbai_trk) can be changed from the footer. No tags -> no banner. The loaders are the inner JS of _pixel/_gtm."""
+    if not tags: return ""
+    js = "".join(t[len("<script>"):-len("</script>")] for t in tags if t.startswith("<script>") and t.endswith("</script>"))
+    return ('<div id="mbai-consent" role="region" aria-label="Ad measurement choice" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:50;'
+            'background:#fff;color:#111;border-top:1px solid #ccc;padding:10px 16px"><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:720px;margin:0 auto;font-size:14px">'
+            '<span style="flex:1 1 100%">This page would like to use ad measurement (Meta pixel / Google Tag Manager). It stays off unless you allow it. '
+            '<a href="/cookies">Cookie policy</a></span>'
+            f'<button type="button" data-trk="1" style="{_BTN}">Allow</button><button type="button" data-trk="0" style="{_BTN}">No thanks</button></div></div>'
+            '<script>(function(){var K="mbai_trk",b=document.getElementById("mbai-consent");function load(){' + js + '}'
+            'function get(){try{return localStorage.getItem(K)}catch(e){return null}}function set(v){try{localStorage.setItem(K,v)}catch(e){}}'
+            'var v=get();if(v==="1"){load()}else if(v!=="0"){b.hidden=false}'
+            'b.addEventListener("click",function(e){var t=e.target.closest("[data-trk]");if(!t)return;set(t.getAttribute("data-trk"));b.hidden=true;if(t.getAttribute("data-trk")==="1")load();});'
+            'document.addEventListener("click",function(e){if(e.target.closest("[data-trk-change]")){e.preventDefault();b.hidden=false;}});})();</script>')
+
+
 def _form(bp, ctx):
     labels = {"first": ("first_name", "First name", "text", "given-name"), "last": ("last_name", "Last name", "text", "family-name"),
               "email": ("email", "Email", "email", "email"), "phone_cc": ("phone", "Phone (with country code)", "tel", "tel")}
@@ -270,13 +290,16 @@ def _form(bp, ctx):
 
 def _doc(title, body, bp, ctx, role):
     demo = '<div class="demo">DEMO · sample content · cannot be published</div>' if ctx.get("demo") else ""
-    ai = '<p class="muted" style="font-size:12px">Page drafted with AI.</p>' if (_env("OPERATOR_SITE_AI_FOOTER") or "0") == "1" else ""
+    from .. import sites as _sites
+    ai = '<p class="muted" style="font-size:12px">Page drafted with AI.</p>' if _sites.ai_footer_on() else ""
     js = _JS.replace("/*CONVERSION*/", CONVERSION) if role == "register" else _JS.replace("/*CONVERSION*/", "")
     if role == "register": body += _form(bp, ctx)
+    tags = [t for t in (_pixel(ctx.get("meta_pixel_id")), _gtm(ctx.get("gtm_id"))) if t]
+    if tags: ai += '<p class="muted" style="font-size:12px"><a href="#" data-trk-change>Ad measurement choice</a></p>'
     body = body.replace("</footer>", ai + "</footer>", 1) if ai else body
     return (f'<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
             f'<title>{S.E(title)}</title><meta name="generator" content="MBang AI (AI-assisted)"><style>{S.css(bp)}</style>'
-            f'{_pixel(ctx.get("meta_pixel_id"))}{_gtm(ctx.get("gtm_id"))}</head><body data-role="{role}">{demo}{body}{js}</body></html>')
+            f'</head><body data-role="{role}">{demo}{body}{js}{_consented(tags)}</body></html>')
 
 
 def _ctx(intake, member, bp, ev):

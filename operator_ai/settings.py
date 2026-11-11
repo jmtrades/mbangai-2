@@ -14,7 +14,9 @@ LIVE_SWITCHES = ("live_phone_enabled", "live_sms_enabled", "live_telegram_enable
 # billing v2 flags (operator_ai/price_book.py): owner database, flipped only on the box (scripts/tenant_admin.py billing-flag)
 BILLING_FLAGS = ("billing_v2_enabled", "auto_refill_enabled", "founding_enabled", "welcome_grant_enabled", "video_4k_enabled",
                  "stripe_tax_enabled", "dunning_enabled", "revshare_reports_enabled", "billing_mail_preapproved")
-BOX_ONLY = {"live_meta_enabled", "live_calendar_enabled", "meta_allowlist", *LIVE_SWITCHES, *BILLING_FLAGS}   # never writable over HTTP
+# launch sign-offs (legal.py / launch_readiness.py): only a human on the box records them (scripts/tenant_admin.py); Claude never sets them
+SIGNOFF_FLAGS = ("legal_reviewed_at", "legal_reviewer_note", "accountant_vat_signoff_at", "stripe_tax_confirmed_at", "stripe_account_verified_at")
+BOX_ONLY = {"live_meta_enabled", "live_calendar_enabled", "meta_allowlist", *LIVE_SWITCHES, *BILLING_FLAGS, *SIGNOFF_FLAGS}   # never writable over HTTP
 _ready = {}
 def _init():
     """Once per database file per process (was a CREATE TABLE write-statement on EVERY settings read). A replaced file re-inits."""

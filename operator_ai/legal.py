@@ -2,7 +2,10 @@
   GET  /privacy, /terms, /data-deletion          real pages describing what MBang AI actually does with data
   POST /meta/data-deletion                       Meta "Data Deletion Request Callback" (signed_request, HMAC-SHA256 with the app secret)
   GET  /data-deletion/status?code=...            the status page Meta's callback response points people to
+  GET  /refunds, /acceptable-use, /cookies       launch package C (Refunds and credits, Acceptable use, Cookies)
   GET  /api/legal/readiness                      which business details are still missing before review (owner check list)
+
+DRAFT: needs solicitor review. Every page here is draft wording written to match what the code does; it is not legal advice.
 
 Business details come from the server environment, never invented:
   OPERATOR_LEGAL_ENTITY (registered company or sole-trader name), OPERATOR_LEGAL_ADDRESS, OPERATOR_SUPPORT_EMAIL,
@@ -15,9 +18,17 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from . import auth, db
 
 router = APIRouter()
-UPDATED = "31 October 2026"
+UPDATED = "11 November 2026"
+VERSION = "2026-11-11"   # bump on any wording change; the hash of each page body is recorded in legal_versions
+SUPPORT_EMAIL_DEFAULT = "davidmbangelemva@gmail.com"   # the one hard-coded fallback; OPERATOR_SUPPORT_EMAIL wins. A RECEIVING address: never mailed by the app.
 FIELDS = [("OPERATOR_LEGAL_ENTITY", "Legal entity (company or sole-trader name)"), ("OPERATOR_LEGAL_ADDRESS", "Registered or trading address"),
           ("OPERATOR_SUPPORT_EMAIL", "Support / privacy email"), ("OPERATOR_PUBLIC_URL", "Public https address of the app")]
+OPTIONAL = [("OPERATOR_LEGAL_COMPANY_NO", "Company number (if incorporated)"), ("OPERATOR_LEGAL_VAT_NO", "VAT number (if registered)")]
+PLACEHOLDER = {"OPERATOR_LEGAL_ENTITY": "[[LEGAL_ENTITY_NAME — REQUIRED BEFORE LAUNCH]]", "OPERATOR_LEGAL_ADDRESS": "[[REGISTERED_ADDRESS — REQUIRED BEFORE LAUNCH]]",
+               "OPERATOR_LEGAL_COMPANY_NO": "[[COMPANY_NUMBER — IF INCORPORATED]]", "OPERATOR_LEGAL_VAT_NO": "[[VAT_NUMBER — IF REGISTERED]]"}
+PAGES = {"terms": "Terms of Service", "privacy": "Privacy Policy", "refunds": "Refunds and Credits", "acceptable-use": "Acceptable Use Policy",
+         "cookies": "Cookie Policy", "data-deletion": "Data Deletion", "support": "Support"}
+DRAFT_TEXT = "Draft: pending legal review. Business details to be confirmed."
 
 def _env(k, d=""):
     from .oauth_connect import env
@@ -26,78 +37,204 @@ def _env(k, d=""):
 
 def details():
     d = {k: _env(k) for k, _ in FIELDS}
-    d["OPERATOR_LEGAL_COUNTRY"] = _env("OPERATOR_LEGAL_COUNTRY", "England and Wales"); d["OPERATOR_LEGAL_COMPANY_NO"] = _env("OPERATOR_LEGAL_COMPANY_NO")
+    d["OPERATOR_SUPPORT_EMAIL"] = d["OPERATOR_SUPPORT_EMAIL"] or SUPPORT_EMAIL_DEFAULT
+    d["OPERATOR_LEGAL_COUNTRY"] = _env("OPERATOR_LEGAL_COUNTRY", "England and Wales")
+    for k, _ in OPTIONAL: d[k] = _env(k)
     return d
 
+def _reviewed():
+    """Solicitor review is recorded only by a human on the box (scripts/tenant_admin.py signoff legal_reviewed_at ...)."""
+    try:
+        from . import settings
+        with db.use(db.DB): at = settings.get("legal_reviewed_at", None); note = settings.get("legal_reviewer_note", "") or ""
+    except Exception: at, note = None, ""
+    return {"solicitor_reviewed": bool(at), "reviewed_at": at, "reviewer_note": note}
+
+def _is_placeholder(v): return (not v) or v.startswith("[[")
+
 def readiness():
-    d = details(); missing = [label for k, label in FIELDS if not d[k]]
+    d = details(); missing = [label for k, label in FIELDS if _is_placeholder(d[k])]
     if d["OPERATOR_PUBLIC_URL"] and not d["OPERATOR_PUBLIC_URL"].startswith("https://"): missing.append("Public address must be https:// (Meta and Google reject http)")
     base = d["OPERATOR_PUBLIC_URL"].rstrip("/") or "<public https address>"
-    return {"ready": not missing, "missing": missing, "urls": {"privacy": f"{base}/privacy", "terms": f"{base}/terms", "data_deletion": f"{base}/data-deletion", "support": f"{base}/support",
-            "meta_data_deletion_callback": f"{base}/meta/data-deletion"},
+    rv = _reviewed()
+    return {"ready": not missing, "missing": missing, "missing_env": [k for k, _ in FIELDS if _is_placeholder(d[k])],
+            "optional_missing": [label for k, label in OPTIONAL if not d[k]], **rv,
+            "launch_ready": not missing and rv["solicitor_reviewed"],
+            "pages": {k: f"{base}/{k}" for k in PAGES}, "version": VERSION, "updated": UPDATED,
+            "urls": {"privacy": f"{base}/privacy", "terms": f"{base}/terms", "data_deletion": f"{base}/data-deletion", "support": f"{base}/support",
+                     "refunds": f"{base}/refunds", "acceptable_use": f"{base}/acceptable-use", "cookies": f"{base}/cookies",
+                     "meta_data_deletion_callback": f"{base}/meta/data-deletion"},
             "meta_app_secret_set": bool(_env("OPERATOR_META_APP_SECRET"))}
 
-# ------------------------------------------------------------------ pages
-CSS = ("body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#111}"
-       "h1{font-size:28px;margin-bottom:4px}h2{font-size:19px;margin-top:28px}.muted{color:#666;font-size:14px}"
-       ".draft{border:2px solid #c60;background:#fff4e5;padding:12px 16px;border-radius:8px;margin:16px 0}"
-       "nav a{margin-right:14px}code{background:#f3f3f3;padding:1px 4px;border-radius:4px}")
+def _record_version(slug, body):
+    """Store the hash of each published wording once (page, version, sha256). Never blocks the page."""
+    h = hashlib.sha256(body.encode()).hexdigest()
+    try:
+        with db.use(db.DB):
+            db.x("CREATE TABLE IF NOT EXISTS legal_versions(page TEXT, version TEXT, sha256 TEXT, first_seen REAL, PRIMARY KEY(page, version, sha256))")
+            db.x("INSERT OR IGNORE INTO legal_versions VALUES(?,?,?,?)", (slug, VERSION, h, time.time()))
+    except Exception: pass
+    return h
 
-def _page(title, body):
+def record_acceptance(username, tid, via="signup"):
+    """Sign-up: the member ticked the (unticked by default) terms box; keep which wording they accepted."""
+    try:
+        with db.use(db.DB): db.audit(str(username)[:80], "terms_accepted", f"tenant:{tid}", json.dumps({"version": VERSION, "via": via}))
+    except Exception: pass
+    return VERSION
+
+# ------------------------------------------------------------------ pages
+CSS = ("body{font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;max-width:760px;margin:40px auto;padding:0 20px;color:#111;background:#fff}"
+       "h1{font-size:28px;margin-bottom:4px}h2{font-size:19px;margin-top:28px}.muted{color:#555;font-size:14px}"
+       ".draft{border:2px solid #c60;background:#fff4e5;padding:12px 16px;border-radius:8px;margin:16px 0}.ph{background:#ffe08a;padding:0 3px;font-weight:600}"
+       "nav a,footer a{margin-right:14px;display:inline-block;min-height:24px}footer{margin-top:40px;border-top:1px solid #ddd;padding-top:12px}"
+       "code{background:#f3f3f3;padding:1px 4px;border-radius:4px}table{border-collapse:collapse;font-size:14px}td,th{border:1px solid #ddd;padding:4px 8px;text-align:left}"
+       "blockquote{border-left:3px solid #ccc;margin:8px 0;padding:4px 12px;color:#333}")
+_NAV = "".join(f"<a href='/{k}'>{v.replace(' Policy', '').replace(' of Service', '')}</a>" for k, v in PAGES.items())
+
+def _v(k):
+    """A business detail for display: the env value, or the visible placeholder. Never invented."""
+    d = details(); e = html.escape; val = d.get(k) or ""
+    return e(val) if val and not val.startswith("[[") else f"<span class='ph'>{e(PLACEHOLDER.get(k, '[[NOT SET]]'))}</span>"
+
+def _page(title, body, slug=""):
     d = details(); r = readiness(); e = html.escape
-    who = e(d["OPERATOR_LEGAL_ENTITY"] or "the operator of MBang AI")
-    banner = "" if r["ready"] else ("<div class='draft' id='draft'><b>Draft, not yet published.</b> These details are still missing: "
-                                    + e("; ".join(r["missing"])) + ".</div>")
-    doc = (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-           f"<title>{e(title)} · MBang AI</title><style>{CSS}</style></head><body>"
-           f"<nav class='muted'><a href='/privacy'>Privacy</a><a href='/terms'>Terms</a><a href='/data-deletion'>Data deletion</a><a href='/support'>Support</a></nav>"
-           f"<h1>{e(title)}</h1><p class='muted'>MBang AI, operated by {who}. Last updated {UPDATED}.</p>{banner}{body}</body></html>")
-    return HTMLResponse(doc, headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'", "X-Frame-Options": "DENY"})
+    banner = "" if r["ready"] else (f"<div class='draft' id='draft'><b>{DRAFT_TEXT}</b> These details are still missing: " + e("; ".join(r["missing"])) + ".</div>")
+    sha = _record_version(slug or title, body)
+    base = d["OPERATOR_PUBLIC_URL"].rstrip("/")
+    desc = f"MBang AI {title.lower()}, in plain English."
+    canon = (f"<link rel='canonical' href='{e(base)}/{e(slug)}'><meta property='og:url' content='{e(base)}/{e(slug)}'>"
+             f"<meta property='og:image' content='{e(base)}/og-image.png'>") if base and slug else ""
+    doc = (f"<!doctype html><html lang='en-GB'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+           f"<title>{e(title)} · MBang AI</title><meta name='description' content='{e(desc)}'>{canon}<meta name='theme-color' content='#111111'>"
+           f"<meta property='og:title' content='{e(title)} · MBang AI'><meta property='og:description' content='{e(desc)}'><meta property='og:type' content='website'>"
+           f"<meta name='twitter:card' content='summary_large_image'><link rel='icon' href='/favicon.ico'><style>{CSS}</style></head><body>"
+           f"<nav class='muted' aria-label='Legal pages'>{_NAV}</nav>"
+           f"<main><h1>{e(title)}</h1><p class='muted'>MBang AI, operated by {_v('OPERATOR_LEGAL_ENTITY')}. Version {VERSION}, last updated {UPDATED}.</p>{banner}{body}</main>"
+           f"<footer class='muted'>{_NAV}<p>Contact: {_contact()}</p><p data-sha='{sha[:12]}'>Page version {VERSION}.</p></footer></body></html>")
+    return HTMLResponse(doc, headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; form-action 'self'", "X-Frame-Options": "DENY"})
 
 def _contact():
     d = details(); e = html.escape
-    em = d["OPERATOR_SUPPORT_EMAIL"]; addr = d["OPERATOR_LEGAL_ADDRESS"]; no = d["OPERATOR_LEGAL_COMPANY_NO"]
-    return ((f"Email <a href='mailto:{e(em)}'>{e(em)}</a>" if em else "Email: <i>not set yet</i>") + (f"; post: {e(addr)}" if addr else "")
-            + (f"; company number {e(no)}" if no else "") + ".")
+    em = d["OPERATOR_SUPPORT_EMAIL"]; no = d["OPERATOR_LEGAL_COMPANY_NO"]; vat = d["OPERATOR_LEGAL_VAT_NO"]
+    return (f"email <a href='mailto:{e(em)}'>{e(em)}</a>; post: {_v('OPERATOR_LEGAL_ADDRESS')}" + (f"; company number {e(no)}" if no else "")
+            + (f"; VAT number {e(vat)}" if vat else "") + ".")
+
+def _processors():
+    """Sub-processors the code actually calls (see SYSTEM_INVENTORY.md external hosts). Optional ones only when that feature is used."""
+    return ("<ul><li><b>Render</b> (hosting and the database disk, where all workspace data lives).</li>"
+            "<li><b>xAI</b> (the language model that drafts answers, copy and reports; transcription and speech when voice is used).</li>"
+            "<li><b>Stripe</b> (card payments, subscriptions, invoices and tax; we never see or store your full card number).</li>"
+            "<li><b>Higgsfield</b> (image and video generation, only when you ask for creatives).</li>"
+            "<li><b>LiveKit</b> (live audio and video calls, only when you start a call).</li>"
+            "<li><b>ElevenLabs</b> (voice, only if you choose one of its voices).</li>"
+            "<li><b>SendGrid</b> (email delivery, only for messages you approve).</li>"
+            "<li><b>Cloudflare</b> (network protection and, if you use it, custom-domain routing).</li>"
+            "<li><b>Netlify</b> (only if you publish through your own Netlify account).</li>"
+            "<li>The services you connect yourself (for example Meta, Google, Microsoft, TikTok, GoHighLevel, Calendly, Slack), which receive only what you ask the app to send them.</li></ul>")
 
 @router.get("/privacy", include_in_schema=False)
 def privacy():
-    d = details(); e = html.escape
+    from . import billing_state as BS
     return _page("Privacy Policy", f"""
-<p>MBang AI is a business assistant for coaches and small agencies. This policy explains what data the app handles, why, and your rights. The data controller is {e(d['OPERATOR_LEGAL_ENTITY'] or 'the operator named above')}. Contact: {_contact()}</p>
+<p>MBang AI is a business assistant for coaches and small agencies. This policy explains what data the app handles, why, and your rights. The data controller is {_v('OPERATOR_LEGAL_ENTITY')}. Contact: {_contact()}</p>
 <h2>What we collect</h2>
-<ul><li><b>Account data</b>: your name, login email or username and a salted password hash; session tokens.</li>
+<ul><li><b>Account data</b>: your name, login email or username and a salted password hash; session tokens; which version of the terms you accepted.</li>
 <li><b>Workspace content</b>: what you type into the app, files you upload, leads and contacts you add, drafts, approvals and an audit log of actions.</li>
 <li><b>Connected accounts</b>: when you connect a service (for example Meta, Google, TikTok, GoHighLevel, Stripe, a mailbox), its access token or key. Tokens are stored encrypted per workspace and are never shown back to you or anyone else.</li>
 <li><b>Advertising data you authorise</b>: if you connect Meta, Google Ads or TikTok, the app reads your ad accounts, campaigns, ad sets, ads, Pages and performance insights so it can report results and, only after you approve each change, create, pause or edit ads. Spending money or publishing always waits for your explicit approval unless you turn on a standing permission with a daily cap.</li>
+<li><b>Calls and voice</b>: only if you use calls or voice features, the audio is processed to produce transcripts and replies.</li>
+<li><b>Billing</b>: your plan, credit balance and history, and invoices. Card details are handled by Stripe.</li>
+<li><b>Abuse prevention</b>: to stop free credits being claimed twice, we keep one-way keyed hashes (not the raw values) of the email, phone, card fingerprint, device and network range used.</li>
 <li><b>Technical data</b>: basic server logs (time, path, status code) for security and reliability.</li></ul>
+<h2>Why, and the lawful basis (UK GDPR / EU GDPR)</h2>
+<ul><li>Running the service you signed up for: <b>contract</b>.</li><li>Billing records and tax: <b>legal obligation</b>.</li>
+<li>Security, fraud and abuse prevention: <b>legitimate interests</b>.</li><li>Optional ad measurement on members' published pages: <b>consent</b>, which can be withdrawn at any time.</li></ul>
 <h2>What we don't do</h2>
 <ul><li>We don't sell personal data or use your connected-account data for advertising.</li>
 <li>We don't use data from Meta, Google or TikTok APIs for anything other than the features you use in your own workspace, and we don't transfer it to data brokers.</li>
 <li>Google user data is handled in line with the Google API Services User Data Policy, including its Limited Use requirements.</li></ul>
-<h2>Who processes data for us</h2>
-<p>Only to run the features you use: our hosting provider; xAI (language model that drafts answers); ElevenLabs and Deepgram (voice, only if you use voice); Higgsfield (image and video generation, only when you ask for creatives); and the services you connect yourself, which receive what you ask the app to send them.</p>
+<h2>Who processes data for us</h2>{_processors()}
+<h2>International transfers</h2><p>Some of these providers process data outside the UK and EEA (for example in the United States). Where they do, transfers rely on the UK International Data Transfer Addendum or the EU Standard Contractual Clauses offered by each provider.</p>
 <h2>How long we keep it</h2>
-<p>Workspace data is kept while your account is active. Disconnecting a service deletes its stored token immediately. When you close your account or ask us to delete your data, we delete it within 30 days, except records we must keep by law (for example invoices).</p>
+<p>Workspace data is kept while your account is active. Disconnecting a service deletes its stored token immediately. If a paid plan ends because payment failed, your data is kept for {BS.DATA_KEEP_DAYS} days so that paying restores everything, and then it is reviewed for deletion. When you close your account or ask us to delete your data, we delete it within 30 days, except records we must keep by law (for example invoices and payment records).</p>
 <h2>Your rights</h2>
-<p>Under UK GDPR you can ask to access, correct, export or delete your data, object to processing, or complain to the Information Commissioner's Office (ico.org.uk). See <a href='/data-deletion'>Data deletion</a> for how to delete.</p>
+<p>You can ask to access, correct, export or delete your data, object to processing, or withdraw consent, by emailing us (above). You can also complain to the Information Commissioner's Office (ico.org.uk). See <a href='/data-deletion'>Data deletion</a> for how to delete, and the <a href='/support'>Support</a> page for help.</p>
+<h2>Cookies</h2><p>See the <a href='/cookies'>Cookie Policy</a>.</p>
+<h2>Children</h2><p>MBang AI is for businesses and is not meant for anyone under 18.</p>
 <h2>Security</h2>
 <p>Connection secrets are encrypted at rest with a per-workspace key; workspaces are isolated from each other; every outgoing action is logged.</p>
-<h2>Changes</h2><p>We'll update the date above and tell active users in the app about material changes.</p>""")
+<h2>Changes</h2><p>We'll update the version and date above and tell active users in the app about material changes.</p>""", "privacy")
 
 @router.get("/terms", include_in_schema=False)
 def terms():
     d = details(); e = html.escape
     return _page("Terms of Service", f"""
-<p>These terms are an agreement between you and {e(d['OPERATOR_LEGAL_ENTITY'] or 'the operator named above')} for use of MBang AI. Contact: {_contact()}</p>
+<p>These terms are an agreement between you and {_v('OPERATOR_LEGAL_ENTITY')} (address: {_v('OPERATOR_LEGAL_ADDRESS')}) for use of MBang AI. Contact: {_contact()}</p>
 <h2>The service</h2><p>MBang AI drafts content, analyses results and, when you connect your own accounts and approve, takes actions in them (for example launching or pausing ads). You stay responsible for your accounts, your ad spend, your content and compliance with each platform's policies.</p>
-<h2>Approvals and spend</h2><p>Actions that send messages, publish, or spend money wait for your approval, unless you turn on a standing permission with a cap you set. You can switch any connection off or disconnect it at any time.</p>
-<h2>No guarantees of results</h2><p>We don't promise any income, sales, leads or advertising results. AI output can be wrong; check it before you rely on it.</p>
-<h2>Acceptable use</h2><p>Don't use the service to send spam, impersonate anyone, mislead people, break the law or breach any connected platform's terms.</p>
-<h2>Fees</h2><p>Any paid plan, its price and billing period are shown before you pay. Third-party costs (ad spend, provider usage) are billed by those providers.</p>
+<h2>Accounts and eligibility</h2><p>You must be 18 or over and using MBang AI for a business. Keep your login safe; you are responsible for what happens in your workspace.</p>
+<h2>Your content</h2><p>You own what you put in and what the app makes for you. You give us permission to store and process it only to run the service for you.</p>
+<h2>AI output</h2><p>AI output can be wrong. Review everything before you publish, send or rely on it. Coaching answers cite programme material where it exists and say so when they have no source; they are not the words of any real person.</p>
+<h2>Approvals and spend</h2><p>Actions that send messages, publish, or spend money wait for your approval, unless you turn on a standing permission with a cap you set. You are responsible for what you approve. You can switch any connection off or disconnect it at any time.</p>
+<h2>No guarantees of results</h2><p>We make no income claims. We don't promise any income, sales, leads or advertising results.</p>
+<h2>Acceptable use</h2><p>Follow the <a href='/acceptable-use'>Acceptable Use Policy</a>. Don't use the service to send spam, impersonate anyone, mislead people, break the law or breach any connected platform's terms.</p>
+<h2>Connected services</h2><p>Services you connect (Meta, Google, Stripe and others) have their own terms, which apply to your use of them.</p>
+<h2>Plans, credits and billing</h2><p>Prices, what each plan includes and the billing period are shown before you pay. Usage is paid for in credits. Cancellation, refunds, expiry, automatic top-up and failed payments are explained in <a href='/refunds'>Refunds and Credits</a>. Third-party costs (ad spend you approve in your own ad accounts) are billed by those providers.</p>
+<h2>Suspension and ending</h2><p>You can stop using the service and delete your data at any time (<a href='/data-deletion'>how</a>). We may suspend or close accounts that break these terms, and we'll tell you why unless the law stops us.</p>
 <h2>Liability</h2><p>Nothing here limits liability that can't be limited by law. Otherwise our total liability is limited to the fees you paid us in the 12 months before the claim.</p>
-<h2>Ending</h2><p>You can stop using the service and delete your data at any time (<a href='/data-deletion'>how</a>). We may suspend accounts that break these terms.</p>
-<h2>Law</h2><p>These terms are governed by the laws of {e(d['OPERATOR_LEGAL_COUNTRY'])}.</p>""")
+<h2>Changes</h2><p>We'll tell you in the app before material changes take effect; the version you accepted is kept with your account.</p>
+<h2>Law</h2><p>These terms are governed by the laws of {e(d['OPERATOR_LEGAL_COUNTRY'])}.</p>""", "terms")
+
+@router.get("/refunds", include_in_schema=False)
+def refunds():
+    """Exactly the rules the billing code enforces (price_book, billing_ops, billing_state, auto_refill): nothing more or less generous."""
+    from . import price_book, billing_ops, billing_state as BS, auto_refill
+    b = price_book.current(); months = round(int(b.get("topup_expiry_days", 365)) / 30.4)
+    roll = max([int(f.get("rollover_pct") or 0) for f in (b.get("plan_features") or {}).values()] or [50])
+    e = html.escape; rd = billing_ops.REFUND_DAYS
+    return _page("Refunds and Credits", f"""
+<p>This page explains cancelling, refunds and how credits work. Contact: {_contact()}</p>
+<h2>Cancel any time</h2><p>Cancel in Billing (Manage billing). It takes effect at the end of the period you've already paid for; you keep your plan and credits until then and we don't charge again.</p>
+<h2>Cooling-off</h2><p>If you buy as a consumer you can cancel within <span id='refund-days'>{rd}</span> days of starting a plan or buying a pack and get the price back, less the value of credits you have already used. By using credits during those {rd} days you ask us to start the service straight away.</p>
+<h2>Credit packs</h2><ul><li>An unused pack can be refunded in full within {rd} days of purchase.</li><li>Credits that have been used can't be refunded.</li>
+<li>Top-up credits expire <span id='topup-months'>{months}</span> months after purchase. The expiry date is on your receipt and in your history. The oldest credits are used first.</li></ul>
+<h2>Monthly allowance</h2><p>Your plan's credits are added each billing cycle. Up to <span id='rollover-pct'>{roll}</span>% of an unused allowance rolls over once and expires at the end of the next cycle. The Free plan has no rollover. Welcome credits expire 30 days after they are added.</p>
+<h2>Automatic top-up</h2><p>Off unless you turn it on. When you do, you agree to this text, which we store with the time and connection it came from:</p>
+<blockquote>{e(auto_refill.CONSENT)}</blockquote><p>Turn it off in Billing with one click; it stops immediately. If your bank asks to confirm a payment we ask you first and charge nothing until you do. After two declined payments in a row it turns itself off and we tell you.</p>
+<h2>Price changes</h2><p>We give at least 30 days' notice before a plan price changes for existing subscribers; your price stays until your first renewal at least 30 days after the notice. Changes to the credits an action costs need 14 days' notice. Founding prices don't go up while your subscription stays active without a break.</p>
+<h2>Failed payments</h2><p>If a payment fails your credits keep working while the card is retried for about {BS.PAST_DUE_DAYS} days, then {BS.GRACE_DAYS} more days of grace. After that the workspace moves to the Free plan. Your data is kept for {BS.DATA_KEEP_DAYS} days and live pages stay up for {BS.FUNNELS_LIVE_DAYS} days, then show a "paused" page. Paying restores everything.</p>
+<h2>Disputes</h2><p>If you dispute a card payment with your bank, paid actions are paused until the dispute is resolved.</p>
+<h2>VAT and sales tax</h2><p>Prices exclude VAT and sales tax. Where it applies, tax is calculated for your billing address and added at checkout. Business customers can add a tax ID.</p>""", "refunds")
+
+@router.get("/acceptable-use", include_in_schema=False)
+def acceptable_use():
+    return _page("Acceptable Use Policy", f"""
+<p>You may not use MBang AI, or pages and messages made with it, to:</p>
+<ul><li>send spam or unsolicited bulk messages, or message people who haven't agreed to hear from you;</li>
+<li>impersonate anyone, including MBang, Jeremy Haynes or any other real person or business, in copy, voice, images, video or sender name;</li>
+<li>use anyone's likeness (face or voice) without their recorded consent;</li>
+<li>publish fake testimonials, invented results, income claims, fake reviews, fake scarcity or countdown timers that don't point at a real deadline;</li>
+<li>scrape websites in breach of their terms or robots.txt, or log in to other people's accounts;</li>
+<li>break the law, infringe copyright or trademarks, or publish illegal or hateful content;</li>
+<li>break the policies of the ad platforms and services you connect.</li></ul>
+<h2>Enforcement</h2><p>We may remove content, pause publishing or sending, or suspend or close accounts that break this policy.</p>
+<h2>Report abuse</h2><p>Contact us ({_contact()}) with the page address or message and what's wrong.</p>""", "acceptable-use")
+
+# Cookies and storage keys the app and the pages it publishes really set (scan: operator_ai/*.py set_cookie, web/src localStorage).
+COOKIES = [("opai_session", "Cookie", "Keeps you signed in to the app", "Strictly necessary", "Session, or until sign-out if you choose to stay signed in"),
+           ("members-only page login (per published site)", "Cookie", "Signs a visitor in to a member's members-only page", "Strictly necessary", "Up to 30 days"),
+           ("trk_&lt;site&gt;", "Cookie", "Remembers a visitor's yes or no to ad measurement on a member's page", "Strictly necessary (stores the choice)", "180 days"),
+           ("mbai_trk", "Local storage", "The same yes or no on funnel pages", "Strictly necessary (stores the choice)", "Until cleared"),
+           ("theme, nav-more, agent.speak, agent_checklist_hidden", "Local storage", "Display preferences in the app", "Strictly necessary", "Until cleared"),
+           ("Meta pixel and Google Tag Manager", "Cookies set by Meta / Google", "Ad measurement on a member's own published pages", "Marketing: only after the visitor allows it", "Set by the provider")]
+
+@router.get("/cookies", include_in_schema=False)
+def cookies():
+    rows = "".join(f"<tr><td>{n}</td><td>{t}</td><td>{w}</td><td>{c}</td><td>{l}</td></tr>" for n, t, w, c, l in COOKIES)
+    return _page("Cookie Policy", f"""
+<p>MBang AI itself uses only strictly necessary cookies and storage, so the app doesn't need to ask for consent. Pages that members publish with MBang AI may use a Meta pixel or Google Tag Manager to measure their ads: those load <b>only after the visitor chooses Allow</b>, and saying no is just as easy. The choice can be changed later from the page.</p>
+<table><tr><th>Name</th><th>Type</th><th>What it does</th><th>Category</th><th>How long</th></tr>{rows}</table>
+<p>Contact: {_contact()}</p>""", "cookies")
 
 @router.get("/support", include_in_schema=False)
 def support():
@@ -107,7 +244,7 @@ def support():
 <h2>Quick answers</h2>
 <ul><li><b>Disconnect a service</b>: open its card in the app and choose Disconnect; its stored token is deleted straight away.</li>
 <li><b>Nothing is sent or spent without you</b>: messages, posts and ad spend wait for your approval in the app.</li>
-<li><b>Delete your data</b>: see <a href='/data-deletion'>Data deletion</a>.</li></ul>""")
+<li><b>Delete your data</b>: see <a href='/data-deletion'>Data deletion</a>.</li></ul>""", "support")
 
 @router.get("/data-deletion", include_in_schema=False)
 def data_deletion_page():
@@ -117,7 +254,7 @@ def data_deletion_page():
 <li><b>Remove MBang AI from Facebook</b>: Facebook Settings → Apps and Websites → MBang AI → Remove, and tick the option to delete. Meta tells us automatically; we delete your Meta tokens and the Meta data in your workspace and give you a confirmation code you can check below.</li>
 <li><b>Ask us</b>: {_contact()} Tell us the login you use; we'll confirm and delete within 30 days.</li></ol>
 <h2>Check a deletion request</h2>
-<form method='get' action='/data-deletion/status'><input name='code' placeholder='Confirmation code' required> <button>Check</button></form>""")
+<form method='get' action='/data-deletion/status'><input name='code' placeholder='Confirmation code' aria-label='Confirmation code' required> <button>Check</button></form>""", "data-deletion")
 
 # ------------------------------------------------------------------ Meta data-deletion callback
 def _b64(s):

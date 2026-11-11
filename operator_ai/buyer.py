@@ -172,6 +172,7 @@ def signup(request: Request, resp: Response, p: dict = Body(...)):
         if hint: _unuse_community(code)
         raise
     _abuse_note(request, tid, username, p)
+    from . import legal; legal.record_acceptance(username, tid, via="signup")   # launch C2: which terms wording was accepted
     rc = _new_recovery(username)
     _set_cookie(resp, _session_in(t, u))
     return {"ok": True, "tenant": {"id": tid, "name": business}, "recovery_code": rc,
@@ -344,6 +345,7 @@ def signup_verify(request: Request, resp: Response, p: dict = Body(...)):
     except Exception:
         _untake_token(row); raise
     _abuse_note(request, tid, email, p, email=email, verified=True)
+    from . import legal; legal.record_acceptance(email, tid, via="email_signup")
     rc = _new_recovery(email)
     _set_cookie(resp, _session_in(t, u))
     return {"ok": True, "tenant": {"id": tid, "name": business}, "recovery_code": rc, "verified": True,

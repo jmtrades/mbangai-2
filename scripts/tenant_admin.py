@@ -9,7 +9,10 @@ Turning a switch ON needs --juniors-yes "<when/where Junior said yes, verbatim>"
   disallow <tenant> act_123
   scope    <tenant> empty|own|course                   (course: owner tenant only)
   suspend  <tenant>
-  list"""
+  list
+  billing-flag <flag> on|off [--juniors-yes "..."]     owner-database billing flag (settings.BILLING_FLAGS)
+  signoff  <name> "<note>" --juniors-yes "..."          record a launch sign-off (settings.SIGNOFF_FLAGS): legal review,
+                                                       accountant VAT, Stripe Tax, Stripe account. A human records these; never an agent."""
 import argparse, json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -28,17 +31,36 @@ def status(tid):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Box-only tenant admin (live switches, allowlist)")
-    ap.add_argument("cmd", choices=("status", "switch", "allow", "disallow", "scope", "suspend", "list"))
+    ap.add_argument("cmd", choices=("status", "switch", "allow", "disallow", "scope", "suspend", "list", "billing-flag", "signoff"))
     ap.add_argument("args", nargs="*"); ap.add_argument("--juniors-yes", default="")
     a = ap.parse_args(argv)
     from operator_ai import tenancy, settings, db
     if a.cmd == "list":
         for t in tenancy.all_tenants(): print(f"{t['id']:<20} {t['kind']:<7} kb={t['kb_scope']:<6} {t['status']}")
         return 0
+    yes = a.juniors_yes.strip()
+    if a.cmd in ("billing-flag", "signoff"):   # owner database, no tenant
+        import time
+        if a.cmd == "billing-flag":
+            if len(a.args) != 2 or a.args[0] not in settings.BILLING_FLAGS or a.args[1] not in ("on", "off"):
+                print("usage: billing-flag " + "|".join(settings.BILLING_FLAGS) + " on|off"); return 2
+            on = a.args[1] == "on"
+            if on and len(yes) < 8: print("refused: turning a billing flag on needs --juniors-yes \"<when/where Junior said yes>\""); return 2
+            with db.use(db.DB):
+                settings.put(a.args[0], on, by="cli:tenant_admin")
+                db.audit("cli:tenant_admin", f"billing_flag_{a.args[1]}", f"setting:{a.args[0]}", json.dumps({"juniors_yes": yes} if on else {}))
+            print(f"owner: {a.args[0]} = {on}"); return 0
+        keys = [k for k in settings.SIGNOFF_FLAGS if k.endswith("_at")]
+        if len(a.args) != 2 or a.args[0] not in keys or len(a.args[1].strip()) < 4: print("usage: signoff " + "|".join(keys) + ' "<who signed off, and where it is recorded>"'); return 2
+        if len(yes) < 8: print("refused: a sign-off needs --juniors-yes \"<when/where Junior confirmed it>\""); return 2
+        with db.use(db.DB):
+            settings.put(a.args[0], time.time(), by="cli:tenant_admin")
+            if a.args[0] == "legal_reviewed_at": settings.put("legal_reviewer_note", a.args[1].strip()[:300], by="cli:tenant_admin")
+            db.audit("cli:tenant_admin", "launch_signoff", f"setting:{a.args[0]}", json.dumps({"note": a.args[1].strip()[:300], "juniors_yes": yes}))
+        print(f"owner: {a.args[0]} recorded"); return 0
     if not a.args: print("refused: tenant id required"); return 2
     tid, rest = a.args[0], a.args[1:]
     if not tenancy.get(tid): print(f"refused: unknown tenant {tid}"); return 2
-    yes = a.juniors_yes.strip()
     def need_yes():
         if len(yes) < 8: print("refused: turning anything live needs --juniors-yes \"<when/where Junior said yes>\""); return False
         return True

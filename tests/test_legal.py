@@ -21,7 +21,7 @@ def c(monkeypatch):
 
 def test_pages_public_and_draft_until_details_set(c, monkeypatch):
     for p in ("/privacy", "/terms", "/data-deletion", "/support"):
-        r = c.get(p); assert r.status_code == 200 and "Draft, not yet published" in r.text and "Legal entity" in r.text
+        r = c.get(p); assert r.status_code == 200 and "Draft: pending legal review" in r.text and "Legal entity" in r.text
     assert "Limited Use" in c.get("/privacy").text and "income" in c.get("/terms").text
     assert "Disconnect" in c.get("/support").text and "/support" in c.get("/privacy").text and legal.readiness()["urls"]["support"].endswith("/support")
     monkeypatch.setenv("OPERATOR_LEGAL_ENTITY", "Acme Ltd"); monkeypatch.setenv("OPERATOR_LEGAL_ADDRESS", "1 High St, London")

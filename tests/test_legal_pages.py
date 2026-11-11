@@ -1,0 +1,108 @@
+"""Launch package C: the six public legal pages, visible placeholders + DRAFT banner, readiness, numbers matching the billing code,
+the pixel consent gate on member pages, and the terms version recorded at sign-up."""
+import os, re
+import pytest
+from fastapi.testclient import TestClient
+from operator_ai import app as A, db, legal
+
+PAGES = ("/terms", "/privacy", "/refunds", "/acceptable-use", "/cookies", "/data-deletion")
+KEYS = ("OPERATOR_LEGAL_ENTITY", "OPERATOR_LEGAL_ADDRESS", "OPERATOR_SUPPORT_EMAIL", "OPERATOR_PUBLIC_URL", "OPERATOR_LEGAL_COMPANY_NO", "OPERATOR_LEGAL_VAT_NO")
+
+
+@pytest.fixture
+def c(monkeypatch):
+    for k in KEYS: monkeypatch.delenv(k, raising=False)
+    monkeypatch.setattr(legal, "_env", lambda k, d="": os.environ.get(k, d))
+    with db.use(db.DB): db.init()
+    return TestClient(A.app)
+
+
+def test_all_pages_public_with_support_email_placeholders_and_draft(c):
+    for p in PAGES:
+        r = c.get(p)
+        assert r.status_code == 200, p
+        assert legal.SUPPORT_EMAIL_DEFAULT in r.text, p
+        assert legal.DRAFT_TEXT in r.text and "[[LEGAL_ENTITY_NAME — REQUIRED BEFORE LAUNCH]]" in r.text, p
+        assert "[[REGISTERED_ADDRESS — REQUIRED BEFORE LAUNCH]]" in r.text, p
+        for q in PAGES: assert f"href='{q}'" in r.text, (p, q)   # every page links every other page (footer + nav)
+        assert f"Version {legal.VERSION}" in r.text
+
+
+def test_set_details_replace_placeholders_and_nothing_is_invented(c, monkeypatch):
+    monkeypatch.setenv("OPERATOR_LEGAL_ENTITY", "Example Trading Ltd"); monkeypatch.setenv("OPERATOR_LEGAL_ADDRESS", "1 Test Street, Testtown")
+    monkeypatch.setenv("OPERATOR_PUBLIC_URL", "https://app.example.test")
+    for p in PAGES:
+        t = c.get(p).text
+        assert legal.DRAFT_TEXT not in t and "[[LEGAL_ENTITY_NAME" not in t and "Example Trading Ltd" in t and "1 Test Street, Testtown" in t
+        assert "[[COMPANY_NUMBER" not in t and "company number" not in t   # optional and unset: not shown, not invented
+
+
+def test_unset_pages_show_no_business_names_other_than_env_or_placeholder(c):
+    t = c.get("/terms").text
+    for word in re.findall(r"\b[A-Z][A-Za-z]+ (?:Ltd|Limited|LLP|LLC|Inc)\b", t): pytest.fail(f"invented entity: {word}")
+
+
+def test_readiness_lists_exactly_what_junior_must_supply(c, monkeypatch):
+    r = legal.readiness()
+    assert set(r["missing_env"]) == {"OPERATOR_LEGAL_ENTITY", "OPERATOR_LEGAL_ADDRESS", "OPERATOR_PUBLIC_URL"}
+    assert "OPERATOR_SUPPORT_EMAIL" not in r["missing_env"]   # the support address has a configured fallback
+    assert r["solicitor_reviewed"] is False and r["launch_ready"] is False
+    assert {"refunds", "acceptable-use", "cookies"} <= set(r["pages"]) and len(r["optional_missing"]) == 2
+    for k, v in (("OPERATOR_LEGAL_ENTITY", "E Ltd"), ("OPERATOR_LEGAL_ADDRESS", "A"), ("OPERATOR_PUBLIC_URL", "https://x.test")): monkeypatch.setenv(k, v)
+    r = legal.readiness(); assert r["ready"] and not r["launch_ready"]   # still blocked on the solicitor sign-off
+    monkeypatch.setattr(legal, "_reviewed", lambda: {"solicitor_reviewed": True, "reviewed_at": 1, "reviewer_note": "x"})
+    assert legal.readiness()["launch_ready"]
+
+
+def test_signoff_is_box_only():
+    from operator_ai import settings
+    assert {"legal_reviewed_at", "accountant_vat_signoff_at", "stripe_tax_confirmed_at"} <= settings.BOX_ONLY
+
+
+def test_refund_page_numbers_come_from_the_billing_code(c):
+    from operator_ai import billing_ops, billing_state as BS, price_book, auto_refill
+    t = c.get("/refunds").text
+    assert f"<span id='refund-days'>{billing_ops.REFUND_DAYS}</span>" in t and billing_ops.REFUND_DAYS == 14
+    assert f"<span id='topup-months'>{round(price_book.current()['topup_expiry_days'] / 30.4)}</span>" in t and "<span id='topup-months'>12</span>" in t
+    assert "<span id='rollover-pct'>50</span>" in t
+    for n in (BS.PAST_DUE_DAYS, BS.GRACE_DAYS, BS.DATA_KEEP_DAYS, BS.FUNNELS_LIVE_DAYS): assert f"{n} days" in t or f"{n} more days" in t
+    assert "Top up automatically: when my balance drops below {threshold} credits" in t
+    assert auto_refill.CONSENT.startswith("Top up automatically")
+
+
+def test_aup_and_terms_rules(c):
+    a = c.get("/acceptable-use").text
+    for w in ("spam", "impersonate", "Jeremy Haynes", "likeness", "fake testimonials", "income claims", "robots.txt"): assert w in a, w
+    t = c.get("/terms").text
+    assert "no income claims" in t.lower() and "/refunds" in t and "AI output can be wrong" in t
+
+
+def test_cookie_policy_lists_what_the_code_sets(c):
+    t = c.get("/cookies").text
+    for k in ("opai_session", "trk_", "mbai_trk", "theme", "Meta pixel"): assert k in t, k
+    assert "only after the visitor chooses Allow" in t
+
+
+def test_funnel_engine_pixel_waits_for_consent():
+    from operator_ai.funnel_engine import generate as G
+    tags = [G._pixel("123456789012"), G._gtm("GTM-ABC123")]
+    html = G._consented(tags)
+    assert "connect.facebook.net" in html and "googletagmanager.com" in html
+    # the loaders sit inside load(), which only runs on a stored "1" or a click on Allow
+    i = html.index("function load(){"); assert html.index("connect.facebook.net") > i
+    assert 'v==="1"){load()}' in html and "data-trk=\"0\"" in html and "data-trk=\"1\"" in html
+    assert "<script>!function(f,b,e,v" not in html   # the raw pixel tag is never emitted on its own
+    assert G._consented([]) == ""
+
+
+def test_terms_acceptance_records_the_version():
+    with db.use(db.DB):
+        db.init(); v = legal.record_acceptance("tester", "t_x", via="signup")
+        row = db.q("SELECT * FROM audit WHERE action='terms_accepted' AND target='tenant:t_x' ORDER BY rowid DESC LIMIT 1", one=True)
+    assert v == legal.VERSION and row and legal.VERSION in row["detail"]
+
+
+def test_page_wording_hash_recorded(c):
+    c.get("/refunds")
+    with db.use(db.DB): r = db.q("SELECT * FROM legal_versions WHERE page='refunds' AND version=?", (legal.VERSION,), one=True)
+    assert r and len(r["sha256"]) == 64
