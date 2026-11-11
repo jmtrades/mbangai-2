@@ -812,12 +812,22 @@ def _v2_debit(kind, qty=1, detail="", eid=None, action=None, provider_cost_usd=N
     amt = cost(kind, qty)
     if amt <= 0: return 0
     with _lock:
-        _v2_wallet()
+        w = _v2_wallet(); before = float(w["allowance_left"] or 0) + float(w["topup_left"] or 0)
         with L.txn() as c:
             r = L.consume(c, amt, eid or ("d_" + secrets.token_hex(8)), cap=True, action=action or kind, detail=f"{_q(qty)} {kind} {detail}",
                           provider_cost_usd=provider_cost_usd)
         _warn_if_low()
+    _refill_check(before, before - float(r["taken"] or 0))
     return r["taken"]
+
+
+def _refill_check(before, after):
+    """B7: a debit/hold that crosses below the auto-refill threshold schedules one refill run (opt-in workspaces only)."""
+    try:
+        from . import auto_refill
+        auto_refill.maybe_schedule(before, after)
+    except Exception:
+        pass
 
 
 def _v2_reserve(kind, qty=1, detail="", job_id=None, eid=None, action=None):
