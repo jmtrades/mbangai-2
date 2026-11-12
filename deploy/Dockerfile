@@ -27,6 +27,8 @@ WORKDIR /app
 COPY requirements.lock ./
 RUN python -m venv .venv && .venv/bin/pip install --no-cache-dir -q --upgrade pip && .venv/bin/pip install --no-cache-dir -q -r requirements.lock \
  && sha256sum requirements.lock | cut -d' ' -f1 > .venv/.lock.sha256
+# The app's own Python first on PATH, so a plain `python` in the Render shell is the app's interpreter (the system one has no packages).
+ENV PATH="/app/.venv/bin:${PATH}" VIRTUAL_ENV=/app/.venv
 COPY operator_ai/ operator_ai/
 COPY scripts/ scripts/
 # the LFS payload list for the hydration check (no git inside the image; the store is content-addressed)
