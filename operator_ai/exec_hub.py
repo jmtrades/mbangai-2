@@ -114,7 +114,15 @@ def set_live(aid, on, user):
 LOCK_MSG = ("Locked to approval: anything that sends to a person, posts, books, or touches ad spend or money always waits "
             "for your tap. This can't be switched to automatic.")
 def standing(aid):
-    """Hard rule: no standing (automatic) permission for outgoing, spend or money actions. Always off, shown as locked."""
+    """Launch v2 CP-03: standing approval comes ONLY from the member's autonomy setup (autonomy.py) and ONLY in PRACTICE mode
+    (labelled simulator, nothing sent or spent). Live accounts stay locked to the tap until Junior OKs production (AU-20)."""
+    try:
+        from . import autonomy
+        if mode(aid) == "practice" and autonomy.allows(aid):
+            return {"on": True, "locked": False, "practice_only": True, "daily_cap": round(float(autonomy.get()["ad_cap_month"] or 0) / 30.0, 2),
+                    "why": "Standing approval from your autonomy setup (practice mode only: nothing is sent or spent)."}
+    except Exception:
+        pass
     return {"on": False, "locked": True, "why": LOCK_MSG}
 
 def set_standing(aid, on, user, daily_cap=None):
@@ -424,7 +432,7 @@ def propose(aid, op, payload, user, thread_id=None):
     gate = o.get("gate") or ("rule" if rule == "always_ask" else None); st = standing(aid); auto = False   # a "write" gate waits in every mode; the card says PRACTICE or LIVE
     if pol and pol["needs_tap"] and not gate: gate = "rule"   # blocked class or a real-platform write with no gate of its own: wait for the tap
     if gate and not o.get("always_ask") and rule != "always_ask":   # uploads of new creatives always wait for the tap, standing permission or not
-        if False and st.get("on") and (not a["spend"] or (money or 0) + _spent_today(aid) <= float(st.get("daily_cap") or 0)): auto = True
+        if st.get("on") and st.get("practice_only") and m == "practice" and (not a["spend"] or (money or 0) + _spent_today(aid) <= float(st.get("daily_cap") or 0)): auto = True   # CP-03: sandbox only
     status = "awaiting" if gate and not auto else "running"
     xid = "ex_" + secrets.token_hex(5)
     if _guarded(aid, op):   # hardening2: every ad write is registered with spend_guard (caps, kill switch, dry-run preview)

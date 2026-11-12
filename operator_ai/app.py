@@ -502,6 +502,7 @@ from . import api_calls as _calls_api
 app.include_router(_calls_api.router)   # member-to-agent voice and video calls (api_calls.py)
 app.include_router(_ops_api.router)   # routes for previously unrouted build modules (api_ops.py)
 from . import api_flows as _flows_api
+from . import autonomy as _autonomy; app.include_router(_autonomy.router)   # launch v2 CP-03: autonomy setup, standing approval, kill switch
 app.include_router(_flows_api.router)   # automation flows: triggers, nodes, enrolment, history (api_flows.py)
 R = auth.require
 RUN_ROLE_AGENTS = {"setter": {"sales", "webinar_ops"}, "closer": {"sales", "webinar_ops"}}   # runs their own tabs launch
