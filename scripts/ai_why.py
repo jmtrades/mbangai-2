@@ -45,6 +45,20 @@ def main(argv=None):
             on = isinstance(raw, int) and raw > 0
             print(f"\n== {label}: {p}\n   ai_token_budget = {raw!r}  -> {'AI on here' if on else 'AI OFF here (None/0 = no budget)'}"
                   + ("" if on else f"; demo pass applies: {db.is_demo_db()}"))
+            if label.startswith("tenant "):   # member attachment: programme lessons are used (and cited by name) only for a programme member with AI on
+                tid = label.split()[1]
+                try:
+                    from operator_ai import tenancy, corpus
+                    sg = tenancy.reg_exec("SELECT username, via, code_hint FROM signups WHERE tid=?", (tid,)) or []
+                    prog = any(s.get("via") == "community" for s in sg)
+                    docs = len(corpus.tenant_documents(tid))
+                    print(f"   joined via: {', '.join(sorted({str(s.get('via')) for s in sg})) or 'no signup row (made by a script/owner)'}"
+                          f" -> programme member: {prog}; own docs: {docs}")
+                    print("   coach for this member: " + ("programme lessons applied and cited by name" if prog and on else
+                          "programme member but AI OFF here: rules-only answers from own docs, no programme lessons" if prog else
+                          "neutral (invite/buyer) workspace: own docs only, programme lessons never cited (by design)"))
+                except Exception as e:
+                    print("   attachment: unreadable:", type(e).__name__)
             for u in _q("SELECT id, username, role, display, demo FROM users WHERE display LIKE ? OR username LIKE ?", (f"%{a.who}%", f"%{a.who.split()[0].lower()}%")):
                 n = _q("SELECT COUNT(*) n FROM sessions WHERE user_id=?", (u["id"],))
                 print(f"   account: {u['username']} role={u['role']} display={u['display']!r} demo={u['demo']} sessions={n[0]['n'] if n else '?'}")
