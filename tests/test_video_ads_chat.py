@@ -61,9 +61,9 @@ def test_cut_tool_emits_card_with_hooks_then_hook_test_on_practice(env):
         m = _upload(env)
         assert AP.fast_plan("Launch the A/B hook test", 1, OWNER) is None   # no cut yet: nothing to launch, so the fast planner stays out of it
         t = T("cut this into ads", atts=[m]); r = AV.t_video_ads(t, "s", {}, OWNER)
-        assert r["status"] == "rendering" and r["hooks"] >= 3
-        card = t.cards("video_ads")[0]["pkg"]; assert card["status"] == "rendering" and card["hooks"][0]["reason"]
-        said = " ".join(t.said); assert "Nothing is uploaded anywhere until you approve" in said and "£10k" not in said
+        assert r["status"] == "awaiting_confirm" and r["hooks"] >= 3            # Phase 1B: cost + options first, nothing renders before Go ahead
+        card = t.cards("video_ads")[0]["pkg"]; assert card["status"] == "awaiting_confirm" and card["hooks"][0]["reason"] and card["quote"]["ads"] == r["variants"]
+        said = " ".join(t.said); assert "nothing is uploaded anywhere until you approve" in said and "£10k" not in said
         assert AP.fast_plan("Launch the A/B hook test", 1, OWNER)[0]["calls"][0]["tool"] == "video_ads_launch"
         assert agent._executor_routed("Launch the A/B hook test", 1, OWNER)   # reaches the gated tool, not the blanket "I don't send" reply
         # not ready yet -> explained, nothing queued
@@ -117,7 +117,7 @@ def test_short_or_broken_video_is_explained(env, monkeypatch):
 def test_student_cannot_launch_but_can_cut(env):
     with tenancy.use(tenant()):
         m = _upload(env); t = T("cut this into ads", atts=[m])
-        assert AV.t_video_ads(t, "s", {}, {**STUDENT, "username": "boss"})["status"] == "rendering"
+        assert AV.t_video_ads(t, "s", {}, {**STUDENT, "username": "boss"})["status"] == "awaiting_confirm"
         assert AV.t_video_ads_launch(T("launch the A/B hook test"), "s", {}, STUDENT)["status"] == "not_allowed"
 
 def test_no_video_attached(env):

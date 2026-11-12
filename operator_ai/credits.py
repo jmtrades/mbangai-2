@@ -178,6 +178,7 @@ def cost(kind, qty=1):
         from . import price_book, usage
         b = price_book.current()
         if kind in b["actions"]: return float(price_book.action_credits(kind, qty, b))
+        if kind in price_book.DEFAULT_BOOK["actions"]: return float(price_book.action_credits(kind, qty))   # added after the published book: default price
         r = config()["rates"].get(kind) or {}
         if "cost_usd" in r and not usage.action_active():   # fallback: whole credits per call, rounded up
             return float(price_book.fallback_credits(float(r["cost_usd"]) / float(r.get("per") or 1) * float(qty), b))

@@ -36,6 +36,7 @@ DEFAULT_BOOK = {
         "ad_review": {"credits": 100, "unit": "review"},
         "funnel_review": {"credits": 150, "unit": "page audit"},
         "video_review": {"credits": 45, "unit": "minute of video"},
+        "footage_ad": {"credits": 40, "unit": "ad"},   # Phase 1B: one finished ad cut from the member's own footage (reading it and finding hooks is free)
         "funnel_build": {"credits": 1100, "unit": "build"},
         "webinar_build": {"credits": 1650, "unit": "build"},
         "image": {"credits": 140, "unit": "image"},
@@ -57,6 +58,7 @@ DEFAULT_BOOK = {
         "ad_review": {"usd": 0.06, "basis": "vision + 30k in + 4k out tokens"},
         "funnel_review": {"usd": 0.10, "basis": "page capture + vision + 50k in + 6k out"},
         "video_review": {"usd": 0.03, "basis": "per minute: STT $0.0033 + frames + tokens"},
+        "footage_ad": {"usd": 0.025, "basis": "ffmpeg render of one 15-60 s ad (cut, captions, cards, music, reframe) CPU + storage, upper estimate"},
         "funnel_build": {"usd": 0.80, "basis": "research + 3 variants + gate, ~400k tokens + 2 images"},
         "webinar_build": {"usd": 1.20, "basis": "deck + script + pages + emails, ~700k tokens"},
         "image": {"usd": 0.10, "basis": "Higgsfield 4K image upper estimate (4K rate not published)"},
@@ -207,6 +209,7 @@ def action_credits(action, qty=1, book=None):
     """Credits for qty units of an action (video per second, voice/browser per started minute: the caller passes whole units).
     Rounded UP to a whole credit."""
     b = book or current(); a = (b.get("actions") or {}).get(action)
+    if a is None and book is None: a = DEFAULT_BOOK["actions"].get(action)   # a book published before this action existed: the default price, never free
     if a is None: raise KeyError(f"unknown action {action}")
     if action in (b.get("free_actions") or []): return 0
     return int(math.ceil(float(a["credits"]) * float(qty) - 1e-9))

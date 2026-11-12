@@ -11,7 +11,7 @@ from . import config
 
 import logging
 log = logging.getLogger("operator.video_ads")
-NICE = ["nice", "-n", "15"] if shutil.which("nice") else []   # a box without `nice` (Windows without Git tools) runs ffmpeg plain
+NICE = ["nice", "-n", "15"] if shutil.which("nice") and os.name != "nt" else []   # Windows: Git's MSYS `nice` rewrites quotes/backslashes in ffmpeg filter args, so run plain
 THREADS = os.environ.get("OPERATOR_FFMPEG_THREADS", "2")
 MIN_SECS = 3.0
 MAX_SECS = 15 * 60                       # longer sources: the first 15 minutes are used (and the card says so)
@@ -540,11 +540,12 @@ def latest(user, thread_id=None):
 def public(pkg):
     if not pkg: return None
     base = f"/api/assistant/agent/video_ads/{pkg['id']}/files/"
-    vs = [{**{k: v[k] for k in ("key", "hook", "aspect", "length", "duration", "status", "copy", "reason", "hook_text", "verified", "modalities_accessed") if k in v},
+    vs = [{**{k: v[k] for k in ("key", "hook", "aspect", "length", "duration", "status", "copy", "reason", "hook_text", "verified", "modalities_accessed",
+                                "parts", "parts_summary", "final_duration") if k in v},
            "url": base + v["file"] if v.get("status") == "done" else None, "thumb": base + v["thumb"] if v.get("thumb") and v.get("status") == "done" else None,
            "error": v.get("error")} for v in pkg.get("variants", [])]
     return {k: pkg.get(k) for k in ("id", "status", "stage", "name", "source", "kind", "hooks", "skipped", "warnings", "error", "fix", "created", "words", "speech_secs", "launch",
-                                    "modalities_accessed", "evidence", "review_limits", "rights", "tenant")} | {
+                                    "modalities_accessed", "evidence", "review_limits", "rights", "tenant", "finish", "quote", "limits")} | {
         "variants": vs, "done": sum(1 for v in vs if v["status"] == "done"), "total": len(vs), "demo": pkg.get("demo", False)}
 
 def create(user, upload, path, thread_id=None, demo=False):
@@ -638,9 +639,19 @@ def render_all(user, pid, only=None):
             v["status"] = "rendering"; pkg["stage"] = f"Editing {v['key']}"; _save(pkg)
             for attempt in (1, 2):   # one quiet retry: a busy box can kill a single ffmpeg run
                 try:
-                    render(pkg["src"], info, v["plan"], v["aspect"], d / v["file"], overlay=v.get("hook_text"), captions=pkg.get("kind") == "speech")
-                    thumbnail(d / v["file"], d / v["thumb"], at=min(0.6, max(0.1, v["duration"] / 3)))
-                    v["verified"] = verify_artifact(d / v["file"], d / v["thumb"], v["duration"])   # exists on disk and opens, or it is not done
+                    if pkg.get("finish") is not None:   # Phase 1B (footage_ads): their cut first, then intro / b-roll / music / logo / end card around it
+                        from . import footage_ads as FA
+                        base = d / (v["key"] + "-base.mp4")
+                        render(pkg["src"], info, v["plan"], v["aspect"], base, overlay=None if (pkg["finish"].get("intro") == "frame") else v.get("hook_text"),
+                               captions=pkg.get("kind") == "speech")
+                        fin = FA.finish(pkg["user"], pkg, v, base, d / v["file"]); base.unlink(missing_ok=True)
+                        v["parts"], v["parts_summary"], v["final_duration"] = fin["parts"], FA.summary_line(fin["parts"]), fin["duration"]
+                        planned = fin["duration"]
+                    else:
+                        render(pkg["src"], info, v["plan"], v["aspect"], d / v["file"], overlay=v.get("hook_text"), captions=pkg.get("kind") == "speech")
+                        planned = v["duration"]
+                    thumbnail(d / v["file"], d / v["thumb"], at=min(0.6, max(0.1, planned / 3)))
+                    v["verified"] = verify_artifact(d / v["file"], d / v["thumb"], planned)   # exists on disk and opens, or it is not done
                     v["modalities_accessed"] = ["edit", "probe"]
                     v["status"], v["error"] = "done", None; break
                 except Exception as e:
@@ -654,7 +665,11 @@ def render_all(user, pid, only=None):
         _accessed(pkg, "edit", tool="ffmpeg", variants=ok, captions="burned from the input word timings" if pkg.get("kind") == "speech" else "none (no speech)")
     pkg["status"] = "done" if ok == len(pkg["variants"]) else ("partial" if ok else "failed")
     if not ok: pkg.update(error="None of the cuts rendered.", fix="Try exporting the video again as an H.264 MP4.")
-    pkg["stage"] = f"{ok} of {len(pkg['variants'])} variants ready"; _save(pkg)
+    pkg["stage"] = f"{ok} of {len(pkg['variants'])} variants ready"
+    if pkg.get("holds"):   # Phase 1B: charge only the ads that really rendered, refund the rest
+        from . import footage_ads as FA
+        FA.settle(pkg)
+    _save(pkg)
     return pkg
 
 def start_render(user, pid):
@@ -666,7 +681,14 @@ def _safe_render(user, pid):
     try: render_all(user, pid)
     except Exception:
         p = get(user, pid)
-        if p: p.update(status="failed", error="The edit stopped unexpectedly.", fix="Ask me to cut it again."); _save(p)
+        if p:
+            p.update(status="failed", error="The edit stopped unexpectedly.", fix="Ask me to cut it again.")
+            if p.get("holds"):
+                try:
+                    from . import footage_ads as FA
+                    FA.settle(p)   # whatever didn't render is refunded
+                except Exception: pass
+            _save(p)
 
 # ------------------------------------------------------------------ A/B hook test (Meta, behind the approval gate)
 def launch_creatives(pkg, aspect="9:16", limit=5, hold_copy_fixed=True):

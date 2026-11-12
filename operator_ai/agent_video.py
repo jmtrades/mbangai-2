@@ -7,6 +7,8 @@ VIDEO_INTENT = re.compile(r"\b(?:ads?|hooks?|cut|cuts|edit|edits|variants?|versi
 LAUNCH = re.compile(r"(?:\b(?:launch|run|start|set up|build|queue|test)\b.{0,40}\b(?:hook test|a/?b(?: hook)? test|hooks? against each other|video (?:ads|variants|cuts))\b)"
                     r"|(?:\ba/?b test (?:the |these |my )?(?:hooks|video))|(?:\b(?:launch|run)\b.{0,20}\b(?:these|the) (?:cuts|variants)\b)", re.I)
 
+SCRIPT = re.compile(r"\b(?:script|shot ?list|what (?:should|do) i (?:film|record|shoot|say)|filming tips|help me (?:film|record))\b.{0,60}\b(?:film|filming|record|recording|shoot|shooting|camera|on camera)\b"
+                    r"|\b(?:film|record|shoot)\w*\b.{0,40}\b(?:script|shot ?list)\b|\bwhat (?:should|do) i (?:film|record|shoot)\b|\bshot ?list\b", re.I)
 TIKTOK = re.compile(r"\btik ?toks?\b", re.I)
 TT_GO = re.compile(r"\b(?:launch|run|start|test|queue|upload|put|post|push|send|try)\b", re.I)
 
@@ -34,6 +36,9 @@ def fast(text, tid, user):
     """Text-only route: 'launch the A/B hook test' once a video package exists in this chat."""
     t = text or ""
     if "[Attached " in t or len(t) > 400: return None
+    from . import footage_import as FI   # Phase 1B: a Drive / Dropbox / Vimeo / Loom / .mp4 link + "cut this into ads"; a filming script
+    if FI.find_link(t) and VIDEO_INTENT.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "video_ads"}]}, "fast"
+    if SCRIPT.search(t): return {"action": "tools", "say": "", "calls": [{"tool": "video_script"}]}, "fast"
     tt = TIKTOK.search(t) and TT_GO.search(t) and re.search(r"\b(?:hooks?|variants?|cuts?|these|video|them|a/?b)\b", t, re.I)
     if not (LAUNCH.search(t) or tt): return None
     try:
@@ -46,8 +51,36 @@ def _profile(user):
     try: return workers.get_profile(user["username"])["data"] or {}
     except Exception: return {}
 
+def _from_link(turn, sid, user):
+    """Phase 1B: no file attached but a video link in the message: download it into the member's own uploads first."""
+    from . import footage_import as FI
+    url = FI.find_link(turn.raw_text or turn.user_text or "")
+    if not url: return None, None
+    turn.step(sid, label="Downloading your video", status="running", detail=f"From {FI.kind(url).title()}")
+    try: rec = FI.fetch(user["username"], url)
+    except FI.ImportError_ as e:
+        turn.step(sid, label="Couldn't download that link", status="blocked", detail=e.msg[:160]); turn.say(e.msg)
+        return None, {"tool": "video_ads", "status": "link_failed", "final": True}
+    return rec, None
+
+def t_video_script(turn, sid, c, user):
+    """Phase 1B: a script, shot list and filming tips for the member's angle; then they upload and I edit it."""
+    from . import footage_ads as FA
+    t = (turn.user_text or "").lower()
+    angle = next((a for a in FA.ANGLES if a in t), "story" if "story" in t else "steps" if re.search(r"\bsteps?\b|how to", t) else "mistake")
+    s = FA.filming_script(_profile(user), angle)
+    turn.step(sid, label="Filming script ready", status="done", detail=s["title"])
+    turn.emit({"t": "card", "kind": "filming_script", "script": s, "angles": list(FA.ANGLES)})
+    turn.say(f"Here's a script for \"{s['title']}\", with a shot list and filming tips. Say it in your own words; anything in [brackets] is yours to fill. "
+             "When you've filmed it, attach the video here (or paste a Drive, Dropbox, Vimeo or Loom link) and say 'cut this into ads'.")
+    turn.emit({"t": "suggest", "items": ["Give me a script for a story angle", "Give me a script for 3 steps", "Give me a script for a myth angle"]})
+    return {"tool": "video_script", "status": "done", "angle": angle, "final": True}
+
 def t_video_ads(turn, sid, c, user):
     att = _video_att(turn, user)
+    if not att:
+        att, stop = _from_link(turn, sid, user)
+        if stop: return stop
     if not att:
         other = [a for a in (getattr(turn, "atts", None) or []) if (a.get("ext") or "").lower() not in VA.VIDEO_EXT]
         turn.step(sid, label="No video attached", status="blocked")
@@ -73,15 +106,17 @@ def t_video_ads(turn, sid, c, user):
     hooks = pkg["hooks"]
     turn.step(sid, label=f"Found {len(hooks)} hook moment{'s' if len(hooks) != 1 else ''}", status="done",
               detail=f"{pkg['words']} words · {pkg['speech_secs']:.0f}s of usable {'speech' if pkg['kind'] == 'speech' else 'footage'} · {len(pkg['variants'])} variants to edit")
-    VA.start_render(user["username"], pkg["id"])
+    from . import footage_ads as FA   # Phase 1B: show the cost and the finishing options first; nothing renders until Go ahead
+    pkg = FA.await_confirm(user["username"], pkg); q = pkg["quote"]
     turn.emit({"t": "card", "kind": "video_ads", "pkg": VA.public(pkg)})
     lines = [f"{h['n']}. \"{(h['text'] or '')[:90]}\" ({h['s']:.1f}s): {h['reason']}" for h in hooks]
     warn = (" " + " ".join(pkg["warnings"])) if pkg["warnings"] else ""
+    cost = (f"That's {q['ads']} ads at {q['per_ad']:,.0f} credits each, about {q['credits']:,.0f} credits. " if q["charged"] else "Editing is included in this workspace. ")
     turn.say(f"I found {len(hooks)} hook{'s' if len(hooks) != 1 else ''} worth testing:\n" + "\n".join(lines) +
-             f"\n\nI'm editing {len(pkg['variants'])} variants now (hook first, fillers and dead air cut, captions burned in, 9:16 plus 1:1 and 4:5 for the top hook, "
-             f"and the lengths your footage supports). They'll play in the card as each one finishes.{warn} Nothing is uploaded anywhere until you approve a launch.")
-    turn.emit({"t": "suggest", "items": ["Launch the A/B hook test", "Launch the A/B hook test in 4:5", "Test the hooks on TikTok"]})
-    return {"tool": "video_ads", "status": "rendering", "pkg": pkg["id"], "hooks": len(hooks), "variants": len(pkg["variants"]), "final": True}
+             f"\n\nI can edit {len(pkg['variants'])} ads from it (hook first, fillers and dead air cut, your words as captions, 9:16 plus 1:1 and 4:5 for the top hook, "
+             f"and the lengths your footage supports), with an intro, end card and music around your footage. {cost}"
+             f"Check the options in the card and tap Go ahead.{warn} Your voice and face stay exactly as filmed, and nothing is uploaded anywhere until you approve a launch.")
+    return {"tool": "video_ads", "status": "awaiting_confirm", "pkg": pkg["id"], "hooks": len(hooks), "variants": len(pkg["variants"]), "credits": q["credits"], "final": True}
 
 def t_video_ads_launch(turn, sid, c, user):
     from . import agent_meta as AM
@@ -95,6 +130,9 @@ def t_video_ads_launch(turn, sid, c, user):
     crs = VA.launch_creatives(pkg, aspect)
     if len(crs) < 2 and aspect != "9:16": aspect, crs = "9:16", VA.launch_creatives(pkg, "9:16")
     busy = pkg["status"] in ("analysing", "rendering")
+    if pkg["status"] == "awaiting_confirm":   # Phase 1B: nothing is edited until the member taps Go ahead in the card
+        turn.step(sid, label="Waiting for your go-ahead", status="blocked"); turn.say("The ads aren't edited yet. Check the options in the video card and tap Go ahead first.")
+        return {"tool": "video_ads_launch", "status": "not_ready", "final": True}
     if not crs or (busy and len(crs) < 2):      # an A/B test needs 2+ finished cuts; don't launch one while the rest are still editing
         turn.step(sid, label="Variants still editing" if busy else "No finished variants", status="blocked")
         turn.say("The variants are still being edited. Ask again when the card shows them ready." if busy else (pkg.get("error") or "None of the cuts rendered.") + " " + (pkg.get("fix") or ""))
@@ -152,6 +190,9 @@ def t_video_ads_tiktok(turn, sid, c, user):
     crs = [x for x in VA.launch_creatives(pkg, "9:16") if x.get("job")]
     vs = {v["key"]: v for v in pkg["variants"]}
     if len(crs) < 2:
+        if pkg["status"] == "awaiting_confirm":   # Phase 1B: nothing is edited until the member taps Go ahead in the card
+            turn.step(sid, label="Waiting for your go-ahead", status="blocked"); turn.say("The ads aren't edited yet. Check the options in the video card and tap Go ahead first.")
+            return {"tool": "video_ads_tiktok", "status": "not_ready", "final": True}
         busy = pkg["status"] in ("analysing", "rendering")
         turn.step(sid, label="Variants still editing" if busy else "Not enough finished 9:16 cuts", status="blocked")
         turn.say("The variants are still being edited. Ask again when the card shows them ready." if busy else "A hook test needs at least two finished 9:16 cuts.")
@@ -188,12 +229,13 @@ def t_video_ads_tiktok(turn, sid, c, user):
 
 GATED = {"video_ads_launch", "video_ads_tiktok"}   # queues behind the one-tap approval card, so the blanket "I don't send" reply must not swallow it
 
-TOOL_DOC = """- video_ads: cut the attached raw video into ad variants (hooks, crops, captions, lengths, thumbnails, copy). Use when a video is attached with "cut this into ads", "make reels from this". args: none
+TOOL_DOC = """- video_ads: cut the attached raw video into ad variants (hooks, crops, captions, lengths, thumbnails, copy). Use when a video is attached with "cut this into ads", "make reels from this", or with a Google Drive / Dropbox / Vimeo / Loom / .mp4 link in the message. Shows the cost and options first; nothing renders until the member taps Go ahead. args: none
+- video_script: a script, shot list and filming tips for the member to film themselves ("what should I film", "give me a script to record", "shot list"). args: none
 - video_ads_tiktok: the same A/B hook test on TikTok (one ad group per hook) behind one-tap approval. "test the hooks on TikTok". args: none
 - video_ads_launch: queue an A/B hook test of this chat's video variants on Meta behind one-tap approval. "launch the A/B hook test". args: none"""
 
 def register():
-    agent.TOOLS.update({"video_ads": t_video_ads, "video_ads_launch": t_video_ads_launch, "video_ads_tiktok": t_video_ads_tiktok})
-    agent.LABELS.update({"video_ads": "Video ads", "video_ads_launch": "Hook test", "video_ads_tiktok": "TikTok hook test"})
+    agent.TOOLS.update({"video_ads": t_video_ads, "video_ads_launch": t_video_ads_launch, "video_ads_tiktok": t_video_ads_tiktok, "video_script": t_video_script})
+    agent.LABELS.update({"video_ads": "Video ads", "video_ads_launch": "Hook test", "video_ads_tiktok": "TikTok hook test", "video_script": "Filming script"})
 
 register()

@@ -12,6 +12,7 @@ Source: `operator_ai/price_book.py` `DEFAULT_BOOK`, which implements Junior's bi
 | Ad review | 100 | review | 100 | 0.0600 | 0.3323 | 5.54x |
 | Funnel review | 150 | page audit | 150 | 0.1000 | 0.4985 | 4.99x |
 | Video review | 45 | minute of video | 25 | 0.0300 | 0.1495 | 4.99x |
+| Ad from your own video (Phase 1B) | 40 | finished ad | new | 0.0250 | 0.1329 | 5.32x |
 | Funnel build | 1,100 | build | 1,000 | 0.8000 | 3.6553 | 4.57x |
 | Webinar build | 1,650 | build | 1,500 | 1.2000 | 5.4829 | 4.57x |
 | Image | 140 | image | 100 | 0.1000 | 0.4652 | 4.65x |

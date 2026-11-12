@@ -20,7 +20,7 @@ DEFAULT_CLIENT_LIMITS = {"tokens": 2_000_000, "tool_call": 2000, "browser_page":
 _CTX = contextvars.ContextVar("opai_usage", default=None)
 # Billing v2 actions (operator_ai/price_book.py): the member-facing priced units. While an action runs, the legacy metered kinds
 # above (tokens, tool steps, renders...) are counted for cost only and charge 0 credits: the action price covers them.
-ACTIONS = ("chat_quick", "coach_answer", "vsl_script", "ad_review", "funnel_review", "video_review", "funnel_build", "webinar_build",
+ACTIONS = ("chat_quick", "coach_answer", "vsl_script", "ad_review", "funnel_review", "video_review", "footage_ad", "funnel_build", "webinar_build",
            "image", "video_1080p", "video_4k", "voice_minute", "voice_realtime_minute", "browser_minute", "followup_message",
            "report_weekly", "human_call_participant_minute")
 _ACTION = contextvars.ContextVar("opai_action", default=None)
