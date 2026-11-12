@@ -40,7 +40,11 @@ def _short(path, resp):
     """Load-balancer probe body: up/ready and the deployed commit (so a deploy can be verified). No model, ledger, budget,
     chunk counts, env, flags, secret names or scorecard."""
     import json as _j
-    try: body = _j.loads(bytes(resp.body)) if hasattr(resp, "body") else {}
+    try:
+        raw = bytes(resp.body) if hasattr(resp, "body") else b""
+        if raw[:2] == b"\x1f\x8b":   # the inner app gzips; read the commit from the decompressed body
+            import gzip as _gz; raw = _gz.decompress(raw)
+        body = _j.loads(raw) if raw else {}
     except Exception: body = {}
     ok = 200 <= resp.status_code < 300
     if path in ("/health", "/healthz"):
