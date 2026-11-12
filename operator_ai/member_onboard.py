@@ -209,7 +209,7 @@ def state(u):
     finished = bool(mine.get("done"))
     in_tenant = bool((tenancy.current() or {}).get("kind") == "client")
     return {"steps": steps, "answers": a, "done": finished, "skipped": bool(mine.get("skipped")), "missing": missing(a), "roadmap": roadmap(user),
-            "needed": in_tenant and not finished and not _sample(),
+            "needed": in_tenant and not finished and not _sample() and (bool(mine.get("reopened")) or not all(s["done"] for s in steps if s["id"] in ("business", "audience"))),   # launch v2 CP-05: no global overlay once the core facts are saved
             "next": next((s["id"] for s in steps if not s["done"]), None),
             "filled": sum(1 for k in FIELDS if str(a.get(k, "")).strip()), "total": len(FIELDS),
             "note": "Saved to your own workspace only. Edit any of it later on the Profile page."}
@@ -274,7 +274,7 @@ def post_onboard(p: dict = Body(...), u=Depends(R("profile"))):
         _put_mine(user, mine, user); db.audit(user, "onboard_" + step, f"onboard:{user}", "")
         return state(u)
     if step == "reopen":
-        mine.pop("done", None); mine.pop("skipped", None); _put_mine(user, mine, user); return state(u)
+        mine.pop("done", None); mine.pop("skipped", None); mine["reopened"] = True; _put_mine(user, mine, user); return state(u)
     s = next((x for x in STEPS if x["id"] == step), None)
     if not s: raise HTTPException(400, "Unknown step")
     data = p.get("data") or {}

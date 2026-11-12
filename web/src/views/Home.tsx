@@ -4,7 +4,7 @@ import { ASK_FEATURE } from "@/lib/brand";
    the stage to work on, the three things to do next, and their recent questions. No programme or source names. */
 import { AskHero } from "@/components/askbar";
 import { ArrowRight, CalendarCheck, FileCheck2, GraduationCap, MessagesSquare } from "lucide-react";
-import { api, type Me } from "@/lib/api";
+import { api, greetName, type Me } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { neutral } from "@/lib/scrub";
 import { Badge, Button, Card, CardHeader, Demo, ErrorBox, Skeleton, useAsync } from "@/components/ui";
@@ -25,7 +25,7 @@ function focus(c?: Ck) {
 export default function Home({ me, go }: { me: Me; go: (k: string) => void }) {
   const mine = useAsync(() => api<Mine>("/api/checkin"));
   const runs = useAsync(() => api<RunRow[]>("/api/runs?agent=coach&limit=30"));
-  const first = (neutral(me.user.display) || "").replace(/\s*\(DEMO\)/, "").split(" ")[0];
+  const first = greetName({ ...me, user: { ...me.user, display: neutral(me.user.display) || "" } });
   const last = mine.data?.checkins[0]; const f = focus(last);
   const actions = [
     { k: "coach", I: GraduationCap, t: me.tenant ? "Ask the coach" : "Ask the course", b: me.tenant ? "A straight answer from your programme's material." : "A straight answer in the method, linked to the lesson behind it where one applies." },

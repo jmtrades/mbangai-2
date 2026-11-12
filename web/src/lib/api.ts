@@ -107,6 +107,13 @@ export async function sendOnce<T = unknown>(url: string, body: { client_id: stri
 }
 
 export interface Me { user: { username: string; role: string; display: string; demo: number }; features: string[]; tenant?: { id: string; name: string; sample: boolean; programme?: boolean } }
+/** Launch v2 CP-05: greet with the person's first name, or the business name when the display name is a role word or a QA label ("TEST"). */
+export function greetName(me: Me): string {
+  const w = (me.user.display || "").replace(/\s*\(DEMO\)/, "").trim().split(/\s+/)[0] || "";
+  const label = /^(owner|coach|student|admin|test|demo|qa|delete)$/i.test(w) || /@/.test(w) || (w.length > 1 && w === w.toUpperCase() && /[A-Z]/.test(w));
+  if (w && !label) return w;
+  return (me.tenant?.name || "").replace(/^(TEST|DEMO)\b[\s:—-]*/i, "").replace(/\s*[—-]\s*DELETE ME$/i, "").trim();
+}
 
 export interface RunDetail<O = unknown> { id: number; agent: string; title: string; status: string; output: O | null; started: number; finished: number | null; input?: unknown; subject?: string; llm?: string[] | null; trace?: { notes?: string[] } | null }
 /** Start a background agent run and poll it to the end (same contract as the classic UI's runAgent). */

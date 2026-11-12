@@ -3,7 +3,7 @@ import { ov } from "@/lib/brand";
 import * as React from "react";
 import { ASK_API } from "@/lib/brand";
 import { ArrowRight, CheckCircle2, Circle, Loader2, XCircle } from "lucide-react";
-import { api, runAgent, type Me, type RunDetail } from "@/lib/api";
+import { api, greetName, runAgent, type Me, type RunDetail } from "@/lib/api";
 import { hashParams, loadCaps, type AskOut, type Capability, type Deliverable } from "@/lib/ask";
 import { AskHero, DeliverableDoc } from "@/components/askbar";
 import { Badge, Button, Demo, ErrorBox, Skeleton, useBrand } from "@/components/ui";
@@ -87,7 +87,7 @@ function AskHome({ me, go, brand }: { me: Me; go: (k: string) => void; brand: st
   const [caps, setCaps] = React.useState<Capability[] | null>(null);
   const [recent, setRecent] = React.useState<Recent[] | null>(null);
   React.useEffect(() => { loadCaps().then((c) => setCaps(c.capabilities)).catch(() => setCaps([])); api<{ items: Recent[] }>(`${ASK_API}/deliverables`).then((r) => setRecent(r.items.slice(0, 5))).catch(() => setRecent([])); }, []);
-  const first = (me.user.display || "").replace(/\s*\(DEMO\)/, "").split(" ")[0].replace(/^(Owner|Coach|Student|Admin)$/, "");
+  const first = greetName(me);
   return (
     <div>
       <AskHero autoFocus title={first ? ov(`What are we fixing today, ${first}?`, `What are we building today, ${first}?`) : ov("What are we fixing today?", "What are we building today?")}

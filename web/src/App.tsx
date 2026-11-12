@@ -152,7 +152,7 @@ export const SCREENS: Screen[] = [
   { key: "reviewer", label: "Work reviewer", feature: "review", group: "Marketing", el: Reviewer },
   { key: "growth-kit", label: "Leads, referrals, content", feature: "ops_member", group: "Marketing", el: OpsGrowth },
   { key: "chat", label: "Chat", feature: "chat", group: "Deliver", el: Chat },
-  { key: "onboarding", label: "Onboarding", feature: "onboarding", group: "Deliver", el: Onboarding },
+  { key: "onboarding", label: "Client onboarding", feature: "onboarding", group: "Deliver", el: Onboarding },
   { key: "fulfilment", label: "Client fulfilment", feature: "fulfilment", group: "Deliver", el: Fulfilment },
   { key: "students", label: "Students", feature: "students", group: "Deliver", el: Students },
   { key: "coaching", label: "Coaching", feature: "coaching", group: "Deliver", el: Coaching },
