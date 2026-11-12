@@ -11,7 +11,8 @@ def _count(name):   # observability only: a counter can never change the outcome
     except Exception: pass
 
 BASE = "https://api.x.ai/v1"
-class LLMError(Exception): pass
+class LLMError(Exception):
+    unbilled = False   # True when the provider cannot have billed this attempt (never sent, 404 model gone, 429): safe to try the backup model
 import threading
 _ST = {"last_ok": None, "last_err": None, "last_err_at": None, "kind": None, "fails": 0}
 _stl = threading.Lock()
@@ -277,25 +278,48 @@ def _stub_chat(json_mode, max_tokens):
         except Exception: pass
     return ({} if json_mode else _STUB_TEXT), 0.0
 
-def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe=False):
+BACKUP_MODEL = os.environ.get("OPERATOR_LLM_BACKUP_MODEL", "grok-4").strip()   # launch v2 CP-02: same xAI key, second model; "" = none
+_LAST_MODEL = threading.local()
+def last_model():
+    """The model that answered the last chat() on this thread (primary or backup), for labels and the run trace."""
+    return getattr(_LAST_MODEL, "m", None)
+
+def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe=False, model=None):
+    """Degradation chain (launch v2 CP-02): primary model (with its own retry) -> backup model on the same provider, only after an
+    outcome the provider cannot have billed -> the caller's labelled cached / knowledge-base answer (LLMError reaches the caller)."""
+    m = model or config.LLM_MODEL
+    try:
+        out = _chat_one(system, user, json_mode, temperature, max_tokens, _probe, m); _LAST_MODEL.m = m; return out
+    except SpendBlocked:
+        raise
+    except LLMError as e:
+        if _probe or model or not BACKUP_MODEL or BACKUP_MODEL == m or not getattr(e, "unbilled", False): raise
+        try:
+            out = _chat_one(system, user, json_mode, temperature, max_tokens, False, BACKUP_MODEL); _LAST_MODEL.m = BACKUP_MODEL
+            print(f"[llm] primary {m} unavailable ({str(e)[:60]}); answered by backup {BACKUP_MODEL}", flush=True)
+            return out
+        except LLMError:
+            raise e from None
+
+def _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model):
     if _proxied():
         from . import demo_ai
         if not demo_ai.on(): raise LLMError("LLM disabled: DEMO AI pass off or daily cap reached")
-        return demo_ai.call(lambda: chat(system, user, json_mode, temperature, max_tokens, _probe), True, deadline=_DEMO.on)
+        return demo_ai.call(lambda: _chat_one(system, user, json_mode, temperature, max_tokens, _probe, model), True, deadline=_DEMO.on)
     if _off(): raise LLMError("LLM disabled by OPERATOR_DISABLE_LLM")
     if _stub_on(): return _stub_chat(json_mode, max_tokens)
-    from .media_providers import guard_model; guard_model(config.LLM_MODEL)   # text only; image/video is Higgsfield-only
+    from .media_providers import guard_model; guard_model(model)   # text only; image/video is Higgsfield-only
     key = _load_key()
     if not key: raise LLMError("XAI_API_KEY not set")
     if not _probe and _cache_dir():
-        _b = {"model": config.LLM_MODEL, "temperature": temperature, "max_tokens": max_tokens,
+        _b = {"model": model, "temperature": temperature, "max_tokens": max_tokens,
               "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}], **({"response_format": {"type": "json_object"}} if json_mode else {})}
         ck = _cache_get(_b)
         if ck is not None: return (json.loads(ck) if json_mode else ck), 0.0
     with _stl:
         if not _probe and _ST["kind"] == "credits" and _ST["last_err_at"] and time.time() - _ST["last_err_at"] < CREDIT_COOLDOWN and (not _ST["last_ok"] or _ST["last_err_at"] > _ST["last_ok"]):
             raise LLMError("HTTP 402 (cached): xAI credits / spending limit reached")
-    body = {"model": config.LLM_MODEL, "temperature": temperature, "max_tokens": max_tokens,
+    body = {"model": model, "temperature": temperature, "max_tokens": max_tokens,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
     if json_mode: body["response_format"] = {"type": "json_object"}
     t = time.time()
@@ -309,12 +333,12 @@ def chat(system, user, json_mode=False, temperature=0.2, max_tokens=1800, _probe
             sent = not _never_sent(e)
             _ledger_end(_rid, body, error=type(e).__name__, sent=sent)   # sent -> UNKNOWN, kept against the cap
             if not sent and attempt == 0: time.sleep(2); continue
-            _record(False, f"{type(e).__name__}: {e}"); raise LLMError(redact(f"{type(e).__name__}: {e}") + (UNKNOWN_NOTE if sent else "")) from None
+            _record(False, f"{type(e).__name__}: {e}"); _er = LLMError(redact(f"{type(e).__name__}: {e}") + (UNKNOWN_NOTE if sent else "")); _er.unbilled = not sent; raise _er from None
         if r.status_code != 200:
             _ledger_end(_rid, body, status=r.status_code)   # 401/402/403/404/429 released; 5xx and others UNKNOWN
             if r.status_code == 429 and attempt == 0: time.sleep(3); continue
             unk = r.status_code not in (401, 402, 403, 404, 429)
-            _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}") + (UNKNOWN_NOTE if unk else ""))
+            _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); _er = LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}") + (UNKNOWN_NOTE if unk else "")); _er.unbilled = r.status_code in (404, 429); raise _er
         break
     _record(True)
     _usage = {}
@@ -366,7 +390,7 @@ def stream(system, user, temperature=0.4, max_tokens=900, model=None):
                 _ledger_end(_rid, body, status=r.status_code); _rid = None
                 if r.status_code == 429 and attempt + 1 < STREAM_TRIES: raise _Retry()
                 unk = r.status_code not in (401, 402, 403, 404, 429)
-                _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); raise LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}") + (UNKNOWN_NOTE if unk else ""))
+                _record(False, f"HTTP {r.status_code}: {r.text[:200]}"); _er = LLMError(redact(f"HTTP {r.status_code}: {r.text[:200]}") + (UNKNOWN_NOTE if unk else "")); _er.unbilled = r.status_code in (404, 429); raise _er
             t_end = time.time() + max(120, 3 * config.LLM_TIMEOUT)   # hardening2: a slow-drip stream can't hold a reply (or a slot) forever
             for line in r.iter_lines():
                 if time.time() > t_end:

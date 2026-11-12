@@ -34,6 +34,7 @@ def main(argv=None):
     ap.add_argument("--per-call", type=float, default=0.25, help="max USD for one call")
     ap.add_argument("--candidate", default="", help="fixed candidate label (also set OPERATOR_AI_CANDIDATE_COMMIT to it)")
     ap.add_argument("--expect-ledger", default="", help="refuse unless the ledger id on disk is this one")
+    ap.add_argument("--backup-model", default=os.environ.get("OPERATOR_LLM_BACKUP_MODEL", "grok-4"), help="same-provider backup model (\"\" for none)")
     a = ap.parse_args(argv)
 
     if not (0 < a.cap <= MAX_CAP and a.cap <= L.TOTAL_CAP_USD): sys.exit(f"--cap must be > 0 and <= {MAX_CAP:.2f}")
@@ -51,12 +52,15 @@ def main(argv=None):
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
     pricing = json.loads(L.PRICING_FILE.read_text(encoding="utf-8"))
-    row = (pricing.get("models") or {}).get(model)
-    if not row: sys.exit(f"model {model!r} is not in {L.PRICING_FILE.name}")
-    v = dict(row.get("verification") or {})
-    v.update({"verified": True, "verified_by": a.price_verified_by.strip(), "verified_at": now,
-              "source": v.get("source") or "https://docs.x.ai/docs/models"})
-    row["verification"] = v
+    models = [model] + ([a.backup_model.strip()] if a.backup_model.strip() and a.backup_model.strip() != model else [])
+    for mdl in models:
+        r_ = (pricing.get("models") or {}).get(mdl)
+        if not r_: sys.exit(f"model {mdl!r} is not in {L.PRICING_FILE.name}")
+        v_ = dict(r_.get("verification") or {})
+        v_.update({"verified": True, "verified_by": a.price_verified_by.strip(), "verified_at": now,
+                   "source": v_.get("source") or "https://docs.x.ai/docs/models"})
+        r_["verification"] = v_
+    row = pricing["models"][model]; v = row["verification"]
     pfile = out / "pricing.json"
     pfile.write_text(json.dumps(pricing, indent=1, sort_keys=True), encoding="utf-8")
     psha = hashlib.sha256(pfile.read_bytes()).hexdigest()
@@ -65,8 +69,9 @@ def main(argv=None):
     rec = {"approver": a.approver.strip(), "approved_at": now, "candidate_commit": cand, "model": model, "provider": L.PROVIDER,
            "pricing_version": pricing.get("version"), "pricing_sha256": psha, "rubric_id": ai_eval.rubric_id(), "cap_usd": round(a.cap, 2),
            "ledger_id": lid, "note": "launch v2: app AI answers on, total spend capped at cap_usd",
-           "approvals": [{"id": f"launch-v2-{p}", "tenant": "*", "member": "*", "purpose": p, "provider": L.PROVIDER, "model": model,
-                          "max_cost_usd": round(a.per_call, 4), "max_total_usd": round(a.cap, 2)} for p in PURPOSES]}
+           "approvals": [{"id": f"launch-v2-{p}" + ("" if mdl == model else "-backup"), "tenant": "*", "member": "*", "purpose": p,
+                          "provider": L.PROVIDER, "model": mdl, "max_cost_usd": round(a.per_call, 4), "max_total_usd": round(a.cap, 2)}
+                         for mdl in models for p in (PURPOSES if mdl == model else ("chat", "stream"))]}
     afile = out / "activation.json"
     afile.write_text(json.dumps(rec, indent=1), encoding="utf-8")
 
@@ -74,7 +79,7 @@ def main(argv=None):
     if a.candidate.strip(): os.environ["OPERATOR_AI_CANDIDATE_COMMIT"] = a.candidate.strip()
     act = L.activation()
     print(f"wrote {afile}\nwrote {pfile}  (price for {model}: ${row.get('prompt')}/1K in, ${row.get('completion')}/1K out; verified by {v['verified_by']})")
-    print(f"ledger {lid}  cap ${rec['cap_usd']:.2f}  per call ${a.per_call:.2f}  candidate {cand}")
+    print(f"ledger {lid}  cap ${rec['cap_usd']:.2f} (shared by all models)  per call ${a.per_call:.2f}  candidate {cand}  models {', '.join(models)}")
     print("dry run:", act["state"], "" if act["state"] == "ACTIVE" else act["reasons"])
     print("\nAdd these in Render > mbang-ai > Environment (then the service restarts on the same commit):")
     print(f"  OPERATOR_AI_LEDGER_ACTIVATION={afile}\n  OPERATOR_AI_PRICING_FILE={pfile}")

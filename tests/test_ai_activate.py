@@ -29,3 +29,16 @@ def test_activation_is_capped_and_bound(tmp_path, monkeypatch):
     finally:
         import os
         for k in ("OPERATOR_AI_LEDGER_ACTIVATION", "OPERATOR_AI_PRICING_FILE", "OPERATOR_AI_CANDIDATE_COMMIT"): os.environ.pop(k, None)
+
+
+def test_backup_model_is_approved_under_the_same_cap(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "DATA_DIR", tmp_path)
+    s = _script(); L.init_ledger()
+    try:
+        assert s.main(["--approver", "TEST", "--price-verified-by", "TEST", "--candidate", "t", "--backup-model", "grok-4"]) == 0
+        rec = json.loads((tmp_path / "ai_activation" / "activation.json").read_text())
+        assert {a["model"] for a in rec["approvals"]} == {config.LLM_MODEL, "grok-4"} and rec["cap_usd"] == 5.0
+        assert L.activation()["state"] == "ACTIVE" and L.pricing_verified("grok-4")
+    finally:
+        import os
+        for k in ("OPERATOR_AI_LEDGER_ACTIVATION", "OPERATOR_AI_PRICING_FILE", "OPERATOR_AI_CANDIDATE_COMMIT"): os.environ.pop(k, None)
