@@ -32,6 +32,13 @@ if [ "$(id -u)" = "0" ]; then
     echo "entrypoint: giving $DATA to $APP_USER (first boot on this disk)"
     chown -R "$(id -u "$APP_USER"):$(id -g "$APP_USER")" "$DATA"
   fi
+  # Launch v2 (12 Nov): files a root shell made on the disk (ai_ledger init, ai_activate.py, settings changes) stay root-owned and the
+  # app then gets PermissionError on its own spend ledger. Every boot hands back anything under the disk that isn't the app user's.
+  odd="$(find "$DATA" -xdev ! -user "$want" -print 2>/dev/null | head -n 1 || true)"
+  if [ -n "$odd" ]; then
+    echo "entrypoint: giving root-made files under $DATA back to $APP_USER (e.g. $odd)"
+    find "$DATA" -xdev ! -user "$want" -exec chown -h "$(id -u "$APP_USER"):$(id -g "$APP_USER")" {} + 2>/dev/null || true
+  fi
   [ -n "${OPERATOR_BACKUP_DIR:-}" ] && mkdir -p "$OPERATOR_BACKUP_DIR" && chown "$(id -u "$APP_USER"):$(id -g "$APP_USER")" "$OPERATOR_BACKUP_DIR" || true
 fi
 

@@ -53,8 +53,8 @@ def decompose(q, use_llm=True):
                               "JSON: {\"parts\":[{\"sub\":\"...\",\"queries\":[\"..\",\"..\",\"..\"]}]}", q, json_mode=True, max_tokens=400)
             parts = [{"sub": p.get("sub") or q, "queries": [x for x in p.get("queries", []) if isinstance(x, str)][:4]} for p in out.get("parts", []) if isinstance(p, dict)]
             if parts: return parts[:3], "llm"
-        except llm.LLMError:
-            pass
+        except Exception as e:   # launch v2: any failure (not just LLMError) falls back to the rules split; the answer still comes
+            if not isinstance(e, llm.LLMError): print(f"[retrieval] decompose fell back to rules: {type(e).__name__}", flush=True)
     return [{"sub": s, "queries": []} for s in heuristic_split(q)], "heuristic"
 
 def recall(sub, queries, pool=24, doc_filter=None, dense=True):

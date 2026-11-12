@@ -13,7 +13,7 @@ grounded prompt as context (never as a source), the rules-only answer (AI off) a
 their opt-outs / limits are protected clauses: meaning_guard.honour replaces any sentence that recommends what they ruled out.
 Another member's memory is never read (rows are keyed by username in the bound workspace database)."""
 from .. import mbang_method as _mm
-import os, re, time
+import os, re, time, traceback
 from .. import llm, tools, guardrails, db, meaning_guard as _mg
 from ..runtime import Run, scrub
 
@@ -23,8 +23,31 @@ BUDGET_NOTE = ("AI budget is 0, so no new AI call was made. This is a saved answ
                "the most relevant course passages picked by rules.")
 DEMO_AI_NOTE = ("DEMO workspace: this answer used the AI on the owner's existing AI budget (capped per day, can be switched off). "
                 "Same retrieval, citation checks and guardrails as the live workspace.")
+FAILSAFE_NOTE = ("The AI step hit an error ({err}), so no AI answer was written. This is a rules-only answer from the material, "
+                 "labelled as such. Ask again in a minute for the full answer.")
 @_mm.applies(kind='coaching', text=0)
 def run(question, history=None, student=None, _started=None, no_budget=False, demo_ok=True):
+    """Always-answer (launch v2, 12 Nov): any failure in the AI or retrieval path (e.g. a PermissionError on the spend ledger) gives a
+    real, labelled rules-only answer, never an empty error run."""
+    try:
+        return _run_gated(question, history, student, _started, no_budget, demo_ok)
+    except Exception as e:
+        err = f"{type(e).__name__}"
+        traceback.print_exc()
+        try:
+            with llm.offline():   # same retrieval and citation path with no AI at all
+                return _run(question, history, student, _started, note=FAILSAFE_NOTE.format(err=err))
+        except Exception as e2:
+            traceback.print_exc()
+            r = Run("coach", f"Coach: {str(question)[:80]}", {"question": question, "student": student, "ai": f"failed: {err}"}, subject=student or "")
+            r.note(f"AI step failed ({err}) and the rules-only search failed too ({type(e2).__name__}).")
+            return r.finish({"answer": ("I couldn't search the material just now, so here's where to start rather than nothing: name the one number "
+                                        "that's furthest from where you want it, write down the step just before it in your funnel, and change only "
+                                        "that step this week. Ask me again in a minute and I'll pull the lessons behind it."),
+                             "covered": "no", "coverage_signal": "error", "citations": [], "related": [], "queries": [], "excluded": [],
+                             "budget_note": FAILSAFE_NOTE.format(err=err), "mode": "rules"})
+
+def _run_gated(question, history=None, student=None, _started=None, no_budget=False, demo_ok=True):
     from .. import translate   # row 34: FR/ES/PT -> English retrieval terms; with AI budget the answer is translated back
     lang, q_en, terms = translate.to_english_query(question)
     li = None if lang == "en" else {"language": {**translate.wrap(lang, {})["language"], "original_question": question, "searched_as": q_en, "terms": terms}}

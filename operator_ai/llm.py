@@ -227,6 +227,9 @@ def _ledger_begin(body, purpose, images=0):
     from . import ai_ledger
     try: return ai_ledger.begin(body, purpose, images=images)
     except ai_ledger.LedgerError as e: raise SpendBlocked(getattr(e, "code", "held"), getattr(e, "reason", str(e))) from None
+    except OSError as e:   # launch v2: e.g. ledger files a root shell created (PermissionError): blocked and labelled, never a raw crash
+        print(f"[llm] spend ledger file error: {type(e).__name__}: {getattr(e, 'filename', '') or ''}", flush=True)
+        raise SpendBlocked("ledger_io", f"the spend ledger files can't be opened by the app ({type(e).__name__}); restart the service to repair ownership") from None
 def _ledger_end(rid, body, usage=None, status=None, error=None, sent=True):
     """status 200 with usage -> commit; otherwise failed() decides release (never sent / never-billed rejection) vs unknown.
     A ledger write failure after a sent request is itself an LLMError: spend must never happen unrecorded."""
@@ -236,6 +239,7 @@ def _ledger_end(rid, body, usage=None, status=None, error=None, sent=True):
         if status == 200 and usage is not None: ai_ledger.finish(rid, body, usage)
         else: ai_ledger.failed(rid, status, error, sent=sent)
     except ai_ledger.LedgerError as e: raise LLMError(f"AI ledger: {e}") from None
+    except OSError as e: raise LLMError(f"AI ledger file error after the call: {type(e).__name__}") from None
 def _never_sent(e):
     """True only for errors raised before a single request byte could reach the provider (connection never established)."""
     return isinstance(e, (httpx.ConnectError, httpx.ConnectTimeout, httpx.UnsupportedProtocol, httpx.InvalidURL))
