@@ -77,7 +77,7 @@ def _sims(text):
         if os.environ.get("OPERATOR_METHOD_SEM", "1") == "0" or not load().get("vectors"): return None
         import numpy as np
         from . import embeddings as E
-        if not any((E.EMB_DIR / "models").glob("*bge-small*")): return None   # never download a model at request time
+        if not any(E.model_cache_dir().glob("*bge-small*")): return None   # never download a model at request time
         v = np.array(list(E.model().embed([E.QPREFIX + text[:600]]))[0], dtype=np.float32); v /= np.linalg.norm(v) + 1e-9
         return tuple(float(x) for x in np.array(load()["vectors"], dtype=np.float32) @ v)
     except Exception:

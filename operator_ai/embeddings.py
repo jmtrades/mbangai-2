@@ -11,13 +11,19 @@ QPREFIX = "Represent this sentence for searching relevant passages: "
 _lock = threading.Lock()
 _model = None; _mat = None; _ids = None
 
+def model_cache_dir():
+    """Where the search model lives. OPERATOR_EMB_MODEL_DIR, else $HF_HOME/fastembed when HF_HOME is set (Render: HF_HOME=/data/.cache on
+    the persistent disk, so a reboot never re-downloads it), else <OPERATOR_EMB_DIR>/models."""
+    p = os.environ.get("OPERATOR_EMB_MODEL_DIR", "").strip() or (os.path.join(os.environ["HF_HOME"], "fastembed") if os.environ.get("HF_HOME", "").strip() else "")
+    return __import__("pathlib").Path(p) if p else EMB_DIR / "models"
+
 def model():
     global _model
     with _lock:
         if _model is None:
             from fastembed import TextEmbedding
             # throttled (21 Oct 14:49: OOM with the transcription pipeline): 2 threads, small batches by default
-            _model = TextEmbedding(MODEL, cache_dir=str(EMB_DIR / "models"), threads=int(os.environ.get("OPERATOR_EMB_THREADS", "2")))
+            _model = TextEmbedding(MODEL, cache_dir=str(model_cache_dir()), threads=int(os.environ.get("OPERATOR_EMB_THREADS", "2")))
     return _model
 
 def _key(chunks):
